@@ -1910,15 +1910,24 @@ window.HrmGeoMap = (function () {
     let pickerCircle = null;
     let onPickerChange = null;
 
-    const savedLocations = @json($allLocations->map(fn($l) => [
-        'id' => $l->id,
-        'name' => $l->name,
-        'address' => $l->address,
-        'lat' => (float) $l->lat,
-        'lng' => (float) $l->lng,
-        'radius_m' => (int) $l->radius_m,
-        'is_active' => (bool) $l->is_active,
-    ])->values());
+    @php
+        $savedLocationsJson = $allLocations->map(function ($l) {
+            return [
+                'id' => $l->id,
+                'name' => $l->name,
+                'address' => $l->address,
+                'lat' => (float) $l->lat,
+                'lng' => (float) $l->lng,
+                'radius_m' => (int) $l->radius_m,
+                'is_active' => (bool) $l->is_active,
+            ];
+        })->values();
+    @endphp
+    const savedLocations = @json($savedLocationsJson);
+
+    function escHtml(v) {
+        return String(v || '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
 
     function addOsmLayer(map) {
         L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -1961,8 +1970,8 @@ window.HrmGeoMap = (function () {
                 const marker = L.marker([loc.lat, loc.lng]).addTo(overviewMap);
                 marker.bindPopup(
                     '<div style="min-width:170px;font-size:12px;">' +
-                    '<strong>' + (loc.name || 'Lokasi') + '</strong><br>' +
-                    '<span style="color:#64748b;">' + (loc.address || 'Alamat belum diatur') + '</span><br>' +
+                    '<strong>' + escHtml(loc.name || 'Lokasi') + '</strong><br>' +
+                    '<span style="color:#64748b;">' + escHtml(loc.address || 'Alamat belum diatur') + '</span><br>' +
                     '<span style="font-family:monospace;font-size:11px;">' + loc.lat.toFixed(6) + ', ' + loc.lng.toFixed(6) + ' • ' + (loc.radius_m || 250) + 'm</span>' +
                     '</div>'
                 );
