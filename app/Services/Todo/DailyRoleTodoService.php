@@ -124,10 +124,9 @@ class DailyRoleTodoService
         $today = ($today ?? now())->copy()->startOfDay();
         $todayStr = $today->toDateString();
 
+        $user->loadMissing('roles.permissions');
         $roleCodes = $user->roles->pluck('code')->map(fn ($c) => strtoupper((string) $c))->values()->all();
-        if (empty($roleCodes)) {
-            $roleCodes = ['R-ADM'];
-        }
+        $permissionCodes = $this->resolveUserPermissionCodes($user);
 
         if (!$force && !$dryRun && $this->wasDispatchedToday($user, $todayStr)) {
             return [
@@ -135,6 +134,7 @@ class DailyRoleTodoService
                 'name' => $user->name,
                 'email' => $user->email,
                 'roles' => $roleCodes,
+                'permissions_count' => count($permissionCodes),
                 'status' => 'skipped',
                 'reason' => 'Sudah dikirim hari ini',
                 'tasks_count' => 0,
@@ -144,12 +144,18 @@ class DailyRoleTodoService
             ];
         }
 
-        $tasks = $this->collectTasksForUser($user, $roleCodes, $today);
+        $tasks = $this->collectTasksForUser($user, $permissionCodes, $today);
         $highestPriority = $this->resolveOverallPriority($tasks);
-        $roleDisplay = collect($roleCodes)
-            ->map(fn ($code) => self::ROLE_LABELS[$code] ?? $code)
-            ->unique()
-            ->implode(' & ');
+        $roleDisplay = $user->roles->pluck('name')->filter()->unique()->implode(' & ');
+        if ($roleDisplay === '') {
+            $roleDisplay = collect($roleCodes)
+                ->map(fn ($code) => self::ROLE_LABELS[$code] ?? $code)
+                ->unique()
+                ->implode(' & ');
+        }
+        if ($roleDisplay === '') {
+            $roleDisplay = 'Akses Permission (' . count($permissionCodes) . ' izin)';
+        }
 
         if ($dryRun) {
             return [
@@ -157,6 +163,7 @@ class DailyRoleTodoService
                 'name' => $user->name,
                 'email' => $user->email,
                 'roles' => $roleCodes,
+                'permissions' => $permissionCodes,
                 'role_display' => $roleDisplay,
                 'status' => 'dry_run',
                 'priority' => $highestPriority,
@@ -236,48 +243,95 @@ class DailyRoleTodoService
     }
 
     /**
-     * Kumpulkan seluruh daftar kegiatan hari ini berdasarkan kombinasi role + agenda kalender user.
+     * Kumpulkan seluruh daftar kegiatan hari ini murni berdasarkan permission akses user + agenda kalender.
      *
+     * @param  array<int, string>  $permissionCodes
      * @return array<int, array<string, mixed>>
      */
-    public function collectTasksForUser(User $user, array $roleCodes, Carbon $today): array
+    public function collectTasksForUser(User $user, array $permissionCodes = [], ?Carbon $today = null): array
     {
+        $today = ($today ?? now())->copy()->startOfDay();
+        if (empty($permissionCodes)) {
+            $permissionCodes = $this->resolveUserPermissionCodes($user);
+        }
+
         $items = [];
-
-        foreach ($roleCodes as $code) {
-            $roleItems = match ($code) {
-                'R-FIN' => $this->tasksForFinance($today),
-                'R-FLD' => $this->tasksForFieldStaff($user, $today),
-                'R-TRF' => $this->tasksForTraffic($today),
-                'R-DO' => $this->tasksForDeliveryOrder($today),
-                'R-DOC' => $this->tasksForDocumentStaff($today),
-                'R-DOC-SPV' => $this->tasksForDocumentSupervisor($today),
-                'R-AM' => $this->tasksForAccountManager($user, $today),
-                'R-CS' => $this->tasksForCustomerService($user, $today),
-                'R-HR' => $this->tasksForHumanResources($today),
-                'R-MGR' => $this->tasksForManager($today),
-                'R-DIR' => $this->tasksForDirector($today),
-                'R-OWN' => $this->tasksForOwner($today),
-                'R-ADM' => $this->tasksForAdmin($today),
-                default => [],
-            };
-
-            foreach ($roleItems as $item) {
+        $pushAll = function (array $batch) use (&$items): void {
+            foreach ($batch as $item) {
                 $items[] = $item;
             }
+        };
+
+        // 1. Finance & Accounting (AR, AP, Pembayaran DO, Billing MPN G3, Expense, Payroll, Rekonsiliasi Bank)
+        if ($this->hasAnyPerm($permissionCodes, [
+            'finance.view', 'finance.manage', 'finance.invoice', 'finance.pay',
+            'finance.bill', 'finance.ap_approve', 'accounting.view', 'accounting.manage',
+        ])) {
+            $pushAll($this->tasksForFinance($today));
         }
 
-        // Gabungkan tugas deadline / pelanggaran SLA 11-Pos (Pabean, Billing, DO, Traffic) sesuai role user
-        foreach ($this->tasksForSlaDeadlines($roleCodes) as $slaItem) {
-            $items[] = $slaItem;
+        // 2. Dokumen Pabean (Draft PIB/PEB, Verifikasi HS & Berkas)
+        if ($this->hasAnyPerm($permissionCodes, ['document.view', 'document.create', 'document.edit', 'document.verify'])) {
+            $pushAll($this->tasksForDocumentStaff($today));
         }
 
-        // Gabungkan agenda CalendarEvent milik user pada hari ini (berlaku untuk semua role)
-        foreach ($this->tasksFromCalendar($user, $today) as $calItem) {
-            $items[] = $calItem;
+        // 3. Approval & Submit Dokumen Pabean ke CEISA 4.0 / NPD / SPJM
+        if ($this->hasAnyPerm($permissionCodes, ['document.approve', 'document.submit', 'ceisa.submit', 'document.edit_after_ceisa'])) {
+            $pushAll($this->tasksForDocumentSupervisor($today));
         }
 
-        // Deduplikasi item identik apabila user memiliki lebih dari satu role
+        // 4. Delivery Order (DO) Pelayaran & Mitigasi Free Time / Demurrage
+        if ($this->hasAnyPerm($permissionCodes, ['do.view', 'do.manage', 'do.process', 'do.release'])) {
+            $pushAll($this->tasksForDeliveryOrder($today));
+        }
+
+        // 5. Traffic, Kedatangan Kapal ETA, Trucking Dispatch & Messenger
+        if ($this->hasAnyPerm($permissionCodes, ['traffic.view', 'traffic.manage', 'traffic.process'])) {
+            $pushAll($this->tasksForTraffic($today));
+        }
+
+        // 6. Pemeriksaan Fisik Lapangan (Behandle TPS) & Gate Out / POD
+        if ($this->hasAnyPerm($permissionCodes, ['traffic.behandle', 'traffic.gateout'])) {
+            $pushAll($this->tasksForFieldStaff($user, $today));
+        }
+
+        // 7. Account Manager / Sales (Kunjungan Klien, Quotation, Surat Kuasa PPJK, Shipment PIC)
+        if ($this->hasAnyPerm($permissionCodes, ['crm.deal', 'crm.manage'])) {
+            $pushAll($this->tasksForAccountManager($user, $today));
+        }
+
+        // 8. Customer Service & Komunikasi Omnichannel (Inbox WA/Email & Info Milestone)
+        if ($this->hasAnyPerm($permissionCodes, ['crm.view', 'crm.manage'])) {
+            $pushAll($this->tasksForCustomerService($user, $today));
+        }
+
+        // 9. HRM & Kepegawaian (Cuti, Lembur, Koreksi Absensi, PKWT H-14, Kasbon, Exit Clearance)
+        if ($this->hasAnyPerm($permissionCodes, ['hrm.view', 'hrm.manage'])) {
+            $pushAll($this->tasksForHumanResources($today));
+        }
+
+        // 10. Approval Stage Jump, Eskalasi Operasional & Diskon
+        if ($this->hasAnyPerm($permissionCodes, ['workflow.rollback_stage', 'document.approve', 'ai.approve', 'crm.deal'])) {
+            $pushAll($this->tasksForManager($today, $permissionCodes));
+        }
+
+        // 11. Ringkasan Eksekutif Finansial / Demurrage sesuai permission gabungan
+        if ($this->hasAnyPerm($permissionCodes, ['dashboard.financial', 'ai.approve', 'setting.manage'])) {
+            $pushAll($this->tasksForExecutiveSummary($today, $permissionCodes));
+        }
+
+        // 12. Sistem & Gateway CEISA 4.0 Error / Retry
+        if ($this->hasAnyPerm($permissionCodes, ['setting.view', 'setting.manage', 'ceisa.submit'])) {
+            $pushAll($this->tasksForAdmin($today));
+        }
+
+        // 13. Tugas Deadline & Pelanggaran SLA 11-Pos Pabean/Operasional berdasarkan permission tahap
+        $pushAll($this->tasksForSlaDeadlines($permissionCodes));
+
+        // 14. Agenda CalendarEvent pribadi hari ini (berlaku untuk semua user)
+        $pushAll($this->tasksFromCalendar($user, $today));
+
+        // Deduplikasi item identik apabila user memiliki kombinasi permission dari beberapa modul
         $unique = [];
         $seenKeys = [];
         foreach ($items as $item) {
@@ -293,12 +347,43 @@ class DailyRoleTodoService
         $weight = ['URGENT' => 4, 'HIGH' => 3, 'MEDIUM' => 2, 'LOW' => 1];
         usort($unique, fn ($a, $b) => ($weight[$b['priority'] ?? 'MEDIUM'] ?? 2) <=> ($weight[$a['priority'] ?? 'MEDIUM'] ?? 2));
 
-        // Jika tidak ada item live sama sekali, sisipkan checklist rutin standar role agar To-Do pagi tetap aktif
+        // Fallback checklist rutin harian berdasarkan permission user apabila tidak ada item live spesifik hari ini
         if (empty($unique)) {
-            $unique = $this->defaultRoutineTasksForRoles($roleCodes, $today);
+            $unique = $this->defaultRoutineTasksForPermissions($permissionCodes, $today);
         }
 
         return array_slice($unique, 0, 20);
+    }
+
+    /**
+     * Resolve seluruh kode permission aktif yang dimiliki user (termasuk Super Admin bypass via allPermissions).
+     *
+     * @return array<int, string>
+     */
+    protected function resolveUserPermissionCodes(User $user): array
+    {
+        return $user->allPermissions()
+            ->pluck('code')
+            ->filter()
+            ->map(fn ($c) => strtolower(trim((string) $c)))
+            ->unique()
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @param  array<int, string>  $userPermissions
+     * @param  array<int, string>  $requiredAny
+     */
+    protected function hasAnyPerm(array $userPermissions, array $requiredAny): bool
+    {
+        foreach ($requiredAny as $perm) {
+            if (in_array(strtolower($perm), $userPermissions, true)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
