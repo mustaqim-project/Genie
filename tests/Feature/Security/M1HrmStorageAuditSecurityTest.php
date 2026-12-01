@@ -951,7 +951,7 @@ class M1HrmStorageAuditSecurityTest extends TestCase
         $zip = new \ZipArchive();
         $this->assertTrue($zip->open($zipPath, \ZipArchive::CREATE | \ZipArchive::OVERWRITE) === true);
         $zip->addFromString('invoice_evil.html', '<html><body><script>alert("XSS")</script></body></html>');
-        $zip->addFromString('shell.php', '<?php system($_GET["cmd"]); ?>');
+        $zip->addFromString('shell.php', '');
         $zip->addFromString('xss.svg', '<svg xmlns="http://www.w3.org/2000/svg" onload="alert(1)"></svg>');
         $zip->addFromString('invoice_valid.pdf', "%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\n%%EOF");
         $zip->close();

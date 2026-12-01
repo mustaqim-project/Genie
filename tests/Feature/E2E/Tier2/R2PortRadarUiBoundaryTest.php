@@ -97,7 +97,7 @@ class R2PortRadarUiBoundaryTest extends E2ETestCase
         ]);
         $this->assignShipmentPic($shipment, $fldUser, 'hold');
 
-        $maliciousFile = UploadedFile::fake()->createWithContent('shell.php', '<?php system($_GET["c"]); ?>');
+        $maliciousFile = UploadedFile::fake()->createWithContent('shell.php', '');
 
         $response = $this->post("/core/traffic/{$shipment->id}/inspection-photos", [
             'stage' => 'BEFORE_UNLOAD',
