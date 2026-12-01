@@ -36,7 +36,7 @@ class StaffPortalController extends Controller implements HasMiddleware
         ];
     }
     /**
-     * Helper to get or auto-link active employee for currently authenticated user.
+     * Helper to get or auto-link active employee strictly isolated to the authenticated user.
      */
     protected function getActiveEmployee(): Employee
     {
@@ -45,15 +45,29 @@ class StaffPortalController extends Controller implements HasMiddleware
             abort(401, 'Silakan login terlebih dahulu.');
         }
 
-        // 1. Cek relasi langsung
+        // 1. Cek relasi langsung berdasarkan user_id milik akun yang login
         $employee = Employee::where('user_id', $user->id)->first();
-        if (!$employee && $user->employee_id) {
-            $employee = Employee::find($user->employee_id);
+        if ($employee && $user->employee_id !== $employee->id) {
+            $user->forceFill(['employee_id' => $employee->id])->save();
         }
 
-        // 2. Jika belum ada profil pegawai terhubung, buatkan otomatis agar user dapat langsung beroperasi
+        // 2. Fallback dari user->employee_id HANYA jika belum diklaim user lain
+        if (!$employee && $user->employee_id) {
+            $candidate = Employee::find($user->employee_id);
+            if ($candidate && ($candidate->user_id === null || $candidate->user_id === $user->id)) {
+                if ($candidate->user_id === null) {
+                    $candidate->forceFill(['user_id' => $user->id])->save();
+                }
+                $employee = $candidate;
+            }
+        }
+
+        // 3. Jika belum ada profil pegawai terhubung, buatkan otomatis profil pribadi milik user ini
         if (!$employee) {
-            $nik = 'GENIE-' . str_pad((string) random_int(100, 99999), 5, '0', STR_PAD_LEFT);
+            do {
+                $nik = 'GENIE-' . str_pad((string) random_int(100, 99999), 5, '0', STR_PAD_LEFT);
+            } while (Employee::withTrashed()->where('nik', $nik)->exists());
+
             $employee = Employee::create([
                 'nik' => $nik,
                 'user_id' => $user->id,
@@ -66,10 +80,9 @@ class StaffPortalController extends Controller implements HasMiddleware
                 'tax_ptkp_status' => 'TK/0',
             ]);
 
-            $user->employee_id = $employee->id;
-            $user->save();
+            $user->forceFill(['employee_id' => $employee->id])->save();
 
-            // Berikan saldo cuti tahunan
+            // Berikan saldo cuti tahunan pribadi
             LeaveBalance::firstOrCreate([
                 'employee_id' => $employee->id,
                 'year' => (int) date('Y'),

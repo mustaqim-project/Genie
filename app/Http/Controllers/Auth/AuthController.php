@@ -19,13 +19,13 @@ use Illuminate\Support\Str;
 class AuthController extends Controller
 {
     /**
-     * Role sensitif yang mewajibkan Two-Factor Authentication (2FA)
+     * Role sensitif yang mewajibkan Two-Factor Authentication (2FA) saat login pertama kali
      * R-OWN: Pimpinan / Direktur Utama
      * R-FIN: Finance / Bendahara Pengeluaran & Piutang
-     * Di lingkungan produksi, R-ADM (System Admin) dan R-HR (HR Manager) juga wajib 2FA.
+     * Di lingkungan produksi, R-DIR, R-ADM (System Admin), dan R-HR (HR Manager) juga wajib OTP pertama kali.
      */
     protected const ROLES_REQUIRING_2FA = ['R-OWN', 'R-FIN'];
-    protected const ROLES_REQUIRING_2FA_PRODUCTION = ['R-OWN', 'R-FIN', 'R-ADM', 'R-HR'];
+    protected const ROLES_REQUIRING_2FA_PRODUCTION = ['R-OWN', 'R-DIR', 'R-FIN', 'R-ADM', 'R-HR'];
 
     /**
      * Tampilkan halaman login utama Genie (Apple HIG Split Layout)
@@ -92,10 +92,11 @@ class AuthController extends Controller
         // Kredensial valid, bersihkan counter throttle
         RateLimiter::clear($throttleKey);
 
-        // 4. Periksa apakah peran pengguna mewajibkan 2FA (Pimpinan, Finance, serta Admin & HR di produksi)
+        // 4. Periksa apakah peran pengguna mewajibkan OTP 2FA (cukup pada login pertama kali)
         $userRoleCodes = $user->roles()->pluck('code')->toArray();
         $required2FaRoles = app()->isProduction() ? self::ROLES_REQUIRING_2FA_PRODUCTION : self::ROLES_REQUIRING_2FA;
-        $needs2Fa = count(array_intersect($required2FaRoles, $userRoleCodes)) > 0;
+        $needs2Fa = !$user->hasCompletedFirstLoginOtp()
+            && count(array_intersect($required2FaRoles, $userRoleCodes)) > 0;
 
         if ($needs2Fa) {
             // Generate OTP 6 digit acak yang aman
@@ -150,7 +151,9 @@ class AuthController extends Controller
 
         AuditLog::record('LOGIN_SUCCESS', 'User', $user->id, null, ['auth_type' => 'STANDARD', 'email' => $user->email]);
 
-        return redirect()->intended(route('dashboard'))
+        $landingRoute = $user->hasPermission('dashboard.view') ? route('dashboard') : route('hrm.portal');
+
+        return redirect()->intended($landingRoute)
             ->with('success', 'Selamat datang kembali di Genie, ' . $user->name);
     }
 
@@ -228,11 +231,15 @@ class AuthController extends Controller
             ]);
         }
 
-        // Sukses verifikasi OTP
+        // Sukses verifikasi OTP (login pertama kali selesai; login berikutnya tidak perlu OTP lagi)
         $user = User::find($twoFaData['user_id']);
         if (!$user || !$user->is_active) {
             Session::forget('2fa');
             return redirect()->route('login')->withErrors(['email' => 'Akun tidak valid atau dinonaktifkan.']);
+        }
+
+        if (!$user->hasCompletedFirstLoginOtp()) {
+            $user->forceFill(['otp_verified_at' => now()])->save();
         }
 
         Auth::login($user, $twoFaData['remember'] ?? false);
@@ -242,7 +249,9 @@ class AuthController extends Controller
 
         AuditLog::record('LOGIN_SUCCESS', 'User', $user->id, null, ['auth_type' => '2FA', 'email' => $user->email]);
 
-        return redirect()->intended(route('dashboard'))
+        $landingRoute = $user->hasPermission('dashboard.view') ? route('dashboard') : route('hrm.portal');
+
+        return redirect()->intended($landingRoute)
             ->with('success', 'Verifikasi 2-Langkah berhasil. Selamat datang, ' . $user->name);
     }
 

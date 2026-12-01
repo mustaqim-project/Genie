@@ -93,6 +93,15 @@
                 <span x-show="!sidebarCollapsed" class="truncate">Dashboard</span>
             </a>
             @endif
+
+            <!-- MENU ABSEN / PORTAL MANDIRI PRIBADI (TERBUKA UNTUK SEMUA ROLE YANG LOGIN) -->
+            <a href="{{ route('hrm.portal') }}"
+               :class="sidebarCollapsed ? 'lg:w-10 lg:h-10 lg:mx-auto lg:px-0 lg:justify-center' : 'w-full px-2.5 py-2'"
+               class="{{ $navLinkBase }} {{ request()->routeIs('hrm.portal*') ? $navLinkActive : $navLinkIdle }}"
+               title="Absen & Portal Mandiri Karyawan (Presensi, Slip Gaji, Cuti & Kasbon)">
+                <i data-lucide="user-check" class="w-4 h-4 flex-shrink-0 {{ request()->routeIs('hrm.portal*') ? 'text-white' : 'text-slate-400 dark:text-slate-500 group-hover:text-slate-900 dark:group-hover:text-white' }}"></i>
+                <span x-show="!sidebarCollapsed" class="truncate">Absen</span>
+            </a>
         </div>
 
         <div x-show="sidebarCollapsed" x-cloak class="hidden lg:block w-7 h-px mx-auto my-2 bg-black/[0.08] dark:bg-white/[0.1]"></div>

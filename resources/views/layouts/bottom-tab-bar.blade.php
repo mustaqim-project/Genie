@@ -145,12 +145,18 @@
             @endif
         </div>
 
-        <!-- Profile & Logout Link -->
-        <div class="pt-3 border-t border-black/5 dark:border-white/10 flex items-center justify-between">
-            <a href="{{ route('profile') }}" class="flex items-center gap-2 text-xs font-semibold text-black/80 dark:text-white/80">
-                <i data-lucide="user" class="w-4 h-4 text-sky-600"></i>
-                <span>Profil Pengguna</span>
-            </a>
+        <!-- Profile, ESS Portal & Logout Link -->
+        <div class="pt-3 border-t border-black/5 dark:border-white/10 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-3">
+                <a href="{{ route('hrm.portal') }}" class="flex items-center gap-1.5 text-xs font-semibold text-sky-600 dark:text-sky-400">
+                    <i data-lucide="user-check" class="w-4 h-4"></i>
+                    <span>Absen</span>
+                </a>
+                <a href="{{ route('profile') }}" class="flex items-center gap-1.5 text-xs font-semibold text-black/80 dark:text-white/80">
+                    <i data-lucide="user" class="w-4 h-4 text-slate-500"></i>
+                    <span>Profil</span>
+                </a>
+            </div>
             <form action="{{ route('logout') }}" method="POST" class="inline">
                 @csrf
                 <button type="submit" class="text-xs font-semibold text-rose-600 hover:underline">

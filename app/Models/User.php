@@ -44,9 +44,18 @@ class User extends Authenticatable
     {
         return [
             'email_verified_at' => 'datetime',
+            'otp_verified_at' => 'datetime',
             'password' => 'hashed',
             'is_active' => 'boolean',
         ];
+    }
+
+    /**
+     * Periksa apakah pengguna sudah menyelesaikan verifikasi OTP login pertama kali.
+     */
+    public function hasCompletedFirstLoginOtp(): bool
+    {
+        return $this->otp_verified_at !== null;
     }
 
     /**

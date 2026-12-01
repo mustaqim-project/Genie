@@ -180,4 +180,54 @@ class LoginOptimizationAndOtpTest extends TestCase
         $newCode = session('2fa.code');
         $this->assertNotEquals('111111', $newCode);
     }
+
+    public function test_otp_is_required_only_on_first_login_for_web_and_mobile(): void
+    {
+        $this->withoutMiddleware(\Illuminate\Foundation\Http\Middleware\PreventRequestForgery::class);
+        Mail::fake();
+
+        Config::set('app.env', 'production');
+        App::detectEnvironment(fn() => 'production');
+        Config::set('auth.mobile_enforce_2fa', true);
+
+        $this->assertNull($this->ownerUser->fresh()->otp_verified_at);
+
+        // 1. Login Web pertama kali wajib redirect ke OTP & kirim LoginOtpMail
+        $firstLogin = $this->post(route('login.post'), [
+            'email' => $this->ownerUser->email,
+            'password' => 'password',
+        ]);
+        $firstLogin->assertRedirect(route('login.otp'));
+        Mail::assertSent(LoginOtpMail::class, 1);
+
+        $otpCode = (string) session('2fa.code');
+        $verifyRes = $this->post(route('login.otp.post'), ['otp' => $otpCode]);
+        $verifyRes->assertRedirect(route('dashboard'));
+        $this->assertAuthenticatedAs($this->ownerUser);
+        $this->assertNotNull($this->ownerUser->fresh()->otp_verified_at);
+
+        // 2. Logout lalu login Web kedua kali -> langsung masuk dashboard TANPA OTP
+        $this->post(route('logout'));
+        $this->assertGuest();
+
+        Mail::fake();
+        $secondLogin = $this->post(route('login.post'), [
+            'email' => $this->ownerUser->email,
+            'password' => 'password',
+        ]);
+        $secondLogin->assertRedirect(route('dashboard'));
+        $this->assertAuthenticatedAs($this->ownerUser);
+        Mail::assertNothingSent();
+
+        // 3. Mobile login untuk user yang sudah lolos OTP pertama kali langsung dapat access_token tanpa requires_2fa
+        $mobileRes = $this->postJson('/api/v1/mobile/auth/login', [
+            'email' => $this->ownerUser->email,
+            'password' => 'password',
+            'device_name' => 'Trusted Device',
+        ]);
+        $mobileRes->assertStatus(200)
+            ->assertJsonPath('success', true)
+            ->assertJsonMissingPath('requires_2fa');
+        $this->assertNotEmpty($mobileRes->json('access_token'));
+    }
 }

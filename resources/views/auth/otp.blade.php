@@ -53,9 +53,9 @@
             <div class="flex justify-center mb-3">
                 <div class="mk">G</div>
             </div>
-            <h1 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">Verifikasi 2-Langkah</h1>
+            <h1 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">Verifikasi Login Pertama</h1>
             <p class="text-slate-400 text-sm mt-1.5">
-                Keamanan tingkat tinggi untuk akun <b class="text-white">{{ $twoFaData['email'] ?? 'Pengguna' }}</b> ({{ $twoFaData['role'] ?? 'Role' }}).
+                Verifikasi OTP 1x untuk aktivasi login perdana akun <b class="text-white">{{ $twoFaData['email'] ?? 'Pengguna' }}</b> ({{ $twoFaData['role'] ?? 'Role' }}).
             </p>
         </div>
 

@@ -59,9 +59,9 @@ class MobileAuthController extends Controller
 
         \Illuminate\Support\Facades\Cache::forget($lockoutKey);
 
-        // Wajib tantangan 2FA OTP pada peran sensitif saat produksi / diaktifkan
+        // Wajib tantangan 2FA OTP cukup pada login pertama kali peran sensitif saat produksi / diaktifkan
         $enforce2fa = (bool) config('auth.mobile_enforce_2fa', app()->isProduction());
-        if ($enforce2fa && $user->hasAnyRole(['R-OWN', 'R-FIN', 'R-ADM', 'R-HR'])) {
+        if ($enforce2fa && !$user->hasCompletedFirstLoginOtp() && $user->hasAnyRole(['R-OWN', 'R-DIR', 'R-FIN', 'R-ADM', 'R-HR'])) {
             $otpCode = (string) random_int(100000, 999999);
             $challengeToken = 'mob2fa_' . Str::random(40);
             \Illuminate\Support\Facades\Cache::put('mobile_2fa_' . hash('sha256', $challengeToken), [
@@ -126,6 +126,10 @@ class MobileAuthController extends Controller
         $user = User::find($challenge['user_id']);
         if (!$user || !$user->is_active) {
             return response()->json(['success' => false, 'message' => 'Akun pengguna tidak aktif.'], 403);
+        }
+
+        if (!$user->hasCompletedFirstLoginOtp()) {
+            $user->forceFill(['otp_verified_at' => now()])->save();
         }
 
         return $this->issueMobileTokenResponse($user, (string) ($challenge['device_name'] ?? 'GENIE Mobile App'));
