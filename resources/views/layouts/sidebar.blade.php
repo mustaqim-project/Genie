@@ -102,6 +102,29 @@
                 <i data-lucide="user-check" class="w-4 h-4 flex-shrink-0 {{ request()->routeIs('hrm.portal*') ? 'text-white' : 'text-slate-400 dark:text-slate-500 group-hover:text-slate-900 dark:group-hover:text-white' }}"></i>
                 <span x-show="!sidebarCollapsed" class="truncate">Absen</span>
             </a>
+
+            <!-- MENU TO-DO LIST OTOMATIS HARIAN (TERBUKA UNTUK SEMUA ROLE YANG LOGIN) -->
+            @php
+                $myOpenTodosCount = auth()->check()
+                    ? \App\Models\Todo::where('assigned_to_user_id', auth()->id())
+                        ->whereIn('status', ['TODO', 'IN_PROGRESS'])
+                        ->count()
+                    : 0;
+            @endphp
+            <a href="{{ route('todos.index') }}"
+               :class="sidebarCollapsed ? 'lg:w-10 lg:h-10 lg:mx-auto lg:px-0 lg:justify-center' : 'w-full px-2.5 py-2 justify-between'"
+               class="{{ $navLinkBase }} {{ request()->routeIs('todos.*') ? $navLinkActive : $navLinkIdle }}"
+               title="To-Do List Harian Otomatis (07:00 WIB sesuai role) & Delegasi Tugas">
+                <div :class="sidebarCollapsed ? 'lg:flex-none lg:justify-center' : 'min-w-0 flex-1 mr-1.5'" class="flex items-center gap-2.5">
+                    <i data-lucide="check-square" class="w-4 h-4 flex-shrink-0 {{ request()->routeIs('todos.*') ? 'text-white' : 'text-slate-400 dark:text-slate-500 group-hover:text-slate-900 dark:group-hover:text-white' }}"></i>
+                    <span x-show="!sidebarCollapsed" class="truncate">To-Do List</span>
+                </div>
+                @if($myOpenTodosCount > 0)
+                    <span x-show="!sidebarCollapsed" class="px-1.5 py-0.5 rounded-full text-[10px] font-bold tabular-nums {{ request()->routeIs('todos.*') ? 'bg-white/20 text-white' : 'bg-[#0284c7]/10 text-[#0284c7] dark:bg-[#0A84FF]/20 dark:text-[#60A5FA]' }}">
+                        {{ $myOpenTodosCount > 99 ? '99+' : $myOpenTodosCount }}
+                    </span>
+                @endif
+            </a>
         </div>
 
         <div x-show="sidebarCollapsed" x-cloak class="hidden lg:block w-7 h-px mx-auto my-2 bg-black/[0.08] dark:bg-white/[0.1]"></div>
@@ -213,14 +236,6 @@
             </a>
             @endif
 
-            <!-- MENU 5: TO-DO & DELEGASI TUGAS -->
-            <a href="{{ route('todos.index') }}"
-               :class="sidebarCollapsed ? 'lg:w-10 lg:h-10 lg:mx-auto lg:px-0 lg:justify-center' : 'w-full px-2.5 py-2'"
-               class="{{ $navLinkBase }} {{ request()->routeIs('todos.*') ? $navLinkActive : $navLinkIdle }}"
-               title="Papan Tugas & Delegasi Rekan (To-Do) — Tautan portal klien dapat dibuat pada masing-masing proyek">
-                <i data-lucide="check-square" class="w-4 h-4 flex-shrink-0 {{ request()->routeIs('todos.*') ? 'text-white' : 'text-slate-400 dark:text-slate-500 group-hover:text-slate-900 dark:group-hover:text-white' }}"></i>
-                <span x-show="!sidebarCollapsed" class="truncate">Tugas &amp; Delegasi</span>
-            </a>
         </div>
 
         <div x-show="sidebarCollapsed" x-cloak class="hidden lg:block w-7 h-px mx-auto my-2 bg-black/[0.08] dark:bg-white/[0.1]"></div>

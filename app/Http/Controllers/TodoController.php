@@ -16,12 +16,12 @@ use Illuminate\Support\Facades\DB;
 class TodoController extends Controller implements HasMiddleware
 {
     /**
-     * Daftarkan middleware proteksi RBAC level Controller
+     * Daftarkan middleware proteksi level Controller (semua user login bisa mengakses To-Do miliknya).
      */
     public static function middleware(): array
     {
         return [
-            new Middleware('permission:dashboard.view|document.view|do.view|traffic.view|hrm.view|crm.view'),
+            new Middleware('auth'),
         ];
     }
     /**
@@ -44,8 +44,8 @@ class TodoController extends Controller implements HasMiddleware
         } elseif ($viewScope === 'delegated') {
             $query->where('created_by_user_id', $user->id)->where('assigned_to_user_id', '!=', $user->id);
         } elseif ($viewScope === 'all') {
-            if (!in_array($user->role ?? '', ['R-OWN', 'R-MGR', 'R-SYS'])) {
-                $query->where(function($q) use ($user) {
+            if (!$user->isSuperAdmin() && !$user->hasAnyRole(['R-OWN', 'R-DIR', 'R-MGR', 'R-ADM'])) {
+                $query->where(function ($q) use ($user) {
                     $q->where('assigned_to_user_id', $user->id)
                       ->orWhere('created_by_user_id', $user->id);
                 });
@@ -193,7 +193,7 @@ class TodoController extends Controller implements HasMiddleware
         $user = auth()->user();
         if (
             !$user->isSuperAdmin()
-            && !$user->hasAnyRole(['R-ADM', 'R-OWN', 'R-MGR'])
+            && !$user->hasAnyRole(['R-ADM', 'R-OWN', 'R-DIR', 'R-MGR'])
             && !$user->hasPermission('setting.manage')
         ) {
             abort(403, 'Anda tidak memiliki otoritas menjalankan briefing To-Do harian seluruh role.');

@@ -135,7 +135,7 @@
             @endif
             <a href="{{ route('todos.index') }}" class="flex flex-col items-center gap-1.5 p-2.5 rounded-2xl bg-black/5 dark:bg-white/5 hover:bg-sky-50 dark:hover:bg-sky-950/40 transition">
                 <i data-lucide="check-square" class="w-5 h-5 text-amber-600 dark:text-amber-400"></i>
-                <span class="text-[11px] font-medium">To-Do</span>
+                <span class="text-[11px] font-medium">To-Do List</span>
             </a>
             @if(!auth()->check() || auth()->user()->hasPermission('setting.view') || auth()->user()->hasPermission('setting.manage'))
             <a href="{{ route('settings.roles.index') }}" class="flex flex-col items-center gap-1.5 p-2.5 rounded-2xl bg-black/5 dark:bg-white/5 hover:bg-sky-50 dark:hover:bg-sky-950/40 transition">

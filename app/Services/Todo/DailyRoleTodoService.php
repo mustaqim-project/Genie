@@ -38,6 +38,7 @@ class DailyRoleTodoService
     public const ROLE_LABELS = [
         'R-ADM' => 'Admin Sistem & Gateway',
         'R-OWN' => 'Pimpinan (Owner)',
+        'R-DIR' => 'Pimpinan (Direktur)',
         'R-AM' => 'Account Manager & Sales',
         'R-DOC' => 'Staff Dokumen Pabean',
         'R-DOC-SPV' => 'Supervisor Dokumen',
@@ -255,6 +256,7 @@ class DailyRoleTodoService
                 'R-CS' => $this->tasksForCustomerService($user, $today),
                 'R-HR' => $this->tasksForHumanResources($today),
                 'R-MGR' => $this->tasksForManager($today),
+                'R-DIR' => $this->tasksForDirector($today),
                 'R-OWN' => $this->tasksForOwner($today),
                 'R-ADM' => $this->tasksForAdmin($today),
                 default => [],
@@ -263,6 +265,11 @@ class DailyRoleTodoService
             foreach ($roleItems as $item) {
                 $items[] = $item;
             }
+        }
+
+        // Gabungkan tugas deadline / pelanggaran SLA 11-Pos (Pabean, Billing, DO, Traffic) sesuai role user
+        foreach ($this->tasksForSlaDeadlines($roleCodes) as $slaItem) {
+            $items[] = $slaItem;
         }
 
         // Gabungkan agenda CalendarEvent milik user pada hari ini (berlaku untuk semua role)
@@ -408,9 +415,43 @@ class DailyRoleTodoService
                 'category' => 'Expense Operasional',
                 'priority' => 'MEDIUM',
                 'label' => "[EXPENSE {$exp->status}] {$exp->request_no} ({$exp->requester_division}) — Rp {$amount}",
-                'url' => $this->safeRoute('finance.cash-bank.index'),
+                'url' => $this->safeRoute('finance.approvals.index'),
                 'shipment_id' => $exp->shipment_id,
             ];
+        }
+
+        // 6. Pengajuan Payroll dari HRD menunggu pencairan Finance
+        if (Schema::hasTable('payroll_runs') && Schema::hasColumn('payroll_runs', 'requested_to_finance_at')) {
+            $pendingPayrolls = \App\Models\PayrollRun::whereNotNull('requested_to_finance_at')
+                ->whereNull('paid_recap_at')
+                ->orderBy('period')
+                ->limit(3)
+                ->get();
+            foreach ($pendingPayrolls as $pr) {
+                $items[] = [
+                    'key' => 'fin-pay-' . $pr->id,
+                    'category' => 'Approval Payroll HRD',
+                    'priority' => 'HIGH',
+                    'label' => "[PENCAIRAN PAYROLL] Periode {$pr->period} menunggu pembayaran & upload bukti transfer Finance",
+                    'url' => $this->safeRoute('finance.approvals.index'),
+                    'shipment_id' => null,
+                ];
+            }
+        }
+
+        // 7. Mutasi Rekening Bank (BCA / Mandiri) yang belum direkonsiliasi
+        if (Schema::hasTable('bank_statement_lines')) {
+            $unmatchedBank = \App\Models\BankStatementLine::where('match_status', 'UNMATCHED')->count();
+            if ($unmatchedBank > 0) {
+                $items[] = [
+                    'key' => 'fin-recon-' . $today->toDateString(),
+                    'category' => 'Rekonsiliasi Bank',
+                    'priority' => 'MEDIUM',
+                    'label' => "[REKONSILIASI BANK] {$unmatchedBank} mutasi BCA/Mandiri belum cocok dengan transaksi ERP",
+                    'url' => $this->safeRoute('finance.cash-bank.recon.index'),
+                    'shipment_id' => null,
+                ];
+            }
         }
 
         return $items;
@@ -547,6 +588,23 @@ class DailyRoleTodoService
                 'url' => $this->safeRoute('core.traffic.index'),
                 'shipment_id' => $shp->id,
             ];
+        }
+
+        // 4. Tugas kurir / messenger aktif yang belum selesai kirim/ambil
+        if (Schema::hasTable('messenger_tasks')) {
+            $openMessenger = \App\Models\MessengerTask::whereNotIn('status', ['DELIVERED', 'COLLECTED', 'DONE'])
+                ->limit(4)
+                ->get();
+            foreach ($openMessenger as $mt) {
+                $items[] = [
+                    'key' => 'trf-msg-' . $mt->id,
+                    'category' => 'Messenger / Kurir',
+                    'priority' => 'MEDIUM',
+                    'label' => "[MONITOR MESSENGER ({$mt->status})] {$mt->task_no} • {$mt->destination}",
+                    'url' => $this->safeRoute('core.traffic.ops'),
+                    'shipment_id' => $mt->shipment_id,
+                ];
+            }
         }
 
         return $items;
@@ -922,6 +980,23 @@ class DailyRoleTodoService
             ];
         }
 
+        if (Schema::hasTable('exit_clearances')) {
+            $pendingExits = \App\Models\ExitClearance::with('employee')
+                ->where('status', '!=', 'CLEARED')
+                ->limit(3)
+                ->get();
+            foreach ($pendingExits as $ex) {
+                $items[] = [
+                    'key' => 'hr-exit-' . $ex->id,
+                    'category' => 'Exit Clearance',
+                    'priority' => 'MEDIUM',
+                    'label' => "[EXIT CLEARANCE] {$ex->employee?->full_name} — Status: {$ex->status}",
+                    'url' => $this->safeRoute('hrm.ops.index'),
+                    'shipment_id' => null,
+                ];
+            }
+        }
+
         return $items;
     }
 
@@ -974,6 +1049,100 @@ class DailyRoleTodoService
                 'url' => $this->safeRoute('core.tracking.index'),
                 'shipment_id' => $shp->id,
             ];
+        }
+
+        return $items;
+    }
+
+    /**
+     * R-DIR: Ringkasan eksekutif Direktur (SLA Pabean kritis, AR/AP jatuh tempo, Approval & Demurrage).
+     */
+    protected function tasksForDirector(Carbon $today): array
+    {
+        return $this->tasksForOwner($today);
+    }
+
+    /**
+     * Deteksi pekerjaan yang sudah melewati / mendekati deadline SLA (Pabean, Billing, DO, Traffic) sesuai role user.
+     *
+     * @param  array<int, string>  $roleCodes
+     * @return array<int, array<string, mixed>>
+     */
+    protected function tasksForSlaDeadlines(array $roleCodes): array
+    {
+        $items = [];
+        $isExecutive = count(array_intersect(['R-MGR', 'R-DIR', 'R-OWN', 'R-ADM'], $roleCodes)) > 0;
+
+        $activeShipments = Shipment::withoutGlobalScopes()
+            ->with('client')
+            ->whereNull('closed_at')
+            ->latest('updated_at')
+            ->limit(40)
+            ->get();
+
+        foreach ($activeShipments as $shp) {
+            $meta = $shp->current_stage_meta;
+            $stageRole = strtoupper((string) ($meta['role'] ?? 'R-DOC'));
+            $stageTitle = (string) ($meta['title'] ?? $shp->status_tahap);
+            $targetHours = (int) ($meta['sla_hours'] ?? 8);
+            $slaStatus = $shp->sla_status;
+
+            if (!in_array($slaStatus, ['late', 'warn'], true)) {
+                continue;
+            }
+
+            $roleMatches = in_array($stageRole, $roleCodes, true)
+                || ($stageRole === 'R-DOC' && in_array('R-DOC-SPV', $roleCodes, true))
+                || ($isExecutive && $slaStatus === 'late');
+
+            if (!$roleMatches) {
+                continue;
+            }
+
+            $tag = $slaStatus === 'late' ? 'DEADLINE SLA TERLEWAT' : 'MENDEKATI DEADLINE SLA';
+            $elapsed = $shp->updated_at ? (int) max(0, $shp->updated_at->diffInHours(now())) : 0;
+            $clientName = $shp->client?->name ?? '-';
+            $routeName = match ($stageRole) {
+                'R-DO' => 'core.do.index',
+                'R-TRF', 'R-FLD' => 'core.traffic.index',
+                'R-FIN' => 'finance.invoices.index',
+                default => 'core.tracking.index',
+            };
+
+            $items[] = [
+                'key' => 'sla-' . $shp->id . '-' . $stageRole,
+                'category' => 'Deadline SLA Pabean & Ops',
+                'priority' => $slaStatus === 'late' ? 'URGENT' : 'HIGH',
+                'label' => "[{$tag}] {$shp->project_no} ({$clientName}) — Tahap {$stageTitle} ({$elapsed}j / batas {$targetHours}j)",
+                'url' => $this->safeRoute($routeName),
+                'shipment_id' => $shp->id,
+            ];
+        }
+
+        // Dokumen PIB/PEB dengan permintaan revisi atau menunggu approval SPV/Customer
+        if (
+            Schema::hasColumn('shipments', 'doc_review_status')
+            && count(array_intersect(['R-DOC', 'R-DOC-SPV', 'R-MGR', 'R-DIR'], $roleCodes)) > 0
+        ) {
+            $reviewQueue = Shipment::withoutGlobalScopes()
+                ->with('client')
+                ->whereNull('closed_at')
+                ->whereIn('doc_review_status', ['PENDING_REVIEW', 'REVISION_REQUESTED'])
+                ->limit(5)
+                ->get();
+
+            foreach ($reviewQueue as $shp) {
+                $isRevision = $shp->doc_review_status === 'REVISION_REQUESTED';
+                $tag = $isRevision ? 'REVISI REVIEW PIB/PEB' : 'APPROVAL REVIEW PIB/PEB';
+                $items[] = [
+                    'key' => 'doc-rev-' . $shp->id,
+                    'category' => 'Review Pabean PIB/PEB',
+                    'priority' => $isRevision ? 'URGENT' : 'HIGH',
+                    'label' => "[{$tag}] {$shp->project_no} ({$shp->client?->name}) menunggu tindak lanjut & approval sebelum submit CEISA",
+                    'url' => route('core.document.review', $shp->id),
+                    'shipment_id' => $shp->id,
+                ];
+            }
         }
 
         return $items;
@@ -1152,6 +1321,9 @@ class DailyRoleTodoService
             ],
             'R-OWN' => [
                 'Tinjau ringkasan KPI harian perusahaan, piutang/hutang jatuh tempo, dan persetujuan strategis.',
+            ],
+            'R-DIR' => [
+                'Tinjau laporan SLA pabean, posisi piutang/hutang jatuh tempo, serta persetujuan operasional.',
             ],
             'R-ADM' => [
                 'Periksa status integrasi gateway CEISA 4.0, antrean sinkronisasi, dan kesehatan layanan sistem.',

@@ -182,4 +182,53 @@ class DailyRoleTodoAutomationTest extends TestCase
 
         $this->assertNotNull($notif->fresh()->read_at);
     }
+
+    public function test_customs_sla_deadline_and_director_role_and_universal_todo_menu_work(): void
+    {
+        Mail::fake();
+
+        $dirRole = \App\Models\Role::firstOrCreate(
+            ['code' => 'R-DIR'],
+            ['name' => 'Pimpinan (direktur)', 'description' => 'Direktur']
+        );
+        $dirUser = User::create([
+            'name' => 'Pak Renhard Direktur',
+            'email' => 'renhard.dir@agungtrans.co.id',
+            'password' => \Illuminate\Support\Facades\Hash::make('atrans2018'),
+            'is_active' => true,
+        ]);
+        $dirUser->roles()->sync([$dirRole->id]);
+
+        $docStaff = User::where('email', 'doc.staff@agungtrans.co.id')->firstOrFail();
+
+        // Buat shipment Pabean DOC_COLLECTING yang sudah melewati batas SLA (updated 72 jam lalu)
+        $shipment = Shipment::withoutGlobalScopes()->firstOrFail();
+        $shipment->update([
+            'status_tahap' => 'DOC_COLLECTING',
+            'closed_at' => null,
+        ]);
+        \Illuminate\Support\Facades\DB::table('shipments')
+            ->where('id', $shipment->id)
+            ->update(['updated_at' => now()->subHours(72)]);
+
+        $this->artisan('todos:send-daily-briefing', ['--force' => true])
+            ->assertExitCode(0);
+
+        $docTodo = Todo::with('checklists')
+            ->where('assigned_to_user_id', $docStaff->id)
+            ->where('category', 'DAILY_BRIEFING')
+            ->firstOrFail();
+        $this->assertStringContainsString('DEADLINE SLA TERLEWAT', $docTodo->checklists->pluck('item_text')->implode(' | '));
+
+        $dirTodo = Todo::with('checklists')
+            ->where('assigned_to_user_id', $dirUser->id)
+            ->where('category', 'DAILY_BRIEFING')
+            ->firstOrFail();
+        $this->assertStringContainsString('DEADLINE SLA TERLEWAT', $dirTodo->checklists->pluck('item_text')->implode(' | '));
+
+        // Pastikan R-DIR & semua role (termasuk R-FIN) bisa membuka menu To-Do List (/todos) dan melihat menu "To-Do List"
+        $finance = User::where('email', 'finance@agungtrans.co.id')->firstOrFail();
+        $this->actingAs($dirUser)->get(route('todos.index'))->assertStatus(200)->assertSee('To-Do List');
+        $this->actingAs($finance)->get(route('todos.index'))->assertStatus(200)->assertSee('To-Do List');
+    }
 }
