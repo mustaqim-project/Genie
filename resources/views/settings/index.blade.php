@@ -7,11 +7,11 @@
     <!-- Header -->
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
         <div>
-            <div class="text-xs text-slate-500 font-medium mb-1">
-                <a href="{{ route('dashboard') }}" class="hover:underline">Dashboard</a> / <span class="text-slate-800 font-semibold">Setting & Hak Akses</span>
+            <div class="text-xs text-slate-500 dark:text-slate-400 font-medium mb-1">
+                <a href="{{ route('dashboard') }}" class="hover:underline">Dashboard</a> / <span class="text-slate-800 dark:text-white font-semibold">Setting &amp; Hak Akses</span>
             </div>
-            <h1 class="text-2xl font-black text-slate-900 tracking-tight">Pusat Kendali Pengguna & Hak Akses (RBAC)</h1>
-            <p class="text-xs text-slate-500 mt-1">Manajemen otorisasi 12 peran resmi, kendali akun, matriks perizinan, dan konfigurasi integrasi CEISA 4.0.</p>
+            <h1 class="text-2xl font-black text-slate-900 dark:text-white tracking-tight">Pusat Kendali Pengguna &amp; Hak Akses (RBAC)</h1>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Manajemen otorisasi 12 peran resmi, kendali akun, matriks perizinan, dan konfigurasi integrasi CEISA 4.0.</p>
         </div>
         <div class="flex items-center space-x-3">
             <span class="inline-flex items-center px-3 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-bold shadow-sm">
@@ -1058,14 +1058,14 @@
     </div>
 
     <!-- MODAL TAMBAH PENGGUNA BARU -->
-    <div x-show="showAddUserModal" x-cloak class="fixed inset-0 z-50 overflow-y-auto bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-8 shadow-2xl border border-slate-200" @click.outside="showAddUserModal = false">
-            <div class="flex items-center justify-between pb-4 border-b border-slate-100 mb-6">
+    <div x-show="showAddUserModal" x-cloak class="fixed inset-0 z-[200] overflow-y-auto bg-slate-900/55 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4" role="dialog" aria-modal="true">
+        <div class="bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-3xl max-w-3xl w-full p-5 sm:p-8 shadow-2xl border border-slate-200 dark:border-white/10 max-h-[92vh] overflow-y-auto pb-24 sm:pb-8" @click.outside="showAddUserModal = false">
+            <div class="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-white/10 mb-6">
                 <div>
-                    <h3 class="text-base font-bold text-slate-900">Tambah Akun Pengguna Baru</h3>
-                    <p class="text-xs text-slate-500 mt-0.5">Daftarkan akun staf dan pilih peran RBAC yang berwenang.</p>
+                    <h3 class="text-base font-bold text-slate-900 dark:text-white">Tambah Akun Pengguna Baru</h3>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Daftarkan akun staf dan pilih peran RBAC yang berwenang.</p>
                 </div>
-                <button type="button" @click="showAddUserModal = false" class="text-slate-400 hover:text-slate-600">
+                <button type="button" @click="showAddUserModal = false" class="p-2 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-white cursor-pointer" aria-label="Tutup Modal Pengguna">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
                     </svg>
@@ -1075,40 +1075,40 @@
             <form action="{{ route('setting.users.store') }}" method="POST" class="space-y-4">
                 @csrf
                 <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">Nama Lengkap</label>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Nama Lengkap</label>
                     <input type="text" name="name" required placeholder="Contoh: Rian Hidayat"
-                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs focus:ring-2 focus:ring-brand-500 focus:outline-none">
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1">Email Resmi</label>
+                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Email Resmi</label>
                         <input type="email" name="email" required placeholder="nama@agungtrans.co.id"
-                            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs focus:ring-2 focus:ring-brand-500 focus:outline-none">
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1">No. HP / WA</label>
+                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">No. HP / WA</label>
                         <input type="text" name="phone" placeholder="08123456789"
-                            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs focus:ring-2 focus:ring-brand-500 focus:outline-none">
                     </div>
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1">Jabatan</label>
+                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Jabatan</label>
                         <input type="text" name="job_title" placeholder="Contoh: Staff Dokumen"
-                            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs focus:ring-2 focus:ring-brand-500 focus:outline-none">
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1">Departemen</label>
+                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Departemen</label>
                         <input type="text" name="department" placeholder="Customs & Documentation"
-                            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs focus:ring-2 focus:ring-brand-500 focus:outline-none">
                     </div>
                 </div>
 
                 <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">Peran Awal (RBAC)</label>
-                    <select name="role_id" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-medium focus:ring-2 focus:ring-brand-500 focus:outline-none bg-white">
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Peran Awal (RBAC)</label>
+                    <select name="role_id" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 text-xs font-medium focus:ring-2 focus:ring-brand-500 focus:outline-none bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white">
                         @foreach($roles as $r)
                             <option value="{{ $r->id }}">[{{ $r->code }}] {{ $r->name }} - {{ $r->description }}</option>
                         @endforeach
@@ -1116,16 +1116,16 @@
                 </div>
 
                 <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">Kata Sandi Awal</label>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Kata Sandi Awal</label>
                     <input type="password" name="password" required placeholder="Minimal 6 karakter"
-                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs focus:ring-2 focus:ring-brand-500 focus:outline-none">
                 </div>
 
-                <div class="pt-4 flex items-center justify-end space-x-3 border-t border-slate-100">
-                    <button type="button" @click="showAddUserModal = false" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 font-bold text-xs hover:bg-slate-50 transition-colors">
+                <div class="pt-4 flex items-center justify-end space-x-3 border-t border-slate-100 dark:border-white/10">
+                    <button type="button" @click="showAddUserModal = false" class="px-4 py-2 rounded-xl border border-slate-200 dark:border-white/15 text-slate-600 dark:text-slate-300 font-bold text-xs hover:bg-slate-50 dark:hover:bg-white/10 transition-colors cursor-pointer">
                         Batal
                     </button>
-                    <button type="submit" class="px-5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shadow-xs transition-all active:scale-95 cursor-pointer">
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-[#0284c7] hover:bg-[#0071E3] text-white font-bold text-xs shadow-xs transition-all active:scale-95 cursor-pointer">
                         Simpan Pengguna
                     </button>
                 </div>
@@ -1134,14 +1134,14 @@
     </div>
 
     <!-- MODAL HUBUNGKAN AKUN MEDIA SOSIAL -->
-    <div x-show="showAddSocialModal" x-cloak class="fixed inset-0 z-50 overflow-y-auto bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl border border-slate-200" @click.outside="showAddSocialModal = false">
-            <div class="flex items-center justify-between pb-4 border-b border-slate-100 mb-6">
+    <div x-show="showAddSocialModal" x-cloak class="fixed inset-0 z-[200] overflow-y-auto bg-slate-900/55 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4" role="dialog" aria-modal="true">
+        <div class="bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-3xl max-w-2xl w-full p-5 sm:p-8 shadow-2xl border border-slate-200 dark:border-white/10 max-h-[92vh] overflow-y-auto pb-24 sm:pb-8" @click.outside="showAddSocialModal = false">
+            <div class="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-white/10 mb-6">
                 <div>
-                    <h3 class="text-base font-bold text-slate-900">Hubungkan Saluran Media Sosial</h3>
-                    <p class="text-xs text-slate-500 mt-0.5">Tautkan akun resmi perusahaan ke sistem GENIE.</p>
+                    <h3 class="text-base font-bold text-slate-900 dark:text-white">Hubungkan Saluran Media Sosial</h3>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Tautkan akun resmi perusahaan ke sistem GENIE.</p>
                 </div>
-                <button type="button" @click="showAddSocialModal = false" class="text-slate-400 hover:text-slate-600">
+                <button type="button" @click="showAddSocialModal = false" class="p-2 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-white cursor-pointer" aria-label="Tutup Modal Media Sosial">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
                     </svg>
@@ -1151,8 +1151,8 @@
             <form action="{{ route('setting.social.connect') }}" method="POST" class="space-y-4">
                 @csrf
                 <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">Platform Media Sosial</label>
-                    <select name="platform" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-medium focus:ring-2 focus:ring-brand-500 focus:outline-none bg-white">
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Platform Media Sosial</label>
+                    <select name="platform" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 text-xs font-medium focus:ring-2 focus:ring-brand-500 focus:outline-none bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white">
                         <option value="linkedin">LinkedIn Company Page</option>
                         <option value="instagram">Instagram Professional / Creator</option>
                         <option value="facebook">Facebook Business Page</option>
@@ -1162,25 +1162,25 @@
                 </div>
 
                 <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">Nama Profil / Akun Resmi</label>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Nama Profil / Akun Resmi</label>
                     <input type="text" name="account_name" required placeholder="Contoh: PT Agung Trans Logistics Indonesia"
-                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs focus:ring-2 focus:ring-brand-500 focus:outline-none">
                 </div>
 
                 <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">Username / Handle (@)</label>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Username / Handle (@)</label>
                     <div class="relative">
                         <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400 font-mono text-xs">@</span>
                         <input type="text" name="username" required placeholder="agungtrans.id"
-                            class="w-full pl-8 pr-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-mono focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                            class="w-full pl-8 pr-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs font-mono focus:ring-2 focus:ring-brand-500 focus:outline-none">
                     </div>
                 </div>
 
-                <div class="pt-4 flex items-center justify-end space-x-3 border-t border-slate-100">
-                    <button type="button" @click="showAddSocialModal = false" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 font-bold text-xs hover:bg-slate-50 transition-colors">
+                <div class="pt-4 flex items-center justify-end space-x-3 border-t border-slate-100 dark:border-white/10">
+                    <button type="button" @click="showAddSocialModal = false" class="px-4 py-2 rounded-xl border border-slate-200 dark:border-white/15 text-slate-600 dark:text-slate-300 font-bold text-xs hover:bg-slate-50 dark:hover:bg-white/5 transition-colors cursor-pointer">
                         Batal
                     </button>
-                    <button type="submit" class="px-5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shadow-xs transition-all active:scale-95 cursor-pointer">
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-slate-900 dark:bg-[#0A84FF] hover:bg-slate-800 dark:hover:bg-[#0071E3] text-white font-bold text-xs shadow-xs transition-all active:scale-95 cursor-pointer">
                         Hubungkan Akun
                     </button>
                 </div>

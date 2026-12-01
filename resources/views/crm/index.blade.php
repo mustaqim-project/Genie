@@ -515,12 +515,12 @@
 
     <!-- 7. MODAL EDIT KLIEN -->
     @can('crm.manage')
-    <div x-show="showEditClientModal" x-cloak class="fixed inset-0 z-[205] overflow-y-auto flex items-center justify-center p-4">
+    <div x-show="showEditClientModal" x-cloak class="fixed inset-0 z-[205] overflow-y-auto flex items-end sm:items-center justify-center p-0 sm:p-4">
         <div class="fixed inset-0 bg-black/60 backdrop-blur-sm" @click="showEditClientModal = false"></div>
-        <div class="relative z-10 bg-white dark:bg-[#1C1C1E] rounded-3xl border border-slate-200/90 dark:border-white/10 shadow-2xl max-w-xl w-full p-6 text-xs max-h-[90vh] overflow-y-auto space-y-4">
+        <div class="relative z-10 bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-3xl border border-slate-200/90 dark:border-white/10 shadow-2xl max-w-2xl w-full p-6 text-xs max-h-[90vh] overflow-y-auto space-y-4 pb-24 sm:pb-6">
             <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-white/10">
                 <h3 class="text-base font-bold text-slate-900 dark:text-white">Edit Profil Klien</h3>
-                <button type="button" @click="showEditClientModal = false" class="btn-apple-gray !p-1.5 rounded-full"><i data-lucide="x" class="w-4 h-4"></i></button>
+                <button type="button" @click="showEditClientModal = false" aria-label="Tutup modal edit klien" class="btn-apple-gray !p-1.5 rounded-full cursor-pointer"><i data-lucide="x" class="w-4 h-4"></i></button>
             </div>
             <form :action="'/crm/clients/' + editClient.id" method="POST" class="space-y-3">
                 @csrf
@@ -599,15 +599,15 @@
     @endcan
 
     <!-- 8. MODAL DETAIL & LEGALITAS KLIEN -->
-    <div x-show="showDetailClientModal" x-cloak class="fixed inset-0 z-[206] overflow-y-auto flex items-center justify-center p-4">
+    <div x-show="showDetailClientModal" x-cloak class="fixed inset-0 z-[206] overflow-y-auto flex items-end sm:items-center justify-center p-0 sm:p-4">
         <div class="fixed inset-0 bg-black/60 backdrop-blur-sm" @click="showDetailClientModal = false"></div>
-        <div class="relative z-10 bg-white dark:bg-[#1C1C1E] rounded-3xl border border-slate-200/90 dark:border-white/10 shadow-2xl max-w-xl w-full p-6 text-xs max-h-[90vh] overflow-y-auto space-y-4">
+        <div class="relative z-10 bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-3xl border border-slate-200/90 dark:border-white/10 shadow-2xl max-w-2xl w-full p-6 text-xs max-h-[90vh] overflow-y-auto space-y-4 pb-24 sm:pb-6">
             <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-white/10">
                 <div>
                     <h3 class="text-base font-bold text-slate-900 dark:text-white" x-text="detailClient ? detailClient.name : 'Detail Klien'"></h3>
                     <p class="text-[11px] font-mono text-slate-400" x-text="detailClient ? (detailClient.code + ' • ' + (detailClient.client_type_label || '')) : ''"></p>
                 </div>
-                <button type="button" @click="showDetailClientModal = false" class="btn-apple-gray !p-1.5 rounded-full"><i data-lucide="x" class="w-4 h-4"></i></button>
+                <button type="button" @click="showDetailClientModal = false" aria-label="Tutup modal detail klien" class="btn-apple-gray !p-1.5 rounded-full cursor-pointer"><i data-lucide="x" class="w-4 h-4"></i></button>
             </div>
 
             <div x-show="detailLoading" class="py-8 text-center text-slate-400">Memuat detail &amp; dokumen legalitas klien...</div>

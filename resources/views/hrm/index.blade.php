@@ -1249,22 +1249,23 @@
     <!-- MODAL: IMPORT PEGAWAI DENGAN LIVE PREVIEW                      -->
     <!-- ============================================================== -->
     <div x-show="showImportEmployeeModal" x-cloak
-         class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+         class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-sm"
+         role="dialog" aria-modal="true">
         <div @click.away="showImportEmployeeModal = false"
-             class="bg-white rounded-3xl max-w-2xl w-full p-6 shadow-2xl border border-slate-200 space-y-4 max-h-[90vh] flex flex-col">
-            <div class="flex items-center justify-between pb-2 border-b border-slate-100">
-                <h3 class="text-base font-bold text-slate-900">Import Data Pegawai dari Excel / CSV</h3>
-                <button type="button" @click="showImportEmployeeModal = false" class="text-slate-400 hover:text-slate-600 p-1">
+             class="bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-3xl max-w-4xl w-full p-5 sm:p-6 shadow-2xl border border-slate-200 dark:border-white/10 space-y-4 max-h-[90vh] flex flex-col pb-24 sm:pb-6">
+            <div class="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-white/10">
+                <h3 class="text-base font-bold text-slate-900 dark:text-white">Import Data Pegawai dari Excel / CSV</h3>
+                <button type="button" @click="showImportEmployeeModal = false" class="text-slate-400 hover:text-slate-600 dark:hover:text-white p-2 cursor-pointer" aria-label="Tutup Modal Import Pegawai">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
                 </button>
             </div>
 
             <!-- Upload Area -->
-            <div class="border-2 border-dashed border-slate-200 hover:border-sky-400 rounded-2xl p-6 text-center cursor-pointer transition bg-slate-50/50">
+            <div class="border-2 border-dashed border-slate-200 dark:border-white/15 hover:border-sky-400 rounded-2xl p-6 text-center cursor-pointer transition bg-slate-50/50 dark:bg-white/[0.03]">
                 <input type="file" @change="handleImportEmployeeFile($event)" accept=".csv,.txt" class="hidden" id="empFileInput">
                 <label for="empFileInput" class="cursor-pointer block space-y-2">
                     <svg class="w-10 h-10 text-sky-500 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/></svg>
-                    <div class="text-xs font-bold text-slate-800" x-text="importEmployeeFileName || 'Pilih atau Tarik File CSV Pegawai ke Sini'"></div>
+                    <div class="text-xs font-bold text-slate-800 dark:text-white" x-text="importEmployeeFileName || 'Pilih atau Tarik File CSV Pegawai ke Sini'"></div>
                     <div class="text-[11px] text-slate-400">Gunakan format template yang sesuai untuk mapping otomatis NIK, Nama, dan Gaji.</div>
                 </label>
             </div>
@@ -1279,24 +1280,24 @@
             <template x-if="importEmployeePreview">
                 <div class="space-y-3 flex-1 overflow-y-auto custom-scrollbar">
                     <div class="flex items-center justify-between text-xs">
-                        <span class="font-bold text-slate-800">
+                        <span class="font-bold text-slate-800 dark:text-white">
                             Total: <span x-text="importEmployeePreview.total_count"></span> |
                             Valid: <span class="text-emerald-600" x-text="importEmployeePreview.valid_count"></span> |
                             Duplikat: <span class="text-amber-600" x-text="importEmployeePreview.duplicate_count"></span>
                         </span>
 
                         <div class="flex items-center space-x-2">
-                            <span class="text-[11px] text-slate-500 font-bold">Jika Duplikat:</span>
-                            <select x-model="importEmployeeDuplicateStrategy" class="text-xs font-bold px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50">
+                            <span class="text-[11px] text-slate-500 dark:text-slate-400 font-bold">Jika Duplikat:</span>
+                            <select x-model="importEmployeeDuplicateStrategy" class="text-xs font-bold px-2.5 py-1 rounded-lg border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-[#2C2C2E] text-slate-900 dark:text-white">
                                 <option value="skip">Lewati (Skip)</option>
                                 <option value="overwrite">Timpa (Overwrite)</option>
                             </select>
                         </div>
                     </div>
 
-                    <div class="overflow-x-auto rounded-xl border border-slate-200">
+                    <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-white/10">
                         <table class="w-full text-left text-xs">
-                            <thead class="bg-slate-50 text-slate-500 font-bold text-[10px] uppercase border-b border-slate-200">
+                            <thead class="bg-slate-50 dark:bg-white/[0.04] text-slate-500 dark:text-slate-400 font-bold text-[10px] uppercase border-b border-slate-200 dark:border-white/10">
                                 <tr>
                                     <th class="px-3 py-2">NIK</th>
                                     <th class="px-3 py-2">Nama</th>
@@ -1305,12 +1306,12 @@
                                     <th class="px-3 py-2">Status</th>
                                 </tr>
                             </thead>
-                            <tbody class="divide-y divide-slate-100">
+                            <tbody class="divide-y divide-slate-100 dark:divide-white/5">
                                 <template x-for="r in importEmployeePreview.rows.slice(0, 8)" :key="r.nik">
                                     <tr>
                                         <td class="px-3 py-2 font-mono" x-text="r.nik"></td>
                                         <td class="px-3 py-2 font-bold" x-text="r.name"></td>
-                                        <td class="px-3 py-2 text-slate-600" x-text="r.position"></td>
+                                        <td class="px-3 py-2 text-slate-600 dark:text-slate-300" x-text="r.position"></td>
                                         <td class="px-3 py-2" x-text="r.team"></td>
                                         <td class="px-3 py-2">
                                             <span class="px-2 py-0.5 rounded text-[10px] font-bold"
@@ -1326,13 +1327,13 @@
             </template>
 
             <!-- Modal Action Buttons -->
-            <div class="flex justify-end space-x-2 pt-3 border-t border-slate-100">
-                <button type="button" @click="showImportEmployeeModal = false" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">
+            <div class="flex justify-end space-x-2 pt-3 border-t border-slate-100 dark:border-white/10">
+                <button type="button" @click="showImportEmployeeModal = false" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-white/10 hover:bg-slate-200 text-slate-700 dark:text-slate-200 text-xs font-bold cursor-pointer">
                     Batal
                 </button>
                 <button type="button" @click="executeEmployeeImport()" :disabled="!importEmployeePreview"
-                        class="px-5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition shadow-sm disabled:opacity-40">
-                    Eksekusi Import Sekarang &rarr;
+                        class="px-5 py-2 rounded-xl bg-[#0284c7] hover:bg-[#0071E3] text-white text-xs font-bold transition shadow-sm disabled:opacity-40 cursor-pointer">
+                    Eksekusi Import Sekarang
                 </button>
             </div>
         </div>
@@ -1342,32 +1343,33 @@
     <!-- MODAL: IMPORT PRESENSI MESIN                                   -->
     <!-- ============================================================== -->
     <div x-show="showImportAttendanceModal" x-cloak
-         class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+         class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-sm"
+         role="dialog" aria-modal="true">
         <div @click.away="showImportAttendanceModal = false"
-             class="bg-white rounded-3xl max-w-xl w-full p-6 shadow-2xl border border-slate-200 space-y-4">
-            <div class="flex items-center justify-between pb-2 border-b border-slate-100">
-                <h3 class="text-base font-bold text-slate-900">Import Log Mesin Presensi / Fingerprint</h3>
-                <button type="button" @click="showImportAttendanceModal = false" class="text-slate-400 hover:text-slate-600 p-1">
+             class="bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-3xl max-w-2xl w-full p-5 sm:p-6 shadow-2xl border border-slate-200 dark:border-white/10 space-y-4 pb-24 sm:pb-6">
+            <div class="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-white/10">
+                <h3 class="text-base font-bold text-slate-900 dark:text-white">Import Log Mesin Presensi / Fingerprint</h3>
+                <button type="button" @click="showImportAttendanceModal = false" class="text-slate-400 hover:text-slate-600 dark:hover:text-white p-2 cursor-pointer" aria-label="Tutup Modal Presensi">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
                 </button>
             </div>
 
-            <div class="border-2 border-dashed border-slate-200 hover:border-sky-400 rounded-2xl p-6 text-center cursor-pointer transition bg-slate-50/50">
+            <div class="border-2 border-dashed border-slate-200 dark:border-white/15 hover:border-sky-400 rounded-2xl p-6 text-center cursor-pointer transition bg-slate-50/50 dark:bg-white/[0.03]">
                 <input type="file" @change="handleImportAttendanceFile($event)" accept=".csv,.txt" class="hidden" id="attFileInput">
                 <label for="attFileInput" class="cursor-pointer block space-y-2">
                     <svg class="w-10 h-10 text-emerald-500 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                    <div class="text-xs font-bold text-slate-800" x-text="importAttendanceFileName || 'Pilih File CSV Presensi Mesin'"></div>
+                    <div class="text-xs font-bold text-slate-800 dark:text-white" x-text="importAttendanceFileName || 'Pilih File CSV Presensi Mesin'"></div>
                     <div class="text-[11px] text-slate-400">Format: NIK, Tanggal (YYYY-MM-DD), Jam Masuk (HH:MM), Jam Pulang (HH:MM).</div>
                 </label>
             </div>
 
-            <div class="flex justify-end space-x-2 pt-3 border-t border-slate-100">
-                <button type="button" @click="showImportAttendanceModal = false" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">
+            <div class="flex justify-end space-x-2 pt-3 border-t border-slate-100 dark:border-white/10">
+                <button type="button" @click="showImportAttendanceModal = false" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-white/10 hover:bg-slate-200 text-slate-700 dark:text-slate-200 text-xs font-bold cursor-pointer">
                     Batal
                 </button>
                 <button type="button" @click="executeAttendanceImport()" :disabled="!importAttendancePreview"
-                        class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition shadow-sm disabled:opacity-40">
-                    Proses Log Presensi &rarr;
+                        class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition shadow-sm disabled:opacity-40 cursor-pointer">
+                    Proses Log Presensi
                 </button>
             </div>
         </div>
@@ -1377,40 +1379,41 @@
     <!-- MODAL: TAMBAH PEGAWAI BARU                                     -->
     <!-- ============================================================== -->
     <div x-show="showCreateEmployeeModal" x-cloak
-         class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+         class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-sm"
+         role="dialog" aria-modal="true">
         <div @click.away="showCreateEmployeeModal = false"
-             class="bg-white rounded-3xl max-w-xl w-full p-6 shadow-2xl border border-slate-200 space-y-4 max-h-[90vh] overflow-y-auto custom-scrollbar">
-            <div class="flex items-center justify-between pb-2 border-b border-slate-100">
-                <h3 class="text-base font-bold text-slate-900">Tambah Pegawai & Buat Kontrak Kerja</h3>
-                <button type="button" @click="showCreateEmployeeModal = false" class="text-slate-400 hover:text-slate-600 p-1">
+             class="bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-3xl max-w-3xl w-full p-5 sm:p-6 shadow-2xl border border-slate-200 dark:border-white/10 space-y-4 max-h-[90vh] overflow-y-auto custom-scrollbar pb-24 sm:pb-6">
+            <div class="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-white/10">
+                <h3 class="text-base font-bold text-slate-900 dark:text-white">Tambah Pegawai &amp; Buat Kontrak Kerja</h3>
+                <button type="button" @click="showCreateEmployeeModal = false" class="text-slate-400 hover:text-slate-600 dark:hover:text-white p-2 cursor-pointer" aria-label="Tutup Modal Pegawai">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
                 </button>
             </div>
 
             <form method="POST" action="{{ route('hrm.employees.store') }}" class="space-y-4 text-xs">
                 @csrf
-                <div class="grid grid-cols-2 gap-3">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                        <label class="block font-bold text-slate-700 mb-1">NIK (Nomor Induk Karyawan)</label>
+                        <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">NIK (Nomor Induk Karyawan)</label>
                         <input type="text" name="nik" placeholder="Contoh: GENIE-00105" required
-                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-sky-500/20 font-mono">
+                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs focus:ring-2 focus:ring-sky-500/20 font-mono">
                     </div>
                     <div>
-                        <label class="block font-bold text-slate-700 mb-1">Nama Lengkap</label>
+                        <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Nama Lengkap</label>
                         <input type="text" name="full_name" placeholder="Nama lengkap karyawan" required
-                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-sky-500/20">
+                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs focus:ring-2 focus:ring-sky-500/20">
                     </div>
                 </div>
 
-                <div class="grid grid-cols-2 gap-3">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                        <label class="block font-bold text-slate-700 mb-1">Email Akun (Opsional)</label>
+                        <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Email Akun (Opsional)</label>
                         <input type="email" name="email" placeholder="nama@genie.test"
-                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-sky-500/20">
+                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs focus:ring-2 focus:ring-sky-500/20">
                     </div>
                     <div>
-                        <label class="block font-bold text-slate-700 mb-1">Divisi / Tim Operasional</label>
-                        <select name="team" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-sky-500/20 font-bold">
+                        <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Divisi / Tim Operasional</label>
+                        <select name="team" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs focus:ring-2 focus:ring-sky-500/20 font-bold">
                             @foreach($teams as $t)
                                 <option value="{{ $t }}">{{ $t }}</option>
                             @endforeach
@@ -1418,40 +1421,40 @@
                     </div>
                 </div>
 
-                <div class="grid grid-cols-2 gap-3">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                        <label class="block font-bold text-slate-700 mb-1">Jabatan / Posisi</label>
+                        <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Jabatan / Posisi</label>
                         <input type="text" name="position" placeholder="Contoh: Customs Specialist PPJK" required
-                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-sky-500/20">
+                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs focus:ring-2 focus:ring-sky-500/20">
                     </div>
                     <div>
-                        <label class="block font-bold text-slate-700 mb-1">Gaji Pokok (Nominal Rp)</label>
+                        <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Gaji Pokok (Nominal Rp)</label>
                         <input type="number" name="base_salary" placeholder="5000000" required
-                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-sky-500/20 font-mono">
+                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs focus:ring-2 focus:ring-sky-500/20 font-mono">
                     </div>
                 </div>
 
-                <div class="grid grid-cols-2 gap-3">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                        <label class="block font-bold text-slate-700 mb-1">Jenis Perjanjian Kerja</label>
-                        <select name="contract_kind" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-bold">
+                        <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Jenis Perjanjian Kerja</label>
+                        <select name="contract_kind" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs font-bold">
                             <option value="PKWT">PKWT (Kontrak Waktu Tertentu)</option>
                             <option value="PKWTT">PKWTT (Pegawai Tetap)</option>
                             <option value="INTERNSHIP">Magang (Internship)</option>
                         </select>
                     </div>
                     <div>
-                        <label class="block font-bold text-slate-700 mb-1">Tanggal Mulai Bekerja</label>
+                        <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Tanggal Mulai Bekerja</label>
                         <input type="date" name="start_date" value="{{ date('Y-m-d') }}" required
-                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-sky-500/20">
+                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs focus:ring-2 focus:ring-sky-500/20">
                     </div>
                 </div>
 
-                <div class="flex justify-end space-x-2 pt-3 border-t border-slate-100">
-                    <button type="button" @click="showCreateEmployeeModal = false" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold">
+                <div class="flex justify-end space-x-2 pt-3 border-t border-slate-100 dark:border-white/10">
+                    <button type="button" @click="showCreateEmployeeModal = false" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-white/10 hover:bg-slate-200 text-slate-700 dark:text-slate-200 font-bold cursor-pointer">
                         Batal
                     </button>
-                    <button type="submit" class="px-5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold shadow-sm shadow-sky-600/20">
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold shadow-sm shadow-sky-600/20 cursor-pointer">
                         Simpan Pegawai
                     </button>
                 </div>
@@ -1463,12 +1466,13 @@
     <!-- MODAL: TAMBAH TITIK GEOFENCE LOKASI KERJA                      -->
     <!-- ============================================================== -->
     <div x-show="showCreateLocationModal" x-cloak
-         class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+         class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-sm"
+         role="dialog" aria-modal="true">
         <div @click.away="showCreateLocationModal = false"
-             class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 space-y-4">
-            <div class="flex items-center justify-between pb-2 border-b border-slate-100">
-                <h3 class="text-base font-bold text-slate-900">Tambah Titik Geofence Baru</h3>
-                <button type="button" @click="showCreateLocationModal = false" class="text-slate-400 hover:text-slate-600 p-1">
+             class="bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-3xl max-w-2xl w-full p-5 sm:p-6 shadow-2xl border border-slate-200 dark:border-white/10 space-y-4 pb-24 sm:pb-6">
+            <div class="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-white/10">
+                <h3 class="text-base font-bold text-slate-900 dark:text-white">Tambah Titik Geofence Baru</h3>
+                <button type="button" @click="showCreateLocationModal = false" class="text-slate-400 hover:text-slate-600 dark:hover:text-white p-2 cursor-pointer" aria-label="Tutup Modal Geofence">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
                 </button>
             </div>
@@ -1476,35 +1480,35 @@
             <form method="POST" action="{{ route('hrm.locations.store') }}" class="space-y-4 text-xs">
                 @csrf
                 <div>
-                    <label class="block font-bold text-slate-700 mb-1">Nama Lokasi Titik Tugas</label>
+                    <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Nama Lokasi Titik Tugas</label>
                     <input type="text" name="name" placeholder="Contoh: Terminal Petikemas Koja TPS Priok" required
-                           class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-sky-500/20">
+                           class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs focus:ring-2 focus:ring-sky-500/20">
                 </div>
 
                 <div class="grid grid-cols-2 gap-3">
                     <div>
-                        <label class="block font-bold text-slate-700 mb-1">Latitude</label>
+                        <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Latitude</label>
                         <input type="number" step="0.000001" name="lat" value="-6.1038" required
-                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-mono">
+                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs font-mono">
                     </div>
                     <div>
-                        <label class="block font-bold text-slate-700 mb-1">Longitude</label>
+                        <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Longitude</label>
                         <input type="number" step="0.000001" name="lng" value="106.8837" required
-                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-mono">
+                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs font-mono">
                     </div>
                 </div>
 
                 <div>
-                    <label class="block font-bold text-slate-700 mb-1">Radius Toleransi (Meter)</label>
+                    <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Radius Toleransi (Meter)</label>
                     <input type="number" name="radius_m" value="300" min="20" max="5000" required
-                           class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-mono">
+                           class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs font-mono">
                 </div>
 
-                <div class="flex justify-end space-x-2 pt-3 border-t border-slate-100">
-                    <button type="button" @click="showCreateLocationModal = false" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold">
+                <div class="flex justify-end space-x-2 pt-3 border-t border-slate-100 dark:border-white/10">
+                    <button type="button" @click="showCreateLocationModal = false" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-white/10 hover:bg-slate-200 text-slate-700 dark:text-slate-200 font-bold cursor-pointer">
                         Batal
                     </button>
-                    <button type="submit" class="px-5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold">
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-[#0284c7] hover:bg-[#0071E3] text-white font-bold cursor-pointer">
                         Simpan Titik Geofence
                     </button>
                 </div>
@@ -1516,12 +1520,13 @@
     <!-- MODAL: TAMBAH MASTER SHIFT                                     -->
     <!-- ============================================================== -->
     <div x-show="showCreateShiftModal" x-cloak
-         class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+         class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-sm"
+         role="dialog" aria-modal="true">
         <div @click.away="showCreateShiftModal = false"
-             class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4">
-            <div class="flex items-center justify-between pb-2 border-b border-slate-100">
-                <h3 class="text-base font-bold text-slate-900">Tambah Master Shift Jam Kerja</h3>
-                <button type="button" @click="showCreateShiftModal = false" class="text-slate-400 hover:text-slate-600 p-1">
+             class="bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-3xl max-w-2xl w-full p-5 sm:p-6 shadow-2xl border border-slate-200 dark:border-white/10 space-y-4 pb-24 sm:pb-6">
+            <div class="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-white/10">
+                <h3 class="text-base font-bold text-slate-900 dark:text-white">Tambah Master Shift Jam Kerja</h3>
+                <button type="button" @click="showCreateShiftModal = false" class="text-slate-400 hover:text-slate-600 dark:hover:text-white p-2 cursor-pointer" aria-label="Tutup Modal Shift">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
                 </button>
             </div>
@@ -1529,43 +1534,43 @@
             <form method="POST" action="{{ route('hrm.shifts.store') }}" class="space-y-4 text-xs">
                 @csrf
                 <div>
-                    <label class="block font-bold text-slate-700 mb-1">Nama Shift</label>
+                    <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Nama Shift</label>
                     <input type="text" name="name" placeholder="Contoh: Shift 3 Bongkar Muat Malam" required
-                           class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs">
+                           class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs">
                 </div>
 
                 <div class="grid grid-cols-2 gap-3">
                     <div>
-                        <label class="block font-bold text-slate-700 mb-1">Jam Masuk (HH:MM)</label>
+                        <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Jam Masuk (HH:MM)</label>
                         <input type="time" name="start_time" value="08:00" required
-                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs">
+                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs">
                     </div>
                     <div>
-                        <label class="block font-bold text-slate-700 mb-1">Jam Pulang (HH:MM)</label>
+                        <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Jam Pulang (HH:MM)</label>
                         <input type="time" name="end_time" value="17:00" required
-                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs">
+                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs">
                     </div>
                 </div>
 
                 <div class="grid grid-cols-2 gap-3 items-center">
                     <div>
-                        <label class="block font-bold text-slate-700 mb-1">Toleransi (Menit)</label>
+                        <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Toleransi (Menit)</label>
                         <input type="number" name="grace_period_minutes" value="15" min="0" max="120"
-                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs">
+                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs">
                     </div>
                     <div class="pt-4">
                         <label class="flex items-center space-x-2 cursor-pointer">
                             <input type="checkbox" name="is_night_shift" value="1" class="rounded border-slate-300 text-indigo-600">
-                            <span class="text-xs font-bold text-slate-700">Shift Malam (24 Jam)</span>
+                            <span class="text-xs font-bold text-slate-700 dark:text-slate-300">Shift Malam (24 Jam)</span>
                         </label>
                     </div>
                 </div>
 
-                <div class="flex justify-end space-x-2 pt-3 border-t border-slate-100">
-                    <button type="button" @click="showCreateShiftModal = false" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold">
+                <div class="flex justify-end space-x-2 pt-3 border-t border-slate-100 dark:border-white/10">
+                    <button type="button" @click="showCreateShiftModal = false" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-white/10 hover:bg-slate-200 text-slate-700 dark:text-slate-200 font-bold cursor-pointer">
                         Batal
                     </button>
-                    <button type="submit" class="px-5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold">
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-[#0284c7] hover:bg-[#0071E3] text-white font-bold cursor-pointer">
                         Simpan Shift
                     </button>
                 </div>
@@ -1577,12 +1582,13 @@
     <!-- MODAL: PENUGASAN JADWAL KERJA STAF                             -->
     <!-- ============================================================== -->
     <div x-show="showCreateScheduleModal" x-cloak
-         class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+         class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-sm"
+         role="dialog" aria-modal="true">
         <div @click.away="showCreateScheduleModal = false"
-             class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4">
-            <div class="flex items-center justify-between pb-2 border-b border-slate-100">
-                <h3 class="text-base font-bold text-slate-900">Tugaskan Shift ke Karyawan</h3>
-                <button type="button" @click="showCreateScheduleModal = false" class="text-slate-400 hover:text-slate-600 p-1">
+             class="bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-3xl max-w-2xl w-full p-5 sm:p-6 shadow-2xl border border-slate-200 dark:border-white/10 space-y-4 pb-24 sm:pb-6">
+            <div class="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-white/10">
+                <h3 class="text-base font-bold text-slate-900 dark:text-white">Tugaskan Shift ke Karyawan</h3>
+                <button type="button" @click="showCreateScheduleModal = false" class="text-slate-400 hover:text-slate-600 dark:hover:text-white p-2 cursor-pointer" aria-label="Tutup Modal Jadwal">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
                 </button>
             </div>
@@ -1590,8 +1596,8 @@
             <form method="POST" action="{{ route('hrm.schedules.store') }}" class="space-y-4 text-xs">
                 @csrf
                 <div>
-                    <label class="block font-bold text-slate-700 mb-1">Pilih Pegawai</label>
-                    <select name="employee_id" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-bold">
+                    <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Pilih Pegawai</label>
+                    <select name="employee_id" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs font-bold">
                         @foreach($employees as $emp)
                             <option value="{{ $emp->id }}">{{ $emp->full_name }} ({{ $emp->nik }} - {{ $emp->position }})</option>
                         @endforeach
@@ -1599,8 +1605,8 @@
                 </div>
 
                 <div>
-                    <label class="block font-bold text-slate-700 mb-1">Pilih Shift</label>
-                    <select name="shift_id" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-bold">
+                    <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Pilih Shift</label>
+                    <select name="shift_id" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs font-bold">
                         @foreach($workShifts as $sh)
                             <option value="{{ $sh->id }}">{{ $sh->name }} ({{ $sh->formatted_hours }})</option>
                         @endforeach
@@ -1608,16 +1614,16 @@
                 </div>
 
                 <div>
-                    <label class="block font-bold text-slate-700 mb-1">Tanggal Tugas</label>
+                    <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Tanggal Tugas</label>
                     <input type="date" name="work_date" value="{{ date('Y-m-d') }}" required
-                           class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs">
+                           class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs">
                 </div>
 
-                <div class="flex justify-end space-x-2 pt-3 border-t border-slate-100">
-                    <button type="button" @click="showCreateScheduleModal = false" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold">
+                <div class="flex justify-end space-x-2 pt-3 border-t border-slate-100 dark:border-white/10">
+                    <button type="button" @click="showCreateScheduleModal = false" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-white/10 hover:bg-slate-200 text-slate-700 dark:text-slate-200 font-bold cursor-pointer">
                         Batal
                     </button>
-                    <button type="submit" class="px-5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold">
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-[#0284c7] hover:bg-[#0071E3] text-white font-bold cursor-pointer">
                         Tugaskan Shift
                     </button>
                 </div>
@@ -1629,10 +1635,12 @@
     <!-- MODAL: PREVIEW FOTO PRESENSI ZOOM                              -->
     <!-- ============================================================== -->
     <div x-show="showPhotoModal" x-cloak
-         class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md">
-        <div @click.away="showPhotoModal = false" class="relative max-w-sm w-full bg-slate-900 rounded-3xl p-3 border border-slate-800">
+         class="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md"
+         role="dialog" aria-modal="true">
+        <div @click.away="showPhotoModal = false" class="relative max-w-md w-full bg-slate-900 rounded-3xl p-3 border border-slate-800">
             <button type="button" @click="showPhotoModal = false"
-                    class="absolute -top-3 -right-3 w-8 h-8 rounded-full bg-slate-800 text-white flex items-center justify-center hover:bg-slate-700">
+                    class="absolute -top-3 -right-3 w-8 h-8 rounded-full bg-slate-800 text-white flex items-center justify-center hover:bg-slate-700 cursor-pointer"
+                    aria-label="Tutup Preview Foto">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
             </button>
             <img :src="activePhotoUrl" class="w-full h-80 object-cover rounded-2xl" alt="Foto Selfie Presensi" />

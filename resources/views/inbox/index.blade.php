@@ -20,29 +20,29 @@
                 </svg>
             </div>
             <div>
-                <div class="text-xs text-slate-500 font-medium mb-0.5">
-                    <a href="{{ route('dashboard') }}" class="hover:underline">Dashboard</a> / <span class="text-slate-800 font-semibold">Kotak Masuk Terpadu</span>
+                <div class="text-xs text-slate-500 dark:text-slate-400 font-medium mb-0.5">
+                    <a href="{{ route('dashboard') }}" class="hover:underline">Dashboard</a> / <span class="text-slate-800 dark:text-white font-semibold">Kotak Masuk Terpadu</span>
                 </div>
-                <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Kotak Masuk Terpadu (Omnichannel Inbox)</h1>
-                <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Satu pintu respon komunikasi: Chat pelanggan WhatsApp WABA dan pesan/komentar media sosial resmi.</p>
+                <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">Kotak Masuk Terpadu (Omnichannel Inbox)</h1>
+                <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">Satu pintu respon komunikasi: Chat pelanggan WhatsApp WABA dan pesan/komentar media sosial resmi.</p>
             </div>
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
             <a href="{{ route('email-center.index') }}"
-               class="px-3 py-1.5 rounded-xl bg-white dark:bg-[#1C1C1E] hover:bg-slate-50 text-slate-800 dark:text-white border border-slate-200 dark:border-white/10 text-xs font-semibold flex items-center space-x-1.5 shadow-xs transition-colors">
-                <i data-lucide="mail" class="w-3.5 h-3.5 text-[#007AFF]"></i>
-                <span>Buka Email Center (5 Akun)</span>
+               class="btn-apple-gray !h-9 !px-3.5 text-xs inline-flex items-center gap-1.5">
+                <i data-lucide="mail" class="w-3.5 h-3.5 text-[#007AFF] shrink-0"></i>
+                <span>Buka Email Center</span>
             </a>
-            <span class="px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-semibold flex items-center space-x-1.5">
+            <span class="px-3 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/40 text-xs font-semibold flex items-center space-x-1.5">
                 <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                <span>Live Omnichannel Stream Active</span>
+                <span>Live Omnichannel</span>
             </span>
         </div>
     </div>
 
     <!-- 2. CHANNEL & STATUS FILTERS -->
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-2 bg-slate-200/60 rounded-2xl mb-6">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-2 bg-slate-200/60 dark:bg-white/[0.06] rounded-2xl mb-6">
         <!-- Platform Filter Pills -->
         <div class="flex items-center space-x-1 overflow-x-auto">
             <a href="{{ route('inbox.index', ['channel' => 'all', 'status' => $statusFilter]) }}"

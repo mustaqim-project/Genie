@@ -154,10 +154,15 @@
     </div>
 
     <!-- Modal Tambah Aset -->
-    <div x-show="showAddModal" x-cloak class="fixed inset-0 z-[200] flex items-center justify-center p-4">
+    <div x-show="showAddModal" x-cloak class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-4" role="dialog" aria-modal="true">
         <div class="fixed inset-0 bg-black/60 backdrop-blur-md" @click="showAddModal = false"></div>
-        <div class="relative z-10 w-full max-w-xl rounded-3xl bg-white dark:bg-[#1C1C1E] border border-black/10 dark:border-white/10 p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
-            <h3 class="text-base font-bold text-slate-900 dark:text-white mb-4">Daftarkan Aset Perusahaan / Karyawan</h3>
+        <div class="relative z-10 w-full max-w-3xl rounded-t-[28px] sm:rounded-3xl bg-white dark:bg-[#1C1C1E] border border-black/10 dark:border-white/10 p-5 sm:p-6 shadow-2xl max-h-[92vh] overflow-y-auto pb-24 sm:pb-6">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-base font-bold text-slate-900 dark:text-white">Daftarkan Aset Perusahaan / Karyawan</h3>
+                <button type="button" @click="showAddModal = false" class="p-2 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-white cursor-pointer" aria-label="Tutup Modal Tambah Aset">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
             <form method="POST" action="{{ route('assets.store') }}" class="space-y-3 text-xs">
                 @csrf
                 <div class="grid grid-cols-2 gap-3">
@@ -218,12 +223,19 @@
     </div>
 
     <!-- Modal Serah Terima Karyawan -->
-    <div x-show="showAssignModal" x-cloak class="fixed inset-0 z-[200] flex items-center justify-center p-4">
+    <div x-show="showAssignModal" x-cloak class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-4">
         <div class="fixed inset-0 bg-black/60 backdrop-blur-md" @click="showAssignModal = false"></div>
-        <div class="relative z-10 w-full max-w-md rounded-3xl bg-white dark:bg-[#1C1C1E] border border-black/10 dark:border-white/10 p-6 shadow-2xl">
-            <h3 class="text-base font-bold text-slate-900 dark:text-white mb-2">Serahkan Aset ke Karyawan</h3>
-            <p class="text-xs text-slate-500 mb-4" x-text="assignAssetName"></p>
-            <form method="POST" :action="'/assets/' + assignAssetId + '/assign'" class="space-y-3 text-xs">
+        <div class="relative z-10 w-full max-w-xl rounded-t-[28px] sm:rounded-3xl bg-white dark:bg-[#1C1C1E] border border-black/10 dark:border-white/10 p-6 shadow-2xl max-h-[92vh] overflow-y-auto pb-24 sm:pb-6">
+            <div class="flex items-start justify-between gap-4 mb-2">
+                <div>
+                    <h3 class="text-base font-bold text-slate-900 dark:text-white">Serahkan Aset ke Karyawan</h3>
+                    <p class="text-xs text-slate-500 dark:text-zinc-400 mt-1" x-text="assignAssetName"></p>
+                </div>
+                <button type="button" @click="showAssignModal = false" aria-label="Tutup modal serah terima aset" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-white cursor-pointer">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <form method="POST" :action="'/assets/' + assignAssetId + '/assign'" class="space-y-3 text-xs mt-3">
                 @csrf
                 <div>
                     <label class="block text-[11px] font-semibold text-slate-500 mb-1">Pilih Karyawan *</label>

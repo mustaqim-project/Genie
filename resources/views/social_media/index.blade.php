@@ -314,12 +314,12 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
     <!-- 5. UNIFIED COMPOSER MODAL SHEET (Apple HIG Bento Design XXL)   -->
     <!-- Mengadopsi Penuh posts.blade.php cooca_core (Drag & Drop, Preview) -->
     <!-- ============================================================== -->
-    <div x-show="openComposerModal" x-cloak class="fixed inset-0 z-50 overflow-y-auto flex items-center justify-center p-3 sm:p-5 bg-slate-900/60 backdrop-blur-sm">
+    <div x-show="openComposerModal" x-cloak class="fixed inset-0 z-[200] overflow-y-auto flex items-end sm:items-center justify-center p-0 sm:p-5 bg-slate-900/60 backdrop-blur-sm">
         <div @click.away="openComposerModal = false"
-            class="relative w-full max-w-6xl rounded-3xl bg-white border border-slate-200 shadow-2xl p-6 sm:p-8 space-y-6 my-4 max-h-[94vh] overflow-y-auto">
+            class="relative w-full max-w-6xl rounded-t-[28px] sm:rounded-3xl bg-white dark:bg-[#1C1C1E] border border-slate-200 dark:border-zinc-800 shadow-2xl p-6 sm:p-8 space-y-6 my-0 sm:my-4 max-h-[94vh] overflow-y-auto pb-24 sm:pb-8">
 
             <!-- Modal Header -->
-            <div class="flex items-center justify-between pb-4 border-b border-slate-100">
+            <div class="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-zinc-800">
                 <div class="flex items-center space-x-3">
                     <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-blue-600 to-indigo-600 text-white flex items-center justify-center font-bold shadow-xs">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -327,11 +327,11 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                         </svg>
                     </div>
                     <div>
-                        <h3 class="text-base sm:text-lg font-bold text-slate-900">Komposer Multi-Channel Media Sosial Resmi</h3>
-                        <p class="text-xs text-slate-500">Tulis caption, pilih multi-kanal, unggah media drag &amp; drop, dan nikmati live interactive smartphone preview.</p>
+                        <h3 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white">Komposer Multi-Channel Media Sosial Resmi</h3>
+                        <p class="text-xs text-slate-500 dark:text-zinc-400">Tulis caption, pilih multi-kanal, unggah media drag &amp; drop, dan nikmati live interactive smartphone preview.</p>
                     </div>
                 </div>
-                <button type="button" @click="openComposerModal = false" class="text-slate-400 hover:text-slate-600 font-bold text-sm">✕</button>
+                <button type="button" @click="openComposerModal = false" aria-label="Tutup komposer media sosial" class="text-slate-400 hover:text-slate-600 dark:hover:text-zinc-300 font-bold text-sm p-1 cursor-pointer">✕</button>
             </div>
 
             <!-- Form Content with Bento 2-Column Architecture -->

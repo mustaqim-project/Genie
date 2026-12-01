@@ -890,12 +890,12 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
     <!-- MODAL 1: AJUKAN KOREKSI PRESENSI                               -->
     <!-- ============================================================== -->
     <div x-show="showCorrectionModal" x-cloak
-         class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+         class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-sm">
         <div @click.away="showCorrectionModal = false"
-             class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 space-y-4">
-            <div class="flex items-center justify-between pb-2 border-b border-slate-100">
-                <h3 class="text-base font-bold text-slate-900">Form Pengajuan Koreksi Presensi</h3>
-                <button type="button" @click="showCorrectionModal = false" class="text-slate-400 hover:text-slate-600 p-1 cursor-pointer">
+             class="bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-3xl max-w-2xl w-full p-6 shadow-2xl border border-slate-200 dark:border-zinc-800 space-y-4 max-h-[92vh] overflow-y-auto">
+            <div class="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-zinc-800">
+                <h3 class="text-base font-bold text-slate-900 dark:text-white">Form Pengajuan Koreksi Presensi</h3>
+                <button type="button" @click="showCorrectionModal = false" aria-label="Tutup modal koreksi presensi" class="text-slate-400 hover:text-slate-600 dark:hover:text-zinc-300 p-1 cursor-pointer">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
                 </button>
             </div>
@@ -943,15 +943,15 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
     <!-- MODAL 2: AJUKAN CUTI MANDIRI                                   -->
     <!-- ============================================================== -->
     <div x-show="showLeaveModal" x-cloak
-         class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+         class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-sm">
         <div @click.away="showLeaveModal = false"
-             class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 space-y-4">
-            <div class="flex items-center justify-between pb-2 border-b border-slate-100">
+             class="bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-3xl max-w-2xl w-full p-6 shadow-2xl border border-slate-200 dark:border-zinc-800 space-y-4 max-h-[92vh] overflow-y-auto">
+            <div class="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-zinc-800">
                 <div>
-                    <h3 class="text-base font-bold text-slate-900">Form Pengajuan Permohonan Cuti</h3>
-                    <p class="text-xs text-slate-500">Sisa Kuota Cuti Tahunan Anda: <span class="font-bold text-emerald-600">{{ $leaveBalance ? $leaveBalance->balance : 12 }} Hari</span></p>
+                    <h3 class="text-base font-bold text-slate-900 dark:text-white">Form Pengajuan Permohonan Cuti</h3>
+                    <p class="text-xs text-slate-500 dark:text-zinc-400">Sisa Kuota Cuti Tahunan Anda: <span class="font-bold text-emerald-600 dark:text-emerald-400">{{ $leaveBalance ? $leaveBalance->balance : 12 }} Hari</span></p>
                 </div>
-                <button type="button" @click="showLeaveModal = false" class="text-slate-400 hover:text-slate-600 p-1 cursor-pointer">
+                <button type="button" @click="showLeaveModal = false" aria-label="Tutup modal permohonan cuti" class="text-slate-400 hover:text-slate-600 dark:hover:text-zinc-300 p-1 cursor-pointer">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
                 </button>
             </div>
@@ -1001,15 +1001,15 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
     <!-- MODAL 3: AJUKAN KASBON MANDIRI                                 -->
     <!-- ============================================================== -->
     <div x-show="showKasbonModal" x-cloak
-         class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+         class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-sm">
         <div @click.away="showKasbonModal = false"
-             class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 space-y-4">
-            <div class="flex items-center justify-between pb-2 border-b border-slate-100">
+             class="bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-3xl max-w-2xl w-full p-6 shadow-2xl border border-slate-200 dark:border-zinc-800 space-y-4 max-h-[92vh] overflow-y-auto">
+            <div class="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-zinc-800">
                 <div>
-                    <h3 class="text-base font-bold text-slate-900">Form Pengajuan Kasbon Mandiri</h3>
-                    <p class="text-xs text-slate-500">Pinjaman darurat karyawan dipotong otomatis dari slip gaji bulanan.</p>
+                    <h3 class="text-base font-bold text-slate-900 dark:text-white">Form Pengajuan Kasbon Mandiri</h3>
+                    <p class="text-xs text-slate-500 dark:text-zinc-400">Pinjaman darurat karyawan dipotong otomatis dari slip gaji bulanan.</p>
                 </div>
-                <button type="button" @click="showKasbonModal = false" class="text-slate-400 hover:text-slate-600 p-1 cursor-pointer">
+                <button type="button" @click="showKasbonModal = false" aria-label="Tutup modal pengajuan kasbon" class="text-slate-400 hover:text-slate-600 dark:hover:text-zinc-300 p-1 cursor-pointer">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
                 </button>
             </div>
@@ -1050,12 +1050,12 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
     <!-- MODAL 4: REGISTRASI WAJAH BIOMETRIK UU PDP                     -->
     <!-- ============================================================== -->
     <div x-show="showFaceRegisterModal" x-cloak
-         class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+         class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-sm">
         <div @click.away="showFaceRegisterModal = false; stopCamera()"
-             class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 space-y-4">
-            <div class="flex items-center justify-between pb-2 border-b border-slate-100">
-                <h3 class="text-base font-bold text-slate-900">Registrasi Biometrik Wajah UU PDP</h3>
-                <button type="button" @click="showFaceRegisterModal = false; stopCamera()" class="text-slate-400 hover:text-slate-600 p-1 cursor-pointer">
+             class="bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-3xl max-w-2xl w-full p-6 shadow-2xl border border-slate-200 dark:border-zinc-800 space-y-4 max-h-[92vh] overflow-y-auto">
+            <div class="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-zinc-800">
+                <h3 class="text-base font-bold text-slate-900 dark:text-white">Registrasi Biometrik Wajah UU PDP</h3>
+                <button type="button" @click="showFaceRegisterModal = false; stopCamera()" aria-label="Tutup modal registrasi wajah" class="text-slate-400 hover:text-slate-600 dark:hover:text-zinc-300 p-1 cursor-pointer">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
                 </button>
             </div>

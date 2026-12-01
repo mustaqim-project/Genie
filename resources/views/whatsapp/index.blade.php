@@ -467,11 +467,11 @@
     </div>
 
     <!-- MODAL: DAFTARKAN TEMPLATE BARU -->
-    <div x-show="openTemplateModal" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
-        <div @click.away="openTemplateModal = false" class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl border border-slate-200 space-y-4">
-            <div class="flex items-center justify-between pb-3 border-b border-slate-100">
-                <h3 class="font-bold text-slate-900 text-sm">Daftarkan Template Pesan Meta Baru</h3>
-                <button @click="openTemplateModal = false" class="text-slate-400 hover:text-slate-600 text-sm font-bold">✕</button>
+    <div x-show="openTemplateModal" x-cloak class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/55 backdrop-blur-xs" role="dialog" aria-modal="true">
+        <div @click.away="openTemplateModal = false" class="bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-2xl max-w-2xl w-full p-5 sm:p-6 shadow-xl border border-slate-200 dark:border-white/10 space-y-4 pb-24 sm:pb-6">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-white/10">
+                <h3 class="font-bold text-slate-900 dark:text-white text-sm">Daftarkan Template Pesan Meta Baru</h3>
+                <button type="button" @click="openTemplateModal = false" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-white text-sm font-bold cursor-pointer" aria-label="Tutup Modal Template">&times;</button>
             </div>
 
             <form action="{{ route('whatsapp.templates.store') }}" method="POST" class="space-y-4 text-xs">
