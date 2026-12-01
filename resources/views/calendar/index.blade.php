@@ -141,10 +141,15 @@
     </div>
 
     <!-- Modal Tambah Agenda -->
-    <div x-show="showAddModal" x-cloak class="fixed inset-0 z-[200] flex items-center justify-center p-4">
+    <div x-show="showAddModal" x-cloak class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-4" role="dialog" aria-modal="true">
         <div class="fixed inset-0 bg-black/60 backdrop-blur-md" @click="showAddModal = false"></div>
-        <div class="relative z-10 w-full max-w-lg rounded-3xl bg-white dark:bg-[#1C1C1E] border border-black/10 dark:border-white/10 p-6 shadow-2xl">
-            <h3 class="text-base font-bold text-slate-900 dark:text-white mb-4">Tambah Agenda Kegiatan</h3>
+        <div class="relative z-10 w-full max-w-2xl rounded-t-[28px] sm:rounded-3xl bg-white dark:bg-[#1C1C1E] border border-black/10 dark:border-white/10 p-5 sm:p-6 shadow-2xl max-h-[92vh] overflow-y-auto pb-24 sm:pb-6">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-base font-bold text-slate-900 dark:text-white">Tambah Agenda Kegiatan</h3>
+                <button type="button" @click="showAddModal = false" class="p-2 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-white cursor-pointer" aria-label="Tutup Modal Agenda">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
             <form method="POST" action="{{ route('calendar.store') }}" class="space-y-3 text-xs">
                 @csrf
                 <div>

@@ -68,41 +68,50 @@
             </p>
         </div>
         <div class="flex flex-wrap items-center gap-2.5">
-            <!-- Tombol Tarik SEMUA Data CEISA -->
+            <!-- Primary CTA: Tarik Semua Data CEISA -->
             <form action="{{ route('config.sync-all') }}" method="POST">
                 @csrf
-                <button type="submit" class="btn-apple-filled bg-emerald-600 hover:bg-emerald-700" title="Tarik semua dokumen pabean, kurs pajak, dan master BTKI ke Genie">
-                    <i data-lucide="download" class="w-4 h-4"></i>
-                    <span>Tarik Semua Data CEISA</span>
+                <button type="submit" class="btn-apple-filled !h-9 !px-4 !text-xs" title="Tarik semua dokumen pabean, kurs pajak, dan master BTKI ke Genie">
+                    <i data-lucide="download" class="w-3.5 h-3.5 shrink-0"></i>
+                    <span>Tarik Data CEISA</span>
                 </button>
             </form>
 
-            <!-- Tombol Tarik Sinkronisasi Massal -->
+            <!-- Secondary CTA: Sinkronkan Dokumen Aktif -->
             <form action="{{ route('config.sync-all-active') }}" method="POST">
                 @csrf
-                <button type="submit" class="btn-apple-gray" title="Tarik pembaruan status pabean seluruh dokumen aktif yang belum SPPB/NPE">
-                    <i data-lucide="download-cloud" class="w-4 h-4 text-[#0284c7]"></i>
-                    <span>Tarik Status Dokumen Aktif</span>
+                <button type="submit" class="btn-apple-gray !h-9 !px-3.5 !text-xs" title="Tarik pembaruan status pabean seluruh dokumen aktif yang belum SPPB/NPE">
+                    <i data-lucide="download-cloud" class="w-3.5 h-3.5 text-[#0284c7] shrink-0"></i>
+                    <span>Status Dokumen Aktif</span>
                 </button>
             </form>
 
-            <!-- Sinkronisasi BTKI 2022 -->
-            <form action="{{ route('config.sync-hs-codes') }}" method="POST">
-                @csrf
-                <button type="submit" class="btn-apple-gray">
-                    <i data-lucide="refresh-cw" class="w-4 h-4 text-emerald-600 dark:text-emerald-400"></i>
-                    <span>Sinkronkan Master BTKI 2022</span>
+            <!-- Overflow Menu: Lainnya -->
+            <div class="relative" x-data="{ openMore: false }">
+                <button type="button"
+                        @click="openMore = !openMore"
+                        @click.outside="openMore = false"
+                        class="btn-apple-gray !h-9 !px-3 !text-xs inline-flex items-center gap-1.5">
+                    <span>Lainnya</span>
+                    <i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>
                 </button>
-            </form>
-
-            <!-- Uji Koneksi Token OAuth -->
-            <form action="{{ route('config.test-auth') }}" method="POST">
-                @csrf
-                <button type="submit" class="btn-apple-filled">
-                    <i data-lucide="zap" class="w-4 h-4"></i>
-                    <span>Uji Token OAuth DJBC</span>
-                </button>
-            </form>
+                <div x-show="openMore" x-cloak class="absolute right-0 mt-1.5 w-56 rounded-xl bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 shadow-xl z-[60] py-1 text-xs divide-y divide-black/5 dark:divide-white/10">
+                    <form action="{{ route('config.sync-hs-codes') }}" method="POST">
+                        @csrf
+                        <button type="submit" class="w-full flex items-center gap-2 px-3.5 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10 cursor-pointer">
+                            <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0"></i>
+                            <span>Sinkronkan Master BTKI</span>
+                        </button>
+                    </form>
+                    <form action="{{ route('config.test-auth') }}" method="POST">
+                        @csrf
+                        <button type="submit" class="w-full flex items-center gap-2 px-3.5 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10 cursor-pointer">
+                            <i data-lucide="zap" class="w-3.5 h-3.5 text-[#0284c7] shrink-0"></i>
+                            <span>Uji Token OAuth DJBC</span>
+                        </button>
+                    </form>
+                </div>
+            </div>
         </div>
     </div>
 

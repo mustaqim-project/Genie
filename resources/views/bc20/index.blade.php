@@ -391,43 +391,59 @@
                                 @endif
                             </td>
                             <td class="py-3.5 px-3 text-center whitespace-nowrap sticky right-0 z-10 bg-white/95 dark:bg-[#1C1C1E]/95 backdrop-blur-md border-l border-black/[0.06] dark:border-white/[0.06] shadow-[-6px_0_12px_rgba(0,0,0,0.06)] table-freeze-right">
-                                <div class="flex items-center justify-center gap-1">
-                                    <a href="{{ route('bc20.show', $doc->id) }}" 
+                                <div class="inline-flex items-center justify-center gap-1"
+                                     x-data="{ openMenu: false, mTop: 0, mRight: 16, toggleMenu(btn) { const r = btn.getBoundingClientRect(); this.mTop = Math.min(r.bottom + 4, window.innerHeight - 170); this.mRight = Math.max(12, window.innerWidth - r.right); this.openMenu = !this.openMenu; } }">
+                                    <a href="{{ route('bc20.show', $doc->id) }}"
                                        class="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-sky-300 dark:border-sky-800 bg-sky-50/80 dark:bg-sky-950/40 hover:bg-sky-100 dark:hover:bg-sky-900/60 text-[#0284c7] transition-colors"
                                        title="Buka pelacakan alur 11 Pos dan detail pabean"
-                                       aria-label="Tracking 11 Pos">
+                                       aria-label="Tracking 11 Pos {{ $doc->nomor_aju }}">
                                         <i data-lucide="compass" class="w-4 h-4"></i>
                                     </a>
 
-                                    <a href="{{ route('pdf.pib', ['id' => $doc->shipment?->id ?? $doc->id, 'download' => 1]) }}"
-                                       class="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] hover:bg-slate-100 text-rose-600 dark:text-rose-400 transition-colors"
-                                       title="Unduh Draft/Formulir PIB PDF"
-                                       aria-label="Unduh PDF PIB">
-                                        <i data-lucide="file-down" class="w-4 h-4"></i>
-                                    </a>
-
                                     @if($doc->isEditable() && (auth()->user()->isSuperAdmin() || auth()->user()->hasAnyPermission(['document.edit', 'document.edit_after_ceisa'])))
-                                        <a href="{{ route('bc20.edit', $doc->id) }}" 
+                                        <a href="{{ route('bc20.edit', $doc->id) }}"
                                            class="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-amber-300 dark:border-amber-800 bg-amber-50/80 dark:bg-amber-950/40 hover:bg-amber-100 dark:hover:bg-amber-900/60 text-amber-700 dark:text-amber-400 transition-colors"
                                            title="Buka Wizard &amp; Editor BC 2.0 (PIB)"
-                                           aria-label="Edit BC 2.0">
+                                           aria-label="Edit BC 2.0 {{ $doc->nomor_aju }}">
                                             <i data-lucide="edit-3" class="w-4 h-4"></i>
                                         </a>
                                     @endif
 
-                                    @if($doc->isDraftDeletable() && (auth()->user()->isSuperAdmin() || auth()->user()->hasAnyPermission(['document.create', 'document.edit', 'document.delete'])))
-                                        <form action="{{ route('bc20.destroy', $doc->id) }}" method="POST" class="inline"
-                                              onsubmit="return confirmSweetAlert(event, 'Hapus draft BC 2.0 ({{ $doc->nomor_aju }}) beserta aset file dokumen terkait?');">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button type="submit"
-                                                    class="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-rose-300 dark:border-rose-900 bg-rose-50/80 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-900/60 text-rose-600 dark:text-rose-400 transition-colors cursor-pointer"
-                                                    title="Hapus Draft BC 2.0 & Aset Berkas"
-                                                    aria-label="Hapus Draft">
-                                                <i data-lucide="trash-2" class="w-4 h-4"></i>
-                                            </button>
-                                        </form>
-                                    @endif
+                                    <button type="button"
+                                            @click="toggleMenu($el)"
+                                            @keydown.escape.window="openMenu = false"
+                                            class="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] hover:bg-slate-100 text-slate-600 dark:text-slate-300 transition-colors cursor-pointer"
+                                            title="Aksi lainnya"
+                                            aria-label="Aksi lainnya untuk {{ $doc->nomor_aju }}">
+                                        <i data-lucide="more-horizontal" class="w-4 h-4"></i>
+                                    </button>
+
+                                    <div x-show="openMenu"
+                                         x-cloak
+                                         @click.outside="openMenu = false"
+                                         :style="'top:' + mTop + 'px; right:' + mRight + 'px;'"
+                                         class="fixed z-[60] w-48 rounded-xl bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 shadow-xl py-1 text-left text-xs divide-y divide-black/5 dark:divide-white/10">
+                                        <div class="py-1">
+                                            <a href="{{ route('pdf.pib', ['id' => $doc->shipment?->id ?? $doc->id, 'download' => 1]) }}"
+                                               class="flex items-center gap-2 px-3 py-2 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10">
+                                                <i data-lucide="file-down" class="w-3.5 h-3.5 text-rose-500"></i>
+                                                <span>Unduh Draft PDF PIB</span>
+                                            </a>
+                                        </div>
+                                        @if($doc->isDraftDeletable() && (auth()->user()->isSuperAdmin() || auth()->user()->hasAnyPermission(['document.create', 'document.edit', 'document.delete'])))
+                                        <div class="py-1">
+                                            <form action="{{ route('bc20.destroy', $doc->id) }}" method="POST"
+                                                  onsubmit="return confirmSweetAlert(event, 'Hapus draft BC 2.0 ({{ $doc->nomor_aju }}) beserta aset file dokumen terkait?');">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button type="submit" class="w-full flex items-center gap-2 px-3 py-2 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 cursor-pointer">
+                                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                                    <span>Hapus Draft</span>
+                                                </button>
+                                            </form>
+                                        </div>
+                                        @endif
+                                    </div>
                                 </div>
                             </td>
                         </tr>
@@ -454,23 +470,25 @@
     </div>
 
     <!-- 4. MODAL DETEKSI & PENCOCOKAN HS CODE DENGAN PRODUK MENGGUNAKAN AI -->
-    <div x-show="aiModalOpen" 
-         x-cloak 
-         class="fixed inset-0 z-50 overflow-y-auto bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
-        <div @click.away="aiModalOpen = false" 
-             class="bg-white dark:bg-[#1C1C1E] rounded-3xl border border-black/10 dark:border-white/10 shadow-2xl max-w-2xl w-full p-6 text-xs space-y-4">
-            
+    <div x-show="aiModalOpen"
+         x-cloak
+         class="fixed inset-0 z-[200] overflow-y-auto bg-black/55 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
+         role="dialog"
+         aria-modal="true">
+        <div @click.away="aiModalOpen = false"
+             class="bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-3xl border border-black/10 dark:border-white/10 shadow-2xl max-w-3xl w-full p-5 sm:p-6 text-xs space-y-4 max-h-[92vh] overflow-y-auto pb-24 sm:pb-6">
+
             <div class="flex items-center justify-between pb-3 border-b border-black/[0.06] dark:border-white/[0.06]">
                 <div class="flex items-center gap-2.5">
                     <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-500 to-sky-500 text-white flex items-center justify-center font-bold shadow-xs">
-                        ✨
+                        <i data-lucide="sparkles" class="w-4 h-4"></i>
                     </div>
                     <div>
-                        <h3 class="text-sm font-bold text-slate-900 dark:text-white">AI HS Code & Lartas Product Detector (BTKI 2022)</h3>
+                        <h3 class="text-sm font-bold text-slate-900 dark:text-white">AI HS Code &amp; Lartas Product Detector (BTKI 2022)</h3>
                         <p class="text-[11px] text-slate-500 dark:text-slate-400">Deteksi 8-digit pos tarif impor, tarif Bea Masuk/PPN/PPh, dan audit persyaratan dokumen izin Lartas.</p>
                     </div>
                 </div>
-                <button type="button" @click="aiModalOpen = false" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-white">
+                <button type="button" @click="aiModalOpen = false" class="p-2 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-white cursor-pointer" aria-label="Tutup Detector AI">
                     <i data-lucide="x" class="w-4 h-4"></i>
                 </button>
             </div>

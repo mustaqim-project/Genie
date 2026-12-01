@@ -38,27 +38,27 @@
     <div class="rounded-xl bg-rose-500/10 border border-rose-500/20 px-4 py-3 text-xs font-medium text-rose-700 dark:text-rose-300">{{ session('error') }}</div>
     @endif
 
-    <!-- KPI Ringkasan -->
-    <div class="grid grid-cols-2 lg:grid-cols-5 gap-3.5">
-        <div class="p-4 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08]">
+    <!-- KPI Ringkasan (Horizontal Snap Slider Mobile + Grid Desktop) -->
+    <div class="flex gap-3 overflow-x-auto snap-x snap-mandatory no-scrollbar -mx-4 px-4 pb-1 sm:grid sm:grid-cols-2 lg:grid-cols-5 sm:overflow-visible sm:mx-0 sm:px-0 sm:pb-0 sm:gap-3.5">
+        <div class="snap-start shrink-0 w-[200px] sm:w-auto p-4 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08]">
             <div class="text-[11px] font-medium text-slate-500">Total Aset Terdaftar</div>
-            <div class="text-2xl font-bold text-slate-900 dark:text-white mt-1">{{ number_format($stats['total_assets']) }}</div>
+            <div class="text-2xl font-bold text-slate-900 dark:text-white mt-1 tabular-nums">{{ number_format($stats['total_assets']) }}</div>
         </div>
-        <div class="p-4 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08]">
+        <div class="snap-start shrink-0 w-[200px] sm:w-auto p-4 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08]">
             <div class="text-[11px] font-medium text-slate-500">Fasilitas &amp; Properti</div>
-            <div class="text-2xl font-bold text-[#0284c7] mt-1">{{ number_format($stats['company_assets']) }}</div>
+            <div class="text-2xl font-bold text-[#0284c7] mt-1 tabular-nums">{{ number_format($stats['company_assets']) }}</div>
         </div>
-        <div class="p-4 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08]">
+        <div class="snap-start shrink-0 w-[200px] sm:w-auto p-4 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08]">
             <div class="text-[11px] font-medium text-slate-500">Dipegang Karyawan</div>
-            <div class="text-2xl font-bold text-emerald-600 mt-1">{{ number_format($stats['employee_assigned']) }}</div>
+            <div class="text-2xl font-bold text-emerald-600 mt-1 tabular-nums">{{ number_format($stats['employee_assigned']) }}</div>
         </div>
-        <div class="p-4 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08]">
+        <div class="snap-start shrink-0 w-[200px] sm:w-auto p-4 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08]">
             <div class="text-[11px] font-medium text-slate-500">Nilai Perolehan</div>
-            <div class="text-base font-bold font-mono text-slate-900 dark:text-white mt-1">Rp {{ number_format($stats['total_acquisition_idr'], 0, ',', '.') }}</div>
+            <div class="text-base font-bold font-mono text-slate-900 dark:text-white mt-1 tabular-nums">Rp {{ number_format($stats['total_acquisition_idr'], 0, ',', '.') }}</div>
         </div>
-        <div class="p-4 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08]">
+        <div class="snap-start shrink-0 w-[200px] sm:w-auto p-4 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08]">
             <div class="text-[11px] font-medium text-slate-500">Nilai Buku Saat Ini</div>
-            <div class="text-base font-bold font-mono text-indigo-600 dark:text-indigo-400 mt-1">Rp {{ number_format($stats['total_book_value_idr'], 0, ',', '.') }}</div>
+            <div class="text-base font-bold font-mono text-indigo-600 dark:text-indigo-400 mt-1 tabular-nums">Rp {{ number_format($stats['total_book_value_idr'], 0, ',', '.') }}</div>
         </div>
     </div>
 

@@ -469,12 +469,12 @@
                                 </div>
                                 @if($lInfo['has_lartas'])
                                     <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border border-amber-200/80">
-                                        <span>⚠️</span>
+                                        <i data-lucide="alert-triangle" class="w-3 h-3 shrink-0"></i>
                                         <span>{{ $lInfo['lartas_count'] }} Kena Lartas</span>
                                     </span>
                                 @else
                                     <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80">
-                                        <span>✓</span>
+                                        <i data-lucide="check-circle-2" class="w-3 h-3 shrink-0"></i>
                                         <span>Bebas Lartas</span>
                                     </span>
                                 @endif
@@ -504,55 +504,68 @@
                                 @endif
                             </td>
                             <td class="py-3.5 px-3 text-center whitespace-nowrap sticky right-0 z-10 bg-white/95 dark:bg-[#1C1C1E]/95 backdrop-blur-md border-l border-black/[0.06] dark:border-white/[0.06] shadow-[-6px_0_12px_rgba(0,0,0,0.06)] table-freeze-right">
-                                <div class="flex items-center justify-center gap-1">
+                                <div class="inline-flex items-center justify-center gap-1"
+                                     x-data="{ openMenu: false, mTop: 0, mRight: 16, toggleMenu(btn) { const r = btn.getBoundingClientRect(); this.mTop = Math.min(r.bottom + 4, window.innerHeight - 180); this.mRight = Math.max(12, window.innerWidth - r.right); this.openMenu = !this.openMenu; } }">
                                     <a href="{{ route('bc30.show', $doc->id) }}"
                                        class="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-sky-300 dark:border-sky-800 bg-sky-50/80 dark:bg-sky-950/40 hover:bg-sky-100 dark:hover:bg-sky-900/60 text-[#0284c7] transition-colors"
                                        title="Buka pelacakan alur 11 Pos dan detail pabean"
-                                       aria-label="Tracking 11 Pos">
+                                       aria-label="Tracking 11 Pos {{ $doc->nomor_aju }}">
                                         <i data-lucide="compass" class="w-4 h-4"></i>
-                                    </a>
-
-                                    <a href="{{ route('pdf.peb', ['id' => $doc->shipment?->id ?? $doc->id, 'download' => 1]) }}"
-                                       class="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] hover:bg-slate-100 text-rose-600 dark:text-rose-400 transition-colors"
-                                       title="Unduh Draft/Formulir PEB PDF"
-                                       aria-label="Unduh PDF PEB">
-                                        <i data-lucide="file-down" class="w-4 h-4"></i>
                                     </a>
 
                                     @if(($doc->canEditData() || $doc->isBillingLocked()) && (auth()->user()->isSuperAdmin() || auth()->user()->hasAnyPermission(['document.edit', 'document.edit_after_ceisa', 'document.view'])))
                                         <a href="{{ route('bc30.edit', $doc->id) }}"
                                            class="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-amber-300 dark:border-amber-800 bg-amber-50/80 dark:bg-amber-950/40 hover:bg-amber-100 dark:hover:bg-amber-900/60 text-amber-700 dark:text-amber-400 transition-colors"
                                            title="{{ $doc->canEditData() ? 'Buka Wizard & Editor BC 3.0 (PEB)' : 'Inspeksi Wizard 9 Tahap PEB' }}"
-                                           aria-label="Edit BC 3.0">
+                                           aria-label="Edit BC 3.0 {{ $doc->nomor_aju }}">
                                             <i data-lucide="{{ $doc->canEditData() ? 'edit-3' : 'eye' }}" class="w-4 h-4"></i>
                                         </a>
                                     @endif
 
-                                    @if(in_array(strtoupper((string) $doc->status), ['SUBMISSION_PENDING_RETRY', 'REJECT'], true) && (auth()->user()->isSuperAdmin() || auth()->user()->hasAnyPermission(['document.edit', 'ceisa.submit'])))
-                                        <form action="{{ route('bc30.retry-submit', $doc->id) }}" method="POST" class="inline">
-                                            @csrf
-                                            <button type="submit"
-                                                    class="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-emerald-300 dark:border-emerald-800 bg-emerald-50/80 dark:bg-emerald-950/40 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 text-emerald-700 dark:text-emerald-400 transition-colors cursor-pointer"
-                                                    title="Kirim Ulang (Retry) ke CEISA 4.0"
-                                                    aria-label="Kirim Ulang CEISA">
-                                                <i data-lucide="rotate-cw" class="w-4 h-4"></i>
-                                            </button>
-                                        </form>
-                                    @endif
+                                    <button type="button"
+                                            @click="toggleMenu($el)"
+                                            @keydown.escape.window="openMenu = false"
+                                            class="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] hover:bg-slate-100 text-slate-600 dark:text-slate-300 transition-colors cursor-pointer"
+                                            title="Aksi lainnya"
+                                            aria-label="Aksi lainnya untuk {{ $doc->nomor_aju }}">
+                                        <i data-lucide="more-horizontal" class="w-4 h-4"></i>
+                                    </button>
 
-                                    @if($doc->isDraftDeletable() && (auth()->user()->isSuperAdmin() || auth()->user()->hasAnyPermission(['document.create', 'document.edit', 'document.delete'])))
-                                        <form action="{{ route('bc30.destroy', $doc->id) }}" method="POST" class="inline"
-                                              onsubmit="return confirmSweetAlert(event, 'Hapus draft BC 3.0 ({{ $doc->nomor_aju }}) beserta aset file dokumen terkait?');">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button type="submit"
-                                                    class="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-rose-300 dark:border-rose-900 bg-rose-50/80 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-900/60 text-rose-600 dark:text-rose-400 transition-colors cursor-pointer"
-                                                    title="Hapus Draft BC 3.0 & Aset Berkas"
-                                                    aria-label="Hapus Draft">
-                                                <i data-lucide="trash-2" class="w-4 h-4"></i>
-                                            </button>
-                                        </form>
-                                    @endif
+                                    <div x-show="openMenu"
+                                         x-cloak
+                                         @click.outside="openMenu = false"
+                                         :style="'top:' + mTop + 'px; right:' + mRight + 'px;'"
+                                         class="fixed z-[60] w-52 rounded-xl bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 shadow-xl py-1 text-left text-xs divide-y divide-black/5 dark:divide-white/10">
+                                        <div class="py-1">
+                                            <a href="{{ route('pdf.peb', ['id' => $doc->shipment?->id ?? $doc->id, 'download' => 1]) }}"
+                                               class="flex items-center gap-2 px-3 py-2 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10">
+                                                <i data-lucide="file-down" class="w-3.5 h-3.5 text-rose-500"></i>
+                                                <span>Unduh Draft PDF PEB</span>
+                                            </a>
+                                            @if(in_array(strtoupper((string) $doc->status), ['SUBMISSION_PENDING_RETRY', 'REJECT'], true) && (auth()->user()->isSuperAdmin() || auth()->user()->hasAnyPermission(['document.edit', 'ceisa.submit'])))
+                                                <form action="{{ route('bc30.retry-submit', $doc->id) }}" method="POST">
+                                                    @csrf
+                                                    <button type="submit" class="w-full flex items-center gap-2 px-3 py-2 text-emerald-700 dark:text-emerald-400 hover:bg-slate-100 dark:hover:bg-white/10 cursor-pointer">
+                                                        <i data-lucide="rotate-cw" class="w-3.5 h-3.5"></i>
+                                                        <span>Kirim Ulang CEISA</span>
+                                                    </button>
+                                                </form>
+                                            @endif
+                                        </div>
+                                        @if($doc->isDraftDeletable() && (auth()->user()->isSuperAdmin() || auth()->user()->hasAnyPermission(['document.create', 'document.edit', 'document.delete'])))
+                                        <div class="py-1">
+                                            <form action="{{ route('bc30.destroy', $doc->id) }}" method="POST"
+                                                  onsubmit="return confirmSweetAlert(event, 'Hapus draft BC 3.0 ({{ $doc->nomor_aju }}) beserta aset file dokumen terkait?');">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button type="submit" class="w-full flex items-center gap-2 px-3 py-2 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 cursor-pointer">
+                                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                                    <span>Hapus Draft</span>
+                                                </button>
+                                            </form>
+                                        </div>
+                                        @endif
+                                    </div>
                                 </div>
                             </td>
                         </tr>
@@ -581,9 +594,11 @@
     <!-- 4. MODAL DETEKSI HS CODE EKSPOR & LARTAS AI -->
     <div x-show="aiModalOpen"
          x-cloak
-         class="fixed inset-0 z-50 overflow-y-auto bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
+         class="fixed inset-0 z-[200] overflow-y-auto bg-black/55 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
+         role="dialog"
+         aria-modal="true">
         <div @click.away="aiModalOpen = false"
-             class="bg-white dark:bg-[#1C1C1E] rounded-3xl border border-black/10 dark:border-white/10 shadow-2xl max-w-2xl w-full p-6 text-xs space-y-4">
+             class="bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-3xl border border-black/10 dark:border-white/10 shadow-2xl max-w-3xl w-full p-5 sm:p-6 text-xs space-y-4 max-h-[92vh] overflow-y-auto pb-24 sm:pb-6">
 
             <div class="flex items-center justify-between pb-3 border-b border-black/[0.06] dark:border-white/[0.06]">
                 <div class="flex items-center gap-2.5">
@@ -595,7 +610,7 @@
                         <p class="text-[11px] text-slate-500 dark:text-slate-400">Deteksi 8-digit pos tarif ekspor, tarif Bea Keluar (BK), dan persyaratan perizinan K/L.</p>
                     </div>
                 </div>
-                <button type="button" @click="aiModalOpen = false" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-white cursor-pointer">
+                <button type="button" @click="aiModalOpen = false" class="p-2 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-white cursor-pointer" aria-label="Tutup Detector AI">
                     <i data-lucide="x" class="w-4 h-4"></i>
                 </button>
             </div>

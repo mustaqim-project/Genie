@@ -28,98 +28,100 @@
                 </svg>
             </div>
             <div>
-                <div class="text-xs text-slate-500 font-medium mb-0.5">
-                    <a href="{{ route('dashboard') }}" class="hover:underline">Dashboard</a> / <span class="text-slate-800 font-semibold">WhatsApp Business</span>
+                <div class="text-xs text-slate-500 dark:text-slate-400 font-medium mb-0.5">
+                    <a href="{{ route('dashboard') }}" class="hover:underline">Dashboard</a> / <span class="text-slate-800 dark:text-white font-semibold">WhatsApp Business</span>
                 </div>
-                <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">WhatsApp WABA Official Gateway</h1>
-                <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Pusat siaran broadcast jadwal kapal, pengumuman regulasi pabean, dan template resmi Meta terverifikasi.</p>
+                <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">WhatsApp WABA Official Gateway</h1>
+                <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">Pusat siaran broadcast jadwal kapal, pengumuman regulasi pabean, dan template resmi Meta terverifikasi.</p>
             </div>
         </div>
 
-        <div class="flex flex-wrap items-center gap-2.5">
+        <div class="flex flex-wrap items-center gap-2">
+            <button type="button" @click="openBroadcastModal = true"
+                class="btn-apple-filled !bg-emerald-600 hover:!bg-emerald-700 !h-9 !px-4 !text-xs inline-flex items-center gap-1.5">
+                <i data-lucide="megaphone" class="w-3.5 h-3.5 shrink-0"></i>
+                <span>Kirim Siaran</span>
+            </button>
+
             <a href="{{ route('inbox.index', ['channel' => 'whatsapp']) }}"
-                class="px-3.5 py-2 rounded-xl text-xs font-bold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 shadow-xs flex items-center space-x-2 transition-all">
-                <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/>
-                </svg>
+                class="btn-apple-gray !h-9 !px-3.5 !text-xs inline-flex items-center gap-1.5">
+                <i data-lucide="message-square" class="w-3.5 h-3.5 text-emerald-600 shrink-0"></i>
                 <span>Buka Live Chat</span>
             </a>
 
-            <button type="button" @click="openTestModal = true"
-                class="px-3.5 py-2 rounded-xl text-xs font-bold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 shadow-xs flex items-center space-x-2 transition-all">
-                <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"/>
-                </svg>
-                <span>Uji Kirim WA</span>
-            </button>
-
-            <button type="button" @click="openBroadcastModal = true"
-                class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 shadow-sm flex items-center space-x-2 transition-all active:scale-95">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z"/>
-                </svg>
-                <span>Kirim Siaran (Blast)</span>
-            </button>
-
-            <a href="{{ route('setting.index', ['tab' => 'waba']) }}"
-                class="px-3.5 py-2 rounded-xl text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 flex items-center space-x-1.5 transition-all">
-                <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
-                </svg>
-                <span>Kelola Kredensial Meta &rarr;</span>
-            </a>
+            <div class="relative" x-data="{ openMore: false }">
+                <button type="button"
+                        @click="openMore = !openMore"
+                        @click.outside="openMore = false"
+                        class="btn-apple-gray !h-9 !px-3 !text-xs inline-flex items-center gap-1.5">
+                    <span>Lainnya</span>
+                    <i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>
+                </button>
+                <div x-show="openMore" x-cloak class="absolute right-0 mt-1.5 w-52 rounded-xl bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 shadow-xl z-[60] py-1 text-xs divide-y divide-black/5 dark:divide-white/10">
+                    <button type="button" @click="openTestModal = true; openMore = false"
+                            class="w-full flex items-center gap-2 px-3.5 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10 cursor-pointer">
+                        <i data-lucide="smartphone" class="w-3.5 h-3.5 text-slate-500"></i>
+                        <span>Uji Kirim WA</span>
+                    </button>
+                    <a href="{{ route('setting.index', ['tab' => 'waba']) }}"
+                       class="flex items-center gap-2 px-3.5 py-2 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10">
+                        <i data-lucide="settings" class="w-3.5 h-3.5 text-slate-500"></i>
+                        <span>Kredensial Meta WABA</span>
+                    </a>
+                </div>
+            </div>
         </div>
     </div>
 
-    <!-- 2. BENTO STATS -->
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-        <div class="p-4 sm:p-5 rounded-2xl bg-white border border-slate-200/80 shadow-xs flex flex-col justify-between">
+    <!-- 2. BENTO STATS (Horizontal Snap Slider Mobile + Grid Desktop) -->
+    <div class="flex gap-3 overflow-x-auto snap-x snap-mandatory no-scrollbar -mx-4 px-4 pb-1 sm:grid sm:grid-cols-2 lg:grid-cols-4 sm:overflow-visible sm:mx-0 sm:px-0 sm:pb-0 sm:gap-4 mb-6">
+        <div class="snap-start shrink-0 w-[230px] sm:w-auto p-4 sm:p-5 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-slate-200/80 dark:border-white/10 shadow-xs flex flex-col justify-between">
             <div class="flex items-center justify-between mb-2">
                 <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Meta WABA Status</span>
-                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300">
                     {{ $stats['quality_rating'] }}
                 </span>
             </div>
-            <div class="text-xl font-bold font-mono text-slate-800">{{ $stats['phone'] }}</div>
-            <div class="mt-2 text-[11px] text-slate-500 flex items-center justify-between">
-                <span>Tier: <strong class="text-slate-700">{{ $stats['messaging_limit'] }}</strong></span>
-                <span class="text-emerald-600 font-semibold">Online (24h)</span>
+            <div class="text-xl font-bold font-mono text-slate-800 dark:text-white">{{ $stats['phone'] }}</div>
+            <div class="mt-2 text-[11px] text-slate-500 dark:text-slate-400 flex items-center justify-between">
+                <span>Tier: <strong class="text-slate-700 dark:text-slate-200">{{ $stats['messaging_limit'] }}</strong></span>
+                <span class="text-emerald-600 dark:text-emerald-400 font-semibold">Online (24h)</span>
             </div>
         </div>
 
-        <div class="p-4 sm:p-5 rounded-2xl bg-white border border-slate-200/80 shadow-xs flex flex-col justify-between">
+        <div class="snap-start shrink-0 w-[230px] sm:w-auto p-4 sm:p-5 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-slate-200/80 dark:border-white/10 shadow-xs flex flex-col justify-between">
             <div class="flex items-center justify-between mb-2">
                 <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Pesan Siaran Terkirim</span>
-                <div class="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-600 flex items-center justify-center">
+                <div class="w-7 h-7 rounded-lg bg-emerald-100 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/>
                     </svg>
                 </div>
             </div>
-            <div class="text-2xl sm:text-3xl font-extrabold text-slate-900 tabular-nums">{{ number_format($stats['total_sent']) }}</div>
-            <div class="mt-2 text-[11px] text-slate-500 flex items-center justify-between">
+            <div class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tabular-nums">{{ number_format($stats['total_sent']) }}</div>
+            <div class="mt-2 text-[11px] text-slate-500 dark:text-slate-400 flex items-center justify-between">
                 <span>{{ $stats['total_campaigns'] }} Kampanye</span>
-                <span class="text-emerald-600 font-bold">{{ $stats['success_rate'] }}% Berhasil</span>
+                <span class="text-emerald-600 dark:text-emerald-400 font-bold">{{ $stats['success_rate'] }}% Berhasil</span>
             </div>
         </div>
 
-        <div class="p-4 sm:p-5 rounded-2xl bg-white border border-slate-200/80 shadow-xs flex flex-col justify-between">
+        <div class="snap-start shrink-0 w-[230px] sm:w-auto p-4 sm:p-5 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-slate-200/80 dark:border-white/10 shadow-xs flex flex-col justify-between">
             <div class="flex items-center justify-between mb-2">
                 <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Target Kontak Klien</span>
-                <div class="w-7 h-7 rounded-lg bg-blue-100 text-blue-600 flex items-center justify-center">
+                <div class="w-7 h-7 rounded-lg bg-blue-100 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400 flex items-center justify-center">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/>
                     </svg>
                 </div>
             </div>
-            <div class="text-2xl sm:text-3xl font-extrabold text-blue-600 tabular-nums">{{ $clients->count() }}</div>
-            <div class="mt-2 text-[11px] text-slate-500 flex items-center justify-between">
+            <div class="text-2xl sm:text-3xl font-extrabold text-blue-600 dark:text-blue-400 tabular-nums">{{ $clients->count() }}</div>
+            <div class="mt-2 text-[11px] text-slate-500 dark:text-slate-400 flex items-center justify-between">
                 <span>Klien Terverifikasi</span>
-                <span class="text-blue-600 font-semibold">Siap Terima Blast</span>
+                <span class="text-blue-600 dark:text-blue-400 font-semibold">Siap Terima Blast</span>
             </div>
         </div>
 
-        <div class="p-4 sm:p-5 rounded-2xl bg-white border border-slate-200/80 shadow-xs flex flex-col justify-between">
+        <div class="snap-start shrink-0 w-[230px] sm:w-auto p-4 sm:p-5 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-slate-200/80 dark:border-white/10 shadow-xs flex flex-col justify-between">
             <div class="flex items-center justify-between mb-2">
                 <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Template Meta Resmi</span>
                 <div class="w-7 h-7 rounded-lg bg-purple-100 text-purple-600 flex items-center justify-center">
@@ -298,51 +300,51 @@
     </div>
 
     <!-- MODAL: UJI KIRIM PESAN -->
-    <div x-show="openTestModal" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
-        <div @click.away="openTestModal = false" class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200 space-y-4">
-            <div class="flex items-center justify-between pb-3 border-b border-slate-100">
-                <h3 class="font-bold text-slate-900 text-sm">Uji Kirim Pesan WhatsApp Resmi</h3>
-                <button @click="openTestModal = false" class="text-slate-400 hover:text-slate-600 text-sm font-bold">✕</button>
+    <div x-show="openTestModal" x-cloak class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/55 backdrop-blur-xs" role="dialog" aria-modal="true">
+        <div @click.away="openTestModal = false" class="bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-2xl max-w-xl w-full p-5 sm:p-6 shadow-xl border border-slate-200 dark:border-white/10 space-y-4 pb-24 sm:pb-6">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-white/10">
+                <h3 class="font-bold text-slate-900 dark:text-white text-sm">Uji Kirim Pesan WhatsApp Resmi</h3>
+                <button type="button" @click="openTestModal = false" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-white text-sm font-bold cursor-pointer" aria-label="Tutup Modal Uji WA">&times;</button>
             </div>
 
             <form action="{{ route('whatsapp.test') }}" method="POST" class="space-y-4 text-xs">
                 @csrf
                 <div>
-                    <label class="block font-semibold text-slate-700 mb-1">Nomor WhatsApp Tujuan (Format: 08xx / 628xx)</label>
+                    <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Nomor WhatsApp Tujuan (Format: 08xx / 628xx)</label>
                     <input type="text" name="test_phone" required placeholder="Contoh: 081234567890"
-                        class="w-full px-3 py-2 rounded-xl border border-slate-200 font-mono focus:ring-2 focus:ring-emerald-500">
+                        class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white font-mono focus:ring-2 focus:ring-emerald-500">
                 </div>
 
                 <div>
-                    <label class="block font-semibold text-slate-700 mb-1">Pesan Uji Coba</label>
+                    <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Pesan Uji Coba</label>
                     <textarea name="test_message" rows="3" required
-                        class="w-full px-3 py-2 rounded-xl border border-slate-200 focus:ring-2 focus:ring-emerald-500">Halo, ini adalah pesan uji coba resmi dari sistem ERP PT Agung Trans Logistics via Meta WABA Cloud API.</textarea>
+                        class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white focus:ring-2 focus:ring-emerald-500">Halo, ini adalah pesan uji coba resmi dari sistem ERP PT Agung Trans Logistics via Meta WABA Cloud API.</textarea>
                 </div>
 
                 <div class="pt-2 flex justify-end space-x-2">
-                    <button type="button" @click="openTestModal = false" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-600 font-semibold">Batal</button>
-                    <button type="submit" class="px-5 py-2 rounded-xl bg-emerald-600 text-white font-bold hover:bg-emerald-700">Kirim Sekarang</button>
+                    <button type="button" @click="openTestModal = false" class="min-h-[40px] px-4 rounded-xl bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-slate-300 font-semibold cursor-pointer">Batal</button>
+                    <button type="submit" class="min-h-[40px] px-5 rounded-xl bg-emerald-600 text-white font-bold hover:bg-emerald-700 cursor-pointer">Kirim Sekarang</button>
                 </div>
             </form>
         </div>
     </div>
 
     <!-- MODAL: BUAT SIARAN MASSAL (2-Column Architecture with Live WA Preview) -->
-    <div x-show="openBroadcastModal" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-slate-900/60 backdrop-blur-sm overflow-y-auto">
-        <div @click.away="openBroadcastModal = false" class="bg-white rounded-3xl max-w-4xl w-full p-6 sm:p-8 shadow-2xl border border-slate-200 space-y-6 my-4 max-h-[92vh] overflow-y-auto">
-            <div class="flex items-center justify-between pb-4 border-b border-slate-100">
+    <div x-show="openBroadcastModal" x-cloak class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-5 bg-slate-900/60 backdrop-blur-sm overflow-y-auto" role="dialog" aria-modal="true">
+        <div @click.away="openBroadcastModal = false" class="bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-3xl max-w-5xl w-full p-5 sm:p-8 shadow-2xl border border-slate-200 dark:border-white/10 space-y-6 my-0 sm:my-4 max-h-[92vh] overflow-y-auto pb-24 sm:pb-8">
+            <div class="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-white/10">
                 <div class="flex items-center space-x-3">
-                    <div class="w-10 h-10 rounded-2xl bg-emerald-600 text-white flex items-center justify-center font-bold shadow-xs">
+                    <div class="w-10 h-10 rounded-2xl bg-emerald-600 text-white flex items-center justify-center font-bold shadow-xs shrink-0">
                         <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
                             <path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.711 2.598 2.664-.698c.97.53 1.951.815 2.796.815 3.183 0 5.767-2.586 5.768-5.766 0-3.18-2.585-5.766-5.768-5.766zm3.376 8.21c-.14.394-.71.724-1.015.768-.29.043-.664.068-2.148-.546-1.898-.786-3.119-2.73-3.214-2.857-.095-.127-.771-1.026-.771-1.955 0-.928.487-1.385.66-1.574.173-.189.378-.236.504-.236.126 0 .252.001.362.006.116.006.27-.044.423.323.158.378.539 1.314.587 1.408.047.095.079.205.016.331-.063.126-.095.205-.189.315-.094.11-.198.246-.283.33-.095.095-.194.198-.083.388.11.19.49 8.08 1.05 1.306.721.643 1.33.842 1.519.936.19.095.3.079.41-.047.11-.126.473-.551.6-.74.126-.19.252-.158.425-.095.174.063 1.103.52 1.292.615.19.095.316.142.363.22.047.079.047.457-.094.851z"/>
                         </svg>
                     </div>
                     <div>
-                        <h3 class="text-base sm:text-lg font-bold text-slate-900">Buat Kampanye Siaran WhatsApp (Broadcast Blast)</h3>
-                        <p class="text-xs text-slate-500">Kirim jadwal pelayaran, tarif kontainer, atau surat edaran pabean resmi ke database importir &amp; eksportir.</p>
+                        <h3 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white">Buat Kampanye Siaran WhatsApp</h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Kirim jadwal pelayaran, tarif kontainer, atau surat edaran pabean resmi ke database importir &amp; eksportir.</p>
                     </div>
                 </div>
-                <button @click="openBroadcastModal = false" class="text-slate-400 hover:text-slate-600 text-sm font-bold">✕</button>
+                <button type="button" @click="openBroadcastModal = false" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-white text-sm font-bold cursor-pointer" aria-label="Tutup Modal Broadcast">&times;</button>
             </div>
 
             <form action="{{ route('whatsapp.broadcasts.store') }}" method="POST" class="space-y-6">

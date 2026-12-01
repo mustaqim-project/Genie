@@ -20,38 +20,48 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
-            <a href="{{ route('finance.deposits.index') }}" 
-               class="btn-apple-gray px-3.5 py-2 text-xs inline-flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400 font-semibold hover:bg-emerald-50">
-                <i data-lucide="wallet" class="w-4 h-4"></i>
-                <span>Deposit Klien</span>
-            </a>
-            <a href="{{ route('finance.pnl') }}" 
-               class="btn-apple-gray px-3.5 py-2 text-xs inline-flex items-center gap-1.5 text-purple-600 dark:text-purple-400 font-semibold hover:bg-purple-50">
-                <i data-lucide="coins" class="w-4 h-4"></i>
-                <span>Laporan PnL</span>
-            </a>
-            <a href="{{ route('finance.invoices.index') }}" 
+            <a href="{{ route('finance.invoices.index') }}"
                class="btn-apple-filled px-3.5 py-2 text-xs inline-flex items-center gap-1.5">
-                <i data-lucide="file-text" class="w-4 h-4"></i>
-                <span>Daftar Invoice Klien</span>
+                <i data-lucide="file-text" class="w-4 h-4 shrink-0"></i>
+                <span>Daftar Invoice</span>
             </a>
-            <a href="{{ route('finance.bills.index') }}" 
-               class="btn-apple-gray px-3.5 py-2 text-xs inline-flex items-center gap-1.5 text-rose-600 dark:text-rose-400">
-                <i data-lucide="receipt" class="w-4 h-4"></i>
-                <span>Hutang Vendor (AP)</span>
-            </a>
-            <a href="{{ route('finance.cash-bank.index') }}" 
+            <a href="{{ route('finance.cash-bank.index') }}"
                class="btn-apple-gray px-3.5 py-2 text-xs inline-flex items-center gap-1.5 text-[#0284c7]">
-                <i data-lucide="landmark" class="w-4 h-4"></i>
-                <span>Kas & Bank</span>
+                <i data-lucide="landmark" class="w-4 h-4 shrink-0"></i>
+                <span>Kas &amp; Bank</span>
             </a>
+            <div class="relative" x-data="{ openMore: false }">
+                <button type="button"
+                        @click="openMore = !openMore"
+                        @click.outside="openMore = false"
+                        class="btn-apple-gray px-3 py-2 text-xs inline-flex items-center gap-1.5">
+                    <span>Lainnya</span>
+                    <i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>
+                </button>
+                <div x-show="openMore" x-cloak class="absolute right-0 mt-1.5 w-48 rounded-xl bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 shadow-xl z-[60] py-1 text-xs divide-y divide-black/5 dark:divide-white/10">
+                    <div class="py-1">
+                        <a href="{{ route('finance.bills.index') }}" class="flex items-center gap-2 px-3.5 py-2 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10">
+                            <i data-lucide="receipt" class="w-3.5 h-3.5 text-rose-500"></i>
+                            <span>Hutang Vendor AP</span>
+                        </a>
+                        <a href="{{ route('finance.deposits.index') }}" class="flex items-center gap-2 px-3.5 py-2 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10">
+                            <i data-lucide="wallet" class="w-3.5 h-3.5 text-emerald-600"></i>
+                            <span>Deposit Klien</span>
+                        </a>
+                        <a href="{{ route('finance.pnl') }}" class="flex items-center gap-2 px-3.5 py-2 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10">
+                            <i data-lucide="coins" class="w-3.5 h-3.5 text-purple-600"></i>
+                            <span>Laporan PnL</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
         </div>
     </div>
 
-    <!-- Apple HIG Bento Grid KPI Cards -->
-    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+    <!-- Apple HIG Bento Grid KPI Cards (Horizontal Snap Slider Mobile + Grid Desktop) -->
+    <div class="flex gap-3 overflow-x-auto snap-x snap-mandatory no-scrollbar -mx-4 px-4 pb-1 sm:grid sm:grid-cols-3 sm:overflow-visible sm:mx-0 sm:px-0 sm:pb-0 sm:gap-4">
         <!-- Piutang Berjalan (AR) -->
-        <div class="bg-white dark:bg-[#1C1C1E] p-5 rounded-2xl border border-black/[0.06] dark:border-white/[0.08] shadow-xs hover:border-amber-500/30 transition-all">
+        <div class="snap-start shrink-0 w-[250px] sm:w-auto bg-white dark:bg-[#1C1C1E] p-5 rounded-2xl border border-black/[0.06] dark:border-white/[0.08] shadow-xs hover:border-amber-500/30 transition-all">
             <div class="flex items-center justify-between mb-3">
                 <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Total Piutang Berjalan (AR)</span>
                 <span class="p-2 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400">
@@ -68,7 +78,7 @@
         </div>
 
         <!-- Billing Pabean Terbayar -->
-        <div class="bg-white dark:bg-[#1C1C1E] p-5 rounded-2xl border border-black/[0.06] dark:border-white/[0.08] shadow-xs hover:border-emerald-500/30 transition-all">
+        <div class="snap-start shrink-0 w-[250px] sm:w-auto bg-white dark:bg-[#1C1C1E] p-5 rounded-2xl border border-black/[0.06] dark:border-white/[0.08] shadow-xs hover:border-emerald-500/30 transition-all">
             <div class="flex items-center justify-between mb-3">
                 <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Billing Pabean Terbayar</span>
                 <span class="p-2 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
@@ -85,7 +95,7 @@
         </div>
 
         <!-- Kas & Bank Likuiditas Real-Time -->
-        <div class="bg-white dark:bg-[#1C1C1E] p-5 rounded-2xl border border-black/[0.06] dark:border-white/[0.08] shadow-xs hover:border-[#0284c7]/30 transition-all">
+        <div class="snap-start shrink-0 w-[250px] sm:w-auto bg-white dark:bg-[#1C1C1E] p-5 rounded-2xl border border-black/[0.06] dark:border-white/[0.08] shadow-xs hover:border-[#0284c7]/30 transition-all">
             <div class="flex items-center justify-between mb-3">
                 <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Likuiditas Kas & Bank</span>
                 <span class="p-2 rounded-xl bg-[#0284c7]/10 text-[#0284c7]">

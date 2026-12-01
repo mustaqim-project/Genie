@@ -8,110 +8,108 @@
     <!-- Header & Period Filter -->
     <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
         <div>
-            <div class="text-xs text-slate-500 font-medium mb-1 flex items-center gap-1.5">
-                <a href="{{ route('finance.index') }}" class="hover:underline text-slate-600">Finance</a>
+            <div class="text-xs text-slate-500 dark:text-slate-400 font-medium mb-1 flex items-center gap-1.5">
+                <a href="{{ route('finance.index') }}" class="hover:underline text-slate-600 dark:text-slate-300">Finance</a>
                 <span>/</span>
-                <span class="text-slate-800 font-semibold">Buku Besar & Laporan Keuangan</span>
+                <span class="text-slate-800 dark:text-white font-semibold">Buku Besar &amp; Laporan Keuangan</span>
             </div>
-            <h1 class="text-2xl font-bold text-slate-900 tracking-tight">Akuntansi, Laba Rugi, Neraca & Job Costing</h1>
-            <p class="text-xs text-slate-500 mt-0.5">
+            <h1 class="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">Akuntansi, Laba Rugi, Neraca &amp; Job Costing</h1>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                 Buku Besar Double-Entry Otomatis, Laporan Laba Rugi Forwarding (PMK 71/2022), Neraca Seimbang, dan Analisis Margin per Pengiriman
             </p>
         </div>
 
-        <div class="flex flex-wrap items-center gap-2.5">
-            <a href="{{ route('accounting.governance.index') }}" class="btn-apple-tinted !h-[44px] inline-flex items-center gap-1.5 text-xs">
-                <span>Depresiasi, Akta &amp; Budget</span>
-            </a>
+        <div class="flex flex-wrap items-center gap-2">
             <!-- Filter Tanggal -->
-            <form method="GET" action="{{ route('accounting.index') }}" class="flex items-center gap-2 bg-white px-3 py-1.5 rounded-xl border border-slate-200 shadow-xs text-xs">
+            <form method="GET" action="{{ route('accounting.index') }}" class="flex items-center gap-2 bg-white dark:bg-[#1C1C1E] px-3 py-1.5 min-h-[40px] rounded-xl border border-slate-200 dark:border-white/15 shadow-xs text-xs">
                 <input type="hidden" name="tab" :value="currentTab">
                 <span class="text-slate-400 font-semibold">Periode:</span>
-                <input type="date" name="date_from" value="{{ $dateFrom->format('Y-m-d') }}" class="bg-transparent border-0 font-medium text-slate-700 focus:ring-0 cursor-pointer text-xs p-0" onchange="this.form.submit()">
-                <span class="text-slate-300">s/d</span>
-                <input type="date" name="date_to" value="{{ $dateTo->format('Y-m-d') }}" class="bg-transparent border-0 font-medium text-slate-700 focus:ring-0 cursor-pointer text-xs p-0" onchange="this.form.submit()">
+                <input type="date" name="date_from" value="{{ $dateFrom->format('Y-m-d') }}" class="bg-transparent border-0 font-medium text-slate-700 dark:text-slate-200 focus:ring-0 cursor-pointer text-xs p-0" onchange="this.form.submit()">
+                <span class="text-slate-300 dark:text-slate-600">s/d</span>
+                <input type="date" name="date_to" value="{{ $dateTo->format('Y-m-d') }}" class="bg-transparent border-0 font-medium text-slate-700 dark:text-slate-200 focus:ring-0 cursor-pointer text-xs p-0" onchange="this.form.submit()">
             </form>
 
-            <!-- Export CSV Buku Jurnal -->
-            <a href="{{ route('accounting.export-ledger', ['date_from' => $dateFrom->format('Y-m-d'), 'date_to' => $dateTo->format('Y-m-d')]) }}" 
-               class="min-h-[44px] inline-flex items-center pl-4 pr-2 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow-xs transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 active:scale-95">
-                <span>Export Jurnal (CSV)</span>
-                <span class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-slate-800 text-emerald-400 ml-2.5">
-                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                    </svg>
-                </span>
+            <a href="{{ route('accounting.governance.index') }}" class="btn-apple-gray !h-10 inline-flex items-center gap-1.5 text-xs">
+                <i data-lucide="landmark" class="w-3.5 h-3.5 text-[#0284c7] shrink-0"></i>
+                <span>Depresiasi &amp; Budget</span>
+            </a>
+
+            <!-- Primary CTA: Export Jurnal CSV -->
+            <a href="{{ route('accounting.export-ledger', ['date_from' => $dateFrom->format('Y-m-d'), 'date_to' => $dateTo->format('Y-m-d')]) }}"
+               class="btn-apple-filled !h-10 inline-flex items-center gap-1.5 text-xs">
+                <i data-lucide="download" class="w-3.5 h-3.5 shrink-0"></i>
+                <span>Export Jurnal CSV</span>
             </a>
         </div>
     </div>
 
-    <!-- Apple HIG Bento Grid KPI Cards -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+    <!-- Apple HIG Bento Grid KPI Cards (Horizontal Snap Slider Mobile + Grid Desktop) -->
+    <div class="flex gap-3 overflow-x-auto snap-x snap-mandatory no-scrollbar -mx-4 px-4 pb-1 sm:grid sm:grid-cols-2 lg:grid-cols-4 sm:overflow-visible sm:mx-0 sm:px-0 sm:pb-0 sm:gap-4 mb-6">
         <!-- Pendapatan Usaha (Revenue) -->
-        <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs relative overflow-hidden group hover:border-slate-300 transition-all">
+        <div class="snap-start shrink-0 w-[235px] sm:w-auto bg-white dark:bg-[#1C1C1E] p-5 rounded-2xl border border-slate-200/80 dark:border-white/10 shadow-xs relative overflow-hidden group hover:border-slate-300 transition-all">
             <div class="flex items-center justify-between text-xs text-slate-500 font-medium mb-2">
-                <span class="uppercase tracking-wider font-bold text-[10px] text-sky-700">Pendapatan Usaha</span>
-                <span class="p-1.5 rounded-lg bg-sky-50 text-sky-600">
+                <span class="uppercase tracking-wider font-bold text-[10px] text-sky-700 dark:text-sky-400">Pendapatan Usaha</span>
+                <span class="p-1.5 rounded-lg bg-sky-50 dark:bg-sky-950/50 text-sky-600 dark:text-sky-400">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/></svg>
                 </span>
             </div>
-            <div class="text-2xl font-bold font-mono text-slate-900 tracking-tight">
+            <div class="text-2xl font-bold font-mono text-slate-900 dark:text-white tracking-tight tabular-nums">
                 Rp {{ number_format($totalRevenue, 0, ',', '.') }}
             </div>
-            <div class="mt-2 text-[11px] text-slate-500 flex items-center justify-between">
-                <span>Jasa PPJK, Trucking & Handling</span>
-                <span class="font-bold text-sky-600">Akun 4-xxxx</span>
+            <div class="mt-2 text-[11px] text-slate-500 dark:text-slate-400 flex items-center justify-between">
+                <span>Jasa PPJK, Trucking &amp; Handling</span>
+                <span class="font-bold text-sky-600 dark:text-sky-400">Akun 4-xxxx</span>
             </div>
         </div>
 
         <!-- Beban Pokok Operasional (HPP) -->
-        <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs relative overflow-hidden group hover:border-slate-300 transition-all">
+        <div class="snap-start shrink-0 w-[235px] sm:w-auto bg-white dark:bg-[#1C1C1E] p-5 rounded-2xl border border-slate-200/80 dark:border-white/10 shadow-xs relative overflow-hidden group hover:border-slate-300 transition-all">
             <div class="flex items-center justify-between text-xs text-slate-500 font-medium mb-2">
-                <span class="uppercase tracking-wider font-bold text-[10px] text-rose-700">Beban Pokok (HPP)</span>
-                <span class="p-1.5 rounded-lg bg-rose-50 text-rose-600">
+                <span class="uppercase tracking-wider font-bold text-[10px] text-rose-700 dark:text-rose-400">Beban Pokok (HPP)</span>
+                <span class="p-1.5 rounded-lg bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 17h8m0 0V9m0 8l-8-8-4 4-6-6"/></svg>
                 </span>
             </div>
-            <div class="text-2xl font-bold font-mono text-rose-600 tracking-tight">
+            <div class="text-2xl font-bold font-mono text-rose-600 dark:text-rose-400 tracking-tight tabular-nums">
                 Rp {{ number_format($totalHpp, 0, ',', '.') }}
             </div>
-            <div class="mt-2 text-[11px] text-slate-500 flex items-center justify-between">
-                <span>DO Pelayaran, Subkon & TPS</span>
-                <span class="font-bold text-rose-600">Akun 5-1xxx</span>
+            <div class="mt-2 text-[11px] text-slate-500 dark:text-slate-400 flex items-center justify-between">
+                <span>DO Pelayaran, Subkon &amp; TPS</span>
+                <span class="font-bold text-rose-600 dark:text-rose-400">Akun 5-1xxx</span>
             </div>
         </div>
 
         <!-- Laba Kotor (Gross Profit) -->
-        <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs relative overflow-hidden group hover:border-slate-300 transition-all">
+        <div class="snap-start shrink-0 w-[235px] sm:w-auto bg-white dark:bg-[#1C1C1E] p-5 rounded-2xl border border-slate-200/80 dark:border-white/10 shadow-xs relative overflow-hidden group hover:border-slate-300 transition-all">
             <div class="flex items-center justify-between text-xs text-slate-500 font-medium mb-2">
-                <span class="uppercase tracking-wider font-bold text-[10px] text-emerald-700">Laba Kotor (Gross Profit)</span>
-                <span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800">
+                <span class="uppercase tracking-wider font-bold text-[10px] text-emerald-700 dark:text-emerald-400">Laba Kotor (Gross Profit)</span>
+                <span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-100 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300">
                     {{ $grossMarginPct }}%
                 </span>
             </div>
-            <div class="text-2xl font-bold font-mono text-emerald-600 tracking-tight">
+            <div class="text-2xl font-bold font-mono text-emerald-600 dark:text-emerald-400 tracking-tight tabular-nums">
                 Rp {{ number_format($grossProfit, 0, ',', '.') }}
             </div>
-            <div class="mt-2 text-[11px] text-slate-500 flex items-center justify-between">
+            <div class="mt-2 text-[11px] text-slate-500 dark:text-slate-400 flex items-center justify-between">
                 <span>Revenue dikurangi HPP</span>
-                <span class="font-bold text-emerald-600">Margin Sehat</span>
+                <span class="font-bold text-emerald-600 dark:text-emerald-400">Margin Sehat</span>
             </div>
         </div>
 
         <!-- Laba Bersih Berjalan (Net Profit) -->
-        <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs relative overflow-hidden group hover:border-slate-300 transition-all">
+        <div class="snap-start shrink-0 w-[235px] sm:w-auto bg-white dark:bg-[#1C1C1E] p-5 rounded-2xl border border-slate-200/80 dark:border-white/10 shadow-xs relative overflow-hidden group hover:border-slate-300 transition-all">
             <div class="flex items-center justify-between text-xs text-slate-500 font-medium mb-2">
-                <span class="uppercase tracking-wider font-bold text-[10px] text-indigo-700">Laba Bersih Berjalan</span>
-                <span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-indigo-100 text-indigo-800">
+                <span class="uppercase tracking-wider font-bold text-[10px] text-indigo-700 dark:text-indigo-400">Laba Bersih Berjalan</span>
+                <span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-indigo-100 dark:bg-indigo-950/50 text-indigo-800 dark:text-indigo-300">
                     {{ $netMarginPct }}%
                 </span>
             </div>
-            <div class="text-2xl font-bold font-mono text-indigo-600 tracking-tight">
+            <div class="text-2xl font-bold font-mono text-indigo-600 dark:text-indigo-400 tracking-tight tabular-nums">
                 Rp {{ number_format($netOperatingProfit, 0, ',', '.') }}
             </div>
-            <div class="mt-2 text-[11px] text-slate-500 flex items-center justify-between">
+            <div class="mt-2 text-[11px] text-slate-500 dark:text-slate-400 flex items-center justify-between">
                 <span>Setelah Beban OPEX</span>
-                <span class="font-bold text-indigo-600">Bottom Line</span>
+                <span class="font-bold text-indigo-600 dark:text-indigo-400">Bottom Line</span>
             </div>
         </div>
     </div>

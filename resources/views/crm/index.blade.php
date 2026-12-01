@@ -8,36 +8,32 @@
     <!-- 1. BENTO HEADER & ACTIONS -->
     <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6">
         <div>
-            <div class="text-xs text-slate-500 font-medium mb-1">
-                <a href="{{ route('dashboard') }}" class="hover:underline">Dashboard</a> / <span class="text-slate-800 font-semibold">CRM & Manajemen Klien</span>
+            <div class="text-xs text-slate-500 dark:text-slate-400 font-medium mb-1">
+                <a href="{{ route('dashboard') }}" class="hover:underline">Dashboard</a> / <span class="text-slate-800 dark:text-white font-semibold">CRM &amp; Manajemen Klien</span>
             </div>
-            <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Customer Relationship Management (CRM)</h1>
-            <p class="text-xs sm:text-sm text-slate-500 mt-1">Sistem hubungan klien freight forwarding: pipeline penjualan, penawaran harga (quotation), dan direktori importir/eksportir resmi PT Agung Trans Logistics.</p>
+            <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">Customer Relationship Management (CRM)</h1>
+            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">Sistem hubungan klien freight forwarding: pipeline penjualan, penawaran harga (quotation), dan direktori importir/eksportir resmi.</p>
         </div>
 
-        <div class="flex flex-wrap items-center gap-2.5">
+        <div class="flex flex-wrap items-center gap-2">
             @canany(['crm.manage', 'document.create'])
             <button type="button" @click="showCreateClientModal = true"
-                class="btn-apple-filled !py-2 !px-3.5 text-xs flex items-center gap-1.5 shadow-xs cursor-pointer">
-                <i data-lucide="plus" class="w-4 h-4"></i>
+                class="btn-apple-filled !h-9 !px-3.5 text-xs flex items-center gap-1.5 shadow-xs cursor-pointer">
+                <i data-lucide="plus" class="w-4 h-4 shrink-0"></i>
                 <span>Tambah Klien Baru</span>
             </button>
             @endcanany
 
             <a href="{{ route('crm.quotations.index') }}"
-                class="px-4 py-2 rounded-xl text-xs font-bold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 shadow-xs flex items-center space-x-2 transition-all">
-                <svg class="w-4 h-4 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
-                </svg>
+                class="btn-apple-gray !h-9 !px-3.5 text-xs inline-flex items-center gap-1.5">
+                <i data-lucide="file-text" class="w-3.5 h-3.5 text-amber-600 shrink-0"></i>
                 <span>Kelola Quotation</span>
             </a>
 
             <a href="{{ route('inbox.index') }}"
-                class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-slate-900 hover:bg-slate-800 shadow-sm flex items-center space-x-2 transition-all active:scale-95">
-                <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/>
-                </svg>
-                <span>Buka Kotak Masuk Terpadu</span>
+                class="btn-apple-gray !h-9 !px-3.5 text-xs inline-flex items-center gap-1.5">
+                <i data-lucide="message-square" class="w-3.5 h-3.5 text-emerald-600 shrink-0"></i>
+                <span>Kotak Masuk</span>
             </a>
         </div>
     </div>
@@ -159,26 +155,26 @@
         </div>
     </div>
 
-    <!-- 3B. ENTERPRISE CRM PIPELINE & CLV INTELLIGENCE -->
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5 mb-6">
-        <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs">
-            <div class="text-[11px] font-semibold text-slate-500">Nilai Pipeline Penawaran</div>
-            <div class="text-lg font-bold font-mono text-sky-700 mt-1">Rp {{ number_format($pipelineAnalytics['pipeline_value_idr'], 0, ',', '.') }}</div>
+    <!-- 3B. ENTERPRISE CRM PIPELINE & CLV INTELLIGENCE (Horizontal Snap Slider Mobile + Grid Desktop) -->
+    <div class="flex gap-3 overflow-x-auto snap-x snap-mandatory no-scrollbar -mx-4 px-4 pb-1 sm:grid sm:grid-cols-2 lg:grid-cols-4 sm:overflow-visible sm:mx-0 sm:px-0 sm:pb-0 sm:gap-3.5 mb-6">
+        <div class="snap-start shrink-0 w-[230px] sm:w-auto bg-white dark:bg-[#1C1C1E] p-4 rounded-2xl border border-slate-200/80 dark:border-white/10 shadow-xs">
+            <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Nilai Pipeline Penawaran</div>
+            <div class="text-lg font-bold font-mono text-sky-700 dark:text-sky-400 mt-1 tabular-nums">Rp {{ number_format($pipelineAnalytics['pipeline_value_idr'], 0, ',', '.') }}</div>
             <div class="text-[11px] text-slate-400 mt-0.5">{{ $pipelineAnalytics['quotations_sent'] }} Sent &bull; {{ $pipelineAnalytics['quotations_accepted'] }} Accepted</div>
         </div>
-        <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs">
-            <div class="text-[11px] font-semibold text-slate-500">Sales Order Terkonfirmasi</div>
-            <div class="text-lg font-bold font-mono text-emerald-700 mt-1">Rp {{ number_format($pipelineAnalytics['confirmed_value_idr'], 0, ',', '.') }}</div>
+        <div class="snap-start shrink-0 w-[230px] sm:w-auto bg-white dark:bg-[#1C1C1E] p-4 rounded-2xl border border-slate-200/80 dark:border-white/10 shadow-xs">
+            <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Sales Order Terkonfirmasi</div>
+            <div class="text-lg font-bold font-mono text-emerald-700 dark:text-emerald-400 mt-1 tabular-nums">Rp {{ number_format($pipelineAnalytics['confirmed_value_idr'], 0, ',', '.') }}</div>
             <div class="text-[11px] text-slate-400 mt-0.5">{{ $pipelineAnalytics['sales_orders_confirmed'] }} / {{ $pipelineAnalytics['sales_orders_total'] }} SO</div>
         </div>
-        <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs">
-            <div class="text-[11px] font-semibold text-slate-500">Quotation Win Rate</div>
-            <div class="text-2xl font-bold text-indigo-600 mt-1">{{ $pipelineAnalytics['win_rate_pct'] }}%</div>
+        <div class="snap-start shrink-0 w-[230px] sm:w-auto bg-white dark:bg-[#1C1C1E] p-4 rounded-2xl border border-slate-200/80 dark:border-white/10 shadow-xs">
+            <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Quotation Win Rate</div>
+            <div class="text-2xl font-bold text-indigo-600 dark:text-indigo-400 mt-1 tabular-nums">{{ $pipelineAnalytics['win_rate_pct'] }}%</div>
             <div class="text-[11px] text-slate-400 mt-0.5">Dari {{ $pipelineAnalytics['quotations_total'] }} penawaran</div>
         </div>
-        <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs">
-            <div class="text-[11px] font-semibold text-slate-500">Surat Kuasa PPJK (&lt;30 hr)</div>
-            <div class="text-2xl font-bold {{ $pipelineAnalytics['expiring_sk_count'] > 0 ? 'text-amber-600' : 'text-emerald-600' }} mt-1">{{ $pipelineAnalytics['expiring_sk_count'] }}</div>
+        <div class="snap-start shrink-0 w-[230px] sm:w-auto bg-white dark:bg-[#1C1C1E] p-4 rounded-2xl border border-slate-200/80 dark:border-white/10 shadow-xs">
+            <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Surat Kuasa PPJK (&lt;30 hr)</div>
+            <div class="text-2xl font-bold {{ $pipelineAnalytics['expiring_sk_count'] > 0 ? 'text-amber-600' : 'text-emerald-600' }} mt-1 tabular-nums">{{ $pipelineAnalytics['expiring_sk_count'] }}</div>
             <div class="text-[11px] text-slate-400 mt-0.5">Klien perlu pembaruan legal</div>
         </div>
     </div>
@@ -283,34 +279,59 @@
                                 </span>
                             </td>
                             <td class="py-3 px-4 text-right whitespace-nowrap">
-                                <div class="inline-flex items-center justify-end gap-1.5">
+                                <div class="inline-flex items-center justify-end gap-1.5"
+                                     x-data="{ openMenu: false, mTop: 0, mRight: 16, toggleMenu(btn) { const r = btn.getBoundingClientRect(); this.mTop = Math.min(r.bottom + 4, window.innerHeight - 170); this.mRight = Math.max(12, window.innerWidth - r.right); this.openMenu = !this.openMenu; } }">
                                     <button type="button" @click="openDetailClient('{{ $client->id }}')"
-                                            class="btn-apple-gray !h-7 !px-2.5 !text-[11px]" title="Detail, CLV &amp; Upload Legalitas">
+                                            class="btn-apple-gray !h-8 !px-2.5 !text-[11px]" title="Detail, CLV &amp; Upload Legalitas">
                                         Detail
                                     </button>
                                     @can('crm.manage')
                                     <button type="button" @click="openEditClient('{{ $client->id }}')"
-                                            class="btn-apple-gray !h-7 !px-2.5 !text-[11px]" title="Edit Data Klien">
+                                            class="btn-apple-gray !h-8 !px-2.5 !text-[11px]" title="Edit Data Klien">
                                         Edit
                                     </button>
-                                    <form action="{{ route('crm.clients.toggle-status', $client->id) }}" method="POST" class="inline">
-                                        @csrf
-                                        @method('PATCH')
-                                        <button type="submit" class="btn-apple-gray !h-7 !w-7 !p-0 flex items-center justify-center" title="{{ $client->is_active ? 'Nonaktifkan Klien' : 'Aktifkan Klien' }}">
-                                            <i data-lucide="{{ $client->is_active ? 'pause-circle' : 'play-circle' }}" class="w-3.5 h-3.5"></i>
-                                        </button>
-                                    </form>
                                     @endcan
-                                    @if($client->email)
-                                        <a href="{{ route('email-center.index', ['account' => 'document', 'compose' => 1, 'to' => $client->email, 'subject' => 'Korespondensi ' . $client->name]) }}"
-                                           class="btn-apple-gray !h-7 !w-7 !p-0 flex items-center justify-center text-[#007AFF]" title="Kirim Email via Email Center">
-                                            <i data-lucide="mail" class="w-3.5 h-3.5"></i>
-                                        </a>
-                                    @endif
-                                    <a href="{{ route('inbox.index') }}"
-                                       class="btn-apple-gray !h-7 !px-2.5 !text-[11px] !text-emerald-600" title="Kotak Masuk WhatsApp">
-                                        Chat
-                                    </a>
+                                    <button type="button"
+                                            @click="toggleMenu($el)"
+                                            @keydown.escape.window="openMenu = false"
+                                            class="btn-apple-gray !h-8 !w-8 !p-0 flex items-center justify-center"
+                                            title="Aksi lainnya"
+                                            aria-label="Aksi lainnya untuk {{ $client->name }}">
+                                        <i data-lucide="more-horizontal" class="w-4 h-4"></i>
+                                    </button>
+
+                                    <div x-show="openMenu"
+                                         x-cloak
+                                         @click.outside="openMenu = false"
+                                         :style="'top:' + mTop + 'px; right:' + mRight + 'px;'"
+                                         class="fixed z-[60] w-48 rounded-xl bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 shadow-xl py-1 text-left text-xs divide-y divide-black/5 dark:divide-white/10">
+                                        <div class="py-1">
+                                            @if($client->email)
+                                                <a href="{{ route('email-center.index', ['account' => 'document', 'compose' => 1, 'to' => $client->email, 'subject' => 'Korespondensi ' . $client->name]) }}"
+                                                   class="flex items-center gap-2 px-3 py-2 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10">
+                                                    <i data-lucide="mail" class="w-3.5 h-3.5 text-[#007AFF]"></i>
+                                                    <span>Kirim Email</span>
+                                                </a>
+                                            @endif
+                                            <a href="{{ route('inbox.index') }}"
+                                               class="flex items-center gap-2 px-3 py-2 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10">
+                                                <i data-lucide="message-square" class="w-3.5 h-3.5 text-emerald-600"></i>
+                                                <span>Kotak Masuk Chat</span>
+                                            </a>
+                                        </div>
+                                        @can('crm.manage')
+                                        <div class="py-1">
+                                            <form action="{{ route('crm.clients.toggle-status', $client->id) }}" method="POST">
+                                                @csrf
+                                                @method('PATCH')
+                                                <button type="submit" class="w-full flex items-center gap-2 px-3 py-2 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10 cursor-pointer">
+                                                    <i data-lucide="{{ $client->is_active ? 'pause-circle' : 'play-circle' }}" class="w-3.5 h-3.5 text-amber-600"></i>
+                                                    <span>{{ $client->is_active ? 'Nonaktifkan Klien' : 'Aktifkan Klien' }}</span>
+                                                </button>
+                                            </form>
+                                        </div>
+                                        @endcan
+                                    </div>
                                 </div>
                             </td>
                         </tr>
