@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Import Massal & Ekstraksi Dokumen Pabean')
+@section('title', 'Unggah Arsip Massal (ZIP & OCR) — GENIE ERP')
 
 @section('content')
 <div class="max-w-[1360px] mx-auto px-4 sm:px-6 space-y-6 pt-4 pb-28 lg:pb-12">
@@ -10,14 +10,14 @@
         <div>
             <div class="flex items-center gap-2.5">
                 <h1 class="text-[20px] sm:text-[22px] font-bold text-black dark:text-white tracking-tight">
-                    Import Massal & Ekstraksi Otomatis
+                    Unggah Arsip Massal (ZIP) &amp; Ekstraksi OCR
                 </h1>
                 <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#34C759]/10 text-[#34C759]">
-                    Genie Core
+                    Arsip Batch
                 </span>
             </div>
             <p class="text-[13px] text-black/50 dark:text-white/50 mt-1 leading-snug">
-                Unggah ratusan berkas ekspor/impor sekaligus (PDF, Gambar, ZIP, Folder), ekstraksi otomatis OCR & pos tarif, serta integrasi alur tahap pabean historis.
+                Khusus unggah puluhan berkas atau file ZIP sekaligus untuk dipindai OCR di antrean latar belakang, serta persetujuan lompat tahap proyek historis. (Untuk 1 pengapalan baru, gunakan langsung menu Semua Proyek / BC 2.0 / BC 3.0).
             </p>
         </div>
 
@@ -203,6 +203,76 @@
         </div>
         @endif
     </div>
+
+    <!-- Antrean Persetujuan Lompat Tahap (F16) -->
+    @if(isset($pendingJumpRequests) && $pendingJumpRequests->isNotEmpty())
+    <div id="jump-requests" class="rounded-[20px] bg-white dark:bg-[#1C1C1E] border border-black/5 dark:border-white/10 overflow-hidden shadow-sm">
+        <div class="px-6 py-4 border-b border-black/5 dark:border-white/10 flex items-center justify-between">
+            <div>
+                <h3 class="text-[15px] font-bold text-black dark:text-white">Persetujuan Lompat Tahap</h3>
+                <p class="text-[12px] text-black/45 dark:text-white/45 mt-0.5">Permintaan entry stage historis yang memerlukan persetujuan Supervisor Dokumen / Pimpinan.</p>
+            </div>
+            <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#FF9500]/15 text-[#FF9500]">
+                {{ $pendingJumpRequests->count() }} Menunggu Approval
+            </span>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-[13px]">
+                <thead class="bg-black/[0.02] dark:bg-white/[0.02] text-black/50 dark:text-white/50 text-[11px] uppercase tracking-wider">
+                    <tr>
+                        <th class="px-6 py-3">Proyek</th>
+                        <th class="px-6 py-3">Dari &rarr; Tujuan</th>
+                        <th class="px-6 py-3">Perlakuan Keuangan</th>
+                        <th class="px-6 py-3">Pemohon &amp; Alasan</th>
+                        <th class="px-6 py-3 text-right">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-black/5 dark:divide-white/10">
+                    @foreach($pendingJumpRequests as $jr)
+                    <tr>
+                        <td class="px-6 py-4 font-mono font-semibold text-[#0284c7]">
+                            {{ $jr->shipment?->project_no ?? $jr->shipment_id }}
+                        </td>
+                        <td class="px-6 py-4">
+                            <span class="text-black/60 dark:text-white/60">{{ $jr->from_stage }}</span>
+                            &rarr;
+                            <span class="font-semibold text-black dark:text-white">{{ $jr->to_stage }}</span>
+                        </td>
+                        <td class="px-6 py-4">
+                            <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-black/5 dark:bg-white/10">
+                                {{ $jr->financial_treatment }}
+                            </span>
+                        </td>
+                        <td class="px-6 py-4">
+                            <span class="block font-medium text-black dark:text-white">{{ $jr->requester?->name ?? 'Staf' }}</span>
+                            <span class="block text-[11px] text-black/50 dark:text-white/50">{{ $jr->reason }}</span>
+                        </td>
+                        <td class="px-6 py-4 text-right whitespace-nowrap space-x-1">
+                            @if(auth()->user()?->isSuperAdmin() || auth()->user()?->hasPermission('document.approve'))
+                                <form action="{{ route('core.import.jump-requests.approve', $jr->id) }}" method="POST" class="inline">
+                                    @csrf
+                                    <button type="submit" class="px-3 py-1.5 rounded-[8px] text-[12px] font-semibold bg-[#34C759] hover:bg-[#2DB34E] text-white transition cursor-pointer">
+                                        Setujui
+                                    </button>
+                                </form>
+                                <form action="{{ route('core.import.jump-requests.reject', $jr->id) }}" method="POST" class="inline">
+                                    @csrf
+                                    <button type="submit" class="px-3 py-1.5 rounded-[8px] text-[12px] font-semibold bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 transition cursor-pointer">
+                                        Tolak
+                                    </button>
+                                </form>
+                            @else
+                                <span class="text-[11px] text-black/40 dark:text-white/40 italic">Menunggu Supervisor Dokumen / Pimpinan</span>
+                            @endif
+                        </td>
+                    </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
+    </div>
+    @endif
 
 </div>
 @endsection

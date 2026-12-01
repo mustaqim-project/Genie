@@ -22,6 +22,9 @@ class SalesVisit extends Model
         'client_id',
         'check_in_time',
         'check_out_time',
+        'check_out_latitude',
+        'check_out_longitude',
+        'duration_minutes',
         'latitude',
         'longitude',
         'distance_meters',
@@ -29,16 +32,21 @@ class SalesVisit extends Model
         'out_of_radius_reason',
         'photo_path',
         'result_status',
+        'deal_value_idr',
         'notes',
     ];
 
     protected $casts = [
         'check_in_time' => 'datetime',
         'check_out_time' => 'datetime',
+        'check_out_latitude' => 'float',
+        'check_out_longitude' => 'float',
+        'duration_minutes' => 'integer',
         'latitude' => 'decimal:7',
         'longitude' => 'decimal:7',
         'distance_meters' => 'decimal:2',
         'is_out_of_radius' => 'boolean',
+        'deal_value_idr' => 'float',
     ];
 
     public function salesUser(): BelongsTo

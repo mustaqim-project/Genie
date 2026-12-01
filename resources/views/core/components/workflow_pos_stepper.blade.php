@@ -147,6 +147,16 @@ window.openRollbackModalForStage = function(stageCode) {
 
         <!-- Quick Top Action Buttons (Icon-Only Apple HIG Compact Group) -->
         <div class="flex items-center gap-1.5 flex-wrap justify-end">
+            <x-contextual-email-trigger
+                account-code="document"
+                linked-module="document"
+                linkable-type="App\Models\Shipment"
+                :linkable-id="$shipment->id"
+                :to="$shipment->client?->email ?? ''"
+                :subject="'Korespondensi Dokumen ' . ($shipment->shipment_number ?? $shipment->project_no)"
+                label="Email Dokumen"
+                :compact="true"
+            />
             <!-- Tombol Lihat Proses Sebelumnya -->
             <button type="button" 
                     onclick="openViewPreviousProcessModal()"
@@ -155,6 +165,14 @@ window.openRollbackModalForStage = function(stageCode) {
                     aria-label="Lihat Proses Sebelumnya">
                 <i data-lucide="eye" class="w-4 h-4 text-[#0284c7]"></i>
             </button>
+
+            <!-- Tombol Preview & Review PIB/PEB -->
+            <a href="{{ route('core.document.review', $shipment->id) }}"
+               class="h-9 px-3 rounded-xl border border-indigo-300 dark:border-indigo-700 bg-indigo-50/80 dark:bg-indigo-950/40 hover:bg-indigo-100 text-indigo-700 dark:text-indigo-300 inline-flex items-center gap-1.5 text-xs font-bold transition-colors shadow-2xs"
+               title="Preview & Review Draft PIB/PEB & Approval Customer/SPV">
+                <i data-lucide="columns-2" class="w-3.5 h-3.5"></i>
+                <span>Review {{ ($shipment->type === 'EXPORT' ? 'PEB' : 'PIB') }}</span>
+            </a>
 
             <!-- Matriks Tracing 11 Pos -->
             <a href="{{ route('core.tracking.index') }}" 
@@ -417,7 +435,7 @@ window.openRollbackModalForStage = function(stageCode) {
                 <div class="space-y-1">
                     <div class="flex items-center gap-2">
                         <span class="w-5 h-5 rounded-full bg-emerald-500 text-white font-bold text-[10px] flex items-center justify-center">1</span>
-                        <strong class="text-slate-900 dark:text-white text-xs">Pos 1: Pengumpulan & Verifikasi Berkas (P01-P05)</strong>
+                        <strong class="text-slate-900 dark:text-white text-xs">Pos 1: Pengumpulan & Verifikasi Berkas</strong>
                     </div>
                     <p class="text-slate-500 dark:text-slate-400 text-[11px]">
                         BL {{ $shipment->bl_number ?? '-' }} <span class="text-black/20 dark:text-white/20 mx-1">/</span> Inv: {{ $shipment->invoice_number ?? '-' }} <span class="text-black/20 dark:text-white/20 mx-1">/</span> Vendor: {{ $shipment->shippingVendor?->name ?? '-' }}
@@ -438,7 +456,7 @@ window.openRollbackModalForStage = function(stageCode) {
                 <div class="space-y-1">
                     <div class="flex items-center gap-2">
                         <span class="w-5 h-5 rounded-full {{ $currentIdx >= 1 ? 'bg-emerald-500 text-white' : 'bg-slate-300 text-slate-700' }} font-bold text-[10px] flex items-center justify-center">2</span>
-                        <strong class="text-slate-900 dark:text-white text-xs">Pos 2: Deteksi HS Code &amp; Perizinan Lartas (P06-P08)</strong>
+                        <strong class="text-slate-900 dark:text-white text-xs">Pos 2: Deteksi HS Code &amp; Perizinan Lartas</strong>
                     </div>
                     <p class="text-slate-500 dark:text-slate-400 text-[11px]">
                         Total {{ $shipment->items->count() }} item barang <span class="text-black/20 dark:text-white/20 mx-1">/</span> Nilai CIF: {{ $shipment->currency }} {{ number_format($shipment->total_cif, 2) }}
@@ -459,7 +477,7 @@ window.openRollbackModalForStage = function(stageCode) {
                 <div class="space-y-1">
                     <div class="flex items-center gap-2">
                         <span class="w-5 h-5 rounded-full {{ $currentIdx >= 2 ? 'bg-emerald-500 text-white' : 'bg-slate-300 text-slate-700' }} font-bold text-[10px] flex items-center justify-center">3</span>
-                        <strong class="text-slate-900 dark:text-white text-xs">Pos 3: Draf Pabean & Gateway CEISA 4.0 (P09-P11)</strong>
+                        <strong class="text-slate-900 dark:text-white text-xs">Pos 3: Draf Pabean & Gateway CEISA 4.0</strong>
                     </div>
                     <p class="text-slate-500 dark:text-slate-400 text-[11px] font-mono">
                         No Aju: {{ $shipment->ceisaDocument?->nomor_aju ?? 'Belum ada draf' }}
@@ -493,7 +511,7 @@ window.openRollbackModalForStage = function(stageCode) {
                 <div class="space-y-1">
                     <div class="flex items-center gap-2">
                         <span class="w-5 h-5 rounded-full {{ $currentIdx >= 3 || $shipment->billing_code || $shipment->ceisaDocument?->kode_billing ? 'bg-amber-500 text-white' : 'bg-slate-300 text-slate-700' }} font-bold text-[10px] flex items-center justify-center">4</span>
-                        <strong class="text-slate-900 dark:text-white text-xs">Pos 4: Billing Kepabeanan MPN G3 (P12-P13)</strong>
+                        <strong class="text-slate-900 dark:text-white text-xs">Pos 4: Billing Kepabeanan MPN G3</strong>
                     </div>
                     @if($shipment->billing_code || $shipment->ceisaDocument?->kode_billing)
                         <p class="text-[11px] font-mono font-bold text-amber-600 dark:text-amber-400">
@@ -521,7 +539,7 @@ window.openRollbackModalForStage = function(stageCode) {
                 <div class="space-y-1">
                     <div class="flex items-center gap-2">
                         <span class="w-5 h-5 rounded-full {{ $currentIdx >= 4 ? 'bg-emerald-500 text-white' : 'bg-slate-300 text-slate-700' }} font-bold text-[10px] flex items-center justify-center">5+</span>
-                        <strong class="text-slate-900 dark:text-white text-xs">Pos 5-11: Rilis DO, Lapangan, & Delivery (P14-P19)</strong>
+                        <strong class="text-slate-900 dark:text-white text-xs">Pos 5-11: Rilis DO, Lapangan, & Delivery</strong>
                     </div>
                     <p class="text-slate-500 dark:text-slate-400 text-[11px]">
                         Status: <strong class="text-slate-800 dark:text-slate-200">{{ $shipment->status_tahap }}</strong>

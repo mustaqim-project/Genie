@@ -80,6 +80,13 @@
             </svg>
             <span>Konfigurasi MoM ERP &amp; Retensi 10 Tahun</span>
         </button>
+
+        <button type="button" @click="activeTab = 'feature_modules'" :class="activeTab === 'feature_modules' ? 'border-indigo-600 text-indigo-700 font-bold' : 'border-transparent text-slate-500 hover:text-slate-700'" class="px-4 py-3 border-b-2 text-xs transition-colors whitespace-nowrap flex items-center space-x-2">
+            <svg class="w-4 h-4 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
+            </svg>
+            <span>Pengaturan Modul &amp; Fitur</span>
+        </button>
     </div>
 
     <!-- TAB 1: MANAJEMEN PENGGUNA -->
@@ -227,8 +234,33 @@
                 </div>
             </div>
 
-            <!-- Role Accordions / Tabs -->
-            <div class="space-y-4" x-data="{ selectedRole: 'R-DOC' }">
+            <!-- Role Accordions / Tabs (Single Reactive Matrix to Prevent 12x DOM Duplication) -->
+            @php
+                $rolesMatrix = $roles->map(function ($r) {
+                    return [
+                        'id' => $r->id,
+                        'code' => $r->code,
+                        'name' => $r->name,
+                        'description' => $r->description,
+                        'action' => route('setting.roles.permissions', $r->id),
+                        'is_superadmin' => in_array($r->code, ['R-ADM', 'R-OWN'], true),
+                        'permIds' => $r->permissions->pluck('id')->values()->all(),
+                    ];
+                })->values()->all();
+            @endphp
+            <div class="space-y-4" x-data="{
+                selectedRole: 'R-DOC',
+                roles: {{ \Illuminate\Support\Js::from($rolesMatrix) }},
+                get currentRole() {
+                    return this.roles.find(r => r.code === this.selectedRole) || this.roles[0] || { id: '', code: '', name: '', description: '', action: '', is_superadmin: false, permIds: [] };
+                },
+                togglePerm(id) {
+                    const r = this.currentRole;
+                    const idx = r.permIds.indexOf(id);
+                    if (idx >= 0) r.permIds.splice(idx, 1);
+                    else r.permIds.push(id);
+                }
+            }">
                 <!-- Role Selector Badges -->
                 <div class="flex flex-wrap gap-2 pb-4 border-b border-slate-100">
                     @foreach($roles as $role)
@@ -238,59 +270,56 @@
                     @endforeach
                 </div>
 
-                <!-- Forms per Role -->
-                @foreach($roles as $role)
-                    <div x-show="selectedRole === '{{ $role->code }}'" class="pt-2">
-                        <div class="p-4 rounded-2xl bg-brand-50/50 border border-brand-100 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                            <div>
-                                <div class="font-bold text-sm text-brand-900">Peran: [{{ $role->code }}] {{ $role->name }}</div>
-                                <div class="text-xs text-brand-700 mt-0.5">{{ $role->description }}</div>
-                            </div>
-                            <div class="text-xs font-mono font-bold text-brand-800">
-                                {{ count($role->permissions) }} Izin Aktif Saat Ini
-                            </div>
+                <!-- Single Reactive Form Driven by Selected Role -->
+                <div class="pt-2">
+                    <div class="p-4 rounded-2xl bg-brand-50/50 border border-brand-100 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                            <div class="font-bold text-sm text-brand-900">Peran: [<span x-text="currentRole.code"></span>] <span x-text="currentRole.name"></span></div>
+                            <div class="text-xs text-brand-700 mt-0.5" x-text="currentRole.description"></div>
+                        </div>
+                        <div class="text-xs font-mono font-bold text-brand-800">
+                            <span x-text="currentRole.permIds.length"></span> Izin Aktif Saat Ini
+                        </div>
+                    </div>
+
+                    <div x-show="currentRole.is_superadmin" x-cloak class="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-800 text-xs mb-6">
+                        <strong>Catatan SuperAdmin:</strong> Peran <span x-text="currentRole.name"></span> secara otomatis memiliki bypass penuh ke semua modul sistem sesuai arsitektur Laravel Gate &amp; Klausul PKS.
+                    </div>
+
+                    <form :action="currentRole.action" method="POST">
+                        @csrf
+                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                            @foreach($permissions as $moduleName => $perms)
+                                <div class="p-4 rounded-2xl border border-slate-200 bg-white shadow-sm">
+                                    <div class="font-bold text-xs text-slate-900 border-b border-slate-100 pb-2 mb-3 flex items-center justify-between">
+                                        <span>{{ $moduleName }}</span>
+                                        <span class="text-[10px] text-slate-400 font-mono">{{ count($perms) }} izin</span>
+                                    </div>
+                                    <div class="space-y-2">
+                                        @foreach($perms as $perm)
+                                            <label class="flex items-start space-x-2 text-xs text-slate-700 cursor-pointer hover:text-slate-900">
+                                                <input type="checkbox" name="permissions[]" value="{{ $perm->id }}"
+                                                    :checked="currentRole.permIds.includes({{ \Illuminate\Support\Js::from($perm->id) }})"
+                                                    @change="togglePerm({{ \Illuminate\Support\Js::from($perm->id) }})"
+                                                    class="mt-0.5 rounded border-slate-300 text-brand-600 focus:ring-brand-500">
+                                                <div>
+                                                    <div class="font-semibold">{{ $perm->name }}</div>
+                                                    <div class="text-[10px] text-slate-400 font-mono">{{ $perm->code }}</div>
+                                                </div>
+                                            </label>
+                                        @endforeach
+                                    </div>
+                                </div>
+                            @endforeach
                         </div>
 
-                        @if(in_array($role->code, ['R-ADM', 'R-OWN']))
-                            <div class="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-800 text-xs mb-6">
-                                <strong>Catatan SuperAdmin:</strong> Peran {{ $role->name }} secara otomatis memiliki bypass penuh ke semua modul sistem sesuai arsitektur Laravel Gate & Klausul PKS.
-                            </div>
-                        @endif
-
-                        <form action="{{ route('setting.roles.permissions', $role->id) }}" method="POST">
-                            @csrf
-                            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                                @foreach($permissions as $moduleName => $perms)
-                                    <div class="p-4 rounded-2xl border border-slate-200 bg-white shadow-sm">
-                                        <div class="font-bold text-xs text-slate-900 border-b border-slate-100 pb-2 mb-3 flex items-center justify-between">
-                                            <span>{{ $moduleName }}</span>
-                                            <span class="text-[10px] text-slate-400 font-mono">{{ count($perms) }} izin</span>
-                                        </div>
-                                        <div class="space-y-2">
-                                            @foreach($perms as $perm)
-                                                <label class="flex items-start space-x-2 text-xs text-slate-700 cursor-pointer hover:text-slate-900">
-                                                    <input type="checkbox" name="permissions[]" value="{{ $perm->id }}"
-                                                        {{ $role->hasPermission($perm->code) ? 'checked' : '' }}
-                                                        class="mt-0.5 rounded border-slate-300 text-brand-600 focus:ring-brand-500">
-                                                    <div>
-                                                        <div class="font-semibold">{{ $perm->name }}</div>
-                                                        <div class="text-[10px] text-slate-400 font-mono">{{ $perm->code }}</div>
-                                                    </div>
-                                                </label>
-                                            @endforeach
-                                        </div>
-                                    </div>
-                                @endforeach
-                            </div>
-
-                            <div class="mt-8 pt-4 border-t border-slate-100 flex justify-end">
-                                <button type="submit" class="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shadow-xs transition-all active:scale-95 cursor-pointer">
-                                    Simpan Perubahan Matriks Izin [{{ $role->code }}]
-                                </button>
-                            </div>
-                        </form>
-                    </div>
-                @endforeach
+                        <div class="mt-8 pt-4 border-t border-slate-100 flex justify-end">
+                            <button type="submit" class="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shadow-xs transition-all active:scale-95 cursor-pointer">
+                                Simpan Perubahan Matriks Izin [<span x-text="currentRole.code"></span>]
+                            </button>
+                        </div>
+                    </form>
+                </div>
             </div>
         </div>
     </div>
@@ -1544,7 +1573,7 @@
                                 </div>
                                 <div>
                                     <h4 class="text-xs font-bold text-slate-900">2. Divisi Finance &amp; Billing</h4>
-                                    <p class="text-[11px] text-slate-500">Kirim Tagihan (Invoice P19), Kwitansi, Deposit</p>
+                                    <p class="text-[11px] text-slate-500">Kirim Tagihan (Invoice Klien), Kwitansi, Deposit</p>
                                 </div>
                             </div>
                             <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">SMTP 2 &bull; Finance</span>
@@ -1576,7 +1605,7 @@
                             <div>
                                 <label class="block font-semibold text-slate-700 mb-1">Template Subjek Email</label>
                                 <input type="text" name="email_finance_subject" 
-                                       value="{{ \App\Models\SystemSetting::get('email_finance_subject', 'Pemberitahuan Tagihan Resmi (Invoice P19) - PT Agung Trans Sinergi') }}" 
+                                       value="{{ \App\Models\SystemSetting::get('email_finance_subject', 'Pemberitahuan Tagihan Resmi (Invoice) - PT Agung Trans Sinergi') }}" 
                                        class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs focus:ring-2 focus:ring-emerald-500 focus:outline-none">
                             </div>
 
@@ -1985,7 +2014,7 @@
 
                     <!-- Rekening Bank Resmi Finance -->
                     <div class="lg:col-span-2 p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
-                        <label class="block text-xs font-bold text-slate-800">Rekening Bank Resmi Finance (Tercantum pada Email Penagihan &amp; Faktur P19)</label>
+                        <label class="block text-xs font-bold text-slate-800">Rekening Bank Resmi Finance (Tercantum pada Email Penagihan &amp; Faktur Klien)</label>
                         <p class="text-[11px] text-slate-500">Informasi rekening ini akan secara otomatis disisipkan ke dalam email penagihan resmi yang dikirimkan kepada klien.</p>
                         <textarea name="email_finance_bank_info" rows="2" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-xs focus:ring-2 focus:ring-sky-500 focus:outline-none">{{ \App\Models\SystemSetting::get('email_finance_bank_info', "Bank Mandiri Cabang Tanjung Perak: 141-00-9876543-2\nBank Central Asia (BCA) KCP Surabaya: 010-8899-771\nAtas Nama: PT GENIE LOGISTIK INDONESIA") }}</textarea>
                     </div>
@@ -2082,7 +2111,7 @@
                 </p>
             </div>
 
-            <form action="{{ route('setting.backup-now') }}" method="POST" onsubmit="return confirm('Mulai proses backup database dan pengindeksan dokumen 10 tahun sekarang?')">
+            <form action="{{ route('setting.backup-now') }}" method="POST" data-confirm="Mulai proses backup database dan pengindeksan dokumen 10 tahun sekarang?">
                 @csrf
                 <button type="submit" class="px-5 py-2.5 rounded-xl bg-purple-700 hover:bg-purple-800 text-white font-bold text-xs shadow-xs transition-all active:scale-95 whitespace-nowrap cursor-pointer flex items-center gap-1.5">
                     <i data-lucide="play" class="w-3.5 h-3.5"></i>
@@ -2090,6 +2119,227 @@
                 </button>
             </form>
         </div>
+    </div>
+
+    <!-- TAB: PENGATURAN TERPUSAT SELURUH MODUL & FITUR -->
+    <div x-show="activeTab === 'feature_modules'" x-cloak class="space-y-6">
+        <!-- Quick Links ke Konsol Spesialis -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+            <a href="{{ route('settings.roles.index') }}" class="p-4 rounded-2xl bg-white border border-slate-200/80 hover:border-sky-400 transition shadow-xs">
+                <div class="text-xs font-bold text-slate-900">Master Peran RBAC</div>
+                <div class="text-[11px] text-slate-500 mt-0.5">Kelola peran &amp; izin granular</div>
+            </a>
+            <a href="{{ route('settings.templates.index') }}" class="p-4 rounded-2xl bg-white border border-slate-200/80 hover:border-sky-400 transition shadow-xs">
+                <div class="text-xs font-bold text-slate-900">Template Dokumen</div>
+                <div class="text-[11px] text-slate-500 mt-0.5">Invoice, Quotation, Surat Jalan</div>
+            </a>
+            <a href="{{ route('config.index') }}" class="p-4 rounded-2xl bg-white border border-slate-200/80 hover:border-sky-400 transition shadow-xs">
+                <div class="text-xs font-bold text-slate-900">Gateway CEISA 4.0</div>
+                <div class="text-[11px] text-slate-500 mt-0.5">Kredensial DJBC, BTKI &amp; Sinkron</div>
+            </a>
+            <a href="{{ route('settings.mcp') }}" class="p-4 rounded-2xl bg-white border border-slate-200/80 hover:border-sky-400 transition shadow-xs">
+                <div class="text-xs font-bold text-slate-900">MCP &amp; Asisten AI</div>
+                <div class="text-[11px] text-slate-500 mt-0.5">Token integrasi AI &amp; HS Code</div>
+            </a>
+        </div>
+
+        <form action="{{ route('setting.features.update') }}" method="POST" class="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-6 space-y-6 text-xs">
+            @csrf
+            <div class="border-b border-slate-100 pb-4">
+                <h3 class="text-sm font-bold text-slate-900">Pusat Pengaturan Modul Bisnis Enterprise</h3>
+                <p class="text-[11px] text-slate-500 mt-0.5">Seluruh parameter operasional Core Bisnis, Salesman Tracking, HRM, Finance/Accounting, dan CRM dikendalikan dari satu tempat.</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Core Bisnis & Ekstraksi -->
+                <div class="p-4 rounded-2xl bg-slate-50/70 border border-slate-200/60 space-y-3">
+                    <h4 class="font-bold text-slate-900">1. Core Bisnis &amp; Ekstraksi Dokumen</h4>
+                    <label class="flex items-center gap-2 cursor-pointer">
+                        <input type="checkbox" name="core_auto_dedup_items" value="1" {{ $featureSettings['core_auto_dedup_items'] ? 'checked' : '' }} class="rounded text-sky-600">
+                        <span>Deduplikasi otomatis item kargo lintas dokumen (Invoice/PL/COO)</span>
+                    </label>
+                    <label class="flex items-center gap-2 cursor-pointer">
+                        <input type="checkbox" name="core_block_duplicate_bl" value="1" {{ $featureSettings['core_block_duplicate_bl'] ? 'checked' : '' }} class="rounded text-sky-600">
+                        <span>Deteksi &amp; peringatkan B/L duplikat antar proyek</span>
+                    </label>
+                    <label class="flex items-center gap-2 cursor-pointer">
+                        <input type="checkbox" name="core_ai_extraction_enabled" value="1" {{ $featureSettings['core_ai_extraction_enabled'] ? 'checked' : '' }} class="rounded text-sky-600">
+                        <span>Izinkan ekstraksi AI Hybrid pada dokumen scan</span>
+                    </label>
+                    <div>
+                        <label class="flex items-center gap-2 cursor-pointer mb-2">
+                            <input type="checkbox" name="document_require_review_approval" value="1" {{ $featureSettings['document_require_review_approval'] ? 'checked' : '' }} class="rounded text-sky-600">
+                            <span>Wajibkan Approval Draft PIB/PEB (Customer atau SPV/Manager) sebelum penagihan/billing</span>
+                        </label>
+                        <label class="block text-[11px] font-semibold text-slate-600 mb-1">Default Free Time Kontainer (Hari)</label>
+                        <input type="number" name="core_default_free_time_days" value="{{ $featureSettings['core_default_free_time_days'] }}" min="0" max="60" class="w-32 px-3 py-1.5 rounded-xl border border-slate-200">
+                    </div>
+                </div>
+
+                <!-- Salesman Tracking & Absensi Lapangan -->
+                <div class="p-4 rounded-2xl bg-slate-50/70 border border-slate-200/60 space-y-3">
+                    <h4 class="font-bold text-slate-900">2. Salesman Tracking &amp; Absensi Lapangan</h4>
+                    <label class="flex items-center gap-2 cursor-pointer">
+                        <input type="checkbox" name="hrm_allow_field_attendance" value="1" {{ $featureSettings['hrm_allow_field_attendance'] ? 'checked' : '' }} class="rounded text-sky-600">
+                        <span>Izinkan absensi mode lapangan untuk tim SALES/FIELD/TRAFFIC/DO</span>
+                    </label>
+                    <label class="flex items-center gap-2 cursor-pointer">
+                        <input type="checkbox" name="hrm_block_mock_gps" value="1" {{ $featureSettings['hrm_block_mock_gps'] ? 'checked' : '' }} class="rounded text-sky-600">
+                        <span>Tandai tidak valid jika terdeteksi Mock GPS</span>
+                    </label>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Radius Geofence Klien (m)</label>
+                            <input type="number" name="sales_geofence_radius_m" value="{{ $featureSettings['sales_geofence_radius_m'] }}" min="50" max="5000" class="w-full px-3 py-1.5 rounded-xl border border-slate-200">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Interval Ping GPS (detik)</label>
+                            <input type="number" name="sales_ping_interval_sec" value="{{ $featureSettings['sales_ping_interval_sec'] }}" min="10" max="600" class="w-full px-3 py-1.5 rounded-xl border border-slate-200">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- HRM & Payroll -->
+                <div class="p-4 rounded-2xl bg-slate-50/70 border border-slate-200/60 space-y-3">
+                    <h4 class="font-bold text-slate-900">3. HRM &amp; Penggajian</h4>
+                    <label class="flex items-center gap-2 cursor-pointer">
+                        <input type="checkbox" name="hrm_payroll_auto_journal" value="1" {{ $featureSettings['hrm_payroll_auto_journal'] ? 'checked' : '' }} class="rounded text-sky-600">
+                        <span>Posting jurnal payroll otomatis ke Buku Besar</span>
+                    </label>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Dispensasi Keterlambatan (Menit)</label>
+                            <input type="number" name="hrm_grace_period_minutes" value="{{ $featureSettings['hrm_grace_period_minutes'] }}" min="0" max="120" class="w-full px-3 py-1.5 rounded-xl border border-slate-200">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Denda Telat / 10 Menit (Rp)</label>
+                            <input type="number" name="hrm_late_fine_per_10m_idr" value="{{ $featureSettings['hrm_late_fine_per_10m_idr'] }}" min="0" step="1000" class="w-full px-3 py-1.5 rounded-xl border border-slate-200">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Tanggal Cut-Off Absensi</label>
+                            <input type="number" name="hrm_cutoff_day" value="{{ $featureSettings['hrm_cutoff_day'] }}" min="1" max="28" class="w-full px-3 py-1.5 rounded-xl border border-slate-200">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Jam Pulang WFO Sabtu</label>
+                            <input type="text" name="hrm_saturday_end_time" value="{{ $featureSettings['hrm_saturday_end_time'] }}" placeholder="12:00" class="w-full px-3 py-1.5 rounded-xl border border-slate-200 font-mono">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Insentif WFO Sabtu (Rp)</label>
+                            <input type="number" name="hrm_saturday_incentive_idr" value="{{ $featureSettings['hrm_saturday_incentive_idr'] }}" min="0" step="5000" class="w-full px-3 py-1.5 rounded-xl border border-slate-200">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Lembur/Jam &amp; Uang Makan (>2j)</label>
+                            <div class="flex gap-1.5">
+                                <input type="number" name="hrm_overtime_hourly_idr" value="{{ $featureSettings['hrm_overtime_hourly_idr'] }}" min="0" step="1000" class="w-1/2 px-2 py-1.5 rounded-xl border border-slate-200" title="Insentif Lembur / Jam">
+                                <input type="number" name="hrm_overtime_meal_idr" value="{{ $featureSettings['hrm_overtime_meal_idr'] }}" min="0" step="1000" class="w-1/2 px-2 py-1.5 rounded-xl border border-slate-200" title="Uang Makan Lembur >2 jam">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Finance, Accounting & CRM -->
+                <div class="p-4 rounded-2xl bg-slate-50/70 border border-slate-200/60 space-y-3">
+                    <h4 class="font-bold text-slate-900">4. Finance, Pajak (PPN/PPh), Accounting &amp; CRM</h4>
+                    <label class="flex items-center gap-2 cursor-pointer">
+                        <input type="checkbox" name="finance_auto_lock_closed_period" value="1" {{ $featureSettings['finance_auto_lock_closed_period'] ? 'checked' : '' }} class="rounded text-sky-600">
+                        <span>Kunci jurnal otomatis setelah tutup buku periode</span>
+                    </label>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">TOP Invoice Default (Hari)</label>
+                            <input type="number" name="finance_default_payment_terms_days" value="{{ $featureSettings['finance_default_payment_terms_days'] }}" min="0" max="180" class="w-full px-3 py-1.5 rounded-xl border border-slate-200">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Tarif PPN Umum (%)</label>
+                            <input type="number" step="0.1" name="finance_ppn_rate_pct" value="{{ $featureSettings['finance_ppn_rate_pct'] }}" min="0" max="25" class="w-full px-3 py-1.5 rounded-xl border border-slate-200">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Tarif PPN Jasa Forwarding (%)</label>
+                            <input type="number" step="0.1" name="finance_ppn_jasa_rate_pct" value="{{ $featureSettings['finance_ppn_jasa_rate_pct'] }}" min="0" max="25" class="w-full px-3 py-1.5 rounded-xl border border-slate-200">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Tarif PPh 23 Jasa (%)</label>
+                            <input type="number" step="0.1" name="finance_pph23_rate_pct" value="{{ $featureSettings['finance_pph23_rate_pct'] }}" min="0" max="25" class="w-full px-3 py-1.5 rounded-xl border border-slate-200">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Tarif PPh Final / Alternatif (%)</label>
+                            <input type="number" step="0.1" name="finance_pph_final_rate_pct" value="{{ $featureSettings['finance_pph_final_rate_pct'] }}" min="0" max="25" class="w-full px-3 py-1.5 rounded-xl border border-slate-200">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Min. Surat Kuasa PPJK (Hari)</label>
+                            <input type="number" name="crm_surat_kuasa_min_days" value="{{ $featureSettings['crm_surat_kuasa_min_days'] }}" min="0" max="365" class="w-full px-3 py-1.5 rounded-xl border border-slate-200">
+                        </div>
+                        <div class="col-span-2">
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Maks. Diskon Tanpa Approval (%)</label>
+                            <input type="number" step="0.5" name="crm_max_discount_without_approval_pct" value="{{ $featureSettings['crm_max_discount_without_approval_pct'] }}" min="0" max="100" class="w-full px-3 py-1.5 rounded-xl border border-slate-200">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Integrasi Google Calendar OAuth -->
+                <div class="p-4 rounded-2xl bg-slate-50/70 border border-slate-200/60 space-y-3 md:col-span-2">
+                    <h4 class="font-bold text-slate-900">5. Integrasi Google Calendar (OAuth 2.0)</h4>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Google OAuth Client ID</label>
+                            <input type="text" name="google_calendar_client_id" value="{{ $featureSettings['google_calendar_client_id'] }}" placeholder="xxx.apps.googleusercontent.com" class="w-full px-3 py-1.5 rounded-xl border border-slate-200 font-mono">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Google OAuth Client Secret</label>
+                            <input type="password" name="google_calendar_client_secret" value="{{ $featureSettings['google_calendar_client_secret'] }}" placeholder="GOCSPX-..." class="w-full px-3 py-1.5 rounded-xl border border-slate-200 font-mono">
+                        </div>
+                    </div>
+                    <p class="text-[11px] text-slate-500">Redirect URI: <code class="bg-slate-200/70 px-1.5 py-0.5 rounded">{{ route('calendar.google.callback') }}</code></p>
+                </div>
+
+                <!-- Integrasi Radar Live Pelayaran (AIS) & Penerbangan (ADS-B / Flight Status) -->
+                <div class="p-4 rounded-2xl bg-slate-50/70 border border-slate-200/60 space-y-3 md:col-span-2">
+                    <h4 class="font-bold text-slate-900">6. Live Radar Tracking Pelayaran (AIS) &amp; Penerbangan (ADS-B / Flight API)</h4>
+                    <p class="text-[11px] text-slate-500">Penerbangan otomatis menggunakan <code class="bg-slate-200/70 px-1 rounded">api.adsb.lol</code> &amp; <code class="bg-slate-200/70 px-1 rounded">OpenSky Network</code> realtime tanpa kunci. Untuk posisi satelit AIS kapal laut realtime, pilih provider AIS dan isi API Key.</p>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Provider Marine AIS</label>
+                            <select name="radar_ais_provider" class="w-full px-3 py-1.5 rounded-xl border border-slate-200 bg-white">
+                                <option value="aisstream" {{ $featureSettings['radar_ais_provider'] === 'aisstream' ? 'selected' : '' }}>AISStream.io (GRATIS — Real-Time WebSocket)</option>
+                                <option value="datalastic" {{ $featureSettings['radar_ais_provider'] === 'datalastic' ? 'selected' : '' }}>Datalastic Maritime API</option>
+                                <option value="vesselfinder" {{ $featureSettings['radar_ais_provider'] === 'vesselfinder' ? 'selected' : '' }}>VesselFinder API</option>
+                                <option value="myshiptracking" {{ $featureSettings['radar_ais_provider'] === 'myshiptracking' ? 'selected' : '' }}>MyShipTracking API</option>
+                                <option value="custom" {{ $featureSettings['radar_ais_provider'] === 'custom' ? 'selected' : '' }}>Custom AIS REST Endpoint</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Endpoint URL Marine AIS</label>
+                            <input type="url" name="radar_ais_api_url" value="{{ $featureSettings['radar_ais_api_url'] }}" placeholder="https://stream.aisstream.io/v0/stream (AISStream Gratis)" class="w-full px-3 py-1.5 rounded-xl border border-slate-200 font-mono">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Marine AIS API Key / Token</label>
+                            <input type="password" name="radar_ais_api_key" value="{{ $featureSettings['radar_ais_api_key'] }}" placeholder="API Key Provider AIS" class="w-full px-3 py-1.5 rounded-xl border border-slate-200 font-mono">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Flight Status API URL (Opsional)</label>
+                            <input type="url" name="radar_flight_api_url" value="{{ $featureSettings['radar_flight_api_url'] }}" placeholder="https://api.aviationstack.com/v1/flights" class="w-full px-3 py-1.5 rounded-xl border border-slate-200 font-mono">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Flight Status API Key (Opsional)</label>
+                            <input type="password" name="radar_flight_api_key" value="{{ $featureSettings['radar_flight_api_key'] }}" placeholder="AviationStack / AirLabs Key" class="w-full px-3 py-1.5 rounded-xl border border-slate-200 font-mono">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">OpenSky Username / Password (Opsional)</label>
+                            <div class="grid grid-cols-2 gap-1.5">
+                                <input type="text" name="radar_opensky_username" value="{{ $featureSettings['radar_opensky_username'] }}" placeholder="User" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-200 font-mono">
+                                <input type="password" name="radar_opensky_password" value="{{ $featureSettings['radar_opensky_password'] }}" placeholder="Pass" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-200 font-mono">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex justify-end pt-2">
+                <button type="submit" class="px-6 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shadow-xs cursor-pointer">
+                    Simpan Pengaturan Seluruh Fitur
+                </button>
+            </div>
+        </form>
     </div>
 </div>
 @endsection

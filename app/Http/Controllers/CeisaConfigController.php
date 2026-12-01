@@ -26,7 +26,7 @@ class CeisaConfigController extends Controller implements HasMiddleware
     {
         return [
             new Middleware('permission:setting.view', only: ['index']),
-            new Middleware('permission:setting.manage', only: ['testAuth', 'syncHsCodes', 'testHsCode', 'syncDocument', 'syncAllActive', 'syncAllEverything', 'saveApiSettings']),
+            new Middleware('permission:setting.manage', except: ['index']),
         ];
     }
 

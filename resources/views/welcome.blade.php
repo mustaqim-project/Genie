@@ -76,7 +76,7 @@
             </h1>
             
             <p class="mt-4 text-base text-slate-300 leading-relaxed">
-                Platform operasional terpadu PT Agung Trans Solusindo untuk automasi pengurusan dokumen BC 2.0 (PIB), BC 3.0 (PEB), penebusan Delivery Order (DO), penjaluran behandle lapangan, hingga penerbitan invoice P19 dan akuntansi logistik.
+                Platform operasional terpadu PT Agung Trans Solusindo untuk automasi pengurusan dokumen BC 2.0 (PIB), BC 3.0 (PEB), penebusan Delivery Order (DO), penjaluran behandle lapangan, hingga penerbitan invoice klien dan akuntansi logistik.
             </p>
 
             <div class="mt-8 flex flex-wrap items-center justify-center gap-3">
@@ -106,7 +106,7 @@
                     02
                 </div>
                 <h3 class="font-bold text-white text-sm">Tim Document</h3>
-                <p class="text-xs text-slate-400 mt-1">Lifecycle P01-P19, verifikasi 9 berkas, deteksi HS code AI, submit BC 2.0 & BC 3.0 hingga billing MPN.</p>
+                <p class="text-xs text-slate-400 mt-1">Siklus operasional end-to-end, verifikasi 9 berkas, deteksi HS code AI, submit BC 2.0 & BC 3.0 hingga billing MPN.</p>
             </div>
 
             <!-- 3. Core Bisnis: Tim DO -->
@@ -151,7 +151,7 @@
                     07
                 </div>
                 <h3 class="font-bold text-white text-sm">Finance & Accounting</h3>
-                <p class="text-xs text-slate-400 mt-1">Invoicing klien (P19), klaim reimbursement talangan pabean, jurnal berpasangan, dan neraca.</p>
+                <p class="text-xs text-slate-400 mt-1">Invoicing klien, klaim reimbursement talangan pabean, jurnal berpasangan, dan neraca.</p>
             </div>
 
             <!-- 8. AI Agent & Setting -->

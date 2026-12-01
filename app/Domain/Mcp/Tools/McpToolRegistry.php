@@ -34,6 +34,8 @@ class McpToolRegistry
         $this->register(new CustomsGenerateDeclarationTool());
         $this->register(new CustomsGetKursPajakTool());
         $this->register(new CustomsCheckCeisaStatusTool());
+        $this->register(new CustomsAuditBc20Tool());
+        $this->register(new CustomsAuditBc30Tool());
 
         // 2. Operasional Pengapalan (P01)
         $this->register(new ShipmentListProjectsTool());
@@ -71,6 +73,16 @@ class McpToolRegistry
         $this->register(new McpApproveActionTool());
         $this->register(new McpListPendingApprovalsTool());
         $this->register(new McpDeleteRecordTool());
+
+        // 10. Enterprise Expansion (Sales Tracking, Core Risk/Pull, Reports, HRM, Assets, Projects, Calendar, Settings)
+        $this->register(new SalesTrackingManageTool());
+        $this->register(new CoreRiskAndPullTool());
+        $this->register(new AccountingReportsTool());
+        $this->register(new HrmEnterpriseManageTool());
+        $this->register(new AssetManageTool());
+        $this->register(new ProjectAndTodoManageTool());
+        $this->register(new CalendarManageTool());
+        $this->register(new SystemSettingsManageTool());
     }
 
     public function register(McpToolInterface $tool): void

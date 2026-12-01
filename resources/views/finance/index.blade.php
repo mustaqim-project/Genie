@@ -16,7 +16,7 @@
                 <span class="text-slate-800 dark:text-white font-semibold">Finance & Tagihan</span>
             </nav>
             <h1 class="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">Pusat Keuangan & Penagihan Logistik</h1>
-            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Penagihan invoice klien (P19), hutang vendor operasional (AP), likuiditas kas & bank, serta perpajakan</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Penagihan invoice klien, hutang vendor operasional (AP), likuiditas kas & bank, serta perpajakan</p>
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
@@ -33,7 +33,7 @@
             <a href="{{ route('finance.invoices.index') }}" 
                class="btn-apple-filled px-3.5 py-2 text-xs inline-flex items-center gap-1.5">
                 <i data-lucide="file-text" class="w-4 h-4"></i>
-                <span>Daftar Invoice P19</span>
+                <span>Daftar Invoice Klien</span>
             </a>
             <a href="{{ route('finance.bills.index') }}" 
                class="btn-apple-gray px-3.5 py-2 text-xs inline-flex items-center gap-1.5 text-rose-600 dark:text-rose-400">
@@ -106,7 +106,7 @@
     <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] shadow-xs overflow-hidden">
         <div class="p-5 border-b border-black/[0.06] dark:border-white/[0.06] flex items-center justify-between">
             <div>
-                <h3 class="font-bold text-slate-900 dark:text-white text-sm">Daftar Tagihan Shipment Klien (Invoice P19)</h3>
+                <h3 class="font-bold text-slate-900 dark:text-white text-sm">Daftar Tagihan Shipment Klien</h3>
                 <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Penagihan jasa kepabeanan PPJK, trucking, serta penggantian talangan pabean</p>
             </div>
             <a href="{{ route('finance.invoices.index') }}" class="text-xs font-semibold text-[#0284c7] hover:underline flex items-center gap-1">

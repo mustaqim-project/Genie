@@ -3,9 +3,11 @@
 namespace App\Services\Ceisa;
 
 use App\Models\AuditLog;
+use App\Models\CeisaApiLog;
 use App\Models\CeisaDocument;
 use App\Models\Shipment;
 use App\Models\SystemSetting;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
@@ -18,8 +20,8 @@ class CeisaManifestService
     public function __construct(CeisaAuthService $authService)
     {
         $this->authService = $authService;
-        $this->manifestBaseUrl = config('ceisa.api.manifest_url', 'https://apis-gw.beacukai.go.id/v1/openapi/manifes');
-        $this->tpsBaseUrl = config('ceisa.api.tps_url', 'https://apis-gw.beacukai.go.id/v1/openapi/tps-online');
+        $this->manifestBaseUrl = (string) (config('ceisa.api.manifest_url') ?: 'https://apis-gw.beacukai.go.id/v1/openapi/manifes');
+        $this->tpsBaseUrl = (string) (config('ceisa.api.tps_url') ?: 'https://apis-gw.beacukai.go.id/v1/openapi/tps-online');
     }
 
     /**
@@ -53,14 +55,31 @@ class CeisaManifestService
             ];
         }
 
+        $endpoint = "{$this->manifestBaseUrl}/inward";
+        $query = [
+            'nomorBc11' => $nomorBc11,
+            'tanggalBc11' => $tanggalBc11,
+            'pos' => $pos,
+        ];
+        $startTime = microtime(true);
+
         try {
             $response = Http::withToken($token)
                 ->timeout(15)
-                ->get("{$this->manifestBaseUrl}/inward", [
-                    'nomorBc11' => $nomorBc11,
-                    'tanggalBc11' => $tanggalBc11,
-                    'pos' => $pos,
-                ]);
+                ->get($endpoint, $query);
+
+            $durationMs = (int) round((microtime(true) - $startTime) * 1000);
+            $decoded = $response->json();
+            $this->logApiCall(
+                null,
+                $endpoint,
+                'GET',
+                $response->status(),
+                $query,
+                is_array($decoded) ? $decoded : ['raw' => $response->body()],
+                $durationMs,
+                $response->successful()
+            );
 
             if ($response->successful()) {
                 return [
@@ -75,6 +94,8 @@ class CeisaManifestService
                 'message' => $response->json('message') ?? $response->body(),
             ];
         } catch (\Throwable $e) {
+            $durationMs = (int) round((microtime(true) - $startTime) * 1000);
+            $this->logApiCall(null, $endpoint, 'GET', 500, $query, ['error' => $e->getMessage()], $durationMs, false);
             Log::error("Koneksi API Manifes CEISA 4.0 Gagal: " . $e->getMessage());
             return ['status' => 'error', 'message' => $e->getMessage()];
         }
@@ -114,15 +135,19 @@ class CeisaManifestService
     /**
      * CEISA 4.0 Katalog 4: Tarik Status Gate Out TPS Online (Pelabuhan Tanjung Priok / Perak)
      */
-    public function queryTpsGateOut(string $containerNo, ?string $nomorSppb = null): array
+    public function queryTpsGateOut(string $containerNo, ?string $nomorSppb = null, ?string $nomorAju = null): array
     {
         $token = $this->authService->getAccessToken();
         $isMock = $this->authService->isMockMode();
+        $endpoint = "{$this->tpsBaseUrl}/gate-out";
+        $query = [
+            'nomorKontainer' => $containerNo,
+            'nomorSppb' => $nomorSppb,
+        ];
 
         if ($isMock) {
             $mockTps = SystemSetting::get('ceisa_mock_tps_gate_out', []);
-
-            return [
+            $payload = [
                 'status' => 'success',
                 'source' => 'PARAM_CEISA_CATALOG_4',
                 'data' => [
@@ -134,15 +159,30 @@ class CeisaManifestService
                     'nomor_truk' => $mockTps['nomor_truk'] ?? 'B 9812 UIK',
                 ],
             ];
+            $this->logApiCall($nomorAju, $endpoint, 'GET', 200, $query, $payload, 0, true);
+
+            return $payload;
         }
+
+        $startTime = microtime(true);
 
         try {
             $response = Http::withToken($token)
                 ->timeout(15)
-                ->get("{$this->tpsBaseUrl}/gate-out", [
-                    'nomorKontainer' => $containerNo,
-                    'nomorSppb' => $nomorSppb,
-                ]);
+                ->get($endpoint, $query);
+
+            $durationMs = (int) round((microtime(true) - $startTime) * 1000);
+            $decoded = $response->json();
+            $this->logApiCall(
+                $nomorAju,
+                $endpoint,
+                'GET',
+                $response->status(),
+                $query,
+                is_array($decoded) ? $decoded : ['raw' => $response->body()],
+                $durationMs,
+                $response->successful()
+            );
 
             if ($response->successful()) {
                 return [
@@ -157,6 +197,8 @@ class CeisaManifestService
                 'message' => $response->json('message') ?? $response->body(),
             ];
         } catch (\Throwable $e) {
+            $durationMs = (int) round((microtime(true) - $startTime) * 1000);
+            $this->logApiCall($nomorAju, $endpoint, 'GET', 500, $query, ['error' => $e->getMessage()], $durationMs, false);
             Log::error("Koneksi API TPS Online CEISA Gagal: " . $e->getMessage());
             return ['status' => 'error', 'message' => $e->getMessage()];
         }
@@ -171,13 +213,17 @@ class CeisaManifestService
             return false;
         }
 
-        $res = $this->queryTpsGateOut($shipment->nomor_kontainer, $shipment->sppb_no);
+        $res = $this->queryTpsGateOut(
+            $shipment->nomor_kontainer,
+            $shipment->sppb_no,
+            $shipment->ceisaDocument?->nomor_aju
+        );
 
         if (($res['status'] ?? '') === 'success' && !empty($res['data']['tgl_gate_out'])) {
             $gateOutTime = $res['data']['tgl_gate_out'];
 
             $shipment->update([
-                'tgl_gate_out' => $gateOutTime,
+                'gate_out_at' => Carbon::parse($gateOutTime),
                 'status_tahap' => 'GATE_OUT',
             ]);
 
@@ -188,5 +234,32 @@ class CeisaManifestService
         }
 
         return false;
+    }
+
+    protected function logApiCall(
+        ?string $nomorAju,
+        string $endpoint,
+        string $method,
+        int $statusCode,
+        array $requestBody,
+        array $responseBody,
+        int $durationMs,
+        bool $isSuccess
+    ): void {
+        try {
+            CeisaApiLog::create([
+                'nomor_aju' => $nomorAju,
+                'endpoint' => $endpoint,
+                'method' => strtoupper($method),
+                'status_code' => $statusCode,
+                'request_header' => ['Accept' => 'application/json'],
+                'request_body' => $requestBody,
+                'response_body' => $responseBody,
+                'duration_ms' => $durationMs,
+                'is_success' => $isSuccess,
+            ]);
+        } catch (\Throwable $e) {
+            Log::warning('Gagal menyimpan CeisaApiLog untuk TPS/Manifest: ' . $e->getMessage());
+        }
     }
 }

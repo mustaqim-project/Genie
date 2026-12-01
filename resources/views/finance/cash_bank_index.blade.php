@@ -35,6 +35,18 @@
         </div>
 
         <div class="flex items-center gap-2 flex-wrap">
+            <a href="{{ route('finance.cash-bank.recon.index') }}" class="btn-apple-tinted">
+                <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+                <span>Rekonsiliasi BCA / Mandiri</span>
+            </a>
+            <a href="{{ route('finance.approvals') }}" class="btn-apple-gray">
+                <i data-lucide="check-square" class="w-4 h-4"></i>
+                <span>Approval Center</span>
+            </a>
+            <a href="{{ route('finance.reports') }}" class="btn-apple-gray">
+                <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
+                <span>Laporan Finance</span>
+            </a>
             @can('finance.manage')
             <button type="button" @click="showTransferModal = true"
                     class="btn-apple-gray">

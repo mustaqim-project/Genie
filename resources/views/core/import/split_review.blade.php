@@ -90,10 +90,12 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
 
         <!-- Tombol Aksi Kanan -->
         <div class="flex items-center gap-2">
+            @if($document->shipment_id)
             <button type="button" @click="showJumpModal = true" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[10px] text-[12px] font-semibold bg-[#FF9500]/10 hover:bg-[#FF9500]/20 text-[#FF9500] transition">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z"/></svg>
                 Mulai dari Tahap Operasional
             </button>
+            @endif
 
             <form action="{{ route('core.import.apply', $document->id) }}" method="POST">
                 @csrf
@@ -203,7 +205,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                     <span class="text-[11px] text-black/45 dark:text-white/45">Halaman 1</span>
                 </div>
                 <div class="flex items-center gap-2">
-                    <a href="{{ Storage::disk('public')->url($document->file?->file_path) }}" target="_blank" class="inline-flex items-center gap-1 text-[12px] font-semibold text-[#0284c7] hover:underline">
+                    <a href="{{ route('core.import.doc.preview', $document->id) }}" target="_blank" class="inline-flex items-center gap-1 text-[12px] font-semibold text-[#0284c7] hover:underline">
                         Buka di Tab Baru
                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25"/></svg>
                     </a>
@@ -212,7 +214,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
 
             <!-- PDF Viewer Frame dengan Highlight Indicator -->
             <div class="relative flex-1 rounded-[12px] overflow-hidden border border-black/10 dark:border-white/10 bg-[#525659]">
-                <iframe src="{{ Storage::disk('public')->url($document->file?->file_path) }}#toolbar=0" class="w-full h-full border-0"></iframe>
+                <iframe src="{{ route('core.import.doc.preview', $document->id) }}#toolbar=0" class="w-full h-full border-0"></iframe>
 
                 <!-- Active Bounding Box Highlight Overlay Indicator -->
                 <div x-show="activeBoundingBox"
@@ -224,6 +226,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
 
     </div>
 
+    @if($document->shipment_id)
     <!-- WIZARD "MULAI DARI TAHAP" (ENTRY STAGE WIZARD) -->
     <div x-show="showJumpModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm" style="display: none;">
         <div class="w-full max-w-lg rounded-[20px] bg-white dark:bg-[#1C1C1E] border border-black/10 dark:border-white/15 p-6 shadow-2xl space-y-4">
@@ -239,7 +242,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                 </button>
             </div>
 
-            <form action="{{ route('core.import.jump', $document->shipment_id ?? 'new') }}" method="POST" class="space-y-4">
+            <form action="{{ route('core.import.jump', $document->shipment_id) }}" method="POST" class="space-y-4">
                 @csrf
 
                 <div>
@@ -287,6 +290,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
             </form>
         </div>
     </div>
+    @endif
 
 </div>
 @endsection

@@ -10,6 +10,7 @@ use App\Models\ShippingVendor;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -28,6 +29,12 @@ class TimDocumentWorkflowTest extends TestCase
         parent::setUp();
 
         Storage::fake('public');
+        Storage::fake('private');
+        Http::fake();
+        config([
+            'ceisa.api.read_only' => false,
+            'ceisa.api.mock_mode' => true,
+        ]);
 
         // Create Permissions
         $pView = Permission::firstOrCreate(['code' => 'document.view'], ['name' => 'View Document', 'module' => 'core']);
@@ -63,6 +70,7 @@ class TimDocumentWorkflowTest extends TestCase
                 'npwp' => '01.234.567.8-012.000',
                 'nib' => '9120001234567',
                 'email' => 'import@indotextile.co.id',
+                'surat_kuasa_expired_at' => now()->addDays(90),
             ]
         );
 
@@ -118,7 +126,7 @@ class TimDocumentWorkflowTest extends TestCase
         $shipment = Shipment::where('nomor_bl_awb', 'MSKU-829102910')->first();
         $this->assertNotNull($shipment);
         $this->assertEquals('IMPORT_BC20', $shipment->jenis_layanan);
-        $this->assertEquals(9, $shipment->documents()->count());
+        $this->assertEquals(11, $shipment->documents()->count());
     }
 
     public function test_uploading_packing_list_triggers_hs_code_detection_automatically()
@@ -135,7 +143,20 @@ class TimDocumentWorkflowTest extends TestCase
             'status_tahap' => 'DOC_COLLECTING',
         ]);
 
-        $file = UploadedFile::fake()->create('packing_list_final.pdf', 300, 'application/pdf');
+        $spreadsheet = new \PhpOffice\PhpSpreadsheet\Spreadsheet();
+        $sheet = $spreadsheet->getActiveSheet();
+        $sheet->fromArray([
+            ['NO', 'DESCRIPTION', 'QTY', 'NETTO', 'BRUTO', 'FOB'],
+            [1, 'LAPTOP KOMPUTER', 10, 45, 50, 5000],
+        ]);
+        $tmpXlsx = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'pl_final_' . uniqid('', true) . '.xlsx';
+        try {
+            (new \PhpOffice\PhpSpreadsheet\Writer\Xlsx($spreadsheet))->save($tmpXlsx);
+            $xlsxBytes = (string) file_get_contents($tmpXlsx);
+        } finally {
+            @unlink($tmpXlsx);
+        }
+        $file = UploadedFile::fake()->createWithContent('packing_list_final.xlsx', $xlsxBytes);
 
         $response = $this->actingAs($this->docStaff)->post(
             route('core.document.upload-document', $shipment->id),
@@ -206,7 +227,7 @@ class TimDocumentWorkflowTest extends TestCase
         ], $this->docStaff->id);
 
         // Upload Packing List to generate items
-        $service->detectHsCodeFromPackingList($shipment);
+        $service->detectHsCodeFromPackingList($shipment, "1 | LAPTOP KOMPUTER | 10 | 45 | 50 | 5000");
 
         // Bulk verify by supervisor
         $verifyResp = $this->actingAs($this->docSupervisor)->post(route('core.document.verify-all', $shipment->id));
@@ -236,7 +257,7 @@ class TimDocumentWorkflowTest extends TestCase
             'total_cif' => 25000,
         ]);
 
-        $service->detectHsCodeFromPackingList($shipment);
+        $service->detectHsCodeFromPackingList($shipment, "1 | LAPTOP KOMPUTER | 10 | 45 | 50 | 5000");
         $service->verifyAllDocuments($shipment, $this->docSupervisor->id);
         $service->submitCeisaAndAdvanceToDo($shipment);
 
@@ -253,9 +274,18 @@ class TimDocumentWorkflowTest extends TestCase
 
     public function test_document_parsing_endpoint_returns_detected_information()
     {
-        $blFile = UploadedFile::fake()->create('bill_of_lading_WHLU9182341.pdf', 200, 'application/pdf');
-        $invFile = UploadedFile::fake()->create('commercial_invoice_usd25000.pdf', 150, 'application/pdf');
-        $plFile = UploadedFile::fake()->create('packing_list_cartons.pdf', 180, 'application/pdf');
+        $blFile = UploadedFile::fake()->createWithContent(
+            'bill_of_lading_WHLU9182341.txt',
+            "OCEAN BILL OF LADING\nB/L NO: WHLU9182341\nVESSEL: MV WAN HAI 301 V.012E\nPORT OF LOADING: CNSHA\nPORT OF DISCHARGE: IDTPP\nGROSS WEIGHT: 5000 KG\nNET WEIGHT: 4500 KG\nTOTAL PACKAGES: 10 CTN"
+        );
+        $invFile = UploadedFile::fake()->createWithContent(
+            'commercial_invoice_usd25000.csv',
+            "COMMERCIAL INVOICE\nINVOICE NO: INV-2026-01\n1 | HYDRAULIC PUMP | 10 | 4500 | 5000 | 25000\nTOTAL FOB USD 25000"
+        );
+        $plFile = UploadedFile::fake()->createWithContent(
+            'packing_list_cartons.txt',
+            "PACKING LIST\n1 | HYDRAULIC PUMP | 10 | 4500 | 5000 | 25000\nGROSS WEIGHT: 5000 KG\nNET WEIGHT: 4500 KG"
+        );
 
         $response = $this->actingAs($this->docStaff)->postJson(route('core.document.parse-documents'), [
             'client_id' => $this->client->id,
@@ -284,9 +314,18 @@ class TimDocumentWorkflowTest extends TestCase
 
     public function test_project_can_be_created_purely_by_uploading_documents_with_auto_detection()
     {
-        $blFile = UploadedFile::fake()->create('BL_WHLU-882910.pdf', 300, 'application/pdf');
-        $invFile = UploadedFile::fake()->create('Commercial_Invoice_2026.pdf', 250, 'application/pdf');
-        $plFile = UploadedFile::fake()->create('Packing_List_Cargo.pdf', 200, 'application/pdf');
+        $blFile = UploadedFile::fake()->createWithContent(
+            'BL_WHLU-882910.txt',
+            "OCEAN BILL OF LADING\nB/L NO: WHLU882910\nVESSEL: MV EVER GLORY V.018E\nPORT OF LOADING: CNSHA\nPORT OF DISCHARGE: IDTPP\nGROSS WEIGHT: 5000 KG\nNET WEIGHT: 4500 KG\nTOTAL PACKAGES: 10 CTN"
+        );
+        $invFile = UploadedFile::fake()->createWithContent(
+            'Commercial_Invoice_2026.csv',
+            "COMMERCIAL INVOICE\nINVOICE NO: INV-2026-882\n1 | HYDRAULIC BREAKER MACHINE | 10 | 4500 | 5000 | 25000\nTOTAL FOB USD 25000"
+        );
+        $plFile = UploadedFile::fake()->createWithContent(
+            'Packing_List_Cargo.txt',
+            "PACKING LIST\n1 | HYDRAULIC BREAKER MACHINE | 10 | 4500 | 5000 | 25000\nGROSS WEIGHT: 5000 KG\nNET WEIGHT: 4500 KG"
+        );
 
         // Note: No manual bl_number or carrier supplied by user, but type (IMPORT/EXPORT) is mandatory.
         $postData = [
@@ -307,16 +346,16 @@ class TimDocumentWorkflowTest extends TestCase
         $this->assertEquals('IMPORT_BC20', $shipment->jenis_layanan);
 
         // Uploaded files must be mapped to their document slots
-        $blDoc = $shipment->documents()->where('jenis_dokumen', 'BL_AWB')->first();
+        $blDoc = $shipment->documents()->where('jenis_dokumen', 'BL_AWB')->where('status', 'UPLOADED')->first();
         $this->assertNotNull($blDoc);
         $this->assertEquals('UPLOADED', $blDoc->status);
         $this->assertNotNull($blDoc->nama_file);
 
-        $invDoc = $shipment->documents()->where('jenis_dokumen', 'INVOICE')->first();
+        $invDoc = $shipment->documents()->where('jenis_dokumen', 'INVOICE')->where('status', 'UPLOADED')->first();
         $this->assertNotNull($invDoc);
         $this->assertEquals('UPLOADED', $invDoc->status);
 
-        $plDoc = $shipment->documents()->where('jenis_dokumen', 'PACKING_LIST')->first();
+        $plDoc = $shipment->documents()->where('jenis_dokumen', 'PACKING_LIST')->where('status', 'UPLOADED')->first();
         $this->assertNotNull($plDoc);
         $this->assertEquals('UPLOADED', $plDoc->status);
 

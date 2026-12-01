@@ -1,271 +1,172 @@
 @extends('layouts.app')
 
 @section('title', "Detail Vendor - {$vendor->name}")
+@section('page_title', $vendor->name)
 
 @section('content')
-<div class="space-y-6">
+@php $isTruck = ($vendor->vendor_type ?? 'SHIPPING_LINE') === 'TRUCKING'; @endphp
+<div x-data="{ showEditModal: false }" class="space-y-5">
     <!-- Header -->
-    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-            <div class="flex items-center gap-2">
-                <a href="{{ route('vendors.index') }}" class="text-sm font-medium text-slate-500 hover:text-sky-600 transition-colors flex items-center gap-1">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path>
-                    </svg>
-                    Master Vendor
+            <div class="flex items-center gap-2 text-xs text-slate-400">
+                <a href="{{ route('vendors.index') }}" class="hover:text-[#007AFF] font-semibold flex items-center gap-1">
+                    <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i> Master Vendor
                 </a>
-                <span class="text-slate-300">/</span>
-                <span class="text-sm font-semibold text-slate-800">{{ $vendor->code }}</span>
+                <span>/</span>
+                <span class="font-mono text-slate-700 dark:text-slate-200">{{ $vendor->code }}</span>
             </div>
-            <h1 class="text-2xl font-bold tracking-tight text-slate-900 mt-1">{{ $vendor->name }}</h1>
-            <p class="text-sm text-slate-500">Shipping Line & Forwarding Vendor Profile</p>
+            <div class="flex flex-wrap items-center gap-2.5 mt-1.5">
+                <h1 class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white">{{ $vendor->name }}</h1>
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase {{ $isTruck ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300' : 'bg-sky-500/15 text-sky-700 dark:text-sky-300' }}">
+                    {{ $vendor->vendor_type_label }}
+                </span>
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold {{ $vendor->is_active ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : 'bg-rose-500/15 text-rose-700 dark:text-rose-300' }}">
+                    {{ $vendor->is_active ? 'Aktif' : 'Nonaktif' }}
+                </span>
+            </div>
         </div>
-        <div class="flex items-center gap-2">
-            @if($vendor->is_active)
-                <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 mr-1.5"></span>
-                    Aktif
-                </span>
-            @else
-                <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-600 border border-slate-200">
-                    <span class="w-1.5 h-1.5 rounded-full bg-slate-400 mr-1.5"></span>
-                    Nonaktif
-                </span>
+
+        <div class="flex flex-wrap items-center gap-2">
+            @if($vendor->pic_email)
+                <a href="{{ route('email-center.index', ['account' => $isTruck ? 'traffic' : 'do', 'compose' => 1, 'to' => $vendor->pic_email, 'subject' => 'Koordinasi ' . $vendor->name]) }}"
+                   class="btn-apple-gray !h-9 !px-3.5 !text-xs">
+                    <i data-lucide="mail" class="w-3.5 h-3.5 text-[#007AFF]"></i> Kirim Email
+                </a>
             @endif
             @if($vendor->portal_url)
-                <a href="{{ $vendor->portal_url }}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-sky-700 bg-sky-50 hover:bg-sky-100 rounded-lg border border-sky-200 transition-colors">
-                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path>
-                    </svg>
-                    Buka Portal DO
+                <a href="{{ $vendor->portal_url }}" target="_blank" rel="noopener noreferrer" class="btn-apple-gray !h-9 !px-3.5 !text-xs">
+                    <i data-lucide="external-link" class="w-3.5 h-3.5"></i> Buka Portal
                 </a>
             @endif
+            <button type="button" @click="showEditModal = true" class="btn-apple-filled !h-9 !px-4 !text-xs">
+                <i data-lucide="edit-3" class="w-3.5 h-3.5"></i> Edit Vendor
+            </button>
         </div>
     </div>
+
+    @if(session('success'))
+        <div class="rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/40 px-4 py-2.5 text-xs font-semibold text-emerald-800 dark:text-emerald-300">
+            {{ session('success') }}
+        </div>
+    @endif
 
     <!-- Overview Cards -->
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <!-- Informasi PIC & Kontak -->
-        <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-4">
-            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-                <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-400">Kontak Person (PIC)</h3>
-                <span class="p-1 rounded bg-slate-50 text-slate-400">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
-                    </svg>
-                </span>
-            </div>
-            <div class="space-y-3 text-sm">
-                <div>
-                    <span class="text-xs text-slate-400 block">Nama PIC</span>
-                    <span class="font-medium text-slate-800">{{ $vendor->pic_name ?? '-' }}</span>
-                </div>
-                <div>
-                    <span class="text-xs text-slate-400 block">Email Resmi</span>
-                    @if($vendor->pic_email)
-                        <a href="mailto:{{ $vendor->pic_email }}" class="font-medium text-sky-600 hover:underline">{{ $vendor->pic_email }}</a>
-                    @else
-                        <span class="text-slate-400">-</span>
-                    @endif
-                </div>
-                <div>
-                    <span class="text-xs text-slate-400 block">Nomor Telepon</span>
-                    @if($vendor->pic_phone)
-                        <a href="tel:{{ $vendor->pic_phone }}" class="font-medium text-slate-800 hover:text-sky-600">{{ $vendor->pic_phone }}</a>
-                    @else
-                        <span class="text-slate-400">-</span>
-                    @endif
-                </div>
-                <div>
-                    <span class="text-xs text-slate-400 block">Alamat Kantor / Depo</span>
-                    <span class="text-slate-700 text-xs">{{ $vendor->address ?? 'Belum ada data alamat' }}</span>
-                </div>
-            </div>
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] p-5 space-y-3 text-xs">
+            <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 pb-2 border-b border-black/[0.05] dark:border-white/[0.08]">Kontak PIC &amp; Legal</div>
+            <div><span class="text-slate-400 block">Nama PIC</span><strong class="text-slate-900 dark:text-white">{{ $vendor->pic_name ?? '-' }}</strong></div>
+            <div><span class="text-slate-400 block">Email Resmi</span><span class="text-[#007AFF]">{{ $vendor->pic_email ?? '-' }}</span></div>
+            <div><span class="text-slate-400 block">Telepon / WhatsApp</span><span class="text-slate-800 dark:text-slate-200">{{ $vendor->pic_phone ?? '-' }}</span></div>
+            <div><span class="text-slate-400 block">NPWP</span><span class="font-mono text-slate-800 dark:text-slate-200">{{ $vendor->npwp ?? '-' }}</span></div>
+            <div><span class="text-slate-400 block">Alamat Kantor / Pool</span><span class="text-slate-600 dark:text-slate-300">{{ $vendor->address ?? '-' }}</span></div>
         </div>
 
-        <!-- Rekening Pembayaran Tebus DO -->
-        <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-4">
-            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-                <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-400">Rekening Pembayaran</h3>
-                <span class="p-1 rounded bg-slate-50 text-slate-400">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"></path>
-                    </svg>
-                </span>
-            </div>
-            <div class="space-y-3 text-sm">
-                <div>
-                    <span class="text-xs text-slate-400 block">Nama Bank</span>
-                    <span class="font-medium text-slate-800">{{ $vendor->bank_name ?? '-' }}</span>
-                </div>
-                <div>
-                    <span class="text-xs text-slate-400 block">Nomor Rekening</span>
-                    <span class="font-mono font-semibold text-slate-900 tracking-wider">{{ $vendor->bank_account_no ?? '-' }}</span>
-                </div>
-                <div>
-                    <span class="text-xs text-slate-400 block">Atas Nama Rekening</span>
-                    <span class="font-medium text-slate-800">{{ $vendor->bank_account_name ?? '-' }}</span>
-                </div>
-                <div class="p-2.5 bg-slate-50 rounded-lg text-xs text-slate-600 border border-slate-100">
-                    <p class="font-medium text-slate-700">Verifikasi Escrow:</p>
-                    <p class="mt-0.5 text-slate-500">Rekening ini terdaftar untuk release invoice DO otomatis sistem.</p>
-                </div>
-            </div>
+        <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] p-5 space-y-3 text-xs">
+            <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 pb-2 border-b border-black/[0.05] dark:border-white/[0.08]">Spesifikasi Layanan &amp; Armada</div>
+            <div><span class="text-slate-400 block">{{ $isTruck ? 'Jenis Armada Truk' : 'Layanan Pelayaran' }}</span><strong class="text-slate-900 dark:text-white">{{ $vendor->fleet_types ?: '-' }}</strong></div>
+            <div><span class="text-slate-400 block">Area / Rute Layanan</span><span class="text-slate-800 dark:text-slate-200">{{ $vendor->service_area ?: '-' }}</span></div>
+            <div><span class="text-slate-400 block">Catatan Kontrak / SLA</span><span class="text-slate-600 dark:text-slate-300 whitespace-pre-wrap">{{ $vendor->notes ?: '-' }}</span></div>
         </div>
 
-        <!-- Aktivitas & Statistik Pengapalan -->
-        <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-4">
-            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-                <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-400">Statistik Operasional</h3>
-                <span class="p-1 rounded bg-slate-50 text-slate-400">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
-                    </svg>
-                </span>
-            </div>
-            <div class="space-y-4">
-                <div class="flex items-center justify-between p-3 bg-sky-50/50 rounded-lg border border-sky-100">
-                    <span class="text-xs font-medium text-slate-600">Total Proyek Shipment</span>
-                    <span class="text-lg font-bold text-sky-700">{{ $vendor->shipments_count ?? 0 }}</span>
-                </div>
-                <div>
-                    <span class="text-xs text-slate-400 block mb-1">Status Integrasi</span>
-                    <div class="flex items-center gap-2">
-                        <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-                        <span class="text-xs font-medium text-slate-700">Wired to Workflow Engine</span>
-                    </div>
-                </div>
-                <div class="pt-2">
-                    <button type="button" onclick="document.getElementById('editVendorModal').classList.remove('hidden')" class="w-full px-3 py-2 text-xs font-medium text-slate-700 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg transition-colors text-center">
-                        Edit Informasi Vendor
-                    </button>
-                </div>
+        <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] p-5 space-y-3 text-xs">
+            <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 pb-2 border-b border-black/[0.05] dark:border-white/[0.08]">Rekening Pembayaran &amp; Aktivitas</div>
+            <div><span class="text-slate-400 block">Bank</span><strong class="text-slate-900 dark:text-white">{{ $vendor->bank_name ?? '-' }}</strong></div>
+            <div><span class="text-slate-400 block">No. Rekening</span><strong class="font-mono text-slate-900 dark:text-white">{{ $vendor->bank_account_no ?? '-' }}</strong></div>
+            <div><span class="text-slate-400 block">Atas Nama</span><span class="text-slate-800 dark:text-slate-200">{{ $vendor->bank_account_name ?? '-' }}</span></div>
+            <div class="pt-2 border-t border-black/[0.05] dark:border-white/[0.08]">
+                <span class="text-slate-400 block">Total Shipment Terhubung</span>
+                <span class="text-lg font-bold font-mono text-[#007AFF]">{{ $vendor->shipments_count + ($truckingShipments->count() ?? 0) }} Proyek</span>
             </div>
         </div>
     </div>
 
-    <!-- Riwayat Pengapalan Terkini -->
-    <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-        <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
-            <h3 class="text-sm font-semibold text-slate-900">Riwayat Pengapalan Terakhir (10 Terkini)</h3>
-            <span class="text-xs text-slate-500">Terkait Shipping Line Ini</span>
+    <!-- Riwayat Shipment -->
+    <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] overflow-hidden shadow-xs">
+        <div class="px-5 py-3.5 border-b border-black/[0.06] dark:border-white/[0.08]">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">Riwayat Penugasan Terbaru</h2>
         </div>
         <div class="overflow-x-auto">
-            <table class="w-full text-left text-sm text-slate-600">
-                <thead class="bg-slate-50 text-xs font-medium text-slate-500 uppercase tracking-wider border-b border-slate-100">
+            <table class="w-full text-left text-xs">
+                <thead class="bg-slate-50 dark:bg-white/[0.03] text-[10px] uppercase tracking-wider text-slate-500">
                     <tr>
-                        <th class="px-5 py-3">No. B/L / AWB</th>
-                        <th class="px-5 py-3">No. Pengajuan</th>
-                        <th class="px-5 py-3">Kapal & Voyage</th>
-                        <th class="px-5 py-3">Klien</th>
-                        <th class="px-5 py-3">Status DO</th>
-                        <th class="px-5 py-3 text-right">Aksi</th>
+                        <th class="px-5 py-2.5">No. Proyek</th>
+                        <th class="px-5 py-2.5">No. B/L / AWB</th>
+                        <th class="px-5 py-2.5">Tahap</th>
+                        <th class="px-5 py-2.5 text-right">Tanggal</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-slate-100">
-                    @forelse($vendor->shipments as $sh)
-                        <tr class="hover:bg-slate-50/60 transition-colors">
-                            <td class="px-5 py-3.5 font-semibold text-slate-800">
-                                {{ $sh->nomor_bl_awb ?? '-' }}
+                <tbody class="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
+                    @php $allJobs = $vendor->shipments->merge($truckingShipments ?? collect())->unique('id')->take(10); @endphp
+                    @forelse($allJobs as $shp)
+                        <tr>
+                            <td class="px-5 py-3 font-mono font-bold text-[#007AFF]">
+                                <a href="{{ route('core.document.show', $shp->id) }}" class="hover:underline">{{ $shp->project_no }}</a>
                             </td>
-                            <td class="px-5 py-3.5 font-mono text-xs text-slate-600">
-                                {{ $sh->ceisaDocument?->nomor_aju ?? '-' }}
-                            </td>
-                            <td class="px-5 py-3.5 text-xs text-slate-700">
-                                {{ $sh->nama_kapal ?? '-' }} {{ $sh->voyage_no ? "({$sh->voyage_no})" : '' }}
-                            </td>
-                            <td class="px-5 py-3.5 text-xs text-slate-700">
-                                {{ $sh->client?->name ?? '-' }}
-                            </td>
-                            <td class="px-5 py-3.5">
-                                @if($sh->status_do === 'RELEASED')
-                                    <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-emerald-100 text-emerald-800">RELEASED</span>
-                                @elseif($sh->status_do === 'PAID')
-                                    <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-blue-100 text-blue-800">PAID</span>
-                                @else
-                                    <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-amber-100 text-amber-800">{{ $sh->status_do ?? 'PENDING' }}</span>
-                                @endif
-                            </td>
-                            <td class="px-5 py-3.5 text-right">
-                                <a href="{{ route('core.tracking.show', $sh->id) }}" class="text-xs font-medium text-sky-600 hover:text-sky-800">Lihat Proyek &rarr;</a>
-                            </td>
+                            <td class="px-5 py-3 font-mono">{{ $shp->nomor_bl_awb ?: '-' }}</td>
+                            <td class="px-5 py-3"><span class="px-2 py-0.5 rounded bg-slate-100 dark:bg-white/10 text-[10px] font-bold">{{ $shp->status_tahap }}</span></td>
+                            <td class="px-5 py-3 text-right font-mono text-slate-400">{{ $shp->created_at?->format('d/m/Y') }}</td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="6" class="px-5 py-8 text-center text-slate-400 text-xs">
-                                Belum ada pengapalan aktif yang tercatat menggunakan vendor ini.
-                            </td>
+                            <td colspan="4" class="px-5 py-8 text-center text-slate-400">Belum ada penugasan proyek untuk vendor ini.</td>
                         </tr>
                     @endforelse
                 </tbody>
             </table>
         </div>
     </div>
-</div>
 
-<!-- Modal Edit Vendor -->
-<div id="editVendorModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl space-y-4">
-        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-            <h3 class="text-base font-bold text-slate-900">Edit Vendor: {{ $vendor->name }}</h3>
-            <button type="button" onclick="document.getElementById('editVendorModal').classList.add('hidden')" class="text-slate-400 hover:text-slate-600">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
-            </button>
+    <!-- Edit Modal -->
+    <div x-show="showEditModal" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div class="fixed inset-0 bg-black/60 backdrop-blur-sm" @click="showEditModal = false"></div>
+        <div class="relative w-full max-w-2xl bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/10 dark:border-white/10 shadow-2xl p-6 max-h-[90vh] overflow-y-auto space-y-4 text-xs">
+            <div class="flex items-center justify-between pb-3 border-b border-black/[0.06] dark:border-white/[0.08]">
+                <h3 class="text-base font-bold text-slate-900 dark:text-white">Edit Data {{ $vendor->name }}</h3>
+                <button type="button" @click="showEditModal = false" class="btn-apple-gray !p-1.5 rounded-full"><i data-lucide="x" class="w-4 h-4"></i></button>
+            </div>
+            <form action="{{ route('vendors.update', $vendor->id) }}" method="POST" class="space-y-3">
+                @csrf
+                @method('PUT')
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                        <label class="block text-[11px] font-semibold mb-1">Kategori Vendor</label>
+                        <select name="vendor_type" class="input-apple !h-9 !text-xs w-full">
+                            <option value="SHIPPING_LINE" {{ !$isTruck ? 'selected' : '' }}>Vendor Pelayaran</option>
+                            <option value="TRUCKING" {{ $isTruck ? 'selected' : '' }}>Vendor Pengiriman Truk</option>
+                        </select>
+                    </div>
+                    <div class="sm:col-span-2">
+                        <label class="block text-[11px] font-semibold mb-1">Nama Vendor *</label>
+                        <input type="text" name="name" value="{{ $vendor->name }}" required class="input-apple !h-9 !text-xs w-full">
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <input type="text" name="pic_name" value="{{ $vendor->pic_name }}" placeholder="PIC" class="input-apple !h-9 !text-xs">
+                    <input type="text" name="pic_phone" value="{{ $vendor->pic_phone }}" placeholder="Telp / WA" class="input-apple !h-9 !text-xs">
+                    <input type="email" name="pic_email" value="{{ $vendor->pic_email }}" placeholder="Email" class="input-apple !h-9 !text-xs">
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <input type="text" name="fleet_types" value="{{ $vendor->fleet_types }}" placeholder="Jenis Armada / Layanan" class="input-apple !h-9 !text-xs">
+                    <input type="text" name="service_area" value="{{ $vendor->service_area }}" placeholder="Area Operasional" class="input-apple !h-9 !text-xs">
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <input type="text" name="npwp" value="{{ $vendor->npwp }}" placeholder="NPWP" class="input-apple !h-9 !text-xs font-mono">
+                    <input type="url" name="portal_url" value="{{ $vendor->portal_url }}" placeholder="URL Portal" class="input-apple !h-9 !text-xs">
+                </div>
+                <textarea name="address" rows="2" placeholder="Alamat" class="input-apple !py-1.5 !text-xs w-full">{{ $vendor->address }}</textarea>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    <input type="text" name="bank_name" value="{{ $vendor->bank_name }}" placeholder="Bank" class="input-apple !h-8 !text-xs">
+                    <input type="text" name="bank_account_no" value="{{ $vendor->bank_account_no }}" placeholder="No. Rekening" class="input-apple !h-8 !text-xs font-mono">
+                    <input type="text" name="bank_account_name" value="{{ $vendor->bank_account_name }}" placeholder="Atas Nama" class="input-apple !h-8 !text-xs">
+                </div>
+                <textarea name="notes" rows="2" placeholder="Catatan SLA / Kontrak" class="input-apple !py-1.5 !text-xs w-full">{{ $vendor->notes }}</textarea>
+                <div class="flex justify-end gap-2 pt-3 border-t border-black/[0.06] dark:border-white/[0.08]">
+                    <button type="button" @click="showEditModal = false" class="btn-apple-gray !h-9 !px-4 !text-xs">Batal</button>
+                    <button type="submit" class="btn-apple-filled !h-9 !px-4 !text-xs">Simpan Perubahan</button>
+                </div>
+            </form>
         </div>
-        <form action="{{ route('vendors.update', $vendor->id) }}" method="POST" class="space-y-4">
-            @csrf
-            @method('PUT')
-            <div>
-                <label class="block text-xs font-medium text-slate-700 mb-1">Nama Vendor *</label>
-                <input type="text" name="name" value="{{ old('name', $vendor->name) }}" required class="w-full text-xs rounded-lg border-slate-300 focus:border-sky-500 focus:ring-sky-500">
-            </div>
-            <div class="grid grid-cols-2 gap-3">
-                <div>
-                    <label class="block text-xs font-medium text-slate-700 mb-1">Nama PIC</label>
-                    <input type="text" name="pic_name" value="{{ old('pic_name', $vendor->pic_name) }}" class="w-full text-xs rounded-lg border-slate-300 focus:border-sky-500 focus:ring-sky-500">
-                </div>
-                <div>
-                    <label class="block text-xs font-medium text-slate-700 mb-1">Email PIC</label>
-                    <input type="email" name="pic_email" value="{{ old('pic_email', $vendor->pic_email) }}" class="w-full text-xs rounded-lg border-slate-300 focus:border-sky-500 focus:ring-sky-500">
-                </div>
-            </div>
-            <div class="grid grid-cols-2 gap-3">
-                <div>
-                    <label class="block text-xs font-medium text-slate-700 mb-1">Telepon PIC</label>
-                    <input type="text" name="pic_phone" value="{{ old('pic_phone', $vendor->pic_phone) }}" class="w-full text-xs rounded-lg border-slate-300 focus:border-sky-500 focus:ring-sky-500">
-                </div>
-                <div>
-                    <label class="block text-xs font-medium text-slate-700 mb-1">URL Portal Release DO</label>
-                    <input type="url" name="portal_url" value="{{ old('portal_url', $vendor->portal_url) }}" class="w-full text-xs rounded-lg border-slate-300 focus:border-sky-500 focus:ring-sky-500">
-                </div>
-            </div>
-            <div class="grid grid-cols-3 gap-2">
-                <div>
-                    <label class="block text-xs font-medium text-slate-700 mb-1">Bank</label>
-                    <input type="text" name="bank_name" value="{{ old('bank_name', $vendor->bank_name) }}" class="w-full text-xs rounded-lg border-slate-300 focus:border-sky-500 focus:ring-sky-500">
-                </div>
-                <div>
-                    <label class="block text-xs font-medium text-slate-700 mb-1">No. Rekening</label>
-                    <input type="text" name="bank_account_no" value="{{ old('bank_account_no', $vendor->bank_account_no) }}" class="w-full text-xs rounded-lg border-slate-300 focus:border-sky-500 focus:ring-sky-500">
-                </div>
-                <div>
-                    <label class="block text-xs font-medium text-slate-700 mb-1">A/N Rekening</label>
-                    <input type="text" name="bank_account_name" value="{{ old('bank_account_name', $vendor->bank_account_name) }}" class="w-full text-xs rounded-lg border-slate-300 focus:border-sky-500 focus:ring-sky-500">
-                </div>
-            </div>
-            <div>
-                <label class="block text-xs font-medium text-slate-700 mb-1">Alamat Lengkap</label>
-                <textarea name="address" rows="2" class="w-full text-xs rounded-lg border-slate-300 focus:border-sky-500 focus:ring-sky-500">{{ old('address', $vendor->address) }}</textarea>
-            </div>
-            <div class="flex items-center gap-2">
-                <input type="checkbox" name="is_active" id="is_active_input" value="1" {{ $vendor->is_active ? 'checked' : '' }} class="rounded border-slate-300 text-sky-600 focus:ring-sky-500">
-                <label for="is_active_input" class="text-xs font-medium text-slate-700">Vendor Aktif</label>
-            </div>
-            <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
-                <button type="button" onclick="document.getElementById('editVendorModal').classList.add('hidden')" class="px-4 py-2 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg">Batal</button>
-                <button type="submit" class="px-4 py-2 text-xs font-medium text-white bg-sky-600 hover:bg-sky-700 rounded-lg shadow-sm">Simpan Perubahan</button>
-            </div>
-        </form>
     </div>
 </div>
 @endsection

@@ -18,37 +18,37 @@ class AccountingController extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
-            new Middleware('permission:accounting.view', only: ['index', 'exportLedger']),
-            new Middleware('permission:accounting.manage', except: ['index', 'exportLedger']),
+            new Middleware('permission:accounting.view', only: ['index', 'exportLedger', 'exportTrialBalance']),
+            new Middleware('permission:accounting.manage', except: ['index', 'exportLedger', 'exportTrialBalance']),
         ];
     }
 
     /**
-     * Dashboard Akuntansi, Buku Besar, P&L, Neraca, & Job Costing Margin
+     * Dashboard Akuntansi, Buku Besar, P&L, Neraca, Neraca Saldo, Aging AR/AP & Job Costing Margin
      */
     public function index(Request $request)
     {
         // Pastikan transaksi historis tersinkron ke jurnal umum
         app(AccountingService::class)->syncHistoricalTransactions();
 
-        $activeTab = $request->query('tab', 'pnl'); // pnl, balance_sheet, gl, job_costing
+        $activeTab = $request->query('tab', 'pnl'); // pnl, balance_sheet, trial_balance, aging, gl, job_costing
 
         $dateFrom = $request->filled('date_from') ? Carbon::parse($request->date_from)->startOfDay() : now()->startOfYear();
         $dateTo = $request->filled('date_to') ? Carbon::parse($request->date_to)->endOfDay() : now()->endOfDay();
 
+        $enterpriseFinance = app(\App\Services\Accounting\EnterpriseFinanceService::class);
+        $periodAggs = $enterpriseFinance->getAccountAggregates($dateFrom, $dateTo);
+        $cumulativeAggs = $enterpriseFinance->getAccountAggregates();
+
         // =========================================================================
-        // 1. LAPORAN LABA RUGI (PROFIT & LOSS STATEMENT / P&L)
+        // 1. LAPORAN LABA RUGI (PROFIT & LOSS STATEMENT / P&L) - SINGLE QUERY AGG
         // =========================================================================
         $revenueAccounts = ChartOfAccount::where('type', 'REVENUE')
             ->orderBy('code')
             ->get()
-            ->map(function ($acc) use ($dateFrom, $dateTo) {
-                // Untuk akun REVENUE: Saldo Normal Kredit (Credit - Debit)
-                $lines = JournalLine::where('account_id', $acc->id)
-                    ->whereHas('entry', fn($q) => $q->whereBetween('entry_date', [$dateFrom, $dateTo]))
-                    ->get();
-
-                $total = (float) $lines->sum('credit') - (float) $lines->sum('debit');
+            ->map(function ($acc) use ($periodAggs) {
+                $agg = $periodAggs->get($acc->id);
+                $total = (float) ($agg->total_credit ?? 0) - (float) ($agg->total_debit ?? 0);
                 $acc->total_amount = max(0, $total);
                 return $acc;
             });
@@ -60,13 +60,9 @@ class AccountingController extends Controller implements HasMiddleware
             ->where('code', 'like', '5-1%')
             ->orderBy('code')
             ->get()
-            ->map(function ($acc) use ($dateFrom, $dateTo) {
-                // Untuk akun EXPENSE: Saldo Normal Debit (Debit - Credit)
-                $lines = JournalLine::where('account_id', $acc->id)
-                    ->whereHas('entry', fn($q) => $q->whereBetween('entry_date', [$dateFrom, $dateTo]))
-                    ->get();
-
-                $total = (float) $lines->sum('debit') - (float) $lines->sum('credit');
+            ->map(function ($acc) use ($periodAggs) {
+                $agg = $periodAggs->get($acc->id);
+                $total = (float) ($agg->total_debit ?? 0) - (float) ($agg->total_credit ?? 0);
                 $acc->total_amount = max(0, $total);
                 return $acc;
             });
@@ -80,12 +76,9 @@ class AccountingController extends Controller implements HasMiddleware
             ->where('code', 'not like', '5-1%')
             ->orderBy('code')
             ->get()
-            ->map(function ($acc) use ($dateFrom, $dateTo) {
-                $lines = JournalLine::where('account_id', $acc->id)
-                    ->whereHas('entry', fn($q) => $q->whereBetween('entry_date', [$dateFrom, $dateTo]))
-                    ->get();
-
-                $total = (float) $lines->sum('debit') - (float) $lines->sum('credit');
+            ->map(function ($acc) use ($periodAggs) {
+                $agg = $periodAggs->get($acc->id);
+                $total = (float) ($agg->total_debit ?? 0) - (float) ($agg->total_credit ?? 0);
                 $acc->total_amount = max(0, $total);
                 return $acc;
             });
@@ -95,52 +88,55 @@ class AccountingController extends Controller implements HasMiddleware
         $netMarginPct = $totalRevenue > 0 ? round(($netOperatingProfit / $totalRevenue) * 100, 1) : 0;
 
         // =========================================================================
-        // 2. NERACA KEUANGAN (BALANCE SHEET)
+        // 2. NERACA KEUANGAN (BALANCE SHEET) - SINGLE QUERY AGG
         // =========================================================================
-        // ASET (1-xxxx)
         $assetAccounts = ChartOfAccount::where('type', 'ASSET')
             ->whereNotNull('parent_id')
             ->orderBy('code')
             ->get()
-            ->map(function ($acc) {
-                // Saldo kumulatif aset (Debit - Credit)
-                $lines = JournalLine::where('account_id', $acc->id)->get();
-                $acc->total_amount = (float) $lines->sum('debit') - (float) $lines->sum('credit');
+            ->map(function ($acc) use ($cumulativeAggs) {
+                $agg = $cumulativeAggs->get($acc->id);
+                $acc->total_amount = (float) ($agg->total_debit ?? 0) - (float) ($agg->total_credit ?? 0);
                 return $acc;
             });
         $totalAssets = $assetAccounts->sum('total_amount');
 
-        // KEWAJIBAN / HUTANG (2-xxxx)
         $liabilityAccounts = ChartOfAccount::where('type', 'LIABILITY')
             ->whereNotNull('parent_id')
             ->orderBy('code')
             ->get()
-            ->map(function ($acc) {
-                // Saldo kumulatif kewajiban (Credit - Debit)
-                $lines = JournalLine::where('account_id', $acc->id)->get();
-                $acc->total_amount = (float) $lines->sum('credit') - (float) $lines->sum('debit');
+            ->map(function ($acc) use ($cumulativeAggs) {
+                $agg = $cumulativeAggs->get($acc->id);
+                $acc->total_amount = (float) ($agg->total_credit ?? 0) - (float) ($agg->total_debit ?? 0);
                 return $acc;
             });
         $totalLiabilities = $liabilityAccounts->sum('total_amount');
 
-        // EKUITAS (3-xxxx)
         $equityAccounts = ChartOfAccount::where('type', 'EQUITY')
             ->whereNotNull('parent_id')
             ->orderBy('code')
             ->get()
-            ->map(function ($acc) {
-                $lines = JournalLine::where('account_id', $acc->id)->get();
-                $acc->total_amount = (float) $lines->sum('credit') - (float) $lines->sum('debit');
+            ->map(function ($acc) use ($cumulativeAggs) {
+                $agg = $cumulativeAggs->get($acc->id);
+                $acc->total_amount = (float) ($agg->total_credit ?? 0) - (float) ($agg->total_debit ?? 0);
                 return $acc;
             });
 
-        $capitalPaid = $equityAccounts->where('code', '3-1100')->first()?->total_amount ?? 850000000.00;
+        $capitalPaid = $equityAccounts->where('code', '3-1100')->first()?->total_amount ?? 0.00;
         $retainedEarnings = $equityAccounts->where('code', '3-2100')->first()?->total_amount ?? 0.00;
         $currentEarnings = $netOperatingProfit; // Laba Berjalan dialokasikan ke Ekuitas
 
         $totalEquity = $capitalPaid + $retainedEarnings + $currentEarnings;
         $balanceDifference = abs($totalAssets - ($totalLiabilities + $totalEquity));
         $isBalanceSheetBalanced = $balanceDifference < 1.00;
+
+        // =========================================================================
+        // 2B. NERACA SALDO (TRIAL BALANCE) & AGING AR / AP (ENTERPRISE)
+        // =========================================================================
+        $trialBalance = $enterpriseFinance->getTrialBalance($dateFrom, $dateTo);
+        $arAging = $enterpriseFinance->getArAgingSchedule($dateTo);
+        $apAging = $enterpriseFinance->getApAgingSchedule($dateTo);
+        $periods = \App\Models\AccountingPeriod::orderByDesc('end_date')->get();
 
         // =========================================================================
         // 3. BUKU BESAR / JURNAL UMUM (GENERAL LEDGER)
@@ -237,22 +233,21 @@ class AccountingController extends Controller implements HasMiddleware
             'isBalanceSheetBalanced',
             'journalEntries',
             'allCoas',
-            'shipments'
+            'shipments',
+            'trialBalance',
+            'arAging',
+            'apAging',
+            'periods'
         ));
     }
 
     /**
-     * Export Buku Jurnal Umum (General Ledger) ke format CSV
+     * Export Buku Jurnal Umum (General Ledger) ke format CSV (Streaming Chunked untuk Skala Enterprise)
      */
     public function exportLedger(Request $request)
     {
         $dateFrom = $request->filled('date_from') ? Carbon::parse($request->date_from)->startOfDay() : now()->startOfYear();
         $dateTo = $request->filled('date_to') ? Carbon::parse($request->date_to)->endOfDay() : now()->endOfDay();
-
-        $entries = JournalEntry::with(['lines.account'])
-            ->whereBetween('entry_date', [$dateFrom, $dateTo])
-            ->orderBy('entry_date', 'asc')
-            ->get();
 
         $fileName = "jurnal_umum_genie_" . date('Ymd_His') . ".csv";
 
@@ -264,34 +259,80 @@ class AccountingController extends Controller implements HasMiddleware
             'Expires' => '0',
         ];
 
-        $callback = function () use ($entries) {
+        $callback = function () use ($dateFrom, $dateTo) {
             $file = fopen('php://output', 'w');
             fputs($file, "\xEF\xBB\xBF"); // UTF-8 BOM
 
             fputcsv($file, [
-                'ID_JURNAL', 'TANGGAL', 'SUMBER', 'KETERANGAN_MEMO', 
+                'ID_JURNAL', 'TANGGAL', 'SUMBER', 'KETERANGAN_MEMO',
                 'KODE_AKUN', 'NAMA_AKUN', 'DEBIT_IDR', 'KREDIT_IDR'
             ]);
 
-            foreach ($entries as $e) {
-                foreach ($e->lines as $l) {
-                    fputcsv($file, [
-                        $e->id,
-                        $e->entry_date ? $e->entry_date->format('Y-m-d') : '',
-                        $e->source_type,
-                        $e->memo,
-                        $l->account?->code ?? '-',
-                        $l->account?->name ?? '-',
-                        number_format((float) $l->debit, 2, '.', ''),
-                        number_format((float) $l->credit, 2, '.', ''),
-                    ]);
-                }
-            }
+            JournalEntry::with(['lines.account'])
+                ->whereBetween('entry_date', [$dateFrom, $dateTo])
+                ->orderBy('entry_date', 'asc')
+                ->orderBy('id', 'asc')
+                ->chunk(500, function ($entries) use ($file) {
+                    foreach ($entries as $e) {
+                        foreach ($e->lines as $l) {
+                            fputcsv($file, [
+                                $e->id,
+                                $e->entry_date ? $e->entry_date->format('Y-m-d') : '',
+                                $e->source_type,
+                                $e->memo,
+                                $l->account?->code ?? '-',
+                                $l->account?->name ?? '-',
+                                number_format((float) $l->debit, 2, '.', ''),
+                                number_format((float) $l->credit, 2, '.', ''),
+                            ]);
+                        }
+                    }
+                });
 
             fclose($file);
         };
 
         return response()->stream($callback, 200, $headers);
+    }
+
+    /**
+     * Export Neraca Saldo (Trial Balance) ke CSV
+     */
+    public function exportTrialBalance(Request $request)
+    {
+        $dateFrom = $request->filled('date_from') ? Carbon::parse($request->date_from)->startOfDay() : now()->startOfYear();
+        $dateTo = $request->filled('date_to') ? Carbon::parse($request->date_to)->endOfDay() : now()->endOfDay();
+
+        $trialBalance = app(\App\Services\Accounting\EnterpriseFinanceService::class)->getTrialBalance($dateFrom, $dateTo);
+        $fileName = "neraca_saldo_genie_" . date('Ymd_His') . ".csv";
+
+        return response()->streamDownload(function () use ($trialBalance, $dateFrom, $dateTo) {
+            $file = fopen('php://output', 'w');
+            fputs($file, "\xEF\xBB\xBF");
+            fputcsv($file, ['Neraca Saldo (Trial Balance)', $dateFrom->format('Y-m-d') . ' s/d ' . $dateTo->format('Y-m-d')]);
+            fputcsv($file, [
+                'KODE_AKUN', 'NAMA_AKUN', 'TIPE',
+                'SALDO_AWAL_DEBIT', 'SALDO_AWAL_KREDIT',
+                'MUTASI_DEBIT', 'MUTASI_KREDIT',
+                'SALDO_AKHIR_DEBIT', 'SALDO_AKHIR_KREDIT'
+            ]);
+
+            foreach ($trialBalance['rows'] as $r) {
+                fputcsv($file, [
+                    $r['code'],
+                    $r['name'],
+                    $r['type'],
+                    number_format($r['opening_debit'], 2, '.', ''),
+                    number_format($r['opening_credit'], 2, '.', ''),
+                    number_format($r['period_debit'], 2, '.', ''),
+                    number_format($r['period_credit'], 2, '.', ''),
+                    number_format($r['ending_debit'], 2, '.', ''),
+                    number_format($r['ending_credit'], 2, '.', ''),
+                ]);
+            }
+
+            fclose($file);
+        }, $fileName, ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
     /**
@@ -399,19 +440,42 @@ class AccountingController extends Controller implements HasMiddleware
             'closing_notes' => 'nullable|string|max:500',
         ]);
 
-        // Pastikan periode ini belum pernah ditutup
-        $existing = \App\Models\AccountingPeriod::where('start_date', $validated['start_date'])
-            ->where('end_date', $validated['end_date'])
-            ->where('is_closed', true)
+        $startDateStr = Carbon::parse($validated['start_date'])->toDateString();
+        $endDateStr = Carbon::parse($validated['end_date'])->toDateString();
+
+        // Pastikan periode ini belum berstatus ditutup (cek berdasarkan nama atau rentang tanggal)
+        $alreadyClosed = \App\Models\AccountingPeriod::where('is_closed', true)
+            ->where(function ($q) use ($validated, $startDateStr, $endDateStr) {
+                $q->where('name', $validated['name'])
+                    ->orWhere(function ($dateQuery) use ($startDateStr, $endDateStr) {
+                        $dateQuery->whereDate('start_date', $startDateStr)
+                            ->whereDate('end_date', $endDateStr);
+                    });
+            })
             ->first();
 
-        if ($existing) {
+        if ($alreadyClosed) {
             return back()->with('error', "Periode akuntansi untuk rentang tanggal ini sudah ditutup.");
         }
 
-        $period = DB::transaction(function () use ($validated) {
-            $startDate = Carbon::parse($validated['start_date'])->startOfDay();
-            $endDate = Carbon::parse($validated['end_date'])->endOfDay();
+        $period = DB::transaction(function () use ($validated, $startDateStr, $endDateStr) {
+            $startDate = Carbon::parse($startDateStr)->startOfDay();
+            $endDate = Carbon::parse($endDateStr)->endOfDay();
+
+            $existingPeriod = \App\Models\AccountingPeriod::where(function ($q) use ($validated, $startDateStr, $endDateStr) {
+                    $q->where('name', $validated['name'])
+                        ->orWhere(function ($dateQuery) use ($startDateStr, $endDateStr) {
+                            $dateQuery->whereDate('start_date', $startDateStr)
+                                ->whereDate('end_date', $endDateStr);
+                        });
+                })
+                ->orderByDesc('created_at')
+                ->lockForUpdate()
+                ->first();
+
+            if ($existingPeriod && $existingPeriod->is_closed) {
+                return null;
+            }
 
             // Hitung akumulasi pendapatan dan beban
             $revenueLines = JournalLine::whereHas('account', fn($q) => $q->where('type', 'REVENUE'))
@@ -422,40 +486,42 @@ class AccountingController extends Controller implements HasMiddleware
                 ->whereHas('entry', fn($q) => $q->whereBetween('entry_date', [$startDate, $endDate])->where('source_type', '!=', 'CLOSING_PERIOD'))
                 ->get();
 
-            $totalRevenue = (float) $revenueLines->sum('credit') - (float) $revenueLines->sum('debit');
-            $totalExpense = (float) $expenseLines->sum('debit') - (float) $expenseLines->sum('credit');
-            $netIncome = $totalRevenue - $totalExpense;
-
             $closingId = (string) \Illuminate\Support\Str::uuid();
             $closingLines = [];
+            $netIncome = 0.0;
 
-            // Nol-kan seluruh akun Pendapatan (Debit Revenue)
-            $groupedRevenue = $revenueLines->groupBy('account_id');
-            foreach ($groupedRevenue as $accId => $lines) {
-                $bal = (float) $lines->sum('credit') - (float) $lines->sum('debit');
-                if ($bal > 0) {
+            // Nol-kan seluruh akun Pendapatan (debit bila saldo kredit > 0; kredit bila saldo debit < 0)
+            foreach ($revenueLines->groupBy('account_id') as $accId => $lines) {
+                $bal = round((float) $lines->sum('credit') - (float) $lines->sum('debit'), 2);
+                if ($bal > 0.005) {
                     $closingLines[] = ['account_id' => $accId, 'debit' => $bal, 'credit' => 0];
+                    $netIncome += $bal;
+                } elseif ($bal < -0.005) {
+                    $closingLines[] = ['account_id' => $accId, 'debit' => 0, 'credit' => abs($bal)];
+                    $netIncome += $bal;
                 }
             }
 
-            // Nol-kan seluruh akun Beban (Kredit Expense)
-            $groupedExpense = $expenseLines->groupBy('account_id');
-            foreach ($groupedExpense as $accId => $lines) {
-                $bal = (float) $lines->sum('debit') - (float) $lines->sum('credit');
-                if ($bal > 0) {
+            // Nol-kan seluruh akun Beban (kredit bila saldo debit > 0; debit bila saldo kredit < 0)
+            foreach ($expenseLines->groupBy('account_id') as $accId => $lines) {
+                $bal = round((float) $lines->sum('debit') - (float) $lines->sum('credit'), 2);
+                if ($bal > 0.005) {
                     $closingLines[] = ['account_id' => $accId, 'debit' => 0, 'credit' => $bal];
+                    $netIncome -= $bal;
+                } elseif ($bal < -0.005) {
+                    $closingLines[] = ['account_id' => $accId, 'debit' => abs($bal), 'credit' => 0];
+                    $netIncome -= $bal;
                 }
             }
 
-            // Pindahkan selisih Laba Bersih ke Laba Ditahan (3-2100)
-            $labaDitahanCoaId = AccountingService::getCoaId('3-2100');
-            if ($netIncome >= 0) {
-                $closingLines[] = ['account_id' => $labaDitahanCoaId, 'debit' => 0, 'credit' => $netIncome];
-            } else {
-                $closingLines[] = ['account_id' => $labaDitahanCoaId, 'debit' => abs($netIncome), 'credit' => 0];
-            }
-
+            $netIncome = round($netIncome, 2);
             if (!empty($closingLines)) {
+                if ($netIncome > 0.005) {
+                    $closingLines[] = ['account_id' => AccountingService::getCoaId('3-2100'), 'debit' => 0, 'credit' => $netIncome];
+                } elseif ($netIncome < -0.005) {
+                    $closingLines[] = ['account_id' => AccountingService::getCoaId('3-2100'), 'debit' => abs($netIncome), 'credit' => 0];
+                }
+
                 AccountingService::createBalancedEntry(
                     'CLOSING_PERIOD',
                     $closingId,
@@ -466,16 +532,34 @@ class AccountingController extends Controller implements HasMiddleware
                 );
             }
 
+            if ($existingPeriod) {
+                $existingPeriod->update([
+                    'name' => $validated['name'],
+                    'start_date' => $startDateStr,
+                    'end_date' => $endDateStr,
+                    'is_closed' => true,
+                    'closed_at' => now(),
+                    'closed_by_id' => auth()->id(),
+                    'closing_notes' => $validated['closing_notes'] ?? $existingPeriod->closing_notes,
+                ]);
+
+                return $existingPeriod->fresh();
+            }
+
             return \App\Models\AccountingPeriod::create([
                 'name' => $validated['name'],
-                'start_date' => $validated['start_date'],
-                'end_date' => $validated['end_date'],
+                'start_date' => $startDateStr,
+                'end_date' => $endDateStr,
                 'is_closed' => true,
                 'closed_at' => now(),
                 'closed_by_id' => auth()->id(),
-                'closing_notes' => $validated['closing_notes'],
+                'closing_notes' => $validated['closing_notes'] ?? null,
             ]);
         });
+
+        if (!$period) {
+            return back()->with('error', "Periode akuntansi untuk rentang tanggal ini sudah ditutup.");
+        }
 
         \App\Models\AuditLog::record('CLOSE_ACCOUNTING_PERIOD', 'AccountingPeriod', $period->id, null, [
             'name' => $period->name,
@@ -498,23 +582,28 @@ class AccountingController extends Controller implements HasMiddleware
 
         $period = \App\Models\AccountingPeriod::findOrFail($id);
 
+        if (!$period->is_closed) {
+            return back()->with('info', "Periode akuntansi {$period->name} sudah dalam status terbuka.");
+        }
+
         DB::transaction(function () use ($period) {
-            // Hapus jurnal penutup yang bersangkutan
-            $closingEntries = JournalEntry::where('source_type', 'CLOSING_PERIOD')
-                ->whereBetween('entry_date', [$period->start_date, $period->end_date])
-                ->get();
-
-            foreach ($closingEntries as $ce) {
-                $ce->lines()->delete();
-                $ce->delete();
-            }
-
             $period->update([
                 'is_closed' => false,
                 'closed_at' => null,
                 'closed_by_id' => null,
                 'closing_notes' => ($period->closing_notes ? $period->closing_notes . " | " : "") . "Dibuka kembali oleh " . auth()->user()->name . " pada " . now()->format('d/m/Y H:i'),
             ]);
+
+            // Hapus jurnal penutup yang bersangkutan setelah periode dibuka (is_closed = false)
+            $closingEntries = JournalEntry::where('source_type', 'CLOSING_PERIOD')
+                ->whereDate('entry_date', '>=', $period->start_date->toDateString())
+                ->whereDate('entry_date', '<=', $period->end_date->toDateString())
+                ->get();
+
+            foreach ($closingEntries as $ce) {
+                $ce->lines()->delete();
+                $ce->delete();
+            }
         });
 
         \App\Models\AuditLog::record('REOPEN_ACCOUNTING_PERIOD', 'AccountingPeriod', $period->id, ['is_closed' => true], ['is_closed' => false]);

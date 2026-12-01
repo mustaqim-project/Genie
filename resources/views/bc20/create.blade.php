@@ -3,8 +3,9 @@
 @section('title', 'Form Pengajuan BC 2.0 (PIB)')
 
 @section('content')
+@push('styles')
 <script>
-window.bc20FormManager = function bc20FormManager() {
+function bc20FormManager() {
     return {
         formMode: '{{ $selectedShipment ? "auto" : "auto" }}',
         selectedModel: 'cx/gpt-6-astra',
@@ -295,19 +296,21 @@ window.bc20FormManager = function bc20FormManager() {
             });
         }
     };
-};
+}
+window.bc20FormManager = bc20FormManager;
 
 document.addEventListener('alpine:init', () => {
     if (window.Alpine && typeof window.Alpine.data === 'function') {
-        window.Alpine.data('bc20FormManager', window.bc20FormManager);
+        window.Alpine.data('bc20FormManager', bc20FormManager);
     }
 });
 if (window.Alpine && typeof window.Alpine.data === 'function') {
-    window.Alpine.data('bc20FormManager', window.bc20FormManager);
+    window.Alpine.data('bc20FormManager', bc20FormManager);
 }
 </script>
+@endpush
 
-<div class="max-w-[1360px] mx-auto px-4 sm:px-6 space-y-6 pt-4 pb-28 lg:pb-12" x-data="bc20FormManager()">
+<div class="max-w-[1360px] mx-auto px-4 sm:px-6 space-y-6 pt-4 pb-28 lg:pb-12" x-data="bc20FormManager">
     <!-- Breadcrumb -->
     <x-breadcrumb :items="[
         ['label' => 'Dashboard', 'url' => route('dashboard')],
@@ -321,28 +324,27 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
             <h1 class="text-2xl font-bold font-apple-display text-slate-900 dark:text-white tracking-tight">Formulir Pabean BC 2.0 (PIB)</h1>
             <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Pemberitahuan Impor Barang untuk Dipakai (Host-to-Host CEISA 4.0 DJBC)</p>
         </div>
-        <div class="flex items-center space-x-2">
+        <div class="flex flex-wrap items-center gap-2">
             <!-- Tombol Buka Modal Ekstraksi Cerdas (Sama seperti Tim Document) -->
-            <button type="button" 
-               onclick="document.getElementById('modal-create-bc20-page').classList.remove('hidden')"
-               class="btn-apple-filled !h-8.5 !px-3 text-xs flex items-center gap-1.5 cursor-pointer shadow-xs"
-               title="Buka Modal Ekstraksi Bundle Cerdas (Sama seperti Tim Document)">
-                <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
-                <span>Unggah Cerdas (Modal Tim Document)</span>
+            <button type="button"
+                    onclick="document.getElementById('modal-create-bc20-page').classList.remove('hidden')"
+                    class="h-9 px-3 rounded-xl border border-sky-200 dark:border-sky-800 bg-sky-50 dark:bg-sky-950/40 hover:bg-sky-100 dark:hover:bg-sky-900/60 text-[#0284c7] text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap transition-colors shadow-2xs cursor-pointer"
+                    title="Buka Modal Ekstraksi Bundle Cerdas (Sama seperti Tim Document)">
+                <i data-lucide="sparkles" class="w-3.5 h-3.5 shrink-0"></i>
+                <span>Unggah Cerdas</span>
             </button>
 
             <!-- Tautan Terpadu ke Cockpit Tracking Dokumen (11 Pos Operasional) -->
             <a href="{{ route('core.tracking.index', ['mode' => 'tracking_dok']) }}"
                target="_blank"
-               class="px-3.5 py-1.5 rounded-xl border border-sky-200 dark:border-sky-800 bg-sky-50 dark:bg-sky-950/40 hover:bg-sky-100 dark:hover:bg-sky-900/60 text-[#0284c7] text-xs font-semibold inline-flex items-center gap-1.5 transition-colors shadow-xs"
+               class="h-9 px-3 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] hover:bg-slate-50 dark:hover:bg-white/10 text-slate-700 dark:text-slate-200 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap transition-colors shadow-2xs"
                title="Buka Cockpit Tracking Dokumen (11 Pos Operasional)">
-                <i data-lucide="compass" class="w-3.5 h-3.5"></i>
-                <span>Tracking Dok</span>
-                <span class="px-1.5 py-0.2 rounded text-[10px] bg-[#0284c7]/15 text-[#0284c7] font-bold font-mono">11 Pos</span>
+                <i data-lucide="compass" class="w-3.5 h-3.5 shrink-0 text-[#0284c7]"></i>
+                <span>Tracking 11 Pos</span>
             </a>
 
-            <span class="text-xs font-mono tabular-nums bg-slate-100 dark:bg-white/10 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300">
-                Aju ID: {{ $defaultNomorAju }}
+            <span class="h-9 px-3 rounded-xl bg-slate-100 dark:bg-white/10 border border-slate-200 dark:border-white/10 text-xs font-mono tabular-nums text-slate-700 dark:text-slate-300 inline-flex items-center whitespace-nowrap">
+                Aju: {{ $defaultNomorAju }}
             </span>
         </div>
     </div>
@@ -540,17 +542,17 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                     <button type="button" 
                             @click="scanAndExtractFiles()" 
                             :disabled="scanning" 
-                            class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-[12px] bg-[#0284c7] hover:bg-[#0071E3] text-white text-[12px] font-semibold transition-all shadow-xs active:scale-[0.98] disabled:opacity-50 cursor-pointer shrink-0">
+                            class="h-9 px-4 rounded-xl bg-[#0284c7] hover:bg-[#0066D6] text-white text-xs font-semibold inline-flex items-center justify-center gap-2 whitespace-nowrap transition-all shadow-xs active:scale-[0.98] disabled:opacity-50 cursor-pointer shrink-0">
                         <template x-if="scanning">
                             <span class="inline-flex items-center gap-2">
-                                <svg class="animate-spin h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
-                                <span>Mencocokkan via OpenAI...</span>
+                                <svg class="animate-spin h-4 w-4 shrink-0 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+                                <span>Memindai Berkas...</span>
                             </span>
                         </template>
                         <template x-if="!scanning">
                             <span class="inline-flex items-center gap-2">
-                                <i data-lucide="sparkles" class="w-4 h-4"></i>
-                                <span>Pindai & Ekstrak Otomatis ke Formulir</span>
+                                <i data-lucide="sparkles" class="w-4 h-4 shrink-0"></i>
+                                <span>Pindai &amp; Ekstrak Otomatis</span>
                             </span>
                         </template>
                     </button>
@@ -642,7 +644,8 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                         <div>
                             <label class="block text-slate-600 dark:text-slate-300 font-semibold mb-1">Nama Supplier Luar Negeri *</label>
                             <input type="text" name="supplier_nama" 
-                                   value="{{ old('supplier_nama', $selectedShipment ? ($selectedShipment->client->name . ' OVERSEAS CO., LTD') : 'SHENZHEN ELECTRONICS TRADING CO., LTD.') }}" 
+                                   value="{{ old('supplier_nama', $selectedShipment?->ceisaDocument?->nama_mitra_luar_negeri ?? '') }}" 
+                                   placeholder="Nama supplier / pengirim luar negeri"
                                    class="w-full px-3 py-1.5 rounded-lg border border-slate-200 dark:border-white/15 dark:bg-[#1C1C1E] dark:text-white focus:ring-2 focus:ring-[#0284c7]" required>
                         </div>
                         <div>
@@ -667,23 +670,31 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                 <span class="w-6 h-6 rounded-lg bg-sky-100 dark:bg-sky-950/50 text-[#0284c7] flex items-center justify-center text-xs font-bold">3</span>
                 <span>Pengangkutan & Dokumen Pelengkap</span>
             </div>
+            @php
+                $defaultVessel = $selectedShipment
+                    ? trim(($selectedShipment->vessel_name ?? '') . (!empty($selectedShipment->voyage_number) ? ' VOY. ' . $selectedShipment->voyage_number : ''))
+                    : '';
+            @endphp
             <div class="grid grid-cols-1 sm:grid-cols-4 gap-4 text-xs mb-4">
                 <div class="sm:col-span-2">
                     <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Nama Sarana Pengangkut (Vessel / Kapal) *</label>
                     <input type="text" name="nama_sarana_pengangkut" 
-                           value="{{ old('nama_sarana_pengangkut', $selectedShipment ? ($selectedShipment->vessel_name . ' VOY. ' . $selectedShipment->voyage_number) : 'COSCO SHIPPING TAURUS VOY. 021E') }}" 
+                           value="{{ old('nama_sarana_pengangkut', $defaultVessel) }}" 
+                           placeholder="Nama kapal / pesawat & no. voyage"
                            class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white focus:ring-2 focus:ring-[#0284c7]" required>
                 </div>
                 <div>
                     <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Pelabuhan Muat *</label>
                     <input type="text" name="pelabuhan_muat" 
-                           value="{{ old('pelabuhan_muat', $selectedShipment->port_of_loading ?? 'CNSHA') }}" 
+                           value="{{ old('pelabuhan_muat', $selectedShipment?->port_of_loading ?? '') }}" 
+                           placeholder="Kode UN/LOCODE (cth: CNSHA)"
                            class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white font-mono" required>
                 </div>
                 <div>
                     <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Pelabuhan Bongkar *</label>
                     <input type="text" name="pelabuhan_bongkar" 
-                           value="{{ old('pelabuhan_bongkar', $selectedShipment->port_of_discharge ?? 'IDTPP') }}" 
+                           value="{{ old('pelabuhan_bongkar', $selectedShipment?->port_of_discharge ?? '') }}" 
+                           placeholder="Kode pelabuhan (cth: IDTPP)"
                            class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white font-mono" required>
                 </div>
             </div>
@@ -692,7 +703,8 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                 <div>
                     <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Nomor Invoice Komersial *</label>
                     <input type="text" name="invoice_no" 
-                           value="{{ old('invoice_no', $selectedShipment ? ('INV/' . $selectedShipment->bl_number) : ('INV-EXP-' . date('Ymd') . '-01')) }}" 
+                           value="{{ old('invoice_no', $selectedShipment?->bl_number ? ('INV/' . $selectedShipment->bl_number) : '') }}" 
+                           placeholder="Nomor Commercial Invoice"
                            class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white font-mono" required>
                 </div>
                 <div>
@@ -704,7 +716,8 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                 <div>
                     <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Nomor Bill of Lading (B/L) *</label>
                     <input type="text" name="bl_no" 
-                           value="{{ old('bl_no', $selectedShipment->bl_number ?? 'COSU639102830') }}" 
+                           value="{{ old('bl_no', $selectedShipment?->bl_number ?? '') }}" 
+                           placeholder="Nomor Bill of Lading / AWB"
                            class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white font-mono" required>
                 </div>
             </div>
@@ -713,14 +726,14 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
         <!-- 3B. Manifes Kedatangan BC 1.1 & Tempat Penimbunan Sementara (TPS) -->
         <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-6 border border-slate-200/80 dark:border-white/10 shadow-xs">
             <div class="flex items-center space-x-2 text-slate-800 dark:text-white font-bold text-sm mb-4 pb-2 border-b border-slate-100 dark:border-white/10">
-                <span class="w-6 h-6 rounded-lg bg-indigo-100 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-400 flex items-center justify-center text-xs font-bold">3B</span>
+                <span class="w-6 h-6 rounded-lg bg-sky-100 dark:bg-sky-950/50 text-[#0284c7] flex items-center justify-center text-xs font-bold">3B</span>
                 <span>Manifes Kedatangan BC 1.1 & TPS Pabean (Mandatory CEISA 4.0)</span>
             </div>
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs mb-3">
                 <div>
                     <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Nomor BC 1.1 *</label>
-                    <input type="text" name="nomor_bc11" value="{{ old('nomor_bc11', '004567') }}" 
-                           class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 dark:bg-[#2C2C2E] font-mono font-bold text-indigo-700 dark:text-indigo-400" placeholder="6 digit no BC 1.1" required>
+                    <input type="text" name="nomor_bc11" value="{{ old('nomor_bc11', $selectedShipment?->nomor_bc11 ?? '') }}" 
+                           class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 dark:bg-[#2C2C2E] font-mono font-bold text-indigo-700 dark:text-indigo-400" placeholder="6 digit no BC 1.1 (cth: 004567)" required>
                 </div>
                 <div>
                     <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Tanggal BC 1.1 *</label>
@@ -729,19 +742,19 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                 </div>
                 <div>
                     <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Nomor Pos BC 1.1 *</label>
-                    <input type="text" name="pos_bc11" value="{{ old('pos_bc11', '0012') }}" 
-                           class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 dark:bg-[#2C2C2E] font-mono font-bold text-slate-900 dark:text-white" placeholder="Pos (4 digit)" required>
+                    <input type="text" name="pos_bc11" value="{{ old('pos_bc11', $selectedShipment?->pos_bc11 ?? '') }}" 
+                           class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 dark:bg-[#2C2C2E] font-mono font-bold text-slate-900 dark:text-white" placeholder="Pos (4 digit, cth: 0012)" required>
                 </div>
                 <div>
                     <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Subpos BC 1.1</label>
-                    <input type="text" name="subpos_bc11" value="{{ old('subpos_bc11', '0000') }}" 
-                           class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 dark:bg-[#2C2C2E] font-mono text-slate-900 dark:text-white" placeholder="Subpos (4 digit)">
+                    <input type="text" name="subpos_bc11" value="{{ old('subpos_bc11', $selectedShipment?->subpos_bc11 ?? '') }}" 
+                           class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 dark:bg-[#2C2C2E] font-mono text-slate-900 dark:text-white" placeholder="Subpos (4 digit, cth: 0000)">
                 </div>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs pt-3 border-t border-slate-100 dark:border-white/10">
                 <div>
                     <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Kode TPS (Tempat Penimbunan) *</label>
-                    <input type="text" name="kode_tps" value="{{ old('kode_tps', 'TPS01') }}" 
+                    <input type="text" name="kode_tps" value="{{ old('kode_tps', $selectedShipment?->kode_tps ?? '') }}" 
                            class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 dark:bg-[#2C2C2E] font-mono font-bold text-slate-900 dark:text-white" placeholder="Contoh: KOJA / JICT / TPS01" required>
                 </div>
                 <div>
@@ -788,42 +801,49 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                         <button type="button" onclick="fetchKurs(document.getElementById('kode_valuta').value)" class="text-[10px] text-[#0284c7] hover:underline font-bold">Refresh Kurs</button>
                     </div>
                     <input type="number" step="0.01" name="ndbm_kurs" id="ndbm_kurs" 
-                           value="{{ old('ndbm_kurs', $activeKurs['nilai_kurs'] ?? ($selectedShipment->ndbm_kurs ?? 15850.00)) }}" 
+                           value="{{ old('ndbm_kurs', $activeKurs['nilai_kurs'] ?? ($selectedShipment?->ndbm_kurs ?? '')) }}" 
+                           placeholder="0.00"
                            class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 dark:bg-[#2C2C2E] font-mono font-bold text-emerald-700 dark:text-emerald-400 tabular-nums" required oninput="calculateCif()">
                 </div>
                 <div>
                     <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Nilai FOB *</label>
                     <input type="number" step="0.01" name="fob" id="fob" 
-                           value="{{ old('fob', $selectedShipment->total_cif ?? 25000.00) }}" 
+                           value="{{ old('fob', $selectedShipment?->total_cif ?? '') }}" 
+                           placeholder="0.00"
                            class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 dark:bg-[#2C2C2E] font-mono font-bold text-[#0284c7] tabular-nums" required oninput="calculateCif()">
                 </div>
                 <div>
                     <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Freight *</label>
-                    <input type="number" step="0.01" name="freight" id="freight" value="1200.00" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 dark:bg-[#2C2C2E] font-mono text-slate-800 dark:text-white tabular-nums" required oninput="calculateCif()">
+                    <input type="number" step="0.01" name="freight" id="freight" value="{{ old('freight', '') }}" placeholder="0.00" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 dark:bg-[#2C2C2E] font-mono text-slate-800 dark:text-white tabular-nums" required oninput="calculateCif()">
                 </div>
             </div>
 
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs pt-3 border-t border-slate-100 dark:border-white/10">
                 <div>
                     <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Asuransi *</label>
-                    <input type="number" step="0.01" name="asuransi" id="asuransi" value="150.00" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 dark:bg-[#2C2C2E] font-mono text-slate-800 dark:text-white tabular-nums" required oninput="calculateCif()">
+                    <input type="number" step="0.01" name="asuransi" id="asuransi" value="{{ old('asuransi', '') }}" placeholder="0.00" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 dark:bg-[#2C2C2E] font-mono text-slate-800 dark:text-white tabular-nums" required oninput="calculateCif()">
                 </div>
                 <div>
                     <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Berat Bruto (KG) *</label>
-                    <input type="number" step="0.01" name="bruto" 
-                           value="{{ old('bruto', $selectedShipment->total_bruto ?? 8500.00) }}" 
+                    <input type="number" step="0.01" name="bruto" id="create_bruto"
+                           value="{{ old('bruto', $selectedShipment?->total_bruto ?? '') }}" 
+                           oninput="validateCreateWeights()"
+                           placeholder="0.00"
                            class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 dark:bg-[#2C2C2E] font-mono text-slate-800 dark:text-white tabular-nums" required>
                 </div>
                 <div>
                     <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Berat Netto (KG) *</label>
-                    <input type="number" step="0.01" name="netto" 
-                           value="{{ old('netto', $selectedShipment->total_netto ?? 7800.00) }}" 
+                    <input type="number" step="0.01" name="netto" id="create_netto"
+                           value="{{ old('netto', $selectedShipment?->total_netto ?? '') }}" 
+                           oninput="validateCreateWeights()"
+                           placeholder="0.00"
                            class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 dark:bg-[#2C2C2E] font-mono text-slate-800 dark:text-white tabular-nums" required>
+                    <div id="create_weight_warn" class="hidden text-[10px] font-bold text-rose-600 mt-1">⚠ Netto melebihi Bruto!</div>
                 </div>
                 <div class="p-3 rounded-xl bg-sky-50 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800/60">
                     <span class="block text-[10px] font-bold text-[#0284c7] uppercase">Total CIF Pabean</span>
-                    <span id="cifDisplay" class="font-mono font-black text-sm text-sky-900 dark:text-sky-200 tabular-nums">{{ $selectedShipment->currency ?? 'USD' }} {{ number_format(($selectedShipment->total_nilai_valuta ?? 26350.00), 2, ',', '.') }}</span>
-                    <div id="cifIdrDisplay" class="text-[10px] text-sky-700 dark:text-sky-400 font-medium tabular-nums">Rp {{ number_format(($selectedShipment->total_nilai_idr ?? 426870000), 0, ',', '.') }}</div>
+                    <span id="cifDisplay" class="font-mono font-black text-sm text-sky-900 dark:text-sky-200 tabular-nums">{{ $selectedShipment?->currency ?? 'USD' }} {{ number_format((float) ($selectedShipment?->total_nilai_valuta ?? 0), 2, ',', '.') }}</span>
+                    <div id="cifIdrDisplay" class="text-[10px] text-sky-700 dark:text-sky-400 font-medium tabular-nums">Rp {{ number_format((float) ($selectedShipment?->total_nilai_idr ?? 0), 0, ',', '.') }}</div>
                 </div>
             </div>
         </div>
@@ -835,22 +855,31 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                     <span class="w-6 h-6 rounded-lg bg-sky-100 dark:bg-sky-950/50 text-[#0284c7] flex items-center justify-center text-xs font-bold">5</span>
                     <span>Rincian Barang & Pos Tarif BTKI (BM, PPN 11%, PPh 22)</span>
                 </div>
-                <div class="text-[11px] text-slate-400 font-mono" id="barang_count_badge_bc20">1 Barang</div>
+                <div class="flex items-center gap-2">
+                    <span class="text-[11px] text-slate-400 font-mono" id="barang_count_badge_bc20">1 Barang</span>
+                    <button type="button" onclick="addCreateBarangRow()"
+                            class="h-8 px-3 rounded-xl bg-[#0284c7]/10 hover:bg-[#0284c7]/20 text-[#0284c7] text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors">
+                        <i data-lucide="plus" class="w-3.5 h-3.5 shrink-0"></i>
+                        <span>Tambah Barang</span>
+                    </button>
+                </div>
             </div>
 
             <div id="barang_container_bc20">
 
             @php
+                $prefillHs = preg_replace('/[^0-9]/', '', (string) request('hs_code', ''));
+                $prefillUraian = trim((string) request('uraian', ''));
                 $itemList = $selectedShipment && $selectedShipment->items->isNotEmpty() ? $selectedShipment->items : [
                     (object)[
-                        'kode_hs' => '8452.29.00',
-                        'uraian_barang' => 'INDUSTRIAL SEWING MACHINE HEAVY DUTY COMPLETE SET',
-                        'jumlah_kemasan' => 50,
-                        'jenis_kemasan' => 'CTN',
-                        'nilai_fob' => 12500.00,
-                        'tarif_bm_persen' => 5.0,
+                        'kode_hs' => $prefillHs,
+                        'uraian_barang' => $prefillUraian,
+                        'jumlah_kemasan' => '',
+                        'jenis_kemasan' => '',
+                        'nilai_fob' => '',
+                        'tarif_bm_persen' => '',
                         'tarif_ppn_persen' => 11.0,
-                        'tarif_pph_persen' => 2.5,
+                        'tarif_pph_persen' => '',
                     ]
                 ];
             @endphp
@@ -861,7 +890,8 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                         <div>
                             <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">HS Code (BTKI) *</label>
                             <input type="text" name="barang[{{ $idx }}][hs_code]" 
-                                   value="{{ str_replace('.', '', $item->kode_hs ?? '84522900') }}" 
+                                   value="{{ old("barang.$idx.hs_code", str_replace('.', '', $item->kode_hs ?? '')) }}" 
+                                   placeholder="8 digit HS Code (cth: 84522900)"
                                    onchange="lookupHsRow(this, {{ $idx }})"
                                    class="w-full px-3 py-1.5 rounded-lg border border-slate-200 dark:border-white/15 dark:bg-[#1C1C1E] dark:text-white font-mono" required>
                             <div id="hs_badge_{{ $idx }}" class="hidden mt-1 p-1.5 rounded-lg text-[10px]"></div>
@@ -869,12 +899,13 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                         <div class="sm:col-span-2">
                             <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Uraian Komoditas *</label>
                             <input type="text" name="barang[{{ $idx }}][uraian]" 
-                                   value="{{ $item->uraian_barang ?? 'MESIN INDUSTRI' }}" 
+                                   value="{{ old("barang.$idx.uraian", $item->uraian_barang ?? '') }}" 
+                                   placeholder="Uraian komoditas sesuai Commercial Invoice"
                                    class="w-full px-3 py-1.5 rounded-lg border border-slate-200 dark:border-white/15 dark:bg-[#1C1C1E] dark:text-white" required>
                         </div>
                         <div>
                             <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Merek & Tipe</label>
-                            <input type="text" name="barang[{{ $idx }}][merk]" value="MODEL DDL-8700" class="w-full px-3 py-1.5 rounded-lg border border-slate-200 dark:border-white/15 dark:bg-[#1C1C1E] dark:text-white">
+                            <input type="text" name="barang[{{ $idx }}][merk]" value="{{ old("barang.$idx.merk", '') }}" placeholder="Merek & tipe (opsional)" class="w-full px-3 py-1.5 rounded-lg border border-slate-200 dark:border-white/15 dark:bg-[#1C1C1E] dark:text-white">
                         </div>
                     </div>
 
@@ -882,37 +913,42 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                         <div>
                             <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Jumlah</label>
                             <input type="number" name="barang[{{ $idx }}][jumlah]" 
-                                   value="{{ $item->jumlah_kemasan ?? 50 }}" 
+                                   value="{{ old("barang.$idx.jumlah", $item->jumlah_kemasan ?? '') }}" 
+                                   placeholder="0"
                                    class="w-full px-3 py-1.5 rounded-lg border border-slate-200 dark:border-white/15 dark:bg-[#1C1C1E] dark:text-white font-mono tabular-nums" required>
                         </div>
                         <div>
                             <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Kemasan</label>
                             <input type="text" name="barang[{{ $idx }}][kemasan]" 
-                                   value="{{ $item->jenis_kemasan ?? 'CTN' }}" 
+                                   value="{{ old("barang.$idx.kemasan", $item->jenis_kemasan ?? '') }}" 
+                                   placeholder="CTN / PK / PLT"
                                    class="w-full px-3 py-1.5 rounded-lg border border-slate-200 dark:border-white/15 dark:bg-[#1C1C1E] dark:text-white font-mono" required>
                         </div>
                         <div>
                             <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">FOB Valas *</label>
                             <input type="number" step="0.01" name="barang[{{ $idx }}][fob]" 
-                                   value="{{ $item->nilai_fob ?? 12500.00 }}" 
+                                   value="{{ old("barang.$idx.fob", $item->nilai_fob ?? '') }}" 
+                                   placeholder="0.00"
                                    class="w-full px-3 py-1.5 rounded-lg border border-slate-200 dark:border-white/15 dark:bg-[#1C1C1E] dark:text-white font-mono tabular-nums" required>
                         </div>
                         <div>
                             <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">BM (%) *</label>
                             <input type="number" step="0.1" name="barang[{{ $idx }}][tarif_bm]" 
-                                   value="{{ $item->tarif_bm_persen ?? 5.0 }}" 
+                                   value="{{ old("barang.$idx.tarif_bm", $item->tarif_bm_persen ?? '') }}" 
+                                   placeholder="0.0"
                                    class="w-full px-3 py-1.5 rounded-lg border border-slate-200 dark:border-white/15 dark:bg-[#1C1C1E] dark:text-white font-mono tabular-nums" required>
                         </div>
                         <div>
                             <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">PPN (%) *</label>
                             <input type="number" step="0.1" name="barang[{{ $idx }}][tarif_ppn]" 
-                                   value="{{ $item->tarif_ppn_persen ?? 11.0 }}" 
+                                   value="{{ old("barang.$idx.tarif_ppn", $item->tarif_ppn_persen ?? 11.0) }}" 
                                    class="w-full px-3 py-1.5 rounded-lg border border-slate-200 dark:border-white/15 dark:bg-[#1C1C1E] dark:text-white font-mono tabular-nums" required>
                         </div>
                         <div>
                             <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">PPh 22 (%) *</label>
                             <input type="number" step="0.1" name="barang[{{ $idx }}][tarif_pph]" 
-                                   value="{{ $item->tarif_pph_persen ?? 2.5 }}" 
+                                   value="{{ old("barang.$idx.tarif_pph", $item->tarif_pph_persen ?? '') }}" 
+                                   placeholder="2.5"
                                    class="w-full px-3 py-1.5 rounded-lg border border-slate-200 dark:border-white/15 dark:bg-[#1C1C1E] dark:text-white font-mono tabular-nums" required>
                         </div>
                     </div>
@@ -931,8 +967,8 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                 <div>
                     <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Nomor Kontainer *</label>
                     <input type="text" name="nomor_kontainer" 
-                           value="{{ old('nomor_kontainer', $selectedShipment->nomor_kontainer ?? 'TGHU8192031') }}" 
-                           class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white font-mono font-bold" placeholder="Contoh: TGHU8192031" required>
+                           value="{{ old('nomor_kontainer', $selectedShipment?->nomor_kontainer ?? '') }}" 
+                           class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white font-mono font-bold" placeholder="Nomor kontainer (cth: CSQU3054383)" required>
                 </div>
                 <div>
                     <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Ukuran & Tipe *</label>
@@ -950,13 +986,16 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
         </div>
 
         <!-- Tombol Submit & Action Bar -->
-        <div class="flex items-center justify-between pt-4">
-            <a href="{{ route('bc20.index') }}" class="btn-apple-gray">
-                &larr; Batal & Kembali
+        <div class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3 pt-4 border-t border-black/[0.06] dark:border-white/[0.08]">
+            <a href="{{ route('bc20.index') }}"
+               class="btn-apple-gray h-11 sm:h-10 w-full sm:w-auto px-5 inline-flex items-center justify-center gap-2 whitespace-nowrap">
+                <i data-lucide="arrow-left" class="w-4 h-4 shrink-0"></i>
+                <span>Batal</span>
             </a>
-            <button type="submit" class="btn-apple-filled">
-                <span>Simpan Dokumen BC 2.0 & Siapkan Payload</span>
-                <i data-lucide="arrow-right" class="w-4 h-4"></i>
+            <button type="submit"
+                    class="btn-apple-filled h-11 sm:h-10 w-full sm:w-auto px-6 inline-flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer">
+                <span>Simpan &amp; Lanjut Wizard</span>
+                <i data-lucide="arrow-right" class="w-4 h-4 shrink-0"></i>
             </button>
         </div>
     </form>
@@ -1119,8 +1158,91 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
         }
     }
 
+    function validateCreateWeights() {
+        const bruto = parseFloat(document.getElementById('create_bruto')?.value || 0);
+        const netto = parseFloat(document.getElementById('create_netto')?.value || 0);
+        const warn = document.getElementById('create_weight_warn');
+        if (warn) {
+            if (bruto > 0 && netto > bruto) {
+                warn.classList.remove('hidden');
+            } else {
+                warn.classList.add('hidden');
+            }
+        }
+    }
+
+    function addCreateBarangRow() {
+        const container = document.getElementById('barang_container_bc20');
+        if (!container) return;
+        const idx = container.children.length;
+        const div = document.createElement('div');
+        div.className = 'p-4 rounded-xl bg-slate-50 dark:bg-[#2C2C2E]/60 border border-slate-200 dark:border-white/10 mb-4';
+        div.innerHTML = `
+            <div class="flex items-center justify-between mb-2 text-xs">
+                <span class="font-bold text-slate-700 dark:text-slate-300 font-mono">Barang #${idx + 1}</span>
+                <button type="button" onclick="this.closest('div.p-4').remove(); updateCreateBarangCount();" class="text-rose-600 hover:underline font-semibold cursor-pointer">Hapus</button>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs mb-3">
+                <div>
+                    <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">HS Code (BTKI) *</label>
+                    <input type="text" name="barang[${idx}][hs_code]" placeholder="84713020" onchange="lookupHsRow(this, ${idx})" class="w-full px-3 py-1.5 rounded-lg border border-slate-200 dark:border-white/15 dark:bg-[#1C1C1E] dark:text-white font-mono" required>
+                    <div id="hs_badge_${idx}" class="hidden mt-1 p-1.5 rounded-lg text-[10px]"></div>
+                </div>
+                <div class="sm:col-span-2">
+                    <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Uraian Komoditas *</label>
+                    <input type="text" name="barang[${idx}][uraian]" placeholder="Uraian komoditas" class="w-full px-3 py-1.5 rounded-lg border border-slate-200 dark:border-white/15 dark:bg-[#1C1C1E] dark:text-white" required>
+                </div>
+                <div>
+                    <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Merek &amp; Tipe</label>
+                    <input type="text" name="barang[${idx}][merk]" value="TANPA MEREK" class="w-full px-3 py-1.5 rounded-lg border border-slate-200 dark:border-white/15 dark:bg-[#1C1C1E] dark:text-white">
+                </div>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-6 gap-3 text-xs">
+                <div>
+                    <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Jumlah</label>
+                    <input type="number" name="barang[${idx}][jumlah]" value="1" class="w-full px-3 py-1.5 rounded-lg border border-slate-200 dark:border-white/15 dark:bg-[#1C1C1E] dark:text-white font-mono tabular-nums" required>
+                </div>
+                <div>
+                    <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Kemasan</label>
+                    <input type="text" name="barang[${idx}][kemasan]" value="CT" class="w-full px-3 py-1.5 rounded-lg border border-slate-200 dark:border-white/15 dark:bg-[#1C1C1E] dark:text-white font-mono" required>
+                </div>
+                <div>
+                    <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">FOB Valas *</label>
+                    <input type="number" step="0.01" name="barang[${idx}][fob]" placeholder="0.00" class="w-full px-3 py-1.5 rounded-lg border border-slate-200 dark:border-white/15 dark:bg-[#1C1C1E] dark:text-white font-mono tabular-nums" required>
+                </div>
+                <div>
+                    <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">BM (%) *</label>
+                    <input type="number" step="0.1" name="barang[${idx}][tarif_bm]" value="0" class="w-full px-3 py-1.5 rounded-lg border border-slate-200 dark:border-white/15 dark:bg-[#1C1C1E] dark:text-white font-mono tabular-nums" required>
+                </div>
+                <div>
+                    <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">PPN (%) *</label>
+                    <input type="number" step="0.1" name="barang[${idx}][tarif_ppn]" value="11" class="w-full px-3 py-1.5 rounded-lg border border-slate-200 dark:border-white/15 dark:bg-[#1C1C1E] dark:text-white font-mono tabular-nums" required>
+                </div>
+                <div>
+                    <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">PPh 22 (%) *</label>
+                    <input type="number" step="0.1" name="barang[${idx}][tarif_pph]" value="2.5" class="w-full px-3 py-1.5 rounded-lg border border-slate-200 dark:border-white/15 dark:bg-[#1C1C1E] dark:text-white font-mono tabular-nums" required>
+                </div>
+            </div>
+        `;
+        container.appendChild(div);
+        updateCreateBarangCount();
+    }
+
+    function updateCreateBarangCount() {
+        const container = document.getElementById('barang_container_bc20');
+        const badge = document.getElementById('barang_count_badge_bc20');
+        if (container && badge) {
+            badge.innerText = container.children.length + ' Barang';
+        }
+    }
+
     document.addEventListener('DOMContentLoaded', () => {
         if (typeof calculateCif === 'function') calculateCif();
+        updateCreateBarangCount();
+        const firstHs = document.querySelector('input[name="barang[0][hs_code]"]');
+        if (firstHs && firstHs.value && firstHs.value.length >= 6) {
+            lookupHsRow(firstHs, 0);
+        }
         const manager = window.bc20FormManager ? window.bc20FormManager() : null;
         if (manager && manager.initAutoSaveDraft) manager.initAutoSaveDraft();
     });

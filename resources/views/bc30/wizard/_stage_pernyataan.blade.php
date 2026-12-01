@@ -13,7 +13,7 @@
         <p class="font-semibold">Dengan ini saya menyatakan:</p>
         <ol class="list-decimal list-inside space-y-1.5">
             <li>bertanggung jawab atas kebenaran hal-hal yang diberitahukan dalam dokumen Pemberitahuan Ekspor Barang (PEB / BC 3.0) ini dan keabsahan dokumen pelengkap pabean yang menjadi dasar pembuatan dokumen ini; dan</li>
-            <li>sanggup menyiapkan barang untuk dilakukan pemeriksaan fisik dan/atau pemindaian peti kemas oleh Pejabat Bea dan Cukai di Tempat Penimbunan Sementara (TPS) atau lokasi stuffing yang ditunjuk.</li>
+            <li>sanggup menyiapkan barang untuk dilakukan pemeriksaan fisik dan/atau pemindaian peti kemas oleh Pejabat Bea dan Cukai di TPS atau lokasi stuffing yang ditunjuk.</li>
         </ol>
     </div>
 
@@ -37,5 +37,60 @@
                 <input type="text" x-model="w.pernyataan.jabatan_ttd" :disabled="isReadOnly" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white uppercase font-semibold">
             </div>
         </div>
+    </div>
+
+    <!-- Audit Kepatuhan & Pre-Check CEISA 4.0 (Adopted from BC 2.0 Stage 9) -->
+    <div class="p-4 sm:p-5 rounded-2xl border border-black/[0.06] dark:border-white/10 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-black/[0.06] dark:border-white/[0.06]">
+            <div>
+                <h4 class="font-bold text-sm text-slate-900 dark:text-white flex items-center gap-2">
+                    <span>Audit Kepatuhan &amp; Rekonsiliasi PEB CEISA 4.0</span>
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold"
+                          :class="(compliance?.errors?.length || 0) === 0 ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300' : 'bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300'"
+                          x-text="(compliance?.score ?? 100) + '% Siap'"></span>
+                </h4>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400">Validasi silang otomatis seluruh Tahap 1 s.d. 9 sebelum dikirim ke gateway DJBC.</p>
+            </div>
+            <button type="button" @click="runComplianceCheck()" :disabled="complianceChecking"
+                    class="px-3.5 py-2 rounded-xl bg-[#0284c7] hover:bg-[#0066D6] text-white font-semibold inline-flex items-center gap-1.5 cursor-pointer shadow-xs disabled:opacity-50">
+                <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
+                <span x-text="complianceChecking ? 'Mengaudit...' : 'Jalankan Audit Kepatuhan'"></span>
+            </button>
+        </div>
+
+        <template x-if="compliance?.errors && compliance.errors.length > 0">
+            <div class="space-y-2">
+                <div class="text-[11px] font-bold text-rose-700 dark:text-rose-300 uppercase tracking-wider">Temuan Wajib Diperbaiki (Pemblokir CEISA)</div>
+                <template x-for="(err, eIdx) in compliance.errors" :key="eIdx">
+                    <div class="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900/50 flex items-center justify-between gap-2 text-rose-800 dark:text-rose-200">
+                        <span x-text="err.message"></span>
+                        <button type="button" @click="goToStep(err.stage)"
+                                class="px-2.5 py-1 rounded-lg bg-rose-600 text-white text-[10px] font-bold shrink-0 cursor-pointer hover:bg-rose-700"
+                                x-text="'Perbaiki Tahap ' + err.stage"></button>
+                    </div>
+                </template>
+            </div>
+        </template>
+
+        <template x-if="compliance?.warnings && compliance.warnings.length > 0">
+            <div class="space-y-2">
+                <div class="text-[11px] font-bold text-amber-700 dark:text-amber-300 uppercase tracking-wider">Catatan Audit &amp; Peringatan</div>
+                <template x-for="(warn, wIdx) in compliance.warnings" :key="wIdx">
+                    <div class="p-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/50 flex items-center justify-between gap-2 text-amber-800 dark:text-amber-200">
+                        <span x-text="warn.message"></span>
+                        <button type="button" @click="goToStep(warn.stage)"
+                                class="px-2.5 py-1 rounded-lg bg-amber-600 text-white text-[10px] font-bold shrink-0 cursor-pointer hover:bg-amber-700"
+                                x-text="'Cek Tahap ' + warn.stage"></button>
+                    </div>
+                </template>
+            </div>
+        </template>
+
+        <template x-if="(!compliance?.errors || compliance.errors.length === 0) && (!compliance?.warnings || compliance.warnings.length === 0)">
+            <div class="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/40 text-emerald-800 dark:text-emerald-300 font-semibold flex items-center gap-2">
+                <i data-lucide="check-circle-2" class="w-4 h-4 shrink-0"></i>
+                <span>Seluruh persyaratan utama &amp; rekonsiliasi header-barang PEB BC 3.0 telah lolos audit lokal. Klik Simpan &amp; Selesai.</span>
+            </div>
+        </template>
     </div>
 </div>

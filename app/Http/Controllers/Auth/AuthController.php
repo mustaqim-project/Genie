@@ -19,11 +19,13 @@ use Illuminate\Support\Str;
 class AuthController extends Controller
 {
     /**
-     * Role sensitif yang mewajibkan Two-Factor Authentication (2FA) sesuai prototipe Genie
+     * Role sensitif yang mewajibkan Two-Factor Authentication (2FA)
      * R-OWN: Pimpinan / Direktur Utama
      * R-FIN: Finance / Bendahara Pengeluaran & Piutang
+     * Di lingkungan produksi, R-ADM (System Admin) dan R-HR (HR Manager) juga wajib 2FA.
      */
     protected const ROLES_REQUIRING_2FA = ['R-OWN', 'R-FIN'];
+    protected const ROLES_REQUIRING_2FA_PRODUCTION = ['R-OWN', 'R-FIN', 'R-ADM', 'R-HR'];
 
     /**
      * Tampilkan halaman login utama Genie (Apple HIG Split Layout)
@@ -90,9 +92,10 @@ class AuthController extends Controller
         // Kredensial valid, bersihkan counter throttle
         RateLimiter::clear($throttleKey);
 
-        // 4. Periksa apakah peran pengguna mewajibkan 2FA (Pimpinan & Finance)
+        // 4. Periksa apakah peran pengguna mewajibkan 2FA (Pimpinan, Finance, serta Admin & HR di produksi)
         $userRoleCodes = $user->roles()->pluck('code')->toArray();
-        $needs2Fa = count(array_intersect(self::ROLES_REQUIRING_2FA, $userRoleCodes)) > 0;
+        $required2FaRoles = app()->isProduction() ? self::ROLES_REQUIRING_2FA_PRODUCTION : self::ROLES_REQUIRING_2FA;
+        $needs2Fa = count(array_intersect($required2FaRoles, $userRoleCodes)) > 0;
 
         if ($needs2Fa) {
             // Generate OTP 6 digit acak yang aman
@@ -178,6 +181,11 @@ class AuthController extends Controller
             return redirect()->route('login')->withErrors(['email' => 'Sesi 2FA Anda telah kedaluwarsa. Silakan masuk kembali.']);
         }
 
+        if (empty($twoFaData['expires_at']) || now()->isAfter(\Carbon\Carbon::parse($twoFaData['expires_at']))) {
+            Session::forget('2fa');
+            return redirect()->route('login')->withErrors(['otp' => 'Kode OTP 2FA telah kedaluwarsa. Silakan masuk kembali.']);
+        }
+
         // Periksa batas percobaan (maksimal 3x)
         if (($twoFaData['attempts'] ?? 0) >= 3) {
             Session::forget('2fa');
@@ -186,16 +194,24 @@ class AuthController extends Controller
             ]);
         }
 
-        $inputOtp = trim($request->input('otp'));
+        $inputOtp = trim((string) $request->input('otp'));
         $isProduction = $twoFaData['is_production'] ?? app()->isProduction();
 
         // Pada produksi, HANYA kode asli yang dikirim ke email yang valid (demo_code dilarang)
         $validCodes = array_filter([
-            $twoFaData['code'],
-            $isProduction ? null : ($twoFaData['demo_code'] ?? null),
+            (string) ($twoFaData['code'] ?? ''),
+            $isProduction ? null : (isset($twoFaData['demo_code']) ? (string) $twoFaData['demo_code'] : null),
         ]);
 
-        if (!in_array($inputOtp, $validCodes, true)) {
+        $otpMatched = false;
+        foreach ($validCodes as $validCode) {
+            if (hash_equals($validCode, $inputOtp)) {
+                $otpMatched = true;
+                break;
+            }
+        }
+
+        if (!$otpMatched) {
             $twoFaData['attempts'] = ($twoFaData['attempts'] ?? 0) + 1;
             Session::put('2fa', $twoFaData);
 
@@ -287,24 +303,44 @@ class AuthController extends Controller
     }
 
     /**
-     * Kirim simulasi tautan reset password
+     * Kirim tautan reset password (token disimpan ter-hash di password_reset_tokens)
      */
     public function sendResetLink(Request $request)
     {
         $request->validate(['email' => 'required|email']);
-        $user = User::where('email', $request->email)->first();
+        $email = strtolower(trim((string) $request->email));
+        $user = User::where('email', $email)->first();
 
-        // Buat token reset simulasi yang berlaku 30 menit
-        $resetToken = Str::random(40);
-        Session::put('reset_password_' . $request->email, [
-            'token' => $resetToken,
-            'expires_at' => now()->addMinutes(30),
-        ]);
+        $isProduction = app()->isProduction();
+        $resetToken = null;
+
+        if ($user && $user->is_active) {
+            $resetToken = Str::random(48);
+            \Illuminate\Support\Facades\DB::table('password_reset_tokens')->updateOrInsert(
+                ['email' => $email],
+                [
+                    'token' => hash('sha256', $resetToken),
+                    'created_at' => now(),
+                ]
+            );
+
+            $resetUrl = route('password.reset', ['token' => $resetToken, 'email' => $email]);
+            try {
+                Mail::raw(
+                    "Permintaan reset kata sandi GENIE ERP untuk {$email}.\nBuka tautan berikut (berlaku 30 menit):\n{$resetUrl}\n\nJika bukan Anda yang meminta, abaikan email ini.",
+                    function ($m) use ($email) {
+                        $m->to($email)->subject('Reset Kata Sandi - GENIE ERP');
+                    }
+                );
+            } catch (\Throwable $e) {
+                Log::warning('Gagal mengirim email reset password: ' . $e->getMessage());
+            }
+        }
 
         return view('auth.reset-sent', [
-            'email' => $request->email,
-            'token' => $resetToken,
-            'userExists' => (bool)$user,
+            'email' => $email,
+            'token' => $isProduction ? null : $resetToken,
+            'userExists' => $isProduction ? false : (bool) $user,
         ]);
     }
 
@@ -313,10 +349,14 @@ class AuthController extends Controller
      */
     public function showResetPasswordForm(Request $request, $token)
     {
-        $email = $request->query('email');
-        $sessionData = Session::get('reset_password_' . $email);
+        $email = strtolower(trim((string) $request->query('email', '')));
+        $record = \Illuminate\Support\Facades\DB::table('password_reset_tokens')->where('email', $email)->first();
 
-        if (!$sessionData || $sessionData['token'] !== $token || now()->isAfter($sessionData['expires_at'])) {
+        if (
+            !$record
+            || !hash_equals((string) $record->token, hash('sha256', (string) $token))
+            || now()->subMinutes(30)->isAfter(\Carbon\Carbon::parse($record->created_at))
+        ) {
             return view('auth.reset-expired');
         }
 
@@ -324,7 +364,7 @@ class AuthController extends Controller
     }
 
     /**
-     * Simpan kata sandi baru dengan 5 aturan keamanan
+     * Simpan kata sandi baru dengan 5 aturan keamanan dan cabut seluruh sesi/token lama
      */
     public function resetPassword(Request $request)
     {
@@ -334,16 +374,20 @@ class AuthController extends Controller
             'password' => 'required|string|min:10|confirmed',
         ]);
 
-        $email = $request->email;
-        $sessionData = Session::get('reset_password_' . $email);
+        $email = strtolower(trim((string) $request->email));
+        $record = \Illuminate\Support\Facades\DB::table('password_reset_tokens')->where('email', $email)->first();
 
-        if (!$sessionData || $sessionData['token'] !== $request->token || now()->isAfter($sessionData['expires_at'])) {
+        if (
+            !$record
+            || !hash_equals((string) $record->token, hash('sha256', (string) $request->token))
+            || now()->subMinutes(30)->isAfter(\Carbon\Carbon::parse($record->created_at))
+        ) {
             return view('auth.reset-expired');
         }
 
         $password = $request->password;
 
-        // 5 Aturan Password Strength prototipe Genie
+        // 5 Aturan Password Strength GENIE
         $rules = [
             'Panjang minimal 10 karakter' => strlen($password) >= 10,
             'Memuat huruf besar dan huruf kecil' => preg_match('/[A-Z]/', $password) && preg_match('/[a-z]/', $password),
@@ -362,11 +406,19 @@ class AuthController extends Controller
         $user = User::where('email', $email)->first();
         if ($user) {
             $user->password = Hash::make($password);
+            $user->remember_token = null;
             $user->save();
+
+            // Cabut seluruh token API/MCP & sesi aktif pengguna pasca reset sandi
+            \App\Models\McpCredential::where('user_id', $user->id)->whereNull('revoked_at')->update(['revoked_at' => now()]);
+            if (\Illuminate\Support\Facades\Schema::hasTable('sessions')) {
+                \Illuminate\Support\Facades\DB::table('sessions')->where('user_id', $user->id)->delete();
+            }
+
             AuditLog::record('PASSWORD_RESET', 'User', $user->id, null, ['email' => $email]);
         }
 
-        Session::forget('reset_password_' . $email);
+        \Illuminate\Support\Facades\DB::table('password_reset_tokens')->where('email', $email)->delete();
 
         return redirect()->route('login')
             ->with('success', 'Kata sandi Anda berhasil diperbarui. Silakan masuk menggunakan sandi baru.');

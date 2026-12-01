@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AuditLog;
 use App\Models\CeisaDocument;
 use App\Models\Client;
 use App\Models\CrmContact;
@@ -19,6 +20,7 @@ use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 class CrmController extends Controller implements HasMiddleware
@@ -26,9 +28,10 @@ class CrmController extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
-            new Middleware('permission:crm.view', only: ['index']),
+            new Middleware('permission:crm.view', only: ['index', 'exportClients']),
+            new Middleware('permission:crm.view|crm.manage', only: ['downloadClientLegal']),
             new Middleware('permission:crm.manage|document.create', only: ['storeClient']),
-            new Middleware('permission:crm.manage', except: ['index', 'storeClient']),
+            new Middleware('permission:crm.manage', except: ['index', 'exportClients', 'storeClient', 'downloadClientLegal']),
         ];
     }
 
@@ -40,50 +43,99 @@ class CrmController extends Controller implements HasMiddleware
     {
         $currentTab = $request->query('tab', 'pipeline');
 
-        // 1. Pipeline & Clients Data
-        $clients = Client::latest()->paginate(10, ['*'], 'clients_page');
+        // 1. Pipeline & Clients Data (dengan search, type/status filter, & CLV metrics)
+        $clientsQuery = Client::withCount(['shipments', 'quotations', 'invoices'])
+            ->withSum(['invoices as clv_idr' => fn ($q) => $q->where('status', '!=', 'VOID')], 'total_tagihan_idr')
+            ->withSum(['deposits as saldo_deposit_aktif_sum' => fn ($q) => $q->where('status', 'CONFIRMED')], 'saldo_sisa');
+
+        if ($request->filled('search')) {
+            $s = trim((string) $request->search);
+            $clientsQuery->where(function ($q) use ($s) {
+                $q->where('name', 'like', "%{$s}%")
+                    ->orWhere('code', 'like', "%{$s}%")
+                    ->orWhere('npwp', 'like', "%{$s}%")
+                    ->orWhere('nib', 'like', "%{$s}%")
+                    ->orWhere('pic_name', 'like', "%{$s}%")
+                    ->orWhere('email', 'like', "%{$s}%")
+                    ->orWhere('city', 'like', "%{$s}%");
+            });
+        }
+        if ($request->filled('client_status')) {
+            $clientsQuery->where('is_active', $request->client_status === 'active');
+        }
+        if ($request->filled('client_type')) {
+            $clientsQuery->where('client_type', $request->client_type);
+        }
+
+        $clients = $clientsQuery->latest()->paginate(10, ['*'], 'clients_page')->withQueryString();
+        $clientStatsAgg = Client::selectRaw("
+            COUNT(*) as total_clients,
+            SUM(CASE WHEN is_active = 1 THEN 1 ELSE 0 END) as active_clients
+        ")->first();
+        $clientStats = [
+            'total' => (int) ($clientStatsAgg->total_clients ?? 0),
+            'active' => (int) ($clientStatsAgg->active_clients ?? 0),
+        ];
         $recentShipments = CeisaDocument::select('nomor_aju', 'nama_mitra_luar_negeri', 'negara_mitra_luar_negeri', 'status', 'status_description', 'created_at')
             ->latest()
             ->take(8)
             ->get();
 
-        // 2. WhatsApp Gateway (Meta WABA Official Single-System)
+        // 2. WhatsApp Gateway (Meta WABA Official Single-System) - Optimasi Query
         $waSetting = WhatsappSetting::current();
 
-        $waBroadcasts = WhatsappBroadcastCampaign::with('recipients')->latest()->paginate(10, ['*'], 'broadcast_page');
+        $waBroadcasts = WhatsappBroadcastCampaign::withCount('recipients')->latest()->paginate(10, ['*'], 'broadcast_page');
         $waTemplates = CrmTemplate::latest()->get();
-        $waConversations = CrmConversation::with(['contact.client', 'messages'])->latest('last_message_at')->get();
+        $waConversations = CrmConversation::with(['contact.client', 'messages'])
+            ->latest('last_message_at')
+            ->take(30)
+            ->get();
+
+        $waAgg = WhatsappBroadcastCampaign::selectRaw('COUNT(*) as total_campaigns, COALESCE(SUM(total_sent), 0) as total_sent, COALESCE(SUM(total_recipients), 0) as total_recipients')
+            ->first();
+        $totalRecipients = (int) ($waAgg->total_recipients ?? 0);
+        $totalSent = (int) ($waAgg->total_sent ?? 0);
 
         $waStats = [
-            'total_campaigns' => WhatsappBroadcastCampaign::count(),
-            'total_sent' => WhatsappBroadcastCampaign::sum('total_sent'),
-            'total_recipients' => WhatsappBroadcastCampaign::sum('total_recipients'),
-            'success_rate' => WhatsappBroadcastCampaign::sum('total_recipients') > 0
-                ? round((WhatsappBroadcastCampaign::sum('total_sent') / max(1, WhatsappBroadcastCampaign::sum('total_recipients'))) * 100)
-                : 100,
+            'total_campaigns' => (int) ($waAgg->total_campaigns ?? 0),
+            'total_sent' => $totalSent,
+            'total_recipients' => $totalRecipients,
+            'success_rate' => $totalRecipients > 0 ? round(($totalSent / max(1, $totalRecipients)) * 100) : 100,
             'is_connected' => (bool) $waSetting->is_connected,
             'phone' => $waSetting->display_phone_number,
             'quality_rating' => $waSetting->quality_rating,
             'messaging_limit' => $waSetting->messaging_limit_tier,
         ];
 
-        // 3. Multi-Channel Social Media (Official Forwarding Company Accounts)
+        // 3. Multi-Channel Social Media (Official Forwarding Company Accounts) - Single-Query Post Agg
         $socialAccounts = SocialMediaAccount::withCount('posts')->get();
         $socialPosts = SocialMediaPost::with('account')->latest()->paginate(10, ['*'], 'posts_page');
         $socialInteractions = SocialMediaInteraction::with('account')->latest()->paginate(10, ['*'], 'interactions_page');
 
+        $postAgg = SocialMediaPost::selectRaw("
+            COUNT(*) as total_posts,
+            SUM(CASE WHEN status = 'published' THEN 1 ELSE 0 END) as published_posts,
+            SUM(CASE WHEN status = 'scheduled' THEN 1 ELSE 0 END) as scheduled_posts
+        ")->first();
+
         $socialStats = [
-            'total_followers' => SocialMediaAccount::sum('followers_count'),
+            'total_followers' => (int) $socialAccounts->sum('followers_count'),
             'total_accounts' => $socialAccounts->count(),
-            'total_posts' => SocialMediaPost::count(),
-            'published_posts' => SocialMediaPost::where('status', 'published')->count(),
-            'scheduled_posts' => SocialMediaPost::where('status', 'scheduled')->count(),
+            'total_posts' => (int) ($postAgg->total_posts ?? 0),
+            'published_posts' => (int) ($postAgg->published_posts ?? 0),
+            'scheduled_posts' => (int) ($postAgg->scheduled_posts ?? 0),
             'unread_interactions' => SocialMediaInteraction::where('status', 'unread')->count(),
         ];
+
+        // 4. Enterprise CRM Pipeline & CLV Analytics
+        $enterpriseCrm = app(\App\Services\Crm\EnterpriseCrmService::class);
+        $pipelineAnalytics = $enterpriseCrm->getPipelineAnalytics();
+        $topClientsClv = $enterpriseCrm->getTopClientsByClv(8);
 
         return view('crm.index', compact(
             'currentTab',
             'clients',
+            'clientStats',
             'recentShipments',
             'waSetting',
             'waBroadcasts',
@@ -93,7 +145,9 @@ class CrmController extends Controller implements HasMiddleware
             'socialAccounts',
             'socialPosts',
             'socialInteractions',
-            'socialStats'
+            'socialStats',
+            'pipelineAnalytics',
+            'topClientsClv'
         ));
     }
 
@@ -106,26 +160,43 @@ class CrmController extends Controller implements HasMiddleware
             'name' => 'required|string|max:255',
             'npwp' => 'nullable|string|max:35',
             'nib' => 'nullable|string|max:35',
+            'client_type' => 'nullable|string|in:IMPORTIR_UMUM,IMPORTIR_PRODUSEN,EKSPORTIR,IMPORTIR_EKSPORTIR,PPJK_PARTNER',
             'pic_name' => 'nullable|string|max:100',
             'phone' => 'nullable|string|max:50',
             'email' => 'nullable|email|max:100',
             'address' => 'nullable|string',
+            'city' => 'nullable|string|max:100',
+            'latitude' => 'nullable|numeric|between:-90,90',
+            'longitude' => 'nullable|numeric|between:-180,180',
             'surat_kuasa_expired_at' => 'nullable|date',
+            'credit_limit_idr' => 'nullable|numeric|min:0',
+            'payment_terms_days' => 'nullable|integer|min:0|max:365',
+            'notes' => 'nullable|string',
         ]);
 
-        $nextNum = Client::count() + 1;
-        $code = 'CLI-' . date('Ym') . '-' . str_pad((string) $nextNum, 4, '0', STR_PAD_LEFT);
+        $nextNum = Client::withTrashed()->count() + 1;
+        do {
+            $code = 'CLI-' . date('Ym') . '-' . str_pad((string) $nextNum, 4, '0', STR_PAD_LEFT);
+            $nextNum++;
+        } while (Client::withTrashed()->where('code', $code)->exists());
 
         $client = Client::create([
             'code' => $code,
             'name' => trim($validated['name']),
             'npwp' => $validated['npwp'] ?? null,
             'nib' => $validated['nib'] ?? null,
+            'client_type' => $validated['client_type'] ?? 'IMPORTIR_UMUM',
             'pic_name' => $validated['pic_name'] ?? null,
             'phone' => $validated['phone'] ?? null,
             'email' => $validated['email'] ?? null,
             'address' => $validated['address'] ?? null,
+            'city' => $validated['city'] ?? null,
+            'latitude' => $validated['latitude'] ?? null,
+            'longitude' => $validated['longitude'] ?? null,
             'surat_kuasa_expired_at' => $validated['surat_kuasa_expired_at'] ?? null,
+            'credit_limit_idr' => (float) ($validated['credit_limit_idr'] ?? 0),
+            'payment_terms_days' => (int) ($validated['payment_terms_days'] ?? 14),
+            'notes' => $validated['notes'] ?? null,
             'is_active' => true,
         ]);
 
@@ -138,6 +209,7 @@ class CrmController extends Controller implements HasMiddleware
                     'name' => $client->name,
                     'npwp' => $client->npwp ?? '-',
                     'code' => $client->code,
+                    'client_type' => $client->client_type,
                 ],
             ]);
         }
@@ -150,12 +222,29 @@ class CrmController extends Controller implements HasMiddleware
      */
     public function showClient(string $id)
     {
-        $client = Client::withCount(['shipments', 'quotations', 'invoices'])->findOrFail($id);
+        $client = Client::withCount(['shipments', 'quotations', 'invoices'])
+            ->withSum(['invoices as clv_idr' => fn ($q) => $q->where('status', '!=', 'VOID')], 'total_tagihan_idr')
+            ->findOrFail($id);
+
+        $legalFiles = collect(Storage::disk('private')->files("clients/{$client->id}"))
+            ->map(function (string $path) use ($client) {
+                $name = basename($path);
+                return [
+                    'filename' => $name,
+                    'download_url' => route('crm.clients.legal-download', ['id' => $client->id, 'filename' => $name]),
+                ];
+            })
+            ->values();
 
         if (request()->wantsJson() || request()->ajax()) {
             return response()->json([
                 'status' => 'success',
-                'data' => $client,
+                'data' => array_merge($client->toArray(), [
+                    'client_type_label' => $client->client_type_label,
+                    'saldo_deposit_aktif' => $client->saldo_deposit_aktif,
+                    'surat_kuasa_remaining_days' => $client->suratKuasaRemainingDays(),
+                    'legal_files' => $legalFiles,
+                ]),
             ]);
         }
 
@@ -173,11 +262,18 @@ class CrmController extends Controller implements HasMiddleware
             'name' => 'required|string|max:255',
             'npwp' => 'nullable|string|max:35',
             'nib' => 'nullable|string|max:35',
+            'client_type' => 'nullable|string|in:IMPORTIR_UMUM,IMPORTIR_PRODUSEN,EKSPORTIR,IMPORTIR_EKSPORTIR,PPJK_PARTNER',
             'pic_name' => 'nullable|string|max:100',
             'phone' => 'nullable|string|max:50',
             'email' => 'nullable|email|max:100',
             'address' => 'nullable|string',
+            'city' => 'nullable|string|max:100',
+            'latitude' => 'nullable|numeric|between:-90,90',
+            'longitude' => 'nullable|numeric|between:-180,180',
             'surat_kuasa_expired_at' => 'nullable|date',
+            'credit_limit_idr' => 'nullable|numeric|min:0',
+            'payment_terms_days' => 'nullable|integer|min:0|max:365',
+            'notes' => 'nullable|string',
             'is_active' => 'nullable|boolean',
         ]);
 
@@ -185,11 +281,18 @@ class CrmController extends Controller implements HasMiddleware
             'name' => trim($validated['name']),
             'npwp' => $validated['npwp'] ?? null,
             'nib' => $validated['nib'] ?? null,
+            'client_type' => $validated['client_type'] ?? ($client->client_type ?: 'IMPORTIR_UMUM'),
             'pic_name' => $validated['pic_name'] ?? null,
             'phone' => $validated['phone'] ?? null,
             'email' => $validated['email'] ?? null,
             'address' => $validated['address'] ?? null,
+            'city' => $validated['city'] ?? null,
+            'latitude' => $validated['latitude'] ?? $client->latitude,
+            'longitude' => $validated['longitude'] ?? $client->longitude,
             'surat_kuasa_expired_at' => $validated['surat_kuasa_expired_at'] ?? null,
+            'credit_limit_idr' => array_key_exists('credit_limit_idr', $validated) ? (float) ($validated['credit_limit_idr'] ?? 0) : $client->credit_limit_idr,
+            'payment_terms_days' => array_key_exists('payment_terms_days', $validated) ? (int) ($validated['payment_terms_days'] ?? 14) : $client->payment_terms_days,
+            'notes' => $validated['notes'] ?? null,
             'is_active' => isset($validated['is_active']) ? (bool) $validated['is_active'] : $client->is_active,
         ]);
 
@@ -239,24 +342,101 @@ class CrmController extends Controller implements HasMiddleware
         ]);
 
         $file = $request->file('file');
-        $extension = $file->getClientOriginalExtension();
+        $extension = strtolower($file->getClientOriginalExtension());
         $fileName = strtolower($validated['doc_type']) . '_' . time() . '.' . $extension;
-        $storageDir = storage_path("app/private/clients/{$client->id}");
+        Storage::disk('private')->putFileAs("clients/{$client->id}", $file, $fileName);
 
-        if (!\Illuminate\Support\Facades\File::exists($storageDir)) {
-            \Illuminate\Support\Facades\File::makeDirectory($storageDir, 0750, true);
-        }
-
-        $file->move($storageDir, $fileName);
+        AuditLog::record('UPLOAD_CLIENT_LEGAL', 'Client', $client->id, null, [
+            'doc_type' => $validated['doc_type'],
+            'file_name' => $fileName,
+        ]);
 
         if ($request->wantsJson() || $request->ajax()) {
             return response()->json([
                 'status' => 'success',
                 'message' => "Dokumen legalitas [{$validated['doc_type']}] untuk klien {$client->name} berhasil diunggah.",
                 'file_name' => $fileName,
+                'download_url' => route('crm.clients.legal-download', ['id' => $client->id, 'filename' => $fileName]),
             ]);
         }
 
         return back()->with('success', "Dokumen legalitas [{$validated['doc_type']}] untuk klien {$client->name} berhasil diunggah ke repositori aman.");
+    }
+
+    /**
+     * Unduh dokumen legalitas klien secara aman dari disk private.
+     */
+    public function downloadClientLegal(string $id, string $filename)
+    {
+        $client = Client::findOrFail($id);
+        $safeFileName = basename($filename);
+        $relativePath = "clients/{$client->id}/{$safeFileName}";
+
+        if (!Storage::disk('private')->exists($relativePath)) {
+            abort(404, 'Berkas legalitas klien tidak ditemukan.');
+        }
+
+        return Storage::disk('private')->download($relativePath, $safeFileName);
+    }
+
+    /**
+     * Ekspor Master Klien beserta Metrik CLV & Legalitas PPJK ke CSV (Streaming Chunked).
+     */
+    public function exportClients(Request $request)
+    {
+        $filename = 'master_klien_crm_' . date('Ymd_His') . '.csv';
+
+        return response()->streamDownload(function () use ($request) {
+            $handle = fopen('php://output', 'w');
+            fwrite($handle, "\xEF\xBB\xBF");
+            fputcsv($handle, [
+                'KODE_KLIEN', 'TIPE_KLIEN', 'NAMA_PERUSAHAAN', 'NPWP', 'NIB', 'KOTA', 'PIC', 'TELEPON', 'EMAIL',
+                'TOP_HARI', 'LIMIT_KREDIT_IDR', 'SURAT_KUASA_EXPIRED', 'STATUS', 'TOTAL_SHIPMENT', 'TOTAL_QUOTATION', 'CLV_IDR'
+            ]);
+
+            $query = Client::withCount(['shipments', 'quotations'])
+                ->withSum(['invoices as clv_idr' => fn ($q) => $q->where('status', '!=', 'VOID')], 'total_tagihan_idr')
+                ->orderBy('name');
+
+            if ($request->filled('search')) {
+                $s = trim((string) $request->search);
+                $query->where(function ($q) use ($s) {
+                    $q->where('name', 'like', "%{$s}%")
+                        ->orWhere('code', 'like', "%{$s}%")
+                        ->orWhere('npwp', 'like', "%{$s}%");
+                });
+            }
+            if ($request->filled('client_status')) {
+                $query->where('is_active', $request->client_status === 'active');
+            }
+            if ($request->filled('client_type')) {
+                $query->where('client_type', $request->client_type);
+            }
+
+            $query->chunk(250, function ($clients) use ($handle) {
+                foreach ($clients as $c) {
+                    fputcsv($handle, [
+                        $c->code,
+                        $c->client_type_label,
+                        $c->name,
+                        $c->npwp ?? '-',
+                        $c->nib ?? '-',
+                        $c->city ?? '-',
+                        $c->pic_name ?? '-',
+                        $c->phone ?? '-',
+                        $c->email ?? '-',
+                        $c->payment_terms_days ?? 14,
+                        number_format((float) ($c->credit_limit_idr ?? 0), 2, '.', ''),
+                        $c->surat_kuasa_expired_at ? $c->surat_kuasa_expired_at->format('Y-m-d') : '-',
+                        $c->is_active ? 'AKTIF' : 'NONAKTIF',
+                        $c->shipments_count ?? 0,
+                        $c->quotations_count ?? 0,
+                        number_format((float) ($c->clv_idr ?? 0), 2, '.', ''),
+                    ]);
+                }
+            });
+
+            fclose($handle);
+        }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 }

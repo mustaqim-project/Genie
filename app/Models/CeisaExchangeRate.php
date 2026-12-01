@@ -11,6 +11,7 @@ class CeisaExchangeRate extends Model
 {
     use HasFactory, HasUuids, SoftDeletes;
 
+    protected $table = 'ceisa_exchange_rates';
     protected $keyType = 'string';
     public $incrementing = false;
 

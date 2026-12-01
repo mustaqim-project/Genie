@@ -28,7 +28,12 @@
             </div>
         </div>
 
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+            <a href="{{ route('email-center.index') }}"
+               class="px-3 py-1.5 rounded-xl bg-white dark:bg-[#1C1C1E] hover:bg-slate-50 text-slate-800 dark:text-white border border-slate-200 dark:border-white/10 text-xs font-semibold flex items-center space-x-1.5 shadow-xs transition-colors">
+                <i data-lucide="mail" class="w-3.5 h-3.5 text-[#007AFF]"></i>
+                <span>Buka Email Center (5 Akun)</span>
+            </a>
             <span class="px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-semibold flex items-center space-x-1.5">
                 <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
                 <span>Live Omnichannel Stream Active</span>

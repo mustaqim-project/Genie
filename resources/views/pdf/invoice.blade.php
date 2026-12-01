@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
     <meta charset="UTF-8">
-    <title>Invoice Penagihan Klien (P19) - {{ $invoice->invoice_number ?? 'INV-202610-0001' }}</title>
+    <title>Invoice Penagihan Klien - {{ $invoice->invoice_number ?? 'INV-202610-0001' }}</title>
     <style>
         @page {
             size: A4 portrait;
@@ -114,7 +114,7 @@
 
     <div class="no-print" style="background: #1e293b; color: white; padding: 10px 15px; margin-bottom: 15px; border-radius: 6px; display: flex; justify-content: space-between; align-items: center;">
         <div>
-            <strong style="font-size: 11pt;">Invoice Penagihan Klien (P19)</strong>
+            <strong style="font-size: 11pt;">Invoice Penagihan Klien</strong>
             <span style="font-size: 9pt; color: #94a3b8; margin-left: 10px;">ID Invoice: {{ $invoice->id }}</span>
         </div>
         <div>
@@ -154,20 +154,20 @@
             <td width="55%">
                 <div class="client-box">
                     <strong>TAGIHAN KEPADA (BILL TO):</strong><br>
-                    <span style="font-size: 10pt; font-weight: bold; color: #0f172a;">{{ $invoice->client->name }}</span><br>
-                    <strong>NPWP:</strong> {{ $invoice->client->npwp ?? '-' }}<br>
-                    <strong>Alamat:</strong> {{ $invoice->client->address ?? 'Kawasan Industri MM2100, Cikarang Barat, Bekasi' }}<br>
-                    <strong>Attn / PIC:</strong> {{ $invoice->client->pic_name ?? 'Bagian Keuangan & Impor' }} ({{ $invoice->client->phone ?? '-' }})
+                    <span style="font-size: 10pt; font-weight: bold; color: #0f172a;">{{ $invoice->client?->name ?? '-' }}</span><br>
+                    <strong>NPWP:</strong> {{ $invoice->client?->npwp ?? '-' }}<br>
+                    <strong>Alamat:</strong> {{ $invoice->client?->address ?? '-' }}<br>
+                    <strong>Attn / PIC:</strong> {{ $invoice->client?->pic_name ?? 'Bagian Keuangan & Impor' }} ({{ $invoice->client?->phone ?? '-' }})
                 </div>
             </td>
             <td width="45%">
                 <div class="client-box">
                     <strong>RUJUKAN PENGIRIMAN (SHIPMENT DETAILS):</strong><br>
-                    <strong>Job Order:</strong> {{ $invoice->shipment->shipment_number }}<br>
-                    <strong>B/L No:</strong> {{ $invoice->shipment->bl_number ?? '-' }}<br>
-                    <strong>Kapal / Voyage:</strong> {{ $invoice->shipment->vessel_name ?? '-' }} / {{ $invoice->shipment->voyage_number ?? '-' }}<br>
-                    <strong>Pelabuhan:</strong> {{ $invoice->shipment->port_of_loading }} &rarr; {{ $invoice->shipment->port_of_discharge }}<br>
-                    <strong>Status Operasional:</strong> {{ $invoice->shipment->status }}
+                    <strong>Job Order:</strong> {{ $invoice->shipment?->shipment_number ?? '-' }}<br>
+                    <strong>B/L No:</strong> {{ $invoice->shipment?->bl_number ?? '-' }}<br>
+                    <strong>Kapal / Voyage:</strong> {{ $invoice->shipment?->vessel_name ?? '-' }} / {{ $invoice->shipment?->voyage_number ?? '-' }}<br>
+                    <strong>Pelabuhan:</strong> {{ $invoice->shipment?->port_of_loading ?? '-' }} &rarr; {{ $invoice->shipment?->port_of_discharge ?? '-' }}<br>
+                    <strong>Status Operasional:</strong> {{ $invoice->shipment?->status ?? '-' }}
                 </div>
             </td>
         </tr>
@@ -184,56 +184,61 @@
             </tr>
         </thead>
         <tbody>
-            <!-- 1. Biaya Pabean (Talangan Reimbursable) -->
-            <tr class="category-header">
-                <td colspan="4">A. PUNGUTAN RESMI PABEAN (REIMBURSABLE / TALANGAN BEBAS PPN JASA)</td>
-            </tr>
-            <tr>
-                <td class="text-center">1</td>
-                <td>Bea Masuk (BM) Impor — Sesuai Billing MPN G3 No. {{ $invoice->shipment->billing_code ?? '028192819201928' }}</td>
-                <td class="text-center"><small>Pabean</small></td>
-                <td class="text-right">{{ number_format($invoice->shipment?->ceisaDocument?->bea_masuk ?? 23075000, 0, ',', '.') }}</td>
-            </tr>
-            <tr>
-                <td class="text-center">2</td>
-                <td>PPN Impor (11%) — Sesuai Bukti Penerimaan Negara (BPN SSPCP)</td>
-                <td class="text-center"><small>Pabean</small></td>
-                <td class="text-right">{{ number_format($invoice->shipment?->ceisaDocument?->ppn ?? 53303250, 0, ',', '.') }}</td>
-            </tr>
-            <tr>
-                <td class="text-center">3</td>
-                <td>PPh Pasal 22 Impor (2.5% API)</td>
-                <td class="text-center"><small>Pabean</small></td>
-                <td class="text-right">{{ number_format($invoice->shipment?->ceisaDocument?->pph ?? 12114375, 0, ',', '.') }}</td>
-            </tr>
+            @if($invoice->lines && $invoice->lines->isNotEmpty())
+                @foreach($invoice->lines as $idx => $line)
+                    @php
+                        $descLower = strtolower((string) $line->description);
+                        $categoryLabel = str_contains($descLower, 'talangan') || str_contains($descLower, 'mpn') || str_contains($descLower, 'bea masuk')
+                            ? 'Talangan'
+                            : (str_contains($descLower, 'truck') ? 'Transport' : (str_contains($descLower, 'pelayaran') || str_contains($descLower, 'do') || str_contains($descLower, 'lolo') || str_contains($descLower, 'tps') ? 'Pelayaran' : 'Jasa PPJK'));
+                    @endphp
+                    <tr>
+                        <td class="text-center">{{ $idx + 1 }}</td>
+                        <td>{{ $line->description }}</td>
+                        <td class="text-center"><small>{{ $categoryLabel }}</small></td>
+                        <td class="text-right">{{ number_format($line->amount, 0, ',', '.') }}</td>
+                    </tr>
+                @endforeach
+            @else
+                <!-- 1. Biaya Pabean (Talangan Reimbursable) -->
+                <tr class="category-header">
+                    <td colspan="4">A. PUNGUTAN RESMI PABEAN (REIMBURSABLE / TALANGAN BEBAS PPN JASA)</td>
+                </tr>
+                <tr>
+                    <td class="text-center">1</td>
+                    <td>Talangan Bea Masuk & Pajak Impor — Billing MPN G3 No. {{ $invoice->shipment?->billing_code ?? '-' }}</td>
+                    <td class="text-center"><small>Talangan</small></td>
+                    <td class="text-right">{{ number_format($invoice->talangan_pabean_idr, 0, ',', '.') }}</td>
+                </tr>
 
-            <!-- 2. Biaya Pelayaran & Terminal -->
-            <tr class="category-header">
-                <td colspan="4">B. BIAYA PELAYARAN & TERMINAL PELABUHAN (SHIPPING LINE & PORT CHARGES)</td>
-            </tr>
-            <tr>
-                <td class="text-center">4</td>
-                <td>Penebusan Delivery Order (DO), THC, & Port Charges Pelayaran</td>
-                <td class="text-center"><small>Pelayaran</small></td>
-                <td class="text-right">{{ number_format($invoice->biaya_pelayaran_idr, 0, ',', '.') }}</td>
-            </tr>
+                <!-- 2. Biaya Pelayaran & Terminal -->
+                <tr class="category-header">
+                    <td colspan="4">B. BIAYA PELAYARAN & TERMINAL PELABUHAN (SHIPPING LINE & PORT CHARGES)</td>
+                </tr>
+                <tr>
+                    <td class="text-center">2</td>
+                    <td>Penebusan Delivery Order (DO), THC, & Port Charges Pelayaran</td>
+                    <td class="text-center"><small>Pelayaran</small></td>
+                    <td class="text-right">{{ number_format($invoice->biaya_pelayaran_idr, 0, ',', '.') }}</td>
+                </tr>
 
-            <!-- 3. Jasa PPJK & Transportasi -->
-            <tr class="category-header">
-                <td colspan="4">C. JASA PENGURUSAN PPJK & TRUCKING (FORWARDING SERVICES)</td>
-            </tr>
-            <tr>
-                <td class="text-center">5</td>
-                <td>Customs Clearance, EDI Pabean & Penanganan Dokumen PPJK</td>
-                <td class="text-center"><small>Jasa PPJK</small></td>
-                <td class="text-right">{{ number_format($invoice->jasa_ppjk_idr, 0, ',', '.') }}</td>
-            </tr>
-            <tr>
-                <td class="text-center">6</td>
-                <td>Trucking Inland Transport Trailer (Pelabuhan Priok &rarr; Gudang Klien)</td>
-                <td class="text-center"><small>Transport</small></td>
-                <td class="text-right">{{ number_format($invoice->biaya_trucking_idr, 0, ',', '.') }}</td>
-            </tr>
+                <!-- 3. Jasa PPJK & Transportasi -->
+                <tr class="category-header">
+                    <td colspan="4">C. JASA PENGURUSAN PPJK & TRUCKING (FORWARDING SERVICES)</td>
+                </tr>
+                <tr>
+                    <td class="text-center">3</td>
+                    <td>Customs Clearance, EDI Pabean & Penanganan Dokumen PPJK</td>
+                    <td class="text-center"><small>Jasa PPJK</small></td>
+                    <td class="text-right">{{ number_format($invoice->jasa_ppjk_idr, 0, ',', '.') }}</td>
+                </tr>
+                <tr>
+                    <td class="text-center">4</td>
+                    <td>Trucking Inland Transport Trailer (Pelabuhan &rarr; Gudang Klien)</td>
+                    <td class="text-center"><small>Transport</small></td>
+                    <td class="text-right">{{ number_format($invoice->biaya_trucking_idr, 0, ',', '.') }}</td>
+                </tr>
+            @endif
         </tbody>
     </table>
 
@@ -274,6 +279,16 @@
                     <tr class="grand-total">
                         <td style="padding: 8px;">TOTAL TAGIHAN:</td>
                         <td class="text-right" style="padding: 8px;">Rp {{ number_format($invoice->total_tagihan_idr, 0, ',', '.') }}</td>
+                    </tr>
+                    @if((float) ($invoice->deposit_deducted_idr ?? 0) > 0)
+                        <tr>
+                            <td class="font-bold">Potongan Deposit Klien:</td>
+                            <td class="text-right font-bold">Rp {{ number_format($invoice->deposit_deducted_idr, 0, ',', '.') }}</td>
+                        </tr>
+                    @endif
+                    <tr>
+                        <td class="font-bold">Sisa Tagihan:</td>
+                        <td class="text-right font-bold">Rp {{ number_format($invoice->sisa_tagihan_idr ?? $invoice->total_tagihan_idr, 0, ',', '.') }}</td>
                     </tr>
                 </table>
             </td>

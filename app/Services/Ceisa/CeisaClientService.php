@@ -6,6 +6,7 @@ use App\Models\CeisaApiLog;
 use App\Models\SystemSetting;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 
 class CeisaClientService
 {
@@ -18,8 +19,8 @@ class CeisaClientService
     public function __construct(CeisaAuthService $authService)
     {
         $this->authService = $authService;
-        $this->baseUrl = rtrim(config('ceisa.api.base_url'), '/');
-        $this->apiKey = config('ceisa.api.api_key');
+        $this->baseUrl = rtrim((string) (config('ceisa.api.base_url') ?: 'https://apis-gw.beacukai.go.id/v2/openapi'), '/');
+        $this->apiKey = (string) (config('ceisa.api.api_key') ?? '');
         $this->applicationId = config('ceisa.api.application_id');
         $this->mockMode = (bool) config('ceisa.api.mock_mode', false);
     }
@@ -48,10 +49,12 @@ class CeisaClientService
     /**
      * Kirim request ke CEISA 4.0 DJBC
      */
-    public function send(string $method, string $endpoint, array $payload = [], ?string $nomorAju = null): array
+    public function send(string $method, string $endpoint, array $payload = [], ?string $nomorAju = null, ?string $correlationId = null): array
     {
         $httpMethod = strtoupper($method);
-        $url = $this->baseUrl . '/' . ltrim($endpoint, '/');
+        $baseUrl = rtrim((string) (config('ceisa.api.base_url') ?: $this->baseUrl), '/');
+        $url = $baseUrl . '/' . ltrim($endpoint, '/');
+        $correlationId = $correlationId ?: (string) Str::uuid();
         $startTime = microtime(true);
 
         // Proteksi Mode Tarik Data Saja (Read-Only): blokir pengiriman / submit dokumen ke CEISA
@@ -59,6 +62,7 @@ class CeisaClientService
             $blockedResponse = [
                 'status_code' => 403,
                 'success' => false,
+                'correlation_id' => $correlationId,
                 'message' => 'Mode Tarik Data Saja (Read-Only) aktif: pengiriman data ke CEISA diblokir.',
                 'data' => [
                     'status' => 'blocked',
@@ -66,13 +70,15 @@ class CeisaClientService
                 ],
             ];
 
-            $this->logRequest($nomorAju, $endpoint, $httpMethod, 403, ['Content-Type' => 'application/json'], $payload, $blockedResponse, 0, false);
+            $this->logRequest($nomorAju, $endpoint, $httpMethod, 403, ['Content-Type' => 'application/json', 'X-Correlation-ID' => $correlationId], $payload, $blockedResponse, 0, false, $correlationId);
             return $blockedResponse;
         }
 
+        $apiKey = (string) (config('ceisa.api.api_key') ?? $this->apiKey);
         $baseHeaders = [
             'Content-Type' => 'application/json',
-            'beacukai-api-key' => (string) config('ceisa.api.api_key', $this->apiKey),
+            'beacukai-api-key' => $apiKey,
+            'X-Correlation-ID' => $correlationId,
         ];
 
         $appId = config('ceisa.api.application_id', $this->applicationId);
@@ -81,58 +87,241 @@ class CeisaClientService
         }
 
         // MODE MOCK / SIMULASI UNTUK PENGEMBANGAN LOKAL
-        if ((bool) config('ceisa.api.mock_mode', $this->mockMode)) {
+        if ($this->authService->isMockMode()) {
             $token = $this->authService->getAccessToken();
             $headers = array_merge($baseHeaders, ['Authorization' => 'Bearer ' . $token]);
             $mockResponse = $this->generateMockResponse($endpoint, $payload, $nomorAju);
+            $mockResponse['correlation_id'] = $correlationId;
             $duration = (int) ((microtime(true) - $startTime) * 1000);
 
-            $this->logRequest($nomorAju, $endpoint, $method, 200, $headers, $payload, $mockResponse, $duration, true);
+            $this->logRequest($nomorAju, $endpoint, $method, 200, $headers, $payload, $mockResponse, $duration, true, $correlationId);
             return $mockResponse;
+        }
+
+        $headers = $baseHeaders;
+        $username = (string) (config('ceisa.api.username') ?? '');
+        $password = (string) (config('ceisa.api.password') ?? '');
+        if (trim($apiKey) === '' || trim($username) === '' || trim($password) === '') {
+            $errorData = [
+                'error' => 'Konfigurasi kredensial CEISA 4.0 (API Key / Username / Password) belum lengkap untuk mode live.',
+                'config_error' => true,
+            ];
+            $this->logRequest($nomorAju, $endpoint, $method, 503, $headers, $payload, $errorData, 0, false, $correlationId);
+
+            return [
+                'status_code' => 503,
+                'success' => false,
+                'config_error' => true,
+                'correlation_id' => $correlationId,
+                'message' => $errorData['error'],
+                'data' => $errorData,
+            ];
         }
 
         try {
             $token = $this->authService->getAccessToken();
             $headers = array_merge($baseHeaders, ['Authorization' => 'Bearer ' . $token]);
 
-            $request = Http::withHeaders($headers)
-                ->timeout(config('ceisa.api.timeout', 30));
+            $sendHttp = function (array $reqHeaders) use ($httpMethod, $url, $payload) {
+                $request = Http::withHeaders($reqHeaders)
+                    ->timeout((int) config('ceisa.api.timeout', 30));
 
-            $response = match (strtoupper($method)) {
-                'POST' => $request->post($url, $payload),
-                'PUT' => $request->put($url, $payload),
-                'DELETE' => $request->delete($url, $payload),
-                default => $request->get($url, $payload),
+                return match ($httpMethod) {
+                    'POST' => $request->post($url, $payload),
+                    'PUT' => $request->put($url, $payload),
+                    'DELETE' => $request->delete($url, $payload),
+                    default => $request->get($url, $payload),
+                };
             };
+
+            $response = $sendHttp($headers);
+
+            // Auto-refresh token sekali jika JWT kedaluwarsa (HTTP 401)
+            if ($response->status() === 401) {
+                $this->authService->clearToken();
+                $freshToken = $this->authService->getAccessToken();
+                $headers = array_merge($baseHeaders, ['Authorization' => 'Bearer ' . $freshToken]);
+                $response = $sendHttp($headers);
+            }
 
             $duration = (int) ((microtime(true) - $startTime) * 1000);
             $statusCode = $response->status();
             $responseData = $response->json() ?? ['raw' => $response->body()];
             $isSuccess = $response->successful();
 
-            $this->logRequest($nomorAju, $endpoint, $method, $statusCode, $headers, $payload, $responseData, $duration, $isSuccess);
+            $this->logRequest($nomorAju, $endpoint, $method, $statusCode, $headers, $payload, $responseData, $duration, $isSuccess, $correlationId);
 
             return [
                 'status_code' => $statusCode,
                 'success' => $isSuccess,
+                'correlation_id' => $correlationId,
+                'message' => $isSuccess
+                    ? ($responseData['message'] ?? 'OK')
+                    : ($responseData['message'] ?? ($responseData['error'] ?? "Gateway CEISA mengembalikan HTTP {$statusCode}.")),
                 'data' => $responseData,
+            ];
+        } catch (\Illuminate\Http\Client\ConnectionException $e) {
+            $duration = (int) ((microtime(true) - $startTime) * 1000);
+            $isTimeout = str_contains(strtolower($e->getMessage()), 'timed out') || str_contains(strtolower($e->getMessage()), 'timeout');
+            $errorData = [
+                'error' => $e->getMessage(),
+                'error_type' => $isTimeout ? 'timeout' : 'connection',
+            ];
+
+            $this->logRequest($nomorAju, $endpoint, $method, 0, $headers, $payload, $errorData, $duration, false, $correlationId);
+
+            return [
+                'status_code' => 0,
+                'success' => false,
+                'correlation_id' => $correlationId,
+                'error_type' => $errorData['error_type'],
+                'message' => $isTimeout
+                    ? 'Koneksi ke gateway CEISA 4.0 timeout melebihi batas waktu.'
+                    : 'Tidak dapat terhubung ke gateway CEISA 4.0: ' . $e->getMessage(),
+                'data' => $errorData,
             ];
         } catch (\Throwable $e) {
             $duration = (int) ((microtime(true) - $startTime) * 1000);
-            $errorData = ['error' => $e->getMessage()];
+            $errorData = ['error' => $e->getMessage(), 'error_type' => 'exception'];
 
-            $this->logRequest($nomorAju, $endpoint, $method, 500, $headers, $payload, $errorData, $duration, false);
+            $this->logRequest($nomorAju, $endpoint, $method, 500, $headers, $payload, $errorData, $duration, false, $correlationId);
 
             return [
                 'status_code' => 500,
                 'success' => false,
+                'correlation_id' => $correlationId,
+                'error_type' => 'exception',
+                'message' => 'Kesalahan internal pengiriman CEISA 4.0: ' . $e->getMessage(),
                 'data' => $errorData,
             ];
         }
     }
 
     /**
-     * Catat log audit integrasi API
+     * Unggah lampiran biner Dokumen Pelengkap / Gambar Barang (multipart/form-data) sesuai OpenAPI DJBC
+     * (/file/dokumen, /file/barang, /file/upload-dokap-npd).
+     */
+    public function sendMultipart(string $endpoint, string $filePath, array $paramJson, ?string $nomorAju = null, ?string $correlationId = null): array
+    {
+        $baseUrl = rtrim((string) (config('ceisa.api.base_url') ?: $this->baseUrl), '/');
+        $url = $baseUrl . '/' . ltrim($endpoint, '/');
+        $correlationId = $correlationId ?: (string) Str::uuid();
+        $startTime = microtime(true);
+
+        if ((bool) config('ceisa.api.read_only', true)) {
+            $blockedResponse = [
+                'status_code' => 403,
+                'success' => false,
+                'correlation_id' => $correlationId,
+                'message' => 'Mode Tarik Data Saja (Read-Only) aktif: upload file ke CEISA diblokir.',
+                'data' => ['status' => 'blocked'],
+            ];
+            $this->logRequest($nomorAju, $endpoint, 'POST', 403, ['X-Correlation-ID' => $correlationId], $paramJson, $blockedResponse, 0, false, $correlationId);
+            return $blockedResponse;
+        }
+
+        if (!is_file($filePath)) {
+            return [
+                'status_code' => 422,
+                'success' => false,
+                'correlation_id' => $correlationId,
+                'message' => 'Berkas lampiran tidak ditemukan di penyimpanan.',
+                'data' => ['error' => 'File not found'],
+            ];
+        }
+
+        $apiKey = (string) (config('ceisa.api.api_key') ?? $this->apiKey);
+        $baseHeaders = [
+            'beacukai-api-key' => $apiKey,
+            'X-Correlation-ID' => $correlationId,
+        ];
+        if ($appId = config('ceisa.api.application_id', $this->applicationId)) {
+            $baseHeaders['Application-ID'] = $appId;
+        }
+
+        if ($this->authService->isMockMode()) {
+            $token = $this->authService->getAccessToken();
+            $mockRes = [
+                'status_code' => 200,
+                'success' => true,
+                'correlation_id' => $correlationId,
+                'message' => 'Mock Upload Dokap Berhasil',
+                'data' => [
+                    'status' => 'OK',
+                    'message' => 'Lampiran dokumen pelengkap berhasil diunggah ke CEISA 4.0 (Simulasi).',
+                    'param' => $paramJson,
+                    'fileName' => basename($filePath),
+                ],
+            ];
+            $this->logRequest($nomorAju, $endpoint, 'POST', 200, array_merge($baseHeaders, ['Authorization' => 'Bearer ' . $token]), $paramJson, $mockRes, 15, true, $correlationId);
+            return $mockRes;
+        }
+
+        $username = (string) (config('ceisa.api.username') ?? '');
+        $password = (string) (config('ceisa.api.password') ?? '');
+        if (trim($apiKey) === '' || trim($username) === '' || trim($password) === '') {
+            $errorData = ['error' => 'Kredensial CEISA 4.0 belum lengkap untuk upload dokap live.', 'config_error' => true];
+            $this->logRequest($nomorAju, $endpoint, 'POST', 503, $baseHeaders, $paramJson, $errorData, 0, false, $correlationId);
+            return [
+                'status_code' => 503,
+                'success' => false,
+                'config_error' => true,
+                'correlation_id' => $correlationId,
+                'message' => $errorData['error'],
+                'data' => $errorData,
+            ];
+        }
+
+        $headers = $baseHeaders;
+        try {
+            $token = $this->authService->getAccessToken();
+            $headers = array_merge($baseHeaders, ['Authorization' => 'Bearer ' . $token]);
+            $paramString = json_encode($paramJson, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+
+            $uploadCall = fn (array $reqHeaders) => Http::withHeaders($reqHeaders)
+                ->timeout((int) config('ceisa.api.timeout', 30))
+                ->attach('file', fopen($filePath, 'r'), basename($filePath))
+                ->post($url, ['param' => $paramString]);
+
+            $response = $uploadCall($headers);
+            if ($response->status() === 401) {
+                $this->authService->clearToken();
+                $freshToken = $this->authService->getAccessToken();
+                $headers = array_merge($baseHeaders, ['Authorization' => 'Bearer ' . $freshToken]);
+                $response = $uploadCall($headers);
+            }
+
+            $duration = (int) ((microtime(true) - $startTime) * 1000);
+            $statusCode = $response->status();
+            $responseData = $response->json() ?? ['raw' => $response->body()];
+            $isSuccess = $response->successful();
+
+            $this->logRequest($nomorAju, $endpoint, 'POST', $statusCode, $headers, $paramJson, $responseData, $duration, $isSuccess, $correlationId);
+
+            return [
+                'status_code' => $statusCode,
+                'success' => $isSuccess,
+                'correlation_id' => $correlationId,
+                'message' => $isSuccess ? ($responseData['message'] ?? 'OK') : ($responseData['message'] ?? "Upload Dokap gagal (HTTP {$statusCode})."),
+                'data' => $responseData,
+            ];
+        } catch (\Throwable $e) {
+            $duration = (int) ((microtime(true) - $startTime) * 1000);
+            $errorData = ['error' => $e->getMessage()];
+            $this->logRequest($nomorAju, $endpoint, 'POST', 0, $headers, $paramJson, $errorData, $duration, false, $correlationId);
+
+            return [
+                'status_code' => 0,
+                'success' => false,
+                'correlation_id' => $correlationId,
+                'message' => 'Gagal unggah dokumen pelengkap ke CEISA 4.0: ' . $e->getMessage(),
+                'data' => $errorData,
+            ];
+        }
+    }
+
+    /**
+     * Catat log audit integrasi API (dengan redaksi header sensitif sebelum disimpan)
      */
     protected function logRequest(
         ?string $nomorAju,
@@ -143,15 +332,28 @@ class CeisaClientService
         array $payload,
         array $response,
         int $duration,
-        bool $isSuccess
+        bool $isSuccess,
+        ?string $correlationId = null
     ): void {
         try {
+            $sanitizedHeaders = [];
+            foreach ($headers as $k => $v) {
+                $lk = strtolower((string) $k);
+                if (in_array($lk, ['authorization', 'beacukai-api-key', 'x-api-key', 'x-ceisa-webhook-secret'], true)) {
+                    $sanitizedHeaders[$k] = '[REDACTED]';
+                } else {
+                    $sanitizedHeaders[$k] = $v;
+                }
+            }
+
             CeisaApiLog::create([
                 'nomor_aju' => $nomorAju,
+                'correlation_id' => $correlationId,
+                'actor_id' => auth()->id(),
                 'endpoint' => $endpoint,
                 'method' => strtoupper($method),
                 'status_code' => $statusCode,
-                'request_header' => $headers,
+                'request_header' => $sanitizedHeaders,
                 'request_body' => $payload,
                 'response_body' => $response,
                 'duration_ms' => $duration,
@@ -168,7 +370,20 @@ class CeisaClientService
     protected function generateMockResponse(string $endpoint, array $payload, ?string $nomorAju): array
     {
         $nomorAju = $nomorAju ?? ($payload['nomorAju'] ?? ($payload['header']['nomorAju'] ?? '040300' . date('Ymd') . '000001'));
-        $isBC20 = str_contains($nomorAju, '20') || ($payload['kodeDokumen'] ?? ($payload['header']['kodeDokumen'] ?? '')) === '20';
+        $docTypeFromPayload = (string) ($payload['kodeDokumen'] ?? ($payload['header']['kodeDokumen'] ?? ''));
+        if ($docTypeFromPayload !== '') {
+            $isBC20 = ($docTypeFromPayload !== '30');
+        } else {
+            $cleanAjuDigits = preg_replace('/\D/', '', (string) $nomorAju);
+            if (strlen($cleanAjuDigits) >= 6 && substr($cleanAjuDigits, 4, 2) === '30') {
+                $isBC20 = false;
+            } else {
+                $existingDoc = \App\Models\CeisaDocument::where('nomor_aju', $nomorAju)
+                    ->orWhereRaw("REPLACE(nomor_aju, '-', '') = ?", [$cleanAjuDigits])
+                    ->first();
+                $isBC20 = $existingDoc ? ((string) $existingDoc->jenis_dokumen !== '30') : true;
+            }
+        }
 
         // 1. Endpoint Validasi Skema Pre-Check (POST /document/check)
         if (str_contains($endpoint, 'check')) {
@@ -235,9 +450,9 @@ class CeisaClientService
 
         // 3. Endpoint Status & Respon Dokumen Terpadu (GET /status/{nomorAju} atau legacy status-dokumen/respon-dokumen)
         if (str_contains($endpoint, 'status') || str_contains($endpoint, 'respon')) {
-            $noDaftar = '0' . rand(10000, 99999);
+            $noDaftar = '0' . random_int(10000, 99999);
             $tglDaftar = now()->format('Y-m-d');
-            $noRespon = ($isBC20 ? 'SPPB-' : 'NPE-') . '040300-' . date('Y') . '-' . rand(10000, 99999);
+            $noRespon = ($isBC20 ? 'SPPB-' : 'NPE-') . '040300-' . date('Y') . '-' . random_int(10000, 99999);
 
             return [
                 'status_code' => 200,
@@ -285,7 +500,7 @@ class CeisaClientService
                         ? 'Persetujuan Pengeluaran Barang (SPPB) Diterbitkan (Jalur Hijau)' 
                         : 'Nota Pelayanan Ekspor (NPE) Diterbitkan (Jalur Hijau)',
                     'billing' => [
-                        'kodeBilling' => '82026' . rand(1000000000, 9999999999),
+                        'kodeBilling' => '82026' . random_int(1000000000, 9999999999),
                         'totalNominal' => $isBC20 ? 53493750 : 2500000,
                         'tglKadaluarsa' => now()->addDays(3)->format('Y-m-d H:i:s'),
                         'akunPenerimaan' => $isBC20 

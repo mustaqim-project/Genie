@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Traits\Auditable;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -12,7 +13,7 @@ use Illuminate\Support\Str;
 
 class McpCredential extends Model
 {
-    use HasFactory, HasUuids;
+    use HasFactory, HasUuids, Auditable;
 
     protected $table = 'mcp_credentials';
 
@@ -28,6 +29,10 @@ class McpCredential extends Model
         'revoked_at',
         'expires_at',
         'last_used_at',
+    ];
+
+    protected $hidden = [
+        'token_hash',
     ];
 
     protected $casts = [
@@ -70,7 +75,7 @@ class McpCredential extends Model
      */
     public function markAsUsed(): void
     {
-        $this->update(['last_used_at' => now()]);
+        $this->updateQuietly(['last_used_at' => now()]);
     }
 
     /**

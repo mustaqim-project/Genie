@@ -80,7 +80,7 @@
             </div>
 
             <div style="text-align: center; margin-top: 24px;">
-                <a href="{{ url('/portal/client/' . ($shipment->portal_token ?? $shipment->id)) }}" class="btn-action">
+                <a href="{{ $shipment->portal_token ? route('portal.track', $shipment->portal_token) : route('portal.index') }}" class="btn-action">
                     Buka Live Tracking & Unduh Surat Jalan
                 </a>
             </div>

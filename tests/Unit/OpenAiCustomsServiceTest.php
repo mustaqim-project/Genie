@@ -13,6 +13,7 @@ class OpenAiCustomsServiceTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        config(['ai.endpoint' => 'https://api.9router.com/v1']);
         $this->service = app(OpenAiCustomsService::class);
     }
 

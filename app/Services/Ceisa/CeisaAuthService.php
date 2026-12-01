@@ -17,10 +17,10 @@ class CeisaAuthService
 
     public function __construct()
     {
-        $this->authUrl = config('ceisa.api.auth_url', 'https://apis-gw.beacukai.go.id/v1/openapi-auth/user/login');
-        $this->refreshTokenUrl = config('ceisa.api.refresh_token_url', 'https://apis-gw.beacukai.go.id/v1/openapi-auth/user/update-token');
-        $this->username = config('ceisa.api.username');
-        $this->password = config('ceisa.api.password');
+        $this->authUrl = (string) (config('ceisa.api.auth_url') ?: 'https://apis-gw.beacukai.go.id/v1/openapi-auth/user/login');
+        $this->refreshTokenUrl = (string) (config('ceisa.api.refresh_token_url') ?: 'https://apis-gw.beacukai.go.id/v1/openapi-auth/user/update-token');
+        $this->username = (string) (config('ceisa.api.username') ?? '');
+        $this->password = (string) (config('ceisa.api.password') ?? '');
         $this->mockMode = (bool) config('ceisa.api.mock_mode', false);
         $this->tokenTtl = (int) config('ceisa.api.token_cache_ttl', 240);
     }
@@ -30,7 +30,8 @@ class CeisaAuthService
      */
     public function getAccessToken(): string
     {
-        $cacheKey = 'ceisa_access_token_' . md5($this->username);
+        $username = (string) (config('ceisa.api.username') ?? $this->username);
+        $cacheKey = 'ceisa_access_token_' . md5($username);
 
         $cachedToken = Cache::get($cacheKey);
         if ($cachedToken) {
@@ -38,7 +39,7 @@ class CeisaAuthService
         }
 
         // Coba refresh token terlebih dahulu jika ada refresh token di cache
-        $refreshTokenKey = 'ceisa_refresh_token_' . md5($this->username);
+        $refreshTokenKey = 'ceisa_refresh_token_' . md5($username);
         $refreshToken = Cache::get($refreshTokenKey);
         if ($refreshToken && !$this->isMockMode()) {
             $refreshed = $this->refreshToken($refreshToken);
@@ -50,7 +51,7 @@ class CeisaAuthService
         return $this->requestNewToken();
     }
 
-    protected function isMockMode(): bool
+    public function isMockMode(): bool
     {
         return (bool) config('ceisa.api.mock_mode', $this->mockMode);
     }
@@ -60,11 +61,18 @@ class CeisaAuthService
      */
     public function requestNewToken(): string
     {
+        $username = (string) (config('ceisa.api.username') ?? $this->username);
+        $password = (string) (config('ceisa.api.password') ?? $this->password);
+
         if ($this->isMockMode()) {
-            $mockToken = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.mock_ceisa_token_for_' . $this->username . '_' . time();
-            $cacheKey = 'ceisa_access_token_' . md5($this->username);
+            $mockToken = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.mock_ceisa_token_for_' . $username . '_' . time();
+            $cacheKey = 'ceisa_access_token_' . md5($username);
             Cache::put($cacheKey, $mockToken, $this->tokenTtl);
             return $mockToken;
+        }
+
+        if (trim($username) === '' || trim($password) === '') {
+            throw new \RuntimeException('Kredensial CEISA 4.0 (username/password) belum dikonfigurasi untuk mode live.');
         }
 
         try {
@@ -79,16 +87,17 @@ class CeisaAuthService
             }
 
             $loginPayload = [
-                'username' => $this->username,
-                'password' => $this->password,
+                'username' => $username,
+                'password' => $password,
             ];
             if ($appId = config('ceisa.api.application_id')) {
                 $loginPayload['application_id'] = $appId;
             }
 
+            $authUrl = (string) (config('ceisa.api.auth_url') ?: $this->authUrl);
             $response = Http::withHeaders($authHeaders)
                 ->timeout(config('ceisa.api.timeout', 30))
-                ->post($this->authUrl, $loginPayload);
+                ->post($authUrl, $loginPayload);
 
             if ($response->successful()) {
                 $data = $response->json();
@@ -96,11 +105,11 @@ class CeisaAuthService
                 $refreshToken = $data['item']['refresh_token'] ?? $data['refresh_token'] ?? null;
 
                 if ($token) {
-                    $cacheKey = 'ceisa_access_token_' . md5($this->username);
+                    $cacheKey = 'ceisa_access_token_' . md5($username);
                     Cache::put($cacheKey, $token, $this->tokenTtl);
 
                     if ($refreshToken) {
-                        $refreshTokenKey = 'ceisa_refresh_token_' . md5($this->username);
+                        $refreshTokenKey = 'ceisa_refresh_token_' . md5($username);
                         Cache::put($refreshTokenKey, $refreshToken, 86400); // 24 jam
                     }
 
@@ -121,11 +130,22 @@ class CeisaAuthService
      */
     public function refreshToken(string $refreshToken): ?string
     {
+        $username = (string) (config('ceisa.api.username') ?? $this->username);
+
         try {
-            $response = Http::timeout(config('ceisa.api.timeout', 30))
+            $headers = ['Content-Type' => 'application/json'];
+            if ($apiKey = config('ceisa.api.api_key')) {
+                $headers['beacukai-api-key'] = $apiKey;
+            }
+            if ($appId = config('ceisa.api.application_id')) {
+                $headers['Application-ID'] = $appId;
+            }
+
+            $response = Http::withHeaders($headers)
+                ->timeout(config('ceisa.api.timeout', 30))
                 ->post($this->refreshTokenUrl, [
                     'refresh_token' => $refreshToken,
-                    'username' => $this->username,
+                    'username' => $username,
                 ]);
 
             if ($response->successful()) {
@@ -134,10 +154,10 @@ class CeisaAuthService
                 $newRefreshToken = $data['item']['refresh_token'] ?? $data['refresh_token'] ?? $refreshToken;
 
                 if ($newToken) {
-                    $cacheKey = 'ceisa_access_token_' . md5($this->username);
+                    $cacheKey = 'ceisa_access_token_' . md5($username);
                     Cache::put($cacheKey, $newToken, $this->tokenTtl);
 
-                    $refreshTokenKey = 'ceisa_refresh_token_' . md5($this->username);
+                    $refreshTokenKey = 'ceisa_refresh_token_' . md5($username);
                     Cache::put($refreshTokenKey, $newRefreshToken, 86400);
 
                     return $newToken;
@@ -155,8 +175,9 @@ class CeisaAuthService
      */
     public function clearToken(): void
     {
-        $cacheKey = 'ceisa_access_token_' . md5($this->username);
-        $refreshTokenKey = 'ceisa_refresh_token_' . md5($this->username);
+        $username = (string) (config('ceisa.api.username') ?? $this->username);
+        $cacheKey = 'ceisa_access_token_' . md5($username);
+        $refreshTokenKey = 'ceisa_refresh_token_' . md5($username);
         Cache::forget($cacheKey);
         Cache::forget($refreshTokenKey);
     }

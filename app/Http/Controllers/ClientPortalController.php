@@ -8,13 +8,26 @@ use App\Models\ShipmentDocument;
 use App\Services\Shipment\ShipmentWorkflowService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
-class ClientPortalController extends Controller
+class ClientPortalController extends Controller implements HasMiddleware
 {
     protected ShipmentWorkflowService $workflowService;
+
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('auth', only: ['generateToken']),
+            new Middleware('permission:document.view|document.edit', only: ['generateToken']),
+        ];
+    }
 
     public function __construct(ShipmentWorkflowService $workflowService)
     {
@@ -22,11 +35,10 @@ class ClientPortalController extends Controller
     }
 
     /**
-     * Index router fallback (Redirects to latest project tracking or list if authenticated)
+     * Index router (Redirects only when a valid token is explicitly provided; never exposes latest shipment)
      */
     public function index(Request $request, ?string $token = null)
     {
-        // 1. Jika token adalah token tracking shipment
         if ($token) {
             $shipment = Shipment::where('portal_token', $token)->first();
             if ($shipment) {
@@ -34,16 +46,12 @@ class ClientPortalController extends Controller
             }
         }
 
-        // 2. Fallback: ambil shipment aktif terbaru
-        $latestShipment = Shipment::latest()->first();
-        if ($latestShipment) {
-            if (empty($latestShipment->portal_token) || !$latestShipment->portal_expires_at) {
-                $latestShipment->generatePortalToken(7);
-            }
-            return redirect()->route('portal.track', $latestShipment->portal_token);
-        }
-
-        return redirect()->route('login')->withErrors(['email' => 'Belum ada data pengapalan proyek aktif.']);
+        return response()->view('portal.expired', [
+            'reason' => 'NOT_FOUND',
+            'title' => 'Tautan Pelacakan Tidak Ditemukan',
+            'message' => 'Gunakan tautan pelacakan unik resmi dari tim kami.',
+            'shipment' => null,
+        ], 404);
     }
 
     /**
@@ -65,13 +73,13 @@ class ClientPortalController extends Controller
             ], 404);
         }
 
-        // 2. Token kedaluwarsa (Expired Timer)
+        // 2. Token kedaluwarsa (Expired Timer) — jangan bocorkan metadata shipment pada respons 403
         if ($shipment->portal_expires_at && $shipment->portal_expires_at->isPast()) {
             return response()->view('portal.expired', [
                 'reason' => 'EXPIRED',
                 'title' => 'Tautan Pelacakan Telah Kedaluwarsa',
                 'message' => 'Demi menjaga keamanan kerahasiaan data kepabeanan dan dokumen ekspor-impor perusahaan Anda, tautan pelacakan ini telah otomatis kedaluwarsa setelah melewati batas durasi timer yang ditentukan.',
-                'shipment' => $shipment,
+                'shipment' => null,
                 'expiredAt' => $shipment->portal_expires_at,
             ], 403);
         }
@@ -80,23 +88,50 @@ class ClientPortalController extends Controller
         $shipment->update(['portal_last_accessed_at' => now()]);
 
         try {
-            DB::table('client_portal_activity')->insert([
-                'id' => (string) Str::uuid(),
-                'token_id' => $shipment->id, // fallback UUID
-                'action' => 'VIEW_TRACKING',
+            $tokenId = null;
+            if (Schema::hasTable('client_portal_tokens')) {
+                $tokenHash = hash('sha256', $token);
+                $tokenRecord = DB::table('client_portal_tokens')
+                    ->where('token_hash', $tokenHash)
+                    ->first();
+                if ($tokenRecord) {
+                    $tokenId = $tokenRecord->id;
+                    DB::table('client_portal_tokens')
+                        ->where('id', $tokenRecord->id)
+                        ->update(['last_used_at' => now(), 'updated_at' => now()]);
+                }
+            }
+
+            if (Schema::hasTable('client_portal_activity')) {
+                DB::table('client_portal_activity')->insert([
+                    'id' => (string) Str::uuid(),
+                    'token_id' => $tokenId,
+                    'action' => 'VIEW_TRACKING',
+                    'shipment_id' => $shipment->id,
+                    'ip' => request()->ip(),
+                    'device' => request()->userAgent(),
+                    'created_at' => now(),
+                ]);
+            }
+        } catch (\Throwable $e) {
+            Log::warning('Failed to record client portal activity', [
                 'shipment_id' => $shipment->id,
-                'ip' => request()->ip(),
-                'device' => request()->userAgent(),
-                'created_at' => now(),
+                'error' => $e->getMessage(),
             ]);
-        } catch (\Throwable $e) {}
+        }
 
         $client = $shipment->client;
 
-        // Hitung sisa masa aktif timer
-        $diffHours = (int) ceil(now()->diffInHours($shipment->portal_expires_at, false));
-        $diffDays = (int) ceil(now()->diffInDays($shipment->portal_expires_at, false));
-        $remainingHuman = $shipment->portal_expires_at->diffForHumans(['syntax' => Carbon::DIFF_RELATIVE_TO_NOW]);
+        // Hitung sisa masa aktif timer (null-safe jika portal_expires_at kosong)
+        $diffHours = $shipment->portal_expires_at
+            ? (int) ceil(now()->diffInHours($shipment->portal_expires_at, false))
+            : null;
+        $diffDays = $shipment->portal_expires_at
+            ? (int) ceil(now()->diffInDays($shipment->portal_expires_at, false))
+            : null;
+        $remainingHuman = $shipment->portal_expires_at
+            ? $shipment->portal_expires_at->diffForHumans(['syntax' => Carbon::DIFF_RELATIVE_TO_NOW])
+            : null;
 
         // Map tahapan internal (P01 - P14) ke 6 fase perjalanan kargo ramah klien
         $stageIndex = $shipment->stage_index;
@@ -109,13 +144,23 @@ class ClientPortalController extends Controller
             default           => 0, // Kumpul Berkas & Verifikasi
         };
 
+        $structuredDraft = DocumentReviewController::buildStructuredDraft($shipment);
+        $clientInvoices = \App\Models\ClientInvoice::where('shipment_id', $shipment->id)->latest()->get();
+        $doPaymentRequests = \App\Models\DoPaymentRequest::where('shipment_id', $shipment->id)
+            ->where('payment_option', \App\Models\DoPaymentRequest::OPTION_CLIENT_PAY)
+            ->latest()
+            ->get();
+
         return view('portal.track', compact(
             'shipment',
             'client',
             'activePhase',
             'remainingHuman',
             'diffHours',
-            'diffDays'
+            'diffDays',
+            'structuredDraft',
+            'clientInvoices',
+            'doPaymentRequests'
         ));
     }
 
@@ -147,26 +192,243 @@ class ClientPortalController extends Controller
     }
 
     /**
-     * Klien Mengunggah Berkas Dokumen Pelengkap secara Mandiri via Shipment ID (Legacy)
+     * Klien menambahkan komentar per item/sisi Kiri-Kanan pada Preview Draft PIB/PEB.
      */
-    public function uploadDocument(string $shipmentId, Request $request)
+    public function storeReviewComment(string $token, Request $request)
     {
-        $request->validate([
-            'document_type' => 'required|string',
-            'document_file' => 'required|file|mimes:pdf,jpg,jpeg,png,doc,docx,xlsx,xls|max:10240',
+        $shipment = Shipment::with(['client', 'ceisaDocument'])->where('portal_token', $token)->firstOrFail();
+
+        if ($shipment->portal_expires_at && $shipment->portal_expires_at->isPast()) {
+            return back()->with('error', 'Tautan pelacakan telah kedaluwarsa.');
+        }
+
+        $validated = $request->validate([
+            'section_key' => 'required|string|max:60',
+            'side' => 'required|in:left,right',
+            'shipment_item_id' => 'nullable|uuid',
+            'field_label' => 'nullable|string|max:120',
+            'checklist_key' => 'nullable|string|max:80',
+            'comment' => 'required|string|max:2000',
+            'author_name' => 'nullable|string|max:120',
         ]);
 
-        $shipment = Shipment::findOrFail($shipmentId);
-        $file = $request->file('document_file');
+        $isExport = strtoupper((string) $shipment->type) === 'EXPORT' || str_contains(strtoupper((string) $shipment->jenis_layanan), 'EXPORT');
+        $authorName = trim((string) ($validated['author_name'] ?? ''))
+            ?: ($shipment->client?->pic_name ?: ($shipment->client?->nama_perusahaan ?? 'Customer'));
 
-        $doc = $this->workflowService->uploadDocument(
-            $shipment,
-            $request->document_type,
-            $file,
-            'Diunggah mandiri oleh Klien via Portal Klien.'
-        );
+        \App\Models\DocumentReviewComment::create([
+            'shipment_id' => $shipment->id,
+            'ceisa_document_id' => $shipment->ceisa_document_id,
+            'document_kind' => $isExport ? 'PEB' : 'PIB',
+            'revision_no' => (int) ($shipment->doc_review_revision ?? 1),
+            'section_key' => $validated['section_key'],
+            'side' => $validated['side'],
+            'shipment_item_id' => $validated['shipment_item_id'] ?? null,
+            'field_label' => $validated['field_label'] ?? null,
+            'author_type' => 'CUSTOMER',
+            'author_name' => $authorName,
+            'comment' => $validated['comment'],
+            'status' => \App\Models\DocumentReviewComment::STATUS_OPEN,
+        ]);
 
-        return back()->with('success', "Berkas [{$doc->catatan}] berhasil dikirim ke Tim Dokumen untuk verifikasi.");
+        $checklist = is_array($shipment->doc_review_checklist) ? $shipment->doc_review_checklist : [];
+        if (!empty($validated['checklist_key'])) {
+            $checklist[$validated['checklist_key']] = [
+                'status' => 'rejected',
+                'updated_by' => $authorName,
+                'updated_at' => now()->toIso8601String(),
+            ];
+        }
+
+        $shipment->update([
+            'doc_review_status' => 'CHANGES_REQUESTED',
+            'doc_review_approved_at' => null,
+            'doc_review_checklist' => $checklist,
+        ]);
+
+        \App\Models\ShipmentEvent::create([
+            'shipment_id' => $shipment->id,
+            'process_code' => 'DOC_REVIEW_CUSTOMER_COMMENT',
+            'from_status' => $shipment->status_tahap,
+            'to_status' => $shipment->status_tahap ?? 'PENDING',
+            'actor_id' => null,
+            'note' => "Komentar Customer [{$validated['section_key']}/" . ($validated['side'] === 'left' ? 'Kiri' : 'Kanan') . "] {$authorName}: {$validated['comment']}",
+            'created_at' => now(),
+        ]);
+
+        return back()->with('success', 'Komentar Anda pada preview PIB/PEB berhasil tersimpan & dikirim ke Tim Dokumen.');
+    }
+
+    /**
+     * Customer menyetujui (Approve) Draft PIB/PEB secara resmi via Portal Link.
+     */
+    public function approveReviewByToken(string $token, Request $request)
+    {
+        $shipment = Shipment::with('client')->where('portal_token', $token)->firstOrFail();
+
+        if ($shipment->portal_expires_at && $shipment->portal_expires_at->isPast()) {
+            return back()->with('error', 'Tautan pelacakan telah kedaluwarsa.');
+        }
+
+        $signer = trim((string) $request->input('signer_name', ''))
+            ?: ($shipment->client?->pic_name ?: ($shipment->client?->nama_perusahaan ?? 'Customer'));
+
+        $shipment->update([
+            'doc_review_status' => 'APPROVED',
+            'doc_review_approved_by_type' => 'CUSTOMER',
+            'doc_review_approved_by_name' => $signer,
+            'doc_review_approved_at' => now(),
+        ]);
+
+        \App\Models\DocumentReviewComment::where('shipment_id', $shipment->id)
+            ->where('status', \App\Models\DocumentReviewComment::STATUS_OPEN)
+            ->update([
+                'status' => \App\Models\DocumentReviewComment::STATUS_RESOLVED,
+                'resolved_at' => now(),
+                'resolved_by_name' => $signer . ' (Customer Approved)',
+            ]);
+
+        \App\Models\ShipmentEvent::create([
+            'shipment_id' => $shipment->id,
+            'process_code' => 'DOC_REVIEW_CUSTOMER_APPROVED',
+            'from_status' => $shipment->status_tahap,
+            'to_status' => $shipment->status_tahap ?? 'APPROVED',
+            'actor_id' => null,
+            'note' => "Customer Menyetujui Draft PIB/PEB secara resmi via Portal Klien oleh {$signer}.",
+            'created_at' => now(),
+        ]);
+
+        return back()->with('success', 'Terima kasih! Draft PIB/PEB telah resmi Anda setujui dan proses pengajuan/penagihan dapat dilanjutkan.');
+    }
+
+    /**
+     * Customer toggle checklist persetujuan per bagian via Portal Token.
+     */
+    public function toggleReviewChecklistByToken(string $token, Request $request)
+    {
+        $shipment = Shipment::with('client')->where('portal_token', $token)->firstOrFail();
+
+        if ($shipment->portal_expires_at && $shipment->portal_expires_at->isPast()) {
+            return $request->wantsJson()
+                ? response()->json(['success' => false, 'message' => 'Tautan kedaluwarsa.'], 410)
+                : back()->with('error', 'Tautan pelacakan telah kedaluwarsa.');
+        }
+
+        $validated = $request->validate([
+            'item_key' => 'required|string|max:80',
+            'status' => 'required|in:approved,rejected,pending',
+        ]);
+
+        $signer = $shipment->client?->pic_name ?: ($shipment->client?->nama_perusahaan ?? 'Customer');
+        $checklist = is_array($shipment->doc_review_checklist) ? $shipment->doc_review_checklist : [];
+        if ($validated['status'] === 'pending') {
+            unset($checklist[$validated['item_key']]);
+        } else {
+            $checklist[$validated['item_key']] = [
+                'status' => $validated['status'],
+                'updated_by' => $signer,
+                'updated_at' => now()->toIso8601String(),
+            ];
+        }
+
+        $shipment->update(['doc_review_checklist' => $checklist]);
+
+        return $request->wantsJson()
+            ? response()->json(['success' => true, 'checklist' => $checklist])
+            : back()->with('success', 'Checklist review diperbarui.');
+    }
+
+    /**
+     * Preview dokumen lampiran pendukung secara aman via Portal Token.
+     */
+    public function previewDocumentByToken(string $token, string $docId, Request $request)
+    {
+        $shipment = Shipment::where('portal_token', $token)->firstOrFail();
+
+        if ($shipment->portal_expires_at && $shipment->portal_expires_at->isPast()) {
+            abort(410, 'Tautan pelacakan telah kedaluwarsa.');
+        }
+
+        $source = (string) $request->query('source', 'shipment');
+        if ($source === 'item') {
+            $doc = \App\Models\ShipmentItemDocument::where('shipment_id', $shipment->id)->findOrFail($docId);
+            $rawName = (string) ($doc->file_name ?? basename($doc->file_path) ?: 'lampiran.pdf');
+        } else {
+            $doc = $shipment->documents()->findOrFail($docId);
+            $rawName = (string) ($doc->nama_file ?? basename($doc->file_path) ?: 'dokumen.pdf');
+        }
+
+        $relPath = (string) $doc->file_path;
+        $diskName = null;
+        foreach (['private', 'local', 'public'] as $candidate) {
+            if ($relPath !== '' && Storage::disk($candidate)->exists($relPath)) {
+                $diskName = $candidate;
+                break;
+            }
+        }
+        if (!$diskName) {
+            abort(404, 'Berkas dokumen tidak ditemukan di penyimpanan.');
+        }
+
+        $fullPath = Storage::disk($diskName)->path($relPath);
+        $ext = strtolower(pathinfo($rawName, PATHINFO_EXTENSION));
+        $safeInlineMimes = [
+            'pdf' => ['application/pdf'],
+            'jpg' => ['image/jpeg'],
+            'jpeg' => ['image/jpeg'],
+            'png' => ['image/png'],
+            'webp' => ['image/webp'],
+        ];
+
+        $detectedMime = '';
+        try {
+            if (class_exists(\finfo::class) && is_file($fullPath) && is_readable($fullPath)) {
+                $finfo = new \finfo(FILEINFO_MIME_TYPE);
+                $detectedMime = strtolower((string) (@$finfo->file($fullPath) ?: ''));
+            }
+        } catch (\Throwable) {
+            $detectedMime = '';
+        }
+
+        if (isset($safeInlineMimes[$ext]) && in_array($detectedMime, $safeInlineMimes[$ext], true)) {
+            return response()->file($fullPath, [
+                'Content-Type' => $safeInlineMimes[$ext][0],
+                'Content-Disposition' => 'inline; filename="' . addslashes(basename($rawName)) . '"',
+                'X-Content-Type-Options' => 'nosniff',
+                'Cache-Control' => 'private, no-store, max-age=0',
+                'Content-Security-Policy' => "frame-ancestors 'self' http://localhost:* http://127.0.0.1:* http://*.test:*",
+            ]);
+        }
+
+        return response()->download($fullPath, basename($rawName));
+    }
+
+    /**
+     * Customer mengunggah bukti transfer pembayaran DO langsung (Opsi 2).
+     */
+    public function uploadDoPaymentProof(string $token, string $reqId, Request $request)
+    {
+        $shipment = Shipment::where('portal_token', $token)->firstOrFail();
+
+        if ($shipment->portal_expires_at && $shipment->portal_expires_at->isPast()) {
+            return back()->with('error', 'Tautan pelacakan telah kedaluwarsa.');
+        }
+
+        $request->validate([
+            'proof_file' => 'required|file|mimes:pdf,jpg,jpeg,png|max:10240',
+            'notes' => 'nullable|string|max:500',
+        ]);
+
+        $paymentReq = \App\Models\DoPaymentRequest::where('shipment_id', $shipment->id)->findOrFail($reqId);
+        $proofPath = $request->file('proof_file')->store("shipments/{$shipment->id}/do_client_proofs", 'private');
+
+        $paymentReq->update([
+            'proof_file_path' => $proofPath,
+            'status' => 'PROOF_UPLOADED',
+            'notes' => trim(($paymentReq->notes ? $paymentReq->notes . ' | ' : '') . 'Bukti Klien: ' . ($request->input('notes') ?: 'Terlampir')),
+        ]);
+
+        return back()->with('success', "Bukti pembayaran DO {$paymentReq->request_no} berhasil dikirim ke tim Finance & DO untuk verifikasi.");
     }
 
     /**
@@ -174,6 +436,14 @@ class ClientPortalController extends Controller
      */
     public function generateToken(Request $request, string $id)
     {
+        abort_unless(
+            $request->user()?->hasPermission('document.view')
+            || $request->user()?->hasPermission('document.edit')
+            || Gate::allows('document.view')
+            || Gate::allows('document.edit'),
+            403
+        );
+
         $request->validate([
             'duration_days' => 'required|integer|min:1|max:90',
         ]);

@@ -38,7 +38,55 @@ class SettingController extends Controller implements HasMiddleware
         $kantorList = config('ceisa.kantor_pabean', []);
         $settings = \App\Models\SystemSetting::getAllGrouped();
 
-        return view('settings.index', compact('users', 'roles', 'permissions', 'config', 'logs', 'waSetting', 'socialAccounts', 'kantorList', 'settings'));
+        $featureSettings = [
+            'core_auto_dedup_items' => (bool) ($settings['core_auto_dedup_items'] ?? true),
+            'core_block_duplicate_bl' => (bool) ($settings['core_block_duplicate_bl'] ?? true),
+            'core_default_free_time_days' => (int) ($settings['core_default_free_time_days'] ?? 7),
+            'core_ai_extraction_enabled' => (bool) ($settings['core_ai_extraction_enabled'] ?? true),
+            'document_require_review_approval' => (bool) ($settings['document_require_review_approval'] ?? false),
+            'sales_geofence_radius_m' => (int) ($settings['sales_geofence_radius_m'] ?? 200),
+            'sales_ping_interval_sec' => (int) ($settings['sales_ping_interval_sec'] ?? 30),
+            'hrm_allow_field_attendance' => (bool) ($settings['hrm_allow_field_attendance'] ?? true),
+            'hrm_block_mock_gps' => (bool) ($settings['hrm_block_mock_gps'] ?? true),
+            'hrm_grace_period_minutes' => (int) ($settings['hrm_grace_period_minutes'] ?? 15),
+            'hrm_late_fine_per_10m_idr' => (int) ($settings['hrm_late_fine_per_10m_idr'] ?? 5000),
+            'hrm_cutoff_day' => (int) ($settings['hrm_cutoff_day'] ?? 25),
+            'hrm_saturday_end_time' => (string) ($settings['hrm_saturday_end_time'] ?? '12:00'),
+            'hrm_saturday_incentive_idr' => (int) ($settings['hrm_saturday_incentive_idr'] ?? 50000),
+            'hrm_overtime_hourly_idr' => (int) ($settings['hrm_overtime_hourly_idr'] ?? 10000),
+            'hrm_overtime_meal_idr' => (int) ($settings['hrm_overtime_meal_idr'] ?? 15000),
+            'hrm_payroll_auto_journal' => (bool) ($settings['hrm_payroll_auto_journal'] ?? true),
+            'finance_default_payment_terms_days' => (int) ($settings['finance_default_payment_terms_days'] ?? 30),
+            'finance_ppn_rate_pct' => (float) ($settings['finance_ppn_rate_pct'] ?? 11.0),
+            'finance_ppn_jasa_rate_pct' => (float) ($settings['finance_ppn_jasa_rate_pct'] ?? 1.1),
+            'finance_pph23_rate_pct' => (float) ($settings['finance_pph23_rate_pct'] ?? 2.0),
+            'finance_pph_final_rate_pct' => (float) ($settings['finance_pph_final_rate_pct'] ?? 0.5),
+            'finance_auto_lock_closed_period' => (bool) ($settings['finance_auto_lock_closed_period'] ?? true),
+            'crm_surat_kuasa_min_days' => (int) ($settings['crm_surat_kuasa_min_days'] ?? 30),
+            'crm_max_discount_without_approval_pct' => (float) ($settings['crm_max_discount_without_approval_pct'] ?? 10.0),
+            'google_calendar_client_id' => (string) ($settings['google_calendar_client_id'] ?? ''),
+            'google_calendar_client_secret' => (string) ($settings['google_calendar_client_secret'] ?? ''),
+            'radar_ais_provider' => (string) ($settings['radar_ais_provider'] ?? config('services.radar.ais_provider', 'custom')),
+            'radar_ais_api_url' => (string) ($settings['radar_ais_api_url'] ?? config('services.radar.ais_api_url', '')),
+            'radar_ais_api_key' => (string) ($settings['radar_ais_api_key'] ?? config('services.radar.ais_api_key', '')),
+            'radar_flight_api_url' => (string) ($settings['radar_flight_api_url'] ?? config('services.radar.flight_api_url', '')),
+            'radar_flight_api_key' => (string) ($settings['radar_flight_api_key'] ?? config('services.radar.flight_api_key', '')),
+            'radar_opensky_username' => (string) ($settings['radar_opensky_username'] ?? config('services.radar.opensky_username', '')),
+            'radar_opensky_password' => (string) ($settings['radar_opensky_password'] ?? config('services.radar.opensky_password', '')),
+        ];
+
+        return view('settings.index', compact(
+            'users',
+            'roles',
+            'permissions',
+            'config',
+            'logs',
+            'waSetting',
+            'socialAccounts',
+            'kantorList',
+            'settings',
+            'featureSettings'
+        ));
     }
 
     public function storeUser(Request $request)
@@ -211,7 +259,7 @@ class SettingController extends Controller implements HasMiddleware
                 'account_name' => $validated['account_name'],
                 'username' => ltrim($validated['username'], '@'),
                 'status' => 'active',
-                'followers_count' => rand(800, 4500),
+                'followers_count' => 0,
                 'metadata' => ['connected_at' => now()->toIso8601String()],
             ]
         );
@@ -497,5 +545,62 @@ class SettingController extends Controller implements HasMiddleware
         );
 
         return response()->json($result);
+    }
+
+    /**
+     * Simpan Pengaturan Terpusat Seluruh Modul Fitur (Core, Sales Tracking, HRM, Finance, CRM).
+     */
+    public function updateFeatureSettings(Request $request)
+    {
+        $validated = $request->validate([
+            'core_default_free_time_days' => 'required|integer|min:0|max:60',
+            'sales_geofence_radius_m' => 'required|integer|min:50|max:5000',
+            'sales_ping_interval_sec' => 'required|integer|min:10|max:600',
+            'hrm_grace_period_minutes' => 'required|integer|min:0|max:120',
+            'hrm_late_fine_per_10m_idr' => 'nullable|integer|min:0|max:100000',
+            'hrm_cutoff_day' => 'nullable|integer|min:1|max:28',
+            'hrm_saturday_end_time' => 'nullable|string|max:10',
+            'hrm_saturday_incentive_idr' => 'nullable|integer|min:0|max:1000000',
+            'hrm_overtime_hourly_idr' => 'nullable|integer|min:0|max:500000',
+            'hrm_overtime_meal_idr' => 'nullable|integer|min:0|max:200000',
+            'finance_default_payment_terms_days' => 'required|integer|min:0|max:180',
+            'finance_ppn_rate_pct' => 'required|numeric|min:0|max:25',
+            'finance_ppn_jasa_rate_pct' => 'nullable|numeric|min:0|max:25',
+            'finance_pph23_rate_pct' => 'nullable|numeric|min:0|max:25',
+            'finance_pph_final_rate_pct' => 'nullable|numeric|min:0|max:25',
+            'crm_surat_kuasa_min_days' => 'required|integer|min:0|max:365',
+            'crm_max_discount_without_approval_pct' => 'required|numeric|min:0|max:100',
+            'google_calendar_client_id' => 'nullable|string|max:255',
+            'google_calendar_client_secret' => 'nullable|string|max:255',
+            'radar_ais_provider' => 'nullable|in:aisstream,custom,datalastic,vesselfinder,myshiptracking',
+            'radar_ais_api_url' => 'nullable|url|max:255',
+            'radar_ais_api_key' => 'nullable|string|max:255',
+            'radar_flight_api_url' => 'nullable|url|max:255',
+            'radar_flight_api_key' => 'nullable|string|max:255',
+            'radar_opensky_username' => 'nullable|string|max:150',
+            'radar_opensky_password' => 'nullable|string|max:150',
+        ]);
+
+        $boolKeys = [
+            'core_auto_dedup_items',
+            'core_block_duplicate_bl',
+            'core_ai_extraction_enabled',
+            'document_require_review_approval',
+            'hrm_allow_field_attendance',
+            'hrm_block_mock_gps',
+            'hrm_payroll_auto_journal',
+            'finance_auto_lock_closed_period',
+        ];
+
+        foreach ($boolKeys as $key) {
+            \App\Models\SystemSetting::set($key, $request->boolean($key), 'features');
+        }
+
+        foreach ($validated as $key => $val) {
+            \App\Models\SystemSetting::set($key, $val, 'features');
+        }
+
+        return redirect()->route('setting.index', ['tab' => 'feature_modules'])
+            ->with('success', 'Pengaturan terpusat seluruh modul fitur berhasil disimpan.');
     }
 }

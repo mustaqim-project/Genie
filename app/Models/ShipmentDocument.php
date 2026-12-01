@@ -12,6 +12,7 @@ class ShipmentDocument extends Model
 {
     use HasFactory, HasUuids, SoftDeletes, Auditable;
 
+    protected $table = 'shipment_documents';
     protected $keyType = 'string';
     public $incrementing = false;
 
@@ -21,6 +22,7 @@ class ShipmentDocument extends Model
         'nama_file',
         'file_path',
         'file_size_kb',
+        'file_hash',
         'status',
         'version',
         'is_current',
@@ -67,8 +69,14 @@ class ShipmentDocument extends Model
 
     public function getFileUrlAttribute(): ?string
     {
-        if ($this->file_path && \Illuminate\Support\Facades\Storage::disk('public')->exists($this->file_path)) {
-            return \Illuminate\Support\Facades\Storage::disk('public')->url($this->file_path);
+        if (
+            $this->file_path
+            && (
+                \Illuminate\Support\Facades\Storage::disk('private')->exists($this->file_path)
+                || \Illuminate\Support\Facades\Storage::disk('public')->exists($this->file_path)
+            )
+        ) {
+            return route('core.document.preview-doc', ['id' => $this->shipment_id, 'docId' => $this->id]);
         }
         return null;
     }

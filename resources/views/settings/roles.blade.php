@@ -238,19 +238,19 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
 
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-[12px]">
             <div class="rounded-[12px] bg-white dark:bg-[#1C1C1E] border border-black/5 dark:border-white/5 p-3 space-y-1 shadow-2xs">
-                <span class="font-bold text-[#0284c7]">[R-ADM / R-OWN] Pimpinan & Admin</span>
+                <span class="font-bold text-[#0284c7]">Pimpinan &amp; Administrator</span>
                 <p class="text-black/60 dark:text-white/60 leading-relaxed text-[11px]">Memiliki hak akses penuh tanpa batasan terhadap seluruh modul bisnis, laporan laba rugi, CEISA, dan approval pabean.</p>
             </div>
             <div class="rounded-[12px] bg-white dark:bg-[#1C1C1E] border border-black/5 dark:border-white/5 p-3 space-y-1 shadow-2xs">
-                <span class="font-bold text-[#248A3D] dark:text-[#30D158]">[R-DOC / R-SPV] Tim Dokumen PPJK</span>
+                <span class="font-bold text-[#248A3D] dark:text-[#30D158]">Tim Dokumen PPJK</span>
                 <p class="text-black/60 dark:text-white/60 leading-relaxed text-[11px]">Mengelola pengapalan, ekstraksi packing list, draft PIB/PEB, dan pengajuan submit respon dokumen ke CEISA 4.0.</p>
             </div>
             <div class="rounded-[12px] bg-white dark:bg-[#1C1C1E] border border-black/5 dark:border-white/5 p-3 space-y-1 shadow-2xs">
-                <span class="font-bold text-[#FF9500] dark:text-[#FF9F0A]">[R-FIN] Keuangan & Kasir</span>
-                <p class="text-black/60 dark:text-white/60 leading-relaxed text-[11px]">Mengelola piutang invoice P19, pembayaran hutang vendor pelayaran/truk, rekonsiliasi kas & bank, dan rekap pajak.</p>
+                <span class="font-bold text-[#FF9500] dark:text-[#FF9F0A]">Keuangan &amp; Kasir</span>
+                <p class="text-black/60 dark:text-white/60 leading-relaxed text-[11px]">Mengelola piutang invoice, pembayaran hutang vendor pelayaran/truk, rekonsiliasi kas &amp; bank, dan rekap pajak.</p>
             </div>
             <div class="rounded-[12px] bg-white dark:bg-[#1C1C1E] border border-black/5 dark:border-white/5 p-3 space-y-1 shadow-2xs">
-                <span class="font-bold text-[#AF52DE] dark:text-[#BF5AF2]">[R-TRF / R-FLD] Tim Traffic Lapangan</span>
+                <span class="font-bold text-[#AF52DE] dark:text-[#BF5AF2]">Tim Traffic Lapangan</span>
                 <p class="text-black/60 dark:text-white/60 leading-relaxed text-[11px]">Memantau fisik kontainer pelabuhan, pendampingan behandle jalur merah, koordinasi supir truk, dan upload Surat Jalan.</p>
             </div>
         </div>

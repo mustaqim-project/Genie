@@ -707,9 +707,27 @@ class CeisaHsCodeService
     /**
      * Dapatkan detail Pos Tarif BTKI, Tarif Pungutan (BM, PPN, PPH, BK), dan Regulasi Dokumen Tambahan Lartas
      */
-    public function getTariffAndLartas(string $hsCode): array
+    public function getTariffAndLartas(?string $hsCode): array
     {
-        $cleanCode = str_replace(['.', ' ', '-'], '', trim($hsCode));
+        $cleanCode = str_replace(['.', ' ', '-'], '', trim((string) $hsCode));
+        if ($cleanCode === '') {
+            return [
+                'success' => false,
+                'source' => 'UNCLASSIFIED',
+                'code' => null,
+                'clean_code' => null,
+                'desc' => null,
+                'bm' => 0.0,
+                'ppn' => 11.0,
+                'pph' => 2.5,
+                'bk' => 0.0,
+                'satuan' => 'PCE',
+                'has_lartas' => false,
+                'lartas' => 'Belum Terklasifikasi',
+                'legal' => null,
+                'required_documents' => [],
+            ];
+        }
 
         // 1. Cek Database Master Lokal (Tabel hs_codes) TERLEBIH DAHULU
         try {
@@ -783,7 +801,11 @@ class CeisaHsCodeService
                 Log::warning("Gagal auto-persist HS Code ke DB: {$e->getMessage()}");
             }
 
-            return array_merge(['success' => true, 'source' => 'BTKI_KNOWLEDGE_BASE'], $data);
+            return array_merge([
+                'success' => true,
+                'source' => 'BTKI_KNOWLEDGE_BASE',
+                'clean_code' => $cleanCode,
+            ], $data);
         }
 
         // 3. Panggil API CEISA 4.0 Open API Live Gateway (/tarif-hs)
@@ -836,7 +858,27 @@ class CeisaHsCodeService
             Log::warning("Gagal fetch tarif HS dari CEISA: {$e->getMessage()}");
         }
 
-        // 4. Default Fallback
+        // 4. Tidak ditemukan di BTKI DB maupun CEISA API: kembalikan empty/unclassified jika bukan kode 8 digit valid
+        if (strlen($cleanCode) < 8) {
+            return [
+                'success' => false,
+                'source' => 'UNCLASSIFIED',
+                'code' => null,
+                'clean_code' => null,
+                'desc' => null,
+                'bm' => 0.0,
+                'ppn' => 11.0,
+                'pph' => 2.5,
+                'bk' => 0.0,
+                'satuan' => 'PCE',
+                'has_lartas' => false,
+                'lartas' => 'Belum Terklasifikasi',
+                'legal' => null,
+                'required_documents' => [],
+            ];
+        }
+
+        // Default rate standar bila 8 digit resmi belum tercatat detailnya
         return [
             'success' => true,
             'source' => 'DEFAULT_FALLBACK',
@@ -1075,32 +1117,7 @@ class CeisaHsCodeService
             }
         }
 
-        // 4. Fallback jika belum ada kandidat
-        if (empty($candidates)) {
-            $fallbackCode = ($direction === 'EXPORT' || $direction === 'EKSPORT_BC30') ? '15111000' : '84522900';
-            $tariff = $this->getTariffAndLartas($fallbackCode);
-            $candidates[] = [
-                'hs_code' => $tariff['code'],
-                'clean_code' => $tariff['clean_code'],
-                'description' => $tariff['desc'],
-                'confidence_score' => 0.70,
-                'confidence_percent' => 70,
-                'confidence_label' => 'Estimasi Standar (70%)',
-                'bm' => (float) ($tariff['bm'] ?? 0),
-                'ppn' => (float) ($tariff['ppn'] ?? 11),
-                'pph' => (float) ($tariff['pph'] ?? 2.5),
-                'bk' => (float) ($tariff['bk'] ?? 0),
-                'satuan' => $tariff['satuan'] ?? 'PCE',
-                'is_lartas' => !empty($tariff['has_lartas']),
-                'lartas_badge' => !empty($tariff['has_lartas']) ? 'LARTAS' : 'NON LARTAS',
-                'lartas_desc' => $tariff['lartas'] ?? 'Bebas perizinan tata niaga impor (Non-Lartas)',
-                'legal' => $tariff['legal'] ?? "BTKI 2022 Pos {$tariff['code']}",
-                'rationale' => 'Estimasi default kategori barang umum.',
-                'source' => 'DEFAULT_FALLBACK',
-            ];
-        }
-
-        // Urutkan berdasarkan confidence_score tertinggi dan batasi sesuai limit
+        // Urutkan berdasarkan confidence_score tertinggi dan batasi sesuai limit (tanpa fallback 15111000 / 84522900)
         usort($candidates, fn($a, $b) => $b['confidence_score'] <=> $a['confidence_score']);
 
         return array_slice($candidates, 0, $limit);
@@ -1406,22 +1423,33 @@ class CeisaHsCodeService
             }
         }
 
-        // 4. Fallback jika komoditas umum
-        $fallbackCode = ($direction === 'EXPORT' || $direction === 'EKSPORT_BC30') ? '15111000' : '84522900';
-        $tariff = $this->getTariffAndLartas($fallbackCode);
-        $tariff['confidence_score'] = 0.85;
-        $tariff['classification_source'] = 'AI_GENERAL_PREDICTION';
-        $tariff['desc'] = $text;
-        return $tariff;
+        // 4. Komoditas tidak dikenali -> biarkan kode_hs = null (jangan injeksikan 15111000 atau 84522900)
+        return [
+            'success' => false,
+            'code' => null,
+            'clean_code' => null,
+            'desc' => $text,
+            'bm' => 0.0,
+            'ppn' => 11.0,
+            'pph' => 2.5,
+            'bk' => 0.0,
+            'satuan' => 'PCE',
+            'has_lartas' => false,
+            'lartas' => 'Belum Terklasifikasi',
+            'legal' => null,
+            'required_documents' => [],
+            'confidence_score' => 0.0,
+            'classification_source' => 'UNCLASSIFIED',
+        ];
     }
 
     /**
      * Pengecekan & Verifikasi Konsistensi Packing List terhadap Shipment & HS Code (3-Way Matching)
      */
-    public function verifyPackingList(Shipment $shipment): array
+    public function verifyPackingList(Shipment $shipment, bool $autoDetect = true): array
     {
         $items = $shipment->items;
-        if ($items->isEmpty()) {
+        if ($items->isEmpty() && $autoDetect) {
             app(\App\Services\Shipment\ShipmentWorkflowService::class)->detectHsCodeFromPackingList($shipment);
             $shipment->refresh();
             $items = $shipment->items;
@@ -1444,7 +1472,9 @@ class CeisaHsCodeService
             $sumBruto += (float) $item->berat_bruto;
             $sumFob += (float) $item->nilai_fob;
 
-            $tariffInfo = $this->getTariffAndLartas($item->kode_hs);
+            $tariffInfo = !empty($item->kode_hs)
+                ? $this->getTariffAndLartas($item->kode_hs)
+                : $this->getTariffAndLartas(null);
 
             // Sinkronisasi otomatis dokumen wajib bea cukai / lartas ke database per item
             foreach ($tariffInfo['required_documents'] ?? [] as $reqDoc) {
@@ -1503,7 +1533,7 @@ class CeisaHsCodeService
                 'seri_barang' => $idx + 1,
                 'item_id' => $item->id,
                 'kode_hs' => $tariffInfo['code'] ?? $item->kode_hs,
-                'pos_tarif' => str_replace(['.', ' '], '', $item->kode_hs),
+                'pos_tarif' => str_replace(['.', ' '], '', (string) ($item->kode_hs ?? '')),
                 'uraian_barang' => $item->uraian_barang,
                 'negara_asal' => $item->negara_asal ?? 'CN',
                 'jumlah_kemasan' => $item->jumlah_kemasan,
@@ -1579,8 +1609,8 @@ class CeisaHsCodeService
 
         $kurs = (float) ($shipment->ndbm_kurs ?? 15850.00);
         $fob = $verification['total_fob'] > 0 ? $verification['total_fob'] : (float) $shipment->total_cif;
-        $freight = $isBC20 ? 1200.00 : 0.0;
-        $asuransi = $isBC20 ? 150.00 : 0.0;
+        $freight = (float) ($overrides['freight'] ?? ($shipment->freight ?? 0.0));
+        $asuransi = (float) ($overrides['asuransi'] ?? ($overrides['insurance'] ?? ($shipment->asuransi ?? ($shipment->insurance ?? 0.0))));
         $cif = $fob + $freight + $asuransi;
 
         // Ambil seluruh dokumen pelengkap yang terlampir pada shipment items
@@ -1719,8 +1749,13 @@ class CeisaHsCodeService
             ];
         }
 
+        $cleanOverrides = array_filter($overrides, fn ($v) => $v !== null && $v !== '');
+        $firstContainer = !empty($shipment->nomor_kontainer)
+            ? trim(explode(',', (string) $shipment->nomor_kontainer)[0])
+            : null;
+
         if ($isBC20) {
-            // BC 2.0 PIB Builder — prioritaskan data nyata Client, Container, & Shipment
+            // BC 2.0 PIB Builder — prioritaskan data nyata Client, Container, & Shipment tanpa dummy hardcoded
             $client = $shipment->client;
             $invDoc = $shipment->documents()->where('jenis_dokumen', 'INVOICE')->first();
             $input = array_merge([
@@ -1737,28 +1772,28 @@ class CeisaHsCodeService
                 'importir_npwp' => $client?->npwp ?? config('ceisa.company.npwp'),
                 'importir_alamat' => $client?->address ?? config('ceisa.company.address'),
                 'importir_nib' => $client?->nib ?? config('ceisa.company.nib'),
-                'supplier_nama' => $overrides['supplier_nama'] ?? ($shipment->commodity_summary ? 'OVERSEAS SUPPLIER (' . $shipment->commodity_summary . ')' : 'OVERSEAS EXPORT CO., LTD.'),
-                'supplier_negara' => $overrides['supplier_negara'] ?? ($shipment->items->first()?->negara_asal ?: 'CN'),
-                'invoice_no' => $overrides['invoice_no'] ?? ($invDoc?->catatan && str_contains($invDoc->catatan, 'No:') ? trim(\Illuminate\Support\Str::after($invDoc->catatan, 'No:')) : 'INV/' . ($shipment->nomor_bl_awb ?? date('Ymd'))),
+                'supplier_nama' => $cleanOverrides['supplier_nama'] ?? ($shipment->supplier_name ?? ($shipment->commodity_summary ? 'OVERSEAS SUPPLIER (' . $shipment->commodity_summary . ')' : '-')),
+                'supplier_negara' => $cleanOverrides['supplier_negara'] ?? ($shipment->items->first()?->negara_asal ?: 'CN'),
+                'invoice_no' => $cleanOverrides['invoice_no'] ?? ($invDoc?->catatan && str_contains($invDoc->catatan, 'No:') ? trim(\Illuminate\Support\Str::after($invDoc->catatan, 'No:')) : 'INV/' . ($shipment->nomor_bl_awb ?? date('Ymd'))),
                 'invoice_date' => $shipment->tgl_bl_awb ? $shipment->tgl_bl_awb->format('Y-m-d') : date('Y-m-d'),
                 'bl_no' => $shipment->nomor_bl_awb ?? ('BL-' . date('Ymd')),
                 'bl_date' => $shipment->tgl_bl_awb ? $shipment->tgl_bl_awb->format('Y-m-d') : date('Y-m-d'),
-                'nama_sarana_pengangkut' => $shipment->nama_kapal ?? 'COSCO SHIPPING TAURUS',
-                'nomor_voyage' => $shipment->voyage_no ?? '001E',
-                'pelabuhan_muat' => $shipment->pelabuhan_muat ?? 'CNSHA',
+                'nama_sarana_pengangkut' => $shipment->nama_kapal ?? $existingDoc?->nama_sarana_pengangkut ?? null,
+                'nomor_voyage' => $shipment->voyage_no ?? $existingDoc?->nomor_voyage ?? null,
+                'pelabuhan_muat' => $shipment->pelabuhan_muat ?? null,
                 'pelabuhan_bongkar' => $shipment->pelabuhan_bongkar ?? 'IDTPP',
-                'jumlah_kontainer' => $shipment->total_kontainer ?? 1,
-                'nomor_kontainer' => explode(',', (string) ($shipment->nomor_kontainer ?? 'TEMU1234567'))[0],
-                'jumlah_kemasan' => $shipment->total_kemasan ?? 100,
-                'nomor_bc11' => $shipment->nomor_bc11 ?? '004567',
-                'tanggal_bc11' => $shipment->tanggal_bc11 ?? now()->toDateString(),
-                'pos_bc11' => $shipment->pos_bc11 ?? '0012',
-                'subpos_bc11' => $shipment->subpos_bc11 ?? '0000',
-                'kode_tps' => $shipment->tps_location ?? ($shipment->kode_tps ?? 'TPS01'),
+                'jumlah_kontainer' => $shipment->total_kontainer ?? ($firstContainer ? 1 : 0),
+                'nomor_kontainer' => $firstContainer,
+                'jumlah_kemasan' => $shipment->total_kemasan ?? 0,
+                'nomor_bc11' => $shipment->nomor_bc11 ?? $existingDoc?->nomor_bc11 ?? null,
+                'tanggal_bc11' => $shipment->tanggal_bc11 ?? $existingDoc?->tanggal_bc11 ?? null,
+                'pos_bc11' => $shipment->pos_bc11 ?? $existingDoc?->pos_bc11 ?? null,
+                'subpos_bc11' => $shipment->subpos_bc11 ?? $existingDoc?->subpos_bc11 ?? null,
+                'kode_tps' => $shipment->tps_location ?? ($shipment->kode_tps ?? $existingDoc?->kode_tps ?? null),
                 'tanggal_tiba' => $shipment->eta ? $shipment->eta->format('Y-m-d') : now()->toDateString(),
                 'dokumen' => $headerDokumen,
                 'barang' => $barangPayload,
-            ], $overrides);
+            ], $cleanOverrides);
 
             $payload = DocumentBC20Service::buildPayload($input);
             $totalNilai = $payload['cif'];
@@ -1769,7 +1804,7 @@ class CeisaHsCodeService
             $localName = $input['importir_nama'];
             $localNpwp = $input['importir_npwp'];
         } else {
-            // BC 3.0 PEB Builder — prioritaskan data nyata Eksportir, Container, & Shipment
+            // BC 3.0 PEB Builder — prioritaskan data nyata Eksportir, Container, & Shipment tanpa dummy hardcoded
             $client = $shipment->client;
             $input = array_merge([
                 'nomor_aju' => $nomorAju,
@@ -1777,25 +1812,25 @@ class CeisaHsCodeService
                 'kode_valuta' => $shipment->kode_valuta ?? 'USD',
                 'ndbm_kurs' => $kurs,
                 'fob' => $fob,
-                'freight' => 0,
-                'asuransi' => 0,
+                'freight' => $freight,
+                'asuransi' => $asuransi,
                 'bruto' => $verification['total_bruto'] ?: $shipment->total_bruto,
                 'netto' => $verification['total_netto'] ?: $shipment->total_netto,
                 'eksportir_nama' => $client?->name ?? config('ceisa.company.name'),
                 'eksportir_npwp' => $client?->npwp ?? config('ceisa.company.npwp'),
                 'eksportir_alamat' => $client?->address ?? config('ceisa.company.address'),
                 'eksportir_nib' => $client?->nib ?? config('ceisa.company.nib'),
-                'buyer_nama' => $overrides['buyer_nama'] ?? 'OVERSEAS BUYER CORP',
-                'buyer_negara' => $overrides['buyer_negara'] ?? 'SG',
-                'invoice_no' => $overrides['invoice_no'] ?? ('EXP-INV/' . ($shipment->nomor_bl_awb ?? date('Ymd'))),
+                'buyer_nama' => $cleanOverrides['buyer_nama'] ?? 'OVERSEAS BUYER CORP',
+                'buyer_negara' => $cleanOverrides['buyer_negara'] ?? 'SG',
+                'invoice_no' => $cleanOverrides['invoice_no'] ?? ('EXP-INV/' . ($shipment->nomor_bl_awb ?? date('Ymd'))),
                 'invoice_date' => $shipment->tgl_bl_awb ? $shipment->tgl_bl_awb->format('Y-m-d') : date('Y-m-d'),
                 'bl_no' => $shipment->nomor_bl_awb ?? ('BL-' . date('Ymd')),
-                'nama_sarana_pengangkut' => $shipment->nama_kapal ?? 'EVER GIVEN',
-                'nomor_voyage' => $shipment->voyage_no ?? '001N',
+                'nama_sarana_pengangkut' => $shipment->nama_kapal ?? $existingDoc?->nama_sarana_pengangkut ?? null,
+                'nomor_voyage' => $shipment->voyage_no ?? $existingDoc?->nomor_voyage ?? null,
                 'pelabuhan_muat' => $shipment->pelabuhan_muat ?? 'IDTPP',
-                'pelabuhan_bongkar' => $shipment->pelabuhan_bongkar ?? 'SGSIN',
-                'jumlah_kontainer' => $shipment->total_kontainer ?? 1,
-                'nomor_kontainer' => explode(',', (string) ($shipment->nomor_kontainer ?? 'FFAU1855322'))[0],
+                'pelabuhan_bongkar' => $shipment->pelabuhan_bongkar ?? null,
+                'jumlah_kontainer' => $shipment->total_kontainer ?? ($firstContainer ? 1 : 0),
+                'nomor_kontainer' => $firstContainer,
                 'pic_pembuat' => auth()->user()?->name ?? 'STAF DOKUMEN EKSPOR',
                 'telepon_pembuat' => '081298765432',
                 'lokasi_siap_periksa' => $shipment->tps_location ?? 'GUDANG EKSPORTIR',
@@ -1804,7 +1839,7 @@ class CeisaHsCodeService
                 'bank_nama' => 'PT BANK MANDIRI (PERSERO) TBK',
                 'dokumen' => $headerDokumen,
                 'barang' => $barangPayload,
-            ], $overrides);
+            ], $cleanOverrides);
 
             $payload = DocumentBC30Service::buildPayload($input);
             $totalNilai = $payload['fob'];

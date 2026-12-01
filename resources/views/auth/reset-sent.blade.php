@@ -31,13 +31,15 @@
 
         <div class="bg-slate-900/90 backdrop-blur-xl p-8 rounded-3xl border border-slate-800 shadow-2xl space-y-5">
             <div class="p-4 rounded-xl bg-sky-950/70 border border-sky-500/30 text-xs text-sky-300 leading-relaxed">
-                <b>Mode Prototipe / Demo:</b> Tautan berlaku selama 30 menit dan hanya dapat digunakan 1 kali. Klik tombol di bawah untuk membuka simulasi tautan di email.
+                Jika alamat email tersebut terdaftar dan aktif, tautan pemulihan kata sandi (berlaku 30 menit, 1 kali pakai) telah dikirimkan ke kotak masuk Anda.
             </div>
 
-            <a href="{{ route('password.reset', ['token' => $token, 'email' => $email]) }}"
-                class="btn-apple block w-full text-center py-3.5 px-6 bg-white hover:bg-slate-100 text-slate-950 text-sm font-bold shadow-xs active:scale-95 transition-all">
-                Buka Tautan Reset Sandi (Simulasi) &rarr;
-            </a>
+            @if(!app()->isProduction() && !empty($token))
+                <a href="{{ route('password.reset', ['token' => $token, 'email' => $email]) }}"
+                    class="btn-apple block w-full text-center py-3.5 px-6 bg-white hover:bg-slate-100 text-slate-950 text-sm font-bold shadow-xs active:scale-95 transition-all">
+                    Buka Tautan Reset Sandi (Mode Non-Produksi) &rarr;
+                </a>
+            @endif
 
             <div class="pt-4 border-t border-slate-800 text-center">
                 <a href="{{ route('login') }}" class="text-xs text-slate-400 hover:text-white transition-colors">

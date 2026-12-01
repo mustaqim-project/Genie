@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Traits\Auditable;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -9,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class OvertimeRequest extends Model
 {
-    use HasFactory, HasUuids;
+    use HasFactory, HasUuids, Auditable;
 
     protected $table = 'overtime_requests';
 
@@ -20,6 +21,11 @@ class OvertimeRequest extends Model
         'employee_id',
         'work_date',
         'hours',
+        'start_time',
+        'end_time',
+        'notes',
+        'computed_incentive_idr',
+        'computed_meal_idr',
         'status',
         'approver_id',
     ];

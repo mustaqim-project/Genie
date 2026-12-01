@@ -77,6 +77,7 @@ class TodoController extends Controller implements HasMiddleware
             'due_date' => 'nullable|date',
             'assigned_to_user_id' => 'nullable|exists:users,id',
             'shipment_id' => 'nullable|exists:shipments,id',
+            'project_id' => 'nullable|exists:projects,id',
             'category' => 'required|string',
             'is_recurring' => 'nullable|boolean',
             'recurrence_interval' => 'nullable|string',
@@ -95,6 +96,7 @@ class TodoController extends Controller implements HasMiddleware
                 'assigned_to_user_id' => $validated['assigned_to_user_id'] ?? $user->id,
                 'created_by_user_id' => $user->id,
                 'shipment_id' => $validated['shipment_id'] ?? null,
+                'project_id' => $validated['project_id'] ?? null,
                 'category' => $validated['category'] ?? 'OPERATIONAL',
                 'is_recurring' => $validated['is_recurring'] ?? false,
                 'recurrence_interval' => $validated['recurrence_interval'] ?? null,
@@ -135,6 +137,10 @@ class TodoController extends Controller implements HasMiddleware
             $todo->completed_at = null;
         }
         $todo->save();
+
+        if ($todo->project_id && $todo->project) {
+            $todo->project->recalculateProgress();
+        }
 
         if ($request->wantsJson()) {
             return response()->json(['success' => true, 'status' => $todo->status]);

@@ -56,9 +56,8 @@ class CustomsDetectShipmentTool implements McpToolInterface
         }
 
         $workflowService = app(ShipmentWorkflowService::class);
-        $req = new Request($arguments);
-        $result = $workflowService->detectPackingListCustoms($shipment->id, $req);
+        $rawText = isset($arguments['raw_text']) ? (string) $arguments['raw_text'] : null;
 
-        return $result;
+        return $workflowService->detectHsCodeFromPackingList($shipment, $rawText);
     }
 }

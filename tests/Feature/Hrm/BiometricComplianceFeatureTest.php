@@ -9,7 +9,7 @@ use App\Models\Role;
 use App\Models\Shipment;
 use App\Models\User;
 use App\Models\WorkLocation;
-use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
@@ -19,11 +19,13 @@ use Tests\TestCase;
 
 class BiometricComplianceFeatureTest extends TestCase
 {
-    use DatabaseTransactions;
+    use RefreshDatabase;
 
     protected User $user;
     protected Employee $employee;
     protected WorkLocation $location;
+    /** @var array<int, string> */
+    protected array $cleanupFiles = [];
 
     protected function setUp(): void
     {
@@ -60,6 +62,17 @@ class BiometricComplianceFeatureTest extends TestCase
         ]);
 
         $this->user->update(['employee_id' => $this->employee->id]);
+    }
+
+    protected function tearDown(): void
+    {
+        foreach ($this->cleanupFiles as $filePath) {
+            if ($filePath && File::exists($filePath)) {
+                File::delete($filePath);
+            }
+        }
+
+        parent::tearDown();
     }
 
     /**
@@ -206,6 +219,7 @@ class BiometricComplianceFeatureTest extends TestCase
 
         $filename = basename($log->photo_url);
         $privatePath = storage_path('app/private/attendances/' . $filename);
+        $this->cleanupFiles[] = $privatePath;
         $publicPath = public_path('uploads/attendances/' . $filename);
 
         // Pastikan berkas tersimpan di storage/app/private/attendances/
@@ -231,6 +245,7 @@ class BiometricComplianceFeatureTest extends TestCase
         if (!File::exists($destDir)) {
             File::makeDirectory($destDir, 0750, true);
         }
+        $this->cleanupFiles[] = $destDir . '/' . $filename;
         File::put($destDir . '/' . $filename, 'FAKE_JPEG_BINARY_DATA');
 
         $log = AttendanceLog::create([
@@ -317,6 +332,7 @@ class BiometricComplianceFeatureTest extends TestCase
         if (!File::exists($destDir)) {
             File::makeDirectory($destDir, 0750, true);
         }
+        $this->cleanupFiles[] = $destDir . '/' . $oldFilename;
         File::put($destDir . '/' . $oldFilename, 'EXPIRED_FACE_PHOTO');
 
         $oldLog = AttendanceLog::create([
@@ -332,6 +348,7 @@ class BiometricComplianceFeatureTest extends TestCase
 
         // 2. Buat foto aktif kemarin
         $recentFilename = 'att_recent_' . time() . '.jpg';
+        $this->cleanupFiles[] = $destDir . '/' . $recentFilename;
         File::put($destDir . '/' . $recentFilename, 'RECENT_FACE_PHOTO');
 
         $recentLog = AttendanceLog::create([

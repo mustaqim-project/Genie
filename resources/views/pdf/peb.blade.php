@@ -109,7 +109,7 @@
             </td>
             <td width="45%">
                 <span class="font-bold">KANTOR PABEAN PEMUATAN:</span><br>
-                {{ $shipment->ceisaDocument?->kantor_pabean ?? '040300 - KPU BEA DAN CUKAI TIPE A TANJUNG PRIOK' }}<br>
+                {{ $shipment->ceisaDocument?->kode_kantor ? ($shipment->ceisaDocument->kode_kantor . ' - ' . ($shipment->ceisaDocument->nama_kantor ?? 'Kantor Pabean')) : '040300 - KPU BEA DAN CUKAI TIPE A TANJUNG PRIOK' }}<br>
                 <strong>No. Pendaftaran NPE:</strong> {{ $shipment->ceisaDocument?->nomor_daftar ?? '-' }} &nbsp;|&nbsp; 
                 <strong>Tgl NPE:</strong> {{ $shipment->ceisaDocument?->tanggal_daftar ?? '-' }}
             </td>

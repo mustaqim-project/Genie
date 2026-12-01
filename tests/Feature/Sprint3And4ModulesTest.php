@@ -6,12 +6,12 @@ use App\Models\Client;
 use App\Models\Quotation;
 use App\Models\Todo;
 use App\Models\User;
-use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class Sprint3And4ModulesTest extends TestCase
 {
-    use DatabaseTransactions;
+    use RefreshDatabase;
 
     protected User $user;
     protected Client $client;

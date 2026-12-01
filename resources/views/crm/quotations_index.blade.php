@@ -25,7 +25,7 @@
                     Surat Penawaran Harga (Quotation)
                 </h1>
                 <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sky-100 dark:bg-sky-950/50 text-[#0284c7] border border-sky-200 dark:border-sky-800">
-                    P01 Pre-Ops
+                    Pra-Operasional
                 </span>
             </div>
             <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
@@ -179,6 +179,16 @@
                                     <i data-lucide="printer" class="w-3.5 h-3.5 text-slate-500 dark:text-slate-400"></i>
                                     <span>PDF</span>
                                 </a>
+                                @if($quo->discount_approval_status === 'PENDING_APPROVAL')
+                                    <form action="{{ route('crm.quotations.approve-discount', $quo->id) }}" method="POST" class="inline-block">
+                                        @csrf
+                                        <input type="hidden" name="action" value="APPROVE">
+                                        <button type="submit" class="btn-apple-filled !py-1 !px-2.5 !text-[11px] !bg-amber-600 hover:!bg-amber-700 inline-flex items-center gap-1" title="Setujui Diskon > 10% (Direksi)">
+                                            <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
+                                            <span>Approve Diskon</span>
+                                        </button>
+                                    </form>
+                                @endif
                                 @if($quo->status === 'SENT')
                                     <form action="{{ route('crm.quotations.status', $quo->id) }}" method="POST" class="inline-block">
                                         @csrf
@@ -189,10 +199,28 @@
                                         </button>
                                     </form>
                                 @endif
-                                @if(in_array($quo->status, ['ACCEPTED', 'APPROVED', 'SENT']))
-                                    <form action="{{ route('crm.quotations.convert-to-invoice', $quo->id) }}" method="POST" class="inline-block" onsubmit="return confirm('Konversi Penawaran Harga ini menjadi Invoice Penagihan Klien (P19)?')">
+                                @if(!in_array($quo->status, ['REJECTED', 'EXPIRED'], true))
+                                    <form action="{{ route('crm.quotations.convert-to-so', $quo->id) }}" method="POST" class="inline-block">
                                         @csrf
-                                        <button type="submit" class="btn-apple-filled !py-1 !px-2.5 !text-[11px] !bg-blue-600 hover:!bg-blue-700 inline-flex items-center gap-1" title="Konversi Otomatis ke Invoice Klien P19 (Sesuai MoM Poin 3 & 4)">
+                                        <button type="submit"
+                                                class="btn-apple-filled !py-1 !px-2.5 !text-[11px] !bg-indigo-600 hover:!bg-indigo-700 inline-flex items-center gap-1 {{ $quo->discount_approval_status === 'PENDING_APPROVAL' ? 'opacity-60' : '' }}"
+                                                title="{{ $quo->discount_approval_status === 'PENDING_APPROVAL' ? 'Menunggu approval diskon > 10%' : 'Konversi ke Sales Order' }}">
+                                            <i data-lucide="file-check" class="w-3.5 h-3.5"></i>
+                                            <span>Jadikan SO</span>
+                                        </button>
+                                    </form>
+                                    <button type="button"
+                                            onclick="openConvertToProjectModal('{{ route('crm.quotations.convert-to-project', $quo->id) }}', '{{ $quo->quotation_no ?? $quo->quotation_number }}')"
+                                            class="btn-apple-filled !py-1 !px-2.5 !text-[11px] !bg-teal-600 hover:!bg-teal-700 inline-flex items-center gap-1"
+                                            title="Konversi Penawaran menjadi Project Shipment Tim Document">
+                                        <i data-lucide="folder-plus" class="w-3.5 h-3.5"></i>
+                                        <span>Buka Project</span>
+                                    </button>
+                                @endif
+                                @if(in_array($quo->status, ['ACCEPTED', 'APPROVED', 'SENT']))
+                                    <form action="{{ route('crm.quotations.convert-to-invoice', $quo->id) }}" method="POST" class="inline-block" data-confirm="Konversi Penawaran Harga ini menjadi Invoice Penagihan Klien?">
+                                        @csrf
+                                        <button type="submit" class="btn-apple-filled !py-1 !px-2.5 !text-[11px] !bg-blue-600 hover:!bg-blue-700 inline-flex items-center gap-1" title="Konversi Otomatis ke Invoice Klien">
                                             <i data-lucide="receipt" class="w-3.5 h-3.5"></i>
                                             <span>Jadikan Invoice</span>
                                         </button>
@@ -400,4 +428,55 @@
     </div>
 
 </div>
+
+<!-- Modal Konversi Quotation ke Project Shipment -->
+<div id="modalConvertToProject" class="hidden fixed inset-0 z-[200] overflow-y-auto bg-black/60 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="relative z-10 bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-3xl border border-slate-200/90 dark:border-white/10 shadow-2xl max-w-md w-full p-6 text-xs space-y-4">
+        <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-white/10">
+            <div>
+                <h3 class="text-sm font-bold text-slate-900 dark:text-white">Buka Project Shipment dari Quotation</h3>
+                <p id="convertProjectLabel" class="text-[11px] font-mono text-slate-500 dark:text-slate-400 mt-0.5"></p>
+            </div>
+            <button type="button" onclick="document.getElementById('modalConvertToProject').classList.add('hidden')" class="btn-apple-gray !p-2 rounded-full">
+                <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+        </div>
+
+        <form id="formConvertToProject" action="" method="POST" class="space-y-4">
+            @csrf
+            <div>
+                <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Nomor B/L atau AWB <span class="text-rose-500">*</span></label>
+                <input type="text" name="nomor_bl_awb" required maxlength="50" placeholder="Contoh: MAEU99887766" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white font-mono">
+            </div>
+            <div>
+                <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Estimasi Kedatangan (ETA) <span class="text-rose-500">*</span></label>
+                <input type="date" name="eta_date" required value="{{ now()->addDays(5)->toDateString() }}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white">
+            </div>
+            <div>
+                <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Jenis Layanan Kepabeanan</label>
+                <select name="jenis_layanan" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white">
+                    <option value="IMPORT_BC20">Impor — BC 2.0 (PIB)</option>
+                    <option value="EKSPORT_BC30">Ekspor — BC 3.0 (PEB)</option>
+                </select>
+            </div>
+            <div class="pt-3 border-t border-slate-100 dark:border-white/10 flex items-center justify-end gap-2">
+                <button type="button" onclick="document.getElementById('modalConvertToProject').classList.add('hidden')" class="btn-apple-gray">Batal</button>
+                <button type="submit" class="btn-apple-filled !bg-teal-600 hover:!bg-teal-700">Buka Project Shipment</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+function openConvertToProjectModal(actionUrl, quotationNo) {
+    var form = document.getElementById('formConvertToProject');
+    var modal = document.getElementById('modalConvertToProject');
+    if (!form || !modal) return;
+    form.action = actionUrl;
+    var label = document.getElementById('convertProjectLabel');
+    if (label) label.textContent = 'Penawaran: ' + (quotationNo || '-');
+    modal.classList.remove('hidden');
+    if (window.lucide) window.lucide.createIcons();
+}
+</script>
 @endsection

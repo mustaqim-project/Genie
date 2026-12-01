@@ -261,10 +261,12 @@ class DocumentEditAndRollbackPermissionsTest extends TestCase
             'ceisa_document_id' => $billingDoc->id,
         ]);
 
-        // 2. Supervisor TIDAK BISA membuka form edit (dilarang saat billing)
+        // 2. Supervisor hanya dapat membuka halaman edit dalam Mode Inspeksi (Read-Only) saat billing terbit
         $editResponse = $this->actingAs($this->spvDoc)->get(route('bc20.edit', $billingDoc->id));
-        $editResponse->assertRedirect(route('bc20.show', $billingDoc->id));
-        $editResponse->assertSessionHas('error');
+        $editResponse->assertStatus(200)
+            ->assertSee('Mode Inspeksi')
+            ->assertSee('Terkunci Fiskal')
+            ->assertSee('isReadOnly: true', false);
 
         // 3. Supervisor TIDAK BISA update data dokumen
         $updateResponse = $this->actingAs($this->spvDoc)->put(route('bc20.update', $billingDoc->id), [
@@ -309,8 +311,9 @@ class DocumentEditAndRollbackPermissionsTest extends TestCase
         // 6. NAMUN TETAP BISA VIEW SELURUH PROSES SEBELUMNYA
         $viewDocResponse = $this->actingAs($this->spvDoc)->get(route('bc20.show', $billingDoc->id));
         $viewDocResponse->assertStatus(200);
-        $viewDocResponse->assertSee('Terkunci (Billing Terbit)');
-        $viewDocResponse->assertSee('Mode Lihat Saja');
+        $viewDocResponse->assertSee('Dokumen Terbit Resmi CEISA 4.0: BILLING');
+        $viewDocResponse->assertSee('Buka Wizard 9 Tahap (Inspeksi)');
+        $viewDocResponse->assertSee('Mode Inspeksi');
 
         $viewShipmentResponse = $this->actingAs($this->spvDoc)->get(route('core.document.show', $shipmentBilling->id));
         $viewShipmentResponse->assertStatus(200);

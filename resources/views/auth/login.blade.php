@@ -729,7 +729,7 @@
                             Swal.fire({
                                 icon: 'success',
                                 title: 'Berhasil',
-                                text: {!! json_encode(session('success')) !!},
+                                text: {{ \Illuminate\Support\Js::from(session('success')) }},
                                 confirmButtonColor: '#0071E3',
                                 background: '#1E293B',
                                 color: '#F8FAFC'
@@ -748,7 +748,7 @@
                             Swal.fire({
                                 icon: 'info',
                                 title: 'Informasi',
-                                text: {!! json_encode(session('info')) !!},
+                                text: {{ \Illuminate\Support\Js::from(session('info')) }},
                                 confirmButtonColor: '#0071E3',
                                 background: '#1E293B',
                                 color: '#F8FAFC'
@@ -767,7 +767,7 @@
                             Swal.fire({
                                 icon: 'error',
                                 title: 'Gagal Masuk',
-                                text: {!! json_encode($errors->first()) !!},
+                                text: {{ \Illuminate\Support\Js::from($errors->first()) }},
                                 confirmButtonColor: '#0071E3',
                                 background: '#1E293B',
                                 color: '#F8FAFC'

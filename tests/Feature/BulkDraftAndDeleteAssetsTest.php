@@ -72,12 +72,14 @@ class BulkDraftAndDeleteAssetsTest extends TestCase
             'npwp' => '01.234.567.8-901.000',
             'address' => 'Jakarta Utara',
             'nib' => '1234567890123',
+            'surat_kuasa_expired_at' => now()->addDays(90),
         ]);
     }
 
     public function test_bulk_bundle_upload_always_saves_as_draft_even_when_post_ceisa_requested(): void
     {
         Storage::fake('public');
+        Storage::fake('private');
         Http::fake();
         config(['ceisa.api.read_only' => false]);
 
@@ -110,7 +112,7 @@ class BulkDraftAndDeleteAssetsTest extends TestCase
         $uploadedPaths = $shipment->allDocuments()->pluck('file_path')->filter()->values()->all();
         $this->assertNotEmpty($uploadedPaths);
         foreach ($uploadedPaths as $path) {
-            Storage::disk('public')->assertExists($path);
+            Storage::disk('private')->assertExists($path);
         }
 
         Http::assertNothingSent();
@@ -119,6 +121,7 @@ class BulkDraftAndDeleteAssetsTest extends TestCase
     public function test_deleting_draft_project_removes_database_records_and_physical_document_assets(): void
     {
         Storage::fake('public');
+        Storage::fake('private');
 
         $blFile = UploadedFile::fake()->createWithContent('bl_draft.pdf', '%PDF-1.4 dummy bl');
         $invFile = UploadedFile::fake()->createWithContent('inv_draft.pdf', '%PDF-1.4 dummy inv');
@@ -152,7 +155,7 @@ class BulkDraftAndDeleteAssetsTest extends TestCase
             'tarif_pph_persen' => 2.5,
         ]);
 
-        $extraItemPath = Storage::disk('public')->putFile('shipment_item_docs', UploadedFile::fake()->create('lartas.pdf', 10));
+        $extraItemPath = Storage::disk('private')->putFile('shipment_item_docs', UploadedFile::fake()->create('lartas.pdf', 10));
         ShipmentItemDocument::create([
             'shipment_id' => $shipment->id,
             'shipment_item_id' => $item->id,
@@ -163,7 +166,7 @@ class BulkDraftAndDeleteAssetsTest extends TestCase
             'status' => 'UPLOADED',
         ]);
 
-        $extraPhotoPath = Storage::disk('public')->putFile("inspections/{$shipment->id}", UploadedFile::fake()->image('kontainer.jpg'));
+        $extraPhotoPath = Storage::disk('private')->putFile("inspections/{$shipment->id}", UploadedFile::fake()->image('kontainer.jpg'));
         InspectionPhoto::create([
             'shipment_id' => $shipment->id,
             'flow_type' => 'IMPORT',
@@ -178,7 +181,7 @@ class BulkDraftAndDeleteAssetsTest extends TestCase
         );
         $this->assertGreaterThanOrEqual(3, count($assetPaths));
         foreach ($assetPaths as $p) {
-            Storage::disk('public')->assertExists($p);
+            Storage::disk('private')->assertExists($p);
         }
 
         // Hapus draft proyek beserta asetnya
@@ -193,13 +196,14 @@ class BulkDraftAndDeleteAssetsTest extends TestCase
         $this->assertEquals(0, InspectionPhoto::withTrashed()->where('shipment_id', $shipment->id)->count());
 
         foreach ($assetPaths as $p) {
-            Storage::disk('public')->assertMissing($p);
+            Storage::disk('private')->assertMissing($p);
         }
     }
 
     public function test_bulk_import_batch_creates_draft_and_delete_removes_batch_and_physical_files(): void
     {
         Storage::fake('public');
+        Storage::fake('private');
 
         $f1 = UploadedFile::fake()->createWithContent('batch_inv_01.txt', "COMMERCIAL INVOICE\nINVOICE NO: INV-9001\nTOTAL USD 1500");
         $f2 = UploadedFile::fake()->createWithContent('batch_bl_01.txt', "BILL OF LADING\nB/L NO: BL-9001\nGROSS WEIGHT: 500 KG");
@@ -220,7 +224,7 @@ class BulkDraftAndDeleteAssetsTest extends TestCase
         $files = $batch->files()->get();
         $this->assertCount(2, $files);
         foreach ($files as $f) {
-            Storage::disk('public')->assertExists($f->file_path);
+            Storage::disk('private')->assertExists($f->file_path);
         }
 
         // Hapus satu dokumen draft dalam batch -> hanya file itu yang terhapus
@@ -232,8 +236,8 @@ class BulkDraftAndDeleteAssetsTest extends TestCase
             ->assertRedirect(route('core.import.show', $batch->id));
 
         $this->assertNull(ImportDocument::find($firstDoc->id));
-        Storage::disk('public')->assertMissing($firstPath);
-        Storage::disk('public')->assertExists($secondPath);
+        Storage::disk('private')->assertMissing($firstPath);
+        Storage::disk('private')->assertExists($secondPath);
 
         // Hapus keseluruhan batch draft -> sisa file & batch terhapus bersih
         $this->actingAs($this->owner)->delete(route('core.import.destroy', $batch->id))
@@ -242,12 +246,13 @@ class BulkDraftAndDeleteAssetsTest extends TestCase
 
         $this->assertNull(ImportBatch::find($batch->id));
         $this->assertEquals(0, ImportFile::where('batch_id', $batch->id)->count());
-        Storage::disk('public')->assertMissing($secondPath);
+        Storage::disk('private')->assertMissing($secondPath);
     }
 
     public function test_submitted_or_billing_locked_project_and_bc20_cannot_be_deleted(): void
     {
         Storage::fake('public');
+        Storage::fake('private');
 
         $ceisaDoc = CeisaDocument::create([
             'nomor_aju' => '000020123456' . date('Ymd') . '000001',
@@ -319,6 +324,7 @@ class BulkDraftAndDeleteAssetsTest extends TestCase
     public function test_deleting_draft_bc20_also_removes_linked_draft_shipment_and_document_assets(): void
     {
         Storage::fake('public');
+        Storage::fake('private');
 
         $blFile = UploadedFile::fake()->createWithContent('bc20_draft_bl.pdf', '%PDF-1.4 dummy');
 
@@ -335,7 +341,7 @@ class BulkDraftAndDeleteAssetsTest extends TestCase
         $ceisaDoc = CeisaDocument::findOrFail($shipment->ceisa_document_id);
         $assetPath = $shipment->allDocuments()->whereNotNull('file_path')->value('file_path');
         $this->assertNotEmpty($assetPath);
-        Storage::disk('public')->assertExists($assetPath);
+        Storage::disk('private')->assertExists($assetPath);
 
         // Pastikan halaman Blade utama terkait draft/delete dapat dirender tanpa error
         $this->actingAs($this->owner)->get(route('core.document.index'))->assertOk();
@@ -352,12 +358,13 @@ class BulkDraftAndDeleteAssetsTest extends TestCase
 
         $this->assertNull(CeisaDocument::find($ceisaDoc->id));
         $this->assertNull(Shipment::withoutGlobalScopes()->withTrashed()->find($shipment->id));
-        Storage::disk('public')->assertMissing($assetPath);
+        Storage::disk('private')->assertMissing($assetPath);
     }
 
     public function test_type_import_or_export_is_strictly_required_everywhere_without_auto_detection(): void
     {
         Storage::fake('public');
+        Storage::fake('private');
 
         $blFile = UploadedFile::fake()->createWithContent('EXPORT_PEB_INV.txt', "BILL OF LADING\nSHIPPER: PT EKSPOR NUSANTARA\nEXPORT PEB\nB/L NO: BL-EXP-001");
 

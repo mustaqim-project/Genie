@@ -2,13 +2,15 @@
 
 namespace App\Models;
 
+use App\Services\Accounting\AccountingService;
+use App\Traits\Auditable;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class ChartOfAccount extends Model
 {
-    use HasFactory, HasUuids;
+    use HasFactory, HasUuids, Auditable;
 
     protected $table = 'chart_of_accounts';
     protected $keyType = 'string';
@@ -20,6 +22,14 @@ class ChartOfAccount extends Model
         'type', // ASSET, LIABILITY, EQUITY, REVENUE, EXPENSE
         'parent_id',
     ];
+
+    protected static function booted(): void
+    {
+        $flush = static fn () => AccountingService::flushCoaCache();
+
+        static::saved($flush);
+        static::deleted($flush);
+    }
 
     public function parent()
     {

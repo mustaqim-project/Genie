@@ -6,7 +6,6 @@ use App\Http\Controllers\Api\McpCustomsAgentController;
 use App\Models\McpCallLog;
 use App\Models\McpCredential;
 use App\Models\Shipment;
-use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
@@ -41,7 +40,7 @@ class McpIntegrationController extends Controller implements HasMiddleware
             Gate::authorize('system.settings');
         }
 
-        $toolsResponse = $this->agentController->tools()->getData(true);
+        $toolsResponse = $this->agentController->getToolsPayload();
         $tools = $toolsResponse['tools'] ?? [];
         $serverInfo = $toolsResponse['server'] ?? [
             'name' => 'GENIE Customs AI & BTKI MCP Server',
@@ -55,8 +54,13 @@ class McpIntegrationController extends Controller implements HasMiddleware
         $toolsEndpoint = url('/api/mcp/tools');
         $apiBaseUrl = url('/api/mcp');
 
-        // Daftar Token Akses MCP
-        $tokens = McpCredential::with('user')->latest()->get();
+        // Daftar Token Akses MCP (hanya pemilik atau SuperAdmin/Setting Manager)
+        $currentUser = auth()->user();
+        $tokensQuery = McpCredential::with('user')->latest();
+        if ($currentUser && !$currentUser->isSuperAdmin() && !$currentUser->hasPermission('setting.manage')) {
+            $tokensQuery->where('user_id', $currentUser->id);
+        }
+        $tokens = $tokensQuery->get();
         $activeTokensCount = $tokens->filter(fn($t) => $t->isValid())->count();
 
         // Audit Logs Pemanggilan MCP
@@ -117,9 +121,11 @@ COMMODITY & PACKING LIST:
             'expires_in'    => ['nullable', 'string', 'in:never,30_days,90_days,1_year'],
         ]);
 
-        $user = auth()->user() ?? User::first();
-        if (!$user) {
-            return back()->with('error', 'User aktif tidak ditemukan untuk asosiasi token MCP.');
+        abort_unless(auth()->check(), 401);
+        $user = auth()->user();
+
+        if (in_array('*', $validated['scope_roles'], true) && !$user->isSuperAdmin() && !$user->hasRole(['R-OWN', 'R-ADM'])) {
+            abort(403, 'Hanya SuperAdmin / Direktur Utama / Admin IT yang boleh membuat token MCP dengan scope wildcard (*).');
         }
 
         $expiresAt = match ($validated['expires_in'] ?? 'never') {
@@ -137,6 +143,15 @@ COMMODITY & PACKING LIST:
             expiresAt: $expiresAt
         );
 
+        \App\Models\AuditLog::record(
+            'MCP_TOKEN_CREATED',
+            McpCredential::class,
+            $result['model']->id,
+            null,
+            ['name' => $result['model']->name, 'scopes' => $result['model']->scope_roles],
+            $user->id
+        );
+
         return redirect()
             ->route('settings.mcp')
             ->with('success', 'Token Akses MCP berhasil dibuat! Harap simpan token ini sekarang, token hanya ditampilkan satu kali.')
@@ -150,7 +165,23 @@ COMMODITY & PACKING LIST:
     public function revokeToken(Request $request, string $id): RedirectResponse
     {
         $token = McpCredential::findOrFail($id);
+        $user = auth()->user();
+        abort_unless(
+            $user && ($token->user_id === $user->id || $user->isSuperAdmin() || $user->hasPermission('setting.manage')),
+            403,
+            'Forbidden: Anda tidak berhak mencabut token MCP milik pengguna lain.'
+        );
+
         $token->update(['revoked_at' => now()]);
+
+        \App\Models\AuditLog::record(
+            'MCP_TOKEN_REVOKED',
+            McpCredential::class,
+            $token->id,
+            null,
+            ['name' => $token->name, 'revoked_at' => now()->toIso8601String()],
+            $user->id
+        );
 
         return redirect()
             ->route('settings.mcp')

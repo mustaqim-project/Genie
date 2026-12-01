@@ -3,11 +3,29 @@
 @section('title', 'Wizard Edit BC 2.0 (PIB) - ' . $bc20->nomor_aju)
 
 @section('content')
+@php
+    $initialKmkInfo = $activeKurs ? [
+        'nomor_kmk' => $activeKurs['nomor_kmk'] ?? 'KMK-NDPBM',
+        'periode' => trim(($activeKurs['tanggal_mulai'] ?? '') . ' s/d ' . ($activeKurs['tanggal_selesai'] ?? ''), ' /sd'),
+    ] : [
+        'nomor_kmk' => 'KMK-NDPBM',
+        'periode' => '',
+    ];
+    $initialComplianceData = $initialCompliance ?? [
+        'valid' => true,
+        'score' => 100,
+        'errors' => [],
+        'warnings' => [],
+        'reconciliation' => [],
+    ];
+@endphp
 <script>
 window.bc20WizardManager = function bc20WizardManager() {
     const initialWizard = @json($wizardState);
     const initialFiles = @json($previewFiles);
     const docLabels = @json($refOptions['kode_dokumen']);
+    const initialCompliance = @json($initialComplianceData);
+    const initialKmkInfo = @json($initialKmkInfo);
 
     // Non-reactive raw PDF.js instances (bypasses Alpine's ES Proxy wrapping to avoid private member #d errors)
     let rawPdfDoc = null;
@@ -31,15 +49,22 @@ window.bc20WizardManager = function bc20WizardManager() {
             { id: 9, label: 'Pernyataan' },
         ],
         w: initialWizard,
+        compliance: initialCompliance,
+        kmkInfo: initialKmkInfo,
         previewFiles: initialFiles,
         showPreview: initialFiles.length > 0,
         activePreviewIndex: 0,
         previewZoom: 100,
         saving: false,
         resyncing: false,
+        syncingRates: false,
+        kursLoading: false,
+        complianceChecking: false,
         bundleUploading: false,
         singleDocUploadingIndex: null,
         modalSaving: false,
+        csvImportModalOpen: false,
+        csvImportText: '',
         saveToast: { type: 'success', message: '' },
 
         // PDF.js Canvas Viewer State
@@ -349,17 +374,17 @@ window.bc20WizardManager = function bc20WizardManager() {
                     if (s.pengangkut.nomor_voyage) this.w.pengangkut.nomor_voyage = s.pengangkut.nomor_voyage;
                     if (s.pengangkut.pelabuhan_muat) this.w.pengangkut.pelabuhan_muat = s.pengangkut.pelabuhan_muat;
                     if (s.pengangkut.pelabuhan_bongkar) this.w.pengangkut.pelabuhan_bongkar = s.pengangkut.pelabuhan_bongkar;
-                    if (s.pengangkut.perkiraan_tanggal_tiba) this.w.pengangkut.perkiraan_tanggal_tiba = s.pengangkut.perkiraan_tanggal_tiba;
+                    if (s.pengangkut.perkiraan_tanggal_tiba) this.w.pengangkut.tanggal_tiba = s.pengangkut.perkiraan_tanggal_tiba;
                 }
 
                 // 3. Sinkron Transaksi & Nilai
                 if (s.transaksi) {
                     if (s.transaksi.kode_valuta) this.w.transaksi.kode_valuta = s.transaksi.kode_valuta;
-                    if (s.transaksi.harga_barang > 0) this.w.transaksi.harga_barang = s.transaksi.harga_barang;
+                    if (s.transaksi.harga_barang > 0) this.w.transaksi.fob = s.transaksi.harga_barang;
                     if (s.transaksi.freight > 0) this.w.transaksi.freight = s.transaksi.freight;
-                    if (s.transaksi.asuransi > 0) this.w.transaksi.nilai_asuransi = s.transaksi.asuransi;
-                    if (s.transaksi.berat_bruto > 0) this.w.transaksi.berat_kotor = s.transaksi.berat_bruto;
-                    if (s.transaksi.berat_bersih > 0) this.w.transaksi.berat_bersih = s.transaksi.berat_bersih;
+                    if (s.transaksi.asuransi > 0) this.w.transaksi.asuransi = s.transaksi.asuransi;
+                    if (s.transaksi.berat_bruto > 0) this.w.transaksi.bruto = s.transaksi.berat_bruto;
+                    if (s.transaksi.berat_bersih > 0) this.w.transaksi.netto = s.transaksi.berat_bersih;
                 }
 
                 // 4. Sinkron Nomor Dokumen (BL & Invoice)
@@ -502,12 +527,12 @@ window.bc20WizardManager = function bc20WizardManager() {
         isStepComplete(id) {
             switch (id) {
                 case 1: return !!(this.w.header.kode_kantor && this.w.header.pelabuhan_bongkar);
-                case 2: return !!(this.w.entitas.importir_nama && this.w.entitas.supplier_nama);
-                case 3: return this.w.dokumen.length > 0;
-                case 4: return !!(this.w.pengangkut.nama_sarana_pengangkut && this.w.pengangkut.pelabuhan_muat);
-                case 5: return this.w.kemasan.length > 0;
-                case 6: return Number(this.w.transaksi.fob) >= 0 && Number(this.w.transaksi.bruto) >= 0;
-                case 7: return this.w.barang.length > 0;
+                case 2: return !!(this.w.entitas.importir_nama && this.w.entitas.importir_npwp && this.w.entitas.supplier_nama && this.w.entitas.supplier_negara);
+                case 3: return this.w.dokumen.length > 0 && this.w.dokumen.some(d => d.kodeDokumen === '380');
+                case 4: return !!(this.w.pengangkut.nama_sarana_pengangkut && this.w.pengangkut.pelabuhan_muat && this.w.pengangkut.pelabuhan_bongkar);
+                case 5: return this.w.kemasan.length > 0 && this.w.kemasan.every(k => Number(k.jumlahKemasan) > 0);
+                case 6: return Number(this.w.transaksi.ndbm_kurs) > 0 && Number(this.w.transaksi.fob) > 0 && Number(this.w.transaksi.bruto) > 0 && Number(this.w.transaksi.netto) > 0 && Number(this.w.transaksi.bruto) >= Number(this.w.transaksi.netto);
+                case 7: return this.w.barang.length > 0 && this.w.barang.every(b => (b.hs_code || '').replace(/\D/g, '').length === 8);
                 case 8: return true;
                 case 9: return !!(this.w.pernyataan.nama_ttd);
                 default: return false;
@@ -812,11 +837,11 @@ window.bc20WizardManager = function bc20WizardManager() {
 
         // Stage 4: Pengangkut
         smartSyncBc11() {
-            if (!this.w.pengangkut.nomor_bc11) this.w.pengangkut.nomor_bc11 = '004567';
-            if (!this.w.pengangkut.tanggal_bc11) this.w.pengangkut.tanggal_bc11 = new Date().toISOString().slice(0, 10);
-            if (!this.w.pengangkut.pos_bc11) this.w.pengangkut.pos_bc11 = '0012';
-            if (!this.w.pengangkut.subpos_bc11) this.w.pengangkut.subpos_bc11 = '0000';
-            this.showToast('Data manifest BC 1.1 & TPS disinkronkan.');
+            if (!this.w.pengangkut.nomor_bc11 || !this.w.pengangkut.pos_bc11) {
+                this.resyncFromDocuments();
+                return;
+            }
+            this.showToast('Data manifest BC 1.1 & TPS sudah terisi.');
         },
 
         // Stage 5: Kemasan & Kontainer
@@ -839,7 +864,12 @@ window.bc20WizardManager = function bc20WizardManager() {
             this.w.kontainer.splice(idx + 1, 0, Object.assign({}, this.w.kontainer[idx]));
         },
         removeKontainer(idx) {
-            if (this.w.kontainer.length > 1) this.w.kontainer.splice(idx, 1);
+            this.w.kontainer.splice(idx, 1);
+            this.w.kontainer.forEach((c, i) => c.seriKontainer = i + 1);
+        },
+        isValidContainerNumber(num) {
+            const clean = (num || '').toString().trim().toUpperCase();
+            return clean === '' || /^[A-Z]{4}[0-9]{7}$/.test(clean);
         },
 
         // Stage 6: Transaksi
@@ -854,17 +884,73 @@ window.bc20WizardManager = function bc20WizardManager() {
         computedCifRupiah() {
             return Math.round(this.computedCifValuta() * parseFloat(this.w.transaksi.ndbm_kurs || 0));
         },
-        async fetchActiveKurs() {
+        async fetchActiveKurs(notify = true) {
+            this.kursLoading = true;
             try {
-                const res = await fetch('/ceisa/kurs/' + this.w.transaksi.kode_valuta);
+                const res = await fetch('/ceisa/kurs/' + encodeURIComponent(this.w.transaksi.kode_valuta || 'USD'));
                 if (res.ok) {
                     const data = await res.json();
                     if (data.nilai_kurs) {
                         this.w.transaksi.ndbm_kurs = parseFloat(data.nilai_kurs);
+                        this.kmkInfo = {
+                            nomor_kmk: data.nomor_kmk || 'KMK-NDPBM',
+                            periode: (data.tanggal_mulai && data.tanggal_selesai) ? (data.tanggal_mulai + ' s/d ' + data.tanggal_selesai) : ''
+                        };
                         this.recalculatePungutan(false);
+                        if (notify) {
+                            this.showToast('Kurs ' + (this.w.transaksi.kode_valuta || 'USD') + ' diperbarui: Rp ' + this.formatDecimal(this.w.transaksi.ndbm_kurs));
+                        }
                     }
                 }
-            } catch (e) {}
+            } catch (e) {
+                if (notify) this.showToast('Gagal mengambil kurs KMK aktif.', 'error');
+            } finally {
+                this.kursLoading = false;
+            }
+        },
+        applyHeaderFobFromBarang() {
+            const sum = this.totalBarangFob();
+            if (sum > 0) {
+                this.w.transaksi.fob = sum;
+                this.recalculatePungutan(false);
+                this.showToast('Harga Barang Header disamakan dengan total barang (' + this.formatDecimal(sum) + ').');
+            }
+        },
+        applyDefaultInsuranceHalfPercent() {
+            const fob = parseFloat(this.w.transaksi.fob || 0);
+            if (fob <= 0) return;
+            this.w.transaksi.asuransi = Math.round(fob * 0.005 * 100) / 100;
+            this.recalculatePungutan(false);
+            this.showToast('Estimasi asuransi 0,5% diterapkan: ' + this.formatDecimal(this.w.transaksi.asuransi));
+        },
+        totalBarangFob() {
+            return Math.round(this.w.barang.reduce((acc, b) => acc + parseFloat(b.fob || 0), 0) * 100) / 100;
+        },
+        totalBarangNetto() {
+            return Math.round(this.w.barang.reduce((acc, b) => acc + parseFloat(b.netto || 0), 0) * 100) / 100;
+        },
+        totalBarangKemasan() {
+            return Math.round(this.w.barang.reduce((acc, b) => acc + parseFloat(b.jumlah_kemasan || 0), 0));
+        },
+        totalHeaderKemasan() {
+            return Math.round(this.w.kemasan.reduce((acc, k) => acc + parseFloat(k.jumlahKemasan || 0), 0));
+        },
+        prorateNettoToBarang() {
+            const headerNetto = parseFloat(this.w.transaksi.netto || 0);
+            if (headerNetto <= 0 || this.w.barang.length === 0) return;
+            const totalFob = this.totalBarangFob();
+            let allocated = 0;
+            this.w.barang.forEach((b, idx) => {
+                if (idx === this.w.barang.length - 1) {
+                    b.netto = Math.max(0, Math.round((headerNetto - allocated) * 100) / 100);
+                } else {
+                    const share = totalFob > 0 ? (parseFloat(b.fob || 0) / totalFob) : (1 / this.w.barang.length);
+                    const piece = Math.round(headerNetto * share * 100) / 100;
+                    b.netto = piece;
+                    allocated += piece;
+                }
+            });
+            this.showToast('Berat bersih barang diproporsikan menjadi total ' + this.formatDecimal(headerNetto) + ' KG.');
         },
 
         // Stage 7: Barang
@@ -891,23 +977,49 @@ window.bc20WizardManager = function bc20WizardManager() {
             this.editingBarangIndex = null;
             this.barangForm = {
                 seri: this.w.barang.length + 1, group: 1, hs_code: '84713020', pernyataan_lartas: 'NON',
-                uraian: '', merk: 'TANPA MEREK', tipe: 'TANPA TIPE', spesifikasi: '-', negara_asal: 'CN',
+                uraian: '', merk: 'TANPA MEREK', tipe: 'TANPA TIPE', spesifikasi: '-', negara_asal: this.w.entitas?.supplier_negara || 'CN',
                 jumlah: 1, satuan: 'PCE', jumlah_kemasan: 1, kemasan: 'CT', netto: 100, bruto: 110, fob: 1000,
                 tarif_bm: 0, tarif_ppn: 11, tarif_pph: 2.5,
-                kode_fasilitas_bm: '1', kode_fasilitas_ppn: '1', kode_fasilitas_pph: '1', hs_info: ''
+                kode_fasilitas_bm: '1', kode_fasilitas_ppn: '1', kode_fasilitas_pph: '1',
+                barang_dokumen: [], hs_info: ''
             };
             this.barangModalOpen = true;
         },
         openEditBarangModal(origIdx) {
             this.editingBarangIndex = origIdx;
-            this.barangForm = Object.assign({}, this.w.barang[origIdx]);
+            this.barangForm = JSON.parse(JSON.stringify(this.w.barang[origIdx]));
+            if (!Array.isArray(this.barangForm.barang_dokumen)) {
+                this.barangForm.barang_dokumen = [];
+            }
             this.barangModalOpen = true;
+        },
+        toggleBarangDocLink(seriDokumen) {
+            if (!Array.isArray(this.barangForm.barang_dokumen)) {
+                this.barangForm.barang_dokumen = [];
+            }
+            const seriNum = Number(seriDokumen);
+            const idx = this.barangForm.barang_dokumen.findIndex(d => Number(d.seriDokumen) === seriNum);
+            if (idx !== -1) {
+                this.barangForm.barang_dokumen.splice(idx, 1);
+            } else {
+                const doc = this.w.dokumen.find(d => Number(d.seriDokumen) === seriNum) || {};
+                this.barangForm.barang_dokumen.push({
+                    seriDokumen: seriNum,
+                    kodeDokumen: doc.kodeDokumen || '',
+                    nomorDokumen: doc.nomorDokumen || '',
+                    tanggalDokumen: doc.tanggalDokumen || ''
+                });
+            }
+        },
+        isBarangDocLinked(seriDokumen) {
+            if (!Array.isArray(this.barangForm?.barang_dokumen)) return false;
+            return this.barangForm.barang_dokumen.some(d => Number(d.seriDokumen) === Number(seriDokumen));
         },
         saveBarangModal() {
             if (this.editingBarangIndex === null) {
-                this.w.barang.push(Object.assign({}, this.barangForm));
+                this.w.barang.push(JSON.parse(JSON.stringify(this.barangForm)));
             } else {
-                this.w.barang[this.editingBarangIndex] = Object.assign({}, this.barangForm);
+                this.w.barang[this.editingBarangIndex] = JSON.parse(JSON.stringify(this.barangForm));
             }
             this.w.barang.forEach((b, i) => b.seri = i + 1);
             this.barangModalOpen = false;
@@ -915,9 +1027,10 @@ window.bc20WizardManager = function bc20WizardManager() {
             this.recalculatePungutan(false);
         },
         duplicateBarang(origIdx) {
-            const copy = Object.assign({}, this.w.barang[origIdx]);
+            const copy = JSON.parse(JSON.stringify(this.w.barang[origIdx]));
             this.w.barang.splice(origIdx + 1, 0, copy);
             this.w.barang.forEach((b, i) => b.seri = i + 1);
+            this.recalcFobFromBarang();
             this.recalculatePungutan(false);
         },
         removeBarang(origIdx) {
@@ -934,43 +1047,121 @@ window.bc20WizardManager = function bc20WizardManager() {
         },
         async lookupHsForModal() {
             const hs = (this.barangForm.hs_code || '').replace(/\D/g, '');
-            if (hs.length < 6) return;
+            if (hs.length < 6) {
+                this.showToast('Masukkan minimal 6-8 digit angka HS Code terlebih dahulu.', 'warning');
+                return;
+            }
             try {
                 const res = await fetch('/ceisa/tarif-hs/' + hs);
                 if (res.ok) {
                     const data = await res.json();
-                    if (data.success && data.data) {
-                        const d = data.data;
+                    const d = (data && data.data) ? data.data : data;
+                    if (data && data.success !== false && d) {
                         if (d.bm !== undefined) this.barangForm.tarif_bm = parseFloat(d.bm);
                         if (d.ppn !== undefined) this.barangForm.tarif_ppn = parseFloat(d.ppn);
                         if (d.pph !== undefined) this.barangForm.tarif_pph = parseFloat(d.pph);
-                        this.barangForm.pernyataan_lartas = d.is_lartas ? 'LARTAS' : 'NON';
-                        this.barangForm.hs_info = 'BTKI: BM ' + (d.bm || 0) + '%, PPN ' + (d.ppn || 11) + '%, PPh ' + (d.pph || 2.5) + '%';
+                        this.barangForm.pernyataan_lartas = (d.has_lartas || d.is_lartas) ? 'LARTAS' : 'NON';
+                        this.barangForm.hs_info = 'BTKI: BM ' + (d.bm ?? 0) + '%, PPN ' + (d.ppn ?? 11) + '%, PPh ' + (d.pph ?? 2.5) + '% — ' + (d.lartas || 'Non-Lartas');
+                        this.showToast('Tarif BTKI ' + (d.code || hs) + ' dimuat.');
+                    } else {
+                        this.showToast('Pos tarif tidak ditemukan di database BTKI.', 'warning');
                     }
                 }
-            } catch (e) {}
+            } catch (e) {
+                this.showToast('Gagal memeriksa pos tarif BTKI.', 'error');
+            }
         },
         async syncAllHsRates() {
-            for (let i = 0; i < this.w.barang.length; i++) {
-                const hs = (this.w.barang[i].hs_code || '').replace(/\D/g, '');
-                if (hs.length >= 6) {
-                    try {
-                        const res = await fetch('/ceisa/tarif-hs/' + hs);
-                        if (res.ok) {
-                            const data = await res.json();
-                            if (data.success && data.data) {
-                                const d = data.data;
-                                if (d.bm !== undefined) this.w.barang[i].tarif_bm = parseFloat(d.bm);
-                                if (d.ppn !== undefined) this.w.barang[i].tarif_ppn = parseFloat(d.ppn);
-                                if (d.pph !== undefined) this.w.barang[i].tarif_pph = parseFloat(d.pph);
-                                this.w.barang[i].pernyataan_lartas = d.is_lartas ? 'LARTAS' : 'NON';
+            this.syncingRates = true;
+            let synced = 0;
+            try {
+                for (let i = 0; i < this.w.barang.length; i++) {
+                    const hs = (this.w.barang[i].hs_code || '').replace(/\D/g, '');
+                    if (hs.length >= 6) {
+                        try {
+                            const res = await fetch('/ceisa/tarif-hs/' + hs);
+                            if (res.ok) {
+                                const data = await res.json();
+                                const d = (data && data.data) ? data.data : data;
+                                if (data && data.success !== false && d) {
+                                    if (d.bm !== undefined) this.w.barang[i].tarif_bm = parseFloat(d.bm);
+                                    if (d.ppn !== undefined) this.w.barang[i].tarif_ppn = parseFloat(d.ppn);
+                                    if (d.pph !== undefined) this.w.barang[i].tarif_pph = parseFloat(d.pph);
+                                    this.w.barang[i].pernyataan_lartas = (d.has_lartas || d.is_lartas) ? 'LARTAS' : 'NON';
+                                    if (d.desc) this.w.barang[i].hs_info = d.desc;
+                                    synced++;
+                                }
                             }
-                        }
-                    } catch (e) {}
+                        } catch (e) {}
+                    }
                 }
+                this.recalculatePungutan(false);
+                this.showToast('Tarif BTKI untuk ' + synced + ' dari ' + this.w.barang.length + ' barang berhasil disinkronkan.');
+            } finally {
+                this.syncingRates = false;
             }
-            this.recalculatePungutan(false);
-            this.showToast('Tarif BTKI seluruh barang berhasil disinkronkan.');
+        },
+        async importBarangCsv() {
+            const raw = (this.csvImportText || '').trim();
+            if (!raw) {
+                this.showToast('Tempel minimal 1 baris data barang terlebih dahulu.', 'warning');
+                return;
+            }
+            const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+            const imported = [];
+            for (const line of lines) {
+                // Skip header line if detected
+                if (/^(hs|pos_?tarif)/i.test(line)) continue;
+                const sep = line.includes('\t') ? '\t' : (line.includes(';') ? ';' : ',');
+                const cols = line.split(sep).map(c => c.trim());
+                if (cols.length < 2) continue;
+                const hsClean = (cols[0] || '').replace(/\D/g, '').padEnd(8, '0').slice(0, 8);
+                const uraian = (cols[1] || 'KOMODITAS IMPOR').toUpperCase();
+                const jumlah = parseFloat(cols[2] || '1') || 1;
+                const satuan = (cols[3] || 'PCE').toUpperCase();
+                const netto = parseFloat(cols[4] || '10') || 10;
+                const fob = parseFloat(cols[5] || '100') || 100;
+                imported.push({
+                    seri: this.w.barang.length + imported.length + 1,
+                    group: 1,
+                    hs_code: hsClean,
+                    pernyataan_lartas: 'NON',
+                    uraian: uraian,
+                    merk: cols[6] || 'TANPA MEREK',
+                    tipe: cols[7] || 'TANPA TIPE',
+                    spesifikasi: '-',
+                    negara_asal: this.w.entitas?.supplier_negara || 'CN',
+                    jumlah: jumlah,
+                    satuan: satuan,
+                    jumlah_kemasan: Math.max(1, Math.round(jumlah)),
+                    kemasan: 'CT',
+                    netto: netto,
+                    bruto: Math.round(netto * 1.05 * 100) / 100,
+                    fob: fob,
+                    tarif_bm: 0,
+                    tarif_ppn: 11,
+                    tarif_pph: 2.5,
+                    kode_fasilitas_bm: '1',
+                    kode_fasilitas_ppn: '1',
+                    kode_fasilitas_pph: '1',
+                    barang_dokumen: [],
+                    hs_info: ''
+                });
+            }
+            if (imported.length === 0) {
+                this.showToast('Format baris tidak valid. Gunakan: HS_CODE;URAIAN;JUMLAH;SATUAN;NETTO;FOB', 'error');
+                return;
+            }
+            if (this.w.barang.length === 1 && (!this.w.barang[0].uraian || this.w.barang[0].uraian === 'BARANG IMPOR')) {
+                this.w.barang = imported;
+            } else {
+                this.w.barang.push(...imported);
+            }
+            this.w.barang.forEach((b, i) => b.seri = i + 1);
+            this.csvImportModalOpen = false;
+            this.csvImportText = '';
+            this.recalcFobFromBarang();
+            await this.syncAllHsRates();
         },
 
         // HS Code Recommendation & BTKI Live Search Methods
@@ -1167,12 +1358,42 @@ window.bc20WizardManager = function bc20WizardManager() {
             if (notify) this.showToast('Pungutan BM, PPN, dan PPh berhasil digenerate ulang.');
         },
 
-        // Stage 9: Pernyataan
+        totalPungutanFasilitas() {
+            const t = this.pungutan?.TOTAL || {};
+            return Number(t.ditanggung_pemerintah || 0) + Number(t.ditunda || 0) + Number(t.tidak_dipungut || 0) + Number(t.dibebaskan || 0) + Number(t.sudah_dilunasi || 0);
+        },
+
+        // Stage 9: Pernyataan & Audit Kepatuhan Server
         syncPernyataan() {
             this.w.pernyataan.tanggal_ttd = new Date().toISOString().slice(0, 10);
             if (!this.w.pernyataan.kota_ttd) this.w.pernyataan.kota_ttd = 'JAKARTA';
             if (!this.w.pernyataan.jabatan_ttd) this.w.pernyataan.jabatan_ttd = 'DIREKTUR';
             this.showToast('Informasi penandatanganan disinkronkan.');
+        },
+
+        async runComplianceCheck() {
+            this.complianceChecking = true;
+            try {
+                const res = await fetch('{{ route("bc20.compliance-check", $bc20->id) }}', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                        'Accept': 'application/json'
+                    },
+                    body: JSON.stringify({ wizard_payload: this.w })
+                });
+                const data = await res.json();
+                if (!res.ok || !data.success) throw new Error(data.message || 'Gagal menjalankan audit kepatuhan.');
+                if (data.compliance) this.compliance = data.compliance;
+                if (data.pungutan) this.pungutan = data.pungutan;
+                this.showToast('Audit CEISA selesai — Kesiapan: ' + (this.compliance.score ?? 0) + '%');
+            } catch (err) {
+                this.showToast(err.message || 'Gagal menjalankan audit.', 'error');
+            } finally {
+                this.complianceChecking = false;
+                this.$nextTick(() => { if (window.lucide) window.lucide.createIcons(); });
+            }
         },
 
         // Saving
@@ -1195,7 +1416,8 @@ window.bc20WizardManager = function bc20WizardManager() {
                 const data = await res.json();
                 if (!res.ok || !data.success) throw new Error(data.message || 'Gagal menyimpan draft.');
                 if (data.pungutan) this.pungutan = data.pungutan;
-                this.showToast('Draft 9 tahap tersimpan.');
+                if (data.compliance) this.compliance = data.compliance;
+                this.showToast('Draft 9 tahap tersimpan (Kesiapan ' + (this.compliance?.score ?? 100) + '%).');
             } catch (err) {
                 this.showToast(err.message || 'Gagal menyimpan draft.', 'error');
             } finally {
@@ -1246,7 +1468,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
 }
 </script>
 
-<div class="max-w-[1600px] mx-auto px-4 sm:px-6 space-y-4 pt-4 pb-28" x-data="bc20WizardManager()">
+<div class="max-w-[1600px] mx-auto px-4 sm:px-6 space-y-4 pt-4 pb-36 sm:pb-28" x-data="bc20WizardManager()">
     <!-- Top Compact Header -->
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white dark:bg-[#1C1C1E] rounded-2xl px-5 py-3.5 border border-black/[0.06] dark:border-white/[0.08] shadow-xs">
         <div class="flex flex-wrap items-center gap-3">
@@ -1278,6 +1500,15 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                 </div>
             </template>
 
+            <!-- Readiness Audit Pill -->
+            <button type="button" @click="goToStep(9); runComplianceCheck()"
+                    :class="(compliance?.errors?.length || 0) === 0 ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300' : 'bg-rose-50 dark:bg-rose-950/40 border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300'"
+                    class="px-2.5 h-9 rounded-xl border text-[11px] font-bold font-mono inline-flex items-center gap-1.5 cursor-pointer hover:opacity-90 transition-opacity shadow-2xs"
+                    title="Lihat & jalankan Audit Kepatuhan CEISA 4.0 di Tahap 9">
+                <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
+                <span x-text="(compliance?.score ?? 100) + '% Siap'"></span>
+            </button>
+
             <!-- Tautan Terpadu ke Cockpit Tracking Dokumen (11 Pos Operasional) -->
             <a href="{{ route('core.tracking.index', ['mode' => 'tracking_dok', 'search' => $shipment?->project_no ?? $bc20->nomor_aju]) }}"
                target="_blank"
@@ -1288,8 +1519,9 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
             </a>
 
             <!-- Tombol Cerdas: Sinkron Ulang dari Berkas PDF / Dokumen Fisik -->
-            <button type="button" @click="resyncFromDocuments()" :disabled="resyncing"
-                    class="w-9 h-9 rounded-xl border border-indigo-200 dark:border-indigo-800 bg-indigo-50/80 dark:bg-indigo-950/40 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 text-indigo-600 dark:text-indigo-400 inline-flex items-center justify-center transition-colors cursor-pointer shadow-2xs"
+            <button type="button" @click="resyncFromDocuments()" :disabled="resyncing || isReadOnly"
+                    x-show="!isReadOnly"
+                    class="w-9 h-9 rounded-xl border border-indigo-200 dark:border-indigo-800 bg-indigo-50/80 dark:bg-indigo-950/40 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 text-indigo-600 dark:text-indigo-400 inline-flex items-center justify-center transition-colors cursor-pointer shadow-2xs disabled:opacity-50"
                     title="Sinkron Ulang dari Berkas PDF / Dokumen Fisik"
                     aria-label="Sinkron Ulang dari Berkas PDF / Dokumen Fisik">
                 <template x-if="!resyncing">
@@ -1614,24 +1846,24 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                 </div>
 
                 <!-- Right: Action & Navigation Buttons -->
-                <div class="flex items-center gap-2">
+                <div class="flex flex-wrap items-center gap-2">
                     <!-- Toggle Preview PDF -->
                     <button type="button" @click="togglePreview()"
                             :class="showPreview ? 'bg-[#0284c7]/10 text-[#0284c7] border-[#0284c7]/30' : 'border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-700 dark:text-slate-200'"
-                            class="px-3.5 py-2 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer">
-                        <i data-lucide="panel-left" class="w-3.5 h-3.5"></i>
+                            class="h-9 px-3.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer">
+                        <i data-lucide="panel-left" class="w-3.5 h-3.5 shrink-0"></i>
                         <span x-text="showPreview ? 'Tutup PDF' : 'Buka PDF (' + previewFiles.length + ')'"></span>
                     </button>
 
                     <!-- Simpan Draft Ajax Langsung di Bottom Bar (Disembunyikan jika Mode Inspeksi) -->
                     <template x-if="!isReadOnly">
                         <button type="button" @click="saveDraftAjax()" :disabled="saving"
-                                class="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] hover:bg-slate-50 text-slate-700 dark:text-slate-200 font-semibold inline-flex items-center gap-1.5 cursor-pointer">
+                                class="h-9 px-3.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] hover:bg-slate-50 dark:hover:bg-white/10 text-slate-700 dark:text-slate-200 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer">
                             <template x-if="!saving">
-                                <i data-lucide="save" class="w-3.5 h-3.5 text-[#0284c7]"></i>
+                                <i data-lucide="save" class="w-3.5 h-3.5 shrink-0 text-[#0284c7]"></i>
                             </template>
                             <template x-if="saving">
-                                <div class="w-3.5 h-3.5 border-2 border-[#0284c7] border-t-transparent rounded-full animate-spin"></div>
+                                <div class="w-3.5 h-3.5 border-2 border-[#0284c7] border-t-transparent rounded-full animate-spin shrink-0"></div>
                             </template>
                             <span x-text="saving ? 'Menyimpan...' : 'Simpan Draft'"></span>
                         </button>
@@ -1639,30 +1871,30 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
 
                     <!-- Tombol Sebelumnya -->
                     <button type="button" @click="prevStep()" :disabled="activeStep <= 1"
-                            class="px-4 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-xs font-semibold text-slate-700 dark:text-slate-200 disabled:opacity-40 inline-flex items-center gap-1.5 cursor-pointer">
-                        <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                            class="h-9 px-4 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-xs font-semibold text-slate-700 dark:text-slate-200 disabled:opacity-40 inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer">
+                        <i data-lucide="chevron-left" class="w-4 h-4 shrink-0"></i>
                         <span>Sebelumnya</span>
                     </button>
 
                     <!-- Tombol Selanjutnya / Selesai -->
                     <template x-if="activeStep < 9">
                         <button type="button" @click="nextStep()"
-                                class="px-5 py-2 rounded-xl bg-[#0284c7] hover:bg-[#0066D6] text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-sm cursor-pointer transition-colors">
+                                class="h-9 px-5 rounded-xl bg-[#0284c7] hover:bg-[#0066D6] text-white text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shadow-sm cursor-pointer transition-colors">
                             <span>Selanjutnya</span>
-                            <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                            <i data-lucide="chevron-right" class="w-4 h-4 shrink-0"></i>
                         </button>
                     </template>
                     <template x-if="activeStep === 9 && !isReadOnly">
                         <button type="submit"
-                                class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-sm cursor-pointer transition-colors">
-                            <i data-lucide="check-circle" class="w-4 h-4"></i>
+                                class="h-9 px-5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shadow-sm cursor-pointer transition-colors">
+                            <i data-lucide="check-circle" class="w-4 h-4 shrink-0"></i>
                             <span>Simpan &amp; Selesai</span>
                         </button>
                     </template>
                     <template x-if="activeStep === 9 && isReadOnly">
                         <a href="{{ route('bc20.show', $bc20->id) }}"
-                           class="px-5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-sm cursor-pointer transition-colors">
-                            <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                           class="h-9 px-5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shadow-sm cursor-pointer transition-colors">
+                            <i data-lucide="arrow-left" class="w-4 h-4 shrink-0"></i>
                             <span>Selesai Meninjau (Kembali)</span>
                         </a>
                     </template>

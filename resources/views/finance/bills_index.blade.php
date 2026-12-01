@@ -96,9 +96,9 @@
     <div class="mb-6 p-4 rounded-2xl bg-sky-50 dark:bg-sky-950/40 border border-sky-200/80 dark:border-sky-800/60 flex items-start gap-3.5 text-xs text-sky-900 dark:text-sky-300">
         <i data-lucide="shield-alert" class="w-5 h-5 text-[#0284c7] flex-shrink-0 mt-0.5"></i>
         <div>
-            <strong class="font-bold">Standar Otorisasi Keuangan (limitAP Prototipe):</strong>
+            <strong class="font-bold">Standar Otorisasi Pembayaran Vendor:</strong>
             <p class="text-sky-800 dark:text-sky-400 mt-0.5 leading-relaxed">
-                Tagihan vendor pelayaran atau pihak ketiga dengan nominal di atas <strong>Rp 10.000.000</strong> wajib diajukan oleh Finance dan disetujui oleh <strong>Pimpinan (R-OWN)</strong> sebelum pencairan dana dari rekening kas/bank dapat dilakukan. Tagihan di bawah limit dapat langsung dicairkan oleh Finance.
+                Tagihan vendor pelayaran atau pihak ketiga dengan nominal di atas <strong>Rp 10.000.000</strong> wajib diajukan oleh Finance dan disetujui oleh <strong>Pimpinan</strong> sebelum pencairan dana dari rekening kas/bank dapat dilakukan. Tagihan di bawah limit dapat langsung dicairkan oleh Finance.
             </p>
         </div>
     </div>
@@ -225,7 +225,8 @@
                                     @if($b->status === 'PENDING')
                                         @can('finance.ap_approve')
                                             <form action="{{ route('finance.bills.approve', $b->id) }}" method="POST" class="inline-block"
-                                                  onsubmit="return confirmSweetAlert(event, 'Setujui pencairan tagihan vendor {{ $b->ref_no }} senilai Rp {{ number_format($b->amount, 0, \',\', \'.\') }}?', { isDanger: false, confirmText: 'Ya, Setujui', icon: 'question' });">
+                                                  data-confirm="Setujui pencairan tagihan vendor {{ $b->ref_no }} senilai Rp {{ number_format($b->amount, 0, ',', '.') }}?"
+                                                  onsubmit="return confirmSweetAlert(event, this.dataset.confirm, { isDanger: false, confirmText: 'Ya, Setujui', icon: 'question' });">
                                                 @csrf
                                                 <button type="submit" 
                                                         class="btn-apple-filled !py-1 !px-2.5 !text-[11px] !bg-emerald-600 hover:!bg-emerald-700">
@@ -234,18 +235,18 @@
                                                 </button>
                                             </form>
                                         @else
-                                            <span class="text-[10px] text-slate-400 dark:text-slate-500 font-medium">Perlu Akun R-OWN</span>
+                                            <span class="text-[10px] text-slate-400 dark:text-slate-500 font-medium">Menunggu Persetujuan Pimpinan</span>
                                         @endcan
                                     @endif
 
                                     <!-- Aksi Pencairan Pembayaran Finance -->
-                                    @if($b->status === 'APPROVED')
+                                    @if(in_array($b->status, ['APPROVED', 'PARTIAL'], true))
                                         @can('finance.pay')
                                             <button type="button" 
-                                                    @click="openPay('{{ $b->id }}', '{{ $b->ref_no }}', {{ $b->amount }})"
+                                                    @click="openPay('{{ $b->id }}', '{{ $b->ref_no }}', {{ $b->remaining_amount }})"
                                                     class="btn-apple-tinted !py-1 !px-2.5 !text-[11px]">
                                                 <i data-lucide="wallet" class="w-3.5 h-3.5"></i>
-                                                <span>Bayar Tagihan</span>
+                                                <span>{{ $b->status === 'PARTIAL' ? 'Bayar Sisa' : 'Bayar Tagihan' }}</span>
                                             </button>
                                         @endcan
                                     @endif
@@ -395,7 +396,7 @@
                 </button>
             </div>
 
-            <form action="{{ route('finance.bills.store') }}" method="POST" class="flex flex-col flex-1 overflow-hidden">
+            <form action="{{ route('finance.bills.store') }}" method="POST" enctype="multipart/form-data" class="flex flex-col flex-1 overflow-hidden">
                 @csrf
 
                 <div class="p-6 space-y-4 overflow-y-auto flex-1">
@@ -442,6 +443,12 @@
                             <input type="date" name="due_date" id="due_date" required value="{{ date('Y-m-d', strtotime('+14 days')) }}"
                                    class="w-full px-3.5 py-2.5 border border-slate-300 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white rounded-xl text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7] transition-all">
                         </div>
+                    </div>
+
+                    <div>
+                        <label for="invoice_file" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Upload Invoice Vendor (PDF/JPG/PNG) *</label>
+                        <input type="file" name="invoice_file" id="invoice_file" required accept=".pdf,.jpg,.jpeg,.png"
+                               class="w-full text-xs text-slate-500">
                     </div>
                 </div>
 
@@ -503,7 +510,7 @@
                 </button>
             </div>
 
-            <form :action="'{{ url('finance/bills') }}/' + payBillId + '/pay'" method="POST" class="flex flex-col flex-1 overflow-hidden">
+            <form :action="'{{ url('finance/bills') }}/' + payBillId + '/pay'" method="POST" enctype="multipart/form-data" class="flex flex-col flex-1 overflow-hidden">
                 @csrf
 
                 <div class="p-6 space-y-4 overflow-y-auto flex-1">
@@ -514,9 +521,15 @@
                     </div>
 
                     <div>
-                        <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Nominal yang Dicairkan (IDR)</label>
-                        <input type="text" :value="'Rp ' + Number(payAmount).toLocaleString('id-ID')" disabled
-                               class="w-full px-3.5 py-2.5 bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-xl text-slate-900 dark:text-white font-mono font-bold text-xs cursor-not-allowed tabular-nums">
+                        <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Nominal yang Dicairkan / Partial (IDR) *</label>
+                        <input type="number" step="1" min="1" name="amount" :value="payAmount" required
+                               class="w-full px-3.5 py-2.5 bg-white dark:bg-[#2C2C2E] border border-slate-300 dark:border-white/15 rounded-xl text-slate-900 dark:text-white font-mono font-bold text-xs tabular-nums">
+                        <span class="text-[10px] text-slate-400 mt-1 block">Dapat dicairkan sebagian (Partial Payment) atau penuh sesuai sisa hutang.</span>
+                    </div>
+
+                    <div>
+                        <label for="proof_file" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Upload Bukti Pembayaran (PDF/Gambar)</label>
+                        <input type="file" name="proof_file" id="proof_file" accept=".pdf,.jpg,.jpeg,.png" class="w-full text-xs">
                     </div>
 
                     <div>

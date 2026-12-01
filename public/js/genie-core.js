@@ -1,0 +1,227 @@
+// Currency Formatter with Tabular Numbers
+window.formatCurrency = function(amount, currency = 'IDR') {
+    const num = Number(amount) || 0;
+    return (currency === 'IDR' ? 'Rp ' : (currency + ' ')) + num.toLocaleString('id-ID');
+};
+
+// Universal Client-Side Table Sorting Helper (Alpine.js DOM In-Place, Zero-Reload)
+function coocaTableSort(defaultCol = null, defaultAsc = true) {
+    return {
+        sortCol: defaultCol,
+        sortAsc: defaultAsc,
+        sortBy(colIndex, type = 'string', event = null) {
+            if (this.sortCol === colIndex) {
+                this.sortAsc = !this.sortAsc;
+            } else {
+                this.sortCol = colIndex;
+                this.sortAsc = true;
+            }
+
+            const el = (event && (event.currentTarget || event.target)) || this.$el;
+            const table = (el && el.closest ? el.closest('table') : null)
+                || (this.$root && (this.$root.tagName === 'TABLE' ? this.$root : this.$root.querySelector('table')))
+                || (this.$el && (this.$el.tagName === 'TABLE' ? this.$el : this.$el.querySelector('table')));
+            if (!table) return;
+            const tbody = table.querySelector('tbody');
+            if (!tbody) return;
+
+            const rows = Array.from(tbody.children).filter(r =>
+                r.tagName === 'TR' &&
+                !r.hasAttribute('data-empty-row') &&
+                !r.classList.contains('no-sort')
+            );
+            if (rows.length <= 1) return;
+
+            const multiplier = this.sortAsc ? 1 : -1;
+
+            const parseSortNumber = (val) => {
+                if (typeof val === 'number') return val;
+                let s = String(val).trim().replace(/[^0-9.,-]/g, '');
+                if (!s || s === '-') return 0;
+                if (s.indexOf('.') !== -1 && s.indexOf(',') !== -1) {
+                    s = s.replace(/\./g, '').replace(',', '.');
+                } else if (s.indexOf('.') !== -1 && s.indexOf(',') === -1) {
+                    if ((s.match(/\./g) || []).length > 1 || /\.\d{3}$/.test(s)) {
+                        s = s.replace(/\./g, '');
+                    }
+                }
+                const num = parseFloat(s);
+                return isNaN(num) ? 0 : num;
+            };
+
+            const getCellVal = (row, idx) => {
+                const cells = Array.from(row.children).filter(c => c.tagName === 'TD' || c.tagName === 'TH');
+                const cell = cells[idx];
+                if (!cell) return '';
+                const attr = cell.getAttribute('data-sort-value');
+                if (attr !== null && attr !== undefined) return attr.trim();
+                return (cell.innerText || cell.textContent || '').trim();
+            };
+
+            rows.sort((a, b) => {
+                const valA = getCellVal(a, colIndex);
+                const valB = getCellVal(b, colIndex);
+
+                if (type === 'number') {
+                    return (parseSortNumber(valA) - parseSortNumber(valB)) * multiplier;
+                }
+                return String(valA).localeCompare(String(valB), undefined, { numeric: true, sensitivity: 'base' }) * multiplier;
+            });
+
+            rows.forEach(row => tbody.appendChild(row));
+        }
+    };
+}
+window.coocaTableSort = coocaTableSort;
+
+document.addEventListener('alpine:init', () => {
+    if (window.Alpine) {
+        window.Alpine.data('coocaTableSort', coocaTableSort);
+    }
+});
+
+// Initialize Lucide Icons on DOM & Alpine Ready
+document.addEventListener('DOMContentLoaded', () => {
+    if (window.lucide) {
+        window.lucide.createIcons();
+    }
+});
+document.addEventListener('alpine:initialized', () => {
+    if (window.lucide) {
+        window.lucide.createIcons();
+    }
+});
+
+// ==============================================================
+// SWEETALERT2 GLOBAL ENTERPRISE ENGINE (APPLE HIG THEMED)
+// ==============================================================
+window.SwalToast = Swal.mixin({
+    toast: true,
+    position: 'top-end',
+    showConfirmButton: false,
+    timer: 3500,
+    timerProgressBar: true,
+    didOpen: (toast) => {
+        toast.onmouseenter = Swal.stopTimer;
+        toast.onmouseleave = Swal.resumeTimer;
+    }
+});
+
+window.showToast = function(message, icon = 'success') {
+    return window.SwalToast.fire({
+        icon: icon,
+        title: message
+    });
+};
+
+window.showSuccess = function(message, title = 'Berhasil') {
+    return Swal.fire({
+        icon: 'success',
+        title: title,
+        text: message,
+        confirmButtonColor: '#0284c7',
+        confirmButtonText: 'Tutup'
+    });
+};
+
+window.showError = function(message, title = 'Terjadi Kesalahan') {
+    return Swal.fire({
+        icon: 'error',
+        title: title,
+        text: message,
+        confirmButtonColor: '#0284c7',
+        confirmButtonText: 'Tutup'
+    });
+};
+
+window.showWarning = function(message, title = 'Perhatian') {
+    return Swal.fire({
+        icon: 'warning',
+        title: title,
+        text: message,
+        confirmButtonColor: '#0284c7',
+        confirmButtonText: 'Mengerti'
+    });
+};
+
+window.showInfo = function(message, title = 'Informasi') {
+    return Swal.fire({
+        icon: 'info',
+        title: title,
+        text: message,
+        confirmButtonColor: '#0284c7',
+        confirmButtonText: 'Tutup'
+    });
+};
+
+// Universal Confirm Handler with SweetAlert2
+window.confirmSweetAlert = function(event, message, options = {}) {
+    if (event) {
+        event.preventDefault();
+        event.stopPropagation();
+    }
+    const target = event ? (event.currentTarget || event.target) : null;
+    const form = target ? (target.tagName === 'FORM' ? target : target.closest('form')) : null;
+    const isDanger = options.isDanger || (form && (form.querySelector('input[name="_method"][value="DELETE"]') || form.action.includes('destroy') || form.action.includes('delete') || form.action.includes('revoke') || form.action.includes('reset')));
+
+    Swal.fire({
+        title: options.title || (isDanger ? 'Konfirmasi Hapus' : 'Konfirmasi Tindakan'),
+        text: message,
+        icon: isDanger ? 'warning' : (options.icon || 'question'),
+        showCancelButton: true,
+        confirmButtonColor: isDanger ? '#FF3B30' : '#0284c7',
+        cancelButtonColor: '#8E8E93',
+        confirmButtonText: options.confirmText || (isDanger ? 'Ya, Hapus' : 'Ya, Lanjutkan'),
+        cancelButtonText: options.cancelText || 'Batal',
+        reverseButtons: true
+    }).then((result) => {
+        if (result.isConfirmed) {
+            if (typeof options.onConfirm === 'function') {
+                options.onConfirm();
+            } else if (form) {
+                form.dataset.swalBypass = 'true';
+                form.submit();
+            } else if (target && target.tagName === 'A' && target.href) {
+                window.location.href = target.href;
+            }
+        }
+    });
+    return false;
+};
+
+// Universal Form Submitter Interceptor (data-confirm + Anti-Double-Submit Guard)
+document.addEventListener('submit', function(e) {
+    const form = e.target;
+    if (!form || form.tagName !== 'FORM') return;
+    const confirmMsg = form.getAttribute('data-confirm');
+    if (confirmMsg && form.dataset.swalBypass !== 'true') {
+        e.preventDefault();
+        window.confirmSweetAlert(e, confirmMsg);
+        return;
+    }
+    const method = (form.getAttribute('method') || 'GET').toUpperCase();
+    if (method !== 'GET' && !form.hasAttribute('data-allow-resubmit')) {
+        if (form.dataset.submitting === 'true') {
+            e.preventDefault();
+            return;
+        }
+        form.dataset.submitting = 'true';
+        const btns = form.querySelectorAll('button[type="submit"], input[type="submit"]');
+        btns.forEach((b) => { b.disabled = true; b.classList.add('opacity-60', 'cursor-wait'); });
+        setTimeout(() => {
+            form.dataset.submitting = 'false';
+            btns.forEach((b) => { b.disabled = false; b.classList.remove('opacity-60', 'cursor-wait'); });
+        }, 8000);
+    }
+}, true);
+
+// Native Alert Override: Automatically route any legacy window.alert calls to SweetAlert2!
+window.alert = function(message) {
+    Swal.fire({
+        title: 'Informasi',
+        html: typeof message === 'object' ? JSON.stringify(message) : message,
+        icon: 'info',
+        confirmButtonColor: '#0284c7',
+        confirmButtonText: 'Mengerti'
+    });
+};

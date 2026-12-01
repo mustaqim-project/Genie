@@ -13,14 +13,14 @@ use App\Models\User;
 use App\Services\Ceisa\CeisaClientService;
 use App\Services\Ceisa\CeisaDocumentSyncService;
 use App\Services\Ceisa\CeisaKursService;
-use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 class CeisaSyncAndCallbackTest extends TestCase
 {
-    use DatabaseTransactions;
+    use RefreshDatabase;
 
     protected User $user;
 
@@ -77,8 +77,12 @@ class CeisaSyncAndCallbackTest extends TestCase
             'status_tahap' => 'CEISA_SUBMITTED',
         ]);
 
+        config(['ceisa.api.webhook_secret' => 'test-secret']);
+
         // Kirim webhook callback dari CEISA dengan payload SPPB & Billing
-        $response = $this->postJson(route('api.ceisa.webhook'), [
+        $response = $this->withHeaders([
+            'X-CEISA-Webhook-Secret' => 'test-secret',
+        ])->postJson(route('api.ceisa.webhook'), [
             'nomorAju' => $nomorAju,
             'status' => 'SPPB',
             'jalur' => 'HIJAU',
@@ -353,6 +357,11 @@ class CeisaSyncAndCallbackTest extends TestCase
             ->assertSessionHas('error');
 
         $this->postJson('/api/v1/ceisa/bc-20/submit', [])
+            ->assertStatus(401);
+
+        $h2hToken = \App\Models\McpCredential::generateToken($adminUser, 'CEISA H2H ReadOnly Test', ['customs:submit'])['token'];
+        $this->withToken($h2hToken)
+            ->postJson('/api/v1/ceisa/bc-20/submit', [])
             ->assertStatus(403);
     }
 

@@ -8,6 +8,15 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-2 text-xs">
+            <!-- Re-Sync OCR Ekstraksi Dokumen -->
+            <button type="button" @click="resyncExtraction()"
+                    :disabled="resyncing || isReadOnly"
+                    class="px-3 py-1.5 rounded-xl border border-emerald-500/30 bg-emerald-50 hover:bg-emerald-100/80 dark:bg-emerald-950/30 dark:hover:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300 font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 transition-all"
+                    title="Baca ulang berkas PDF/Dokumen tersimpan dan sinkronkan otomatis ke seluruh tahapan Wizard PEB">
+                <i data-lucide="scan-text" class="w-3.5 h-3.5" :class="resyncing ? 'animate-spin' : ''"></i>
+                <span x-text="resyncing ? 'Membaca OCR...' : 'Re-Sync Ekstraksi OCR'"></span>
+            </button>
+
             <!-- Unggah PDF / Bundle Ekspor (Multi-File / ZIP) Cerdas -->
             <button type="button" @click="$refs.wizardBundleUploadInput.click()"
                     :disabled="bundleUploading"
@@ -193,8 +202,12 @@
                         </optgroup>
                         <optgroup label="Perizinan & Sertifikasi Ekspor">
                             <option value="854">854 - Laporan Surveyor Ekspor (LS)</option>
-                            <option value="814">814 - Sertifikat Karantina Tumbuhan/Hewan (Phytosanitary/HC)</option>
                             <option value="860">860 - Persetujuan Ekspor (PE Kemendag)</option>
+                            <option value="880">880 - Dokumen V-Legal / SVLK (KLHK)</option>
+                            <option value="872">872 - Eksportir Terdaftar (ET) Sawit / CPO</option>
+                            <option value="831">831 - Sertifikat Fitosanitari / Karantina (Barantin)</option>
+                            <option value="814">814 - Sertifikat Karantina Tumbuhan/Hewan (HC)</option>
+                            <option value="810">810 - Sertifikat Standar / Mutu Ekspor</option>
                             <option value="862">862 - Surat Rekomendasi Kementerian Teknis</option>
                         </optgroup>
                         <optgroup label="Lainnya">

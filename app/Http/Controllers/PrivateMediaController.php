@@ -8,6 +8,7 @@ use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -106,10 +107,13 @@ class PrivateMediaController extends Controller implements HasMiddleware
         $employee = Employee::findOrFail($employeeId);
 
         $hasValidSignature = $request->hasValidSignature();
+        $user = auth()->user();
         $isAuthorizedUser = auth()->check() && (
-            auth()->user()->can('hrm.manage') ||
-            auth()->user()->can('setting.manage') ||
-            auth()->user()->employee?->id === $employee->id
+            $user->can('hrm.manage') ||
+            $user->can('setting.manage') ||
+            $user->hasRole(['R-HR', 'R-ADM', 'R-OWN']) ||
+            $user->employee?->id === $employee->id ||
+            $user->id === $employee->user_id
         );
 
         if (!$hasValidSignature && !auth()->check()) {
@@ -129,9 +133,19 @@ class PrivateMediaController extends Controller implements HasMiddleware
 
         $filename = basename($employee->photo_url);
         $privatePath = storage_path('app/private/biometrics/' . $filename);
+        $legacyPrivatePath = storage_path('app/private/private/biometrics/' . $filename);
         $publicPath = public_path('uploads/avatars/' . $filename);
 
-        $targetPath = File::exists($privatePath) ? $privatePath : (File::exists($publicPath) ? $publicPath : null);
+        $targetPath = null;
+        if (Storage::disk('private')->exists('biometrics/' . $filename)) {
+            $targetPath = Storage::disk('private')->path('biometrics/' . $filename);
+        } elseif (File::exists($privatePath)) {
+            $targetPath = $privatePath;
+        } elseif (File::exists($legacyPrivatePath)) {
+            $targetPath = $legacyPrivatePath;
+        } elseif (File::exists($publicPath)) {
+            $targetPath = $publicPath;
+        }
 
         if (!$targetPath) {
             abort(404, 'Berkas foto profil biometrik tidak ditemukan.');
@@ -142,6 +156,8 @@ class PrivateMediaController extends Controller implements HasMiddleware
         return response()->file($targetPath, [
             'Content-Type' => $mimeType,
             'Cache-Control' => 'private, no-cache, no-store, must-revalidate',
+            'Pragma' => 'no-cache',
+            'Expires' => '0',
         ]);
     }
 }

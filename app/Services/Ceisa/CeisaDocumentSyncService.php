@@ -106,15 +106,16 @@ class CeisaDocumentSyncService
             if ($doc) {
                 $doc->update($documentAttributes);
             } else {
-                $documentAttributes['nama_perusahaan_lokal'] = $ceisaData['namaImportir'] ?? config('ceisa.company.name');
-                $documentAttributes['npwp_perusahaan_lokal'] = $ceisaData['npwpImportir'] ?? config('ceisa.company.npwp');
+                $documentAttributes['nama_perusahaan_lokal'] = $ceisaData['namaImportir'] ?? ($ceisaData['namaEksportir'] ?? config('ceisa.company.name'));
+                $documentAttributes['npwp_perusahaan_lokal'] = $ceisaData['npwpImportir'] ?? ($ceisaData['npwpEksportir'] ?? config('ceisa.company.npwp'));
                 $doc = CeisaDocument::create($documentAttributes);
             }
 
             // 3. Hubungkan ke Proyek Pengapalan (Shipment)
             $shipment = $doc->shipment ?? Shipment::where('ceisa_document_id', $doc->id)->first();
 
-            $targetTahap = self::resolveShipmentStage($status, $jalur, $kodeBilling, $shipment?->status_tahap);
+            $isExportDoc = ($jenisDokumen === '30') || (bool) $shipment?->is_export;
+            $targetTahap = self::resolveShipmentStage($status, $jalur, $kodeBilling, $shipment?->status_tahap, $isExportDoc);
 
             if (!$shipment && $autoCreateShipment) {
                 // Cari atau buat klien acuan
@@ -164,7 +165,7 @@ class CeisaDocumentSyncService
                 // Perbarui status shipment terkini sesuai tahapan di Genie
                 $shipmentUpdates = [
                     'ceisa_document_id' => $doc->id,
-                    'status_tahap' => self::resolveShipmentStage($status, $jalur, $kodeBilling, $shipment->status_tahap),
+                    'status_tahap' => self::resolveShipmentStage($status, $jalur, $kodeBilling, $shipment->status_tahap, $jenisDokumen === '30' || (bool) $shipment->is_export),
                 ];
 
                 if ($jalur) {
@@ -266,7 +267,8 @@ class CeisaDocumentSyncService
         ?string $status,
         ?string $jalur = null,
         ?string $kodeBilling = null,
-        ?string $currentStage = null
+        ?string $currentStage = null,
+        bool $isExport = false
     ): string {
         $upperStatus = strtoupper(trim((string) $status));
         $upperJalur = strtoupper(trim((string) $jalur));
@@ -281,7 +283,7 @@ class CeisaDocumentSyncService
         }
 
         if (in_array($upperStatus, ['SPPB', 'NPE'], true)) {
-            return 'TRAFFIC_SPPB';
+            return $isExport ? 'NPE_ISSUED' : 'TRAFFIC_SPPB';
         }
 
         if ($upperJalur === 'MERAH' || str_contains($upperStatus, 'SPJM') || str_contains($upperStatus, 'PERIKSA') || str_contains($upperStatus, 'NHI') || str_contains($upperStatus, 'HOLD') || str_contains($upperStatus, 'REJECT')) {

@@ -6,6 +6,7 @@ use App\Models\AuditLog;
 use App\Models\CeisaApiLog;
 use App\Models\CeisaDocument;
 use App\Models\Client;
+use App\Models\ClientHsCode;
 use App\Models\ClientInvoice;
 use App\Models\ImportApplication;
 use App\Models\ImportDocument;
@@ -55,6 +56,14 @@ class ShipmentWorkflowService
      */
     public function createProject(array $data, int|string|null $userId = null): Shipment
     {
+        $client = !empty($data['client_id']) ? Client::find($data['client_id']) : null;
+        if (!$client) {
+            throw new \DomainException('Klien / Importir / Eksportir wajib dipilih.');
+        }
+        if (!$client->hasValidSuratKuasa(30)) {
+            throw new \DomainException($client->suratKuasaFailureReason(30));
+        }
+
         $projectNo = Shipment::generateProjectNo();
         
         $rawEta = $data['eta_date'] ?? $data['eta'] ?? null;
@@ -71,7 +80,7 @@ class ShipmentWorkflowService
             $kursInfo = $this->extractionService->getKursService()->getActiveKurs($valuta);
             $ndbm = (float) ($kursInfo['nilai_kurs'] ?? ($valuta === 'CNY' ? 2200.0 : 15850.0));
         }
-        $nilaiValuta = (float) ($data['total_nilai_valuta'] ?? $data['total_cif'] ?? 25000);
+        $nilaiValuta = (float) ($data['total_nilai_valuta'] ?? $data['total_cif'] ?? 0);
         $nilaiIdr = $nilaiValuta * $ndbm;
 
         $rawType = strtoupper(trim((string) ($data['jenis_layanan'] ?? $data['type'] ?? '')));
@@ -84,13 +93,13 @@ class ShipmentWorkflowService
             'project_no' => $projectNo,
             'client_id' => $data['client_id'],
             'jenis_layanan' => $jenisLayanan,
-            'nomor_bl_awb' => $data['nomor_bl_awb'] ?? $data['bl_number'] ?? ('BL-' . time()),
-            'tgl_bl_awb' => $data['tgl_bl_awb'] ?? now(),
+            'nomor_bl_awb' => $data['nomor_bl_awb'] ?? $data['bl_number'] ?? '',
+            'tgl_bl_awb' => $data['tgl_bl_awb'] ?? null,
             'shipping_vendor_id' => $data['shipping_vendor_id'] ?? null,
-            'nama_kapal' => $data['nama_kapal'] ?? $data['vessel_name'] ?? 'MV WAN HAI 315',
-            'voyage_no' => $data['voyage_no'] ?? $data['voyage_number'] ?? 'V.042N',
-            'pelabuhan_muat' => $data['pelabuhan_muat'] ?? $data['port_of_loading'] ?? ($jenisLayanan === 'EKSPORT_BC30' ? 'IDTPP (Tanjung Priok)' : 'CNSHA (Shanghai)'),
-            'pelabuhan_bongkar' => $data['pelabuhan_bongkar'] ?? $data['port_of_discharge'] ?? ($jenisLayanan === 'EKSPORT_BC30' ? 'SGSIN (Singapore)' : 'IDTPP (Tanjung Priok)'),
+            'nama_kapal' => $data['nama_kapal'] ?? $data['vessel_name'] ?? null,
+            'voyage_no' => $data['voyage_no'] ?? $data['voyage_number'] ?? null,
+            'pelabuhan_muat' => $data['pelabuhan_muat'] ?? $data['port_of_loading'] ?? null,
+            'pelabuhan_bongkar' => $data['pelabuhan_bongkar'] ?? $data['port_of_discharge'] ?? '',
             'eta_date' => $eta,
             'etd_date' => !empty($data['etd_date']) ? Carbon::parse($data['etd_date']) : null,
             'doc_received_at' => $data['doc_received_at'] ?? now(),
@@ -98,12 +107,12 @@ class ShipmentWorkflowService
             'commodity_summary' => $data['commodity_summary'] ?? null,
             'free_time_days' => $freeTimeDays,
             'free_time_expired_at' => $freeTimeExpiredAt,
-            'total_kontainer' => (int) ($data['total_kontainer'] ?? 1),
-            'nomor_kontainer' => $data['nomor_kontainer'] ?? 'WHLU-9182341 (1x40HC)',
-            'total_kemasan' => (int) ($data['total_kemasan'] ?? 150),
-            'jenis_kemasan' => mb_substr((string) ($data['jenis_kemasan'] ?? 'CTN (Cartons)'), 0, 50),
-            'total_bruto' => (float) ($data['total_bruto'] ?? 8500.00),
-            'total_netto' => (float) ($data['total_netto'] ?? 7800.00),
+            'total_kontainer' => (int) ($data['total_kontainer'] ?? 0),
+            'nomor_kontainer' => $data['nomor_kontainer'] ?? null,
+            'total_kemasan' => (int) ($data['total_kemasan'] ?? 0),
+            'jenis_kemasan' => !empty($data['jenis_kemasan']) ? mb_substr((string) $data['jenis_kemasan'], 0, 50) : '',
+            'total_bruto' => (float) ($data['total_bruto'] ?? 0),
+            'total_netto' => (float) ($data['total_netto'] ?? 0),
             'kode_valuta' => $valuta,
             'total_nilai_valuta' => $nilaiValuta,
             'ndbm_kurs' => $ndbm,
@@ -129,6 +138,7 @@ class ShipmentWorkflowService
             'ETC' => 'Dokumen Pendukung Lainnya (ETC)',
         ];
         if ($jenisLayanan === 'EKSPORT_BC30') {
+            unset($slots['DO_ORIGINAL']);
             $slots['BOOKING_RECEIPT'] = 'Booking Confirmation / Shipping Instruction / NPE';
         }
 
@@ -173,10 +183,9 @@ class ShipmentWorkflowService
         // 2. Gabungkan data ekstraksi dengan input form (overrides jika user mengoreksi)
         $mergedData = array_merge($extracted, array_filter($overrides, fn($val) => !is_null($val) && $val !== '' && !is_array($val)));
 
-        // Pastikan client_id tersedia
+        // Pastikan client_id tersedia tanpa fallback silent ke Client::first()
         if (empty($mergedData['client_id'])) {
-            $firstClient = Client::first();
-            $mergedData['client_id'] = $firstClient?->id;
+            throw new \InvalidArgumentException('Klien / Importir / Eksportir tidak terdeteksi dari dokumen. Harap pilih klien secara manual.');
         }
 
         // 3. Buat Project Shipment
@@ -288,38 +297,119 @@ class ShipmentWorkflowService
         $zip->extractTo($tmpDir);
         $zip->close();
 
-        $it = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($tmpDir, \FilesystemIterator::SKIP_DOTS));
-        foreach ($it as $entry) {
-            if ($entry->isFile()) {
-                $name = $entry->getFilename();
-                $ext = strtolower($entry->getExtension());
-                if (str_starts_with($name, '.') || $ext === 'zip') {
+        $allowedMimesByExt = [
+            'pdf' => ['application/pdf'],
+            'jpg' => ['image/jpeg'],
+            'jpeg' => ['image/jpeg'],
+            'png' => ['image/png'],
+            'webp' => ['image/webp'],
+            'xlsx' => ['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'application/zip'],
+            'xls' => ['application/vnd.ms-excel', 'application/cdfv2', 'application/x-ole-storage'],
+            'csv' => ['text/csv', 'text/plain', 'application/csv', 'text/x-csv'],
+            'txt' => ['text/plain'],
+        ];
+
+        $resolvedTmpBase = realpath($tmpDir);
+        $finfo = class_exists(\finfo::class) ? new \finfo(FILEINFO_MIME_TYPE) : null;
+
+        try {
+            $it = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($tmpDir, \FilesystemIterator::SKIP_DOTS));
+            foreach ($it as $entry) {
+                if (!$entry->isFile() || $entry->isLink()) {
                     continue;
                 }
-                $text = $this->extractionService->extractTextFromFile($entry->getPathname());
+
+                $name = $entry->getFilename();
+                $ext = strtolower($entry->getExtension());
+                if (str_starts_with($name, '.') || !array_key_exists($ext, $allowedMimesByExt)) {
+                    continue;
+                }
+
+                $entryPath = $entry->getPathname();
+                $resolvedEntry = realpath($entryPath);
+                if (!$resolvedTmpBase || !$resolvedEntry || !str_starts_with($resolvedEntry, $resolvedTmpBase . DIRECTORY_SEPARATOR) || !is_readable($resolvedEntry)) {
+                    continue;
+                }
+
+                $detectedMime = '';
+                try {
+                    if ($finfo !== null) {
+                        $detectedMime = strtolower((string) (@$finfo->file($resolvedEntry) ?: ''));
+                    }
+                    if ($detectedMime === '') {
+                        $detectedMime = strtolower((string) (@mime_content_type($resolvedEntry) ?: ''));
+                    }
+                } catch (\Throwable) {
+                    $detectedMime = '';
+                }
+
+                if ($detectedMime === '' || !in_array($detectedMime, $allowedMimesByExt[$ext], true)) {
+                    continue;
+                }
+
+                if ($ext === 'xlsx') {
+                    $isValidOoxml = false;
+                    $xlsxZip = new \ZipArchive();
+                    if ($xlsxZip->open($resolvedEntry) === true) {
+                        $isValidOoxml = $xlsxZip->locateName('[Content_Types].xml') !== false
+                            && ($xlsxZip->locateName('xl/workbook.xml') !== false || $xlsxZip->locateName('xl/worksheets/sheet1.xml') !== false);
+                        $xlsxZip->close();
+                    }
+                    if (!$isValidOoxml) {
+                        continue;
+                    }
+                }
+
+                if ($ext === 'xls') {
+                    $header = (string) @file_get_contents($resolvedEntry, false, null, 0, 8);
+                    if ($header !== "\xD0\xCF\x11\xE0\xA1\xB1\x1A\xE1") {
+                        continue;
+                    }
+                }
+
+                $text = $this->extractionService->extractTextFromFile($resolvedEntry);
                 $detected = $this->extractionService->classifyBundleFile($name, $text);
                 $shortCode = strtoupper((string) ($userClassifications[$name] ?? $detected['doc_type']));
                 $targetSlot = $docCodeMap[$shortCode] ?? 'ETC';
 
                 $uploadedProxy = new \Illuminate\Http\UploadedFile(
-                    $entry->getPathname(),
+                    $resolvedEntry,
                     $name,
-                    @mime_content_type($entry->getPathname()) ?: 'application/octet-stream',
+                    $detectedMime,
                     null,
                     true
                 );
                 $this->uploadDocument($shipment, $targetSlot, $uploadedProxy, "Diekstrak otomatis dari bundle ZIP ({$zipFile->getClientOriginalName()}).");
             }
+        } finally {
+            if (is_dir($tmpDir)) {
+                $cleanIt = new \RecursiveIteratorIterator(
+                    new \RecursiveDirectoryIterator($tmpDir, \FilesystemIterator::SKIP_DOTS),
+                    \RecursiveIteratorIterator::CHILD_FIRST
+                );
+                foreach ($cleanIt as $f) {
+                    $f->isDir() ? @rmdir($f->getRealPath()) : @unlink($f->getRealPath());
+                }
+                @rmdir($tmpDir);
+            }
         }
+    }
 
-        $cleanIt = new \RecursiveIteratorIterator(
-            new \RecursiveDirectoryIterator($tmpDir, \FilesystemIterator::SKIP_DOTS),
-            \RecursiveIteratorIterator::CHILD_FIRST
-        );
-        foreach ($cleanIt as $f) {
-            $f->isDir() ? @rmdir($f->getRealPath()) : @unlink($f->getRealPath());
+    /**
+     * Resolve path berkas pada disk private (utama) dengan fallback legacy disk public.
+     */
+    public function resolveDiskFilePath(?string $filePath): ?string
+    {
+        if (empty($filePath)) {
+            return null;
         }
-        @rmdir($tmpDir);
+        if (Storage::disk('private')->exists($filePath)) {
+            return Storage::disk('private')->path($filePath);
+        }
+        if (Storage::disk('public')->exists($filePath)) {
+            return Storage::disk('public')->path($filePath);
+        }
+        return null;
     }
 
     /**
@@ -327,11 +417,18 @@ class ShipmentWorkflowService
      */
     public function reSyncShipmentFromDocuments(Shipment $shipment): array
     {
-        $docs = $shipment->documents()->whereNotNull('file_path')->get();
+        // Hanya ambil versi dokumen aktif (is_current = true) agar versi lama tidak tumpang tindih
+        $docs = $shipment->documents()
+            ->where('is_current', true)
+            ->whereNotNull('file_path')
+            ->get();
+        if ($docs->isEmpty()) {
+            $docs = $shipment->documents()->whereNotNull('file_path')->get();
+        }
         $filesToExtract = [];
         foreach ($docs as $d) {
-            $fullPath = storage_path('app/public/' . $d->file_path);
-            if (file_exists($fullPath)) {
+            $fullPath = $this->resolveDiskFilePath($d->file_path);
+            if ($fullPath && file_exists($fullPath)) {
                 $filesToExtract[$d->jenis_dokumen] = $fullPath;
             } else {
                 $filesToExtract[$d->jenis_dokumen] = $d->nama_file;
@@ -346,27 +443,27 @@ class ShipmentWorkflowService
             $shipment->type
         );
 
-        $currency = $extracted['currency'] ?? ($shipment->kode_valuta ?? 'USD');
-        $cifValuta = (float) ($extracted['total_cif'] ?? $shipment->total_nilai_valuta);
-        $kurs = (float) ($extracted['ndbm_kurs'] ?? ($shipment->ndbm_kurs ?? 0));
+        $currency = !empty($extracted['currency']) ? $extracted['currency'] : ($shipment->kode_valuta ?? 'USD');
+        $cifValuta = (float) (($extracted['total_cif'] ?? 0) > 0 ? $extracted['total_cif'] : $shipment->total_nilai_valuta);
+        $kurs = (float) (($extracted['ndbm_kurs'] ?? 0) > 0 ? $extracted['ndbm_kurs'] : ($shipment->ndbm_kurs ?? 0));
         if ($kurs <= 0) {
             $kursInfo = $this->extractionService->getKursService()->getActiveKurs($currency);
             $kurs = (float) ($kursInfo['nilai_kurs'] ?? ($currency === 'CNY' ? 2200.0 : 15850.0));
         }
 
         $shipment->update([
-            'nomor_bl_awb' => $extracted['bl_number'] ?? $shipment->nomor_bl_awb,
+            'nomor_bl_awb' => !empty($extracted['bl_number']) ? $extracted['bl_number'] : $shipment->nomor_bl_awb,
             'shipping_vendor_id' => $extracted['shipping_vendor_id'] ?? $shipment->shipping_vendor_id,
-            'nama_kapal' => $extracted['vessel_name'] ?? $shipment->nama_kapal,
-            'voyage_no' => $extracted['voyage_number'] ?? $shipment->voyage_no,
-            'pelabuhan_muat' => $extracted['port_of_loading'] ?? $shipment->pelabuhan_muat,
-            'pelabuhan_bongkar' => $extracted['port_of_discharge'] ?? $shipment->pelabuhan_bongkar,
-            'total_kontainer' => $extracted['total_kontainer'] ?? $shipment->total_kontainer,
-            'nomor_kontainer' => $extracted['nomor_kontainer'] ?? $shipment->nomor_kontainer,
-            'total_kemasan' => $extracted['total_kemasan'] ?? $shipment->total_kemasan,
-            'jenis_kemasan' => mb_substr((string) ($extracted['jenis_kemasan'] ?? $shipment->jenis_kemasan), 0, 50),
-            'total_bruto' => $extracted['total_bruto'] ?? $shipment->total_bruto,
-            'total_netto' => $extracted['total_netto'] ?? $shipment->total_netto,
+            'nama_kapal' => !empty($extracted['vessel_name']) ? $extracted['vessel_name'] : $shipment->nama_kapal,
+            'voyage_no' => !empty($extracted['voyage_number']) ? $extracted['voyage_number'] : $shipment->voyage_no,
+            'pelabuhan_muat' => !empty($extracted['port_of_loading']) ? $extracted['port_of_loading'] : $shipment->pelabuhan_muat,
+            'pelabuhan_bongkar' => !empty($extracted['port_of_discharge']) ? $extracted['port_of_discharge'] : $shipment->pelabuhan_bongkar,
+            'total_kontainer' => ($extracted['total_kontainer'] ?? 0) > 0 ? $extracted['total_kontainer'] : $shipment->total_kontainer,
+            'nomor_kontainer' => !empty($extracted['nomor_kontainer']) ? $extracted['nomor_kontainer'] : $shipment->nomor_kontainer,
+            'total_kemasan' => ($extracted['total_kemasan'] ?? 0) > 0 ? $extracted['total_kemasan'] : $shipment->total_kemasan,
+            'jenis_kemasan' => !empty($extracted['jenis_kemasan']) ? mb_substr((string) $extracted['jenis_kemasan'], 0, 50) : $shipment->jenis_kemasan,
+            'total_bruto' => ($extracted['total_bruto'] ?? 0) > 0 ? $extracted['total_bruto'] : $shipment->total_bruto,
+            'total_netto' => ($extracted['total_netto'] ?? 0) > 0 ? $extracted['total_netto'] : $shipment->total_netto,
             'kode_valuta' => $currency,
             'ndbm_kurs' => $kurs,
             'total_nilai_valuta' => $cifValuta,
@@ -374,10 +471,22 @@ class ShipmentWorkflowService
             'status_tahap' => 'HS_DETECTED',
         ]);
 
-        if (!empty($extracted['items']) && $shipment->items()->count() === 0) {
+        if (!empty($extracted['items'])) {
+            $existingSignatures = $shipment->items()
+                ->get(['kode_hs', 'uraian_barang'])
+                ->map(fn ($it) => md5(preg_replace('/[^0-9]/', '', (string) $it->kode_hs) . '|' . strtoupper(trim((string) $it->uraian_barang))))
+                ->flip();
+
+            $nextUrut = (int) ($shipment->items()->max('nomor_urut') ?? 0) + 1;
             foreach ($extracted['items'] as $itemData) {
+                $sig = md5(preg_replace('/[^0-9]/', '', (string) ($itemData['kode_hs'] ?? '')) . '|' . strtoupper(trim((string) ($itemData['uraian_barang'] ?? ''))));
+                if ($existingSignatures->has($sig)) {
+                    continue;
+                }
                 $itemData['shipment_id'] = $shipment->id;
+                $itemData['nomor_urut'] = $nextUrut++;
                 ShipmentItem::create($itemData);
+                $existingSignatures->put($sig, true);
             }
         }
 
@@ -408,11 +517,16 @@ class ShipmentWorkflowService
         ]);
 
         if (is_object($file) && method_exists($file, 'getClientOriginalName')) {
-            $filename = time() . '_v' . $newVersion . '_' . $file->getClientOriginalName();
-            $path = $file->storeAs('shipment_docs/' . $shipment->id, $filename, 'public');
+            $safeBaseName = preg_replace('/[^A-Za-z0-9._-]/', '_', basename($file->getClientOriginalName()));
+            $filename = time() . '_v' . $newVersion . '_' . $safeBaseName;
+            $path = $file->storeAs('shipment_docs/' . $shipment->id, $filename, 'private');
             $doc->nama_file = $file->getClientOriginalName();
             $doc->file_path = $path;
             $doc->file_size_kb = round($file->getSize() / 1024);
+            $realPath = $file->getRealPath() ?: $file->getPathname();
+            if ($realPath && file_exists($realPath)) {
+                $doc->file_hash = hash_file('sha256', $realPath);
+            }
         } else {
             // Simulasi nama file jika diupload via form dummy / string
             $doc->nama_file = strtolower($jenisDokumen) . '_v' . $newVersion . '_' . $shipment->project_no . '.pdf';
@@ -503,8 +617,8 @@ class ShipmentWorkflowService
         if (empty($textToProcess)) {
             $plDoc = $shipment->documents()->where('jenis_dokumen', 'PACKING_LIST')->first();
             if ($plDoc && $plDoc->file_path) {
-                $fullPath = storage_path('app/public/' . $plDoc->file_path);
-                if (file_exists($fullPath)) {
+                $fullPath = $this->resolveDiskFilePath($plDoc->file_path);
+                if ($fullPath && file_exists($fullPath)) {
                     $textToProcess = $this->extractionService->extractTextFromFile($fullPath);
                 }
             }
@@ -546,6 +660,57 @@ class ShipmentWorkflowService
             $extractedItems = $this->extractionService->detectCargoItems($contextText, $shipment->type ?? 'IMPORT', $packages, $commercial);
         }
 
+        // 4b. Prioritaskan Kamus HS Code per Klien (client_hs_codes) jika tersedia
+        if ($shipment->client_id) {
+            $clientHsList = ClientHsCode::with('hsCode')->where('client_id', $shipment->client_id)->get();
+            if ($clientHsList->isNotEmpty()) {
+                if (!empty($extractedItems)) {
+                    foreach ($extractedItems as &$extItem) {
+                        $desc = mb_strtolower(trim((string) ($extItem['uraian_barang'] ?? '')));
+                        foreach ($clientHsList as $ch) {
+                            $clientDesc = mb_strtolower(trim((string) ($ch->uraian_barang_client ?? '')));
+                            if ($clientDesc !== '' && ($desc === $clientDesc || str_contains($desc, $clientDesc) || str_contains($clientDesc, $desc))) {
+                                if ($ch->hsCode?->code) {
+                                    $extItem['kode_hs'] = $ch->hsCode->code;
+                                    $extItem['hs_confidence_score'] = 1.0;
+                                    $extItem['hs_legal_basis'] = 'Kamus HS Code Klien';
+                                    $extItem['negara_asal'] = $ch->negara_asal_default ?: ($extItem['negara_asal'] ?? 'CN');
+                                    $extItem['tarif_bm_persen'] = (float) ($ch->tarif_bm_persen ?? $ch->hsCode->duty_bm ?? 0.0);
+                                    $extItem['tarif_ppn_persen'] = (float) ($ch->tarif_ppn_persen ?? $ch->hsCode->duty_ppn ?? 11.0);
+                                    $extItem['tarif_pph_persen'] = (float) ($ch->tarif_pph_persen ?? $ch->hsCode->duty_pph ?? 2.5);
+                                }
+                                break;
+                            }
+                        }
+                    }
+                    unset($extItem);
+                } elseif (!empty($textToProcess)) {
+                    $idx = 1;
+                    foreach ($clientHsList as $ch) {
+                        $clientDesc = trim((string) ($ch->uraian_barang_client ?? ''));
+                        if ($clientDesc !== '' && stripos($textToProcess, $clientDesc) !== false && $ch->hsCode?->code) {
+                            $extractedItems[] = [
+                                'nomor_urut' => $idx++,
+                                'uraian_barang' => strtoupper($clientDesc),
+                                'kode_hs' => $ch->hsCode->code,
+                                'hs_confidence_score' => 1.0,
+                                'hs_legal_basis' => 'Kamus HS Code Klien',
+                                'negara_asal' => $ch->negara_asal_default ?: ($shipment->type === 'EXPORT' ? 'ID' : 'CN'),
+                                'jumlah_kemasan' => (int) ($shipment->total_kemasan ?: 1),
+                                'jenis_kemasan' => $shipment->jenis_kemasan ?: 'UNIT',
+                                'berat_netto' => (float) ($shipment->total_netto ?: 0),
+                                'berat_bruto' => (float) ($shipment->total_bruto ?: 0),
+                                'nilai_fob' => (float) ($shipment->total_nilai_valuta ?: 0),
+                                'tarif_bm_persen' => (float) ($ch->tarif_bm_persen ?? $ch->hsCode->duty_bm ?? 0.0),
+                                'tarif_ppn_persen' => (float) ($ch->tarif_ppn_persen ?? $ch->hsCode->duty_ppn ?? 11.0),
+                                'tarif_pph_persen' => (float) ($ch->tarif_pph_persen ?? $ch->hsCode->duty_pph ?? 2.5),
+                            ];
+                        }
+                    }
+                }
+            }
+        }
+
         // Hapus item lama sebelum mengisi hasil deteksi baru
         $shipment->items()->delete();
 
@@ -554,7 +719,7 @@ class ShipmentWorkflowService
                 'shipment_id' => $shipment->id,
                 'nomor_urut' => $itemData['nomor_urut'] ?? 1,
                 'uraian_barang' => $itemData['uraian_barang'] ?? 'COMMODITY',
-                'kode_hs' => $itemData['kode_hs'] ?? '8431.49.90',
+                'kode_hs' => $itemData['kode_hs'] ?? null,
                 'hs_confidence_score' => $itemData['hs_confidence_score'] ?? 0.98,
                 'hs_legal_basis' => $itemData['hs_legal_basis'] ?? null,
                 'negara_asal' => $itemData['negara_asal'] ?? ($shipment->type === 'EXPORT' ? 'ID' : 'CN'),
@@ -594,9 +759,29 @@ class ShipmentWorkflowService
         }
 
         // 5. Otomatis sinkronkan dan buat slot perizinan dokumen tambahan (Lartas)
-        app(\App\Services\Ceisa\CeisaHsCodeService::class)->verifyPackingList($shipment);
+        if ($shipment->items()->exists()) {
+            app(\App\Services\Ceisa\CeisaHsCodeService::class)->verifyPackingList($shipment, false);
+        }
 
         return $extractedItems;
+    }
+
+    /**
+     * 4e. Hasilkan Draft Deklarasi Pabean (BC 2.0 PIB / BC 3.0 PEB) untuk MCP Tool & Workflow
+     */
+    public function generateDeclarationDraft(string $shipmentId, string $type = 'BC20'): array
+    {
+        $shipment = Shipment::with(['items', 'client', 'vendor'])->findOrFail($shipmentId);
+        $ceisaDoc = app(\App\Services\Ceisa\CeisaHsCodeService::class)->generatePibOrPebFromPackingList($shipment);
+
+        return [
+            'success' => true,
+            'message' => "Draft deklarasi {$type} ({$ceisaDoc->nomor_aju}) berhasil disiapkan.",
+            'document_id' => $ceisaDoc->id,
+            'nomor_aju' => $ceisaDoc->nomor_aju,
+            'jenis_dokumen' => $ceisaDoc->jenis_dokumen,
+            'status' => $ceisaDoc->status,
+        ];
     }
 
     /**
@@ -609,7 +794,7 @@ class ShipmentWorkflowService
             'shipment_id' => $shipment->id,
             'nomor_urut' => $maxUrut + 1,
             'uraian_barang' => $data['uraian_barang'] ?? $data['item_name'] ?? 'ITEM CARGO',
-            'kode_hs' => $data['kode_hs'] ?? $data['hs_code'] ?? '8452.29.00',
+            'kode_hs' => $data['kode_hs'] ?? $data['hs_code'] ?? null,
             'hs_confidence_score' => 1.0,
             'hs_legal_basis' => $data['hs_legal_basis'] ?? $data['description'] ?? 'Input Manual Pengguna',
             'negara_asal' => $data['negara_asal'] ?? $data['country_of_origin'] ?? 'CN',
@@ -787,9 +972,22 @@ class ShipmentWorkflowService
             'status_tahap' => 'DO_PROCESSING',
         ]);
 
-        // Kirim email riil via Mailable (FIX-10)
+        // Kirim email riil via Mailable melalui akun email DO (FIX-10 + Email Center Isolation)
         try {
-            \Illuminate\Support\Facades\Mail::to($recipient)->send(new \App\Mail\VendorDoRequestMail($shipment, $notes));
+            $mailer = \App\Services\DivisionMailService::getMailer('do');
+            $mailer->to($recipient)->send(new \App\Mail\VendorDoRequestMail($shipment, $notes));
+
+            if (\Illuminate\Support\Facades\Schema::hasTable('email_messages')) {
+                app(\App\Services\Email\EmailCenterService::class)->mirrorOutboundHistory(
+                    accountCode: 'do',
+                    to: $recipient,
+                    subject: $subject,
+                    bodyTextOrHtml: nl2br(e($body)),
+                    linkedModule: 'do',
+                    linkableType: Shipment::class,
+                    linkableId: (string) $shipment->id
+                );
+            }
         } catch (\Throwable $e) {
             \Illuminate\Support\Facades\Log::warning("Gagal mengirim email permintaan DO ke vendor {$recipient}: " . $e->getMessage());
         }
@@ -832,6 +1030,22 @@ class ShipmentWorkflowService
                 'verified_at' => now(),
             ]);
         }
+
+        // Email Automation Hook (DO Released: masuk antrian approval atau langsung kirim sesuai setting rule)
+        try {
+            $shipment->loadMissing('client');
+            app(\App\Services\Email\EmailAutomationService::class)->trigger('do.released', [
+                'recipient_email' => $shipment->client?->email ?? $shipment->do_email_recipient,
+                'client_name' => $shipment->client?->name ?? 'Klien',
+                'delivery_order_number' => $nomorDo,
+                'document_number' => $shipment->project_no,
+                'due_date' => Carbon::parse($doExpiredAt ?? now()->addDays(7))->format('d/m/Y'),
+                'status' => 'DO_RELEASED',
+                'linkable_type' => Shipment::class,
+            ], (string) $shipment->id);
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning("Email automation trigger (do.released) dilewati: " . $e->getMessage());
+        }
     }
 
     /**
@@ -869,11 +1083,26 @@ class ShipmentWorkflowService
                 ['name' => 'Pengembalian segel pelayaran resmi', 'is_completed' => false],
             ];
         } elseif ($actionType === 'GATE_OUT') {
-            $updateData['status_tahap'] = 'TRAFFIC_GATE_OUT';
+            $updateData['status_tahap'] = 'GATE_OUT';
+            if (!empty($extra['truck_plate_number'])) {
+                $updateData['truck_plate_number'] = $extra['truck_plate_number'];
+            }
+            if (!empty($extra['driver_name'])) {
+                $updateData['driver_name'] = $extra['driver_name'];
+            }
+            if (!empty($extra['surat_jalan_number'])) {
+                $updateData['surat_jalan_number'] = $extra['surat_jalan_number'];
+            }
+            if (!empty($extra['gate_out_at'])) {
+                $updateData['gate_out_at'] = $extra['gate_out_at'] instanceof \Carbon\CarbonInterface
+                    ? $extra['gate_out_at']
+                    : Carbon::parse((string) $extra['gate_out_at']);
+            } elseif (!$shipment->gate_out_at) {
+                $updateData['gate_out_at'] = now();
+            }
         } elseif (in_array($actionType, ['DELIVERED', 'DELIVERED_POD'])) {
             $updateData['status_tahap'] = 'DELIVERED_POD';
             $updateData['pod_signed_at'] = now();
-            $updateData['closed_at'] = now(); // Kebijakan Prototipe: Closing operasional tidak menunggu invoice lunas
 
             // Tandai dokumen POD sebagai VERIFIED
             $doc = $shipment->documents()->where('jenis_dokumen', 'POD_SURAT_JALAN')->first();
@@ -892,53 +1121,182 @@ class ShipmentWorkflowService
     }
 
     /**
-     * 10. Generate Invoice Klien P19 (Finance)
+     * 10. Generate Invoice Klien P19 (Finance) berdasarkan biaya riil aktual (zero hardcoded tariff defaults)
      */
     public function generateClientInvoice(Shipment $shipment, int|string|null $userId = null): ClientInvoice
     {
-        $ceisaDoc = $shipment->ceisaDocument;
-        $talanganPabean = $ceisaDoc ? ($ceisaDoc->total_billing ?? 18500000) : 18500000;
-        $biayaPelayaran = 3850000; // THC + DO fee
-        $jasaPpjk = 1500000;       // Jasa Pengurusan PPJK
-        $trucking = 2500000;       // Pengiriman Jakarta
-
-        $subtotal = $talanganPabean + $biayaPelayaran + $jasaPpjk + $trucking;
-        
-        // Sesuai PMK No. 71/PMK.03/2022: PPN Jasa Pengurusan Transportasi & PPJK dengan DPP Nilai Lain (efektif 1.1% atas Jasa)
-        $dppJasa = $jasaPpjk + $trucking;
-        $ppnJasa = round($dppJasa * 0.011, 2);
-        $total = $subtotal + $ppnJasa;
-
-        $invoice = ClientInvoice::create([
-            'invoice_no' => ClientInvoice::generateInvoiceNo(),
-            'shipment_id' => $shipment->id,
-            'client_id' => $shipment->client_id,
-            'tanggal' => now(),
-            'jatuh_tempo' => now()->addDays(14),
-            'talangan_pabean_idr' => $talanganPabean,
-            'biaya_pelayaran_idr' => $biayaPelayaran,
-            'jasa_ppjk_idr' => $jasaPpjk,
-            'biaya_trucking_idr' => $trucking,
-            'subtotal_idr' => $subtotal,
-            'ppn_jasa_idr' => $ppnJasa,
-            'total_tagihan_idr' => $total,
-            'status' => 'UNPAID',
-            'created_by_user_id' => $userId,
-        ]);
-
-        $shipment->update([
-            'status_tahap' => 'INVOICED_P19',
-        ]);
-
-        // Auto-Journaling Akuntansi Forwarding (DR Piutang AR, CR Pendapatan, CR PPN 1.1%, CR Talangan)
-        try {
-            $accountingService = app(\App\Services\Accounting\AccountingService::class);
-            $accountingService->recordClientInvoiceIssued($invoice, $userId);
-        } catch (\Throwable $e) {
-            \Illuminate\Support\Facades\Log::warning("Gagal auto-journal invoice: " . $e->getMessage());
+        if ($shipment->requiresDocReviewApprovalBlocking()) {
+            throw new \RuntimeException('Penagihan Invoice diblokir: Draft PIB/PEB harus disetujui (Approve) oleh Customer atau SPV/Manager terlebih dahulu.');
         }
 
-        return $invoice;
+        return DB::transaction(function () use ($shipment, $userId) {
+            // BR-13 Idempotency: jangan terbitkan invoice ganda untuk shipment yang sama
+            $existing = ClientInvoice::where('shipment_id', $shipment->id)
+                ->where('status', '!=', 'VOID')
+                ->first();
+
+            if ($existing) {
+                $shipment->update(['status_tahap' => 'INVOICED_P19']);
+                return $existing;
+            }
+
+            $talanganPabean = 0.0;
+            $biayaPelayaran = 0.0;
+            $jasaPpjk = 0.0;
+            $trucking = 0.0;
+            $quotationId = null;
+            $lineItems = [];
+
+            // 1. Talangan Pabean dari CeisaDocument (jika ada total_billing)
+            $ceisaDoc = $shipment->ceisaDocument;
+            if ($ceisaDoc && (float) ($ceisaDoc->total_billing ?? 0) > 0) {
+                $amt = (float) $ceisaDoc->total_billing;
+                $talanganPabean += $amt;
+                $lineItems[] = [
+                    'description' => 'Talangan Bea Masuk & Pajak Impor (MPN G3)' . ($ceisaDoc->kode_billing ? " - Billing {$ceisaDoc->kode_billing}" : ''),
+                    'amount' => $amt,
+                ];
+            }
+
+            // 2. Biaya Operasional Lapangan riil (ShipmentOperationCost)
+            foreach ($shipment->operationCosts()->get() as $cost) {
+                $amt = (float) $cost->amount;
+                if ($amt <= 0 || $cost->cost_category === 'REFUND') {
+                    continue;
+                }
+                if ($cost->cost_category === 'TRUCKING') {
+                    $trucking += $amt;
+                } else {
+                    $biayaPelayaran += $amt;
+                }
+                $lineItems[] = [
+                    'description' => ($cost->category_label ?? $cost->cost_category) . ($cost->vendor_name ? " ({$cost->vendor_name})" : ''),
+                    'amount' => $amt,
+                ];
+            }
+
+            // 3. Tagihan Vendor disetujui/lunas (VendorBill APPROVED / PAID)
+            foreach ($shipment->vendorBills()->whereIn('status', ['APPROVED', 'PAID'])->get() as $bill) {
+                $amt = (float) $bill->amount;
+                if ($amt <= 0) {
+                    continue;
+                }
+                $vType = strtoupper((string) $bill->vendor_type);
+                if ($vType === 'TRUCKING') {
+                    $trucking += $amt;
+                } elseif ($vType === 'CUSTOMS') {
+                    $talanganPabean += $amt;
+                } else {
+                    $biayaPelayaran += $amt;
+                }
+                $lineItems[] = [
+                    'description' => ($bill->vendor_type_label ?? $vType) . ($bill->ref_no ? " - Ref: {$bill->ref_no}" : ''),
+                    'amount' => $amt,
+                ];
+            }
+
+            // 4. Penawaran Harga (Quotation ACCEPTED) milik klien yang belum ditagihkan
+            if ($shipment->client_id) {
+                $invoicedQuotationIds = ClientInvoice::whereNotNull('quotation_id')->pluck('quotation_id')->all();
+                $quotation = \App\Models\Quotation::with('lines')
+                    ->where('client_id', $shipment->client_id)
+                    ->where('status', 'ACCEPTED')
+                    ->when(!empty($invoicedQuotationIds), fn ($q) => $q->whereNotIn('id', $invoicedQuotationIds))
+                    ->latest('created_at')
+                    ->first();
+
+                if ($quotation) {
+                    $quotationId = $quotation->id;
+                    if ($quotation->lines->isNotEmpty()) {
+                        foreach ($quotation->lines as $qLine) {
+                            $amt = (float) $qLine->subtotal_idr;
+                            if ($amt <= 0) {
+                                continue;
+                            }
+                            $jasaPpjk += $amt;
+                            $lineItems[] = [
+                                'description' => $qLine->description,
+                                'amount' => $amt,
+                            ];
+                        }
+                    } elseif ((float) $quotation->subtotal_idr > 0) {
+                        $amt = (float) $quotation->subtotal_idr;
+                        $jasaPpjk += $amt;
+                        $lineItems[] = [
+                            'description' => "Jasa Kepabeanan PPJK sesuai Penawaran {$quotation->quotation_no}",
+                            'amount' => $amt,
+                        ];
+                    }
+                }
+            }
+
+            $subtotal = $talanganPabean + $biayaPelayaran + $jasaPpjk + $trucking;
+
+            // PMK No. 71/PMK.03/2022: PPN 1.1% dikenakan hanya atas jasa forwarding & kepabeanan (bukan talangan pabean)
+            $dppJasa = $biayaPelayaran + $jasaPpjk + $trucking;
+            $ppnJasa = round($dppJasa * 0.011, 2);
+            $total = $subtotal + $ppnJasa;
+
+            $invoice = ClientInvoice::create([
+                'invoice_no' => ClientInvoice::generateInvoiceNo(),
+                'shipment_id' => $shipment->id,
+                'quotation_id' => $quotationId,
+                'client_id' => $shipment->client_id,
+                'tanggal' => now(),
+                'jatuh_tempo' => now()->addDays(14),
+                'talangan_pabean_idr' => $talanganPabean,
+                'biaya_pelayaran_idr' => $biayaPelayaran,
+                'jasa_ppjk_idr' => $jasaPpjk,
+                'biaya_trucking_idr' => $trucking,
+                'subtotal_idr' => $subtotal,
+                'ppn_jasa_idr' => $ppnJasa,
+                'total_tagihan_idr' => $total,
+                'deposit_deducted_idr' => 0,
+                'sisa_tagihan_idr' => $total,
+                'status' => 'UNPAID',
+                'created_by_user_id' => $userId ?? auth()->id(),
+            ]);
+
+            foreach ($lineItems as $lineItem) {
+                \App\Models\ClientInvoiceLine::create([
+                    'invoice_id' => $invoice->id,
+                    'description' => $lineItem['description'],
+                    'amount' => $lineItem['amount'],
+                ]);
+            }
+
+            $shipment->update([
+                'status_tahap' => 'INVOICED_P19',
+            ]);
+
+            // Auto-Journaling Akuntansi Forwarding (DR Piutang AR, CR Pendapatan, CR PPN 1.1%, CR Talangan)
+            if ($total > 0) {
+                try {
+                    $accountingService = app(\App\Services\Accounting\AccountingService::class);
+                    $accountingService->recordClientInvoiceIssued($invoice, $userId ?? auth()->id());
+                } catch (\Throwable $e) {
+                    \Illuminate\Support\Facades\Log::warning("Gagal auto-journal invoice: " . $e->getMessage());
+                }
+            }
+
+            // Email Automation Hook untuk invoice auto-generated
+            try {
+                $invoice->loadMissing('client');
+                app(\App\Services\Email\EmailAutomationService::class)->trigger('finance.invoice_issued', [
+                    'recipient_email' => $invoice->client?->email,
+                    'client_name' => $invoice->client?->name ?? 'Klien',
+                    'invoice_no' => $invoice->invoice_no,
+                    'transaction_number' => $invoice->invoice_no,
+                    'payment_amount' => 'Rp ' . number_format((float) $invoice->total_tagihan_idr, 0, ',', '.'),
+                    'due_date' => $invoice->jatuh_tempo ? $invoice->jatuh_tempo->format('d/m/Y') : '-',
+                    'linkable_type' => ClientInvoice::class,
+                ], (string) $invoice->id);
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning("Email automation trigger (generateClientInvoice) dilewati: " . $e->getMessage());
+            }
+
+            return $invoice;
+        });
     }
 
     /**
@@ -949,6 +1307,24 @@ class ShipmentWorkflowService
         $assignments = [];
         $stages = Shipment::STAGES_PIPELINE;
 
+        $todayStr = now()->toDateString();
+        $leaveEmployeeIds = \App\Models\LeaveRequest::where('status', 'APPROVED')
+            ->whereDate('from_date', '<=', $todayStr)
+            ->whereDate('to_date', '>=', $todayStr)
+            ->pluck('employee_id')
+            ->filter()
+            ->unique();
+
+        $onLeaveUserIds = [];
+        if ($leaveEmployeeIds->isNotEmpty()) {
+            $empUsers = \App\Models\Employee::whereIn('id', $leaveEmployeeIds)
+                ->whereNotNull('user_id')
+                ->pluck('user_id');
+            $directUsers = \App\Models\User::whereIn('employee_id', $leaveEmployeeIds)
+                ->pluck('id');
+            $onLeaveUserIds = $empUsers->merge($directUsers)->unique()->all();
+        }
+
         foreach ($stages as $stg) {
             $roleCode = $stg['role'];
             $role = \App\Models\Role::where('code', $roleCode)->first();
@@ -956,14 +1332,19 @@ class ShipmentWorkflowService
                 continue;
             }
 
-            // Ambil kandidat user aktif
+            // Ambil kandidat user aktif (kecualikan yang sedang cuti APPROVED hari ini)
             $candidates = $role->users()->where('is_active', true)->get();
             if ($candidates->isEmpty()) {
                 continue;
             }
 
+            $availableCandidates = $candidates
+                ->reject(fn ($usr) => in_array($usr->id, $onLeaveUserIds, true))
+                ->values();
+            $pool = $availableCandidates->isNotEmpty() ? $availableCandidates : $candidates;
+
             // Urutkan berdasarkan beban kerja aktif terendah
-            $sorted = $candidates->sortBy(function ($usr) {
+            $sorted = $pool->sortBy(function ($usr) {
                 return \App\Models\ShipmentPic::where('user_id', $usr->id)
                     ->whereHas('shipment', function ($sq) {
                         $sq->whereNull('closed_at');
@@ -1055,31 +1436,32 @@ class ShipmentWorkflowService
 
         $valuta = $doc->kode_valuta ?: 'USD';
         $kurs = (float) ($doc->ndbm_kurs ?: 15850.0);
-        $totalValuta = (float) ($doc->total_nilai ?: 25000.0);
-        $totalIdr = (float) ($doc->total_nilai_idr ?: ($totalValuta * $kurs));
+        $totalValuta = (float) ($doc->total_nilai ?? 0.0);
+        $totalIdr = (float) ($doc->total_nilai_idr ?? ($totalValuta * $kurs));
 
         $header = $doc->raw_payload['header'] ?? [];
+        $firstContainer = $doc->raw_payload['kontainer'][0]['nomorKontainer'] ?? null;
 
         $shipment = Shipment::create([
             'project_no' => Shipment::generateProjectNo(),
             'client_id' => $client?->id,
             'jenis_layanan' => $jenisLayanan,
-            'nomor_bl_awb' => $header['nomorBl'] ?? $doc->nomor_bc11 ?? ('BL-' . substr($doc->nomor_aju, -8)),
-            'tgl_bl_awb' => $doc->tanggal_daftar ?? now(),
+            'nomor_bl_awb' => $header['nomorBl'] ?? $doc->nomor_bc11 ?? ('AJU-' . substr($doc->nomor_aju, -8)),
+            'tgl_bl_awb' => $doc->tanggal_daftar ?? null,
             'shipping_vendor_id' => $vendor?->id,
-            'nama_kapal' => $header['namaSaranaPengangkut'] ?? 'MV WAN HAI 315',
-            'voyage_no' => $header['nomorVoyFlight'] ?? 'V.042N',
-            'pelabuhan_muat' => $header['kodePelMuat'] ?? ($isExport ? 'IDTPP (Tanjung Priok)' : 'CNSHA (Shanghai)'),
-            'pelabuhan_bongkar' => $header['kodePelBongkar'] ?? ($isExport ? 'USLAX (Los Angeles)' : 'IDTPP (Tanjung Priok)'),
-            'eta_date' => $doc->tanggal_tiba ? Carbon::parse($doc->tanggal_tiba) : now()->addDays(2),
+            'nama_kapal' => $header['namaSaranaPengangkut'] ?? $doc->nama_sarana_pengangkut ?? null,
+            'voyage_no' => $header['nomorVoyFlight'] ?? $doc->nomor_voyage ?? null,
+            'pelabuhan_muat' => $header['kodePelMuat'] ?? null,
+            'pelabuhan_bongkar' => $header['kodePelBongkar'] ?? '',
+            'eta_date' => $doc->tanggal_tiba ? Carbon::parse($doc->tanggal_tiba) : null,
             'free_time_days' => 7,
             'free_time_expired_at' => now()->addDays(7),
-            'total_kontainer' => $doc->total_kontainer ?: 1,
-            'nomor_kontainer' => 'WHLU-9182341 (1x40HC)',
-            'total_kemasan' => $doc->total_kemasan ?: 100,
-            'jenis_kemasan' => 'CTN (Cartons)',
-            'total_bruto' => (float) ($doc->total_bruto ?: 5000.0),
-            'total_netto' => (float) ($doc->total_netto ?: 4500.0),
+            'total_kontainer' => (int) ($doc->total_kontainer ?? 0),
+            'nomor_kontainer' => $firstContainer,
+            'total_kemasan' => (int) ($doc->total_kemasan ?? 0),
+            'jenis_kemasan' => '',
+            'total_bruto' => (float) ($doc->total_bruto ?? 0.0),
+            'total_netto' => (float) ($doc->total_netto ?? 0.0),
             'kode_valuta' => $valuta,
             'total_nilai_valuta' => $totalValuta,
             'ndbm_kurs' => $kurs,
@@ -1127,7 +1509,7 @@ class ShipmentWorkflowService
                     'shipment_id' => $shipment->id,
                     'nomor_urut' => $urut++,
                     'uraian_barang' => $b['uraian'] ?? ($b['uraian_barang'] ?? 'Item Barang Kepabeanan'),
-                    'kode_hs' => $b['hs_code'] ?? ($b['kode_hs'] ?? ($b['posTarif'] ?? '8452.29.00')),
+                    'kode_hs' => $b['hs_code'] ?? ($b['kode_hs'] ?? ($b['posTarif'] ?? null)),
                     'hs_confidence_score' => 0.95,
                     'hs_legal_basis' => 'BTKI 2022 / Penetapan Pabean',
                     'negara_asal' => $b['negara_asal'] ?? ($doc->negara_mitra_luar_negeri ?? 'CN'),
@@ -1199,12 +1581,15 @@ class ShipmentWorkflowService
             return false;
         }
 
-        $disk = Storage::disk('public');
-        if ($disk->exists($filePath)) {
-            return (bool) $disk->delete($filePath);
+        $deleted = false;
+        foreach (['private', 'public'] as $diskName) {
+            $disk = Storage::disk($diskName);
+            if ($disk->exists($filePath)) {
+                $deleted = (bool) $disk->delete($filePath) || $deleted;
+            }
         }
 
-        return false;
+        return $deleted;
     }
 
     /**
@@ -1228,7 +1613,6 @@ class ShipmentWorkflowService
             $photoIds = $photos->pluck('id')->all();
 
             $deletedFiles = 0;
-            $disk = Storage::disk('public');
 
             foreach ($shipmentDocs as $doc) {
                 if ($this->deleteStorageFileIfUnreferenced($doc->file_path, $docIds, [], $itemDocIds, $photoIds)) {
@@ -1255,8 +1639,11 @@ class ShipmentWorkflowService
             }
 
             $shipmentDir = "shipment_docs/{$shipment->id}";
-            if ($disk->exists($shipmentDir) && empty($disk->allFiles($shipmentDir))) {
-                $disk->deleteDirectory($shipmentDir);
+            foreach (['private', 'public'] as $diskName) {
+                $disk = Storage::disk($diskName);
+                if ($disk->exists($shipmentDir) && empty($disk->allFiles($shipmentDir))) {
+                    $disk->deleteDirectory($shipmentDir);
+                }
             }
 
             $projectNo = $shipment->project_no;

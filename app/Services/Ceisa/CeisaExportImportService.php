@@ -73,7 +73,7 @@ class CeisaExportImportService
             $valuta = strtoupper((string) ($parsed['kode_valuta'] ?? 'USD'));
             $kurs = (float) ($parsed['ndbm_kurs'] ?? 0);
             if ($kurs <= 0) {
-                $kurs = (float) (CeisaExchangeRate::where('kode_valuta', $valuta)->latest('valid_from')->value('nilai_kurs') ?? 16000);
+                $kurs = (float) (CeisaExchangeRate::where('kode_valuta', $valuta)->latest('tanggal_mulai')->value('nilai_kurs') ?? 16000);
             }
             $totalNilai = (float) ($parsed['total_nilai'] ?? 0);
             $totalNilaiIdr = (float) ($parsed['total_nilai_idr'] ?? ($totalNilai * $kurs));
@@ -156,7 +156,7 @@ class CeisaExportImportService
                 'total_kontainer' => max(0, (int) ($parsed['total_kontainer'] ?? ($shipment?->total_kontainer ?? 0))),
                 'nomor_kontainer' => $kontainerStr ?? $shipment?->nomor_kontainer,
                 'total_kemasan' => max(0, (int) ($parsed['total_kemasan'] ?? ($shipment?->total_kemasan ?? 0))),
-                'jenis_kemasan' => $parsed['jenis_kemasan'] ?? ($shipment?->jenis_kemasan ?? 'PKG'),
+                'jenis_kemasan' => $parsed['jenis_kemasan'] ?? ($shipment?->jenis_kemasan ?? 'PK'),
                 'total_bruto' => (float) ($parsed['total_bruto'] ?? ($shipment?->total_bruto ?? 0)),
                 'total_netto' => (float) ($parsed['total_netto'] ?? ($shipment?->total_netto ?? 0)),
                 'kode_valuta' => $valuta,
@@ -188,9 +188,9 @@ class CeisaExportImportService
                         'nomor_urut' => (int) ($item['nomor_urut'] ?? ($idx + 1)),
                         'uraian_barang' => mb_substr((string) ($item['uraian_barang'] ?? 'Barang Pabean'), 0, 1000),
                         'kode_hs' => $this->formatHsCode((string) ($item['kode_hs'] ?? '')),
-                        'negara_asal' => $item['negara_asal'] ?? ($parsed['negara_mitra_luar_negeri'] ?? null),
+                        'negara_asal' => $item['negara_asal'] ?? ($jenisDokumen === '30' ? 'ID' : ($parsed['negara_mitra_luar_negeri'] ?? 'ID')),
                         'jumlah_kemasan' => (int) ($item['jumlah_kemasan'] ?? 0),
-                        'jenis_kemasan' => $item['jenis_kemasan'] ?? ($parsed['jenis_kemasan'] ?? 'PKG'),
+                        'jenis_kemasan' => $item['jenis_kemasan'] ?? ($parsed['jenis_kemasan'] ?? 'PK'),
                         'berat_netto' => (float) ($item['berat_netto'] ?? 0),
                         'berat_bruto' => (float) ($item['berat_bruto'] ?? 0),
                         'nilai_fob' => (float) ($item['nilai_fob'] ?? 0),

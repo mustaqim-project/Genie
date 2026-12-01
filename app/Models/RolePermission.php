@@ -12,4 +12,9 @@ class RolePermission extends Pivot
     protected $table = 'role_permissions';
     public $incrementing = false;
     protected $keyType = 'string';
+
+    protected $fillable = [
+        'role_id',
+        'permission_id',
+    ];
 }

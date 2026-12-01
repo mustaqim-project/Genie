@@ -8,24 +8,71 @@ use App\Models\CrmMessage;
 use App\Models\Shipment;
 use App\Models\SystemSetting;
 use App\Models\WhatsappSetting;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 
 class MetaWabaService
 {
     protected string $baseUrl = 'https://graph.facebook.com/v19.0';
-    protected ?WhatsappSetting $setting;
-    protected ?string $apiToken;
+    protected ?WhatsappSetting $setting = null;
+    protected ?string $apiToken = null;
 
     public function __construct()
     {
-        $metaConfig = SystemSetting::get('whatsapp_meta_config', []);
-        $this->setting = WhatsappSetting::first();
-        $this->apiToken = config('services.meta.token') ?? env('META_WABA_TOKEN', $metaConfig['api_token'] ?? 'EAAB_MOCK_TOKEN');
-        $base = $metaConfig['base_url'] ?? 'https://graph.facebook.com';
-        $ver = $metaConfig['api_version'] ?? 'v19.0';
-        $this->baseUrl = rtrim($base, '/') . '/' . ltrim($ver, '/');
+        $metaConfig = $this->getMetaSettingsConfig();
+        $this->setting = Schema::hasTable('whatsapp_settings') ? WhatsappSetting::first() : null;
+
+        $token = config('services.meta.token')
+            ?: ($this->setting?->access_token ?: ($metaConfig['api_token'] ?? null));
+        $this->apiToken = is_string($token) && trim($token) !== '' ? trim($token) : null;
+
+        $base = config('services.meta.base_url') ?: ($metaConfig['base_url'] ?? 'https://graph.facebook.com');
+        $ver = config('services.meta.graph_version') ?: ($metaConfig['api_version'] ?? 'v19.0');
+        $this->baseUrl = rtrim((string) $base, '/') . '/' . ltrim((string) $ver, '/');
+    }
+
+    protected function getMetaSettingsConfig(): array
+    {
+        if (!Schema::hasTable('system_settings')) {
+            return [];
+        }
+
+        $value = SystemSetting::get('whatsapp_meta_config', []);
+        return is_array($value) ? $value : [];
+    }
+
+    protected function refreshSetting(): ?WhatsappSetting
+    {
+        if (!$this->setting && Schema::hasTable('whatsapp_settings')) {
+            $this->setting = WhatsappSetting::first();
+        }
+
+        return $this->setting;
+    }
+
+    protected function resolveApiToken(array $metaConfig): string
+    {
+        $setting = $this->refreshSetting();
+
+        return trim((string) (
+            config('services.meta.token')
+            ?: ($this->apiToken ?: ($setting?->access_token ?: ($metaConfig['api_token'] ?? '')))
+        ));
+    }
+
+    protected function resolvePhoneNumberId(array $metaConfig): string
+    {
+        $setting = $this->refreshSetting();
+
+        return trim((string) (
+            config('services.meta.phone_number_id')
+            ?: ($setting?->phone_number_id ?: ($metaConfig['phone_number_id'] ?? ''))
+        ));
     }
 
     /**
@@ -38,8 +85,18 @@ class MetaWabaService
             $phone = '62' . substr($phone, 1);
         }
 
-        $metaConfig = SystemSetting::get('whatsapp_meta_config', []);
-        $phoneId = $this->setting?->phone_number_id ?? ($metaConfig['phone_number_id'] ?? '100987654321098');
+        $metaConfig = $this->getMetaSettingsConfig();
+        $apiToken = $this->resolveApiToken($metaConfig);
+        $phoneId = $this->resolvePhoneNumberId($metaConfig);
+
+        if ($apiToken === '' || $phoneId === '') {
+            Log::warning("Meta WABA sendTextMessage diblokir (fail-closed): kredensial atau phone_number_id kosong.");
+            return [
+                'success' => false,
+                'error' => 'Kredensial Meta WABA (token atau phone_number_id) belum dikonfigurasi.',
+            ];
+        }
+
         $url = "{$this->baseUrl}/{$phoneId}/messages";
 
         $payload = [
@@ -54,7 +111,7 @@ class MetaWabaService
         ];
 
         try {
-            $response = Http::withToken($this->apiToken)
+            $response = Http::withToken($apiToken)
                 ->timeout(10)
                 ->post($url, $payload);
 
@@ -91,7 +148,18 @@ class MetaWabaService
             $phone = '62' . substr($phone, 1);
         }
 
-        $phoneId = $this->setting?->phone_number_id ?? '109283746501928';
+        $metaConfig = $this->getMetaSettingsConfig();
+        $apiToken = $this->resolveApiToken($metaConfig);
+        $phoneId = $this->resolvePhoneNumberId($metaConfig);
+
+        if ($apiToken === '' || $phoneId === '') {
+            Log::warning("Meta WABA sendTemplateMessage diblokir (fail-closed): kredensial atau phone_number_id kosong.");
+            return [
+                'success' => false,
+                'error' => 'Kredensial Meta WABA (token atau phone_number_id) belum dikonfigurasi.',
+            ];
+        }
+
         $url = "{$this->baseUrl}/{$phoneId}/messages";
 
         $bodyParams = [];
@@ -117,7 +185,7 @@ class MetaWabaService
         ];
 
         try {
-            $response = Http::withToken($this->apiToken)
+            $response = Http::withToken($apiToken)
                 ->timeout(10)
                 ->post($url, $payload);
 
@@ -135,18 +203,23 @@ class MetaWabaService
     }
 
     /**
-     * Verifikasi Veritoken Webhook Meta Cloud API (GET Request).
+     * Verifikasi Veritoken Webhook Meta Cloud API (GET Request, fail-closed).
      */
     public function verifyWebhook(Request $request)
     {
-        $metaConfig = SystemSetting::get('whatsapp_meta_config', []);
-        $verifyToken = config('services.meta.verify_token') 
-            ?? env('META_WEBHOOK_VERIFY_TOKEN', $metaConfig['webhook_verify_token'] ?? 'GENIE_WHATSAPP_SECURE_TOKEN_2026');
-        $mode = $request->query('hub_mode');
-        $token = $request->query('hub_verify_token');
-        $challenge = $request->query('hub_challenge');
+        $metaConfig = $this->getMetaSettingsConfig();
+        $setting = $this->refreshSetting();
 
-        if ($mode === 'subscribe' && $token === $verifyToken) {
+        $verifyToken = trim((string) (
+            config('services.meta.verify_token')
+            ?: ($setting?->webhook_verify_token ?: ($metaConfig['webhook_verify_token'] ?? ''))
+        ));
+
+        $mode = (string) $request->query('hub_mode', '');
+        $token = (string) $request->query('hub_verify_token', '');
+        $challenge = (string) $request->query('hub_challenge', '');
+
+        if ($verifyToken !== '' && $mode === 'subscribe' && hash_equals($verifyToken, $token)) {
             return response($challenge, 200)->header('Content-Type', 'text/plain');
         }
 
@@ -155,9 +228,30 @@ class MetaWabaService
 
     /**
      * Tangani Pesan Masuk (Inbound Webhook) & Auto-Reply Bot Kargo.
+     * Wajib verifikasi HMAC-SHA256 X-Hub-Signature-256 (fail-closed).
      */
-    public function handleInboundWebhook(Request $request): array
+    public function handleInboundWebhook(Request $request): array|JsonResponse
     {
+        $metaConfig = $this->getMetaSettingsConfig();
+        $setting = $this->refreshSetting();
+
+        $appSecret = trim((string) (
+            config('services.meta.app_secret')
+            ?: ($setting?->app_secret ?: ($metaConfig['app_secret'] ?? ''))
+        ));
+        $signatureHeader = trim((string) $request->header('X-Hub-Signature-256', ''));
+
+        if ($appSecret === '' || $signatureHeader === '') {
+            Log::warning('Meta WABA inbound webhook ditolak: App Secret belum dikonfigurasi atau X-Hub-Signature-256 tidak ada.');
+            return response()->json(['error' => 'Invalid or missing webhook signature'], 401);
+        }
+
+        $expectedSignature = 'sha256=' . hash_hmac('sha256', $request->getContent(), $appSecret);
+        if (!hash_equals($expectedSignature, $signatureHeader)) {
+            Log::warning('Meta WABA inbound webhook ditolak: X-Hub-Signature-256 tidak cocok.');
+            return response()->json(['error' => 'Invalid or missing webhook signature'], 401);
+        }
+
         $payload = $request->all();
         $entry = $payload['entry'][0]['changes'][0]['value'] ?? null;
 
@@ -166,9 +260,8 @@ class MetaWabaService
         }
 
         $messageData = $entry['messages'][0];
-        $from = $messageData['from']; // Nomor pengirim
-        $text = $messageData['text']['body'] ?? '';
-        $msgId = $messageData['id'];
+        $from = (string) ($messageData['from'] ?? '');
+        $text = (string) ($messageData['text']['body'] ?? '');
 
         Log::info("Inbound WhatsApp Message dari {$from}: {$text}");
 
@@ -178,40 +271,78 @@ class MetaWabaService
             ['name' => $entry['contacts'][0]['profile']['name'] ?? "Pelanggan +{$from}"]
         );
 
+        // Pastikan kanal WHATSAPP tersedia di crm_channels
+        $channelId = $this->resolveWhatsAppChannelId($metaConfig);
+
         $conversation = CrmConversation::firstOrCreate(
-            ['contact_id' => $contact->id],
-            ['channel' => 'whatsapp', 'status' => 'open', 'last_message_at' => now()]
+            [
+                'contact_id' => $contact->id,
+                'channel_id' => $channelId,
+            ],
+            [
+                'status' => 'OPEN',
+                'last_message_at' => now(),
+            ]
         );
 
-        // Rekam pesan masuk
+        // Rekam pesan masuk sesuai skema crm_messages
         CrmMessage::create([
             'conversation_id' => $conversation->id,
-            'sender_type' => 'CLIENT',
-            'sender_id' => $contact->id,
             'direction' => 'INBOUND',
-            'content' => $text,
-            'meta_id' => $msgId,
-            'sent_at' => now(),
+            'body' => $text,
+            'sent_by' => 'CLIENT',
+            'ai_generated' => false,
+            'created_at' => now(),
         ]);
 
         $conversation->update(['last_message_at' => now()]);
 
-        // Auto-reply Bot: Cek format "Status {BL_NUMBER}"
-        if (preg_match('/^status\s+([A-Za-z0-9\-]+)/i', trim($text), $matches)) {
+        // Auto-reply Bot: Cek format "Status {BL_NUMBER}" dengan pencocokan eksak minimal 6 karakter
+        if (preg_match('/^status\s+([A-Za-z0-9\-]{6,})$/i', trim($text), $matches)) {
             $blNumber = strtoupper(trim($matches[1]));
-            $shipment = Shipment::where('nomor_bl_awb', 'like', "%{$blNumber}%")->first();
+            $shipment = Shipment::with(['client', 'ceisaDocument'])
+                ->whereRaw('UPPER(nomor_bl_awb) = ?', [$blNumber])
+                ->first();
 
+            $authorized = false;
             if ($shipment) {
+                $senderNorm = preg_replace('/[^0-9]/', '', $from);
+                if (str_starts_with($senderNorm, '0')) {
+                    $senderNorm = '62' . substr($senderNorm, 1);
+                }
+
+                $candidatePhones = array_filter([
+                    $shipment->client?->phone ?? null,
+                    $shipment->client?->whatsapp ?? null,
+                    $shipment->client?->pic_phone ?? null,
+                ]);
+                $normalizedCandidates = array_map(function ($p) {
+                    $digits = preg_replace('/[^0-9]/', '', (string) $p);
+                    return str_starts_with($digits, '0') ? '62' . substr($digits, 1) : $digits;
+                }, $candidatePhones);
+
+                if (config('services.meta.enforce_client_phone', app()->isProduction())) {
+                    $authorized = !empty($normalizedCandidates) && in_array($senderNorm, $normalizedCandidates, true);
+                } else {
+                    $authorized = true;
+                }
+            }
+
+            if ($shipment && $authorized) {
                 $statusTahap = $shipment->status_tahap ?? 'PROSES';
                 $jalur = $shipment->customs_channel ?? ($shipment->ceisaDocument?->jalur ?? 'HIJAU');
+                $trackingUrl = $shipment->portal_token
+                    ? route('portal.track', $shipment->portal_token)
+                    : route('portal.index');
+
                 $reply = "Halo Bapak/Ibu,\nStatus kargo B/L *{$blNumber}* saat ini:\n\n"
                        . "• Proyek: {$shipment->project_no}\n"
                        . "• Tahapan: {$statusTahap}\n"
                        . "• Jalur Pabean: {$jalur}\n"
                        . "• Kapal: {$shipment->nama_kapal} ({$shipment->voyage_no})\n"
-                       . "• Pelacakan: " . route('portal.track', $shipment->tracking_token ?? $shipment->id);
+                       . "• Pelacakan: {$trackingUrl}";
             } else {
-                $reply = "Maaf, nomor B/L *{$blNumber}* tidak ditemukan di sistem Genie ERP PT Agung Trans Solusindo. Mohon periksa kembali nomor Anda.";
+                $reply = "Maaf, nomor B/L *{$blNumber}* tidak ditemukan atau nomor WhatsApp Anda belum terverifikasi pada sistem Genie ERP PT Agung Trans Solusindo.";
             }
 
             // Kirim balasan bot otomatis
@@ -219,13 +350,37 @@ class MetaWabaService
 
             CrmMessage::create([
                 'conversation_id' => $conversation->id,
-                'sender_type' => 'BOT',
                 'direction' => 'OUTBOUND',
-                'content' => $reply,
-                'sent_at' => now(),
+                'body' => $reply,
+                'sent_by' => 'BOT',
+                'ai_generated' => false,
+                'created_at' => now(),
             ]);
         }
 
         return ['status' => 'processed', 'from' => $from];
+    }
+
+    protected function resolveWhatsAppChannelId(array $metaConfig): string
+    {
+        $channel = DB::table('crm_channels')->where('kind', 'WHATSAPP')->first();
+        if ($channel) {
+            return (string) $channel->id;
+        }
+
+        $channelId = (string) Str::uuid();
+        $phoneId = $this->resolvePhoneNumberId($metaConfig);
+
+        DB::table('crm_channels')->insert([
+            'id' => $channelId,
+            'kind' => 'WHATSAPP',
+            'label' => 'WhatsApp Meta WABA Resmi',
+            'external_id' => $phoneId !== '' ? $phoneId : null,
+            'status' => 'ACTIVE',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        return $channelId;
     }
 }

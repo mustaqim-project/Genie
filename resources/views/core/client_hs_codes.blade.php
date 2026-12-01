@@ -135,7 +135,7 @@
                                 @endif
                             </td>
                             <td class="py-3 px-4 text-center">
-                                <form action="{{ route('core.client-hs-codes.destroy', $rec->id) }}" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin menghapus referensi HS Code ini?')">
+                                <form action="{{ route('core.client-hs-codes.destroy', $rec->id) }}" method="POST" data-confirm="Apakah Anda yakin ingin menghapus referensi HS Code ini?">
                                     @csrf
                                     @method('DELETE')
                                     <button type="submit" class="p-1 rounded-lg text-slate-400 hover:text-rose-600 transition-colors" title="Hapus Referensi">

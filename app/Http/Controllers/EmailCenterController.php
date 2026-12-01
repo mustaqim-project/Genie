@@ -1,0 +1,612 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\DocumentTemplate;
+use App\Models\EmailAccount;
+use App\Models\EmailAttachment;
+use App\Models\EmailAutomationLog;
+use App\Models\EmailAutomationRule;
+use App\Models\EmailMessage;
+use App\Services\Email\EmailAccountService;
+use App\Services\Email\EmailAutomationService;
+use App\Services\Email\EmailCenterService;
+use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Support\Facades\Storage;
+
+class EmailCenterController extends Controller implements HasMiddleware
+{
+    public static function middleware(): array
+    {
+        return [
+            new Middleware(
+                'permission:finance.view|document.view|traffic.view|hrm.view|do.view|crm.view|setting.manage',
+                only: ['index', 'send', 'updateDraft', 'sendDraft', 'deleteDraft', 'reply', 'messageAction', 'downloadAttachment', 'syncAccount', 'threadHistory']
+            ),
+            new Middleware(
+                'permission:setting.manage',
+                only: ['accounts', 'updateAccount', 'testAccountSmtp', 'testAccountImap', 'automations', 'storeAutomation', 'updateAutomation', 'toggleAutomation', 'toggleAutomationApproval', 'approveAutomationLog', 'rejectAutomationLog', 'dryRunAutomation']
+            ),
+        ];
+    }
+
+    public function __construct(
+        protected EmailAccountService $accountService,
+        protected EmailCenterService $centerService,
+        protected EmailAutomationService $automationService
+    ) {
+    }
+
+    public function index(Request $request)
+    {
+        $user = $request->user();
+        $accounts = $this->accountService->accessibleAccounts($user);
+        if ($accounts->isEmpty()) {
+            abort(403, 'Anda tidak memiliki izin mengakses akun email divisi mana pun.');
+        }
+
+        $requestedCode = strtolower(trim((string) $request->query('account', '')));
+        if ($requestedCode !== '') {
+            $explicitAccount = $this->accountService->findByCodeOrFail($requestedCode);
+            $this->accountService->authorizeAccount($user, $explicitAccount);
+            $activeAccount = $explicitAccount;
+        } else {
+            $activeAccount = $accounts->first();
+        }
+
+        $folder = strtolower((string) $request->query('folder', 'inbox'));
+        $allowedFolders = ['inbox', 'sent', 'drafts', 'archive', 'trash', 'spam', 'unread', 'starred', 'flagged'];
+        if (!in_array($folder, $allowedFolders, true)) {
+            $folder = 'inbox';
+        }
+
+        $search = trim((string) $request->query('search', ''));
+        $msgQuery = EmailMessage::with('attachments')
+            ->where('email_account_id', $activeAccount->id);
+
+        if ($folder === 'unread') {
+            $msgQuery->where('folder', 'inbox')->where('is_read', false);
+        } elseif ($folder === 'starred') {
+            $msgQuery->where('is_starred', true)->where('folder', '!=', 'trash');
+        } elseif ($folder === 'flagged') {
+            $msgQuery->where('is_flagged', true)->where('folder', '!=', 'trash');
+        } else {
+            $msgQuery->where('folder', $folder);
+        }
+
+        if ($search !== '') {
+            $msgQuery->where(function ($q) use ($search): void {
+                $q->where('subject', 'like', "%{$search}%")
+                    ->orWhere('from_address', 'like', "%{$search}%")
+                    ->orWhere('snippet', 'like', "%{$search}%");
+            });
+        }
+
+        $messages = $msgQuery->latest()->paginate(20)->withQueryString();
+
+        $selectedId = $request->query('message');
+        $selectedMessage = null;
+        if ($selectedId) {
+            $selectedMessage = EmailMessage::with(['attachments', 'account'])
+                ->where('email_account_id', $activeAccount->id)
+                ->find($selectedId);
+        } elseif ($messages->isNotEmpty()) {
+            $selectedMessage = $messages->first();
+        }
+
+        if ($selectedMessage && !$selectedMessage->is_read) {
+            $selectedMessage->update(['is_read' => true]);
+        }
+
+        $threadMessages = collect();
+        if ($selectedMessage && $selectedMessage->thread_id) {
+            $threadMessages = EmailMessage::with('attachments')
+                ->where('email_account_id', $activeAccount->id)
+                ->where('thread_id', $selectedMessage->thread_id)
+                ->orderBy('created_at')
+                ->get();
+        }
+
+        $baseCount = EmailMessage::where('email_account_id', $activeAccount->id);
+        $folderCounts = [
+            'inbox' => (clone $baseCount)->where('folder', 'inbox')->count(),
+            'unread' => (clone $baseCount)->where('folder', 'inbox')->where('is_read', false)->count(),
+            'sent' => (clone $baseCount)->where('folder', 'sent')->count(),
+            'drafts' => (clone $baseCount)->where('folder', 'drafts')->count(),
+            'starred' => (clone $baseCount)->where('is_starred', true)->where('folder', '!=', 'trash')->count(),
+            'flagged' => (clone $baseCount)->where('is_flagged', true)->where('folder', '!=', 'trash')->count(),
+            'archive' => (clone $baseCount)->where('folder', 'archive')->count(),
+            'trash' => (clone $baseCount)->where('folder', 'trash')->count(),
+            'spam' => (clone $baseCount)->where('folder', 'spam')->count(),
+        ];
+
+        $templates = DocumentTemplate::whereIn('category', ['EMAIL', 'REPLY', 'NOTIFICATION', 'APPROVAL'])
+            ->where('is_active', true)
+            ->orderByDesc('is_default')
+            ->orderBy('division')
+            ->orderBy('name')
+            ->get();
+
+        $pendingApprovalCount = EmailAutomationLog::where('status', 'PENDING_APPROVAL')
+            ->whereIn('rule_id', EmailAutomationRule::whereIn('email_account_id', $accounts->pluck('id'))->pluck('id'))
+            ->count();
+
+        $prefillCompose = [
+            'open' => $request->boolean('compose'),
+            'to' => (string) $request->query('to', ''),
+            'cc' => (string) $request->query('cc', ''),
+            'subject' => (string) $request->query('subject', ''),
+            'body' => (string) $request->query('body', ''),
+            'linked_module' => (string) $request->query('linked_module', $activeAccount->code),
+            'linkable_type' => (string) $request->query('linkable_type', ''),
+            'linkable_id' => (string) $request->query('linkable_id', ''),
+            'template_id' => (string) $request->query('template_id', ''),
+        ];
+
+        return view('email_center.index', compact(
+            'accounts',
+            'activeAccount',
+            'folder',
+            'search',
+            'messages',
+            'selectedMessage',
+            'threadMessages',
+            'folderCounts',
+            'templates',
+            'prefillCompose',
+            'pendingApprovalCount'
+        ));
+    }
+
+    public function send(Request $request)
+    {
+        $validated = $request->validate([
+            'account_id' => 'required|uuid|exists:email_accounts,id',
+            'to' => 'nullable|string',
+            'cc' => 'nullable|string',
+            'bcc' => 'nullable|string',
+            'subject' => 'nullable|string|max:500',
+            'body_html' => 'nullable|string',
+            'body_text' => 'nullable|string',
+            'template_id' => 'nullable|uuid|exists:document_templates,id',
+            'append_signature' => 'nullable|boolean',
+            'is_draft' => 'nullable|boolean',
+            'scheduled_at' => 'nullable|date',
+            'linked_module' => 'nullable|string|max:50',
+            'linkable_type' => 'nullable|string|max:190',
+            'linkable_id' => 'nullable|string|max:64',
+            'attachments.*' => 'nullable|file|max:20480',
+        ]);
+
+        $account = EmailAccount::findOrFail($validated['account_id']);
+        $this->accountService->authorizeAccount($request->user(), $account);
+
+        try {
+            $msg = $this->centerService->compose($request->user(), $account, [
+                'to' => $validated['to'] ?? '',
+                'cc' => $validated['cc'] ?? '',
+                'bcc' => $validated['bcc'] ?? '',
+                'subject' => $validated['subject'] ?? '',
+                'body_html' => $validated['body_html'] ?? '',
+                'body_text' => $validated['body_text'] ?? '',
+                'template_id' => $validated['template_id'] ?? null,
+                'append_signature' => $request->boolean('append_signature', true),
+                'is_draft' => $request->boolean('is_draft', false),
+                'scheduled_at' => $validated['scheduled_at'] ?? null,
+                'linked_module' => $validated['linked_module'] ?? $account->code,
+                'linkable_type' => $validated['linkable_type'] ?? null,
+                'linkable_id' => $validated['linkable_id'] ?? null,
+                'skip_template_render' => !empty($validated['body_html']) || !empty($validated['body_text']),
+            ], $request->file('attachments', []));
+
+            $statusLabel = match ($msg->status) {
+                'DRAFT' => 'Draft email berhasil disimpan.',
+                'QUEUED' => 'Email dijadwalkan untuk pengiriman.',
+                default => "Email berhasil dikirim melalui akun [{$account->email_address}].",
+            };
+
+            if ($request->wantsJson()) {
+                return response()->json(['success' => true, 'message' => $statusLabel, 'email' => $msg]);
+            }
+
+            return redirect()->route('email-center.index', [
+                'account' => $account->code,
+                'folder' => $msg->folder,
+                'message' => $msg->id,
+            ])->with('success', $statusLabel);
+        } catch (\Throwable $e) {
+            if ($request->wantsJson()) {
+                return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
+            }
+
+            return back()->withInput()->with('error', $e->getMessage());
+        }
+    }
+
+    public function updateDraft(Request $request, string $id)
+    {
+        $draft = EmailMessage::findOrFail($id);
+        $this->accountService->authorizeAccount($request->user(), $draft->account()->firstOrFail());
+
+        $validated = $request->validate([
+            'to' => 'nullable|string',
+            'cc' => 'nullable|string',
+            'bcc' => 'nullable|string',
+            'subject' => 'nullable|string|max:500',
+            'body_html' => 'nullable|string',
+            'body_text' => 'nullable|string',
+            'template_id' => 'nullable|uuid|exists:document_templates,id',
+            'attachments.*' => 'nullable|file|max:20480',
+        ]);
+
+        $updated = $this->centerService->updateDraft($request->user(), $draft, $validated, $request->file('attachments', []));
+
+        if ($request->boolean('send_now')) {
+            $updated = $this->centerService->sendDraft($request->user(), $updated);
+
+            return redirect()->route('email-center.index', [
+                'account' => $updated->account->code,
+                'folder' => 'sent',
+                'message' => $updated->id,
+            ])->with('success', 'Draft berhasil dikirim.');
+        }
+
+        return back()->with('success', 'Draft email diperbarui.');
+    }
+
+    public function sendDraft(Request $request, string $id)
+    {
+        $draft = EmailMessage::findOrFail($id);
+        $sent = $this->centerService->sendDraft($request->user(), $draft);
+
+        return redirect()->route('email-center.index', [
+            'account' => $sent->account->code,
+            'folder' => 'sent',
+            'message' => $sent->id,
+        ])->with('success', 'Draft berhasil dikirim.');
+    }
+
+    public function deleteDraft(Request $request, string $id)
+    {
+        $draft = EmailMessage::findOrFail($id);
+        $account = $draft->account()->firstOrFail();
+        $this->accountService->authorizeAccount($request->user(), $account);
+
+        $draft->forceDelete();
+
+        return redirect()->route('email-center.index', ['account' => $account->code, 'folder' => 'drafts'])
+            ->with('success', 'Draft email berhasil dihapus.');
+    }
+
+    public function reply(Request $request, string $id)
+    {
+        $original = EmailMessage::with(['account', 'attachments'])->findOrFail($id);
+        $this->accountService->authorizeAccount($request->user(), $original->account);
+
+        $validated = $request->validate([
+            'mode' => 'required|string|in:reply,reply_all,forward',
+            'to' => 'nullable|string',
+            'cc' => 'nullable|string',
+            'subject' => 'nullable|string|max:500',
+            'body_html' => 'required|string',
+            'forward_attachments' => 'nullable|boolean',
+            'attachments.*' => 'nullable|file|max:20480',
+        ]);
+
+        try {
+            $sent = $this->centerService->replyOrForward($request->user(), $original, $validated['mode'], [
+                'to' => $validated['to'] ?? '',
+                'cc' => $validated['cc'] ?? '',
+                'subject' => $validated['subject'] ?? '',
+                'body_html' => $validated['body_html'],
+                'forward_attachments' => $request->boolean('forward_attachments', false),
+            ], $request->file('attachments', []));
+
+            return redirect()->route('email-center.index', [
+                'account' => $original->account->code,
+                'folder' => 'sent',
+                'message' => $sent->id,
+            ])->with('success', 'Balasan / teruskan email berhasil dikirim dalam thread yang sama.');
+        } catch (\Throwable $e) {
+            return back()->withInput()->with('error', $e->getMessage());
+        }
+    }
+
+    public function messageAction(Request $request, string $id)
+    {
+        $msg = EmailMessage::findOrFail($id);
+        $account = $msg->account()->firstOrFail();
+        $this->accountService->authorizeAccount($request->user(), $account);
+
+        $validated = $request->validate([
+            'action' => 'required|string|in:toggle_read,toggle_star,toggle_flag,archive,trash,restore,cancel_scheduled',
+        ]);
+
+        switch ($validated['action']) {
+            case 'toggle_read':
+                $msg->update(['is_read' => !$msg->is_read]);
+                break;
+            case 'toggle_star':
+                $msg->update(['is_starred' => !$msg->is_starred]);
+                break;
+            case 'toggle_flag':
+                $msg->update(['is_flagged' => !$msg->is_flagged]);
+                break;
+            case 'archive':
+                $msg->update(['folder' => 'archive']);
+                break;
+            case 'trash':
+                $msg->update(['folder' => 'trash']);
+                break;
+            case 'restore':
+                $msg->update(['folder' => $msg->direction === 'INBOUND' ? 'inbox' : 'sent']);
+                break;
+            case 'cancel_scheduled':
+                $this->centerService->cancelScheduled($request->user(), $msg);
+                break;
+        }
+
+        if ($request->wantsJson()) {
+            return response()->json(['success' => true, 'email' => $msg->fresh()]);
+        }
+
+        return back()->with('success', 'Status email berhasil diperbarui.');
+    }
+
+    public function downloadAttachment(Request $request, string $id)
+    {
+        $att = EmailAttachment::with('message.account')->findOrFail($id);
+        $this->accountService->authorizeAccount($request->user(), $att->message->account);
+
+        if (!Storage::disk($att->storage_disk)->exists($att->storage_path)) {
+            abort(404, 'Berkas lampiran tidak ditemukan.');
+        }
+
+        return Storage::disk($att->storage_disk)->download($att->storage_path, $att->filename);
+    }
+
+    public function syncAccount(Request $request, string $code)
+    {
+        $account = $this->accountService->findByCodeOrFail($code);
+        $this->accountService->authorizeAccount($request->user(), $account);
+
+        $result = $this->centerService->syncImapInbox($account, 25);
+
+        if ($request->wantsJson()) {
+            return response()->json($result, $result['success'] ? 200 : 422);
+        }
+
+        return back()->with($result['success'] ? 'success' : 'error', $result['message']);
+    }
+
+    public function threadHistory(Request $request)
+    {
+        $accounts = $this->accountService->accessibleAccounts($request->user());
+        $accountIds = $accounts->pluck('id')->all();
+
+        $query = EmailMessage::with(['account:id,code,name,email_address', 'attachments:id,email_message_id,filename,size_bytes'])
+            ->whereIn('email_account_id', $accountIds)
+            ->latest();
+
+        if ($request->filled('account_code')) {
+            $acc = $accounts->firstWhere('code', strtolower((string) $request->query('account_code')));
+            if ($acc) {
+                $query->where('email_account_id', $acc->id);
+            }
+        }
+        if ($request->filled('linkable_id')) {
+            $query->where('linkable_id', (string) $request->query('linkable_id'));
+        }
+        if ($request->filled('linked_module')) {
+            $query->where('linked_module', (string) $request->query('linked_module'));
+        }
+
+        return response()->json([
+            'success' => true,
+            'emails' => $query->limit(20)->get(),
+        ]);
+    }
+
+    public function accounts(Request $request)
+    {
+        $this->accountService->ensureDefaultAccounts();
+        $accounts = EmailAccount::orderByRaw("CASE code WHEN 'finance' THEN 1 WHEN 'document' THEN 2 WHEN 'traffic' THEN 3 WHEN 'hrm' THEN 4 WHEN 'do' THEN 5 ELSE 9 END")->get();
+        $templates = DocumentTemplate::whereIn('category', ['EMAIL', 'REPLY', 'NOTIFICATION', 'APPROVAL'])
+            ->where('is_active', true)
+            ->orderBy('division')
+            ->orderBy('name')
+            ->get();
+
+        return view('email_center.accounts', compact('accounts', 'templates'));
+    }
+
+    public function updateAccount(Request $request, string $id)
+    {
+        $account = EmailAccount::findOrFail($id);
+
+        $validated = $request->validate([
+            'email_address' => 'required|email|max:190',
+            'display_name' => 'required|string|max:190',
+            'reply_to' => 'nullable|email|max:190',
+            'signature_html' => 'nullable|string',
+            'default_template_id' => 'nullable|uuid|exists:document_templates,id',
+            'is_active' => 'nullable|boolean',
+            'is_custom_smtp' => 'nullable|boolean',
+            'smtp_host' => 'nullable|string|max:190',
+            'smtp_port' => 'nullable|integer|min:1|max:65535',
+            'smtp_encryption' => 'nullable|string|in:tls,ssl,none',
+            'smtp_username' => 'nullable|string|max:190',
+            'smtp_password' => 'nullable|string|max:255',
+            'smtp_timeout' => 'nullable|integer|min:5|max:60',
+            'is_imap_enabled' => 'nullable|boolean',
+            'imap_host' => 'nullable|string|max:190',
+            'imap_port' => 'nullable|integer|min:1|max:65535',
+            'imap_encryption' => 'nullable|string|in:ssl,tls,none',
+            'imap_username' => 'nullable|string|max:190',
+            'imap_password' => 'nullable|string|max:255',
+            'imap_inbox_folder' => 'nullable|string|max:100',
+            'imap_sent_folder' => 'nullable|string|max:100',
+            'imap_timeout' => 'nullable|integer|min:5|max:60',
+        ]);
+
+        $data = [
+            'email_address' => $validated['email_address'],
+            'display_name' => $validated['display_name'],
+            'reply_to' => !empty($validated['reply_to']) ? $validated['reply_to'] : $validated['email_address'],
+            'signature_html' => $validated['signature_html'] ?? null,
+            'default_template_id' => $validated['default_template_id'] ?? null,
+            'is_active' => $request->boolean('is_active', true),
+            'is_custom_smtp' => $request->boolean('is_custom_smtp', false),
+            'smtp_host' => $validated['smtp_host'] ?? null,
+            'smtp_port' => (int) ($validated['smtp_port'] ?? 587),
+            'smtp_encryption' => $validated['smtp_encryption'] ?? 'tls',
+            'smtp_username' => $validated['smtp_username'] ?? null,
+            'smtp_timeout' => (int) ($validated['smtp_timeout'] ?? 15),
+            'is_imap_enabled' => $request->boolean('is_imap_enabled', false),
+            'imap_host' => $validated['imap_host'] ?? null,
+            'imap_port' => (int) ($validated['imap_port'] ?? 993),
+            'imap_encryption' => $validated['imap_encryption'] ?? 'ssl',
+            'imap_username' => $validated['imap_username'] ?? null,
+            'imap_inbox_folder' => !empty($validated['imap_inbox_folder']) ? $validated['imap_inbox_folder'] : 'INBOX',
+            'imap_sent_folder' => !empty($validated['imap_sent_folder']) ? $validated['imap_sent_folder'] : 'Sent',
+            'imap_timeout' => (int) ($validated['imap_timeout'] ?? 15),
+        ];
+
+        if (!empty($validated['smtp_password'])) {
+            $data['smtp_password'] = $validated['smtp_password'];
+        }
+        if (!empty($validated['imap_password'])) {
+            $data['imap_password'] = $validated['imap_password'];
+        }
+
+        $account->update($data);
+
+        return back()->with('success', "Konfigurasi akun email [{$account->name}] berhasil disimpan terisolasi.");
+    }
+
+    public function testAccountSmtp(Request $request, string $id)
+    {
+        $account = EmailAccount::findOrFail($id);
+        $override = array_filter([
+            'is_custom_smtp' => $request->has('is_custom_smtp') ? $request->boolean('is_custom_smtp') : null,
+            'smtp_host' => $request->input('smtp_host'),
+            'smtp_port' => $request->input('smtp_port'),
+            'smtp_encryption' => $request->input('smtp_encryption'),
+            'smtp_username' => $request->input('smtp_username'),
+            'smtp_password' => $request->input('smtp_password'),
+            'email_address' => $request->input('email_address'),
+            'display_name' => $request->input('display_name'),
+            'reply_to' => $request->input('reply_to'),
+        ], fn ($v) => $v !== null && $v !== '');
+
+        $res = $this->accountService->testSmtp($account, $request->input('test_recipient'), $override ?: null);
+
+        return response()->json($res, $res['success'] ? 200 : 422);
+    }
+
+    public function testAccountImap(Request $request, string $id)
+    {
+        $account = EmailAccount::findOrFail($id);
+        $override = array_filter([
+            'imap_host' => $request->input('imap_host'),
+            'imap_port' => $request->input('imap_port'),
+            'imap_encryption' => $request->input('imap_encryption'),
+            'imap_username' => $request->input('imap_username'),
+            'imap_password' => $request->input('imap_password'),
+        ], fn ($v) => $v !== null && $v !== '');
+
+        $res = $this->accountService->testImap($account, $override ?: null);
+
+        return response()->json($res, $res['success'] ? 200 : 422);
+    }
+
+    public function automations()
+    {
+        $this->automationService->ensureDefaultRules();
+        $rules = EmailAutomationRule::with(['account', 'template'])->orderBy('source_module')->orderBy('name')->get();
+        $logs = EmailAutomationLog::with(['rule.account'])->latest()->limit(30)->get();
+        $accounts = EmailAccount::orderBy('code')->get();
+        $templates = DocumentTemplate::whereIn('category', ['EMAIL', 'REPLY', 'NOTIFICATION', 'APPROVAL'])
+            ->where('is_active', true)
+            ->orderBy('name')
+            ->get();
+
+        return view('email_center.automations', compact('rules', 'logs', 'accounts', 'templates'));
+    }
+
+    public function storeAutomation(Request $request)
+    {
+        $validated = $request->validate([
+            'name' => 'required|string|max:190',
+            'source_module' => 'required|string|in:finance,document,traffic,hrm,do',
+            'trigger_event' => 'required|string|max:100',
+            'email_account_id' => 'required|uuid|exists:email_accounts,id',
+            'template_id' => 'required|uuid|exists:document_templates,id',
+            'recipient_mode' => 'required|string|in:entity_contact,custom',
+            'custom_recipients' => 'nullable|string',
+            'cc_recipients' => 'nullable|string',
+            'bcc_recipients' => 'nullable|string',
+            'delay_minutes' => 'nullable|integer|min:0|max:10080',
+            'rate_limit_per_hour' => 'nullable|integer|min:1|max:500',
+            'requires_approval' => 'nullable|boolean',
+        ]);
+
+        EmailAutomationRule::create([
+            'name' => $validated['name'],
+            'code' => strtoupper($validated['source_module']) . '_' . strtoupper(uniqid()),
+            'source_module' => $validated['source_module'],
+            'trigger_event' => $validated['trigger_event'],
+            'email_account_id' => $validated['email_account_id'],
+            'template_id' => $validated['template_id'],
+            'recipient_mode' => $validated['recipient_mode'],
+            'custom_recipients' => $this->centerService->normalizeEmailList($validated['custom_recipients'] ?? ''),
+            'cc_recipients' => $this->centerService->normalizeEmailList($validated['cc_recipients'] ?? ''),
+            'bcc_recipients' => $this->centerService->normalizeEmailList($validated['bcc_recipients'] ?? ''),
+            'delay_minutes' => (int) ($validated['delay_minutes'] ?? 0),
+            'rate_limit_per_hour' => (int) ($validated['rate_limit_per_hour'] ?? 60),
+            'requires_approval' => $request->boolean('requires_approval', false),
+            'is_active' => false, // Created disabled intentionally for safe validation first
+        ]);
+
+        return back()->with('success', 'Aturan otomasi email baru berhasil dibuat (status awal Nonaktif hingga Anda uji dan aktifkan).');
+    }
+
+    public function toggleAutomation(string $id)
+    {
+        $rule = EmailAutomationRule::findOrFail($id);
+        $rule->update(['is_active' => !$rule->is_active]);
+
+        return back()->with('success', "Aturan '{$rule->name}' sekarang " . ($rule->is_active ? 'AKTIF' : 'NONAKTIF') . '.');
+    }
+
+    public function toggleAutomationApproval(string $id)
+    {
+        $rule = EmailAutomationRule::findOrFail($id);
+        $rule->update(['requires_approval' => !$rule->requires_approval]);
+
+        return back()->with('success', "Gate approval aturan '{$rule->name}' kini " . ($rule->requires_approval ? 'WAJIB APPROVAL (Approve = Langsung Kirim)' : 'LANGSUNG KIRIM OTOMATIS') . '.');
+    }
+
+    public function approveAutomationLog(Request $request, string $id)
+    {
+        $log = EmailAutomationLog::findOrFail($id);
+        $updated = $this->automationService->approvePendingLog($request->user(), $log);
+
+        return back()->with(
+            $updated->status === 'SENT' ? 'success' : 'error',
+            $updated->status === 'SENT'
+                ? "Email otomasi berhasil disetujui dan langsung dikirim ke {$updated->recipient}."
+                : "Gagal mengirim email otomasi: {$updated->error_message}"
+        );
+    }
+
+    public function rejectAutomationLog(Request $request, string $id)
+    {
+        $log = EmailAutomationLog::findOrFail($id);
+        $this->automationService->rejectPendingLog($request->user(), $log, $request->input('reason'));
+
+        return back()->with('success', 'Antrian pengiriman email ditolak dan dibatalkan.');
+    }
+}

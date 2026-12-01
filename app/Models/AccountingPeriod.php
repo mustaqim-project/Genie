@@ -47,8 +47,8 @@ class AccountingPeriod extends Model
         $d = Carbon::parse($date)->toDateString();
 
         return self::where('is_closed', true)
-            ->where('start_date', '<=', $d)
-            ->where('end_date', '>=', $d)
+            ->whereDate('start_date', '<=', $d)
+            ->whereDate('end_date', '>=', $d)
             ->exists();
     }
 }

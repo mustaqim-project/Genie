@@ -3,13 +3,17 @@
 namespace App\Http\Controllers;
 
 use App\Models\CashBankAccount;
+use App\Models\CashBankTransaction;
 use App\Models\CeisaDocument;
 use App\Models\Client;
 use App\Models\ClientInvoice;
+use App\Models\JournalEntry;
 use App\Models\Shipment;
+use App\Services\Accounting\AccountingService;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class FinanceController extends Controller implements HasMiddleware
@@ -18,16 +22,138 @@ class FinanceController extends Controller implements HasMiddleware
     {
         return [
             new Middleware('permission:finance.view', only: ['index', 'pnlReport', 'exportPnl']),
-            new Middleware('permission:finance.manage', except: ['index', 'pnlReport', 'exportPnl']),
+            new Middleware('permission:finance.pay|finance.manage', only: ['payCustomsBilling']),
+            new Middleware('permission:finance.manage', except: ['index', 'pnlReport', 'exportPnl', 'payCustomsBilling']),
         ];
+    }
+
+    /**
+     * Pembayaran Billing Bea Cukai (MPN G3) dengan Pre-Funding Escrow Gate (BR-05)
+     */
+    public function payCustomsBilling(string $id, Request $request)
+    {
+        $validated = $request->validate([
+            'account_id' => 'nullable|uuid|exists:cash_bank_accounts,id',
+            'paid_date' => 'nullable|date',
+            'amount' => 'nullable|numeric|min:1',
+            'bypass_escrow' => 'nullable|boolean',
+            'bypass_reason' => 'nullable|string|max:500',
+        ]);
+
+        $shipment = Shipment::with('ceisaDocument')->findOrFail($id);
+        $ceisaDoc = $shipment->ceisaDocument;
+
+        if ($shipment->requiresDocReviewApprovalBlocking()) {
+            $msg = 'Pembayaran Billing MPN G3 diblokir: Draft PIB/PEB belum disetujui (Approve) oleh Customer atau SPV/Manager.';
+            return $request->expectsJson()
+                ? response()->json(['message' => $msg], 422)
+                : back()->with('error', $msg);
+        }
+
+        if (
+            $ceisaDoc?->status_billing === 'PAID'
+            || in_array($ceisaDoc?->status, ['BILLING_PAID', 'PAID'], true)
+            || JournalEntry::where('source_type', 'CUSTOMS_BILLING')->where('source_id', $shipment->id)->exists()
+        ) {
+            $msg = 'Billing MPN G3 untuk shipment ini sudah pernah dibayarkan sebelumnya.';
+            return $request->expectsJson()
+                ? response()->json(['message' => $msg, 'status' => 'BILLING_PAID'], 200)
+                : back()->with('info', $msg);
+        }
+
+        $account = !empty($validated['account_id'])
+            ? CashBankAccount::find($validated['account_id'])
+            : (CashBankAccount::where('bank', 'like', '%Mandiri%')->first() ?? CashBankAccount::first());
+
+        $amount = (float) ($validated['amount'] ?? $ceisaDoc?->total_billing ?? 0);
+        if ($amount <= 0) {
+            $msg = 'Nominal billing MPN G3 harus lebih besar dari 0.';
+            return $request->expectsJson()
+                ? response()->json(['message' => $msg], 422)
+                : back()->with('error', $msg);
+        }
+
+        $requiredBilling = (float) ($ceisaDoc?->total_billing ?? 0);
+        if ($ceisaDoc && $requiredBilling > 0 && ($amount + 0.01) < $requiredBilling) {
+            $msg = 'Nominal pembayaran MPN G3 (Rp ' . number_format($amount, 0, ',', '.') . ') tidak boleh kurang dari total billing bea cukai (Rp ' . number_format($requiredBilling, 0, ',', '.') . ').';
+            return $request->expectsJson()
+                ? response()->json(['message' => $msg], 422)
+                : back()->with('error', $msg);
+        }
+
+        $paidDate = $validated['paid_date'] ?? now()->toDateString();
+
+        try {
+            $alreadyPaid = false;
+            DB::transaction(function () use ($id, $account, $amount, $paidDate, $validated, &$alreadyPaid) {
+                $lockedShipment = Shipment::with('ceisaDocument')->lockForUpdate()->findOrFail($id);
+                $lockedCeisa = $lockedShipment->ceisaDocument;
+
+                if (
+                    $lockedCeisa?->status_billing === 'PAID'
+                    || in_array($lockedCeisa?->status, ['BILLING_PAID', 'PAID'], true)
+                    || JournalEntry::where('source_type', 'CUSTOMS_BILLING')->where('source_id', $lockedShipment->id)->exists()
+                ) {
+                    $alreadyPaid = true;
+                    return;
+                }
+
+                app(AccountingService::class)->recordCustomsBillingPayment(
+                    $lockedShipment,
+                    $amount,
+                    $account,
+                    $paidDate,
+                    auth()->id(),
+                    false,
+                    $validated['bypass_reason'] ?? null
+                );
+
+                if ($account) {
+                    CashBankTransaction::create([
+                        'account_id' => $account->id,
+                        'trx_date' => $paidDate,
+                        'amount' => -1 * abs($amount),
+                        'description' => 'Pembayaran Billing Bea Cukai MPN G3' . ($lockedCeisa?->kode_billing ? " ({$lockedCeisa->kode_billing})" : " ({$lockedShipment->project_no})"),
+                        'reconciled' => true,
+                        'ref_type' => 'CUSTOMS_BILLING',
+                        'ref_id' => $lockedShipment->id,
+                    ]);
+                }
+
+                $lockedShipment->update(['status_tahap' => 'BILLING_PAID']);
+
+                if ($lockedCeisa) {
+                    $lockedCeisa->update([
+                        'status' => 'BILLING_PAID',
+                        'status_billing' => 'PAID',
+                    ]);
+                }
+            });
+
+            if ($alreadyPaid) {
+                $msg = 'Billing MPN G3 untuk shipment ini sudah pernah dibayarkan sebelumnya.';
+                return $request->expectsJson()
+                    ? response()->json(['message' => $msg, 'status' => 'BILLING_PAID'], 200)
+                    : back()->with('info', $msg);
+            }
+        } catch (\DomainException $e) {
+            return $request->expectsJson()
+                ? response()->json(['message' => $e->getMessage()], 422)
+                : back()->with('error', $e->getMessage());
+        }
+
+        $msg = 'Pembayaran Billing MPN G3 berhasil diproses dan dijurnal ke Buku Besar.';
+        return $request->expectsJson()
+            ? response()->json(['message' => $msg, 'status' => 'BILLING_PAID'], 200)
+            : back()->with('success', $msg);
     }
 
     public function index()
     {
         $invoices = ClientInvoice::with(['client', 'shipment'])->latest()->paginate(10);
-        $totalAr = ClientInvoice::where('status', '!=', 'PAID')->sum('total_tagihan_idr');
-        $totalBilling = CeisaDocument::whereNotNull('kode_billing')->sum('total_billing');
-        $totalCashBank = CashBankAccount::all()->sum(fn($acc) => $acc->current_balance);
+        $totalAr = (float) ClientInvoice::whereNotIn('status', ['PAID', 'VOID', 'CANCELLED'])->sum('total_tagihan_idr');
+        $totalBilling = (float) CeisaDocument::whereNotNull('kode_billing')->sum('total_billing');
+        $totalCashBank = (float) \App\Models\CashBankTransaction::sum('amount');
 
         return view('finance.index', compact('invoices', 'totalAr', 'totalBilling', 'totalCashBank'));
     }
@@ -42,7 +168,7 @@ class FinanceController extends Controller implements HasMiddleware
     {
         $clients = Client::orderBy('name')->get();
 
-        $query = Shipment::with(['client', 'invoices', 'operationCosts'])
+        $query = Shipment::with(['client', 'invoices', 'operationCosts', 'vendorBills', 'doPaymentRequests', 'expenseRequests'])
             ->latest('created_at');
 
         // Filter Klien
@@ -51,10 +177,15 @@ class FinanceController extends Controller implements HasMiddleware
         }
 
         // Filter Jenis Layanan (Import / Export)
-        if ($request->filled('type')) {
-            $t = strtoupper($request->type);
-            if ($t === 'EXPORT') {
+        if ($request->filled('jenis_layanan')) {
+            $jl = strtoupper((string) $request->jenis_layanan);
+            $query->where('jenis_layanan', $jl);
+        } elseif ($request->filled('type')) {
+            $t = strtoupper((string) $request->type);
+            if (in_array($t, ['EXPORT', 'EKSPORT_BC30'], true)) {
                 $query->where('jenis_layanan', 'EKSPORT_BC30');
+            } elseif ($t === 'IMPORT_BC20') {
+                $query->where('jenis_layanan', 'IMPORT_BC20');
             } else {
                 $query->where('jenis_layanan', '!=', 'EKSPORT_BC30');
             }
@@ -73,36 +204,35 @@ class FinanceController extends Controller implements HasMiddleware
             $query->whereDate('created_at', '<=', $request->date_to);
         }
 
-        $allShipments = (clone $query)->get();
+        // Hitung Metrik Agregat PnL dengan chunking agar hemat memori di skala enterprise
+        // REVISI: Invoice REMBURSMENT MASUK ikut dihitung ke Omzet dan biaya yang dikeluarkan ikut diperhitungkan
+        $totalRevenue = 0.0;
+        $totalRembes = 0.0;
+        $totalHpp = 0.0;
+        $totalCost = 0.0;
 
-        // Hitung Metrik Agregat PnL
-        $totalRevenue = 0;
-        $totalCost = 0;
-        $pnlItems = [];
+        (clone $query)->orderBy('id')->chunk(250, function ($chunk) use (&$totalRevenue, &$totalRembes, &$totalHpp, &$totalCost) {
+            foreach ($chunk as $shipment) {
+                $activeInvs = $shipment->invoices->where('status', '!=', 'VOID');
+                $revenue = (float) $activeInvs->sum('total_tagihan_idr');
+                $rembes = (float) $activeInvs->where('invoice_type', 'REMBES')->sum('total_tagihan_idr');
+                $hpp = (float) $activeInvs->sum('hpp_idr');
 
-        foreach ($allShipments as $shipment) {
-            $revenue = (float) $shipment->invoices->where('status', '!=', 'VOID')->sum('total_tagihan_idr');
-            $costDo = (float) ($shipment->biaya_tebus_do_idr ?? 0);
-            $costOps = (float) $shipment->operationCosts->sum('nominal_idr');
-            $costTotal = $costDo + $costOps;
-            $grossProfit = $revenue - $costTotal;
-            $marginPct = $revenue > 0 ? round(($grossProfit / $revenue) * 100, 1) : ($grossProfit < 0 ? -100 : 0);
+                $costDo = (float) ($shipment->biaya_tebus_do_idr ?? 0)
+                    + (float) $shipment->doPaymentRequests->where('status', 'PAID')->sum('amount_idr');
+                $costOps = (float) $shipment->operationCosts->sum('amount')
+                    + (float) $shipment->expenseRequests->where('status', 'PAID')->sum('amount_idr');
+                $costVendor = (float) $shipment->vendorBills->whereIn('status', ['APPROVED', 'PARTIAL', 'PAID'])->sum('amount');
 
-            $totalRevenue += $revenue;
-            $totalCost += $costTotal;
+                $totalRevenue += $revenue;
+                $totalRembes += $rembes;
+                $totalHpp += $hpp;
+                $totalCost += ($costDo + $costOps + $costVendor);
+            }
+        });
 
-            $pnlItems[] = [
-                'shipment' => $shipment,
-                'revenue' => $revenue,
-                'cost_do' => $costDo,
-                'cost_ops' => $costOps,
-                'cost_total' => $costTotal,
-                'gross_profit' => $grossProfit,
-                'margin_pct' => $marginPct,
-            ];
-        }
-
-        $totalGrossProfit = $totalRevenue - $totalCost;
+        $totalGrossProfit = $totalRevenue - $totalHpp - $totalCost;
+        $totalNetProfit = $totalGrossProfit;
         $avgMarginPct = $totalRevenue > 0 ? round(($totalGrossProfit / $totalRevenue) * 100, 1) : 0;
 
         // Paginate data tabel
@@ -112,10 +242,12 @@ class FinanceController extends Controller implements HasMiddleware
             'clients',
             'shipments',
             'totalRevenue',
+            'totalRembes',
+            'totalHpp',
             'totalCost',
             'totalGrossProfit',
-            'avgMarginPct',
-            'allShipments'
+            'totalNetProfit',
+            'avgMarginPct'
         ));
     }
 
@@ -124,13 +256,23 @@ class FinanceController extends Controller implements HasMiddleware
      */
     public function exportPnl(Request $request): StreamedResponse
     {
-        $query = Shipment::with(['client', 'invoices', 'operationCosts'])->latest('created_at');
+        $query = Shipment::with(['client', 'invoices', 'operationCosts', 'vendorBills', 'doPaymentRequests', 'expenseRequests'])->latest('created_at');
 
         if ($request->filled('client_id')) {
             $query->where('client_id', $request->client_id);
         }
-        if ($request->filled('type')) {
-            $query->where('type', strtoupper($request->type));
+        if ($request->filled('jenis_layanan')) {
+            $jl = strtoupper((string) $request->jenis_layanan);
+            $query->where('jenis_layanan', $jl);
+        } elseif ($request->filled('type')) {
+            $t = strtoupper((string) $request->type);
+            if (in_array($t, ['EXPORT', 'EKSPORT_BC30'], true)) {
+                $query->where('jenis_layanan', 'EKSPORT_BC30');
+            } elseif ($t === 'IMPORT_BC20') {
+                $query->where('jenis_layanan', 'IMPORT_BC20');
+            } else {
+                $query->where('jenis_layanan', '!=', 'EKSPORT_BC30');
+            }
         }
         if ($request->filled('date_from')) {
             $query->whereDate('created_at', '>=', $request->date_from);
@@ -139,10 +281,9 @@ class FinanceController extends Controller implements HasMiddleware
             $query->whereDate('created_at', '<=', $request->date_to);
         }
 
-        $shipments = $query->get();
         $filename = 'Laporan_PnL_JobOrder_' . date('Ymd_His') . '.csv';
 
-        return response()->streamDownload(function () use ($shipments) {
+        return response()->streamDownload(function () use ($query) {
             $handle = fopen('php://output', 'w');
             // Write UTF-8 BOM agar terbaca sempurna di Microsoft Excel
             fputs($handle, "\xEF\xBB\xBF");
@@ -156,7 +297,9 @@ class FinanceController extends Controller implements HasMiddleware
                 'Nomor Aju Pabean',
                 'Status Pekerjaan',
                 'Tanggal Order',
-                'Revenue / Tagihan (IDR)',
+                'Total Omzet (Jasa + Rembes Masuk) (IDR)',
+                'Rincian Rembes Masuk (IDR)',
+                'HPP / Biaya Rembes (IDR)',
                 'Biaya Tebus DO (IDR)',
                 'Biaya Operasional Lapangan (IDR)',
                 'Total Beban Biaya (IDR)',
@@ -164,30 +307,40 @@ class FinanceController extends Controller implements HasMiddleware
                 'Margin Laba (%)',
             ]);
 
-            foreach ($shipments as $s) {
-                $revenue = (float) $s->invoices->where('status', '!=', 'VOID')->sum('total_tagihan_idr');
-                $costDo = (float) ($s->biaya_tebus_do_idr ?? 0);
-                $costOps = (float) $s->operationCosts->sum('nominal_idr');
-                $costTotal = $costDo + $costOps;
-                $grossProfit = $revenue - $costTotal;
-                $marginPct = $revenue > 0 ? round(($grossProfit / $revenue) * 100, 1) : 0;
+            $query->orderBy('id')->chunk(250, function ($shipments) use ($handle) {
+                foreach ($shipments as $s) {
+                    $activeInvs = $s->invoices->where('status', '!=', 'VOID');
+                    $revenue = (float) $activeInvs->sum('total_tagihan_idr');
+                    $rembes = (float) $activeInvs->where('invoice_type', 'REMBES')->sum('total_tagihan_idr');
+                    $hpp = (float) $activeInvs->sum('hpp_idr');
+                    $costDo = (float) ($s->biaya_tebus_do_idr ?? 0)
+                        + (float) $s->doPaymentRequests->where('status', 'PAID')->sum('amount_idr');
+                    $costOps = (float) $s->operationCosts->sum('amount')
+                        + (float) $s->expenseRequests->where('status', 'PAID')->sum('amount_idr');
+                    $costVendor = (float) $s->vendorBills->whereIn('status', ['APPROVED', 'PARTIAL', 'PAID'])->sum('amount');
+                    $costTotal = $hpp + $costDo + $costOps + $costVendor;
+                    $grossProfit = $revenue - $costTotal;
+                    $marginPct = $revenue > 0 ? round(($grossProfit / $revenue) * 100, 1) : 0;
 
-                fputcsv($handle, [
-                    $s->project_no ?? '-',
-                    $s->client->nama_perusahaan ?? '-',
-                    $s->type ?? 'IMPORT',
-                    $s->bl_number ?? $s->m_awb ?? '-',
-                    $s->nomor_aju ?? '-',
-                    $s->status ?? '-',
-                    $s->created_at ? $s->created_at->format('Y-m-d') : '-',
-                    number_format($revenue, 2, '.', ''),
-                    number_format($costDo, 2, '.', ''),
-                    number_format($costOps, 2, '.', ''),
-                    number_format($costTotal, 2, '.', ''),
-                    number_format($grossProfit, 2, '.', ''),
-                    $marginPct . '%',
-                ]);
-            }
+                    fputcsv($handle, [
+                        $s->project_no ?? $s->shipment_number ?? '-',
+                        $s->client->nama_perusahaan ?? $s->client->name ?? '-',
+                        $s->jenis_layanan ?? $s->type ?? 'IMPORT',
+                        $s->bl_number ?? $s->m_awb ?? '-',
+                        $s->nomor_aju ?? '-',
+                        $s->status_tahap ?? $s->status ?? '-',
+                        $s->created_at ? $s->created_at->format('Y-m-d') : '-',
+                        number_format($revenue, 2, '.', ''),
+                        number_format($rembes, 2, '.', ''),
+                        number_format($hpp, 2, '.', ''),
+                        number_format($costDo, 2, '.', ''),
+                        number_format($costOps, 2, '.', ''),
+                        number_format($costTotal, 2, '.', ''),
+                        number_format($grossProfit, 2, '.', ''),
+                        $marginPct . '%',
+                    ]);
+                }
+            });
 
             fclose($handle);
         }, $filename, [

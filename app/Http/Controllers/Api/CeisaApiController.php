@@ -39,27 +39,36 @@ class CeisaApiController extends Controller
         }
 
         $validated = $request->validate([
-            'kode_kantor' => 'nullable|string',
-            'ndbm_kurs' => 'nullable|numeric',
-            'kode_valuta' => 'nullable|string',
-            'fob' => 'required|numeric',
-            'freight' => 'required|numeric',
-            'asuransi' => 'required|numeric',
-            'bruto' => 'required|numeric',
-            'netto' => 'required|numeric',
-            'supplier_nama' => 'required|string',
-            'supplier_negara' => 'required|string',
-            'invoice_no' => 'required|string',
+            'kode_kantor' => 'nullable|string|max:10',
+            'ndbm_kurs' => 'nullable|numeric|gt:0',
+            'kode_valuta' => 'nullable|string|max:5',
+            'fob' => 'required|numeric|min:0',
+            'freight' => 'required|numeric|min:0',
+            'asuransi' => 'required|numeric|min:0',
+            'bruto' => 'required|numeric|gt:0|gte:netto',
+            'netto' => 'required|numeric|gt:0',
+            'supplier_nama' => 'required|string|max:255',
+            'supplier_negara' => 'required|string|max:5',
+            'invoice_no' => 'required|string|max:100',
             'invoice_date' => 'required|date',
-            'nama_sarana_pengangkut' => 'required|string',
-            'pelabuhan_muat' => 'required|string',
-            'pelabuhan_bongkar' => 'required|string',
+            'nama_sarana_pengangkut' => 'required|string|max:255',
+            'pelabuhan_muat' => 'required|string|max:10',
+            'pelabuhan_bongkar' => 'required|string|max:10',
             'barang' => 'required|array|min:1',
         ]);
 
         $nomorAju = DocumentBC20Service::generateNomorAju($validated['kode_kantor'] ?? null);
         $validated['nomor_aju'] = $nomorAju;
         $payload = DocumentBC20Service::buildPayload($validated);
+
+        $compliance = DocumentBC20Service::validateCompliance($payload);
+        if (!($compliance['valid'] ?? true)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Validasi kepatuhan lokal BC 2.0 gagal sebelum dikirim ke CEISA.',
+                'compliance' => $compliance,
+            ], 422);
+        }
 
         $doc = CeisaDocument::create([
             'nomor_aju' => $nomorAju,
@@ -74,9 +83,10 @@ class CeisaApiController extends Controller
             'total_nilai_idr' => $payload['header']['cifRupiah'],
             'total_bruto' => $validated['bruto'],
             'total_netto' => $validated['netto'],
-            'total_kemasan' => $request->jumlah_kemasan ?? 100,
-            'total_kontainer' => 1,
+            'total_kemasan' => collect($payload['kemasan'] ?? [])->sum('jumlahKemasan') ?: ($request->jumlah_kemasan ?? 100),
+            'total_kontainer' => count($payload['kontainer'] ?? []),
             'total_barang' => count($validated['barang']),
+            'total_billing' => (float) ($payload['header']['totalPungutan'] ?? 0),
             'nama_perusahaan_lokal' => config('ceisa.company.name'),
             'npwp_perusahaan_lokal' => config('ceisa.company.npwp'),
             'nama_mitra_luar_negeri' => $validated['supplier_nama'],
@@ -85,14 +95,18 @@ class CeisaApiController extends Controller
         ]);
 
         $submitResult = $this->documentService->submit($doc);
+        $isSuccess = (bool) ($submitResult['success'] ?? false);
+        $httpStatus = $isSuccess ? 200 : ((int) ($submitResult['status_code'] ?? 422) >= 400 ? (int) $submitResult['status_code'] : 422);
 
         return response()->json([
-            'success' => true,
+            'success' => $isSuccess,
+            'message' => $submitResult['message'] ?? ($isSuccess ? 'Dokumen BC 2.0 berhasil dikirim ke CEISA 4.0.' : 'Pengiriman BC 2.0 gagal.'),
             'nomor_aju' => $nomorAju,
             'document_id' => $doc->id,
             'status' => $doc->fresh()->status,
+            'compliance' => $compliance,
             'ceisa_response' => $submitResult['data'] ?? [],
-        ]);
+        ], $httpStatus);
     }
 
     /**
@@ -108,27 +122,54 @@ class CeisaApiController extends Controller
         }
 
         $validated = $request->validate([
-            'kode_kantor' => 'nullable|string',
-            'ndbm_kurs' => 'nullable|numeric',
-            'kode_valuta' => 'nullable|string',
-            'fob' => 'required|numeric',
-            'freight' => 'nullable|numeric',
-            'asuransi' => 'nullable|numeric',
-            'bruto' => 'required|numeric',
-            'netto' => 'required|numeric',
-            'buyer_nama' => 'required|string',
-            'buyer_negara' => 'required|string',
-            'invoice_no' => 'required|string',
+            'kode_kantor' => 'nullable|string|max:10',
+            'ndbm_kurs' => 'required|numeric|gt:0',
+            'kode_valuta' => 'nullable|string|max:5',
+            'fob' => 'required|numeric|min:0.01',
+            'freight' => 'nullable|numeric|min:0',
+            'asuransi' => 'nullable|numeric|min:0',
+            'bruto' => 'required|numeric|min:0.01',
+            'netto' => 'required|numeric|min:0.01|lte:bruto',
+            'buyer_nama' => 'required|string|max:255',
+            'buyer_negara' => 'required|string|max:5',
+            'invoice_no' => 'required|string|max:100',
             'invoice_date' => 'required|date',
-            'nama_sarana_pengangkut' => 'required|string',
-            'pelabuhan_muat' => 'required|string',
-            'pelabuhan_bongkar' => 'required|string',
+            'nama_sarana_pengangkut' => 'required|string|max:255',
+            'pelabuhan_muat' => 'required|string|max:10',
+            'pelabuhan_bongkar' => 'required|string|max:10',
+            'bank_kode' => 'nullable|string|max:20',
+            'bank_nama' => 'nullable|string|max:255',
+            'nomor_kontainer' => 'nullable|string|max:30',
             'barang' => 'required|array|min:1',
         ]);
 
+        $extra = $request->validate([
+            'freight' => 'nullable|numeric|min:0',
+            'asuransi' => 'nullable|numeric|min:0',
+            'buyer_alamat' => 'nullable|string|max:500',
+            'nomor_voyage' => 'nullable|string|max:50',
+            'ukuran_kontainer' => 'nullable|string|max:10',
+            'pic_pembuat' => 'nullable|string|max:120',
+            'telepon_pembuat' => 'nullable|string|max:50',
+            'lokasi_siap_periksa' => 'nullable|string|max:255',
+            'tanggal_periksa' => 'nullable|date',
+            'kode_cara_bayar' => 'nullable|string|max:10',
+            'kode_incoterm' => 'nullable|string|max:10',
+            'kode_jenis_ekspor' => 'nullable|string|max:10',
+        ]);
+
         $nomorAju = DocumentBC30Service::generateNomorAju($validated['kode_kantor'] ?? null);
-        $validated['nomor_aju'] = $nomorAju;
-        $payload = DocumentBC30Service::buildPayload($validated);
+        $buildInput = array_merge($extra, $validated, ['nomor_aju' => $nomorAju]);
+        $payload = DocumentBC30Service::buildPayload($buildInput);
+
+        $compliance = DocumentBC30Service::validateCompliance($payload);
+        if (!($compliance['valid'] ?? true)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Validasi kepatuhan lokal BC 3.0 gagal sebelum dikirim ke CEISA.',
+                'compliance' => $compliance,
+            ], 422);
+        }
 
         $doc = CeisaDocument::create([
             'nomor_aju' => $nomorAju,
@@ -143,25 +184,39 @@ class CeisaApiController extends Controller
             'total_nilai_idr' => $payload['header']['fobRupiah'],
             'total_bruto' => $validated['bruto'],
             'total_netto' => $validated['netto'],
-            'total_kemasan' => $request->jumlah_kemasan ?? 50,
-            'total_kontainer' => 1,
+            'total_kemasan' => collect($payload['kemasan'] ?? [])->sum('jumlahKemasan') ?: ($request->jumlah_kemasan ?? 1),
+            'total_kontainer' => count($payload['kontainer'] ?? []),
             'total_barang' => count($validated['barang']),
+            'total_billing' => (float) ($payload['header']['totalPungutanIdr'] ?? 0),
             'nama_perusahaan_lokal' => config('ceisa.company.name'),
             'npwp_perusahaan_lokal' => config('ceisa.company.npwp'),
             'nama_mitra_luar_negeri' => $validated['buyer_nama'],
-            'negara_mitra_luar_negeri' => $validated['buyer_negara'],
+            'negara_mitra_luar_negeri' => strtoupper(substr($validated['buyer_negara'], 0, 2)),
+            'pic_pembuat' => $payload['kesiapanBarang'][0]['namaPic'] ?? null,
+            'telepon_pembuat' => $payload['kesiapanBarang'][0]['nomorTelpPic'] ?? null,
+            'lokasi_siap_periksa' => $payload['kesiapanBarang'][0]['lokasiSiapPeriksa'] ?? null,
+            'tanggal_periksa' => $payload['kesiapanBarang'][0]['tanggalPkb'] ?? null,
+            'bank_kode' => $payload['bankDevisa'][0]['kodeBank'] ?? null,
+            'bank_nama' => $payload['bankDevisa'][0]['namaBank'] ?? null,
+            'is_schema_valid' => true,
+            'schema_validation_message' => 'Validasi kepatuhan lokal BC 3.0 lolos (Skor ' . ($compliance['score'] ?? 100) . '%).',
             'raw_payload' => $payload,
         ]);
 
         $submitResult = $this->documentService->submit($doc);
+        $isSuccess = (bool) ($submitResult['success'] ?? false);
+        $rawStatus = (int) ($submitResult['status_code'] ?? 0);
+        $httpStatus = $isSuccess ? 200 : ($rawStatus >= 400 ? $rawStatus : ($rawStatus === 0 ? 504 : 502));
 
         return response()->json([
-            'success' => true,
+            'success' => $isSuccess,
+            'message' => $submitResult['message'] ?? ($isSuccess ? 'Dokumen BC 3.0 berhasil dikirim ke CEISA 4.0.' : 'Pengiriman BC 3.0 gagal.'),
             'nomor_aju' => $nomorAju,
             'document_id' => $doc->id,
             'status' => $doc->fresh()->status,
+            'compliance' => $compliance,
             'ceisa_response' => $submitResult['data'] ?? [],
-        ]);
+        ], $httpStatus);
     }
 
     /**
@@ -241,7 +296,7 @@ class CeisaApiController extends Controller
         }
 
         // Single query
-        $query = $request->input('keyword') ?? $request->input('query') ?? $request->input('uraian') ?? $request->input('text') ?? $request->input('q') ?? '';
+        $query = $request->input('keyword') ?? $request->input('query') ?? $request->input('description') ?? $request->input('uraian') ?? $request->input('text') ?? $request->input('q') ?? '';
         if (empty(trim($query))) {
             return response()->json([
                 'success' => false,
@@ -334,34 +389,39 @@ class CeisaApiController extends Controller
         $startTime = microtime(true);
         $payload = $request->all();
 
-        // Verifikasi optional webhook secret / token jika dikonfigurasi di Setting Genie
+        // Verifikasi wajib webhook secret / token (fail-closed)
         $configuredSecret = (string) config('ceisa.api.webhook_secret', '');
-        if ($configuredSecret !== '') {
-            $providedSecret = (string) (
-                $request->header('X-CEISA-Webhook-Secret')
-                ?? $request->header('X-Webhook-Token')
-                ?? $request->query('token')
-                ?? ''
-            );
+        $allowQueryToken = (bool) config('ceisa.api.webhook_allow_query_token', true);
+        $providedSecret = (string) (
+            $request->header('X-CEISA-Webhook-Secret')
+            ?: $request->header('X-Webhook-Token')
+            ?: $request->bearerToken()
+            ?: ($allowQueryToken ? (string) $request->query('token', '') : '')
+        );
+        $sanitizedHeaders = $this->sanitizeHeaders($request->headers->all());
 
-            if (!hash_equals($configuredSecret, $providedSecret)) {
-                \App\Models\CeisaApiLog::create([
-                    'nomor_aju' => $request->input('nomorAju') ?? $request->input('nomor_aju'),
-                    'endpoint' => '/api/v1/ceisa/webhook',
-                    'method' => 'POST',
-                    'status_code' => 401,
-                    'request_header' => $request->headers->all(),
-                    'request_body' => $payload,
-                    'response_body' => ['status' => 'error', 'message' => 'Token callback webhook CEISA tidak valid.'],
-                    'duration_ms' => (int) ((microtime(true) - $startTime) * 1000),
-                    'is_success' => false,
-                ]);
-
-                return response()->json([
+        if ($configuredSecret === '' || !hash_equals($configuredSecret, $providedSecret)) {
+            \App\Models\CeisaApiLog::create([
+                'nomor_aju' => $request->input('nomorAju') ?? $request->input('nomor_aju'),
+                'endpoint' => '/api/v1/ceisa/webhook',
+                'method' => 'POST',
+                'status_code' => 401,
+                'request_header' => $sanitizedHeaders,
+                'request_body' => $payload,
+                'response_body' => [
                     'status' => 'error',
-                    'message' => 'Unauthorized: Token callback webhook CEISA tidak sah.',
-                ], 401);
-            }
+                    'message' => $configuredSecret === ''
+                        ? 'Webhook secret CEISA belum dikonfigurasi (fail-closed).'
+                        : 'Token callback webhook CEISA tidak valid.',
+                ],
+                'duration_ms' => (int) ((microtime(true) - $startTime) * 1000),
+                'is_success' => false,
+            ]);
+
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Unauthorized: Token callback webhook CEISA tidak sah atau belum dikonfigurasi.',
+            ], 401);
         }
 
         $nomorAju = $request->input('nomorAju') 
@@ -377,7 +437,7 @@ class CeisaApiController extends Controller
                 'endpoint' => '/api/v1/ceisa/webhook',
                 'method' => 'POST',
                 'status_code' => 400,
-                'request_header' => $request->headers->all(),
+                'request_header' => $sanitizedHeaders,
                 'request_body' => $payload,
                 'response_body' => ['status' => 'error', 'message' => 'Nomor Aju tidak ditemukan dalam payload webhook.'],
                 'duration_ms' => $duration,
@@ -483,11 +543,17 @@ class CeisaApiController extends Controller
                         $doc->status,
                         $doc->jalur,
                         $doc->kode_billing,
-                        $doc->shipment->status_tahap
+                        $doc->shipment->status_tahap,
+                        (string) $doc->jenis_dokumen === '30' || (bool) $doc->shipment->is_export
                     ),
                 ];
                 if (!empty($doc->jalur)) {
                     $shipUpdates['customs_channel'] = strtoupper($doc->jalur);
+                }
+                if (in_array(strtoupper((string) $doc->status), ['SPPB', 'NPE'], true)) {
+                    $shipUpdates['sppb_received'] = true;
+                } elseif (str_contains(strtoupper((string) $doc->status), 'SPJM')) {
+                    $shipUpdates['spjm_received'] = true;
                 }
                 $doc->shipment->update($shipUpdates);
             }
@@ -500,7 +566,7 @@ class CeisaApiController extends Controller
             'endpoint' => '/api/v1/ceisa/webhook',
             'method' => 'POST',
             'status_code' => 200,
-            'request_header' => $request->headers->all(),
+            'request_header' => $sanitizedHeaders,
             'request_body' => $payload,
             'response_body' => [
                 'status' => 'success',
@@ -518,5 +584,32 @@ class CeisaApiController extends Controller
             'nomor_aju' => $nomorAju,
             'document_updated' => (bool) $doc,
         ], 200);
+    }
+
+    /**
+     * Redaksi header sensitif (token/secret/API key/cookie) sebelum disimpan ke ceisa_api_logs.
+     */
+    protected function sanitizeHeaders(array $headers): array
+    {
+        $sensitive = [
+            'authorization',
+            'x-ceisa-webhook-secret',
+            'x-webhook-token',
+            'beacukai-api-key',
+            'x-api-key',
+            'x-ceisa-api-key',
+            'cookie',
+        ];
+
+        $sanitized = [];
+        foreach ($headers as $key => $val) {
+            if (in_array(strtolower((string) $key), $sensitive, true)) {
+                $sanitized[$key] = ['[REDACTED]'];
+            } else {
+                $sanitized[$key] = $val;
+            }
+        }
+
+        return $sanitized;
     }
 }

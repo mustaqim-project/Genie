@@ -1,0 +1,12 @@
+{
+  "name": "GENIE ERP — Freight Forwarding & PPJK Operations",
+  "short_name": "GENIE ERP",
+  "description": "Platform operasional terpadu PT Agung Trans Solusindo untuk kepabeanan CEISA 4.0, pengiriman, keuangan, SDM, dan CRM.",
+  "start_url": "/dashboard",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#F2F2F7",
+  "theme_color": "#0284c7",
+  "lang": "id"
+}

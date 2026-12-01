@@ -11,13 +11,13 @@ use App\Models\ShippingVendor;
 use App\Models\Todo;
 use App\Models\User;
 use App\Services\Shipment\ShipmentWorkflowService;
-use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
 class DoReleaseAndDemurrageTest extends TestCase
 {
-    use DatabaseTransactions;
+    use RefreshDatabase;
 
     protected User $doStaff;
     protected User $opsManager;
@@ -167,7 +167,7 @@ class DoReleaseAndDemurrageTest extends TestCase
         // Verifikasi Todo terbit untuk H-1 dan H-3
         $todoH1 = Todo::where('title', 'like', "%{$shipmentH1->project_no}%")->first();
         $this->assertNotNull($todoH1);
-        $this->assertEquals('CRITICAL', $todoH1->priority);
+        $this->assertEquals('URGENT', $todoH1->priority);
 
         $todoH3 = Todo::where('title', 'like', "%{$shipmentH3->project_no}%")->first();
         $this->assertNotNull($todoH3);

@@ -9,7 +9,7 @@ use App\Models\Role;
 use App\Models\Shipment;
 use App\Models\ShipmentOperationCost;
 use App\Models\User;
-use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
@@ -17,7 +17,7 @@ use Tests\TestCase;
 
 class BundleTrackingAndInspectionTest extends TestCase
 {
-    use DatabaseTransactions;
+    use RefreshDatabase;
 
     protected User $user;
 
@@ -48,6 +48,7 @@ class BundleTrackingAndInspectionTest extends TestCase
     public function test_bundle_parse_and_autofill_bc20_works_100_percent_without_ai(): void
     {
         Storage::fake('public');
+        Storage::fake('private');
         Http::fake(); // Memastikan TIDAK ada panggilan HTTP ke gateway AI maupun CEISA
 
         $client = Client::create([
@@ -56,6 +57,7 @@ class BundleTrackingAndInspectionTest extends TestCase
             'npwp' => '01.234.567.8-901.000',
             'address' => 'Kawasan Industri Cikarang Barat',
             'nib' => '1234567890123',
+            'surat_kuasa_expired_at' => now()->addDays(90),
         ]);
 
         $blContent = implode("\n", [
@@ -103,7 +105,7 @@ class BundleTrackingAndInspectionTest extends TestCase
         $this->assertEquals('BL', $data['bundle_files_detected'][0]['doc_type']);
         $this->assertGreaterThanOrEqual(2, count($data['items']));
 
-        $aiHost = parse_url((string) config('ai.endpoint'), PHP_URL_HOST) ?: 'abc-tunnel';
+        $aiHost = parse_url((string) config('ai.endpoint'), PHP_URL_HOST) ?: 'api.openai.com';
         Http::assertNotSent(function ($request) use ($aiHost) {
             return str_contains($request->url(), 'chat/completions')
                 || str_contains($request->url(), $aiHost);
@@ -153,7 +155,7 @@ class BundleTrackingAndInspectionTest extends TestCase
         $this->actingAs($this->user)->get(route('core.document.show', $shipment->id))->assertOk();
         $this->actingAs($this->user)->get(route('core.traffic.index'))->assertOk();
 
-        $aiHost = parse_url((string) config('ai.endpoint'), PHP_URL_HOST) ?: 'abc-tunnel';
+        $aiHost = parse_url((string) config('ai.endpoint'), PHP_URL_HOST) ?: 'api.openai.com';
         Http::assertNotSent(function ($request) use ($aiHost) {
             return str_contains($request->url(), 'chat/completions')
                 || str_contains($request->url(), $aiHost);
@@ -163,11 +165,13 @@ class BundleTrackingAndInspectionTest extends TestCase
     public function test_tracking_dok_view_quick_updates_and_spjm_inspection_photos_workflow(): void
     {
         Storage::fake('public');
+        Storage::fake('private');
 
         $client = Client::create([
             'code' => 'CL-TRF-' . rand(100, 999),
             'name' => 'PT Uji Tracking & SPJM',
             'npwp' => '09.876.543.2-100.000',
+            'surat_kuasa_expired_at' => now()->addDays(90),
         ]);
 
         $shipment = Shipment::create([

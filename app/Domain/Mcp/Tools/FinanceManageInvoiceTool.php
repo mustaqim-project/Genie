@@ -4,9 +4,16 @@ declare(strict_types=1);
 
 namespace App\Domain\Mcp\Tools;
 
+use App\Models\AccountingPeriod;
+use App\Models\CashBankAccount;
+use App\Models\CashBankTransaction;
+use App\Models\ChartOfAccount;
 use App\Models\Client;
 use App\Models\ClientInvoice;
+use App\Models\ClientInvoiceLine;
 use App\Models\Shipment;
+use App\Services\Accounting\AccountingService;
+use Illuminate\Support\Facades\DB;
 
 class FinanceManageInvoiceTool implements McpToolInterface
 {
@@ -50,6 +57,10 @@ class FinanceManageInvoiceTool implements McpToolInterface
                 'talangan_pabean_idr' => [
                     'type' => 'number',
                     'description' => 'Komponen dana talangan bea masuk / pajak pabean yang di-reimburse (IDR).',
+                ],
+                'biaya_pelayaran_idr' => [
+                    'type' => 'number',
+                    'description' => 'Komponen biaya pelayaran, DO, dan terminal pelabuhan (IDR).',
                 ],
                 'biaya_trucking_idr' => [
                     'type' => 'number',
@@ -119,25 +130,85 @@ class FinanceManageInvoiceTool implements McpToolInterface
             ];
         }
 
+        $credential = app()->bound('request') ? request()->attributes->get('mcp_credential') : null;
+        $actorId = $credential?->user_id ?? auth()->id();
+
         if ($action === 'mark_paid') {
             $invNo = $arguments['invoice_no'] ?? null;
-            $invoice = ClientInvoice::where('invoice_no', $invNo)->orWhere('id', $invNo)->first();
+            $invoice = ClientInvoice::with('shipment')->where('invoice_no', $invNo)->orWhere('id', $invNo)->first();
             if (!$invoice) {
                 return ['success' => false, 'error' => "Invoice '{$invNo}' tidak ditemukan."];
             }
 
-            $invoice->update([
-                'status' => 'PAID',
-                'paid_at' => now(),
-                'catatan_pembayaran' => $arguments['payment_notes'] ?? 'Lunas via transfer bank',
-            ]);
+            if ($invoice->status === 'PAID') {
+                return [
+                    'success' => true,
+                    'message' => "Invoice '{$invoice->invoice_no}' sudah berstatus LUNAS sebelumnya.",
+                    'invoice_no' => $invoice->invoice_no,
+                    'status' => 'PAID',
+                    'paid_at' => $invoice->paid_at?->toDateTimeString(),
+                ];
+            }
+
+            $payDate = now()->toDateString();
+            if (AccountingPeriod::isDateLocked($payDate)) {
+                return [
+                    'success' => false,
+                    'error' => "Pelunasan ditolak: Tanggal [{$payDate}] berada pada periode buku akuntansi yang telah DIKUNCI.",
+                ];
+            }
+
+            $amount = max(0.0, (float) ($invoice->sisa_tagihan_idr > 0
+                ? $invoice->sisa_tagihan_idr
+                : ((float) $invoice->total_tagihan_idr - (float) $invoice->deposit_deducted_idr)));
+
+            try {
+                DB::transaction(function () use ($invoice, $arguments, $amount, $payDate, $actorId) {
+                    $invoice->update([
+                        'status' => 'PAID',
+                        'sisa_tagihan_idr' => 0,
+                        'paid_at' => now(),
+                        'catatan_pembayaran' => $arguments['payment_notes'] ?? 'Lunas via transfer bank',
+                    ]);
+
+                    if ($invoice->shipment) {
+                        $invoice->shipment->update(['closed_at' => now()]);
+                    }
+
+                    $account = CashBankAccount::where('bank', 'like', '%BCA%')->first() ?? CashBankAccount::first();
+
+                    if ($account && $amount > 0 && !CashBankTransaction::where('ref_type', 'CLIENT_INVOICE')->where('ref_id', $invoice->id)->exists()) {
+                        CashBankTransaction::create([
+                            'account_id' => $account->id,
+                            'trx_date' => $payDate,
+                            'amount' => abs($amount),
+                            'description' => "Penerimaan Pelunasan Invoice {$invoice->invoice_no} (MCP)",
+                            'reconciled' => true,
+                            'ref_type' => 'CLIENT_INVOICE',
+                            'ref_id' => $invoice->id,
+                        ]);
+                    }
+
+                    if (ChartOfAccount::where('code', '1-1200')->exists()) {
+                        $accounting = app(AccountingService::class);
+                        if ((float) $invoice->total_tagihan_idr > 0) {
+                            $accounting->recordClientInvoiceIssued($invoice, $actorId);
+                        }
+                        if ($amount > 0) {
+                            $accounting->recordClientInvoicePayment($invoice, $amount, $account, $payDate, $actorId);
+                        }
+                    }
+                });
+            } catch (\DomainException $e) {
+                return ['success' => false, 'error' => $e->getMessage()];
+            }
 
             return [
                 'success' => true,
                 'message' => "Invoice '{$invoice->invoice_no}' telah ditandai LUNAS.",
                 'invoice_no' => $invoice->invoice_no,
                 'status' => 'PAID',
-                'paid_at' => now()->toDateTimeString(),
+                'paid_at' => $invoice->fresh()->paid_at?->toDateTimeString(),
             ];
         }
 
@@ -148,37 +219,74 @@ class FinanceManageInvoiceTool implements McpToolInterface
                 return ['success' => false, 'error' => "Shipment '{$shipmentId}' tidak ditemukan."];
             }
 
-            $jasaPpjk = (float) ($arguments['jasa_ppjk_idr'] ?? 1500000);
-            $talangan = (float) ($arguments['talangan_pabean_idr'] ?? 0);
-            $trucking = (float) ($arguments['biaya_trucking_idr'] ?? 2500000);
-            $subtotal = $jasaPpjk + $talangan + $trucking;
-            $ppnJasa = round($jasaPpjk * 0.11);
+            $talangan = (float) ($arguments['talangan_pabean_idr'] ?? 0.0);
+            $pelayaran = (float) ($arguments['biaya_pelayaran_idr'] ?? 0.0);
+            $jasaPpjk = (float) ($arguments['jasa_ppjk_idr'] ?? 0.0);
+            $trucking = (float) ($arguments['biaya_trucking_idr'] ?? 0.0);
+
+            $dppJasa = $pelayaran + $jasaPpjk + $trucking;
+            $subtotal = $talangan + $dppJasa;
+            // PMK No. 71/PMK.03/2022: PPN 1.1% hanya atas jasa forwarding & kepabeanan (0% pada talangan pabean)
+            $ppnJasa = round($dppJasa * 0.011, 2);
             $total = $subtotal + $ppnJasa;
 
-            $invNo = 'INV-' . date('Ym') . '-' . str_pad((string) (ClientInvoice::count() + 1), 4, '0', STR_PAD_LEFT);
+            try {
+                $invoice = DB::transaction(function () use ($shipment, $talangan, $pelayaran, $jasaPpjk, $trucking, $subtotal, $ppnJasa, $total, $actorId) {
+                    $invoice = ClientInvoice::create([
+                        'invoice_no' => ClientInvoice::generateInvoiceNo(),
+                        'shipment_id' => $shipment->id,
+                        'client_id' => $shipment->client_id,
+                        'tanggal' => now(),
+                        'jatuh_tempo' => now()->addDays(14),
+                        'talangan_pabean_idr' => $talangan,
+                        'biaya_pelayaran_idr' => $pelayaran,
+                        'jasa_ppjk_idr' => $jasaPpjk,
+                        'biaya_trucking_idr' => $trucking,
+                        'subtotal_idr' => $subtotal,
+                        'ppn_jasa_idr' => $ppnJasa,
+                        'total_tagihan_idr' => $total,
+                        'deposit_deducted_idr' => 0,
+                        'sisa_tagihan_idr' => $total,
+                        'status' => 'UNPAID',
+                        'created_by_user_id' => $actorId,
+                    ]);
 
-            $invoice = ClientInvoice::create([
-                'invoice_no' => $invNo,
-                'shipment_id' => $shipment->id,
-                'client_id' => $shipment->client_id,
-                'tanggal' => now(),
-                'jatuh_tempo' => now()->addDays(14),
-                'jasa_ppjk_idr' => $jasaPpjk,
-                'talangan_pabean_idr' => $talangan,
-                'biaya_trucking_idr' => $trucking,
-                'subtotal_idr' => $subtotal,
-                'ppn_jasa_idr' => $ppnJasa,
-                'total_tagihan_idr' => $total,
-                'status' => 'UNPAID',
-            ]);
+                    $components = [
+                        ['label' => 'Talangan Bea Masuk & Pajak Impor (MPN G3)', 'amount' => $talangan],
+                        ['label' => 'Biaya Pelayaran, DO & Terminal Pelabuhan', 'amount' => $pelayaran],
+                        ['label' => 'Jasa Pengurusan Kepabeanan (PPJK)', 'amount' => $jasaPpjk],
+                        ['label' => 'Biaya Trucking & Pengiriman Inland', 'amount' => $trucking],
+                    ];
+
+                    foreach ($components as $comp) {
+                        if ($comp['amount'] > 0) {
+                            ClientInvoiceLine::create([
+                                'invoice_id' => $invoice->id,
+                                'description' => $comp['label'],
+                                'amount' => $comp['amount'],
+                            ]);
+                        }
+                    }
+
+                    if ($total > 0 && ChartOfAccount::where('code', '1-1200')->exists()) {
+                        app(AccountingService::class)->recordClientInvoiceIssued($invoice, $actorId);
+                    }
+
+                    return $invoice;
+                });
+            } catch (\DomainException $e) {
+                return ['success' => false, 'error' => $e->getMessage()];
+            }
 
             return [
                 'success' => true,
-                'message' => "Draft invoice '{$invNo}' berhasil dibuat.",
+                'message' => "Draft invoice '{$invoice->invoice_no}' berhasil dibuat.",
                 'invoice' => [
                     'id' => $invoice->id,
                     'invoice_no' => $invoice->invoice_no,
+                    'ppn_jasa_idr' => $ppnJasa,
                     'total_tagihan_idr' => $total,
+                    'sisa_tagihan_idr' => $total,
                     'jatuh_tempo' => $invoice->jatuh_tempo->format('Y-m-d'),
                 ],
             ];

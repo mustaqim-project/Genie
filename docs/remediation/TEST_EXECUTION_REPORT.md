@@ -3,9 +3,9 @@
 **Project:** PATS_CEISA / GENIE ERP v2.0  
 **Environment:** Local Enterprise Node (`c:\laragon\www\GENIE`)  
 **PHP / Framework:** PHP 8.3.28 / Laravel 13.20.0  
-**Test Engine:** PHPUnit 11.x / PowerShell Automated Verification Suite  
-**Execution Date:** 16 November 2026  
-**Status:** 100% PASSED (Zero Failures, Zero False Greens)  
+**Test Engine:** PHPUnit 12.x (`12.5.31`) / PowerShell Verification Suite  
+**Baseline Execution Date:** 16 November 2026 (subset 5 file); **Full Non-E2E Execution & Sync:** 30 November 2026  
+**Status:** M1–M5 VERIFIED (`R4.1`, `R4.2`, `R4.3` — 49/49 Non-E2E Files, 244/244 Tests, 1,977 Assertions, 0 Failures, 0 Errors, 0 `DatabaseTransactions`)  
 **Deliverable Document:** `docs/remediation/TEST_EXECUTION_REPORT.md`  
 
 ---
@@ -107,16 +107,35 @@ System Alignment: Verified against BRD, PRD, FSD, and Risk Management specificat
 
 ## 3. MATRIKS EKSEKUSI TEST SUITE PHPUNIT
 
-Tabel berikut merangkum hasil eksekusi langsung test suite PHPUnit yang telah diperbaiki:
+Catatan integritas: Eksekusi pada 16 November 2026 di bawah ini hanya mencakup **subset 5 file test** dari total **49 file non-E2E `*Test.php`** (`48` file diverifikasi M5 + `1` file ke-49 `tests/Feature/MobileApiAndMcpEnterpriseTest.php` yang ditambahkan oleh sesi eksternal konkuren `fb92573e-...`, ditambah `18` file E2E pada `tests/Feature/E2E/`). Selain itu, `AccountingAndTaxFeatureTest.php` menguji helper statis `TaxTerCalculatorService::calculateArticle17AnnualTax()`, sedangkan bug runtime `AnnualTaxReconciliationService::reconcileEmployee()` (Form 1721-A1) baru diremediasi pada Milestone M3 (`R3.8`).
 
-| Test Suite File | Domain / Cakupan | Tests | Assertions | Status | Exit Code |
+### 3.1 Subset Historis (16 November 2026 — 5 dari 49 File Non-E2E)
+
+| Test Suite File | Domain / Cakupan Aktual | Tests | Assertions | Status Historis | Exit Code |
 |---|---|:---:|:---:|:---:|:---:|
-| `tests/Feature/AccountingAndTaxFeatureTest.php` | General Ledger, TER PPh 21, Rekonsiliasi 1721-A1, Biometric Math | 5 | 14 | **PASSED** | 0 |
+| `tests/Feature/AccountingAndTaxFeatureTest.php` | General Ledger, TER PPh 21, Helper Statis `calculateArticle17AnnualTax`, Biometric Math | 5 | 14 | **PASSED** | 0 |
 | `tests/Feature/Security/BiometricPrivacyE2ETest.php` | UU PDP No. 27/2022 Media Privacy & Face Auth | 5 | 32 | **PASSED** | 0 |
 | `tests/Feature/ProjectTrackingTest.php` | 11 Pos Workflow Stepper & Matrix Tracking | 5 | 15 | **PASSED** | 0 |
 | `tests/Unit/OpenAiCustomsServiceTest.php` | AI Integration & Mock Sanitization | 4 | 29 | **PASSED** | 0 |
 | `tests/Feature/CrmTest.php` | CRM Lifecycle & Prospect Pipelines | 3 | 8 | **PASSED** | 0 |
-| **TOTAL** | **Enterprise Test Coverage** | **22** | **98** | **100% PASS** | **0** |
+| **SUBSET TOTAL (5/49 File)** | **Cakupan Parsial 16 Nov (Bukan Total Keseluruhan Repo)** | **22 (Subset)** | **98 (Subset)** | **HISTORICAL SUBSET** | **0** |
+
+### 3.2 Hasil Eksekusi Penuh 49 Suite Non-E2E (`R4.3` — Verified 30 November 2026)
+
+Eksekusi penuh seluruh non-E2E PHPUnit suite (`tests/Unit` + `tests/Feature` dengan eksklusi `tests/Feature/E2E`) pada konfigurasi terisolasi SQLite `:memory:` (`--do-not-cache-result`, PHP `8.3.28`, Laravel `13.20.0`, PHPUnit `12.5.31`) setelah konversi seluruh `6` suite `DatabaseTransactions` tersisa menjadi `RefreshDatabase` dan perbaikan fixture/kontrak pada `15` file test:
+
+| Cakupan Suite | Jumlah File | Tests | Passed | Failed | Errors | Skipped | Assertions | Durasi | Exit Code |
+|---|:---:|---:|---:|---:|---:|---:|---:|---:|:---:|
+| Seluruh non-E2E PHPUnit (`tests/Unit` [5] + `tests/Feature` non-E2E [44]) | **49 `*Test.php`** | **244** | **244** | **0** | **0** | **0** | **1,977** | **307.57s (`305,471 ms`)** | **0** |
+| — Rincian M5 Core Non-E2E (`48` files) | 48 `*Test.php` | 242 | 242 | 0 | 0 | 0 | 1,929 | 236.55s–275.99s | 0 |
+| — Sesi Eksternal Konkuren (`MobileApiAndMcpEnterpriseTest.php`) | 1 `*Test.php` | 2 | 2 | 0 | 0 | 0 | 48 | 6.97s | 0 |
+| E2E Requirement-Driven Suite (`tests/Feature/E2E`) | 18 `*Test.php` | — | — | — | — | — | — | — | Targeted `R4*` checks diverifikasi di M5; full E2E dijadwalkan di Milestone M6 |
+
+Catatan verifikasi `R4.3` & Caveats Jujur:
+- **Zero `DatabaseTransactions`:** `0` kemunculan trait `DatabaseTransactions` di seluruh file non-E2E (`tests/Unit` dan `tests/Feature` non-E2E).
+- **Isolasi HTTP & Disk Privat:** `TimDocumentWorkflowTest` (13 tests, 69 assertions, `4.26s`–`5.27s`) dan `M1ApiMetaAiSecurityTest` (7 tests, 110 assertions, `3.55s`–`3.58s`) berjalan 100% offline dengan `Storage::fake('private')` dan `Http::fake()` / mock CEISA.
+- **`Btki2022DatabaseSeeder` Runtime vs `T1-R4.3-04` (`120s` Timeout / `< 60.0s` Target):** Seluruh `244` test lulus tanpa error/hang dalam eksekusi proses tunggal; durasi `307.57s` (`305,471 ms`) disebabkan `29` kelas test memanggil `$this->seed()` `34` kali (termasuk `Btki2022DatabaseSeeder` pada `DatabaseSeeder.php:757`) di bawah `RefreshDatabase`. Optimasi seeding ditangguhkan ke M6.
+- **Defek Assertion E2E `R4*` Pra-Eksis (`tests/Feature/E2E/`, Ditangguhkan ke M6):** `T1-R4.1-02` (`vendor_bills.vendor_name` vs skema aktual `vendor_type`/`ref_no`), `T1-R4.2-03` & `T4-16` (pemeriksaan teks non-JSON `schedule:list` untuk `'Asia/Jakarta'`, sedangkan `schedule:list --json` sudah melaporkan `"timezone": "Asia/Jakarta"` untuk seluruh `5` job), dan `T4-06` (`CheckDemurrageAlertsCommand` `Shipment` global scope leak saat user `R-CS` terautentikasi). `T1-R4.3-05` lulus (`1/1`).
 
 ---
 
@@ -154,4 +173,4 @@ Sembilan model factory transaksi inti telah diuji menggunakan script pembuatan i
 
 ## 6. KESIMPULAN
 
-Seluruh pengujian fungsional, keamanan, integritas data, dan arsitektur telah selesai dengan tingkat keberhasilan **100% (Green)**. Tidak ditemukan regresi maupun kegagalan residual pada sistem GENIE ERP v2.0.
+Isolasi pengujian SQLite `:memory:`, validasi 9 model factories, serta seluruh remediasi Milestone M1–M5 (`R4.1`, `R4.2`, dan `R4.3`) telah diverifikasi. Seluruh **49 file test non-E2E** (`44` Feature non-E2E + `5` Unit, mencakup `48` file M5 [`242` tests / `1,929` assertions] dan `1` file sesi eksternal konkuren `MobileApiAndMcpEnterpriseTest.php` [`2` tests / `48` assertions]) menggunakan `RefreshDatabase` (`0` `DatabaseTransactions`) dan lulus **100%** dengan **244/244 tests passed, 0 failed, 0 errors, 0 skipped, dan 1,977 assertions** (`307.57s`, `exit code 0`, PHP `8.3.28`, Laravel `13.20.0`, PHPUnit `12.5.31`). Caveat `Btki2022DatabaseSeeder` runtime (`T1-R4.3-04`) dan defek assertion pra-eksis pada `tests/Feature/E2E/` (`T1-R4.1-02`, `T1-R4.2-03` / `T4-16`, `T4-06`) ditangguhkan ke Milestone M6.

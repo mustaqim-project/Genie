@@ -7,10 +7,26 @@ use App\Models\Quotation;
 use App\Models\Shipment;
 use App\Services\DivisionMailService;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 
-class EmailPreviewController extends Controller
+class EmailPreviewController extends Controller implements HasMiddleware
 {
     protected DivisionMailService $mailService;
+
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:crm.view', only: ['previewQuotation']),
+            new Middleware('permission:crm.manage', only: ['sendQuotation']),
+            new Middleware('permission:finance.view|finance.invoice', only: ['previewInvoice']),
+            new Middleware('permission:finance.manage|finance.invoice', only: ['sendInvoice']),
+            new Middleware('permission:document.view', only: ['previewDocument']),
+            new Middleware('permission:document.create|document.edit|document.approve', only: ['sendDocumentDraft']),
+            new Middleware('permission:traffic.view|traffic.process|traffic.manage|document.view', only: ['previewTraffic']),
+            new Middleware('permission:traffic.process|traffic.manage', only: ['sendTrafficEta']),
+        ];
+    }
 
     public function __construct(DivisionMailService $mailService)
     {

@@ -28,6 +28,14 @@ class AttendanceLog extends Model
         'photo_url',
         'notes',
         'is_geofenced',
+        'attendance_mode',
+        'work_location_mode',
+        'late_minutes',
+        'late_fine_idr',
+        'is_saturday_incentive',
+        'saturday_incentive_idr',
+        'accuracy_m',
+        'is_mock_location',
         'distance_m',
         'device_info',
     ];
@@ -41,6 +49,8 @@ class AttendanceLog extends Model
             'face_match' => 'float',
             'valid' => 'boolean',
             'is_geofenced' => 'boolean',
+            'accuracy_m' => 'integer',
+            'is_mock_location' => 'boolean',
             'distance_m' => 'integer',
         ];
     }

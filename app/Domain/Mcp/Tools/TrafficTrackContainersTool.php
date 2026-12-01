@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domain\Mcp\Tools;
 
 use App\Models\Shipment;
+use App\Services\Tracking\LiveRadarTrackingService;
 
 class TrafficTrackContainersTool implements McpToolInterface
 {
@@ -51,35 +52,41 @@ class TrafficTrackContainersTool implements McpToolInterface
             return ['success' => false, 'error' => "Shipment '{$id}' tidak ditemukan."];
         }
 
-        $rawContainers = array_filter(array_map('trim', explode(',', (string) $shipment->nomor_kontainer)));
-        if (empty($rawContainers)) {
-            $rawContainers = ['WHSU-5219482-20GP'];
-        }
+        $rawContainers = array_values(array_filter(array_map('trim', explode(',', (string) $shipment->nomor_kontainer))));
 
         $trackingData = [];
         foreach ($rawContainers as $c) {
-            if ($containerNo && !str_contains($c, $containerNo)) {
+            if ($containerNo && !str_contains(strtoupper($c), strtoupper($containerNo))) {
                 continue;
             }
             $trackingData[] = [
                 'container_no' => $c,
-                'size_type' => str_contains($c, '40') ? "40' High Cube" : "20' General Purpose",
+                'size_type' => str_contains($c, '40') ? "40' High Cube" : "20' Container",
                 'current_stage' => match ($shipment->status_tahap) {
-                    'DELIVERY' => 'On Delivery (Dalam Perjalanan ke Gudang Consignee)',
-                    'CLOSED' => 'POD Delivered (Bongkar Selesai di Gudang)',
-                    'CUSTOMS_HOLD' => 'Holding at TPS / Behandle Area',
-                    'SPPB_APPROVED', 'DO_RELEASED' => 'Ready for Truck Loading at Port Terminal',
-                    default => 'Discharged at Port of Discharge',
+                    'DELIVERED_POD', 'DELIVERED', 'CLOSED' => 'POD Delivered (Bongkar Selesai di Gudang)',
+                    'TRAFFIC_GATE_OUT', 'GATE_OUT', 'DELIVERY' => 'Gate Out / On Delivery ke Gudang Consignee',
+                    'INSPECTION_CUSTOMS', 'TRAFFIC_HOLD', 'CUSTOMS_HOLD' => 'Pemeriksaan Fisik / Holding at TPS Area',
+                    'SPPB_RELEASED', 'TRAFFIC_SPPB', 'DO_RELEASED' => 'Siap Muat Truk (DO & SPPB Terbit)',
+                    default => 'Dalam Pemantauan Pelabuhan / Pra-Gate Out',
                 },
-                'terminal' => $shipment->pelabuhan_bongkar ?? 'Jakarta International Container Terminal (JICT)',
-                'gate_out_terminal' => $shipment->status_tahap === 'DELIVERY' || $shipment->status_tahap === 'CLOSED' ? now()->subHours(6)->toDateTimeString() : 'Belum Gate Out',
+                'terminal' => $shipment->lokasi_tps_penimbunan ?: $shipment->pelabuhan_bongkar,
+                'gate_out_terminal' => $shipment->gate_out_at ? $shipment->gate_out_at->toDateTimeString() : null,
                 'pod_signed' => $shipment->pod_signed_at ? $shipment->pod_signed_at->toDateTimeString() : null,
             ];
         }
 
+        $radar = app(LiveRadarTrackingService::class)->detectArrival($shipment);
+
         return [
             'success' => true,
             'shipment_no' => $shipment->project_no,
+            'carrier_or_vessel' => $radar['flight_or_vessel'] ?? $shipment->nama_kapal,
+            'voyage_or_flight_no' => $shipment->voyage_no,
+            'eta_date' => $radar['eta_date'] ?? $shipment->eta_date?->toDateTimeString(),
+            'actual_arrival_date' => $radar['actual_arrival_date'] ?? $shipment->actual_arrival_date?->toDateTimeString(),
+            'live_position' => $radar['position'] ?? null,
+            'tracking_source' => $radar['source'] ?? null,
+            'is_estimated' => $radar['is_estimated'] ?? true,
             'total_containers' => count($trackingData),
             'containers' => $trackingData,
         ];

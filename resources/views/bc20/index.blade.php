@@ -3,62 +3,84 @@
 @section('title', 'Dokumen BC 2.0 (Impor / PIB) — CEISA 4.0')
 
 @section('content')
-<div class="max-w-[1360px] mx-auto px-4 sm:px-6 space-y-6 pt-4 pb-28 lg:pb-12" 
-     x-data="{
-        ...coocaTableSort(0, false),
-        aiModalOpen: false,
-        aiQuery: '',
-        aiModel: 'cx/gpt-6-astra',
-        aiLoading: false,
-        aiResult: null,
-        async runAiClassify() {
-            if (!this.aiQuery.trim()) {
-                Swal.fire({
-                    icon: 'warning',
-                    title: 'Komoditas Belum Diisi',
-                    text: 'Silakan masukkan nama produk atau spesifikasi komoditas impor terlebih dahulu.',
-                    confirmButtonColor: '#0284c7'
-                });
-                return;
-            }
-            this.aiLoading = true;
-            this.aiResult = null;
-            try {
-                const res = await fetch('{{ route('ai.classify-hs') }}', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'X-CSRF-TOKEN': '{{ csrf_token() }}'
-                    },
-                    body: JSON.stringify({
-                        text: this.aiQuery,
-                        direction: 'import',
-                        model: this.aiModel
-                    })
-                });
-                const data = await res.json();
-                if (data.status === 'success' && data.data) {
-                    this.aiResult = data.data;
-                } else {
-                    Swal.fire({
-                        icon: 'error',
-                        title: 'Deteksi Gagal',
-                        text: data.message || 'Gagal mendeteksi pos tarif komoditas.',
-                        confirmButtonColor: '#0284c7'
-                    });
+<script>
+    window.bc20IndexPage = function bc20IndexPage() {
+        const tableSort = typeof window.coocaTableSort === 'function'
+            ? window.coocaTableSort(0, false)
+            : { sortCol: 0, sortAsc: false, sortBy() {} };
+
+        return {
+            ...tableSort,
+            aiModalOpen: false,
+            aiQuery: '',
+            aiModel: 'cx/gpt-6-astra',
+            aiLoading: false,
+            aiResult: null,
+            async runAiClassify() {
+                if (!this.aiQuery.trim()) {
+                    if (window.Swal) {
+                        Swal.fire({
+                            icon: 'warning',
+                            title: 'Komoditas Belum Diisi',
+                            text: 'Silakan masukkan nama produk atau spesifikasi komoditas impor terlebih dahulu.',
+                            confirmButtonColor: '#0284c7'
+                        });
+                    }
+                    return;
                 }
-            } catch (e) {
-                Swal.fire({
-                    icon: 'error',
-                    title: 'Kesalahan AI',
-                    text: 'Terjadi kesalahan koneksi AI: ' + e.message,
-                    confirmButtonColor: '#0284c7'
-                });
-            } finally {
-                this.aiLoading = false;
+                this.aiLoading = true;
+                this.aiResult = null;
+                try {
+                    const res = await fetch('{{ route('ai.classify-hs') }}', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                        },
+                        body: JSON.stringify({
+                            text: this.aiQuery,
+                            direction: 'import',
+                            model: this.aiModel
+                        })
+                    });
+                    const data = await res.json();
+                    if (data.status === 'success' && data.data) {
+                        this.aiResult = data.data;
+                    } else if (window.Swal) {
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Deteksi Gagal',
+                            text: data.message || 'Gagal mendeteksi pos tarif komoditas.',
+                            confirmButtonColor: '#0284c7'
+                        });
+                    }
+                } catch (e) {
+                    if (window.Swal) {
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Kesalahan AI',
+                            text: 'Terjadi kesalahan koneksi AI: ' + e.message,
+                            confirmButtonColor: '#0284c7'
+                        });
+                    }
+                } finally {
+                    this.aiLoading = false;
+                }
             }
+        };
+    };
+    window.bc20IndexPage = bc20IndexPage;
+    document.addEventListener('alpine:init', () => {
+        if (window.Alpine && typeof window.Alpine.data === 'function') {
+            window.Alpine.data('bc20IndexPage', window.bc20IndexPage);
         }
-     }">
+    });
+    if (window.Alpine && typeof window.Alpine.data === 'function') {
+        window.Alpine.data('bc20IndexPage', window.bc20IndexPage);
+    }
+</script>
+<div class="max-w-[1360px] mx-auto px-4 sm:px-6 space-y-6 pt-4 pb-28 lg:pb-12"
+     x-data="bc20IndexPage">
 
     <!-- 1. ZONE 1: BREADCRUMB, HEADER & EXECUTIVE KPI SNAPSHOT -->
     <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-5 sm:p-6 border border-black/[0.06] dark:border-white/[0.08] shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -113,10 +135,10 @@
         </div>
     </div>
 
-    <!-- Apple HIG Bento Grid KPI Summary (Termasuk Metrik Lartas) -->
-    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
+    <!-- Apple HIG Bento Grid KPI Summary (Horizontal Snap Slider Mobile + Grid Desktop) -->
+    <div class="flex gap-3 overflow-x-auto snap-x snap-mandatory no-scrollbar -mx-4 px-4 pb-1 sm:grid sm:grid-cols-3 lg:grid-cols-5 sm:overflow-visible sm:mx-0 sm:px-0 sm:pb-0 sm:gap-4">
         <!-- KPI 1: Total PIB -->
-        <div class="p-4 sm:p-5 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] shadow-xs flex items-center gap-3.5 hover:border-[#0284c7]/30 transition-all">
+        <a href="{{ route('bc20.index') }}" class="snap-start shrink-0 w-[210px] sm:w-auto p-4 sm:p-5 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] shadow-xs flex items-center gap-3.5 hover:border-[#0284c7]/40 transition-all">
             <div class="w-10 h-10 rounded-xl bg-[#0284c7]/10 text-[#0284c7] flex items-center justify-center shrink-0">
                 <i data-lucide="arrow-down-left" class="w-5 h-5"></i>
             </div>
@@ -125,10 +147,10 @@
                 <div class="text-xl font-bold text-slate-900 dark:text-white font-mono tabular-nums">{{ $stats['total'] ?? $documents->total() }}</div>
                 <div class="text-[10px] text-slate-400 dark:text-slate-500">Seluruh dokumen</div>
             </div>
-        </div>
+        </a>
 
         <!-- KPI 2: Draft Pengisian -->
-        <div class="p-4 sm:p-5 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] shadow-xs flex items-center gap-3.5 hover:border-amber-500/30 transition-all">
+        <a href="{{ route('bc20.index', ['status' => 'DRAFT']) }}" class="snap-start shrink-0 w-[210px] sm:w-auto p-4 sm:p-5 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] shadow-xs flex items-center gap-3.5 hover:border-amber-500/40 transition-all">
             <div class="w-10 h-10 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
                 <i data-lucide="file-edit" class="w-5 h-5"></i>
             </div>
@@ -137,10 +159,10 @@
                 <div class="text-xl font-bold text-amber-600 dark:text-amber-400 font-mono tabular-nums">{{ $stats['draft'] ?? 0 }}</div>
                 <div class="text-[10px] text-slate-400 dark:text-slate-500">Belum disubmit</div>
             </div>
-        </div>
+        </a>
 
         <!-- KPI 3: Menunggu Billing MPN -->
-        <div class="p-4 sm:p-5 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] shadow-xs flex items-center gap-3.5 hover:border-purple-500/30 transition-all">
+        <a href="{{ route('bc20.index', ['status' => 'BILLING']) }}" class="snap-start shrink-0 w-[210px] sm:w-auto p-4 sm:p-5 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] shadow-xs flex items-center gap-3.5 hover:border-purple-500/40 transition-all">
             <div class="w-10 h-10 rounded-xl bg-purple-500/10 text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0">
                 <i data-lucide="receipt" class="w-5 h-5"></i>
             </div>
@@ -149,10 +171,10 @@
                 <div class="text-xl font-bold text-purple-600 dark:text-purple-400 font-mono tabular-nums">{{ $stats['billing'] ?? 0 }}</div>
                 <div class="text-[10px] text-slate-400 dark:text-slate-500">Menunggu MPN G3</div>
             </div>
-        </div>
+        </a>
 
         <!-- KPI 4: SPPB Terbit -->
-        <div class="p-4 sm:p-5 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] shadow-xs flex items-center gap-3.5 hover:border-emerald-500/30 transition-all">
+        <a href="{{ route('bc20.index', ['status' => 'SPPB']) }}" class="snap-start shrink-0 w-[210px] sm:w-auto p-4 sm:p-5 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] shadow-xs flex items-center gap-3.5 hover:border-emerald-500/40 transition-all">
             <div class="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
                 <i data-lucide="check-circle-2" class="w-5 h-5"></i>
             </div>
@@ -161,11 +183,11 @@
                 <div class="text-xl font-bold text-emerald-600 dark:text-emerald-400 font-mono tabular-nums">{{ $stats['sppb'] ?? 0 }}</div>
                 <div class="text-[10px] text-slate-400 dark:text-slate-500">Izin keluar pabean</div>
             </div>
-        </div>
+        </a>
 
-        <!-- KPI 5: INFORMASI PRODUK KENA LARTAS (Permintaan User) -->
+        <!-- KPI 5: INFORMASI PRODUK KENA LARTAS -->
         <a href="{{ route('bc20.index', ['lartas' => 'yes']) }}" 
-           class="p-4 sm:p-5 rounded-2xl bg-amber-50/60 dark:bg-amber-950/20 border border-amber-300 dark:border-amber-800/60 shadow-xs flex items-center gap-3.5 hover:border-amber-500 transition-all group col-span-2 sm:col-span-1">
+           class="snap-start shrink-0 w-[210px] sm:w-auto p-4 sm:p-5 rounded-2xl bg-amber-50/60 dark:bg-amber-950/20 border border-amber-300 dark:border-amber-800/60 shadow-xs flex items-center gap-3.5 hover:border-amber-500 transition-all group">
             <div class="w-10 h-10 rounded-xl bg-amber-500/20 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
                 <i data-lucide="shield-alert" class="w-5 h-5"></i>
             </div>
@@ -194,28 +216,37 @@
                 <input type="text" 
                        name="search" 
                        value="{{ request('search') }}" 
-                       placeholder="Cari Nomor Aju, Pengirim, No Daftar..." 
+                       placeholder="Cari Nomor Aju, Importir, Pengirim, No Daftar..." 
                        class="w-full pl-9 pr-3.5 py-2 text-xs rounded-xl border border-black/10 dark:border-white/10 bg-black/[0.02] dark:bg-white/[0.04] text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#0284c7]">
             </div>
 
-            <div class="sm:col-span-3">
+            <div class="sm:col-span-2">
                 <select name="status" class="w-full px-3 py-2 text-xs rounded-xl border border-black/10 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-slate-900 dark:text-white font-medium focus:outline-none focus:ring-2 focus:ring-[#0284c7]">
-                    <option value="">-- Semua Status Dokumen --</option>
-                    <option value="DRAFT" {{ request('status') === 'DRAFT' ? 'selected' : '' }}>DRAFT (Pengisian Awal)</option>
-                    <option value="SUBMITTED" {{ request('status') === 'SUBMITTED' ? 'selected' : '' }}>SUBMITTED (Terkirim ke CEISA)</option>
-                    <option value="PROSES" {{ request('status') === 'PROSES' ? 'selected' : '' }}>PROSES (Validasi Sistem)</option>
-                    <option value="BILLING" {{ request('status') === 'BILLING' ? 'selected' : '' }}>BILLING (Menunggu Pelunasan)</option>
-                    <option value="SPPB" {{ request('status') === 'SPPB' ? 'selected' : '' }}>SPPB (Izin Pengeluaran)</option>
-                    <option value="REJECT" {{ request('status') === 'REJECT' ? 'selected' : '' }}>REJECT (Ditolak Sistem)</option>
+                    <option value="">-- Semua Status --</option>
+                    <option value="DRAFT" {{ request('status') === 'DRAFT' ? 'selected' : '' }}>DRAFT</option>
+                    <option value="SUBMITTED" {{ request('status') === 'SUBMITTED' ? 'selected' : '' }}>SUBMITTED</option>
+                    <option value="PROSES" {{ request('status') === 'PROSES' ? 'selected' : '' }}>PROSES</option>
+                    <option value="BILLING" {{ request('status') === 'BILLING' ? 'selected' : '' }}>BILLING</option>
+                    <option value="SPPB" {{ request('status') === 'SPPB' ? 'selected' : '' }}>SPPB</option>
+                    <option value="REJECT" {{ request('status') === 'REJECT' ? 'selected' : '' }}>REJECT</option>
+                </select>
+            </div>
+
+            <div class="sm:col-span-2">
+                <select name="jalur" class="w-full px-3 py-2 text-xs rounded-xl border border-black/10 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-slate-900 dark:text-white font-medium focus:outline-none focus:ring-2 focus:ring-[#0284c7]">
+                    <option value="">-- Semua Jalur --</option>
+                    <option value="HIJAU" {{ request('jalur') === 'HIJAU' ? 'selected' : '' }}>Jalur HIJAU</option>
+                    <option value="KUNING" {{ request('jalur') === 'KUNING' ? 'selected' : '' }}>Jalur KUNING</option>
+                    <option value="MERAH" {{ request('jalur') === 'MERAH' ? 'selected' : '' }}>Jalur MERAH</option>
                 </select>
             </div>
 
             <!-- Filter Kategori Lartas (Permintaan User) -->
-            <div class="sm:col-span-3">
+            <div class="sm:col-span-2">
                 <select name="lartas" class="w-full px-3 py-2 text-xs rounded-xl border border-black/10 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-slate-900 dark:text-white font-medium focus:outline-none focus:ring-2 focus:ring-amber-500">
-                    <option value="">-- Semua Kategori Lartas --</option>
-                    <option value="yes" {{ request('lartas') === 'yes' ? 'selected' : '' }}>⚠️ Wajib Lartas (Perlu Izin K/L)</option>
-                    <option value="no" {{ request('lartas') === 'no' ? 'selected' : '' }}>✓ Bebas Lartas (Non-Lartas)</option>
+                    <option value="">-- Semua Lartas --</option>
+                    <option value="yes" {{ request('lartas') === 'yes' ? 'selected' : '' }}>⚠️ Wajib Lartas</option>
+                    <option value="no" {{ request('lartas') === 'no' ? 'selected' : '' }}>✓ Bebas Lartas</option>
                 </select>
             </div>
 
@@ -343,6 +374,13 @@
                                 <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-semibold {{ $doc->status_badge_class }}">
                                     {{ $doc->status }}
                                 </span>
+                                @if($doc->jalur)
+                                    <div class="mt-1">
+                                        <span class="inline-flex items-center px-2 py-0.2 rounded-full text-[9px] font-bold font-mono {{ strtoupper($doc->jalur) === 'HIJAU' ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 border border-emerald-200/80' : (strtoupper($doc->jalur) === 'KUNING' ? 'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300 border border-amber-200/80' : 'bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300 border border-rose-200/80') }}">
+                                            {{ strtoupper($doc->jalur) }}
+                                        </span>
+                                    </div>
+                                @endif
                             </td>
                             <td class="py-3.5 px-4 font-mono">
                                 @if($doc->kode_billing)
@@ -359,6 +397,13 @@
                                        title="Buka pelacakan alur 11 Pos dan detail pabean"
                                        aria-label="Tracking 11 Pos">
                                         <i data-lucide="compass" class="w-4 h-4"></i>
+                                    </a>
+
+                                    <a href="{{ route('pdf.pib', ['id' => $doc->shipment?->id ?? $doc->id, 'download' => 1]) }}"
+                                       class="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] hover:bg-slate-100 text-rose-600 dark:text-rose-400 transition-colors"
+                                       title="Unduh Draft/Formulir PIB PDF"
+                                       aria-label="Unduh PDF PIB">
+                                        <i data-lucide="file-down" class="w-4 h-4"></i>
                                     </a>
 
                                     @if($doc->isEditable() && (auth()->user()->isSuperAdmin() || auth()->user()->hasAnyPermission(['document.edit', 'document.edit_after_ceisa'])))

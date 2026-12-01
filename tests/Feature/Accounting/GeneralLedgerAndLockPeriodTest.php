@@ -15,13 +15,13 @@ use App\Models\Shipment;
 use App\Models\User;
 use App\Services\Accounting\AccountingService;
 use DomainException;
-use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use InvalidArgumentException;
 use Tests\TestCase;
 
 class GeneralLedgerAndLockPeriodTest extends TestCase
 {
-    use DatabaseTransactions;
+    use RefreshDatabase;
 
     protected User $financeUser;
     protected User $adminUser;

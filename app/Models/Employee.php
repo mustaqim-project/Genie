@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Traits\Auditable;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -9,15 +10,20 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Employee extends Model
 {
-    use HasFactory, HasUuids;
+    use HasFactory, HasUuids, Auditable, SoftDeletes;
 
     protected $table = 'employees';
 
     protected $keyType = 'string';
     public $incrementing = false;
+
+    protected $hidden = [
+        'face_data',
+    ];
 
     protected $fillable = [
         'nik',
@@ -25,6 +31,7 @@ class Employee extends Model
         'full_name',
         'position',
         'team',
+        'work_mode',
         'start_date',
         'status',
         'base_salary',
@@ -45,7 +52,7 @@ class Employee extends Model
     {
         return [
             'start_date' => 'date',
-            'base_salary' => 'decimal:2',
+            'base_salary' => 'encrypted',
             'face_data' => 'encrypted',
         ];
     }
@@ -217,7 +224,7 @@ class Employee extends Model
      */
     public function setSalaryBaseAttribute($value): void
     {
-        $this->attributes['base_salary'] = $value;
+        $this->base_salary = $value;
     }
 
     public function getInitialsAttribute(): string
@@ -268,5 +275,21 @@ class Employee extends Model
     public function hasFaceRegistered(): bool
     {
         return !empty($this->face_data) || !empty($this->photo_url);
+    }
+
+    /**
+     * Menentukan apakah pegawai termasuk tim lapangan / mobile (Sales, Field, Traffic, DO).
+     */
+    public function isFieldWorker(): bool
+    {
+        $mode = strtoupper((string) ($this->work_mode ?? ''));
+        if (in_array($mode, ['FIELD', 'HYBRID'], true)) {
+            return true;
+        }
+        if ($mode === 'OFFICE') {
+            return in_array(strtoupper((string) ($this->team ?? '')), ['FIELD', 'SALES'], true);
+        }
+
+        return in_array(strtoupper((string) ($this->team ?? '')), ['FIELD', 'SALES', 'TRAFFIC', 'DO'], true);
     }
 }

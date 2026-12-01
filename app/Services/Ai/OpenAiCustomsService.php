@@ -3,7 +3,9 @@
 namespace App\Services\Ai;
 
 use App\Services\Ceisa\CeisaHsCodeService;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 
 class OpenAiCustomsService
 {
@@ -15,14 +17,23 @@ class OpenAiCustomsService
 
     public function __construct(CeisaHsCodeService $hsCodeService)
     {
-        $dbEndpoint = class_exists(\App\Models\SystemSetting::class) ? \App\Models\SystemSetting::get('ai_endpoint') : null;
-        $dbApiKey = class_exists(\App\Models\SystemSetting::class) ? \App\Models\SystemSetting::get('ai_api_key') : null;
-        $dbModel = class_exists(\App\Models\SystemSetting::class) ? \App\Models\SystemSetting::get('ai_default_model') : null;
-        $dbTimeout = class_exists(\App\Models\SystemSetting::class) ? \App\Models\SystemSetting::get('ai_timeout') : null;
+        $hasSettingsTable = Schema::hasTable('system_settings');
+        $dbEndpoint = ($hasSettingsTable && class_exists(\App\Models\SystemSetting::class))
+            ? \App\Models\SystemSetting::get('ai_endpoint')
+            : null;
+        $dbApiKey = ($hasSettingsTable && class_exists(\App\Models\SystemSetting::class))
+            ? \App\Models\SystemSetting::get('ai_api_key')
+            : null;
+        $dbModel = ($hasSettingsTable && class_exists(\App\Models\SystemSetting::class))
+            ? \App\Models\SystemSetting::get('ai_default_model')
+            : null;
+        $dbTimeout = ($hasSettingsTable && class_exists(\App\Models\SystemSetting::class))
+            ? \App\Models\SystemSetting::get('ai_timeout')
+            : null;
 
-        $this->endpoint = rtrim($dbEndpoint ?: config('ai.endpoint', 'https://r4g77gv.abc-tunnel.us/v1'), '/');
-        $this->apiKey = $dbApiKey ?: config('ai.api_key', 'sk-59807b51bc76063d-ge0agt-97ac1590');
-        $this->defaultModel = $dbModel ?: config('ai.default_model', 'cx/gpt-6-astra');
+        $this->endpoint = rtrim((string) ($dbEndpoint ?: config('ai.endpoint', '')), '/');
+        $this->apiKey = (string) ($dbApiKey ?: config('ai.api_key', ''));
+        $this->defaultModel = (string) ($dbModel ?: config('ai.default_model', 'cx/gpt-6-astra'));
         $this->timeout = (int) ($dbTimeout ?: config('ai.timeout', 60));
         $this->hsCodeService = $hsCodeService;
     }
@@ -51,7 +62,10 @@ class OpenAiCustomsService
 
     public function getProvider(): string
     {
-        $dbProvider = class_exists(\App\Models\SystemSetting::class) ? \App\Models\SystemSetting::get('ai_provider') : null;
+        $hasSettingsTable = Schema::hasTable('system_settings');
+        $dbProvider = ($hasSettingsTable && class_exists(\App\Models\SystemSetting::class))
+            ? \App\Models\SystemSetting::get('ai_provider')
+            : null;
         if ($dbProvider) {
             return $dbProvider;
         }
@@ -62,17 +76,69 @@ class OpenAiCustomsService
             return 'openrouter';
         } elseif (str_contains($this->endpoint, 'googleapis.com')) {
             return 'gemini';
-        } elseif (str_contains($this->endpoint, '9router') || str_contains($this->endpoint, 'abc-tunnel')) {
+        } elseif (str_contains($this->endpoint, '9router')) {
             return '9router';
         }
         return 'custom';
     }
 
+    public static function isSafeExternalEndpoint(string $url): bool
+    {
+        $parts = parse_url(trim($url));
+        if (!$parts || empty($parts['scheme']) || empty($parts['host'])) {
+            return false;
+        }
+        $scheme = strtolower($parts['scheme']);
+        if (!in_array($scheme, ['https', 'http'], true)) {
+            return false;
+        }
+        if (app()->isProduction() && $scheme !== 'https') {
+            return false;
+        }
+        $host = strtolower(trim($parts['host'], '[]'));
+        if (in_array($host, ['localhost', '127.0.0.1', '::1', '0.0.0.0', '169.254.169.254', 'metadata.google.internal'], true)
+            || str_ends_with($host, '.local')
+            || str_ends_with($host, '.internal')) {
+            return false;
+        }
+        if (filter_var($host, FILTER_VALIDATE_IP)) {
+            return filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) !== false;
+        }
+        return true;
+    }
+
     public function testConnectionDirect(?string $testEndpoint = null, ?string $testApiKey = null, ?string $testModel = null): array
     {
-        $url = rtrim($testEndpoint ?: $this->endpoint, '/') . '/chat/completions';
-        $key = $testApiKey ?: $this->apiKey;
-        $model = $testModel ?: $this->defaultModel;
+        $baseEndpoint = rtrim((string) ($testEndpoint ?: $this->endpoint), '/');
+        if (!self::isSafeExternalEndpoint($baseEndpoint)) {
+            return [
+                'success' => false,
+                'error' => 'Endpoint AI ditolak oleh proteksi SSRF (wajib host publik HTTP/HTTPS yang valid).',
+            ];
+        }
+
+        $configuredHost = strtolower((string) parse_url($this->endpoint, PHP_URL_HOST));
+        $targetHost = strtolower((string) parse_url($baseEndpoint, PHP_URL_HOST));
+
+        // Hanya izinkan menggunakan stored apiKey ke host yang sama dengan konfigurasi tersimpan (cegah exfiltrasi key)
+        if ($testEndpoint && $configuredHost !== '' && $targetHost !== $configuredHost && empty($testApiKey)) {
+            return [
+                'success' => false,
+                'error' => 'API Key baru wajib disertakan saat menguji host endpoint berbeda.',
+            ];
+        }
+
+        $key = trim((string) ($testApiKey ?: $this->apiKey));
+        $model = (string) ($testModel ?: $this->defaultModel);
+
+        if ($baseEndpoint === '' || $key === '') {
+            return [
+                'success' => false,
+                'error' => 'Endpoint atau API key AI belum dikonfigurasi (fail-closed).',
+            ];
+        }
+
+        $url = $baseEndpoint . '/chat/completions';
 
         $payload = [
             'model' => $model,
@@ -84,45 +150,38 @@ class OpenAiCustomsService
             'max_tokens' => 50,
         ];
 
-        $ch = curl_init($url);
-        curl_setopt($ch, CURLOPT_HTTPHEADER, [
-            "Authorization: Bearer {$key}",
-            "Content-Type: application/json",
-            "Accept: application/json",
-            "HTTP-Referer: http://127.0.0.1:9877",
-            "X-Title: GENIE Customs AI",
-        ]);
-        curl_setopt($ch, CURLOPT_POST, true);
-        curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($payload));
-        curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-        curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
-        curl_setopt($ch, CURLOPT_TIMEOUT, 15);
+        try {
+            $httpResponse = Http::withToken($key)
+                ->withHeaders([
+                    'Accept' => 'application/json',
+                    'HTTP-Referer' => (string) config('app.url', 'http://localhost'),
+                    'X-Title' => 'GENIE Customs AI',
+                ])
+                ->timeout(15)
+                ->post($url, $payload);
 
-        $response = curl_exec($ch);
-        $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-        $curlError = curl_error($ch);
-        curl_close($ch);
+            $httpCode = $httpResponse->status();
+            $body = $httpResponse->body();
 
-        if ($curlError) {
-            return ['success' => false, 'error' => "cURL Error: {$curlError}"];
+            if ($httpCode !== 200) {
+                $errData = $httpResponse->json();
+                $errMsg = $errData['error']['message'] ?? substr(strip_tags((string) $body), 0, 300);
+                return ['success' => false, 'error' => "HTTP {$httpCode}: {$errMsg}"];
+            }
+
+            $json = $httpResponse->json();
+            $content = $json['choices'][0]['message']['content'] ?? 'OK';
+
+            return [
+                'success' => true,
+                'message' => 'Koneksi ke endpoint & model AI berhasil!',
+                'http_code' => $httpCode,
+                'model_used' => $model,
+                'response_sample' => $content,
+            ];
+        } catch (\Throwable $e) {
+            return ['success' => false, 'error' => 'HTTP Client Error: ' . $e->getMessage()];
         }
-
-        if ($httpCode !== 200) {
-            $errData = json_decode((string) $response, true);
-            $errMsg = $errData['error']['message'] ?? substr(strip_tags((string) $response), 0, 300);
-            return ['success' => false, 'error' => "HTTP {$httpCode}: {$errMsg}"];
-        }
-
-        $json = json_decode($response, true);
-        $content = $json['choices'][0]['message']['content'] ?? 'OK';
-
-        return [
-            'success' => true,
-            'message' => 'Koneksi ke endpoint & model AI berhasil!',
-            'http_code' => $httpCode,
-            'model_used' => $model,
-            'response_sample' => $content,
-        ];
     }
 
     /**
@@ -234,6 +293,17 @@ class OpenAiCustomsService
     public function chatCompletion(array $messages, ?string $model = null, float $temperature = 0.1): array
     {
         $requestedModel = $model ?: $this->defaultModel;
+
+        if (trim($this->endpoint) === '' || trim($this->apiKey) === '') {
+            return [
+                'success' => false,
+                'model_requested' => $requestedModel,
+                'model_used' => null,
+                'content' => null,
+                'error' => 'Endpoint atau API key AI belum dikonfigurasi (fail-closed).',
+            ];
+        }
+
         $provider = $this->getProvider();
 
         $fallbackChain = match ($provider) {
@@ -276,10 +346,17 @@ class OpenAiCustomsService
     }
 
     /**
-     * Eksekusi satu panggilan HTTP cURL ke OpenAI-compatible endpoint.
+     * Eksekusi satu panggilan HTTP Laravel Http:: ke OpenAI-compatible endpoint (TLS verified).
      */
     protected function executeSingleChatCall(string $model, array $messages, float $temperature): array
     {
+        if (trim($this->endpoint) === '' || trim($this->apiKey) === '') {
+            return [
+                'success' => false,
+                'error' => 'Endpoint atau API key AI belum dikonfigurasi (fail-closed).',
+            ];
+        }
+
         $url = "{$this->endpoint}/chat/completions";
         $payload = [
             'model' => $model,
@@ -287,35 +364,28 @@ class OpenAiCustomsService
             'temperature' => $temperature,
         ];
 
-        $ch = curl_init($url);
-        curl_setopt($ch, CURLOPT_HTTPHEADER, [
-            "Authorization: Bearer {$this->apiKey}",
-            "Content-Type: application/json",
-            "Accept: application/json, text/event-stream",
-        ]);
-        curl_setopt($ch, CURLOPT_POST, true);
-        curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($payload));
-        curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-        curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
-        curl_setopt($ch, CURLOPT_TIMEOUT, $this->timeout);
+        try {
+            $httpResponse = Http::withToken($this->apiKey)
+                ->withHeaders([
+                    'Accept' => 'application/json, text/event-stream',
+                ])
+                ->timeout($this->timeout)
+                ->post($url, $payload);
 
-        $response = curl_exec($ch);
-        $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-        $curlError = curl_error($ch);
-        curl_close($ch);
+            $httpCode = $httpResponse->status();
+            $response = $httpResponse->body();
 
-        if ($curlError) {
+            if ($httpCode !== 200 || empty($response)) {
+                $msg = "HTTP {$httpCode}: " . substr(strip_tags((string) $response), 0, 300);
+                return [
+                    'success' => false,
+                    'error' => $msg,
+                ];
+            }
+        } catch (\Throwable $e) {
             return [
                 'success' => false,
-                'error' => "cURL Error: {$curlError}",
-            ];
-        }
-
-        if ($httpCode !== 200 || empty($response)) {
-            $msg = "HTTP {$httpCode}: " . substr(strip_tags((string) $response), 0, 300);
-            return [
-                'success' => false,
-                'error' => $msg,
+                'error' => 'HTTP Client Error: ' . $e->getMessage(),
             ];
         }
 

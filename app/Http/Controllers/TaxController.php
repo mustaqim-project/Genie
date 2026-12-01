@@ -42,7 +42,7 @@ class TaxController extends Controller implements HasMiddleware
 
         $invoices = $invoicesQuery->latest('tanggal')->get();
 
-        $totalDppJasa = $invoices->sum(fn($i) => (float) ($i->jasa_ppjk_idr + $i->biaya_trucking_idr));
+        $totalDppJasa = $invoices->sum(fn($i) => (float) ($i->biaya_pelayaran_idr + $i->jasa_ppjk_idr + $i->biaya_trucking_idr));
         $totalPpnKeluaran = $invoices->sum(fn($i) => (float) $i->ppn_jasa_idr);
         $totalReimbursableCustoms = $invoices->sum(fn($i) => (float) $i->talangan_pabean_idr);
 
@@ -61,8 +61,9 @@ class TaxController extends Controller implements HasMiddleware
             return round((float) $b->amount * (11 / 111), 2);
         });
 
-        // 3. Estimasi Pemotongan PPh Pasal 23 (2% atas Jasa Forwarding/Trucking)
-        $totalPph23Withheld = round($totalDppJasa * 0.02, 2);
+        // 3. Estimasi Pemotongan PPh Pasal 23 berdasarkan tarif terkonfigurasi di Setting
+        $pph23Rate = (float) \App\Models\SystemSetting::get('finance_pph23_rate_pct', 2.0);
+        $totalPph23Withheld = round($totalDppJasa * ($pph23Rate / 100), 2);
 
         // 4. Net PPN Terutang (Kurang / Lebih Bayar)
         $netPpnPayable = $totalPpnKeluaran - $totalPpnMasukan;
@@ -161,7 +162,7 @@ class TaxController extends Controller implements HasMiddleware
             ]);
 
             foreach ($invoices as $inv) {
-                $dpp = (float) ($inv->jasa_ppjk_idr + $inv->biaya_trucking_idr);
+                $dpp = (float) ($inv->biaya_pelayaran_idr + $inv->jasa_ppjk_idr + $inv->biaya_trucking_idr);
                 $ppn = (float) $inv->ppn_jasa_idr;
 
                 fputcsv($file, [

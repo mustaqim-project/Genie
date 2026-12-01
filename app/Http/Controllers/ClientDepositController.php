@@ -12,13 +12,14 @@ use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Storage;
 
 class ClientDepositController extends Controller implements HasMiddleware
 {
     public static function middleware(): array
     {
         return [
-            new Middleware('permission:finance.view|finance.invoice', only: ['index']),
+            new Middleware('permission:finance.view|finance.invoice', only: ['index', 'downloadProof']),
             new Middleware('permission:finance.invoice|finance.manage', only: ['store', 'deduct']),
         ];
     }
@@ -43,8 +44,8 @@ class ClientDepositController extends Controller implements HasMiddleware
         $clients = Client::where('is_active', true)->orderBy('name')->get();
 
         // Rekap KPI Deposit
-        $totalSaldoAktif = ClientDeposit::where('status', 'CONFIRMED')->sum('saldo_sisa');
-        $totalDepositMasuk = ClientDeposit::where('status', 'CONFIRMED')->sum('nominal');
+        $totalSaldoAktif = ClientDeposit::whereIn('status', ['CONFIRMED', 'FUNDS_CLEARED'])->sum('saldo_sisa');
+        $totalDepositMasuk = ClientDeposit::whereIn('status', ['CONFIRMED', 'FUNDS_CLEARED'])->sum('nominal');
         $totalDepositTerpakai = ClientDepositUsage::sum('nominal_terpakai');
 
         $recentUsages = ClientDepositUsage::with(['client', 'deposit', 'invoice', 'shipment', 'creator'])
@@ -75,32 +76,94 @@ class ClientDepositController extends Controller implements HasMiddleware
             'nominal' => 'required|numeric|min:1000',
             'metode_pembayaran' => 'required|string|max:50',
             'bank_name' => 'nullable|string|max:100',
+            'cash_bank_account_id' => 'nullable|uuid|exists:cash_bank_accounts,id',
             'rekening_tujuan' => 'nullable|string|max:100',
             'nomor_referensi_bank' => 'nullable|string|max:100',
+            'status' => 'nullable|in:PENDING,CONFIRMED,FUNDS_CLEARED',
             'catatan' => 'nullable|string|max:500',
             'bukti_bayar' => 'nullable|file|mimes:jpg,jpeg,png,pdf|max:5120',
         ]);
 
-        $buktiPath = null;
-        if ($request->hasFile('bukti_bayar')) {
-            $buktiPath = $request->file('bukti_bayar')->store('deposits', 'public');
+        $status = $validated['status'] ?? 'CONFIRMED';
+
+        if (
+            in_array($status, ['CONFIRMED', 'FUNDS_CLEARED'], true)
+            && \App\Models\AccountingPeriod::isDateLocked($validated['tanggal'])
+        ) {
+            $msg = "Setoran deposit ditolak: Tanggal [{$validated['tanggal']}] berada pada periode akuntansi yang telah DIKUNCI.";
+            return $request->expectsJson()
+                ? response()->json(['message' => $msg], 422)
+                : back()->withInput()->with('error', $msg);
         }
 
-        $deposit = ClientDeposit::create([
-            'deposit_no' => ClientDeposit::generateDepositNumber(),
-            'client_id' => $validated['client_id'],
-            'tanggal' => $validated['tanggal'],
-            'nominal' => $validated['nominal'],
-            'saldo_sisa' => $validated['nominal'],
-            'metode_pembayaran' => $validated['metode_pembayaran'],
-            'bank_name' => $validated['bank_name'] ?? null,
-            'rekening_tujuan' => $validated['rekening_tujuan'] ?? null,
-            'nomor_referensi_bank' => $validated['nomor_referensi_bank'] ?? null,
-            'bukti_bayar_path' => $buktiPath,
-            'status' => 'CONFIRMED',
-            'catatan' => $validated['catatan'] ?? null,
-            'created_by_user_id' => auth()->id(),
-        ]);
+        $buktiPath = null;
+        if ($request->hasFile('bukti_bayar')) {
+            $buktiPath = $request->file('bukti_bayar')->store('deposits', 'private');
+        }
+
+        try {
+            $deposit = DB::transaction(function () use ($validated, $buktiPath, $status) {
+                $deposit = ClientDeposit::create([
+                    'deposit_no' => ClientDeposit::generateDepositNumber(),
+                    'client_id' => $validated['client_id'],
+                    'tanggal' => $validated['tanggal'],
+                    'nominal' => $validated['nominal'],
+                    'saldo_sisa' => $validated['nominal'],
+                    'metode_pembayaran' => $validated['metode_pembayaran'],
+                    'bank_name' => $validated['bank_name'] ?? null,
+                    'rekening_tujuan' => $validated['rekening_tujuan'] ?? null,
+                    'nomor_referensi_bank' => $validated['nomor_referensi_bank'] ?? null,
+                    'bukti_bayar_path' => $buktiPath,
+                    'status' => $status,
+                    'catatan' => $validated['catatan'] ?? null,
+                    'created_by_user_id' => auth()->id(),
+                ]);
+
+                if (in_array($status, ['CONFIRMED', 'FUNDS_CLEARED'], true)) {
+                    $account = null;
+                    if (!empty($validated['cash_bank_account_id'])) {
+                        $account = \App\Models\CashBankAccount::find($validated['cash_bank_account_id']);
+                    }
+                    if (!$account && !empty($validated['bank_name'])) {
+                        $bankLower = strtolower((string) $validated['bank_name']);
+                        if (str_contains($bankLower, 'mandiri')) {
+                            $account = \App\Models\CashBankAccount::where('bank', 'like', '%Mandiri%')->first();
+                        } elseif (str_contains($bankLower, 'kas') || str_contains($bankLower, 'tunai')) {
+                            $account = \App\Models\CashBankAccount::where('name', 'like', '%Kas%')->first();
+                        } else {
+                            $account = \App\Models\CashBankAccount::where('bank', 'like', '%BCA%')->first();
+                        }
+                    }
+                    if (!$account) {
+                        $account = \App\Models\CashBankAccount::first();
+                    }
+
+                    if ($account) {
+                        \App\Models\CashBankTransaction::create([
+                            'account_id' => $account->id,
+                            'trx_date' => $validated['tanggal'],
+                            'amount' => abs((float) $validated['nominal']),
+                            'description' => "Penerimaan Deposit Klien {$deposit->deposit_no}",
+                            'reconciled' => true,
+                            'ref_type' => 'CLIENT_DEPOSIT',
+                            'ref_id' => $deposit->id,
+                        ]);
+                    }
+
+                    app(\App\Services\Accounting\AccountingService::class)->recordClientDepositReceived(
+                        $deposit,
+                        $account,
+                        auth()->id()
+                    );
+                }
+
+                return $deposit;
+            });
+        } catch (\DomainException $e) {
+            return $request->expectsJson()
+                ? response()->json(['message' => $e->getMessage()], 422)
+                : back()->withInput()->with('error', $e->getMessage());
+        }
 
         return back()->with('success', "Deposit {$deposit->deposit_no} sebesar Rp " . number_format($deposit->nominal, 0, ',', '.') . " berhasil dicatat.");
     }
@@ -118,49 +181,121 @@ class ClientDepositController extends Controller implements HasMiddleware
             'keterangan' => 'required|string|max:255',
         ]);
 
-        DB::transaction(function () use ($validated) {
-            $deposit = ClientDeposit::lockForUpdate()->findOrFail($validated['client_deposit_id']);
+        if (\App\Models\AccountingPeriod::isDateLocked(now()->toDateString())) {
+            $msg = 'Pemotongan deposit ditolak: Tanggal transaksi hari ini berada pada periode akuntansi yang telah DIKUNCI.';
+            return $request->expectsJson()
+                ? response()->json(['message' => $msg], 422)
+                : back()->with('error', $msg);
+        }
 
-            if ($deposit->saldo_sisa < $validated['nominal']) {
-                abort(422, "Saldo sisa deposit ({$deposit->deposit_no}) tidak mencukupi. Sisa saldo: Rp " . number_format($deposit->saldo_sisa, 0, ',', '.'));
-            }
+        try {
+            DB::transaction(function () use ($validated) {
+                $deposit = ClientDeposit::lockForUpdate()->findOrFail($validated['client_deposit_id']);
+                if (!in_array($deposit->status, ['CONFIRMED', 'FUNDS_CLEARED'], true)) {
+                    throw new \DomainException("Deposit ({$deposit->deposit_no}) belum terkonfirmasi/cleared (status: {$deposit->status}) sehingga tidak dapat dipotong.");
+                }
 
-            $saldoSebelum = $deposit->saldo_sisa;
-            $saldoSesudah = $saldoSebelum - $validated['nominal'];
+                $nominal = (float) $validated['nominal'];
 
-            $deposit->update([
-                'saldo_sisa' => $saldoSesudah,
-                'status' => ($saldoSesudah <= 0) ? 'DEPLETED' : 'CONFIRMED',
-            ]);
+                if ((float) $deposit->saldo_sisa < $nominal) {
+                    throw new \DomainException("Saldo sisa deposit ({$deposit->deposit_no}) tidak mencukupi. Sisa saldo: Rp " . number_format($deposit->saldo_sisa, 0, ',', '.'));
+                }
 
-            ClientDepositUsage::create([
-                'client_deposit_id' => $deposit->id,
-                'client_id' => $deposit->client_id,
-                'client_invoice_id' => $validated['invoice_id'] ?? null,
-                'shipment_id' => $validated['shipment_id'] ?? null,
-                'tanggal' => now(),
-                'nominal_terpakai' => $validated['nominal'],
-                'saldo_sebelumnya' => $saldoSebelum,
-                'saldo_setelahnya' => $saldoSesudah,
-                'keterangan' => $validated['keterangan'],
-                'created_by_user_id' => auth()->id(),
-            ]);
+                $inv = null;
+                $invRemaining = null;
+                if (!empty($validated['invoice_id'])) {
+                    $inv = ClientInvoice::lockForUpdate()->findOrFail($validated['invoice_id']);
+                    if (in_array($inv->status, ['PAID', 'VOID', 'CANCELLED'], true)) {
+                        throw new \DomainException("Pemotongan deposit ditolak: Invoice {$inv->invoice_no} sudah berstatus {$inv->status}.");
+                    }
 
-            // Jika dipotongkan ke Invoice: kurangi sisa_tagihan_idr invoice
-            if (!empty($validated['invoice_id'])) {
-                $inv = ClientInvoice::findOrFail($validated['invoice_id']);
-                $newDepositDeducted = (float) $inv->deposit_deducted_idr + $validated['nominal'];
-                $newSisa = max(0, (float) $inv->total_tagihan_idr - $newDepositDeducted);
-                
-                $inv->update([
-                    'deposit_deducted_idr' => $newDepositDeducted,
-                    'sisa_tagihan_idr' => $newSisa,
-                    'status' => ($newSisa <= 0) ? 'PAID' : 'PARTIALLY_PAID',
-                    'paid_at' => ($newSisa <= 0) ? now() : $inv->paid_at,
+                    $invRemaining = $inv->sisa_tagihan_idr !== null
+                        ? (float) $inv->sisa_tagihan_idr
+                        : max(0.0, (float) $inv->total_tagihan_idr - (float) $inv->deposit_deducted_idr);
+
+                    if ($invRemaining <= 0.0) {
+                        throw new \DomainException("Pemotongan deposit ditolak: Invoice {$inv->invoice_no} tidak memiliki sisa tagihan.");
+                    }
+
+                    if ($nominal > $invRemaining + 0.01) {
+                        throw new \DomainException("Nominal potongan deposit melebihi sisa tagihan invoice ({$inv->invoice_no}). Sisa tagihan: Rp " . number_format($invRemaining, 0, ',', '.'));
+                    }
+                }
+
+                $saldoSebelum = (float) $deposit->saldo_sisa;
+                $saldoSesudah = $saldoSebelum - $nominal;
+
+                $deposit->update([
+                    'saldo_sisa' => $saldoSesudah,
+                    'status' => ($saldoSesudah <= 0)
+                        ? 'DEPLETED'
+                        : ($deposit->status === 'FUNDS_CLEARED' ? 'FUNDS_CLEARED' : 'CONFIRMED'),
                 ]);
-            }
-        });
+
+                $usage = ClientDepositUsage::create([
+                    'client_deposit_id' => $deposit->id,
+                    'client_id' => $deposit->client_id,
+                    'client_invoice_id' => $validated['invoice_id'] ?? null,
+                    'shipment_id' => $validated['shipment_id'] ?? null,
+                    'tanggal' => now(),
+                    'nominal_terpakai' => $nominal,
+                    'saldo_sebelumnya' => $saldoSebelum,
+                    'saldo_setelahnya' => $saldoSesudah,
+                    'keterangan' => $validated['keterangan'],
+                    'created_by_user_id' => auth()->id(),
+                ]);
+
+                // Jika dipotongkan ke Invoice: kurangi sisa_tagihan_idr invoice
+                if ($inv) {
+                    $newDepositDeducted = (float) $inv->deposit_deducted_idr + $nominal;
+                    $newSisa = max(0.0, $invRemaining - $nominal);
+
+                    $inv->update([
+                        'deposit_deducted_idr' => $newDepositDeducted,
+                        'sisa_tagihan_idr' => $newSisa,
+                        'status' => ($newSisa <= 0) ? 'PAID' : 'PARTIALLY_PAID',
+                        'paid_at' => ($newSisa <= 0) ? now() : $inv->paid_at,
+                    ]);
+
+                    if ($newSisa <= 0 && $inv->shipment) {
+                        $inv->shipment->update(['closed_at' => now()]);
+                    }
+                }
+
+                app(\App\Services\Accounting\AccountingService::class)->recordClientDepositDeducted(
+                    $deposit,
+                    $usage,
+                    $inv,
+                    auth()->id()
+                );
+            });
+        } catch (\DomainException $e) {
+            return $request->expectsJson()
+                ? response()->json(['message' => $e->getMessage()], 422)
+                : back()->with('error', $e->getMessage());
+        }
 
         return back()->with('success', 'Saldo deposit berhasil dipotong sebesar Rp ' . number_format($validated['nominal'], 0, ',', '.') . '.');
+    }
+
+    /**
+     * Unduh / tampilkan bukti setoran deposit klien secara aman dari disk private (fallback legacy public).
+     */
+    public function downloadProof(string $id)
+    {
+        $deposit = ClientDeposit::findOrFail($id);
+        if (!$deposit->bukti_bayar_path) {
+            abort(404, 'Bukti setoran deposit tidak tersedia.');
+        }
+
+        $diskName = Storage::disk('private')->exists($deposit->bukti_bayar_path)
+            ? 'private'
+            : (Storage::disk('public')->exists($deposit->bukti_bayar_path) ? 'public' : null);
+
+        if (!$diskName) {
+            abort(404, 'Berkas bukti setoran tidak ditemukan di storage.');
+        }
+
+        return Storage::disk($diskName)->download($deposit->bukti_bayar_path, basename($deposit->bukti_bayar_path));
     }
 }

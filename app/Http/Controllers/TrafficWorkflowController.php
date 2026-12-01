@@ -23,9 +23,11 @@ class TrafficWorkflowController extends Controller implements HasMiddleware
     {
         return [
             new Middleware('permission:traffic.view', only: ['index', 'show']),
-            new Middleware('permission:traffic.behandle|traffic.manage', only: ['recordInspection', 'uploadInspectionPhotos', 'behandle']),
-            new Middleware('permission:traffic.process|traffic.manage', only: ['updateCustomsStatus', 'updateCustomsResponses', 'updateTracking', 'detectLiveArrival']),
-            new Middleware('permission:traffic.manage', except: ['index', 'show', 'recordInspection', 'uploadInspectionPhotos', 'behandle', 'updateCustomsStatus', 'updateCustomsResponses', 'updateTracking', 'detectLiveArrival']),
+            new Middleware('permission:traffic.view|traffic.behandle|traffic.process|traffic.manage|document.view', only: ['showInspectionPhoto']),
+            new Middleware('permission:traffic.behandle|traffic.process|traffic.manage', only: ['recordInspection', 'uploadInspectionPhotos', 'behandle']),
+            new Middleware('permission:traffic.process|traffic.manage', only: ['updateCustomsStatus', 'updateCustomsResponses', 'updateTracking', 'detectLiveArrival', 'storeOperationCost', 'deliverPod', 'deleteInspectionPhoto']),
+            new Middleware('permission:traffic.gateout|traffic.manage', only: ['gateOut']),
+            new Middleware('permission:traffic.manage', except: ['index', 'show', 'showInspectionPhoto', 'recordInspection', 'uploadInspectionPhotos', 'behandle', 'updateCustomsStatus', 'updateCustomsResponses', 'updateTracking', 'detectLiveArrival', 'storeOperationCost', 'deliverPod', 'deleteInspectionPhoto', 'gateOut']),
         ];
     }
     protected ShipmentWorkflowService $workflowService;
@@ -44,29 +46,44 @@ class TrafficWorkflowController extends Controller implements HasMiddleware
         Gate::authorize('traffic.view');
 
         $query = Shipment::with(['client', 'ceisaDocument', 'shippingVendor', 'inspectionPhotos', 'operationCosts'])
-            ->whereIn('status_tahap', [
-                'DO_RELEASED',
-                'TRAFFIC_SPPB',
-                'SPPB_RELEASED',
-                'TRAFFIC_HOLD',
-                'INSPECTION_CUSTOMS',
-                'STUFFING',
-                'NPE_ISSUED',
-                'VESSEL_DEPARTED',
-                'TRAFFIC_GATE_OUT',
-                'GATE_OUT',
-                'DELIVERED_POD',
-                'DELIVERED',
-            ]);
+            ->where(function ($q) {
+                $q->whereIn('status_tahap', [
+                    'DO_RELEASED',
+                    'TRAFFIC_SPPB',
+                    'SPPB_RELEASED',
+                    'TRAFFIC_HOLD',
+                    'INSPECTION_CUSTOMS',
+                    'STUFFING',
+                    'GATE_IN_CY',
+                    'NPE_ISSUED',
+                    'VESSEL_DEPARTED',
+                    'TRAFFIC_GATE_OUT',
+                    'GATE_OUT',
+                    'DELIVERED_POD',
+                    'DELIVERED',
+                    'P06_CUSTOMS_CLEARANCE',
+                    'P08_TRAFFIC_DELIVERY',
+                ])->orWhere(function ($exp) {
+                    $exp->where('jenis_layanan', 'EKSPORT_BC30')
+                        ->whereIn('status_tahap', ['CEISA_SUBMITTED', 'BILLING_ISSUED']);
+                });
+            });
 
         if ($request->filled('channel')) {
             $query->where('customs_channel', $request->channel);
         }
 
         $shipments = $query->latest()->paginate(10);
-        $shippingVendors = \App\Models\ShippingVendor::where('is_active', true)->orderBy('name')->get();
+        $shippingVendors = \App\Models\ShippingVendor::where('is_active', true)
+            ->orderByRaw("CASE WHEN vendor_type = 'TRUCKING' THEN 0 ELSE 1 END")
+            ->orderBy('name')
+            ->get();
+        $truckingVendors = $shippingVendors->where('vendor_type', \App\Models\ShippingVendor::TYPE_TRUCKING)->values();
+        if ($truckingVendors->isEmpty()) {
+            $truckingVendors = $shippingVendors;
+        }
 
-        return view('core.traffic_index', compact('shipments', 'shippingVendors'));
+        return view('core.traffic_index', compact('shipments', 'shippingVendors', 'truckingVendors'));
     }
 
     /**
@@ -105,9 +122,10 @@ class TrafficWorkflowController extends Controller implements HasMiddleware
         Gate::authorize('traffic.gateout');
 
         $validated = $request->validate([
-            'truck_plate_number' => 'required|string|max:20',
-            'driver_name' => 'required|string|max:100',
+            'truck_plate_number' => 'required|string|max:50',
+            'driver_name' => 'required|string|max:120',
             'surat_jalan_number' => 'required|string|max:100',
+            'gate_out_at' => 'nullable|date',
             'trucking_vendor_name' => 'nullable|string|max:150',
             'destination_address' => 'nullable|string|max:255',
             'trucking_cost' => 'nullable|numeric|min:0',
@@ -119,14 +137,35 @@ class TrafficWorkflowController extends Controller implements HasMiddleware
             return back()->with('error', 'DO belum dirilis! Kontainer tidak dapat keluar sebelum DO sah dari pelayaran.');
         }
 
+        $explicitGateOutAt = !empty($validated['gate_out_at'])
+            ? \Carbon\Carbon::parse($validated['gate_out_at'])
+            : null;
+
         $extraData = [
             'truck_plate_number' => $validated['truck_plate_number'],
             'driver_name' => $validated['driver_name'],
             'surat_jalan_number' => $validated['surat_jalan_number'],
             'trucking_vendor_name' => $validated['trucking_vendor_name'] ?? null,
             'traffic_notes' => 'Tujuan: ' . ($validated['destination_address'] ?? 'Gudang Klien'),
-            'gate_out_at' => now(),
+            'gate_out_at' => $explicitGateOutAt ?? now(),
         ];
+
+        $authService = app(\App\Services\Ceisa\CeisaAuthService::class);
+        if (!$authService->isMockMode()) {
+            try {
+                $manifestService = app(\App\Services\Ceisa\CeisaManifestService::class);
+                $tpsRes = $manifestService->queryTpsGateOut(
+                    (string) ($shipment->nomor_kontainer ?? ''),
+                    $shipment->sppb_no ?? $shipment->ceisaDocument?->nomor_sppb_npe,
+                    $shipment->ceisaDocument?->nomor_aju
+                );
+                if (!$explicitGateOutAt && ($tpsRes['status'] ?? '') === 'success' && !empty($tpsRes['data']['tgl_gate_out'])) {
+                    $extraData['gate_out_at'] = \Carbon\Carbon::parse($tpsRes['data']['tgl_gate_out']);
+                }
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning('TPS Gate-Out lookup failed: ' . $e->getMessage());
+            }
+        }
 
         $this->workflowService->advanceTraffic($shipment, 'GATE_OUT', $extraData);
 
@@ -165,7 +204,7 @@ class TrafficWorkflowController extends Controller implements HasMiddleware
         $podPath = null;
 
         if ($request->hasFile('pod_file')) {
-            $podPath = $request->file('pod_file')->store("shipments/{$shipment->shipment_number}/pod", 'public');
+            $podPath = $request->file('pod_file')->store("shipments/{$shipment->shipment_number}/pod", 'private');
         }
 
         $this->workflowService->advanceTraffic($shipment, 'DELIVERED', [
@@ -351,11 +390,14 @@ class TrafficWorkflowController extends Controller implements HasMiddleware
 
     /**
      * Upload Multi-Foto Pengecekan Fisik SPJM, Pembongkaran, Segel Kembali, atau Stuffing Ekspor
-     * Hak Akses: traffic.process
+     * Hak Akses: traffic.behandle | traffic.process | traffic.manage
      */
     public function uploadInspectionPhotos(string $id, Request $request)
     {
-        Gate::authorize('traffic.process');
+        $user = auth()->user();
+        if (!$user || !$user->hasAnyPermission(['traffic.behandle', 'traffic.process', 'traffic.manage'])) {
+            abort(403, 'Anda tidak memiliki izin untuk mengunggah foto pemeriksaan fisik (Behandle).');
+        }
 
         $shipment = Shipment::findOrFail($id);
         $allowedStages = array_merge(
@@ -377,7 +419,7 @@ class TrafficWorkflowController extends Controller implements HasMiddleware
 
         foreach ($request->file('photos') as $file) {
             $filename = time() . '_' . uniqid() . '_' . preg_replace('/[^A-Za-z0-9._-]/', '_', $file->getClientOriginalName());
-            $path = $file->storeAs("shipments/{$shipment->id}/inspection_photos/{$validated['stage']}", $filename, 'public');
+            $path = $file->storeAs("shipments/{$shipment->id}/inspection_photos/{$validated['stage']}", $filename, 'private');
 
             InspectionPhoto::create([
                 'shipment_id' => $shipment->id,
@@ -423,7 +465,47 @@ class TrafficWorkflowController extends Controller implements HasMiddleware
             'created_at' => now(),
         ]);
 
-        return back()->with('success', "{$uploadedCount} dokumentasi foto [{$stageLabel}] berhasil disimpan.");
+        $message = "{$uploadedCount} dokumentasi foto [{$stageLabel}] berhasil disimpan.";
+
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json([
+                'success' => true,
+                'uploaded_count' => $uploadedCount,
+                'stage' => $validated['stage'],
+                'message' => $message,
+            ]);
+        }
+
+        return back()->with('success', $message);
+    }
+
+    /**
+     * Tampilkan Foto Pemeriksaan Fisik secara aman dari disk private (fallback legacy public).
+     */
+    public function showInspectionPhoto(string $id, string $photoId)
+    {
+        $photo = InspectionPhoto::where('shipment_id', $id)->findOrFail($photoId);
+        if (!$photo->file_path) {
+            abort(404, 'Foto pemeriksaan tidak ditemukan.');
+        }
+
+        $diskName = Storage::disk('private')->exists($photo->file_path)
+            ? 'private'
+            : (Storage::disk('public')->exists($photo->file_path) ? 'public' : null);
+
+        if (!$diskName) {
+            abort(404, 'Berkas foto pemeriksaan tidak ditemukan di storage.');
+        }
+
+        $disk = Storage::disk($diskName);
+        $fullPath = $disk->path($photo->file_path);
+        $mime = $photo->mime_type ?: ($disk->mimeType($photo->file_path) ?: 'image/jpeg');
+
+        return response()->file($fullPath, [
+            'Content-Type' => $mime,
+            'Content-Disposition' => 'inline; filename="' . addslashes($photo->file_name ?? basename($photo->file_path)) . '"',
+            'Cache-Control' => 'private, no-store, max-age=0',
+        ]);
     }
 
     /**
@@ -434,8 +516,12 @@ class TrafficWorkflowController extends Controller implements HasMiddleware
         Gate::authorize('traffic.process');
 
         $photo = InspectionPhoto::where('shipment_id', $id)->findOrFail($photoId);
-        if ($photo->file_path && Storage::disk('public')->exists($photo->file_path)) {
-            Storage::disk('public')->delete($photo->file_path);
+        if ($photo->file_path) {
+            foreach (['private', 'public'] as $diskName) {
+                if (Storage::disk($diskName)->exists($photo->file_path)) {
+                    Storage::disk($diskName)->delete($photo->file_path);
+                }
+            }
         }
         $photo->delete();
 

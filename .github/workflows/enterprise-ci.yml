@@ -1,0 +1,49 @@
+name: Enterprise CI Quality Gate
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+jobs:
+  enterprise-qa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup PHP 8.3
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pdo_sqlite, mbstring, zip, gd, bcmath, xml, curl, openssl
+          coverage: none
+
+      - name: Cache Composer Dependencies
+        uses: actions/cache@v4
+        with:
+          path: vendor
+          key: ${{ runner.os }}-composer-${{ hashFiles('**/composer.lock') }}
+          restore-keys: ${{ runner.os }}-composer-
+
+      - name: Install Composer Dependencies
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Bootstrap Testing Environment
+        run: |
+          if [ ! -f .env ] && [ -f .env.example ]; then cp .env.example .env; fi
+          php artisan key:generate --force --no-interaction
+
+      - name: Compile All Blade Views
+        run: php artisan view:cache && php artisan view:clear
+
+      - name: Run Operational Health & External Smoke Checks
+        run: |
+          php artisan ops:health-check --json
+          php artisan ops:smoke-external --json
+
+      - name: Execute Full PHPUnit Enterprise Suite
+        run: php artisan test

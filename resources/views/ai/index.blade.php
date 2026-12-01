@@ -29,8 +29,8 @@
                 <span class="w-2 h-2 rounded-full bg-emerald-600 mr-2 animate-pulse"></span>
                 Gateway: ONLINE
             </span>
-            <a href="{{ route('api.mcp.tools') }}" target="_blank" class="inline-flex items-center space-x-1 px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition-all shadow-sm">
-                <span>⚡ Tools Schema JSON</span>
+            <a href="{{ route('settings.mcp') }}" class="inline-flex items-center space-x-1 px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition-all shadow-sm">
+                <span>⚡ MCP Hub &amp; Tools Schema</span>
             </a>
         </div>
     </div>
@@ -476,9 +476,9 @@
                     </div>
                     <p class="text-[11px] text-slate-300">Gateway OpenAI-compatible ini terhubung ke tunnel server AI berkemampuan tinggi dengan 13 varian model:</p>
                     <div class="p-3 rounded-xl bg-black/60 font-mono text-[11px] space-y-1.5 text-slate-200 border border-white/10">
-                        <div><strong class="text-indigo-400">Endpoint:</strong> <span class="text-emerald-300">{{ $aiEndpoint ?? 'https://r4g77gv.abc-tunnel.us/v1' }}</span></div>
-                        <div><strong class="text-indigo-400">Auth:</strong> Bearer sk-59807b... (Active)</div>
-                        <div><strong class="text-indigo-400">Default Model:</strong> cx/gpt-6-astra</div>
+                        <div><strong class="text-indigo-400">Endpoint:</strong> <span class="text-emerald-300">{{ $aiEndpoint ?: config('ai.endpoint', 'https://api.openai.com/v1') }}</span></div>
+                        <div><strong class="text-indigo-400">Auth:</strong> {{ !empty($aiApiKeyMasked) ? 'Bearer ' . $aiApiKeyMasked . ' (Active)' : 'Belum dikonfigurasi' }}</div>
+                        <div><strong class="text-indigo-400">Default Model:</strong> {{ $defaultModel ?? config('ai.default_model', 'cx/gpt-6-astra') }}</div>
                     </div>
                     <div class="pt-2">
                         <span class="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Daftar Model Tersedia:</span>
@@ -893,7 +893,7 @@ ITEMS:
 
                 <div>
                     <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Base Endpoint URL (OpenAI-compatible) <span class="text-rose-500">*</span></label>
-                    <input type="url" id="cfg_endpoint" value="{{ $aiEndpoint ?? 'https://r4g77gv.abc-tunnel.us/v1' }}" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-[#2C2C2E] dark:text-white font-mono text-xs focus:ring-2 focus:ring-indigo-500">
+                    <input type="url" id="cfg_endpoint" value="{{ $aiEndpoint ?: config('ai.endpoint', 'https://api.openai.com/v1') }}" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-[#2C2C2E] dark:text-white font-mono text-xs focus:ring-2 focus:ring-indigo-500">
                     <p class="text-[11px] text-slate-400 mt-1">Format: <code>https://host/v1</code> (tanpa slash di akhir, sistem otomatis memanggil <code>/chat/completions</code>)</p>
                 </div>
 

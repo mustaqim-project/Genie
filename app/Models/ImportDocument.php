@@ -67,4 +67,9 @@ class ImportDocument extends Model
     {
         return $this->hasMany(ImportValidation::class, 'document_id');
     }
+
+    public function getAppliedShipmentIdAttribute(): ?string
+    {
+        return $this->shipment_id;
+    }
 }

@@ -4,14 +4,14 @@ namespace Tests\Feature\Portal;
 
 use App\Models\Client;
 use App\Models\Shipment;
-use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\RateLimiter;
 use Tests\TestCase;
 
 class PublicPortalRateLimitTest extends TestCase
 {
-    use DatabaseTransactions;
+    use RefreshDatabase;
 
     protected Shipment $shipment;
     protected string $token;

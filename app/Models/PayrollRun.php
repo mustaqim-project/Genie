@@ -23,11 +23,24 @@ class PayrollRun extends Model
         'period',
         'status',
         'approved_by_id',
+        'requested_to_finance_at',
+        'paid_recap_at',
+        'disbursed_proof_path',
+    ];
+
+    protected $casts = [
+        'requested_to_finance_at' => 'datetime',
+        'paid_recap_at' => 'datetime',
     ];
 
     public function approvedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'approved_by_id');
+    }
+
+    public function approver(): BelongsTo
+    {
+        return $this->approvedBy();
     }
 
     public function payslips(): HasMany

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Traits\Auditable;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -9,8 +10,9 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class CeisaDocument extends Model
 {
-    use HasFactory, HasUuids, SoftDeletes;
+    use HasFactory, HasUuids, SoftDeletes, Auditable;
 
+    protected $table = 'ceisa_documents';
     protected $keyType = 'string';
     public $incrementing = false;
 
@@ -21,6 +23,7 @@ class CeisaDocument extends Model
         'tanggal_daftar',
         'kode_kantor',
         'nama_kantor',
+        'ceisa_header_id',
         'status',
         'status_description',
         'jalur',
@@ -52,6 +55,12 @@ class CeisaDocument extends Model
         'bank_nama',
         'is_schema_valid',
         'schema_validation_message',
+        'version_number',
+        'payload_sha256',
+        'submitted_at',
+        'submitted_by',
+        'retry_count',
+        'last_correlation_id',
         'kode_billing',
         'total_billing',
         'tgl_jatuh_tempo_billing',
@@ -68,6 +77,9 @@ class CeisaDocument extends Model
         'tanggal_tiba' => 'date',
         'tanggal_periksa' => 'date',
         'is_schema_valid' => 'boolean',
+        'version_number' => 'integer',
+        'retry_count' => 'integer',
+        'submitted_at' => 'datetime',
         'tgl_jatuh_tempo_billing' => 'datetime',
         'tanggal_sppb_npe' => 'datetime',
         'ndbm_kurs' => 'decimal:2',
@@ -82,6 +94,11 @@ class CeisaDocument extends Model
     public function logs()
     {
         return $this->hasMany(CeisaApiLog::class, 'nomor_aju', 'nomor_aju')->orderByDesc('created_at');
+    }
+
+    public function versions()
+    {
+        return $this->hasMany(CeisaDocumentVersion::class, 'ceisa_document_id')->orderByDesc('version_number');
     }
 
     public function shipment()
@@ -117,6 +134,7 @@ class CeisaDocument extends Model
             'JALUR_HIJAU', 'SPPB', 'NPE' => 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400',
             'JALUR_KUNING' => 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400',
             'JALUR_MERAH' => 'bg-rose-100 text-rose-700 dark:bg-rose-900/30 dark:text-rose-400',
+            'SUBMISSION_PENDING_RETRY' => 'bg-orange-100 text-orange-700 dark:bg-orange-950/50 dark:text-orange-300 border border-orange-300/60',
             'REJECT' => 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400',
             default => 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300',
         };
@@ -125,6 +143,75 @@ class CeisaDocument extends Model
     public function getStatusTerakhirAttribute(): ?string
     {
         return $this->status_description ?? $this->status;
+    }
+
+    /**
+     * Get per-application-lifecycle HS Code Lartas cache (auto-isolated across tests & Octane workers).
+     *
+     * @return array<string, array{has_lartas: bool, lartas: ?string}>
+     */
+    protected static function getLartasHsCache(): array
+    {
+        return app()->bound('ceisa.lartas_hs_cache') ? app('ceisa.lartas_hs_cache') : [];
+    }
+
+    /**
+     * @param array<string, array{has_lartas: bool, lartas: ?string}> $cache
+     */
+    protected static function setLartasHsCache(array $cache): void
+    {
+        app()->instance('ceisa.lartas_hs_cache', $cache);
+    }
+
+    /**
+     * Batch-preload Lartas metadata from hs_codes table for a collection of CeisaDocuments (1 SQL query total).
+     */
+    public static function preloadLartasCache(iterable $documents): void
+    {
+        $cache = self::getLartasHsCache();
+        $codes = [];
+        foreach ($documents as $doc) {
+            foreach (($doc->raw_payload['barang'] ?? []) as $b) {
+                $pos = preg_replace('/[^0-9]/', '', (string) ($b['posTarif'] ?? ($b['hs_code'] ?? ($b['kode_hs'] ?? ''))));
+                if ($pos !== '' && !isset($cache[$pos])) {
+                    $codes[$pos] = true;
+                }
+            }
+        }
+
+        if (empty($codes)) {
+            return;
+        }
+
+        $uniqueCodes = array_keys($codes);
+        try {
+            $dbRows = \App\Models\HsCode::query()
+                ->whereIn(\Illuminate\Support\Facades\DB::raw("REPLACE(REPLACE(REPLACE(code, '.', ''), ' ', ''), '-', '')"), $uniqueCodes)
+                ->get(['code', 'has_lartas', 'lartas_desc']);
+
+            foreach ($dbRows as $row) {
+                $clean = preg_replace('/[^0-9]/', '', (string) $row->code);
+                $cache[$clean] = [
+                    'has_lartas' => (bool) $row->has_lartas,
+                    'lartas' => $row->lartas_desc ?: ($row->has_lartas ? 'Wajib Perizinan K/L' : 'Bebas Lartas'),
+                ];
+            }
+        } catch (\Throwable $e) {
+            // Abaikan jika tabel hs_codes belum tersedia
+        }
+
+        $hsService = app(\App\Services\Ceisa\CeisaHsCodeService::class);
+        foreach ($uniqueCodes as $cleanCode) {
+            if (!isset($cache[$cleanCode])) {
+                $tariff = $hsService->getTariffAndLartas($cleanCode);
+                $cache[$cleanCode] = [
+                    'has_lartas' => !empty($tariff['has_lartas']),
+                    'lartas' => $tariff['lartas'] ?? null,
+                ];
+            }
+        }
+
+        self::setLartasHsCache($cache);
     }
 
     /**
@@ -139,20 +226,30 @@ class CeisaDocument extends Model
         $lartasBarang = [];
         $nonLartasBarang = [];
 
-        $hsService = app(\App\Services\Ceisa\CeisaHsCodeService::class);
+        $cache = self::getLartasHsCache();
+        $missingCodes = [];
+        foreach ($barang as $b) {
+            $pos = preg_replace('/[^0-9]/', '', (string) ($b['posTarif'] ?? ($b['hs_code'] ?? ($b['kode_hs'] ?? ''))));
+            if ($pos !== '' && empty($b['has_lartas']) && !isset($cache[$pos])) {
+                $missingCodes[] = $pos;
+            }
+        }
+        if (!empty($missingCodes)) {
+            self::preloadLartasCache([$this]);
+            $cache = self::getLartasHsCache();
+        }
 
         foreach ($barang as $b) {
-            $pos = preg_replace('/[^0-9]/', '', (string)($b['posTarif'] ?? ($b['hs_code'] ?? ($b['kode_hs'] ?? ''))));
+            $pos = preg_replace('/[^0-9]/', '', (string) ($b['posTarif'] ?? ($b['hs_code'] ?? ($b['kode_hs'] ?? ''))));
             $uraian = $b['uraian'] ?? ($b['uraian_barang'] ?? ($b['description'] ?? 'Barang'));
 
-            $hasLartas = !empty($b['has_lartas']);
+            $hasLartas = !empty($b['has_lartas']) || (($b['pernyataanLartas'] ?? 'T') === 'Y');
             $lartasDesc = $b['lartas'] ?? ($b['lartas_info'] ?? null);
 
-            if (!$hasLartas && !empty($pos)) {
-                $tariff = $hsService->getTariffAndLartas($pos);
-                if (!empty($tariff['has_lartas'])) {
+            if ($pos !== '' && isset($cache[$pos])) {
+                if (!empty($cache[$pos]['has_lartas'])) {
                     $hasLartas = true;
-                    $lartasDesc = $tariff['lartas'] ?? 'Wajib Perizinan K/L';
+                    $lartasDesc = $lartasDesc ?: ($cache[$pos]['lartas'] ?? 'Wajib Perizinan K/L');
                 }
             }
 
@@ -245,7 +342,15 @@ class CeisaDocument extends Model
      */
     public function canSubmitCeisa(): bool
     {
-        return !$this->isBillingLocked();
+        if ($this->isBillingLocked()) {
+            return false;
+        }
+
+        return in_array(
+            strtoupper((string) $this->status),
+            ['DRAFT', 'REJECT', 'SUBMISSION_PENDING_RETRY', 'SIAP_KIRIM', ''],
+            true
+        );
     }
 
     /**
@@ -253,7 +358,7 @@ class CeisaDocument extends Model
      */
     public function isEditable(): bool
     {
-        return in_array($this->status, ['DRAFT', 'REJECTED', 'PENDING']);
+        return in_array($this->status, ['DRAFT', 'REJECT', 'REJECTED', 'SUBMISSION_PENDING_RETRY', 'PENDING'], true);
     }
 
     /**
@@ -269,7 +374,7 @@ class CeisaDocument extends Model
             return false;
         }
 
-        return in_array(strtoupper((string) $this->status), ['DRAFT', 'REJECT'], true);
+        return in_array(strtoupper((string) $this->status), ['DRAFT', 'REJECT', 'SUBMISSION_PENDING_RETRY'], true);
     }
 }
 

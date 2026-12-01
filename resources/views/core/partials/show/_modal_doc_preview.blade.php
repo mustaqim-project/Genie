@@ -1,0 +1,49 @@
+<!-- Inline Document Preview Modal -->
+<div id="inline-document-preview-modal"
+     x-data="{
+         previewModalOpen: false,
+         previewTitle: '',
+         previewUrl: '',
+         previewIsImage: false,
+         open(url, title, isImg) {
+             this.previewUrl = url || '';
+             this.previewTitle = title || '';
+             this.previewIsImage = !!isImg;
+             this.previewModalOpen = true;
+         },
+         close() {
+             this.previewModalOpen = false;
+         }
+     }"
+     x-on:open-doc-preview.window="open($event.detail.url, $event.detail.title, $event.detail.isImg)"
+     x-show="previewModalOpen" 
+     x-cloak 
+     class="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div @click.away="close()" class="bg-white dark:bg-[#1C1C1E] rounded-3xl border border-black/10 dark:border-white/15 shadow-2xl max-w-5xl w-full h-[85vh] flex flex-col overflow-hidden">
+        <div class="px-5 py-3.5 bg-slate-50 dark:bg-white/[0.04] border-b border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2 min-w-0">
+                <i data-lucide="file-text" class="w-4 h-4 text-[#0284c7] shrink-0"></i>
+                <span class="font-mono font-bold text-xs text-slate-800 dark:text-white truncate" x-text="previewTitle"></span>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+                <a :href="previewUrl" target="_blank" class="btn-apple-gray text-xs px-3 py-1.5 inline-flex items-center gap-1">
+                    <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+                    <span>Buka Penuh</span>
+                </a>
+                <button type="button" @click="close()" class="px-3 py-1.5 rounded-xl bg-slate-200 hover:bg-slate-300 dark:bg-white/10 text-xs font-semibold cursor-pointer">
+                    Tutup
+                </button>
+            </div>
+        </div>
+        <div class="flex-1 bg-slate-100 dark:bg-[#111113] overflow-auto flex items-center justify-center p-2">
+            <template x-if="previewIsImage && previewUrl">
+                <img :src="previewUrl" :alt="previewTitle" class="max-w-full max-h-full rounded-xl shadow-md object-contain">
+            </template>
+            <template x-if="!previewIsImage && previewUrl">
+                <object :data="previewUrl + '#toolbar=1'" type="application/pdf" class="w-full h-full rounded-xl border-0 bg-white">
+                    <iframe :src="previewUrl" class="w-full h-full rounded-xl border-0 bg-white"></iframe>
+                </object>
+            </template>
+        </div>
+    </div>
+</div>

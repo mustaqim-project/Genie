@@ -1,0 +1,179 @@
+        <!-- ============================================== -->
+        <!-- TAB 1: BERKAS LAMPIRAN & PERIZINAN LARTAS      -->
+        <!-- ============================================== -->
+        <div x-show="activeTab === 'docs'" class="p-5 sm:p-6 space-y-6">
+            <div>
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-black/[0.06] dark:border-white/[0.06] pb-3 mb-4">
+                    <div>
+                        <h3 class="font-bold text-sm text-slate-900 dark:text-white">Checklist Berkas Pengapalan</h3>
+                        <p class="text-slate-500 dark:text-slate-400 text-xs mt-0.5">Unggah berkas Invoice, Packing List, dan Bill of Lading asli klien untuk validasi pabean.</p>
+                    </div>
+                    <span class="text-xs font-mono font-semibold text-slate-500 dark:text-slate-400 tabular-nums">
+                        {{ $shipment->documents->where('status', 'VERIFIED')->count() }} / {{ $shipment->documents->count() }} Lolos Verifikasi
+                    </span>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    @foreach($shipment->documents as $doc)
+                        <div class="p-4 rounded-2xl border transition-all flex flex-col justify-between
+                            @if($doc->status === 'VERIFIED') bg-emerald-50/40 dark:bg-emerald-950/20 border-emerald-200/80 dark:border-emerald-800/40
+                            @elseif($doc->status === 'UPLOADED') bg-[#0284c7]/5 dark:bg-[#0284c7]/10 border-[#0284c7]/20
+                            @elseif($doc->status === 'REJECTED') bg-rose-50/40 dark:bg-rose-950/20 border-rose-200/80 dark:border-rose-900/40
+                            @else bg-black/[0.02] dark:bg-white/[0.03] border-black/[0.06] dark:border-white/[0.06] @endif">
+                            
+                            <div>
+                                <div class="flex items-center justify-between mb-2">
+                                    <span class="font-mono font-bold text-xs text-slate-800 dark:text-white">
+                                        {{ $doc->jenis_dokumen }}
+                                    </span>
+                                    <span class="px-2.5 py-0.5 rounded-full text-[10px] font-semibold font-mono
+                                        @if($doc->status === 'VERIFIED') bg-emerald-100 dark:bg-emerald-900/40 text-emerald-800 dark:text-emerald-300 border border-emerald-300/60
+                                        @elseif($doc->status === 'UPLOADED') bg-[#0284c7]/15 text-[#0284c7] border border-[#0284c7]/30
+                                        @elseif($doc->status === 'REJECTED') bg-rose-100 dark:bg-rose-900/40 text-rose-800 dark:text-rose-300 border border-rose-300/60
+                                        @else bg-slate-200/80 dark:bg-white/10 text-slate-700 dark:text-slate-400 @endif">
+                                        {{ $doc->status }}
+                                    </span>
+                                </div>
+
+                                <div class="text-xs text-slate-700 dark:text-slate-300 font-medium mb-1.5 leading-snug">
+                                    {{ $doc->title_label }}
+                                </div>
+
+                                <div class="text-[11px] text-slate-400 dark:text-slate-500 mb-3 truncate flex items-center gap-1.5">
+                                    @if($doc->nama_file)
+                                        <i data-lucide="file" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
+                                        <span class="truncate">{{ $doc->nama_file }}</span>
+                                        @if($doc->file_size_kb) <span class="tabular-nums">({{ $doc->file_size_kb }} KB)</span> @endif
+                                    @else
+                                        <span class="italic text-slate-400">Belum ada berkas terlampir</span>
+                                    @endif
+                                </div>
+                            </div>
+
+                            <div class="pt-3 border-t border-black/[0.06] dark:border-white/[0.06] space-y-2">
+                                @can('document.create')
+                                <form action="{{ route('core.document.upload-document', $shipment->id) }}" method="POST" enctype="multipart/form-data" class="flex items-center gap-2">
+                                    @csrf
+                                    <input type="hidden" name="document_type" value="{{ $doc->jenis_dokumen }}">
+                                    <input type="file" name="document_file" required class="text-[10px] text-slate-500 dark:text-slate-400 w-full file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-[10px] file:font-semibold file:bg-black/5 dark:file:bg-white/10 file:text-slate-700 dark:file:text-slate-200 hover:file:bg-black/10">
+                                    <button type="submit" class="btn-apple-filled px-2.5 py-1 text-[11px] shrink-0">
+                                        Upload
+                                    </button>
+                                </form>
+                                @endcan
+
+                                <div class="flex items-center justify-between pt-1">
+                                    @if($doc->file_path)
+                                        @php
+                                            $docExt = strtolower(pathinfo((string) ($doc->nama_file ?? $doc->file_path), PATHINFO_EXTENSION));
+                                            $isImgDoc = in_array($docExt, ['png', 'jpg', 'jpeg', 'webp', 'gif'], true);
+                                        @endphp
+                                        <div class="flex items-center gap-3">
+                                            <button type="button"
+                                                    @click="openDocPreview('{{ route('core.document.preview-doc', [$shipment->id, $doc->id]) }}', '{{ addslashes($doc->nama_file ?? $doc->jenis_dokumen) }}', {{ $isImgDoc ? 'true' : 'false' }})"
+                                                    class="text-[11px] text-[#0284c7] hover:underline font-semibold inline-flex items-center gap-1 cursor-pointer">
+                                                <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+                                                <span>Preview</span>
+                                            </button>
+                                            <a href="{{ route('core.document.download-doc', [$shipment->id, $doc->id]) }}" target="_blank"
+                                               class="text-[11px] text-slate-600 dark:text-slate-300 hover:underline font-semibold inline-flex items-center gap-1">
+                                                <i data-lucide="download" class="w-3 h-3"></i>
+                                                <span>Unduh</span>
+                                            </a>
+                                        </div>
+                                    @else
+                                        <span></span>
+                                    @endif
+
+                                    @can('document.verify')
+                                        @if($doc->status === 'UPLOADED')
+                                        <form action="{{ route('core.document.verify-document', [$shipment->id, $doc->id]) }}" method="POST">
+                                            @csrf
+                                            <button type="submit" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-[10px] transition-colors flex items-center gap-1 shadow-2xs">
+                                                <i data-lucide="check" class="w-3 h-3"></i>
+                                                <span>Setujui</span>
+                                            </button>
+                                        </form>
+                                        @endif
+                                    @endcan
+                                </div>
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+            </div>
+
+            <!-- Seksi 2: Dokumen Perizinan Lartas Tambahan -->
+            <div class="pt-4 border-t border-black/[0.06] dark:border-white/[0.06]">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                    <div>
+                        <h3 class="font-bold text-sm text-slate-900 dark:text-white">Dokumen Perizinan Khusus &amp; Lartas (Bila Ada)</h3>
+                        <p class="text-slate-500 dark:text-slate-400 text-xs mt-0.5">Surat Persetujuan Impor (PI Kemendag), Laporan Surveyor (LS), Sertifikat SNI, atau dokumen karantina.</p>
+                    </div>
+                    @can('document.create')
+                    <button type="button" onclick="openLazyShowModal('add-item-customs-doc', 'modal-add-item-customs-doc')"
+                            class="btn-apple-filled px-3 py-1.5 text-xs inline-flex items-center gap-1.5">
+                        <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                        <span>Tambah Dokumen Lartas</span>
+                    </button>
+                    @endcan
+                </div>
+
+                @if($shipment->itemCustomsDocuments->isNotEmpty())
+                    <div class="border border-black/[0.06] dark:border-white/[0.08] rounded-2xl overflow-x-auto">
+                        <table class="w-full text-left text-xs">
+                            <thead class="bg-black/[0.02] dark:bg-white/[0.02] text-slate-500 dark:text-slate-400 font-semibold uppercase text-[10px] tracking-wider border-b border-black/[0.06] dark:border-white/[0.06]">
+                                <tr>
+                                    <th class="p-3.5">Kode &amp; Nama Dokumen</th>
+                                    <th class="p-3.5">Item Kargo Terkait</th>
+                                    <th class="p-3.5">Instansi Penerbit</th>
+                                    <th class="p-3.5">No. &amp; Tanggal Dokumen</th>
+                                    <th class="p-3.5">Status</th>
+                                    <th class="p-3.5 text-right">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-black/[0.04] dark:divide-white/[0.04]">
+                                @foreach($shipment->itemCustomsDocuments as $customDoc)
+                                    <tr class="hover:bg-black/[0.02] dark:hover:bg-white/[0.02] transition-colors">
+                                        <td class="p-3.5 font-medium text-slate-800 dark:text-white">
+                                            <span class="font-mono font-bold text-[#0284c7]">[{{ $customDoc->kode_dokumen }}]</span> {{ $customDoc->nama_dokumen }}
+                                        </td>
+                                        <td class="p-3.5 text-slate-600 dark:text-slate-300">
+                                            <span class="font-mono text-[#0284c7] font-semibold">{{ $customDoc->item->kode_hs ?? '-' }}</span> <span class="text-slate-300 dark:text-slate-600">/</span> {{ Str::limit($customDoc->item->uraian_barang ?? 'Seluruh Barang', 35) }}
+                                        </td>
+                                        <td class="p-3.5 text-slate-500 dark:text-slate-400">
+                                            {{ $customDoc->instansi_penerbit ?? '-' }}
+                                        </td>
+                                        <td class="p-3.5 font-mono text-slate-800 dark:text-slate-200">
+                                            {{ $customDoc->nomor_dokumen ?? 'Belum ada nomor' }}
+                                            @if($customDoc->tanggal_dokumen)
+                                                <div class="text-[10px] text-slate-400 dark:text-slate-500 font-sans tabular-nums">{{ $customDoc->tanggal_dokumen->format('d/m/Y') }}</div>
+                                            @endif
+                                        </td>
+                                        <td class="p-3.5">
+                                            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-semibold font-mono
+                                                @if($customDoc->status === 'VERIFIED') bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-200/80
+                                                @elseif($customDoc->status === 'UPLOADED') bg-[#0284c7]/10 text-[#0284c7] border border-[#0284c7]/20
+                                                @else bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-400 border border-amber-200/80 @endif">
+                                                {{ $customDoc->status }}
+                                            </span>
+                                        </td>
+                                        <td class="p-3.5 text-right">
+                                            <button type="button" 
+                                                    onclick="openFulfillDocModal({{ json_encode($customDoc) }}, '{{ addslashes($customDoc->item->uraian_barang ?? '') }}', '{{ $customDoc->item->kode_hs ?? '' }}')"
+                                                    class="btn-apple-gray text-[11px] px-2.5 py-1">
+                                                Lengkapi
+                                            </button>
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                @else
+                    <div class="p-6 rounded-2xl bg-black/[0.02] dark:bg-white/[0.02] border border-black/[0.06] dark:border-white/[0.06] text-slate-500 dark:text-slate-400 text-xs text-center">
+                        Tidak ada persyaratan izin lartas khusus yang terdeteksi untuk pengapalan ini.
+                    </div>
+                @endif
+            </div>
+        </div>

@@ -3,32 +3,69 @@
 namespace App\Services\Ceisa;
 
 use App\Models\CeisaDocument;
+use App\Models\CeisaReference;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class DocumentBC20Service
 {
     /**
-     * Generate Nomor Aju 26 digit untuk BC 2.0
+     * Generate Nomor Aju 26 digit secara atomic untuk BC 2.0
      * Pola: [4 digit kantor] [2 digit tipe doc: 20] [6 digit id perusahaan] [8 digit YYYYMMDD] [6 digit sequence]
      */
     public static function generateNomorAju(?string $kodeKantor = null): string
     {
         $kantor = $kodeKantor ?? config('ceisa.company.default_kode_kantor', '040300');
-        $kantor4 = substr($kantor, 0, 4);
+        $kantor4 = substr((string) $kantor, 0, 4);
         $jenisDoc = '20';
-        $idPerusahaan = str_pad(substr(config('ceisa.company.id_perusahaan', '012345'), 0, 6), 6, '0', STR_PAD_RIGHT);
+        $idPerusahaan = str_pad(substr((string) config('ceisa.company.id_perusahaan', '012345'), 0, 6), 6, '0', STR_PAD_RIGHT);
         $today = date('Ymd');
+        $prefix = "{$kantor4}{$jenisDoc}{$idPerusahaan}{$today}";
 
-        $existingAju = CeisaDocument::withTrashed()
-            ->where('nomor_aju', 'like', "{$kantor4}{$jenisDoc}{$idPerusahaan}{$today}%")
-            ->pluck('nomor_aju')
-            ->map(fn($num) => (int) substr($num, -6))
-            ->toArray();
+        $nextFromDocs = static function () use ($prefix): int {
+            $existingAju = CeisaDocument::withTrashed()
+                ->where('nomor_aju', 'like', "{$prefix}%")
+                ->pluck('nomor_aju')
+                ->map(fn ($num) => (int) substr((string) $num, -6))
+                ->toArray();
 
-        $maxSeq = !empty($existingAju) ? max($existingAju) : 0;
-        $seq = $maxSeq + 1;
-        $seqFormatted = str_pad((string) $seq, 6, '0', STR_PAD_LEFT);
+            return !empty($existingAju) ? max($existingAju) : 0;
+        };
 
-        return "{$kantor4}{$jenisDoc}{$idPerusahaan}{$today}{$seqFormatted}";
+        try {
+            if (Schema::hasTable('ceisa_aju_sequences')) {
+                $seq = DB::transaction(function () use ($prefix, $nextFromDocs): int {
+                    $row = DB::table('ceisa_aju_sequences')->where('prefix', $prefix)->lockForUpdate()->first();
+                    $maxExisting = $nextFromDocs();
+
+                    if (!$row) {
+                        $next = $maxExisting + 1;
+                        DB::table('ceisa_aju_sequences')->insert([
+                            'prefix' => $prefix,
+                            'last_seq' => $next,
+                            'updated_at' => now(),
+                        ]);
+
+                        return $next;
+                    }
+
+                    $next = max((int) $row->last_seq, $maxExisting) + 1;
+                    DB::table('ceisa_aju_sequences')->where('prefix', $prefix)->update([
+                        'last_seq' => $next,
+                        'updated_at' => now(),
+                    ]);
+
+                    return $next;
+                });
+
+                return $prefix . str_pad((string) $seq, 6, '0', STR_PAD_LEFT);
+            }
+        } catch (\Throwable $e) {
+            // Fallback ke query standar jika berjalan di luar konteks database migrasi penuh
+        }
+
+        $seq = $nextFromDocs() + 1;
+        return $prefix . str_pad((string) $seq, 6, '0', STR_PAD_LEFT);
     }
 
     /**
@@ -55,9 +92,13 @@ class DocumentBC20Service
         $importirAlamat = $data['importir_alamat'] ?? config('ceisa.company.address', 'Jl. Pelabuhan Nusantara II No. 12, Tanjung Priok, Jakarta Utara');
         $importirNib = $data['importir_nib'] ?? config('ceisa.company.nib', '9120009876543');
 
-        $supplierNama = $data['supplier_nama'] ?? 'OVERSEAS EXPORT CO., LTD.';
-        $supplierAlamat = $data['supplier_alamat'] ?? '88 Industrial Park, Harbor City';
-        $supplierNegara = $data['supplier_negara'] ?? 'CN';
+        $supplierNama = array_key_exists('supplier_nama', $data)
+            ? trim((string) $data['supplier_nama'])
+            : 'OVERSEAS EXPORT CO., LTD.';
+        $supplierAlamat = array_key_exists('supplier_alamat', $data)
+            ? trim((string) $data['supplier_alamat'])
+            : '88 Industrial Park, Harbor City';
+        $supplierNegara = strtoupper(substr(trim((string) ($data['supplier_negara'] ?? 'CN')), 0, 2));
 
         // 1. Array Barang & Kalkulasi Pungutan BM/PDRI + Matriks Fasilitas
         $rawBarang = $data['barang'] ?? [];
@@ -88,9 +129,29 @@ class DocumentBC20Service
             '7' => 'sudah_dilunasi',
         ];
 
+        // Hitung proporsi FOB barang agar CIF item selaras dengan Header CIF (FOB + Freight + Asuransi + Biaya Tambahan - Pengurang)
+        $totalItemFob = 0.0;
+        $hasExplicitItemCif = true;
+        foreach ($rawBarang as $it) {
+            if (!isset($it['cif'])) {
+                $hasExplicitItemCif = false;
+            }
+            $totalItemFob += (float) ($it['fob'] ?? ($it['cif'] ?? 0));
+        }
+        $cifProrationRatio = (!$hasExplicitItemCif && $totalItemFob > 0 && $cif > 0)
+            ? ($cif / $totalItemFob)
+            : 1.0;
+
         foreach ($rawBarang as $index => $item) {
             $seri = $index + 1;
-            $itemCif = (float) ($item['cif'] ?? ($item['fob'] ?? ($cif / max(1, count($rawBarang)))));
+            $rawItemFob = (float) ($item['fob'] ?? ($item['cif'] ?? 0));
+            if (isset($item['cif'])) {
+                $itemCif = (float) $item['cif'];
+            } elseif ($rawItemFob > 0) {
+                $itemCif = round($rawItemFob * $cifProrationRatio, 2);
+            } else {
+                $itemCif = round($cif / max(1, count($rawBarang)), 2);
+            }
             $itemCifRupiah = round($itemCif * $kurs);
             $itemJumlah = (float) ($item['jumlah'] ?? ($item['jumlah_satuan'] ?? ($item['jumlahSatuan'] ?? 1)));
             $itemNetto = (float) ($item['netto'] ?? 1);
@@ -143,7 +204,7 @@ class DocumentBC20Service
                 $tipe = 'TANPA TIPE';
             }
 
-            $posTarif = preg_replace('/[^0-9]/', '', (string) ($item['hs_code'] ?? ($item['pos_tarif'] ?? ($item['posTarif'] ?? ($item['kode_hs'] ?? '84713020')))));
+            $posTarif = preg_replace('/[^0-9]/', '', (string) ($item['hs_code'] ?? ($item['pos_tarif'] ?? ($item['posTarif'] ?? ($item['kode_hs'] ?? '')))));
             $isLartas = strtoupper((string) ($item['pernyataan_lartas'] ?? ($item['pernyataanLartas'] ?? 'NON')));
             $lartasFlag = in_array($isLartas, ['Y', 'YA', 'LARTAS', '1', 'TRUE'], true) ? 'Y' : 'T';
 
@@ -240,10 +301,10 @@ class DocumentBC20Service
         $tanggalTiba = $data['tanggal_tiba'] ?? ($data['eta'] ?? date('Y-m-d'));
 
         // 3. Manifes BC 1.1 Inward
-        $nomorBc11 = $data['nomor_bc11'] ?? '001234';
-        $tanggalBc11 = $data['tanggal_bc11'] ?? date('Y-m-d');
-        $posBc11 = str_pad($data['pos_bc11'] ?? '0001', 4, '0', STR_PAD_LEFT);
-        $subposBc11 = str_pad($data['subpos_bc11'] ?? '00000001', 8, '0', STR_PAD_LEFT);
+        $nomorBc11 = $data['nomor_bc11'] ?? null;
+        $tanggalBc11 = $data['tanggal_bc11'] ?? null;
+        $posBc11 = !empty($data['pos_bc11']) ? str_pad((string) $data['pos_bc11'], 4, '0', STR_PAD_LEFT) : null;
+        $subposBc11 = !empty($data['subpos_bc11']) ? str_pad((string) $data['subpos_bc11'], 8, '0', STR_PAD_LEFT) : null;
         $subsubposBc11 = $data['subsubpos_bc11'] ?? null;
         $kodeTutupPu = $data['kode_tutup_pu'] ?? '11'; // 11: BC 1.1
 
@@ -283,15 +344,15 @@ class DocumentBC20Service
                     'kodeTipeKontainer' => (string) ($c['kodeTipeKontainer'] ?? ($c['tipe'] ?? '1')),
                 ];
             }, $data['kontainer'], array_keys($data['kontainer'])))
-            : [
+            : (!empty($data['nomor_kontainer']) ? [
                 [
                     'seriKontainer' => 1,
-                    'nomorKontainer' => $data['nomor_kontainer'] ?? 'TEMU1234567',
+                    'nomorKontainer' => (string) $data['nomor_kontainer'],
                     'kodeUkuranKontainer' => (string) ($data['ukuran_kontainer'] ?? '40'),
                     'kodeJenisKontainer' => (string) ($data['tipe_kontainer'] ?? '8'), // 8: FCL
                     'kodeTipeKontainer' => '1', // 1: General/Dry Cargo
                 ],
-            ];
+            ] : []);
 
         $dokumenRows = !empty($data['dokumen']) && is_array($data['dokumen'])
             ? array_values($data['dokumen'])
@@ -375,7 +436,7 @@ class DocumentBC20Service
                 [
                     'seriEntitas' => 1,
                     'kodeEntitas' => '1', // Importir
-                    'kodeJenisIdentitas' => (string) ($data['importir_jenis_identitas'] ?? '6'),
+                    'kodeJenisIdentitas' => CeisaPayloadSerializer::resolveIdentityType($importirNpwp, $data['importir_jenis_identitas'] ?? null),
                     'nomorIdentitas' => $importirNpwp,
                     'nibEntitas' => $importirNib,
                     'namaEntitas' => $importirNama,
@@ -386,7 +447,7 @@ class DocumentBC20Service
                 [
                     'seriEntitas' => 2,
                     'kodeEntitas' => '7', // Pemilik Barang
-                    'kodeJenisIdentitas' => (string) ($data['pemilik_jenis_identitas'] ?? '6'),
+                    'kodeJenisIdentitas' => CeisaPayloadSerializer::resolveIdentityType($data['pemilik_npwp'] ?? $importirNpwp, $data['pemilik_jenis_identitas'] ?? null),
                     'nomorIdentitas' => preg_replace('/[^0-9]/', '', $data['pemilik_npwp'] ?? $importirNpwp),
                     'namaEntitas' => $data['pemilik_nama'] ?? $importirNama,
                     'alamatEntitas' => $data['pemilik_alamat'] ?? $importirAlamat,
@@ -402,14 +463,14 @@ class DocumentBC20Service
                 [
                     'seriEntitas' => 4,
                     'kodeEntitas' => '10', // Penjual / Seller LN
-                    'kodeNegara' => $data['seller_negara'] ?? $supplierNegara,
+                    'kodeNegara' => strtoupper(trim((string) ($data['seller_negara'] ?? $supplierNegara))),
                     'namaEntitas' => $data['seller_nama'] ?? $supplierNama,
                     'alamatEntitas' => $data['seller_alamat'] ?? $supplierAlamat,
                 ],
                 [
                     'seriEntitas' => 5,
                     'kodeEntitas' => '11', // Pemusatan
-                    'kodeJenisIdentitas' => (string) ($data['pemusatan_jenis_identitas'] ?? '6'),
+                    'kodeJenisIdentitas' => CeisaPayloadSerializer::resolveIdentityType($data['pemusatan_npwp'] ?? $importirNpwp, $data['pemusatan_jenis_identitas'] ?? null),
                     'nomorIdentitas' => preg_replace('/[^0-9]/', '', $data['pemusatan_npwp'] ?? $importirNpwp),
                     'namaEntitas' => $data['pemusatan_nama'] ?? $importirNama,
                     'alamatEntitas' => $data['pemusatan_alamat'] ?? $importirAlamat,
@@ -417,7 +478,7 @@ class DocumentBC20Service
                 [
                     'seriEntitas' => 6,
                     'kodeEntitas' => '4', // PPJK
-                    'kodeJenisIdentitas' => (string) ($data['ppjk_jenis_identitas'] ?? '6'),
+                    'kodeJenisIdentitas' => CeisaPayloadSerializer::resolveIdentityType($data['ppjk_npwp'] ?? config('ceisa.company.npwp', '012345678012000'), $data['ppjk_jenis_identitas'] ?? null),
                     'nomorIdentitas' => preg_replace('/[^0-9]/', '', $data['ppjk_npwp'] ?? config('ceisa.company.npwp', '012345678012000')),
                     'namaEntitas' => $data['ppjk_nama'] ?? config('ceisa.company.name', 'PT AGUNG TRANS SOLUSINDO'),
                     'alamatEntitas' => $data['ppjk_alamat'] ?? config('ceisa.company.address', ''),
@@ -432,9 +493,9 @@ class DocumentBC20Service
                 [
                     'seriPengangkut' => 1,
                     'kodeCaraAngkut' => (string) ($data['cara_angkut'] ?? '1'), // 1: Laut
-                    'namaPengangkut' => $data['nama_sarana_pengangkut'] ?? 'COSCO SHIPPING TAURUS',
-                    'nomorPengangkut' => $data['nomor_voyage'] ?? '021E',
-                    'kodeBendera' => $data['bendera_kapal'] ?? 'PA',
+                    'namaPengangkut' => $data['nama_sarana_pengangkut'] ?? null,
+                    'nomorPengangkut' => $data['nomor_voyage'] ?? null,
+                    'kodeBendera' => $data['bendera_kapal'] ?? null,
                 ],
             ],
 
@@ -474,6 +535,248 @@ class DocumentBC20Service
                 'totalPpn' => $totalPpn,
                 'totalPph' => $totalPph,
                 'totalPungutan' => $totalPungutan,
+            ],
+        ];
+    }
+
+    /**
+     * Audit kepatuhan & rekonsiliasi lokal CEISA 4.0 BC 2.0 (Pre-Flight Check).
+     * Mengembalikan daftar error pemblokir, warning audit, skor kesiapan (0-100), dan metrik rekonsiliasi Header vs Barang.
+     *
+     * @return array<string, mixed>
+     */
+    public static function validateCompliance(array $payload, array $lartasMap = []): array
+    {
+        $errors = [];
+        $warnings = [];
+        $checksPassed = 0;
+        $checksTotal = 0;
+
+        $addCheck = function (bool $passed, int $stage, string $code, string $field, string $msg, bool $blocking = true) use (&$errors, &$warnings, &$checksPassed, &$checksTotal) {
+            $checksTotal++;
+            if ($passed) {
+                $checksPassed++;
+                return;
+            }
+            $entry = ['stage' => $stage, 'code' => $code, 'field' => $field, 'message' => $msg];
+            if ($blocking) {
+                $errors[] = $entry;
+            } else {
+                $warnings[] = $entry;
+            }
+        };
+
+        $header = is_array($payload['header'] ?? null) ? $payload['header'] : [];
+        $nomorAju = (string) ($payload['nomorAju'] ?? ($header['nomorAju'] ?? ''));
+        $kodeKantor = (string) ($payload['kodeKantor'] ?? ($header['kodeKantor'] ?? ''));
+        $kodeValuta = strtoupper(trim((string) ($payload['kodeValuta'] ?? ($header['kodeValuta'] ?? ''))));
+        $kurs = (float) ($payload['ndpbm'] ?? ($header['ndbm'] ?? 0));
+        $cif = (float) ($payload['cif'] ?? ($header['cif'] ?? 0));
+        $fob = (float) ($payload['fob'] ?? ($header['fob'] ?? 0));
+        $bruto = (float) ($payload['bruto'] ?? ($header['bruto'] ?? 0));
+        $netto = (float) ($payload['netto'] ?? ($header['netto'] ?? 0));
+
+        // 1. Header Checks
+        $addCheck(strlen(preg_replace('/[^0-9]/', '', $nomorAju)) === 26, 1, 'AJU_LENGTH', 'nomorAju', 'Nomor Aju harus 26 digit standar DJBC.');
+        $addCheck(preg_match('/^\d{6}$/', trim($kodeKantor)) === 1, 1, 'KANTOR_CODE', 'kodeKantor', 'Kode Kantor Pabean wajib 6 digit angka (misal: 040300).');
+
+        // 2. Entitas Checks
+        $entitasByKode = collect($payload['entitas'] ?? [])->keyBy('kodeEntitas');
+        $eImp = $entitasByKode->get('1', []);
+        $ePengirim = $entitasByKode->get('9', []);
+        $ePpjk = $entitasByKode->get('4', []);
+        $impNpwp = preg_replace('/[^0-9]/', '', (string) ($eImp['nomorIdentitas'] ?? ''));
+        $addCheck(
+            !empty($eImp['namaEntitas']) && in_array(strlen($impNpwp), [15, 16], true),
+            2,
+            'IMPORTIR_INVALID',
+            'entitas.importir',
+            'Nama & NPWP Importir (15/16 digit) wajib terisi valid.'
+        );
+        $pengirimNegara = strtoupper(trim((string) ($ePengirim['kodeNegara'] ?? '')));
+        $addCheck(
+            !empty($ePengirim['namaEntitas'])
+                && preg_match('/^[A-Z]{2}$/', $pengirimNegara) === 1
+                && CeisaReference::isValidCode('negara', $pengirimNegara),
+            2,
+            'PENGIRIM_INVALID',
+            'entitas.pengirim',
+            'Nama dan Kode Negara ISO-2 Pengirim/Supplier luar negeri wajib terisi dan sesuai referensi resmi.'
+        );
+        $addCheck(!empty($ePpjk['namaEntitas']), 2, 'PPJK_EMPTY', 'entitas.ppjk', 'Data PPJK sebaiknya dilengkapi sesuai Surat Kuasa.', false);
+
+        // 3. Dokumen Pelengkap Checks
+        $dokumen = $payload['dokumen'] ?? [];
+        $docCodes = collect($dokumen)->pluck('kodeDokumen')->map(fn ($c) => (string) $c)->all();
+        $hasInvoice = in_array('380', $docCodes, true);
+        $hasTransportDoc = in_array('705', $docCodes, true) || in_array('740', $docCodes, true);
+        $hasPl = in_array('217', $docCodes, true);
+        $addCheck($hasInvoice, 3, 'DOC_INVOICE', 'dokumen.380', 'Commercial Invoice (Kode 380) belum tercantum pada tab Dokumen.', false);
+        $addCheck($hasTransportDoc, 3, 'DOC_BL_AWB', 'dokumen.705', 'Bill of Lading (705) atau Air Waybill (740) belum tercantum pada tab Dokumen.', false);
+        $addCheck($hasPl, 3, 'DOC_PL', 'dokumen.217', 'Packing List (Kode 217) belum tercantum pada tab Dokumen.', false);
+
+        // 4. Pengangkut & Manifes BC 1.1
+        $angkut = $payload['pengangkut'][0] ?? [];
+        $addCheck(!empty($angkut['namaPengangkut']), 4, 'CARRIER_NAME', 'pengangkut.namaPengangkut', 'Nama Sarana Pengangkut (Kapal/Pesawat) wajib diisi.');
+        $addCheck(
+            !empty($payload['kodePelMuat']) && !empty($payload['kodePelTujuan']),
+            4,
+            'PORTS_REQUIRED',
+            'pengangkut.pelabuhan',
+            'Pelabuhan Muat dan Pelabuhan Bongkar wajib dipilih.'
+        );
+        $addCheck(
+            !empty($payload['nomorBc11']) && !empty($payload['posBc11']),
+            4,
+            'BC11_MISSING',
+            'pengangkut.nomorBc11',
+            'Nomor & Pos BC 1.1 belum diisi — lengkapi sebelum pengajuan PIB final agar tidak ditolak manifest CEISA.',
+            false
+        );
+
+        // 5. Kemasan & Kontainer Checks
+        $kemasan = $payload['kemasan'] ?? [];
+        $totalKemasanHeader = (int) collect($kemasan)->sum(fn ($k) => (int) ($k['jumlahKemasan'] ?? 0));
+        $addCheck($totalKemasanHeader > 0, 5, 'KEMASAN_EMPTY', 'kemasan', 'Jumlah kemasan (header) harus lebih dari 0.', false);
+
+        $kontainer = $payload['kontainer'] ?? [];
+        $invalidContainers = [];
+        foreach ($kontainer as $kRow) {
+            $num = strtoupper(trim((string) ($kRow['nomorKontainer'] ?? '')));
+            if ($num !== '' && !preg_match('/^[A-Z]{4}[0-9]{7}$/', $num)) {
+                $invalidContainers[] = $num;
+            }
+        }
+        $addCheck(
+            empty($invalidContainers),
+            5,
+            'CONTAINER_ISO6346',
+            'kontainer',
+            'Nomor kontainer tidak sesuai format ISO 6346 (4 huruf + 7 angka): ' . implode(', ', $invalidContainers),
+            false
+        );
+
+        // 6. Transaksi & Berat Checks
+        $addCheck(
+            preg_match('/^[A-Z]{3}$/', $kodeValuta) === 1 && CeisaReference::isValidCode('valuta', $kodeValuta),
+            6,
+            'VALUTA_CODE',
+            'kodeValuta',
+            'Kode Valuta wajib 3 huruf ISO dan sesuai referensi valuta resmi CEISA (misal: USD, EUR, JPY).'
+        );
+        $addCheck($kurs > 0, 6, 'KURS_ZERO', 'ndpbm', 'Kurs NDPBM (KMK) harus lebih besar dari 0.');
+        $addCheck($cif > 0, 6, 'CIF_ZERO', 'cif', 'Nilai Pabean (CIF) harus lebih besar dari 0.');
+        $addCheck($bruto > 0 && $netto > 0, 6, 'WEIGHT_ZERO', 'bruto', 'Berat Kotor (Bruto) dan Berat Bersih (Netto) wajib lebih besar dari 0.');
+        $addCheck($bruto >= $netto, 6, 'BRUTO_LT_NETTO', 'netto', "Berat Kotor ({$bruto} KG) tidak boleh lebih kecil dari Berat Bersih ({$netto} KG).");
+        if (strtoupper((string) ($payload['kodeAsuransi'] ?? 'LN')) === 'LN' && (float) ($payload['asuransi'] ?? 0) <= 0 && $fob > 0) {
+            $addCheck(false, 6, 'ASURANSI_LN_ZERO', 'asuransi', 'Asuransi Luar Negeri (LN) bernilai 0 — pastikan memang polis DN (Kode 430) atau sudah termasuk CIF.', false);
+        }
+
+        // 7. Barang & Rekonsiliasi Checks
+        $barang = $payload['barang'] ?? [];
+        $addCheck(count($barang) > 0, 7, 'BARANG_EMPTY', 'barang', 'Minimal harus ada 1 item barang dalam PIB BC 2.0.');
+
+        $sumBarangCif = 0.0;
+        $sumBarangFob = 0.0;
+        $sumBarangNetto = 0.0;
+        $sumBarangKemasan = 0;
+        $badHsItems = [];
+        $emptyUraianItems = [];
+        $invalidQtyCifItems = [];
+        $lartasUnlinked = [];
+        $hasLicenseDoc = !empty(array_intersect($docCodes, ['810', '814', '831', '852', '853', '854', '860', '861', '862', '880', '911']));
+
+        foreach ($barang as $idx => $item) {
+            $seri = $item['seriBarang'] ?? ($idx + 1);
+            $pos = preg_replace('/[^0-9]/', '', (string) ($item['posTarif'] ?? ''));
+            $uraianItem = trim((string) ($item['uraian'] ?? ''));
+            if ($uraianItem === '') {
+                $emptyUraianItems[] = "Seri #{$seri}";
+            }
+            $itemQty = (float) ($item['jumlahSatuan'] ?? 0);
+            $itemNetto = (float) ($item['netto'] ?? 0);
+            $itemCif = (float) ($item['cif'] ?? 0);
+            $itemFob = (float) ($item['fob'] ?? $itemCif);
+
+            if ($itemQty <= 0 || $itemCif <= 0) {
+                $invalidQtyCifItems[] = "Seri #{$seri}";
+            }
+
+            $sumBarangCif += $itemCif;
+            $sumBarangFob += $itemFob;
+            $sumBarangNetto += $itemNetto;
+            $sumBarangKemasan += (int) ($item['jumlahKemasan'] ?? 0);
+
+            if (strlen($pos) !== 8) {
+                $badHsItems[] = "Seri #{$seri} ({$pos})";
+            }
+
+            $isLartas = ($item['pernyataanLartas'] ?? 'T') === 'Y' || !empty($lartasMap[$pos]['has_lartas']);
+            if ($isLartas && empty($item['barangDokumen']) && !$hasLicenseDoc) {
+                $lartasUnlinked[] = "Seri #{$seri} (HS {$pos})";
+            }
+        }
+
+        $addCheck(empty($badHsItems), 7, 'HS_8_DIGIT', 'barang.posTarif', 'Pos Tarif BTKI wajib 8 digit angka pada: ' . implode(', ', $badHsItems));
+        $addCheck(empty($emptyUraianItems), 7, 'URAIAN_EMPTY', 'barang.uraian', 'Uraian barang impor wajib diisi pada: ' . implode(', ', $emptyUraianItems));
+        $addCheck(empty($invalidQtyCifItems), 7, 'ITEM_QTY_CIF', 'barang.cif', 'Jumlah satuan & nilai CIF tiap barang harus > 0 pada: ' . implode(', ', $invalidQtyCifItems));
+        $addCheck(empty($lartasUnlinked), 7, 'LARTAS_DOC_MISSING', 'barang.barangDokumen', 'Item terindikasi Lartas belum memiliki dokumen perizinan K/L terlampir: ' . implode(', ', $lartasUnlinked), false);
+
+        // Rekonsiliasi CIF & Netto
+        $cifDiff = round(abs($cif - $sumBarangCif), 2);
+        $cifBalanced = $cif <= 0 || ($cifDiff <= max(1.0, $cif * 0.01));
+        $addCheck(
+            $cifBalanced,
+            7,
+            'RECONCILE_CIF',
+            'barang.cif',
+            "Selisih total CIF barang (" . number_format($sumBarangCif, 2) . ") vs Header CIF (" . number_format($cif, 2) . ") sebesar " . number_format($cifDiff, 2) . ".",
+            false
+        );
+
+        $nettoDiff = round(abs($netto - $sumBarangNetto), 2);
+        $nettoBalanced = $netto <= 0 || ($nettoDiff <= max(1.0, $netto * 0.01));
+        $addCheck(
+            $nettoBalanced,
+            7,
+            'RECONCILE_NETTO',
+            'barang.netto',
+            "Selisih total Netto barang (" . number_format($sumBarangNetto, 2) . " KG) vs Header Netto (" . number_format($netto, 2) . " KG).",
+            false
+        );
+
+        // 8. Pernyataan Checks
+        $addCheck(!empty($payload['namaTtd']), 9, 'TTD_MISSING', 'namaTtd', 'Nama penandatangan pernyataan wajib diisi.', false);
+
+        $officialSchema = CeisaPayloadSerializer::validateOfficialSchema(
+            CeisaPayloadSerializer::serialize($payload, '20'),
+            '20'
+        );
+
+        $score = $checksTotal > 0 ? (int) round(($checksPassed / $checksTotal) * 100) : 0;
+
+        return [
+            'valid' => count($errors) === 0,
+            'ready_to_submit' => count($errors) === 0,
+            'score' => $score,
+            'checks_passed' => $checksPassed,
+            'checks_total' => $checksTotal,
+            'errors' => $errors,
+            'warnings' => $warnings,
+            'official_schema' => $officialSchema,
+            'reconciliation' => [
+                'header_fob' => round($fob, 2),
+                'items_fob' => round($sumBarangFob, 2),
+                'header_cif' => round($cif, 2),
+                'items_cif' => round($sumBarangCif, 2),
+                'cif_diff' => $cifDiff,
+                'cif_balanced' => $cifBalanced,
+                'header_netto' => round($netto, 2),
+                'items_netto' => round($sumBarangNetto, 2),
+                'netto_diff' => $nettoDiff,
+                'netto_balanced' => $nettoBalanced,
+                'header_kemasan' => $totalKemasanHeader,
+                'items_kemasan' => $sumBarangKemasan,
             ],
         ];
     }

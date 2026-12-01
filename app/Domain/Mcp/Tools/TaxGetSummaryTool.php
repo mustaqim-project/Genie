@@ -15,7 +15,7 @@ class TaxGetSummaryTool implements McpToolInterface
 
     public function getDescription(): string
     {
-        return 'Rekapitulasi perpajakan pabean & freight forwarding: PPN Keluaran 11% jasa PPJK, estimasi PPh 23 withholding tax, dan pajak impor pabean (PPh 22 & PPN Impor).';
+        return 'Rekapitulasi perpajakan pabean & freight forwarding: PPN Keluaran 1.1% jasa forwarding & PPJK (PMK 71/2022), estimasi PPh 23 withholding tax, dan pajak impor pabean (PPh 22 & PPN Impor).';
     }
 
     public function getCategory(): string
@@ -40,18 +40,22 @@ class TaxGetSummaryTool implements McpToolInterface
 
     public function execute(array $arguments = []): array
     {
-        $invoices = ClientInvoice::get();
+        $invoices = ClientInvoice::where('status', '!=', 'VOID')->get();
         $totalPpnKeluaran = (float) $invoices->sum('ppn_jasa_idr');
-        $totalJasa = (float) $invoices->sum('jasa_ppjk_idr');
-        $estimasiPph23DipungutKlien = round($totalJasa * 0.02); // 2% jasa handling freight
+        $totalDppJasa = (float) $invoices->sum(
+            fn ($i) => (float) $i->jasa_ppjk_idr + (float) $i->biaya_trucking_idr + (float) $i->biaya_pelayaran_idr
+        );
+        $totalJasaPpjk = (float) $invoices->sum('jasa_ppjk_idr');
+        $estimasiPph23DipungutKlien = round($totalDppJasa * 0.02); // 2% jasa handling freight
         $totalTalanganPabean = (float) $invoices->sum('talangan_pabean_idr');
 
         return [
             'success' => true,
             'summary_period' => $arguments['period'] ?? 'this_month',
             'pajak_perusahaan' => [
-                'total_dpp_jasa_ppjk_idr' => $totalJasa,
-                'total_ppn_keluaran_11_idr' => $totalPpnKeluaran,
+                'total_dpp_jasa_ppjk_idr' => $totalDppJasa,
+                'jasa_ppjk_only_idr' => $totalJasaPpjk,
+                'total_ppn_keluaran_1_1_idr' => $totalPpnKeluaran,
                 'estimasi_pph_23_potong_klien_2_idr' => $estimasiPph23DipungutKlien,
             ],
             'dana_talangan_pabean_reimburse' => [

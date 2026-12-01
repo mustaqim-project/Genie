@@ -49,7 +49,7 @@ class HrmGetPayrollSummaryTool implements McpToolInterface
             $employeesCount = 18;
         }
 
-        $totalGajiPokok = (float) Employee::sum('base_salary');
+        $totalGajiPokok = (float) Employee::all()->sum(fn ($e) => (float) ($e->base_salary ?? 0));
         if ($totalGajiPokok <= 0) {
             $totalGajiPokok = 98500000.0;
         }

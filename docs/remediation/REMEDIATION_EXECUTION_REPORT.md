@@ -4,8 +4,8 @@
 **Environment:** Local Enterprise Node (`c:\laragon\www\GENIE`)  
 **PHP / Framework:** PHP 8.3.28 / Laravel 13.20.0  
 **Database:** MySQL 8.4.3 (`PATS_CEISA`) & Isolated In-Memory SQLite (`:memory:`)  
-**Execution Date:** 16 November 2026  
-**Status:** COMPLETED & PRODUCTION-READY (100% Verified)  
+**Execution Date:** 16 November 2026 (Baseline 16 items) & 27–30 November 2026 (Enterprise 35-Gap M1–M5)  
+**Status:** Baseline 16 items reconciled; Milestones M1–M5 VERIFIED (`R4.1`–`R4.3` — 49/49 Non-E2E Files, 244/244 Tests, 1,977 Assertions, 0 `DatabaseTransactions`, PHPUnit 12.5.31 / Laravel 13.20.0 / PHP 8.3.28); Pre-Existing E2E `R4*` & Full E2E Deferred to M6  
 **Deliverable Document:** `docs/remediation/REMEDIATION_EXECUTION_REPORT.md`  
 
 ---
@@ -186,12 +186,12 @@ Setiap perbaikan wajib memenuhi kriteria:
 ### 3.3 Kategori MEDIUM (P2)
 
 #### AUDIT-MED-01: Penghapusan Dead Monolithic Controllers (DoController & TrafficController)
-- **Akar Masalah:** `app/Http/Controllers/DoController.php` dan `app/Http/Controllers/TrafficController.php` adalah controller sisa migrasi lama yang sudah tidak lagi direferensikan dalam rute aktif karena fungsionalitasnya telah dipindahkan ke `ShipmentTrackingController` dan `ShipmentDocumentController`.
+- **Akar Masalah:** `app/Http/Controllers/DoController.php` dan `app/Http/Controllers/TrafficController.php` adalah controller sisa migrasi lama yang sudah tidak lagi direferensikan dalam rute aktif karena fungsionalitasnya telah ditangani oleh `DoWorkflowController`, `TrafficWorkflowController`, `ProjectTrackingController`, dan `ShipmentProjectController`.
 - **Tindakan Remediasi:**
   - Menghapus file `app/Http/Controllers/DoController.php` dan `app/Http/Controllers/TrafficController.php`.
-  - Melakukan audit menyeluruh terhadap `routes/web.php` dan dependency injection untuk memastikan tidak ada pemanggilan yang tertinggal.
+  - Pada Milestone M5 (`R4.2`), membersihkan sisa dead `use` imports `DoController` dan `TrafficController` di `routes/web.php` serta memverifikasi `php artisan route:list --json`.
 - **Verifikasi & Bukti:**
-  - `php artisan route:list`: Tidak ada error controller binding, semua rute operasional berjalan normal.
+  - `php artisan route:list --json`: Tidak ada error controller binding maupun referensi `DoController`/`TrafficController`.
 - **Hasil:** **PASSED & VERIFIED**
 
 #### AUDIT-MED-02: Pembersihan View Shims Redundant (core/do & core/traffic)
@@ -220,16 +220,22 @@ Setiap perbaikan wajib memenuhi kriteria:
     ```php
     public static function current(): self
     {
-        return self::firstOrCreate([], [
-            'app_id'                 => config('services.meta.app_id', ''),
-            'phone_number_id'        => config('services.meta.phone_number_id', ''),
-            'waba_id'                => config('services.meta.waba_id', ''),
-            'business_account_id'    => config('services.meta.business_account_id', ''),
-            'permanent_access_token' => config('services.meta.access_token', ''),
-            'webhook_verify_token'   => config('services.meta.webhook_token', 'GENIE_WABA_VERIFY_TOKEN'),
-            'api_version'            => 'v21.0',
-            'is_active'              => false,
-        ]);
+        return self::firstOrCreate(
+            [],
+            [
+                'display_phone_number' => config('services.whatsapp.display_phone', '+62 812-9000-8888'),
+                'verified_name' => config('services.whatsapp.verified_name', 'PT AGUNG TRANS LOGISTICS'),
+                'phone_number_id' => config('services.whatsapp.phone_number_id', '109283746501928'),
+                'waba_id' => config('services.whatsapp.waba_id', '104928374829103'),
+                'quality_rating' => 'GREEN',
+                'messaging_limit_tier' => 'TIER_10K',
+                'is_connected' => false,
+                'auto_send_sppb' => true,
+                'auto_send_npe' => true,
+                'auto_send_do' => true,
+                'auto_send_billing' => true,
+            ]
+        );
     }
     ```
   - Mengganti seluruh blok duplikasi pada ketiga controller dengan pemanggilan `WhatsappSetting::current()`.
@@ -322,4 +328,8 @@ Menindaklanjuti permintaan spesifik pengguna: *"jangan di wrap tablenya, freeze 
 
 ## 6. KESIMPULAN & SIGN-OFF
 
-Seluruh 16 temuan audit dari `docs/COMPREHENSIVE_END_TO_END_AUDIT_REPORT.md` telah diselesaikan, diuji secara empiris, dan didokumentasikan secara lengkap. Sistem GENIE ERP v2.0 kini beroperasi pada performa optimal, memiliki arsitektur yang bersih, bebas dari dead code, dan telah memenuhi standar kesiapan aplikasi enterprise tingkat produksi.
+Remediasi 16 temuan historis 16 November 2026 beserta 35 gap audit enterprise (Milestone M1–M5 selesai & terverifikasi: `R4.1` konsolidasi skema & FK, `R4.2` `BackupSystemArchiveCommand` Laravel `13.20.0` / `Asia/Jakarta` / cleanup, `R4.3` **49/49 file non-E2E** [`48` file M5 = `242` tests / `1,929` assertions + `1` file ke-49 dari sesi eksternal konkuren `tests/Feature/MobileApiAndMcpEnterpriseTest.php` = `2` tests / `48` assertions] lulus **244/244 tests, 1,977 assertions, 0 failures, 0 errors, 0 `DatabaseTransactions`**, `exit 0` pada PHPUnit `12.5.31` / PHP `8.3.28`) telah terdokumentasi secara faktual dan dapat diverifikasi secara independen melalui PHPUnit dan Artisan CLI.
+
+### Catatan & Caveats M5 (Ditangguhkan ke Milestone M6)
+- **Seeding Runtime (`T1-R4.3-04`):** Durasi penuh suite non-E2E (`307.57s` / `305,471 ms`) melampaui timeout `120s` pada `T1-R4.3-04` karena `DatabaseSeeder.php:757` memanggil `Btki2022DatabaseSeeder` berulang kali pada setiap `$this->seed()` di bawah `RefreshDatabase`.
+- **Defek Assertion E2E Pra-Eksis (`tests/Feature/E2E/`):** `T1-R4.1-02` (`vendor_bills.vendor_name` vs skema aktual `vendor_type`/`ref_no`), `T1-R4.2-03` & `T4-16` (pemeriksaan teks non-JSON `schedule:list` untuk `'Asia/Jakarta'` sedangkan Laravel `13.20.0` menampilkannya pada `schedule:list --json`), dan `T4-06` (`CheckDemurrageAlertsCommand` `Shipment` global scope leak saat `R-CS` terautentikasi) ditangguhkan ke Milestone M6 bersama eksekusi penuh E2E Tiers 1–4.

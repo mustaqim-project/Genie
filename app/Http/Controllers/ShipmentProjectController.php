@@ -22,8 +22,8 @@ class ShipmentProjectController extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
-            new Middleware('permission:document.view', only: ['index', 'show']),
-            new Middleware('permission:document.create|document.edit', except: ['index', 'show']),
+            new Middleware('permission:document.view', only: ['index', 'show', 'downloadDocument', 'previewDocument', 'previewItemDocument', 'systemSources', 'loadModal', 'loadShowModal']),
+            new Middleware('permission:document.create|document.edit', except: ['index', 'show', 'downloadDocument', 'previewDocument', 'previewItemDocument', 'systemSources', 'loadModal', 'loadShowModal']),
         ];
     }
     protected ShipmentWorkflowService $workflowService;
@@ -209,7 +209,9 @@ class ShipmentProjectController extends Controller implements HasMiddleware
             'non_lartas_shipments' => $nonLartasShipmentsCount,
         ];
 
-        return view('core.document_index', compact('shipments', 'clients', 'vendors', 'stats'));
+        $systemSources = app(\App\Services\Shipment\EnterpriseCoreService::class)->getSystemPullSources();
+
+        return view('core.document_index', compact('shipments', 'clients', 'vendors', 'stats', 'systemSources'));
     }
 
     /**
@@ -333,7 +335,15 @@ class ShipmentProjectController extends Controller implements HasMiddleware
             ], 422);
         }
 
-        $extracted = $this->workflowService->parseDocumentsForPreview($files, $clientId, $aiModel, $useAi, $preferredType);
+        try {
+            $extracted = $this->workflowService->parseDocumentsForPreview($files, $clientId, $aiModel, $useAi, $preferredType);
+        } catch (\Throwable $e) {
+            return response()->json([
+                'status' => 'error',
+                'success' => false,
+                'message' => $e->getMessage(),
+            ], 422);
+        }
 
         return response()->json([
             'status' => 'success',
@@ -394,33 +404,40 @@ class ShipmentProjectController extends Controller implements HasMiddleware
             'ai_model' => 'nullable|string|max:100',
             'after_action' => 'nullable|in:project,fill_bc_form,post_ceisa',
             'bundle_classifications' => 'nullable|array',
-            'bl_file' => 'nullable|file|max:20480',
-            'invoice_file' => 'nullable|file|max:20480',
-            'packing_list_file' => 'nullable|file|max:20480',
-            'coo_file' => 'nullable|file|max:20480',
-            'sc_po_file' => 'nullable|file|max:20480',
-            'insurance_file' => 'nullable|file|max:20480',
-            'booking_file' => 'nullable|file|max:20480',
-            'lartas_file' => 'nullable|file|max:20480',
-            'etc_file' => 'nullable|file|max:20480',
-            'bundle_files.*' => 'nullable|file|max:51200',
-            'documents.*' => 'nullable|file|max:20480',
+            'bl_file' => 'nullable|file|mimes:pdf,jpg,jpeg,png,webp,xlsx,xls,csv,txt|max:20480',
+            'invoice_file' => 'nullable|file|mimes:pdf,jpg,jpeg,png,webp,xlsx,xls,csv,txt|max:20480',
+            'packing_list_file' => 'nullable|file|mimes:pdf,jpg,jpeg,png,webp,xlsx,xls,csv,txt|max:20480',
+            'coo_file' => 'nullable|file|mimes:pdf,jpg,jpeg,png,webp,xlsx,xls,csv,txt|max:20480',
+            'sc_po_file' => 'nullable|file|mimes:pdf,jpg,jpeg,png,webp,xlsx,xls,csv,txt|max:20480',
+            'insurance_file' => 'nullable|file|mimes:pdf,jpg,jpeg,png,webp,xlsx,xls,csv,txt|max:20480',
+            'booking_file' => 'nullable|file|mimes:pdf,jpg,jpeg,png,webp,xlsx,xls,csv,txt|max:20480',
+            'lartas_file' => 'nullable|file|mimes:pdf,jpg,jpeg,png,webp,xlsx,xls,csv,txt|max:20480',
+            'etc_file' => 'nullable|file|mimes:pdf,jpg,jpeg,png,webp,xlsx,xls,csv,txt|max:20480',
+            'bundle_files.*' => 'nullable|file|mimes:pdf,jpg,jpeg,png,webp,zip,xlsx,xls,csv,txt|max:51200',
+            'documents.*' => 'nullable|file|mimes:pdf,jpg,jpeg,png,webp,xlsx,xls,csv,txt|max:20480',
         ]);
 
-        if ($hasFiles) {
-            $files = [];
-            foreach (['bl_file', 'invoice_file', 'packing_list_file', 'coo_file', 'sc_po_file', 'insurance_file', 'booking_file', 'lartas_file', 'etc_file', 'bundle_files', 'documents'] as $fk) {
-                if ($request->hasFile($fk)) {
-                    $files[$fk] = $request->file($fk);
+        try {
+            if ($hasFiles) {
+                $files = [];
+                foreach (['bl_file', 'invoice_file', 'packing_list_file', 'coo_file', 'sc_po_file', 'insurance_file', 'booking_file', 'lartas_file', 'etc_file', 'bundle_files', 'documents'] as $fk) {
+                    if ($request->hasFile($fk)) {
+                        $files[$fk] = $request->file($fk);
+                    }
                 }
-            }
 
-            $shipment = $this->workflowService->createProjectFromUploadedDocuments($files, $validated, auth()->id());
-            $modeLabel = filter_var($validated['use_ai'] ?? false, FILTER_VALIDATE_BOOLEAN) ? 'AI + Rule Engine' : 'Rule Engine Offline (Tanpa AI)';
-            $msg = "Proyek {$shipment->project_no} berhasil dibuat otomatis dari bundle dokumen ({$modeLabel}).";
-        } else {
-            $shipment = $this->workflowService->createProject($validated, auth()->id());
-            $msg = "Proyek {$shipment->project_no} berhasil dibuat. Slot checklist dokumen wajib telah diinisialisasi.";
+                $shipment = $this->workflowService->createProjectFromUploadedDocuments($files, $validated, auth()->id());
+                $modeLabel = filter_var($validated['use_ai'] ?? false, FILTER_VALIDATE_BOOLEAN) ? 'AI + Rule Engine' : 'Rule Engine Offline (Tanpa AI)';
+                $msg = "Proyek {$shipment->project_no} berhasil dibuat otomatis dari bundle dokumen ({$modeLabel}).";
+            } else {
+                $shipment = $this->workflowService->createProject($validated, auth()->id());
+                $msg = "Proyek {$shipment->project_no} berhasil dibuat. Slot checklist dokumen wajib telah diinisialisasi.";
+            }
+        } catch (\InvalidArgumentException|\DomainException|\RuntimeException $e) {
+            if ($request->expectsJson()) {
+                return response()->json(['status' => 'error', 'success' => false, 'message' => $e->getMessage()], 422);
+            }
+            return back()->withInput()->with('error', $e->getMessage());
         }
 
         $afterAction = $validated['after_action'] ?? 'project';
@@ -484,10 +501,103 @@ class ShipmentProjectController extends Controller implements HasMiddleware
         Gate::authorize('document.create');
 
         $shipment = Shipment::findOrFail($id);
+
+        $hasUploadedDocs = $shipment->documents()
+            ->where(function ($q) {
+                $q->whereIn('status', ['UPLOADED', 'VERIFIED'])
+                  ->orWhereNotNull('file_path');
+            })
+            ->exists();
+
+        if (!$hasUploadedDocs) {
+            $msg = 'Tidak ada dokumen terunggah untuk disinkronkan ulang.';
+            if (request()->expectsJson()) {
+                return response()->json([
+                    'status' => 'error',
+                    'success' => false,
+                    'message' => $msg,
+                ], 422);
+            }
+            return back()->with('error', $msg);
+        }
+
         $extracted = $this->workflowService->reSyncShipmentFromDocuments($shipment);
 
         return redirect()->route('core.document.show', $shipment->id)
             ->with('success', "Data proyek {$shipment->shipment_number} berhasil disinkronkan & diperbarui dari dokumen terlampir.");
+    }
+
+    /**
+     * Daftar sumber data sistem (Sales Order, Quotation, Proyek Terdahulu) untuk ditarik ke Proyek Baru.
+     */
+    public function systemSources()
+    {
+        Gate::authorize('document.view');
+
+        return response()->json([
+            'status' => 'success',
+            'data' => app(\App\Services\Shipment\EnterpriseCoreService::class)->getSystemPullSources(),
+        ]);
+    }
+
+    /**
+     * Tarik data dari sistem (Sales Order / Quotation / Clone Shipment) menjadi Proyek Pengapalan baru.
+     */
+    public function createFromSystemSource(Request $request)
+    {
+        Gate::authorize('document.create');
+
+        $validated = $request->validate([
+            'source_type' => 'required|in:sales_order,quotation,shipment',
+            'source_id' => 'required|uuid',
+            'bl_number' => 'required|string|max:100',
+            'type' => 'required|in:IMPORT,EXPORT',
+        ]);
+
+        try {
+            $shipment = app(\App\Services\Shipment\EnterpriseCoreService::class)->createShipmentFromSystemSource(
+                $validated['source_type'],
+                $validated['source_id'],
+                $validated['bl_number'],
+                $validated['type']
+            );
+        } catch (\DomainException $e) {
+            if ($request->expectsJson()) {
+                return response()->json(['status' => 'error', 'success' => false, 'message' => $e->getMessage()], 422);
+            }
+            return back()->withInput()->with('error', $e->getMessage());
+        }
+
+        return redirect()->route('core.document.show', $shipment->id)
+            ->with('success', "Proyek {$shipment->project_no} berhasil dibuat dengan menarik data dari {$validated['source_type']}.");
+    }
+
+    /**
+     * Lanjutkan proyek ke tahap berikutnya secara fleksibel dengan validasi mitigasi risiko.
+     */
+    public function advanceStage(string $id, Request $request)
+    {
+        Gate::authorize('document.create');
+
+        $validated = $request->validate([
+            'target_stage' => 'nullable|string|max:50',
+            'override_reason' => 'nullable|string|max:500',
+        ]);
+
+        $shipment = Shipment::findOrFail($id);
+
+        try {
+            $updated = app(\App\Services\Shipment\EnterpriseCoreService::class)->advanceToNextStage(
+                $shipment,
+                $validated['target_stage'] ?? null,
+                $validated['override_reason'] ?? null
+            );
+        } catch (\DomainException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        return redirect()->route('core.document.show', $updated->id)
+            ->with('success', "Proyek {$updated->project_no} berhasil dilanjutkan ke tahap {$updated->status_tahap}.");
     }
 
     /**
@@ -537,8 +647,118 @@ class ShipmentProjectController extends Controller implements HasMiddleware
         $completionRate = $shipment->document_completion_rate;
         $threeWay = $shipment->three_way_matching;
         $taxes = $shipment->estimated_taxes;
+        $riskAssessment = app(\App\Services\Shipment\EnterpriseCoreService::class)->assessShipmentRisk($shipment);
 
-        return view('core.document_show', compact('shipment', 'completionRate', 'threeWay', 'taxes'));
+        return view('core.document_show', compact('shipment', 'completionRate', 'threeWay', 'taxes', 'riskAssessment'));
+    }
+
+    /**
+     * Lazy-Load Modal Fragment (FR-UI-01) untuk halaman show Tim Document
+     * Hak Akses: document.view
+     */
+    public function loadShowModal(Request $request, string $id, string $modal)
+    {
+        return $this->loadModal($request, $modal, $id);
+    }
+
+    /**
+     * Lazy-Load Modal Fragment (FR-UI-01) untuk index maupun show Tim Document
+     * Hak Akses: document.view
+     */
+    public function loadModal(Request $request, string $modal, ?string $id = null)
+    {
+        Gate::authorize('document.view');
+
+        if ($id === null) {
+            return match ($modal) {
+                'pull-system-source' => view('core.partials.index._modal_pull_source', [
+                    'systemSources' => app(\App\Services\Shipment\EnterpriseCoreService::class)->getSystemPullSources(),
+                ]),
+                'portal-share' => view('core.partials.index._modal_portal_share'),
+                'ai-hs-matcher' => view('core.partials.index._modal_ai_hs_matcher'),
+                'sync-ceisa' => auth()->user()?->can('setting.manage')
+                    ? view('core.partials.index._modal_sync_ceisa')
+                    : abort(403, 'Akses ditolak.'),
+                'create-project' => view('core.components.smart_document_create_modal', [
+                    'modalId' => 'modal-create-project',
+                    'pfx' => 'core_gen_',
+                    'defaultType' => '',
+                    'lockType' => false,
+                    'defaultAfterAction' => 'fill_bc_form',
+                    'title' => 'Buka Proyek Pengapalan & Dokumen Pabean Baru',
+                    'subtitle' => 'Unggah berkas kargo (B/L, Invoice, Packing List). Sistem mengekstrak informasi dan mencocokkan pos tarif HS Code secara otomatis.',
+                    'clients' => Client::orderBy('name')->get(),
+                    'vendors' => ShippingVendor::where('is_active', true)->orderBy('name')->get(),
+                ]),
+                'create-bc20-core' => view('core.components.smart_document_create_modal', [
+                    'modalId' => 'modal-create-bc20-core',
+                    'pfx' => 'core_bc20_',
+                    'defaultType' => 'IMPORT',
+                    'lockType' => true,
+                    'defaultAfterAction' => 'fill_bc_form',
+                    'title' => 'Buat Pengajuan Impor BC 2.0 (PIB)',
+                    'subtitle' => 'Unggah berkas kargo (B/L, Commercial Invoice, Packing List). Sistem mengekstrak informasi dan membuat draft dokumen PIB BC 2.0 secara otomatis.',
+                    'clients' => Client::orderBy('name')->get(),
+                    'vendors' => ShippingVendor::where('is_active', true)->orderBy('name')->get(),
+                ]),
+                'create-bc30-core' => view('core.components.smart_document_create_modal', [
+                    'modalId' => 'modal-create-bc30-core',
+                    'pfx' => 'core_bc30_',
+                    'defaultType' => 'EXPORT',
+                    'lockType' => true,
+                    'defaultAfterAction' => 'fill_bc_form',
+                    'title' => 'Buat Pengajuan Ekspor BC 3.0 (PEB)',
+                    'subtitle' => 'Unggah berkas kargo (Booking Confirmation, Commercial Invoice, Packing List). Sistem mengekstrak informasi dan membuat draft dokumen PEB BC 3.0 secara otomatis.',
+                    'clients' => Client::orderBy('name')->get(),
+                    'vendors' => ShippingVendor::where('is_active', true)->orderBy('name')->get(),
+                ]),
+                default => abort(404, 'Modal tidak ditemukan.'),
+            };
+        }
+
+        $shipment = Shipment::with([
+            'client',
+            'shippingVendor',
+            'documents.verifier',
+            'items.customsDocuments.verifier',
+            'itemCustomsDocuments.verifier',
+            'itemCustomsDocuments.item',
+            'ceisaDocument',
+        ])->find($id);
+
+        if (!$shipment) {
+            $ceisaDoc = \App\Models\CeisaDocument::find($id);
+            if ($ceisaDoc) {
+                $shipment = $ceisaDoc->shipment ?? $this->workflowService->ensureShipmentForCeisaDocument($ceisaDoc);
+                $shipment->load([
+                    'client',
+                    'shippingVendor',
+                    'documents.verifier',
+                    'items.customsDocuments.verifier',
+                    'itemCustomsDocuments.verifier',
+                    'itemCustomsDocuments.item',
+                    'ceisaDocument',
+                ]);
+            }
+        }
+
+        if (!$shipment) {
+            abort(404, 'Proyek shipment kepabeanan tidak ditemukan.');
+        }
+
+        $taxes = $shipment->estimated_taxes;
+
+        return match ($modal) {
+            'submit-ceisa' => view('core.partials.show._modal_submit_ceisa', compact('shipment', 'taxes')),
+            'add-item' => view('core.partials.show._modal_add_item', compact('shipment')),
+            'edit-item' => view('core.partials.show._modal_edit_item', compact('shipment')),
+            'fulfill-item-doc' => view('core.partials.show._modal_fulfill_item_doc', compact('shipment')),
+            'ai-ocr-scan' => view('core.partials.show._modal_ai_ocr_scan', compact('shipment')),
+            'add-item-customs-doc' => view('core.partials.show._modal_add_item_customs_doc', compact('shipment')),
+            'portal-share-show' => view('core.partials.show._modal_portal_share_show', compact('shipment')),
+            'doc-preview' => view('core.partials.show._modal_doc_preview', compact('shipment')),
+            default => abort(404, 'Modal tidak ditemukan.'),
+        };
     }
 
     /**
@@ -569,6 +789,20 @@ class ShipmentProjectController extends Controller implements HasMiddleware
         return back()->with('success', "Dokumen [{$request->document_type}] berhasil diunggah.");
     }
 
+    protected function resolveDocumentDisk(?string $filePath): ?string
+    {
+        if (empty($filePath)) {
+            return null;
+        }
+        if (Storage::disk('private')->exists($filePath)) {
+            return 'private';
+        }
+        if (Storage::disk('public')->exists($filePath)) {
+            return 'public';
+        }
+        return null;
+    }
+
     /**
      * Download Berkas Dokumen yang Diunggah
      * Hak Akses: document.view
@@ -579,16 +813,18 @@ class ShipmentProjectController extends Controller implements HasMiddleware
 
         $shipment = Shipment::findOrFail($id);
         $doc = $shipment->documents()->findOrFail($docId);
+        $diskName = $this->resolveDocumentDisk($doc->file_path);
 
-        if (!$doc->file_path || !Storage::disk('public')->exists($doc->file_path)) {
+        if (!$diskName) {
             return back()->with('error', 'Berkas fisik tidak ditemukan di penyimpanan server.');
         }
 
-        return Storage::disk('public')->download($doc->file_path, $doc->nama_file ?? 'dokumen.pdf');
+        return Storage::disk($diskName)->download($doc->file_path, $doc->nama_file ?? 'dokumen.pdf');
     }
 
     /**
-     * Preview Inline Berkas Dokumen (PDF, JPG, PNG, TXT) untuk Split-Screen & Modal
+     * Preview Inline Berkas Dokumen (PDF, JPG, PNG, WEBP) untuk Split-Screen & Modal;
+     * Tipe lain dipaksa download (attachment + application/octet-stream) untuk cegah Stored XSS.
      * Hak Akses: document.view
      */
     public function previewDocument(string $id, string $docId)
@@ -597,29 +833,107 @@ class ShipmentProjectController extends Controller implements HasMiddleware
 
         $shipment = Shipment::findOrFail($id);
         $doc = $shipment->documents()->findOrFail($docId);
+        $diskName = $this->resolveDocumentDisk($doc->file_path);
 
-        if (!$doc->file_path || !Storage::disk('public')->exists($doc->file_path)) {
+        if (!$diskName) {
             abort(404, 'Berkas fisik tidak ditemukan di penyimpanan server.');
         }
 
-        $disk = Storage::disk('public');
+        $disk = Storage::disk($diskName);
         $fullPath = $disk->path($doc->file_path);
-        $ext = strtolower(pathinfo($doc->nama_file ?? $doc->file_path, PATHINFO_EXTENSION));
-        $mime = match ($ext) {
-            'pdf' => 'application/pdf',
-            'png' => 'image/png',
-            'jpg', 'jpeg' => 'image/jpeg',
-            'webp' => 'image/webp',
-            'gif' => 'image/gif',
-            'txt', 'csv' => 'text/plain; charset=UTF-8',
-            default => ($disk->mimeType($doc->file_path) ?: 'application/octet-stream'),
-        };
+        $fileName = (string) ($doc->nama_file ?? basename($doc->file_path) ?: 'dokumen.pdf');
+        $diskMime = null;
+        try {
+            $diskMime = $disk->mimeType($doc->file_path) ?: null;
+        } catch (\Throwable) {
+            $diskMime = null;
+        }
+
+        return $this->buildSafePreviewResponse($fullPath, $fileName, $diskMime, true);
+    }
+
+    /**
+     * Preview / Download Dokumen Lampiran Item (Lartas) secara aman dari disk private.
+     * Hak Akses: document.view
+     */
+    public function previewItemDocument(string $id, string $docId)
+    {
+        Gate::authorize('document.view');
+
+        $shipment = Shipment::findOrFail($id);
+        $doc = \App\Models\ShipmentItemDocument::where('shipment_id', $shipment->id)->findOrFail($docId);
+        $diskName = $this->resolveDocumentDisk($doc->file_path);
+
+        if (!$diskName) {
+            abort(404, 'Berkas dokumen item tidak ditemukan di penyimpanan server.');
+        }
+
+        $disk = Storage::disk($diskName);
+        $fullPath = $disk->path($doc->file_path);
+        $fileName = (string) ($doc->file_name ?? basename($doc->file_path) ?: 'dokumen_item.pdf');
+        $diskMime = null;
+        try {
+            $diskMime = $disk->mimeType($doc->file_path) ?: null;
+        } catch (\Throwable) {
+            $diskMime = null;
+        }
+
+        return $this->buildSafePreviewResponse($fullPath, $fileName, $diskMime, true);
+    }
+
+    /**
+     * Bangun respons file yang hanya mengizinkan Content-Disposition: inline
+     * untuk tipe gambar/PDF aman dengan MIME terverifikasi; selain itu paksa attachment.
+     */
+    protected function buildSafePreviewResponse(string $fullPath, string $fileName, ?string $diskMime = null, bool $includeFrameCsp = false)
+    {
+        $ext = strtolower(pathinfo($fileName, PATHINFO_EXTENSION));
+        $safeInlineMimes = [
+            'pdf' => ['application/pdf'],
+            'jpg' => ['image/jpeg'],
+            'jpeg' => ['image/jpeg'],
+            'png' => ['image/png'],
+            'webp' => ['image/webp'],
+        ];
+
+        $detectedMime = '';
+        try {
+            if (class_exists(\finfo::class) && is_file($fullPath) && is_readable($fullPath)) {
+                $finfo = new \finfo(FILEINFO_MIME_TYPE);
+                $detectedMime = strtolower((string) (@$finfo->file($fullPath) ?: ''));
+            }
+        } catch (\Throwable) {
+            $detectedMime = '';
+        }
+
+        if ($detectedMime === '' && !empty($diskMime)) {
+            $detectedMime = strtolower((string) $diskMime);
+        }
+
+        $isSafeInline = isset($safeInlineMimes[$ext])
+            && in_array($detectedMime, $safeInlineMimes[$ext], true);
+
+        $safeName = addslashes(basename($fileName) ?: 'dokumen');
+
+        if ($isSafeInline) {
+            $headers = [
+                'Content-Type' => $safeInlineMimes[$ext][0],
+                'Content-Disposition' => 'inline; filename="' . $safeName . '"',
+                'X-Content-Type-Options' => 'nosniff',
+                'Cache-Control' => 'private, no-store, max-age=0',
+            ];
+            if ($includeFrameCsp) {
+                $headers['Content-Security-Policy'] = "frame-ancestors 'self' http://localhost:* http://127.0.0.1:* http://*.test:*";
+            }
+
+            return response()->file($fullPath, $headers);
+        }
 
         return response()->file($fullPath, [
-            'Content-Type' => $mime,
-            'Content-Disposition' => 'inline; filename="' . addslashes($doc->nama_file ?? 'dokumen.pdf') . '"',
-            'Content-Security-Policy' => "frame-ancestors 'self' http://localhost:* http://127.0.0.1:* http://*.test:*",
-            'Cache-Control' => 'private, max-age=300',
+            'Content-Type' => 'application/octet-stream',
+            'Content-Disposition' => 'attachment; filename="' . $safeName . '"',
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'private, no-store, max-age=0',
         ]);
     }
 
@@ -662,7 +976,7 @@ class ShipmentProjectController extends Controller implements HasMiddleware
         Gate::authorize('document.create');
 
         $request->validate([
-            'packing_list_file' => 'nullable|file|max:20480',
+            'packing_list_file' => 'nullable|file|mimes:pdf,jpg,jpeg,png,webp,xlsx,xls,csv,txt|max:20480',
             'raw_text' => 'nullable|string|max:100000',
         ]);
 
@@ -792,14 +1106,63 @@ class ShipmentProjectController extends Controller implements HasMiddleware
     {
         Gate::authorize('document.create');
 
-        $shipment = Shipment::with(['documents', 'items', 'client', 'vendor'])->findOrFail($id);
+        $shipment = Shipment::with(['documents', 'items', 'client', 'vendor', 'ceisaDocument'])->findOrFail($id);
 
         if ($shipment->items->isEmpty()) {
             $this->workflowService->detectHsCodeFromPackingList($shipment);
             $shipment->refresh();
         }
 
-        $doc = $hsCodeService->generatePibOrPebFromPackingList($shipment);
+        $overrides = array_filter(
+            request()->only([
+                'freight', 'asuransi', 'insurance', 'nomor_bc11', 'tanggal_bc11',
+                'pos_bc11', 'subpos_bc11', 'kode_kantor', 'nomor_aju', 'nomor_kontainer',
+                'supplier_nama', 'supplier_negara', 'buyer_nama', 'buyer_negara',
+            ]),
+            fn ($v) => $v !== null && $v !== ''
+        );
+        if (!isset($overrides['asuransi']) && isset($overrides['insurance'])) {
+            $overrides['asuransi'] = $overrides['insurance'];
+        }
+        if (isset($overrides['freight'])) {
+            $overrides['freight'] = (float) $overrides['freight'];
+        }
+        if (isset($overrides['asuransi'])) {
+            $overrides['asuransi'] = (float) $overrides['asuransi'];
+        }
+
+        $authService = app(\App\Services\Ceisa\CeisaAuthService::class);
+        if (!$authService->isMockMode() && in_array($shipment->jenis_layanan, ['IMPORT_BC20', 'IMPORT'], true)) {
+            try {
+                $manifestService = app(\App\Services\Ceisa\CeisaManifestService::class);
+                $bc11Query = (string) ($overrides['nomor_bc11'] ?? $shipment->nomor_bc11 ?? $shipment->ceisaDocument?->nomor_bc11 ?? $shipment->nomor_bl_awb ?? '');
+                $manifestRes = $manifestService->queryInwardManifest(
+                    $bc11Query,
+                    $overrides['tanggal_bc11'] ?? $shipment->tanggal_bc11 ?? $shipment->ceisaDocument?->tanggal_bc11,
+                    $overrides['pos_bc11'] ?? $shipment->pos_bc11 ?? $shipment->ceisaDocument?->pos_bc11
+                );
+
+                if (($manifestRes['status'] ?? '') === 'success' && !empty($manifestRes['data']) && is_array($manifestRes['data'])) {
+                    $mData = $manifestRes['data'];
+                    foreach ([
+                        'nomor_bc11' => 'nomor_bc11',
+                        'tanggal_bc11' => 'tanggal_bc11',
+                        'pos_bc11' => 'pos_bc11',
+                        'subpos_bc11' => 'subpos_bc11',
+                        'nama_kapal' => 'nama_sarana_pengangkut',
+                        'voyage_no' => 'nomor_voyage',
+                    ] as $mKey => $oKey) {
+                        if (empty($overrides[$oKey]) && empty($shipment->{$mKey}) && empty($shipment->ceisaDocument?->{$mKey}) && !empty($mData[$mKey])) {
+                            $overrides[$oKey] = $mData[$mKey];
+                        }
+                    }
+                }
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning('Pre-PIB manifest check failed: ' . $e->getMessage());
+            }
+        }
+
+        $doc = $hsCodeService->generatePibOrPebFromPackingList($shipment, $overrides);
 
         if (request()->wantsJson() || request()->ajax()) {
             return response()->json([
@@ -833,6 +1196,10 @@ class ShipmentProjectController extends Controller implements HasMiddleware
             return back()->with('error', 'Dokumen wajib (Invoice, Packing List, B/L) belum 100% diverifikasi. Lengkapi dan setujui berkas terlebih dahulu.');
         }
 
+        if ($shipment->requiresDocReviewApprovalBlocking()) {
+            return back()->with('error', 'Pengajuan CEISA diblokir: Draft PIB/PEB harus disetujui (Approve) oleh Customer atau SPV/Manager terlebih dahulu.');
+        }
+
         try {
             // 1. Pastikan Dokumen Pabean telah dibuat dari Shipment Items / Verified Packing List
             if (!$shipment->ceisaDocument || empty($shipment->ceisaDocument->raw_payload)) {
@@ -842,9 +1209,10 @@ class ShipmentProjectController extends Controller implements HasMiddleware
 
             // 2. Submit ke CEISA 4.0 & Dapatkan Kode Billing MPN G3
             $ceisaDoc = $this->workflowService->submitCeisaAndAdvanceToDo($shipment);
-            $billingCode = $ceisaDoc->kode_billing ?? '028192847192841';
+            $billingCode = $ceisaDoc->kode_billing;
+            $billingInfo = $billingCode ? "Kode Billing MPN G3: {$billingCode}." : 'Kode Billing MPN G3 sedang diproses oleh CEISA.';
 
-            return back()->with('success', "Dokumen Pabean {$ceisaDoc->nomor_aju} berhasil disubmit ke CEISA 4.0! Kode Billing MPN G3: {$billingCode}. Tahap Tim Dokumen selesai & otomatis dialihkan ke antrian Tim DO.");
+            return back()->with('success', "Dokumen Pabean {$ceisaDoc->nomor_aju} berhasil disubmit ke CEISA 4.0! {$billingInfo} Tahap Tim Dokumen selesai & otomatis dialihkan ke antrian Tim DO.");
         } catch (\Throwable $e) {
             \Illuminate\Support\Facades\Log::error('CEISA Submission Error: ' . $e->getMessage(), ['exception' => $e]);
             return back()->with('error', 'Gagal memproses pengajuan CEISA 4.0: ' . $e->getMessage());
@@ -873,7 +1241,7 @@ class ShipmentProjectController extends Controller implements HasMiddleware
         if ($request->hasFile('document_file')) {
             $file = $request->file('document_file');
             $fileName = $file->getClientOriginalName();
-            $path = $file->store('shipment_item_docs', 'public');
+            $path = $file->store('shipment_item_docs', 'private');
             $doc->file_name = $fileName;
             $doc->file_path = $path;
             if (empty($validated['status'])) {
@@ -972,7 +1340,7 @@ class ShipmentProjectController extends Controller implements HasMiddleware
         if ($request->hasFile('document_file')) {
             $file = $request->file('document_file');
             $fileName = $file->getClientOriginalName();
-            $filePath = $file->store('shipment_item_docs', 'public');
+            $filePath = $file->store('shipment_item_docs', 'private');
         }
 
         $doc = \App\Models\ShipmentItemDocument::create([
@@ -980,7 +1348,7 @@ class ShipmentProjectController extends Controller implements HasMiddleware
             'shipment_item_id' => $validated['shipment_item_id'],
             'kode_dokumen' => $validated['kode_dokumen'],
             'nama_dokumen' => $validated['nama_dokumen'],
-            'instansi_penerbit' => $validated['instansi_penerbit'] ?: 'Kementerian / Lembaga Terkait',
+            'instansi_penerbit' => ($validated['instansi_penerbit'] ?? null) ?: 'Kementerian / Lembaga Terkait',
             'nomor_dokumen' => $validated['nomor_dokumen'] ?? null,
             'tanggal_dokumen' => $validated['tanggal_dokumen'] ?? null,
             'file_name' => $fileName,

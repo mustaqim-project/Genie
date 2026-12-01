@@ -1,29 +1,36 @@
 <!DOCTYPE html>
-<html lang="id" class="h-full" x-data="{
-    darkMode: localStorage.getItem('genie-portal-theme') === 'dark' || (!('genie-portal-theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches),
-    copiedText: null,
-    copyToClipboard(text, label) {
-        navigator.clipboard.writeText(text);
-        this.copiedText = label;
-        setTimeout(() => { if (this.copiedText === label) this.copiedText = null; }, 2500);
-    },
-    toggleTheme() {
-        this.darkMode = !this.darkMode;
-        localStorage.setItem('genie-portal-theme', this.darkMode ? 'dark' : 'light');
-        if (this.darkMode) {
-            document.documentElement.classList.add('dark');
-        } else {
-            document.documentElement.classList.remove('dark');
-        }
-        this.$nextTick(() => { if (window.lucide) lucide.createIcons(); });
-    }
-}" :class="{ 'dark': darkMode }">
+<html lang="id" class="h-full" x-data="portalTrackApp()" :class="{ 'dark': darkMode }">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Pelacakan Proyek {{ $shipment->project_no }} — {{ $client->nama_perusahaan ?? $client->name ?? 'Portal Klien' }}</title>
-    
-    <!-- Tailwind CSS -->
+
+    <script>
+        window.portalTrackApp = function () {
+            const hash = window.location.hash;
+            const params = new URLSearchParams(window.location.search);
+            let initialTab = @json(($shipment->doc_review_sent_at !== null && ($shipment->doc_review_status ?? 'PENDING') !== 'APPROVED') ? 'review' : 'tracking');
+            if (params.get('tab') === 'review' || hash === '#pib-review') initialTab = 'review';
+            else if (params.get('tab') === 'documents' || hash === '#do-payment') initialTab = 'documents';
+
+            return {
+                darkMode: localStorage.getItem('genie-portal-theme') === 'dark' || (!('genie-portal-theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches),
+                copiedText: null,
+                activeTab: initialTab,
+                copyToClipboard(text, label) {
+                    navigator.clipboard.writeText(text);
+                    this.copiedText = label;
+                    setTimeout(() => { if (this.copiedText === label) this.copiedText = null; }, 2500);
+                },
+                toggleTheme() {
+                    this.darkMode = !this.darkMode;
+                    localStorage.setItem('genie-portal-theme', this.darkMode ? 'dark' : 'light');
+                    document.documentElement.classList.toggle('dark', this.darkMode);
+                }
+            };
+        };
+    </script>
+
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
         tailwind.config = {
@@ -45,12 +52,10 @@
             }
         }
     </script>
-    
-    <!-- Lucide Icons & Alpine.js -->
+
     <script src="https://unpkg.com/lucide@latest"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
 
-    <!-- Typography -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -66,552 +71,406 @@
         .font-mono {
             font-family: "JetBrains Mono", "SF Mono", monospace;
         }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
         [x-cloak] { display: none !important; }
     </style>
 </head>
 <body class="min-h-screen flex flex-col text-slate-800 dark:text-slate-100 transition-colors duration-200">
+    @php
+        $structuredDraft = $structuredDraft ?? \App\Http\Controllers\DocumentReviewController::buildStructuredDraft($shipment);
+        $portalReviewToken = $shipment->portal_token ?? 'preview';
+        $channel = strtoupper($shipment->customs_channel ?? $shipment->ceisaDocument?->jalur ?? '');
+        $statusLabels = [
+            'DOC_COLLECTED' => 'Kumpul Berkas',
+            'DRAFT_PIB' => 'Draft PIB Siap',
+            'BILLING_ISSUED' => 'Billing MPN G3 Terbit',
+            'BILLING_PAID' => 'Billing Lunas',
+            'DO_PENDING' => 'Proses Tebus DO',
+            'DO_RELEASED' => 'DO Rilis',
+            'SPPB_ISSUED' => 'SPPB Bea Cukai Terbit',
+            'GATE_OUT' => 'Kargo Keluar TPS',
+            'ON_DELIVERY' => 'Truk Menuju Gudang',
+            'DELIVERED' => 'Tiba di Gudang (Selesai)',
+        ];
+        $cleanStatus = $statusLabels[$shipment->status_tahap] ?? str_replace('_', ' ', (string) $shipment->status_tahap);
+        $reviewStatus = $shipment->doc_review_status ?? 'PENDING';
+        $billingCode = $shipment->ceisaDocument?->kode_billing ?? null;
+        $totalBilling = $shipment->ceisaDocument?->total_billing ?? ($shipment->total_nilai_idr ? $shipment->total_nilai_idr * 0.11 : 0);
+        $phases = [
+            ['title' => 'Pengumpulan Dokumen', 'desc' => 'Invoice, Packing List & B/L diterima.'],
+            ['title' => 'Pabean & Pajak', 'desc' => 'Draft diajukan & Billing MPN terbit.'],
+            ['title' => 'DO Pelayaran', 'desc' => 'Penebusan Delivery Order agen.'],
+            ['title' => 'Kedatangan & SPPB', 'desc' => 'Kapal sandar & SPPB resmi terbit.'],
+            ['title' => 'Pengiriman Darat', 'desc' => 'Gate Out TPS & truk ke gudang.'],
+            ['title' => 'Selesai & Lunas', 'desc' => 'Kargo tiba di gudang penerima.'],
+        ];
+    @endphp
 
-    <!-- 1. APPLE STYLE GLASS HEADER -->
-    <header class="sticky top-0 z-30 bg-white/80 dark:bg-[#1C1C1E]/80 backdrop-blur-xl border-b border-black/[0.06] dark:border-white/[0.08] transition-all">
-        <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-            
-            <!-- Brand & Client Identity -->
-            <div class="flex items-center space-x-3 min-w-0">
-                <div class="w-9 h-9 rounded-[11px] bg-gradient-to-tr from-[#0284c7] to-[#5856D6] flex items-center justify-center text-white font-bold shadow-[0_2px_8px_rgba(0,122,255,0.35)] flex-shrink-0">
+    <!-- 1. STICKY FULL-WIDTH HEADER -->
+    <header class="sticky top-0 z-30 bg-white/85 dark:bg-[#1C1C1E]/85 backdrop-blur-xl border-b border-black/[0.06] dark:border-white/[0.08]">
+        <div class="max-w-[1920px] w-full mx-auto px-4 sm:px-6 lg:px-8 h-14 sm:h-16 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="w-9 h-9 rounded-[11px] bg-gradient-to-tr from-[#0284c7] to-[#5856D6] flex items-center justify-center text-white font-bold shadow-xs shrink-0">
                     <i data-lucide="ship" class="w-4 h-4 text-white"></i>
                 </div>
                 <div class="min-w-0">
-                    <div class="flex items-center space-x-1.5 leading-none">
-                        <span class="font-bold text-[14px] text-slate-900 dark:text-white tracking-tight">GENIE PORTAL</span>
-                        <span class="text-slate-300 dark:text-slate-600">/</span>
+                    <div class="flex items-center gap-1.5 leading-none">
                         <span class="text-[12px] font-semibold text-[#0284c7] dark:text-[#0A84FF] truncate">{{ $client->nama_perusahaan ?? $client->name ?? 'Portal Pelacakan Kargo' }}</span>
                     </div>
-                    <div class="text-[11px] text-slate-400 dark:text-slate-400 font-medium truncate mt-0.5">PT Agung Trans Solusindo — Forwarding &amp; Customs</div>
+                    <div class="text-[11px] text-slate-400 font-medium truncate mt-0.5 hidden sm:block">PT Agung Trans Solusindo — Forwarding &amp; Customs</div>
                 </div>
             </div>
 
-            <!-- Actions: Live Countdown Timer & Utility Tools -->
-            <div class="flex items-center space-x-2.5">
-                
-                <!-- Live Expiry Badge (JS Countdown) -->
+            <div class="flex items-center gap-2 shrink-0">
+                @if($shipment->portal_expires_at)
                 <div x-data="{
                     expiresAt: new Date('{{ $shipment->portal_expires_at->toIso8601String() }}').getTime(),
                     timeRemaining: '',
-                    isExpired: false,
                     updateTimer() {
-                        const now = new Date().getTime();
-                        const diff = this.expiresAt - now;
-                        if (diff <= 0) {
-                            this.timeRemaining = 'Kedaluwarsa';
-                            this.isExpired = true;
-                            return;
-                        }
-                        const days = Math.floor(diff / (1000 * 60 * 60 * 24));
-                        const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
-                        const mins = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
-                        const secs = Math.floor((diff % (1000 * 60)) / 1000);
-                        
-                        if (days > 0) {
-                            this.timeRemaining = `${days}h ${hours}j ${mins}m`;
-                        } else {
-                            this.timeRemaining = `${hours}j ${mins}m ${secs}s`;
-                        }
+                        const diff = this.expiresAt - Date.now();
+                        if (diff <= 0) { this.timeRemaining = 'Kedaluwarsa'; return; }
+                        const days = Math.floor(diff / 86400000);
+                        const hours = Math.floor((diff % 86400000) / 3600000);
+                        const mins = Math.floor((diff % 3600000) / 60000);
+                        this.timeRemaining = days > 0 ? `${days}h ${hours}j` : `${hours}j ${mins}m`;
                     }
-                }" x-init="updateTimer(); setInterval(() => updateTimer(), 1000);"
-                   class="flex items-center">
-                    <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#34C759]/10 text-[#248A3D] dark:bg-[#34C759]/20 dark:text-[#32D74B] text-[11px] font-mono font-medium border border-[#34C759]/20">
+                }" x-init="updateTimer(); setInterval(() => updateTimer(), 30000);">
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#34C759]/12 text-[#248A3D] dark:text-[#32D74B] text-[11px] font-mono font-medium border border-[#34C759]/20">
                         <span class="w-2 h-2 rounded-full bg-[#34C759] animate-pulse"></span>
-                        <span class="hidden sm:inline">Tautan Aktif — Sisa</span>
-                        <span class="sm:hidden">Tautan Aktif:</span>
+                        <span class="hidden sm:inline">Tautan Aktif ·</span>
+                        <span class="sm:hidden">Aktif:</span>
                         <strong x-text="timeRemaining" class="font-bold">...</strong>
                     </span>
                 </div>
+                @else
+                <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#34C759]/12 text-[#248A3D] dark:text-[#32D74B] text-[11px] font-mono font-medium border border-[#34C759]/20">
+                    <span class="w-2 h-2 rounded-full bg-[#34C759] animate-pulse"></span>
+                    <span>Tautan Aktif</span>
+                </span>
+                @endif
 
-                <!-- Copy Link Button -->
-                <button type="button" 
+                <button type="button"
                         @click="copyToClipboard(window.location.href, 'link')"
-                        class="p-2 rounded-[10px] bg-black/[0.04] dark:bg-white/[0.06] text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-black/[0.08] dark:hover:bg-white/[0.1] transition-all relative cursor-pointer"
-                        title="Salin Tautan Halaman Ini">
-                    <i data-lucide="share-2" class="w-4 h-4"></i>
+                        class="w-11 h-11 rounded-xl bg-black/[0.04] dark:bg-white/[0.06] text-slate-600 dark:text-slate-300 hover:bg-black/[0.08] dark:hover:bg-white/[0.1] flex items-center justify-center transition-colors relative cursor-pointer"
+                        title="Salin Tautan Halaman"
+                        aria-label="Salin Tautan Halaman">
+                    <i data-lucide="share-2" class="w-4 h-4 shrink-0"></i>
                     <span x-show="copiedText === 'link'" x-cloak class="absolute -bottom-8 right-0 text-[10px] bg-slate-900 text-white px-2 py-0.5 rounded shadow whitespace-nowrap">Tersalin!</span>
                 </button>
 
-                <!-- Theme Toggle Button -->
-                <button type="button" 
-                        @click="toggleTheme()" 
-                        class="p-2 rounded-[10px] bg-black/[0.04] dark:bg-white/[0.06] text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-black/[0.08] dark:hover:bg-white/[0.1] transition-all cursor-pointer"
-                        title="Ganti Mode Gelap/Terang">
-                    <i :data-lucide="darkMode ? 'sun' : 'moon'" class="w-4 h-4 text-[#FF9500]"></i>
+                <button type="button"
+                        @click="toggleTheme()"
+                        class="w-11 h-11 rounded-xl bg-black/[0.04] dark:bg-white/[0.06] text-slate-600 dark:text-slate-300 hover:bg-black/[0.08] dark:hover:bg-white/[0.1] flex items-center justify-center transition-colors cursor-pointer"
+                        title="Ganti Tema"
+                        aria-label="Ganti Tema Gelap atau Terang">
+                    <svg x-show="!darkMode" class="w-4 h-4 text-slate-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+                    <svg x-show="darkMode" x-cloak class="w-4 h-4 text-[#FF9F0A]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
                 </button>
-
             </div>
         </div>
     </header>
 
-    <!-- 2. MAIN CONTENT -->
-    <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
+    <!-- 2. FULL-WIDTH WORKSPACE CONTENT -->
+    <main class="flex-1 max-w-[1920px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 space-y-5">
 
-        <!-- Flash Messages -->
         @if(session('success'))
-        <div class="p-4 rounded-[16px] bg-[#34C759]/12 border border-[#34C759]/25 text-[#248A3D] dark:text-[#32D74B] text-[13px] flex items-center justify-between shadow-xs">
-            <div class="flex items-center gap-3">
-                <i data-lucide="check-circle" class="w-5 h-5 flex-shrink-0"></i>
-                <span class="font-medium">{{ session('success') }}</span>
-            </div>
+        <div class="p-3.5 rounded-2xl bg-[#34C759]/12 border border-[#34C759]/25 text-[#248A3D] dark:text-[#32D74B] text-xs font-medium flex items-center gap-2.5">
+            <i data-lucide="check-circle" class="w-4 h-4 shrink-0"></i>
+            <span>{{ session('success') }}</span>
         </div>
         @endif
 
         @if(session('error'))
-        <div class="p-4 rounded-[16px] bg-[#FF3B30]/12 border border-[#FF3B30]/25 text-[#C41E17] dark:text-[#FF453A] text-[13px] flex items-center justify-between shadow-xs">
-            <div class="flex items-center gap-3">
-                <i data-lucide="alert-triangle" class="w-5 h-5 flex-shrink-0"></i>
-                <span class="font-medium">{{ session('error') }}</span>
-            </div>
+        <div class="p-3.5 rounded-2xl bg-[#FF3B30]/12 border border-[#FF3B30]/25 text-[#C41E17] dark:text-[#FF453A] text-xs font-medium flex items-center gap-2.5">
+            <i data-lucide="alert-triangle" class="w-4 h-4 shrink-0"></i>
+            <span>{{ session('error') }}</span>
         </div>
         @endif
 
-        <!-- Callout 1: Live Operational Update & Notes -->
-        @if(!empty($shipment->catatan))
-        <div class="p-4 sm:p-5 rounded-[20px] bg-gradient-to-r from-blue-50/90 to-indigo-50/70 dark:from-[#0284c7]/10 dark:to-[#5856D6]/10 border border-[#0284c7]/20 shadow-xs flex items-start gap-4">
-            <div class="w-10 h-10 rounded-[12px] bg-[#0284c7] text-white flex items-center justify-center shrink-0 shadow-xs">
-                <i data-lucide="bell" class="w-5 h-5"></i>
-            </div>
-            <div class="min-w-0 flex-1">
-                <div class="flex items-center justify-between gap-2">
-                    <span class="text-[11px] font-bold uppercase tracking-wider text-[#0284c7] dark:text-[#0A84FF]">
-                        Laporan Terkini Tim Operasional
-                    </span>
-                    <span class="text-[11px] text-slate-400 font-mono">{{ $shipment->updated_at->format('d/m/Y H:i') }} WIB</span>
-                </div>
-                <p class="text-[13px] sm:text-[14px] text-slate-800 dark:text-slate-200 font-medium mt-1 leading-relaxed">
-                    {{ $shipment->catatan }}
-                </p>
-            </div>
-        </div>
-        @endif
-
-        <!-- Card 1: HERO IDENTITAS SHIPMENT & VESSEL VOYAGE ROUTE -->
-        <div class="bg-white dark:bg-[#1C1C1E] rounded-[22px] border border-black/[0.06] dark:border-white/[0.08] shadow-sm p-5 sm:p-7 space-y-6">
-            
-            <!-- Header Identity Bar -->
-            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 border-b border-black/[0.06] dark:border-white/[0.06]">
-                <div>
-                    <div class="flex flex-wrap items-center gap-2.5">
-                        <h1 class="text-[22px] sm:text-[24px] font-bold text-slate-900 dark:text-white tracking-tight font-mono">
-                            {{ $shipment->project_no }}
-                        </h1>
-                        <span class="px-3 py-1 rounded-full text-[11px] font-bold font-mono tracking-wide {{ $shipment->jenis_layanan === 'EKSPORT_BC30' ? 'bg-[#FF9500]/15 text-[#FF9500]' : 'bg-[#0284c7]/15 text-[#0284c7] dark:text-[#0A84FF]' }}">
+        <!-- COMPACT PROJECT SUMMARY STRIP -->
+        <section class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] p-4 sm:p-5 shadow-2xs space-y-4">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                <div class="min-w-0">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <h1 class="text-lg sm:text-xl font-bold text-slate-900 dark:text-white tracking-tight font-mono">{{ $shipment->project_no }}</h1>
+                        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold font-mono {{ $shipment->jenis_layanan === 'EKSPORT_BC30' ? 'bg-[#FF9500]/15 text-[#FF9500]' : 'bg-[#0284c7]/15 text-[#0284c7] dark:text-[#0A84FF]' }}">
                             {{ $shipment->jenis_layanan === 'EKSPORT_BC30' ? 'EKSPOR BC 3.0' : 'IMPOR BC 2.0' }}
                         </span>
-                    </div>
-                    <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-slate-500 dark:text-slate-400 mt-1.5">
-                        <span>No. B/L: <strong class="text-slate-800 dark:text-slate-200 font-mono">{{ $shipment->nomor_bl_awb ?? '-' }}</strong></span>
-                        <span class="text-slate-300 dark:text-slate-600">/</span>
-                        <span>No. Aju: <strong class="text-slate-800 dark:text-slate-200 font-mono">{{ $shipment->nomor_aju }}</strong></span>
-                    </div>
-                </div>
-
-                <!-- Customs Channel & Milestone Status Pill -->
-                <div class="flex flex-wrap items-center gap-2.5">
-                    @php
-                        $channel = strtoupper($shipment->customs_channel ?? $shipment->ceisaDocument?->jalur ?? '');
-                    @endphp
-                    @if($channel)
-                    <span class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-[12px] text-[12px] font-bold {{ $channel === 'HIJAU' ? 'bg-[#34C759]/15 text-[#248A3D] dark:text-[#32D74B]' : ($channel === 'KUNING' ? 'bg-[#FF9500]/15 text-[#B25E00] dark:text-[#FF9F0A]' : 'bg-[#FF3B30]/15 text-[#C41E17] dark:text-[#FF453A]') }}">
-                        <span class="w-2.5 h-2.5 rounded-full {{ $channel === 'HIJAU' ? 'bg-[#34C759]' : ($channel === 'KUNING' ? 'bg-[#FF9500]' : 'bg-[#FF3B30]') }} animate-pulse"></span>
-                        <span>JALUR {{ $channel }}</span>
-                    </span>
-                    @else
-                    <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[12px] bg-slate-100 dark:bg-white/[0.06] text-slate-600 dark:text-slate-300 text-[12px] font-medium">
-                        <i data-lucide="clock" class="w-3.5 h-3.5 text-slate-400"></i>
-                        <span>Menunggu SPPB</span>
-                    </span>
-                    @endif
-
-                    @php
-                        $statusLabels = [
-                            'DOC_COLLECTED' => 'Kumpul Berkas',
-                            'DRAFT_PIB' => 'Draft PIB Siap',
-                            'BILLING_ISSUED' => 'Billing MPN G3 Terbit',
-                            'BILLING_PAID' => 'Billing Lunas',
-                            'DO_PENDING' => 'Proses Tebus DO',
-                            'DO_RELEASED' => 'DO Rilis',
-                            'SPPB_ISSUED' => 'SPPB Bea Cukai Terbit',
-                            'GATE_OUT' => 'Kargo Keluar TPS',
-                            'ON_DELIVERY' => 'Truk Menuju Gudang',
-                            'DELIVERED' => 'Tiba di Gudang (Selesai)',
-                        ];
-                        $cleanStatus = $statusLabels[$shipment->status_tahap] ?? str_replace('_', ' ', $shipment->status_tahap);
-                    @endphp
-                    <span class="px-3.5 py-1.5 rounded-[12px] bg-[#0284c7]/10 text-[#0284c7] dark:bg-[#0284c7]/20 dark:text-[#0A84FF] text-[12px] font-bold font-mono">
-                        {{ $cleanStatus }}
-                    </span>
-                </div>
-            </div>
-
-            <!-- Visual Voyage Route Map (POL -> POD) -->
-            <div class="p-4 sm:p-5 rounded-[16px] bg-slate-50 dark:bg-white/[0.03] border border-black/[0.04] dark:border-white/[0.06]">
-                <div class="grid grid-cols-1 md:grid-cols-3 items-center gap-4 text-center md:text-left">
-                    
-                    <!-- Port of Loading -->
-                    <div class="space-y-1">
-                        <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-400">Pelabuhan Muat (POL)</span>
-                        <div class="font-bold text-[14px] text-slate-900 dark:text-white">{{ $shipment->pelabuhan_muat ?? 'Shanghai Port (CNSHA)' }}</div>
-                        <span class="text-[11px] text-slate-500">Shipper Luar Negeri</span>
-                    </div>
-
-                    <!-- Vessel Voyage Center Track -->
-                    <div class="flex flex-col items-center justify-center space-y-1.5 px-4">
-                        <div class="w-full flex items-center justify-center space-x-2 text-slate-300 dark:text-slate-600">
-                            <span class="h-0.5 flex-1 bg-slate-200 dark:bg-white/10"></span>
-                            <span class="w-8 h-8 rounded-full bg-white dark:bg-[#2C2C2E] border border-black/[0.08] dark:border-white/[0.08] flex items-center justify-center text-[#0284c7] shadow-2xs">
-                                <i data-lucide="navigation" class="w-4 h-4 rotate-90"></i>
-                            </span>
-                            <span class="h-0.5 flex-1 bg-slate-200 dark:bg-white/10"></span>
-                        </div>
-                        <div class="text-[12px] font-bold text-slate-800 dark:text-slate-200 font-mono">
-                            {{ $shipment->nama_kapal ?? 'MV WAN HAI 315' }} <span class="text-slate-400">/</span> {{ $shipment->voyage_no ?? 'V.042N' }}
-                        </div>
-                        <div class="text-[11px] text-[#0284c7] font-medium">
-                            Pelayaran: {{ $shipment->shippingVendor?->name ?? 'Ocean Carrier' }}
-                        </div>
-                    </div>
-
-                    <!-- Port of Discharge -->
-                    <div class="space-y-1 md:text-right">
-                        <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-400">Pelabuhan Bongkar (POD)</span>
-                        <div class="font-bold text-[14px] text-slate-900 dark:text-white">{{ $shipment->pelabuhan_bongkar ?? 'KPU Tanjung Priok (IDTPP)' }}</div>
-                        <span class="text-[11px] text-slate-500">
-                            ETA: <strong class="text-slate-800 dark:text-slate-200 font-mono">{{ $shipment->eta_date ? $shipment->eta_date->format('d/m/Y') : 'Segera Tiba' }}</strong>
+                        @if($channel)
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold {{ $channel === 'HIJAU' ? 'bg-[#34C759]/15 text-[#248A3D] dark:text-[#32D74B]' : ($channel === 'KUNING' ? 'bg-[#FF9500]/15 text-[#B25E00] dark:text-[#FF9F0A]' : 'bg-[#FF3B30]/15 text-[#C41E17] dark:text-[#FF453A]') }}">
+                            <span class="w-2 h-2 rounded-full {{ $channel === 'HIJAU' ? 'bg-[#34C759]' : ($channel === 'KUNING' ? 'bg-[#FF9500]' : 'bg-[#FF3B30]') }}"></span>
+                            JALUR {{ $channel }}
+                        </span>
+                        @endif
+                        <span class="px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-white/[0.08] text-slate-700 dark:text-slate-200 text-[11px] font-semibold font-mono">
+                            {{ $cleanStatus }}
                         </span>
                     </div>
+                    <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500 dark:text-slate-400 mt-1">
+                        <span>B/L: <strong class="text-slate-800 dark:text-slate-200 font-mono">{{ $shipment->nomor_bl_awb ?? '-' }}</strong></span>
+                        <span>·</span>
+                        <span>Aju: <strong class="text-slate-800 dark:text-slate-200 font-mono">{{ $shipment->nomor_aju ?: '-' }}</strong></span>
+                        <span>·</span>
+                        <span>Rute: <strong class="text-slate-800 dark:text-slate-200">{{ $shipment->pelabuhan_muat ?: '-' }} → {{ $shipment->pelabuhan_bongkar ?: '-' }}</strong></span>
+                        @if($shipment->eta_date)
+                        <span>·</span>
+                        <span>ETA: <strong class="text-slate-800 dark:text-slate-200 font-mono">{{ $shipment->eta_date->format('d/m/Y') }}</strong></span>
+                        @endif
+                    </div>
+                </div>
 
+                <!-- Segmented Navigation Tabs (1 tujuan per tab, sentuh min 44px) -->
+                <div class="inline-flex p-1 rounded-xl bg-slate-100 dark:bg-white/[0.06] border border-black/[0.05] dark:border-white/[0.08] overflow-x-auto no-scrollbar shrink-0">
+                    <button type="button"
+                            @click="activeTab = 'tracking'"
+                            :class="activeTab === 'tracking' ? 'bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white shadow-xs font-bold' : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white font-medium'"
+                            class="px-3.5 min-h-[38px] rounded-lg text-xs whitespace-nowrap transition-all cursor-pointer inline-flex items-center gap-1.5">
+                        <i data-lucide="route" class="w-3.5 h-3.5 shrink-0"></i>
+                        <span>Pelacakan &amp; Rute</span>
+                    </button>
+                    <button type="button"
+                            @click="activeTab = 'review'"
+                            :class="activeTab === 'review' ? 'bg-white dark:bg-[#2C2C2E] text-[#0284c7] dark:text-[#0A84FF] shadow-xs font-bold' : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white font-medium'"
+                            class="px-3.5 min-h-[38px] rounded-lg text-xs whitespace-nowrap transition-all cursor-pointer inline-flex items-center gap-1.5">
+                        <i data-lucide="file-text" class="w-3.5 h-3.5 shrink-0"></i>
+                        <span>Review Draft {{ $structuredDraft['docKind'] ?? 'PIB' }}</span>
+                        @if($reviewStatus !== 'APPROVED')
+                            <span class="w-2 h-2 rounded-full {{ $reviewStatus === 'CHANGES_REQUESTED' ? 'bg-amber-500' : 'bg-[#0284c7]' }}"></span>
+                        @endif
+                    </button>
+                    <button type="button"
+                            @click="activeTab = 'documents'"
+                            :class="activeTab === 'documents' ? 'bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white shadow-xs font-bold' : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white font-medium'"
+                            class="px-3.5 min-h-[38px] rounded-lg text-xs whitespace-nowrap transition-all cursor-pointer inline-flex items-center gap-1.5">
+                        <i data-lucide="receipt" class="w-3.5 h-3.5 shrink-0"></i>
+                        <span>Dokumen &amp; Tagihan</span>
+                    </button>
                 </div>
             </div>
 
-            <!-- Bento 4-Cards: Cargo Technical Specs -->
-            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 text-[12px]">
-                
-                <!-- 1. Kontainer -->
-                <div class="p-3.5 sm:p-4 rounded-[16px] bg-slate-50 dark:bg-white/[0.03] border border-black/[0.04] dark:border-white/[0.06] space-y-1">
-                    <div class="flex items-center space-x-2 text-slate-400 dark:text-slate-400 text-[11px]">
-                        <i data-lucide="container" class="w-3.5 h-3.5 text-[#0284c7]"></i>
-                        <span>Muatan Kontainer</span>
-                    </div>
-                    <div class="font-bold text-slate-900 dark:text-white font-mono text-[14px]">
-                        {{ $shipment->total_kontainer }} x Kontainer
-                    </div>
-                    <div class="text-[11px] text-slate-500 font-mono truncate" title="{{ $shipment->nomor_kontainer }}">
-                        {{ $shipment->nomor_kontainer ?? 'FCL' }}
-                    </div>
-                </div>
+            @if(!empty($shipment->catatan))
+            <div class="pt-3 border-t border-black/[0.05] dark:border-white/[0.06] flex items-start gap-2.5 text-xs">
+                <span class="px-2 py-0.5 rounded bg-[#0284c7]/10 text-[#0284c7] dark:text-[#0A84FF] font-bold text-[10px] uppercase tracking-wider shrink-0 mt-0.5">Update</span>
+                <p class="text-slate-700 dark:text-slate-300 leading-relaxed min-w-0">{{ $shipment->catatan }}</p>
+            </div>
+            @endif
+        </section>
 
-                <!-- 2. Berat & Kemasan -->
-                <div class="p-3.5 sm:p-4 rounded-[16px] bg-slate-50 dark:bg-white/[0.03] border border-black/[0.04] dark:border-white/[0.06] space-y-1">
-                    <div class="flex items-center space-x-2 text-slate-400 dark:text-slate-400 text-[11px]">
-                        <i data-lucide="scale" class="w-3.5 h-3.5 text-[#5856D6]"></i>
-                        <span>Berat & Kemasan</span>
-                    </div>
-                    <div class="font-bold text-slate-900 dark:text-white font-mono text-[14px]">
-                        {{ number_format($shipment->total_netto, 2) }} kg
-                    </div>
-                    <div class="text-[11px] text-slate-500 truncate">
-                        {{ $shipment->total_kemasan }} {{ $shipment->jenis_kemasan ?? 'Colli' }} <span class="text-slate-400 mx-1">/</span> Gross: {{ number_format($shipment->total_bruto, 2) }} kg
-                    </div>
+        <!-- TAB 1: PELACAKAN & RUTE (Quiet Stepper + Horizontal Snap Metrics + Armada) -->
+        <div x-show="activeTab === 'tracking'" class="space-y-5">
+            <!-- Horizontal Snap KPI Slider (Mobile Swipe -> 4-Col Desktop) -->
+            <div class="flex gap-3 overflow-x-auto snap-x snap-mandatory no-scrollbar -mx-4 px-4 pb-1 sm:grid sm:grid-cols-2 lg:grid-cols-4 sm:overflow-visible sm:mx-0 sm:px-0 sm:pb-0">
+                <div class="snap-start shrink-0 w-[230px] sm:w-auto p-4 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] shadow-2xs">
+                    <div class="text-[11px] font-medium text-slate-400">Kontainer</div>
+                    <div class="text-base font-bold text-slate-900 dark:text-white font-mono mt-0.5 tabular-nums">{{ (int) $shipment->total_kontainer }} x Kontainer</div>
+                    <div class="text-[11px] text-slate-500 font-mono truncate mt-0.5">{{ $shipment->nomor_kontainer ?: 'FCL' }}</div>
                 </div>
-
-                <!-- 3. Nilai Pabean (CIF) -->
-                <div class="p-3.5 sm:p-4 rounded-[16px] bg-slate-50 dark:bg-white/[0.03] border border-black/[0.04] dark:border-white/[0.06] space-y-1">
-                    <div class="flex items-center space-x-2 text-slate-400 dark:text-slate-400 text-[11px]">
-                        <i data-lucide="badge-dollar-sign" class="w-3.5 h-3.5 text-[#34C759]"></i>
-                        <span>Nilai Pabean (CIF)</span>
-                    </div>
-                    <div class="font-bold text-slate-900 dark:text-white font-mono text-[14px]">
-                        {{ $shipment->kode_valuta ?? 'USD' }} {{ number_format($shipment->total_nilai_valuta, 2) }}
-                    </div>
-                    <div class="text-[11px] text-slate-500 font-mono truncate">
-                        Rp {{ number_format($shipment->total_nilai_idr, 0, ',', '.') }}
-                    </div>
+                <div class="snap-start shrink-0 w-[230px] sm:w-auto p-4 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] shadow-2xs">
+                    <div class="text-[11px] font-medium text-slate-400">Berat &amp; Kemasan</div>
+                    <div class="text-base font-bold text-slate-900 dark:text-white font-mono mt-0.5 tabular-nums">{{ number_format((float) $shipment->total_netto, 2) }} kg</div>
+                    <div class="text-[11px] text-slate-500 truncate mt-0.5">{{ (int) $shipment->total_kemasan }} {{ $shipment->jenis_kemasan ?? 'Colli' }} · Bruto {{ number_format((float) $shipment->total_bruto, 2) }} kg</div>
                 </div>
-
-                <!-- 4. Free Time Pelayaran -->
-                <div class="p-3.5 sm:p-4 rounded-[16px] bg-slate-50 dark:bg-white/[0.03] border border-black/[0.04] dark:border-white/[0.06] space-y-1">
-                    <div class="flex items-center space-x-2 text-slate-400 dark:text-slate-400 text-[11px]">
-                        <i data-lucide="calendar-clock" class="w-3.5 h-3.5 text-[#FF9500]"></i>
-                        <span>Free Time Kontainer</span>
-                    </div>
-                    <div class="font-bold text-slate-900 dark:text-white font-mono text-[14px]">
-                        {{ $shipment->free_time_days ?? 7 }} Hari Bebas
-                    </div>
-                    <div class="text-[11px] text-slate-500 font-mono truncate">
-                        Batas: {{ $shipment->free_time_expired_at ? $shipment->free_time_expired_at->format('d/m/Y') : '-' }}
-                    </div>
+                <div class="snap-start shrink-0 w-[230px] sm:w-auto p-4 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] shadow-2xs">
+                    <div class="text-[11px] font-medium text-slate-400">Nilai Pabean (CIF)</div>
+                    <div class="text-base font-bold text-slate-900 dark:text-white font-mono mt-0.5 tabular-nums">{{ $shipment->kode_valuta ?? 'USD' }} {{ number_format((float) $shipment->total_nilai_valuta, 2) }}</div>
+                    <div class="text-[11px] text-slate-500 font-mono truncate mt-0.5">Rp {{ number_format((float) $shipment->total_nilai_idr, 0, ',', '.') }}</div>
                 </div>
-
+                <div class="snap-start shrink-0 w-[230px] sm:w-auto p-4 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] shadow-2xs">
+                    <div class="text-[11px] font-medium text-slate-400">Free Time Kontainer</div>
+                    <div class="text-base font-bold text-slate-900 dark:text-white font-mono mt-0.5 tabular-nums">{{ $shipment->free_time_days ?? 7 }} Hari Bebas</div>
+                    <div class="text-[11px] text-slate-500 font-mono truncate mt-0.5">Batas: {{ $shipment->free_time_expired_at ? $shipment->free_time_expired_at->format('d/m/Y') : '-' }}</div>
+                </div>
             </div>
 
+            <!-- Quiet 6-Phase Stepper + Voyage & Armada Details (Whitespace + Hairline Divider) -->
+            <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] p-5 sm:p-6 shadow-2xs space-y-6">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-sm font-bold text-slate-900 dark:text-white">Tahapan Perjalanan Kargo</h2>
+                    <span class="text-[11px] font-bold font-mono text-[#0284c7] dark:text-[#0A84FF]">Fase {{ $activePhase + 1 }} / 6</span>
+                </div>
+
+                <!-- Quiet Stepper (Snap Swipe on Mobile, 6-Col on Desktop) -->
+                <div class="flex gap-4 overflow-x-auto snap-x snap-mandatory no-scrollbar pb-1 lg:grid lg:grid-cols-6 lg:overflow-visible">
+                    @foreach($phases as $pIdx => $phase)
+                        @php
+                            $isDone = $pIdx < $activePhase;
+                            $isCurrent = $pIdx === $activePhase;
+                        @endphp
+                        <div class="snap-start shrink-0 w-[200px] lg:w-auto space-y-2 {{ !$isDone && !$isCurrent ? 'opacity-50' : '' }}">
+                            <div class="flex items-center gap-2">
+                                <span class="w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-bold font-mono shrink-0 {{ $isCurrent ? 'bg-[#0284c7] text-white' : ($isDone ? 'bg-[#34C759] text-white' : 'bg-slate-100 dark:bg-white/10 text-slate-500') }}">
+                                    @if($isDone)
+                                        <i data-lucide="check" class="w-3.5 h-3.5"></i>
+                                    @else
+                                        {{ $pIdx + 1 }}
+                                    @endif
+                                </span>
+                                <span class="h-[2px] flex-1 rounded-full {{ $isDone ? 'bg-[#34C759]' : ($isCurrent ? 'bg-[#0284c7]' : 'bg-slate-200 dark:bg-white/10') }}"></span>
+                            </div>
+                            <div>
+                                <div class="text-xs font-bold text-slate-900 dark:text-white">{{ $phase['title'] }}</div>
+                                <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-snug mt-0.5">{{ $phase['desc'] }}</p>
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+
+                <hr class="border-black/[0.06] dark:border-white/[0.06]">
+
+                <!-- Voyage & Armada Two-Column Flat Section -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 text-xs">
+                    <div class="space-y-3">
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Kapal &amp; Pelabuhan</h3>
+                        <dl class="grid grid-cols-2 gap-3">
+                            <div><dt class="text-[11px] text-slate-400">Pelabuhan Muat (POL)</dt><dd class="font-semibold text-slate-900 dark:text-white mt-0.5">{{ $shipment->pelabuhan_muat ?: '-' }}</dd></div>
+                            <div><dt class="text-[11px] text-slate-400">Pelabuhan Bongkar (POD)</dt><dd class="font-semibold text-slate-900 dark:text-white mt-0.5">{{ $shipment->pelabuhan_bongkar ?: '-' }}</dd></div>
+                            <div><dt class="text-[11px] text-slate-400">Kapal / Voyage</dt><dd class="font-mono font-semibold text-slate-900 dark:text-white mt-0.5">{{ $shipment->nama_kapal ?: '-' }} / {{ $shipment->voyage_no ?: '-' }}</dd></div>
+                            <div><dt class="text-[11px] text-slate-400">Pelayaran</dt><dd class="font-semibold text-slate-900 dark:text-white mt-0.5">{{ $shipment->shippingVendor?->name ?? '-' }}</dd></div>
+                        </dl>
+                    </div>
+
+                    <div class="space-y-3">
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Armada Pengiriman &amp; Driver</h3>
+                        <dl class="grid grid-cols-2 gap-3">
+                            <div><dt class="text-[11px] text-slate-400">Vendor Trucking</dt><dd class="font-semibold text-slate-900 dark:text-white mt-0.5">{{ $shipment->trucking_vendor_name ?? '-' }}</dd></div>
+                            <div><dt class="text-[11px] text-slate-400">No. Polisi</dt><dd class="font-mono font-semibold text-slate-900 dark:text-white mt-0.5">{{ $shipment->truck_plate_number ?? '-' }}</dd></div>
+                            <div><dt class="text-[11px] text-slate-400">Nama Driver</dt><dd class="font-semibold text-slate-900 dark:text-white mt-0.5">{{ $shipment->driver_name ?? '-' }}</dd></div>
+                            <div><dt class="text-[11px] text-slate-400">No. HP Driver</dt><dd class="font-mono font-semibold text-slate-900 dark:text-white mt-0.5">{{ $shipment->driver_phone ?? '-' }}</dd></div>
+                        </dl>
+                    </div>
+                </div>
+            </div>
         </div>
 
-        <!-- Card 2: 6-FASE CONNECTED MILESTONES STEPPER -->
-        <div class="bg-white dark:bg-[#1C1C1E] rounded-[22px] border border-black/[0.06] dark:border-white/[0.08] shadow-sm p-5 sm:p-7 space-y-5">
-            <div class="flex items-center justify-between pb-4 border-b border-black/[0.06] dark:border-white/[0.06]">
-                <div>
-                    <h2 class="text-[16px] font-bold text-slate-900 dark:text-white tracking-tight flex items-center gap-2">
-                        <i data-lucide="route" class="w-4 h-4 text-[#0284c7]"></i>
-                        <span>Tahapan Perjalanan Kargo</span>
-                    </h2>
-                    <p class="text-[12px] text-slate-400 mt-0.5">Pantau kemajuan pengurusan kargo Anda dari pelabuhan hingga tiba di gudang tujuan.</p>
-                </div>
-                <div class="text-right">
-                    <span class="text-[11px] font-bold font-mono px-2.5 py-1 rounded-full bg-[#0284c7]/10 text-[#0284c7] dark:bg-[#0284c7]/20 dark:text-[#0A84FF]">
-                        Fase {{ $activePhase + 1 }} dari 6
-                    </span>
-                </div>
-            </div>
+        <!-- TAB 2: FULL-WIDTH 3-PANEL REVIEW DRAFT PIB/PEB -->
+        <section id="pib-review" x-show="activeTab === 'review'" x-cloak>
+            @include('core.partials._pib_peb_split_review', [
+                'shipment' => $shipment,
+                'structuredDraft' => $structuredDraft,
+                'isPortal' => true,
+                'commentAction' => route('portal.review.comment', $portalReviewToken),
+                'approveAction' => route('portal.review.approve', $portalReviewToken),
+            ])
+        </section>
 
-            <!-- Connected Stepper Track -->
-            @php
-                $phases = [
-                    [
-                        'title' => 'Pengumpulan Dokumen',
-                        'desc' => 'Invoice, Packing List & B/L diterima dan diverifikasi.',
-                        'icon' => 'files',
-                    ],
-                    [
-                        'title' => 'Pabean & Pajak',
-                        'desc' => 'Draft PIB disubmit & Kode Billing MPN G3 terbit.',
-                        'icon' => 'receipt',
-                    ],
-                    [
-                        'title' => 'DO Pelayaran',
-                        'desc' => 'Penebusan Delivery Order ke agen pelayaran.',
-                        'icon' => 'clipboard-check',
-                    ],
-                    [
-                        'title' => 'Kedatangan & SPPB',
-                        'desc' => 'Kapal sandar & SPPB Bea Cukai terbit resmi.',
-                        'icon' => 'shield-check',
-                    ],
-                    [
-                        'title' => 'Pengiriman Darat',
-                        'desc' => 'Gate Out TPS & Truk kontainer bergerak ke gudang.',
-                        'icon' => 'truck',
-                    ],
-                    [
-                        'title' => 'Selesai & Lunas',
-                        'desc' => 'Kargo diterima di gudang klien (POD selesai).',
-                        'icon' => 'check-check',
-                    ],
-                ];
-            @endphp
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 pt-1">
-                @foreach($phases as $pIdx => $phase)
-                @php
-                    $isDone = $pIdx < $activePhase;
-                    $isCurrent = $pIdx === $activePhase;
-                @endphp
-                <div class="p-4 rounded-[16px] border transition-all flex flex-col justify-between {{ $isCurrent ? 'bg-[#0284c7]/8 border-[#0284c7]/35 shadow-xs' : ($isDone ? 'bg-slate-50/80 dark:bg-white/[0.02] border-black/[0.05] dark:border-white/[0.05]' : 'bg-transparent border-dashed border-black/[0.08] dark:border-white/[0.08] opacity-60') }}">
+        <!-- TAB 3: DOKUMEN & TAGIHAN (Grouped Inset Lists, Tanpa Card Nesting Berlebih) -->
+        <div x-show="activeTab === 'documents'" x-cloak class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            <!-- Left 7 Cols: Billing G3 + Dokumen Resmi + Tagihan -->
+            <div class="lg:col-span-7 space-y-5">
+                @if($billingCode)
+                <div class="p-4 sm:p-5 rounded-2xl bg-slate-900 text-white shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div>
-                        <!-- Top Icon & Step Number -->
-                        <div class="flex items-center justify-between mb-2">
-                            <span class="w-7 h-7 rounded-[9px] flex items-center justify-center text-[12px] font-bold font-mono {{ $isCurrent ? 'bg-[#0284c7] text-white shadow-xs' : ($isDone ? 'bg-[#34C759] text-white' : 'bg-slate-200 dark:bg-white/10 text-slate-500 dark:text-slate-400') }}">
-                                @if($isDone)
-                                    <i data-lucide="check" class="w-4 h-4"></i>
-                                @else
-                                    {{ $pIdx + 1 }}
-                                @endif
-                            </span>
-
-                            @if($isCurrent)
-                            <span class="text-[9px] font-bold px-2 py-0.5 rounded-full bg-[#0284c7] text-white font-mono animate-pulse">
-                                AKTIF
-                            </span>
-                            @elseif($isDone)
-                            <span class="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-[#34C759]/15 text-[#248A3D] dark:text-[#32D74B] font-mono">
-                                SELESAI
-                            </span>
-                            @endif
-                        </div>
-
-                        <!-- Phase Name -->
-                        <h3 class="text-[13px] font-bold text-slate-900 dark:text-white leading-snug">
-                            {{ $phase['title'] }}
-                        </h3>
-
-                        <!-- Phase Description -->
-                        <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
-                            {{ $phase['desc'] }}
-                        </p>
+                        <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Kode Billing Pabean G3 · {{ $shipment->ceisaDocument?->status_billing === 'PAID' ? 'LUNAS' : 'SIAP DISETOR' }}</div>
+                        <div class="text-xl font-bold font-mono tracking-wider text-[#32D74B] mt-0.5">{{ $billingCode }}</div>
+                        <div class="text-[11px] text-slate-300 mt-1 font-mono">Rp {{ number_format((float) $totalBilling, 0, ',', '.') }} · Batas {{ $shipment->ceisaDocument?->tgl_jatuh_tempo_billing ? \Carbon\Carbon::parse($shipment->ceisaDocument->tgl_jatuh_tempo_billing)->format('d/m/Y') : '3 Hari Kerja' }}</div>
                     </div>
-
-                    <!-- Progress Bar Indicator inside Step -->
-                    <div class="mt-3 pt-2 border-t border-black/[0.04] dark:border-white/[0.04]">
-                        <div class="h-1 rounded-full w-full {{ $isDone ? 'bg-[#34C759]' : ($isCurrent ? 'bg-[#0284c7]' : 'bg-slate-200 dark:bg-white/10') }}"></div>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <button type="button"
+                                @click="copyToClipboard('{{ $billingCode }}', 'billing')"
+                                class="min-h-[44px] px-3.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer">
+                            <i data-lucide="copy" class="w-3.5 h-3.5 shrink-0"></i>
+                            <span x-text="copiedText === 'billing' ? 'Tersalin!' : 'Salin Kode'">Salin Kode</span>
+                        </button>
+                        <a href="{{ route('pdf.billing', $shipment->id) }}" target="_blank"
+                           class="min-h-[44px] px-3.5 rounded-xl bg-[#0284c7] hover:bg-[#0071E3] text-white text-xs font-semibold inline-flex items-center gap-1.5">
+                            <i data-lucide="download" class="w-3.5 h-3.5 shrink-0"></i>
+                            <span>PDF</span>
+                        </a>
                     </div>
                 </div>
-                @endforeach
-            </div>
+                @endif
 
-        </div>
-
-        <!-- Card 3 & 4: 2-COLUMN LAYOUT FOR DOCUMENTS & UPLOAD REVISION -->
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            
-            <!-- LEFT COLUMN (7 COLS): RESMI DOKUMEN KEPABEANAN -->
-            <div class="lg:col-span-7 bg-white dark:bg-[#1C1C1E] rounded-[22px] border border-black/[0.06] dark:border-white/[0.08] shadow-sm p-5 sm:p-7 space-y-5">
-                <div class="flex items-center justify-between pb-3 border-b border-black/[0.06] dark:border-white/[0.06]">
-                    <div>
-                        <h2 class="text-[16px] font-bold text-slate-900 dark:text-white tracking-tight flex items-center gap-2">
-                            <i data-lucide="file-check" class="w-4 h-4 text-[#34C759]"></i>
-                            <span>Dokumen Resmi Kepabeanan</span>
-                        </h2>
-                        <p class="text-[11px] text-slate-400 mt-0.5">Dokumen resmi otoritas Bea Cukai dan Pelayaran untuk keperluan arsip dan perpajakan.</p>
+                <!-- Grouped Inset List: Dokumen Resmi -->
+                <div class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] divide-y divide-black/[0.05] dark:divide-white/[0.06] overflow-hidden shadow-2xs">
+                    <div class="px-4 py-3 flex items-center justify-between">
+                        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500">Dokumen Resmi Kepabeanan</h2>
                     </div>
-                </div>
-
-                <!-- 1. Special Spotlight: Billing MPN G3 Payment Card -->
-                @php
-                    $billingCode = $shipment->ceisaDocument?->kode_billing ?? '019283746501928';
-                    $totalBilling = $shipment->ceisaDocument?->total_billing ?? $shipment->total_nilai_idr * 0.11;
-                @endphp
-                <div class="p-4 sm:p-5 rounded-[18px] bg-gradient-to-tr from-slate-900 to-slate-800 text-white shadow-md space-y-3">
-                    <div class="flex items-center justify-between">
-                        <div class="flex items-center space-x-2">
-                            <span class="w-6 h-6 rounded-full bg-[#0284c7] text-white flex items-center justify-center text-[11px] font-bold">MPN</span>
-                            <span class="text-[12px] font-semibold text-slate-200">KODE BILLING PABEAN G3</span>
+                    <div class="p-4 flex items-center justify-between gap-3">
+                        <div class="min-w-0">
+                            <div class="text-xs font-bold text-slate-900 dark:text-white truncate">{{ $shipment->jenis_layanan === 'EKSPORT_BC30' ? 'Dokumen PEB (BC 3.0)' : 'Dokumen PIB (BC 2.0)' }}</div>
+                            <div class="text-[11px] text-slate-400 font-mono truncate">No. Aju: {{ $shipment->nomor_aju ?: '-' }}</div>
                         </div>
-                        <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-white/10 text-slate-300">
-                            {{ $shipment->ceisaDocument?->status_billing === 'PAID' ? 'LUNAS' : 'SIAP DISETOR' }}
-                        </span>
-                    </div>
-
-                    <!-- Kode Billing Besar & Tombol Salin -->
-                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white/5 p-3 rounded-[12px] border border-white/10">
-                        <div>
-                            <span class="text-[10px] text-slate-400 block uppercase tracking-wider">Kode Setor Bank (15 Digit)</span>
-                            <div class="text-[18px] sm:text-[20px] font-bold font-mono tracking-wider text-[#32D74B]">
-                                {{ $billingCode }}
-                            </div>
-                        </div>
-
-                        <div class="flex items-center gap-2">
-                            <button type="button" 
-                                    @click="copyToClipboard('{{ $billingCode }}', 'billing')"
-                                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[8px] bg-white/10 hover:bg-white/20 text-white text-[11px] font-semibold transition-all cursor-pointer">
-                                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
-                                <span x-text="copiedText === 'billing' ? 'Tersalin!' : 'Salin Kode'">Salin Kode</span>
-                            </button>
-
-                            <a href="{{ route('pdf.billing', $shipment->id) }}" target="_blank" 
-                               class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[8px] bg-[#0284c7] hover:bg-[#0071E3] text-white text-[11px] font-semibold transition-all">
-                                <i data-lucide="download" class="w-3.5 h-3.5"></i>
-                                <span>PDF</span>
-                            </a>
-                        </div>
-                    </div>
-
-                    <div class="flex items-center justify-between text-[11px] text-slate-400 pt-1">
-                        <span>Total Tagihan: <strong class="text-white font-mono">Rp {{ number_format($totalBilling, 0, ',', '.') }}</strong></span>
-                        <span>Batas Waktu: <strong class="text-slate-300 font-mono">{{ $shipment->ceisaDocument?->tgl_jatuh_tempo_billing ? \Carbon\Carbon::parse($shipment->ceisaDocument->tgl_jatuh_tempo_billing)->format('d/m/Y') : '3 Hari Kerja' }}</strong></span>
-                    </div>
-                </div>
-
-                <!-- Document List Grid -->
-                <div class="space-y-2.5">
-                    
-                    <!-- Dokumen 1: Pemberitahuan Pabean (PIB / PEB) -->
-                    <div class="p-3.5 rounded-[14px] bg-slate-50 dark:bg-white/[0.03] border border-black/[0.05] dark:border-white/[0.06] flex items-center justify-between gap-3">
-                        <div class="flex items-center space-x-3 min-w-0">
-                            <div class="w-9 h-9 rounded-[10px] bg-[#0284c7]/12 text-[#0284c7] flex items-center justify-center shrink-0">
-                                <i data-lucide="file-text" class="w-4 h-4"></i>
-                            </div>
-                            <div class="min-w-0">
-                                <div class="text-[13px] font-bold text-slate-900 dark:text-white truncate">
-                                    {{ $shipment->jenis_layanan === 'EKSPORT_BC30' ? 'Dokumen PEB (BC 3.0)' : 'Dokumen PIB (BC 2.0)' }}
-                                </div>
-                                <div class="text-[11px] text-slate-400 font-mono truncate">
-                                    No. Aju: {{ $shipment->nomor_aju }}
-                                </div>
-                            </div>
-                        </div>
-
-                        <a href="{{ $shipment->jenis_layanan === 'EKSPORT_BC30' ? route('pdf.peb', $shipment->id) : route('pdf.pib', $shipment->id) }}" 
-                           target="_blank" 
-                           class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[8px] bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/10 text-[#0284c7] dark:text-[#0A84FF] hover:bg-[#0284c7] hover:text-white text-[11px] font-semibold transition-all">
-                            <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+                        <a href="{{ $shipment->jenis_layanan === 'EKSPORT_BC30' ? route('pdf.peb', $shipment->id) : route('pdf.pib', $shipment->id) }}"
+                           target="_blank"
+                           class="min-h-[40px] px-3.5 rounded-xl border border-black/10 dark:border-white/15 bg-slate-50 dark:bg-white/5 text-[#0284c7] dark:text-[#0A84FF] hover:bg-[#0284c7] hover:text-white text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 transition-colors">
+                            <i data-lucide="printer" class="w-3.5 h-3.5 shrink-0"></i>
                             <span>Cetak PDF</span>
                         </a>
                     </div>
-
-                    <!-- Dokumen 2: Delivery Order (DO) Pelayaran -->
-                    <div class="p-3.5 rounded-[14px] bg-slate-50 dark:bg-white/[0.03] border border-black/[0.05] dark:border-white/[0.06] flex items-center justify-between gap-3">
-                        <div class="flex items-center space-x-3 min-w-0">
-                            <div class="w-9 h-9 rounded-[10px] bg-[#FF9500]/12 text-[#FF9500] flex items-center justify-center shrink-0">
-                                <i data-lucide="clipboard-check" class="w-4 h-4"></i>
-                            </div>
-                            <div class="min-w-0">
-                                <div class="text-[13px] font-bold text-slate-900 dark:text-white truncate">
-                                    Delivery Order (DO) Pelayaran
-                                </div>
-                                <div class="text-[11px] text-slate-400 truncate">
-                                    {{ $shipment->status_do === 'DO_RELEASED' ? 'DO Telah Rilis Resmi dari Agen Pelayaran' : 'Proses Penebusan DO Pelayaran' }}
-                                </div>
-                            </div>
+                    <div class="p-4 flex items-center justify-between gap-3">
+                        <div class="min-w-0">
+                            <div class="text-xs font-bold text-slate-900 dark:text-white truncate">Delivery Order (DO) Pelayaran</div>
+                            <div class="text-[11px] text-slate-400 truncate">{{ $shipment->status_do === 'DO_RELEASED' ? 'DO Telah Rilis Resmi' : 'Proses Penebusan DO' }}</div>
                         </div>
-
-                        <a href="{{ route('pdf.do-request', $shipment->id) }}" 
-                           target="_blank" 
-                           class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[8px] bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/10 text-slate-700 dark:text-slate-300 hover:bg-slate-900 hover:text-white text-[11px] font-semibold transition-all">
-                            <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
+                        <a href="{{ route('pdf.do-request', $shipment->id) }}"
+                           target="_blank"
+                           class="min-h-[40px] px-3.5 rounded-xl border border-black/10 dark:border-white/15 bg-slate-50 dark:bg-white/5 text-slate-700 dark:text-slate-200 hover:bg-slate-900 hover:text-white text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 transition-colors">
+                            <i data-lucide="file-text" class="w-3.5 h-3.5 shrink-0"></i>
                             <span>Berkas DO</span>
                         </a>
                     </div>
-
-                    <!-- Dokumen 3: Bukti Serah Terima Kargo (POD) -->
-                    <div class="p-3.5 rounded-[14px] bg-slate-50 dark:bg-white/[0.03] border border-black/[0.05] dark:border-white/[0.06] flex items-center justify-between gap-3">
-                        <div class="flex items-center space-x-3 min-w-0">
-                            <div class="w-9 h-9 rounded-[10px] bg-[#34C759]/12 text-[#34C759] flex items-center justify-center shrink-0">
-                                <i data-lucide="package-check" class="w-4 h-4"></i>
-                            </div>
-                            <div class="min-w-0">
-                                <div class="text-[13px] font-bold text-slate-900 dark:text-white truncate">
-                                    Surat Jalan & Bukti Serah Terima (POD)
-                                </div>
-                                <div class="text-[11px] text-slate-400 truncate">
-                                    {{ $shipment->pod_signed_at ? 'Telah Diterima di Gudang Penerima' : 'Menunggu Pengiriman Armada Truk' }}
-                                </div>
-                            </div>
+                    <div class="p-4 flex items-center justify-between gap-3">
+                        <div class="min-w-0">
+                            <div class="text-xs font-bold text-slate-900 dark:text-white truncate">Surat Jalan &amp; POD</div>
+                            <div class="text-[11px] text-slate-400 truncate">{{ $shipment->pod_signed_at ? 'Diterima di Gudang Penerima' : 'Menunggu Pengiriman Armada' }}</div>
                         </div>
-
-                        <span class="text-[11px] font-medium text-slate-400 px-3 py-1 rounded bg-slate-100 dark:bg-white/5">
-                            {{ $shipment->pod_signed_at ? 'Terverifikasi' : 'Menunggu Pengiriman' }}
+                        <span class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-white/5 text-[11px] font-semibold text-slate-500 shrink-0">
+                            {{ $shipment->pod_signed_at ? 'Terverifikasi' : 'Menunggu' }}
                         </span>
                     </div>
+                </div>
 
+                <!-- Grouped Inset List: Tagihan Invoice & Pembayaran DO -->
+                <div id="do-payment" class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] divide-y divide-black/[0.05] dark:divide-white/[0.06] overflow-hidden shadow-2xs">
+                    <div class="px-4 py-3 flex items-center justify-between">
+                        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500">Tagihan &amp; Pembayaran ({{ ($clientInvoices ?? collect())->count() }})</h2>
+                    </div>
+                    @forelse($clientInvoices ?? collect() as $inv)
+                        <div class="p-4 flex items-center justify-between gap-3 text-xs">
+                            <div class="min-w-0">
+                                <div class="font-mono font-bold text-slate-900 dark:text-white truncate">{{ $inv->invoice_no }} <span class="font-normal text-slate-400">({{ $inv->invoice_type ?? 'JASA' }})</span></div>
+                                <div class="text-[11px] text-slate-400">Jatuh Tempo: {{ $inv->jatuh_tempo?->format('d/m/Y') ?? '-' }}</div>
+                            </div>
+                            <div class="text-right shrink-0">
+                                <div class="font-mono font-bold tabular-nums text-slate-900 dark:text-white">Rp {{ number_format((float) $inv->total_tagihan_idr, 0, ',', '.') }}</div>
+                                <span class="text-[10px] font-bold {{ $inv->status === 'PAID' ? 'text-emerald-600' : 'text-amber-600' }}">{{ $inv->status }}</span>
+                            </div>
+                        </div>
+                    @empty
+                        <div class="p-4 text-xs text-slate-400">Belum ada invoice diterbitkan untuk proyek ini.</div>
+                    @endforelse
+
+                    @foreach($doPaymentRequests ?? collect() as $dp)
+                        <div class="p-4 bg-sky-50/40 dark:bg-sky-950/15 space-y-2 text-xs">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="font-mono font-bold text-slate-900 dark:text-white">{{ $dp->request_no }} · Rp {{ number_format((float) $dp->amount_idr, 0, ',', '.') }}</span>
+                                <span class="px-2 py-0.5 rounded bg-white dark:bg-black/30 text-[10px] font-bold">{{ $dp->status }}</span>
+                            </div>
+                            @if($dp->bank_account_info)
+                                <div class="text-[11px] text-slate-600 dark:text-slate-300">Rekening Pelayaran: {{ $dp->bank_account_info }}</div>
+                            @endif
+                            @if($dp->status !== 'PAID' && $dp->status !== 'APPROVED')
+                                <form action="{{ route('portal.do-payment.proof', [$portalReviewToken, $dp->id]) }}" method="POST" enctype="multipart/form-data" class="flex flex-wrap items-center gap-2 pt-1">
+                                    @csrf
+                                    <input type="file" name="proof_file" required class="text-[11px] flex-1 min-w-[180px]">
+                                    <button type="submit" class="min-h-[40px] px-4 rounded-xl bg-[#0284c7] hover:bg-[#0071E3] text-white text-xs font-bold cursor-pointer">Upload Bukti DO</button>
+                                </form>
+                            @endif
+                        </div>
+                    @endforeach
                 </div>
             </div>
 
-            <!-- RIGHT COLUMN (5 COLS): UNGGAH BERKAS TAMBAHAN & DOKUMEN KLIEN -->
-            <div class="lg:col-span-5 bg-white dark:bg-[#1C1C1E] rounded-[22px] border border-black/[0.06] dark:border-white/[0.08] shadow-sm p-5 sm:p-7 space-y-5">
-                <div class="flex items-center justify-between pb-3 border-b border-black/[0.06] dark:border-white/[0.06]">
-                    <div>
-                        <h2 class="text-[16px] font-bold text-slate-900 dark:text-white tracking-tight flex items-center gap-2">
-                            <i data-lucide="upload-cloud" class="w-4 h-4 text-[#0284c7]"></i>
-                            <span>Unggah Berkas Tambahan</span>
-                        </h2>
-                        <p class="text-[11px] text-slate-400 mt-0.5">Kirimkan revisi Invoice, Packing List, atau Form E ke sistem kami.</p>
-                    </div>
-                </div>
+            <!-- Right 5 Cols: Unggah Berkas + Daftar Berkas -->
+            <div class="lg:col-span-5 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] p-5 space-y-4 shadow-2xs">
+                <h2 class="text-sm font-bold text-slate-900 dark:text-white">Unggah Berkas Tambahan</h2>
 
-                <!-- Form Upload -->
-                <form action="{{ route('portal.upload-token', $shipment->portal_token) }}" method="POST" enctype="multipart/form-data" class="space-y-3.5">
+                <form action="{{ route('portal.upload-token', $portalReviewToken) }}" method="POST" enctype="multipart/form-data" class="space-y-3.5">
                     @csrf
                     <div>
-                        <label class="block text-[11px] font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
-                            Jenis Dokumen
-                        </label>
-                        <select name="document_type" required class="w-full h-10 px-3 rounded-[10px] border border-black/10 dark:border-white/10 bg-slate-50 dark:bg-white/5 text-[12px] text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0284c7]/25">
+                        <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider mb-1">Jenis Dokumen</label>
+                        <select name="document_type" required class="w-full h-11 px-3 rounded-xl border border-black/10 dark:border-white/15 bg-slate-50 dark:bg-[#2C2C2E] text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0284c7]/25">
                             <option value="PACKING_LIST">Packing List (Revisi)</option>
                             <option value="COMMERCIAL_INVOICE">Commercial Invoice (Revisi)</option>
                             <option value="CERTIFICATE_OF_ORIGIN">COO (Form E / Form D / AKFTA)</option>
@@ -621,71 +480,52 @@
                     </div>
 
                     <div>
-                        <label class="block text-[11px] font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
-                            Pilih Berkas (PDF, JPG, PNG, XLS, Maks 15MB)
-                        </label>
-                        <div class="p-3 rounded-[12px] border border-dashed border-black/15 dark:border-white/15 bg-slate-50 dark:bg-white/5 text-center">
-                            <input type="file" name="document_file" required class="w-full text-[12px] text-slate-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-[8px] file:border-0 file:text-[11px] file:font-semibold file:bg-[#0284c7] file:text-white file:cursor-pointer hover:file:bg-[#0071E3]">
-                        </div>
+                        <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider mb-1">Berkas (PDF, JPG, PNG, XLS · Maks 15MB)</label>
+                        <input type="file" name="document_file" required class="w-full p-2.5 rounded-xl border border-dashed border-black/15 dark:border-white/15 bg-slate-50 dark:bg-[#2C2C2E] text-xs text-slate-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-[11px] file:font-semibold file:bg-[#0284c7] file:text-white file:cursor-pointer">
                     </div>
 
-                    <button type="submit" class="w-full flex items-center justify-center gap-2 py-2.5 rounded-[12px] bg-[#0284c7] hover:bg-[#0071E3] text-white text-[12px] font-semibold transition-all shadow-xs active:scale-[0.98] cursor-pointer">
-                        <i data-lucide="send" class="w-4 h-4"></i>
-                        <span>Kirim Berkas ke Tim Dokumen</span>
+                    <button type="submit" class="w-full sm:w-auto px-6 min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl bg-[#0284c7] hover:bg-[#0071E3] text-white text-xs font-semibold transition-all shadow-xs cursor-pointer">
+                        <i data-lucide="upload" class="w-4 h-4 shrink-0"></i>
+                        <span>Kirim Berkas</span>
                     </button>
                 </form>
 
-                <!-- Riwayat Berkas Yang Sudah Diunggah -->
                 @if($shipment->documents && $shipment->documents->count() > 0)
-                <div class="pt-3 border-t border-black/[0.06] dark:border-white/[0.06] space-y-2">
-                    <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">Berkas Terlampir ({{ $shipment->documents->count() }})</span>
-                    <div class="space-y-1.5 max-h-48 overflow-y-auto">
-                        @foreach($shipment->documents as $doc)
-                        <div class="p-2.5 rounded-[10px] bg-slate-50 dark:bg-white/[0.03] border border-black/[0.04] dark:border-white/[0.05] flex items-center justify-between text-[11px]">
-                            <div class="min-w-0 pr-2">
-                                <span class="font-bold text-slate-800 dark:text-slate-200 block truncate">{{ $doc->nama_file ?? $doc->jenis_dokumen }}</span>
-                                <span class="text-slate-400 text-[10px]">{{ $doc->created_at->format('d/m/Y H:i') }}</span>
-                            </div>
-                            <span class="px-2 py-0.5 rounded text-[9px] font-bold font-mono {{ $doc->status === 'VERIFIED' ? 'bg-[#34C759]/15 text-[#248A3D] dark:text-[#32D74B]' : 'bg-[#FF9500]/15 text-[#FF9500]' }}">
-                                {{ $doc->status ?? 'DITERIMA' }}
-                            </span>
+                    <div class="pt-3 border-t border-black/[0.06] dark:border-white/[0.06] space-y-2">
+                        <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Berkas Terlampir ({{ $shipment->documents->count() }})</div>
+                        <div class="divide-y divide-black/[0.04] dark:divide-white/[0.05] max-h-56 overflow-y-auto">
+                            @foreach($shipment->documents as $doc)
+                                <div class="py-2 flex items-center justify-between gap-2 text-xs">
+                                    <div class="min-w-0">
+                                        <div class="font-semibold text-slate-800 dark:text-slate-200 truncate">{{ $doc->nama_file ?? $doc->jenis_dokumen }}</div>
+                                        <div class="text-[10px] text-slate-400">{{ $doc->created_at?->format('d/m/Y H:i') }}</div>
+                                    </div>
+                                    <span class="px-2 py-0.5 rounded text-[10px] font-bold font-mono shrink-0 {{ $doc->status === 'VERIFIED' ? 'bg-[#34C759]/15 text-[#248A3D] dark:text-[#32D74B]' : 'bg-[#FF9500]/15 text-[#FF9500]' }}">
+                                        {{ $doc->status ?? 'DITERIMA' }}
+                                    </span>
+                                </div>
+                            @endforeach
                         </div>
-                        @endforeach
                     </div>
-                </div>
                 @endif
-
             </div>
-
-        </div>
-
-        <!-- 3. SECURITY & DEDICATED WHATSAPP ASSISTANCE BAR -->
-        <div class="p-5 rounded-[20px] bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] shadow-sm flex flex-col sm:flex-row items-center justify-between gap-4 text-[12px]">
-            <div class="flex items-center space-x-3 text-center sm:text-left">
-                <div class="w-10 h-10 rounded-[12px] bg-[#34C759]/15 text-[#34C759] flex items-center justify-center shrink-0">
-                    <i data-lucide="shield-check" class="w-5 h-5"></i>
-                </div>
-                <div>
-                    <div class="font-bold text-slate-900 dark:text-white">Pelacakan Kargo Dilindungi Enkripsi Token Aman</div>
-                    <div class="text-slate-500 dark:text-slate-400 text-[11px] mt-0.5">
-                        Tautan ini terikat khusus untuk proyek {{ $shipment->project_no }}. Masa aktif timer hingga <strong>{{ $shipment->portal_expires_at->format('d/m/Y H:i') }} WIB</strong>.
-                    </div>
-                </div>
-            </div>
-
-            <a href="https://wa.me/6281234567890?text={{ urlencode('Halo Tim Agung Trans Solusindo, saya ingin menanyakan status pengapalan proyek ' . $shipment->project_no . ' (B/L: ' . $shipment->nomor_bl_awb . ').') }}" 
-               target="_blank" 
-               class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-[12px] bg-[#34C759] hover:bg-[#2EB84F] text-white text-[12px] font-semibold transition-all shadow-xs active:scale-[0.98] shrink-0">
-                <i data-lucide="message-circle" class="w-4 h-4"></i>
-                <span>Hubungi Account Manager via WhatsApp</span>
-            </a>
         </div>
 
     </main>
 
-    <!-- 4. FOOTER -->
-    <footer class="mt-auto border-t border-black/[0.06] dark:border-white/[0.08] bg-white/60 dark:bg-[#1C1C1E]/60 py-4 text-center text-[11px] text-slate-400 dark:text-slate-500">
-        &copy; {{ date('Y') }} PT Agung Trans Solusindo — Sistem Operasional Pengapalan &amp; Kepabeanan Terpadu GENIE ERP
+    <!-- 3. COMPACT FOOTER & WHATSAPP SUPPORT -->
+    <footer class="mt-auto border-t border-black/[0.06] dark:border-white/[0.08] bg-white/75 dark:bg-[#1C1C1E]/75">
+        <div class="max-w-[1920px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
+            <span class="text-[11px] text-slate-400 dark:text-slate-500 text-center sm:text-left">
+                &copy; {{ date('Y') }} PT Agung Trans Solusindo — GENIE ERP Portal Terenkripsi
+            </span>
+            <a href="https://wa.me/6281234567890?text={{ urlencode('Halo Tim Agung Trans Solusindo, saya ingin menanyakan status pengapalan proyek ' . $shipment->project_no . ' (B/L: ' . $shipment->nomor_bl_awb . ').') }}"
+               target="_blank"
+               class="w-full sm:w-auto min-h-[44px] px-4 inline-flex items-center justify-center gap-2 rounded-xl bg-[#34C759] hover:bg-[#2EB84F] text-white text-xs font-semibold transition-colors shrink-0">
+                <i data-lucide="message-circle" class="w-4 h-4 shrink-0"></i>
+                <span>Hubungi Tim via WhatsApp</span>
+            </a>
+        </div>
     </footer>
 
     <script>

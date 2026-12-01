@@ -47,11 +47,23 @@
         </div>
     </div>
 
-    <!-- Smart Bundle Info Banner -->
+    <!-- Smart Bundle & Checklist Dokumen Wajib -->
     <div class="p-3 rounded-xl bg-gradient-to-r from-blue-50/80 via-indigo-50/60 to-purple-50/60 dark:from-blue-950/20 dark:via-indigo-950/20 dark:to-purple-950/20 border border-blue-200/60 dark:border-blue-800/40 text-xs flex flex-wrap items-center justify-between gap-2">
         <div class="flex items-center gap-2 text-slate-700 dark:text-slate-300">
             <i data-lucide="sparkles" class="w-4 h-4 text-[#0284c7] shrink-0"></i>
-            <span><strong>Deteksi Bundle Otomatis:</strong> Unggah beberapa file PDF (Inv, PL, B/L, e-COO, Polis) atau ZIP. Sistem otomatis mengklasifikasikan jenis dokumen & menautkan ke baris pabean. Jika ada revisi, Anda dapat <strong>upload ulang langsung per baris</strong>.</span>
+            <span><strong>Checklist Dokumen Wajib PIB:</strong></span>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold"
+                  :class="w.dokumen.some(d => d.kodeDokumen === '380') ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300' : 'bg-rose-100 text-rose-800 dark:bg-rose-950/50 dark:text-rose-300'">
+                <span x-text="w.dokumen.some(d => d.kodeDokumen === '380') ? '✓ 380 Invoice' : '✗ 380 Invoice'"></span>
+            </span>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold"
+                  :class="w.dokumen.some(d => d.kodeDokumen === '705' || d.kodeDokumen === '740') ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300' : 'bg-rose-100 text-rose-800 dark:bg-rose-950/50 dark:text-rose-300'">
+                <span x-text="w.dokumen.some(d => d.kodeDokumen === '705' || d.kodeDokumen === '740') ? '✓ 705/740 B/L-AWB' : '✗ 705/740 B/L-AWB'"></span>
+            </span>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold"
+                  :class="w.dokumen.some(d => d.kodeDokumen === '217') ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300' : 'bg-amber-100 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300'">
+                <span x-text="w.dokumen.some(d => d.kodeDokumen === '217') ? '✓ 217 Packing List' : '⚠ 217 Packing List'"></span>
+            </span>
         </div>
         <div class="flex items-center gap-2 text-[11px] font-medium text-slate-500 dark:text-slate-400">
             <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-emerald-500"></span> PDF Siap Preview</span>
@@ -102,8 +114,9 @@
                         <!-- Nomor Dokumen -->
                         <td class="px-3 py-3">
                             <div class="space-y-0.5">
-                                <span class="inline-flex items-center gap-1 px-1.5 py-0.2 rounded bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 text-[9px] font-semibold">
-                                    &check; Verified
+                                <span class="inline-flex items-center gap-1 px-1.5 py-0.2 rounded text-[9px] font-semibold"
+                                      :class="(doc.nomorDokumen && doc.nomorDokumen !== '-') ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300' : 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300'"
+                                      x-text="(doc.nomorDokumen && doc.nomorDokumen !== '-') ? '✓ Terisi' : '⚠ Kosong'">
                                 </span>
                                 <div class="font-mono font-semibold text-slate-800 dark:text-slate-200 text-xs" x-text="doc.nomorDokumen || '-'"></div>
                             </div>
@@ -112,8 +125,9 @@
                         <!-- Tanggal Dokumen -->
                         <td class="px-3 py-3">
                             <div class="space-y-0.5">
-                                <span class="inline-flex items-center gap-1 px-1.5 py-0.2 rounded bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 text-[9px] font-semibold">
-                                    &check; Verified
+                                <span class="inline-flex items-center gap-1 px-1.5 py-0.2 rounded text-[9px] font-semibold"
+                                      :class="(doc.tanggalDokumen && doc.tanggalDokumen !== '-') ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300' : 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300'"
+                                      x-text="(doc.tanggalDokumen && doc.tanggalDokumen !== '-') ? '✓ Valid' : '⚠ Kosong'">
                                 </span>
                                 <div class="font-mono text-slate-700 dark:text-slate-300 text-xs tabular-nums" x-text="doc.tanggalDokumen || '-'"></div>
                             </div>

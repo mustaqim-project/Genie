@@ -9,19 +9,22 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 // Jadwal Rutin: Reset sesi pengguna 1x dalam 7 hari setiap hari Senin pukul 00:01 WIB
-Schedule::command('session:reset-weekly-monday')->weeklyOn(1, '00:01');
+Schedule::command('session:reset-weekly-monday')->weeklyOn(1, '00:01')->withoutOverlapping()->timezone(config('app.timezone', 'Asia/Jakarta'));
 
 // Jadwal Rutin: Pembersihan foto dan data biometrik kedaluwarsa 2 tahun (UU PDP No. 27/2022)
-Schedule::command('biometric:purge-expired')->dailyAt('02:00');
+Schedule::command('biometric:purge-expired')->dailyAt('02:00')->withoutOverlapping()->timezone(config('app.timezone', 'Asia/Jakarta'));
 
 // Jadwal Rutin: Peringatan dini denda Demurrage kontainer (H-3, H-2, H-1)
-Schedule::command('shipment:check-demurrage')->dailyAt('07:30');
+Schedule::command('shipment:check-demurrage')->dailyAt('07:30')->withoutOverlapping()->timezone(config('app.timezone', 'Asia/Jakarta'));
 
 // Jadwal Rutin: Deteksi otomatis realtime kedatangan & ETA kargo via Free Open APIs (Setiap jam)
-Schedule::command('tracking:sync-live-eta')->hourly()->withoutOverlapping();
+Schedule::command('tracking:sync-live-eta')->hourly()->withoutOverlapping()->timezone(config('app.timezone', 'Asia/Jakarta'));
 
 // Jadwal Rutin: Backup otomatis database harian & retensi arsip dokumen 10 tahun (Sesuai MoM Poin 11)
-Schedule::command('backup:archive-10yr')->dailyAt('01:00');
+Schedule::command('backup:archive-10yr')->dailyAt('01:00')->withoutOverlapping()->timezone(config('app.timezone', 'Asia/Jakarta'));
+
+// Jadwal Rutin: Pemeriksaan kesehatan sistem, antrean & rotasi token MCP tiap jam
+Schedule::command('ops:health-check --alert')->hourly()->withoutOverlapping()->timezone(config('app.timezone', 'Asia/Jakarta'));
 
 // Alias untuk audit dan CLI check
 Artisan::command('demurrage:check-alerts {--dry-run?}', function () {

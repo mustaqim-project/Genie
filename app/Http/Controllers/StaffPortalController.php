@@ -21,6 +21,7 @@ use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 class StaffPortalController extends Controller implements HasMiddleware
@@ -52,7 +53,7 @@ class StaffPortalController extends Controller implements HasMiddleware
 
         // 2. Jika belum ada profil pegawai terhubung, buatkan otomatis agar user dapat langsung beroperasi
         if (!$employee) {
-            $nik = 'GENIE-' . str_pad((string) rand(100, 9999), 5, '0', STR_PAD_LEFT);
+            $nik = 'GENIE-' . str_pad((string) random_int(100, 99999), 5, '0', STR_PAD_LEFT);
             $employee = Employee::create([
                 'nik' => $nik,
                 'user_id' => $user->id,
@@ -277,6 +278,9 @@ class StaffPortalController extends Controller implements HasMiddleware
             'location_id' => 'nullable|exists:work_locations,id',
             'face_photo' => 'nullable|string',
             'notes' => 'nullable|string|max:255',
+            'accuracy_m' => 'nullable|integer|min:0|max:10000',
+            'is_mock_location' => 'nullable|boolean',
+            'work_location_mode' => 'nullable|in:WFO,WFH',
         ]);
 
         $locations = WorkLocation::active()->get();
@@ -319,11 +323,7 @@ class StaffPortalController extends Controller implements HasMiddleware
                 $image = preg_replace('/^data:image\/\w+;base64,/', '', $validated['face_photo']);
                 $image = str_replace(' ', '+', $image);
                 $imageName = 'att_' . $employee->id . '_' . time() . '.jpg';
-                $destDir = storage_path('app/private/attendances');
-                if (!File::exists($destDir)) {
-                    File::makeDirectory($destDir, 0750, true);
-                }
-                File::put($destDir . '/' . $imageName, base64_decode($image));
+                Storage::disk('private')->put('attendances/' . $imageName, base64_decode($image));
                 $photoUrl = $imageName;
             } catch (\Exception $e) {
                 // Fallback simpan data uri jika filesystem gagal
@@ -331,51 +331,92 @@ class StaffPortalController extends Controller implements HasMiddleware
             }
         }
 
-        // Verifikasi Biometrik Wajah Riil (FIX-11)
+        // Verifikasi Biometrik Wajah Riil (Fail-Closed jika wajah sudah terdaftar)
         $faceScore = null;
         $faceVerified = true;
-        if ($employee && $employee->hasFaceRegistered() && (!empty($validated['face_photo']) || $request->filled('face_descriptor'))) {
-            $verification = app(\App\Services\Hrm\BiometricVerificationService::class)->verify(
-                $employee,
-                $request->input('face_descriptor'),
-                $validated['face_photo'] ?? null
-            );
-            $faceScore = $verification['score'];
-            $faceVerified = $verification['verified'];
+        if ($employee && $employee->hasFaceRegistered()) {
+            if (!empty($validated['face_photo']) || $request->filled('face_descriptor')) {
+                $verification = app(\App\Services\Hrm\BiometricVerificationService::class)->verify(
+                    $employee,
+                    $request->input('face_descriptor'),
+                    $validated['face_photo'] ?? null
+                );
+                $faceScore = $verification['score'];
+                $faceVerified = $verification['verified'];
+            } else {
+                $faceScore = 0.0;
+                $faceVerified = false;
+            }
         }
+
+        $isFieldWorker = $employee->isFieldWorker();
+        $trackingService = app(\App\Services\Tracking\FieldTrackingService::class);
+        $modeInfo = $trackingService->resolveFieldAttendanceMode(
+            $employee,
+            (float) $validated['lat'],
+            (float) $validated['lng'],
+            $isGeofenced
+        );
+        $isMock = (bool) ($validated['is_mock_location'] ?? false);
+        $clockInAt = now();
+        $workLocationMode = $validated['work_location_mode'] ?? ($employee->work_mode === 'REMOTE' ? 'WFH' : 'WFO');
+        $policyMetrics = app(\App\Services\Hrm\HrmPolicyCalculator::class)->evaluateClockInRules($employee, $clockInAt, $workLocationMode);
 
         $log = AttendanceLog::create([
             'employee_id' => $employee->id,
             'kind' => 'CLOCK_IN',
-            'at' => now(),
+            'at' => $clockInAt,
             'lat' => $validated['lat'],
             'lng' => $validated['lng'],
             'location_id' => $targetLocation?->id,
             'face_match' => $faceScore,
-            'valid' => $isGeofenced && $faceVerified,
+            'valid' => ($isGeofenced || $isFieldWorker) && $faceVerified && !$isMock,
             'photo_url' => $photoUrl,
-            'notes' => $validated['notes'] ?? 'Clock-In Mandiri via Portal Staf',
+            'notes' => $validated['notes'] ?? ($isFieldWorker && !$isGeofenced ? 'Clock-In Lapangan via Portal Staf' : 'Clock-In Mandiri via Portal Staf'),
             'is_geofenced' => $isGeofenced,
+            'attendance_mode' => $modeInfo['mode'],
+            'work_location_mode' => $policyMetrics['work_location_mode'],
+            'late_minutes' => $policyMetrics['late_minutes'],
+            'late_fine_idr' => $policyMetrics['late_fine_idr'],
+            'is_saturday_incentive' => $policyMetrics['is_saturday_incentive'],
+            'saturday_incentive_idr' => $policyMetrics['saturday_incentive_idr'],
+            'accuracy_m' => $validated['accuracy_m'] ?? null,
+            'is_mock_location' => $isMock,
             'distance_m' => round($minDistance),
             'device_info' => $request->userAgent(),
         ]);
 
-        $statusMsg = $isGeofenced
-            ? "Presensi Masuk Berhasil! Berada di dalam radius {$targetLocation?->name} (" . round($minDistance) . "m)."
-            : "Presensi Masuk Tercatat! PERINGATAN: Di luar radius geofence (" . round($minDistance) . "m).";
+        $trackingService->recordAttendancePing(
+            $employee,
+            'CLOCK_IN',
+            (float) $validated['lat'],
+            (float) $validated['lng'],
+            $validated['accuracy_m'] ?? null,
+            $isMock,
+            $modeInfo['client_id']
+        );
+
+        if ($isGeofenced) {
+            $statusMsg = "Presensi Masuk Berhasil! Berada di dalam radius {$targetLocation?->name} (" . round($minDistance) . "m).";
+        } elseif ($isFieldWorker) {
+            $statusMsg = "Presensi Masuk Lapangan Berhasil! Mode: {$modeInfo['mode']} (GPS & Identitas Terverifikasi).";
+        } else {
+            $statusMsg = "Presensi Masuk Tercatat! PERINGATAN: Di luar radius geofence (" . round($minDistance) . "m).";
+        }
 
         if ($request->wantsJson()) {
             return response()->json([
                 'success' => true,
                 'message' => $statusMsg,
                 'is_geofenced' => $isGeofenced,
+                'attendance_mode' => $modeInfo['mode'],
                 'distance_m' => round($minDistance),
                 'log' => $log,
             ]);
         }
 
         return redirect()->route('hrm.portal', ['tab' => 'attendance'])
-            ->with($isGeofenced ? 'success' : 'warning', $statusMsg);
+            ->with(($isGeofenced || $isFieldWorker) && !$isMock ? 'success' : 'warning', $statusMsg);
     }
 
     /**
@@ -406,6 +447,9 @@ class StaffPortalController extends Controller implements HasMiddleware
             'location_id' => 'nullable|exists:work_locations,id',
             'face_photo' => 'nullable|string',
             'notes' => 'nullable|string|max:255',
+            'accuracy_m' => 'nullable|integer|min:0|max:10000',
+            'is_mock_location' => 'nullable|boolean',
+            'work_location_mode' => 'nullable|in:WFO,WFH',
         ]);
 
         $locations = WorkLocation::active()->get();
@@ -431,32 +475,42 @@ class StaffPortalController extends Controller implements HasMiddleware
                 $image = preg_replace('/^data:image\/\w+;base64,/', '', $validated['face_photo']);
                 $image = str_replace(' ', '+', $image);
                 $imageName = 'att_out_' . $employee->id . '_' . time() . '.jpg';
-                $destDir = storage_path('app/private/attendances');
-                if (!File::exists($destDir)) {
-                    File::makeDirectory($destDir, 0750, true);
-                }
-                File::put($destDir . '/' . $imageName, base64_decode($image));
+                Storage::disk('private')->put('attendances/' . $imageName, base64_decode($image));
                 $photoUrl = $imageName;
             } catch (\Exception $e) {
                 $photoUrl = substr($validated['face_photo'], 0, 1000);
             }
         }
 
-        // Verifikasi Biometrik Wajah Riil (FIX-11)
+        // Verifikasi Biometrik Wajah Riil (Fail-Closed jika wajah sudah terdaftar)
         $faceScore = null;
         $faceVerified = true;
-        if ($employee && $employee->hasFaceRegistered() && (!empty($validated['face_photo']) || $request->filled('face_descriptor'))) {
-            $verification = app(\App\Services\Hrm\BiometricVerificationService::class)->verify(
-                $employee,
-                $request->input('face_descriptor'),
-                $validated['face_photo'] ?? null
-            );
-            $faceScore = $verification['score'];
-            $faceVerified = $verification['verified'];
+        if ($employee && $employee->hasFaceRegistered()) {
+            if (!empty($validated['face_photo']) || $request->filled('face_descriptor')) {
+                $verification = app(\App\Services\Hrm\BiometricVerificationService::class)->verify(
+                    $employee,
+                    $request->input('face_descriptor'),
+                    $validated['face_photo'] ?? null
+                );
+                $faceScore = $verification['score'];
+                $faceVerified = $verification['verified'];
+            } else {
+                $faceScore = 0.0;
+                $faceVerified = false;
+            }
         }
 
         $allowedRadius = $targetLocation ? (int) $targetLocation->radius_m : 250;
         $isGeofenced = $minDistance <= $allowedRadius;
+        $isFieldWorker = $employee->isFieldWorker();
+        $trackingService = app(\App\Services\Tracking\FieldTrackingService::class);
+        $modeInfo = $trackingService->resolveFieldAttendanceMode(
+            $employee,
+            (float) $validated['lat'],
+            (float) $validated['lng'],
+            $isGeofenced
+        );
+        $isMock = (bool) ($validated['is_mock_location'] ?? false);
 
         $log = AttendanceLog::create([
             'employee_id' => $employee->id,
@@ -466,13 +520,26 @@ class StaffPortalController extends Controller implements HasMiddleware
             'lng' => $validated['lng'],
             'location_id' => $targetLocation?->id,
             'face_match' => $faceScore,
-            'valid' => $isGeofenced && $faceVerified,
+            'valid' => ($isGeofenced || $isFieldWorker) && $faceVerified && !$isMock,
             'photo_url' => $photoUrl,
-            'notes' => $validated['notes'] ?? 'Clock-Out Mandiri via Portal Staf',
+            'notes' => $validated['notes'] ?? ($isFieldWorker && !$isGeofenced ? 'Clock-Out Lapangan via Portal Staf' : 'Clock-Out Mandiri via Portal Staf'),
             'is_geofenced' => $isGeofenced,
+            'attendance_mode' => $modeInfo['mode'],
+            'accuracy_m' => $validated['accuracy_m'] ?? null,
+            'is_mock_location' => $isMock,
             'distance_m' => round($minDistance),
             'device_info' => $request->userAgent(),
         ]);
+
+        $trackingService->recordAttendancePing(
+            $employee,
+            'CLOCK_OUT',
+            (float) $validated['lat'],
+            (float) $validated['lng'],
+            $validated['accuracy_m'] ?? null,
+            $isMock,
+            $modeInfo['client_id']
+        );
 
         $msg = "Presensi Pulang Berhasil Dicatat pada " . now()->format('H:i') . " WIB. Terima kasih atas kerja keras Anda hari ini!";
 
@@ -556,11 +623,11 @@ class StaffPortalController extends Controller implements HasMiddleware
             'amount' => $validated['amount'],
             'installments' => $validated['installments'],
             'balance' => $validated['amount'],
-            'status' => 'ACTIVE',
+            'status' => 'PENDING_APPROVAL',
         ]);
 
         return redirect()->route('hrm.portal', ['tab' => 'history'])
-            ->with('success', 'Permohonan kasbon mandiri berhasil diajukan.');
+            ->with('success', 'Permohonan kasbon mandiri berhasil diajukan dan menunggu persetujuan HR.');
     }
 
     /**
@@ -572,7 +639,7 @@ class StaffPortalController extends Controller implements HasMiddleware
 
         $validated = $request->validate([
             'face_photo' => 'required|string',
-            'consent_agreed' => 'required',
+            'consent_agreed' => 'required|accepted',
         ]);
 
         $photoPath = null;
@@ -581,9 +648,9 @@ class StaffPortalController extends Controller implements HasMiddleware
                 $image = preg_replace('/^data:image\/\w+;base64,/', '', $validated['face_photo']);
                 $image = str_replace(' ', '+', $image);
                 $imageName = 'face_' . $employee->id . '_' . time() . '.jpg';
-                $privatePath = 'private/biometrics/' . $imageName;
-                
-                \Illuminate\Support\Facades\Storage::disk('local')->put($privatePath, base64_decode($image));
+                $privatePath = 'biometrics/' . $imageName;
+
+                Storage::disk('private')->put($privatePath, base64_decode($image));
                 $photoPath = $privatePath;
             } catch (\Exception $e) {
                 $photoPath = null;
@@ -599,12 +666,15 @@ class StaffPortalController extends Controller implements HasMiddleware
             'photo_url' => $photoPath,
         ]);
 
-        // Simpan rekaman persetujuan UU PDP
-        BiometricConsent::create([
-            'employee_id' => $employee->id,
-            'consent_at' => now(),
-            'retention_until' => now()->addYears(2)->toDateString(),
-        ]);
+        // Simpan atau perbarui rekaman persetujuan UU PDP (hapus status pencabutan jika daftar ulang)
+        BiometricConsent::updateOrCreate(
+            ['employee_id' => $employee->id],
+            [
+                'consent_at' => now(),
+                'revoked_at' => null,
+                'retention_until' => now()->addYears(2)->toDateString(),
+            ]
+        );
 
         if ($request->wantsJson()) {
             return response()->json([

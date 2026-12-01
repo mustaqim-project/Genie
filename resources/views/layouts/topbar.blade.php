@@ -55,6 +55,7 @@
                 </button>
 
                 <!-- CEISA 4.0 Live Status Pill (Functional & Focused) -->
+                @if(!auth()->check() || auth()->user()->hasPermission('setting.manage'))
                 <a href="{{ route('config.index') }}" 
                    class="hidden xl:inline-flex items-center space-x-2 px-2.5 py-1 rounded-full bg-black/[0.03] dark:bg-white/[0.05] border border-black/[0.06] dark:border-white/[0.08] text-[11px] hover:border-black/15 dark:hover:border-white/15 transition-colors"
                    title="Status Gateway CEISA 4.0 DJBC (Klik untuk Diagnostik)">
@@ -62,8 +63,16 @@
                     <span class="font-medium text-black/50 dark:text-white/50">CEISA 4.0</span>
                     <span class="font-semibold text-[#248A3D] dark:text-[#30D158]">Online</span>
                 </a>
+                @else
+                <span class="hidden xl:inline-flex items-center space-x-2 px-2.5 py-1 rounded-full bg-black/[0.03] dark:bg-white/[0.05] border border-black/[0.06] dark:border-white/[0.08] text-[11px]">
+                    <span class="w-1.5 h-1.5 rounded-full bg-[#34C759]"></span>
+                    <span class="font-medium text-black/50 dark:text-white/50">CEISA 4.0</span>
+                    <span class="font-semibold text-[#248A3D] dark:text-[#30D158]">Online</span>
+                </span>
+                @endif
 
-                <!-- Quick Role Switcher (Apple Segmented Pill) -->
+                <!-- Quick Role Switcher (Non-Production / Sandbox Demo Only) -->
+                @if(!app()->isProduction() && \Illuminate\Support\Facades\Route::has('quick-login'))
                 <div class="relative" x-data="{ openRole: false }">
                     <button @click="openRole = !openRole" 
                             type="button"
@@ -92,43 +101,35 @@
                         <div class="py-1">
                             <a href="{{ route('quick-login', 'R-ADM') }}" class="flex items-center justify-between px-3 py-1.5 hover:bg-black/[0.04] dark:hover:bg-white/[0.04] transition-colors">
                                 <span class="font-medium text-black/80 dark:text-white/80">Administrator</span>
-                                <span class="font-mono text-[10px] font-semibold text-black/40 dark:text-white/40">R-ADM</span>
                             </a>
                             <a href="{{ route('quick-login', 'R-OWN') }}" class="flex items-center justify-between px-3 py-1.5 hover:bg-black/[0.04] dark:hover:bg-white/[0.04] transition-colors">
                                 <span class="font-medium text-black/80 dark:text-white/80">Pimpinan (Owner)</span>
-                                <span class="font-mono text-[10px] font-semibold text-black/40 dark:text-white/40">R-OWN</span>
                             </a>
                             <a href="{{ route('quick-login', 'R-DOC-SPV') }}" class="flex items-center justify-between px-3 py-1.5 hover:bg-black/[0.04] dark:hover:bg-white/[0.04] transition-colors">
                                 <span class="font-medium text-black/80 dark:text-white/80">Supervisor Dokumen</span>
-                                <span class="font-mono text-[10px] font-semibold text-[#0284c7]">R-DOC-SPV</span>
                             </a>
                             <a href="{{ route('quick-login', 'R-DOC') }}" class="flex items-center justify-between px-3 py-1.5 hover:bg-black/[0.04] dark:hover:bg-white/[0.04] transition-colors">
                                 <span class="font-medium text-black/80 dark:text-white/80">Staff Dokumen</span>
-                                <span class="font-mono text-[10px] font-semibold text-[#0284c7]">R-DOC</span>
                             </a>
                             <a href="{{ route('quick-login', 'R-DO') }}" class="flex items-center justify-between px-3 py-1.5 hover:bg-black/[0.04] dark:hover:bg-white/[0.04] transition-colors">
                                 <span class="font-medium text-black/80 dark:text-white/80">Staff Delivery Order</span>
-                                <span class="font-mono text-[10px] font-semibold text-[#FF9500]">R-DO</span>
                             </a>
                             <a href="{{ route('quick-login', 'R-TRF') }}" class="flex items-center justify-between px-3 py-1.5 hover:bg-black/[0.04] dark:hover:bg-white/[0.04] transition-colors">
                                 <span class="font-medium text-black/80 dark:text-white/80">Staff Traffic</span>
-                                <span class="font-mono text-[10px] font-semibold text-[#34C759]">R-TRF</span>
                             </a>
                             <a href="{{ route('quick-login', 'R-FIN') }}" class="flex items-center justify-between px-3 py-1.5 hover:bg-black/[0.04] dark:hover:bg-white/[0.04] transition-colors">
-                                <span class="font-medium text-black/80 dark:text-white/80">Finance & Pajak</span>
-                                <span class="font-mono text-[10px] font-semibold text-[#34C759]">R-FIN</span>
+                                <span class="font-medium text-black/80 dark:text-white/80">Finance &amp; Pajak</span>
                             </a>
                             <a href="{{ route('quick-login', 'R-HR') }}" class="flex items-center justify-between px-3 py-1.5 hover:bg-black/[0.04] dark:hover:bg-white/[0.04] transition-colors">
-                                <span class="font-medium text-black/80 dark:text-white/80">HR & Payroll</span>
-                                <span class="font-mono text-[10px] font-semibold text-[#AF52DE]">R-HR</span>
+                                <span class="font-medium text-black/80 dark:text-white/80">HR &amp; Payroll</span>
                             </a>
                             <a href="{{ route('quick-login', 'R-CS') }}" class="flex items-center justify-between px-3 py-1.5 hover:bg-black/[0.04] dark:hover:bg-white/[0.04] transition-colors">
                                 <span class="font-medium text-black/80 dark:text-white/80">Customer Service</span>
-                                <span class="font-mono text-[10px] font-semibold text-[#30B0C7]">R-CS</span>
                             </a>
                         </div>
                     </div>
                 </div>
+                @endif
 
                 <!-- Theme Mode Toggle (Apple System Button) -->
                 <button type="button" 

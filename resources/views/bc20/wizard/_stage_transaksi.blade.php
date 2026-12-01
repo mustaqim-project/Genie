@@ -20,8 +20,15 @@
                 </select>
             </div>
             <div>
-                <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">NDPBM (Kurs) <span class="text-rose-500">*</span></label>
+                <div class="flex items-center justify-between mb-1">
+                    <label class="block font-semibold text-slate-600 dark:text-slate-300">NDPBM (Kurs) <span class="text-rose-500">*</span></label>
+                    <button type="button" @click="fetchActiveKurs(true)" :disabled="kursLoading"
+                            class="text-[10px] font-bold text-[#0284c7] hover:underline inline-flex items-center gap-1 cursor-pointer">
+                        <span x-text="kursLoading ? 'Memuat...' : '↻ Sync KMK'"></span>
+                    </button>
+                </div>
                 <input type="number" step="0.01" x-model.number="w.transaksi.ndbm_kurs" @input="recalculatePungutan()" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono tabular-nums">
+                <div class="text-[9px] text-slate-400 mt-0.5 truncate" x-show="kmkInfo?.nomor_kmk" x-text="(kmkInfo?.nomor_kmk || '') + (kmkInfo?.periode ? ' (' + kmkInfo.periode + ')' : '')"></div>
             </div>
         </div>
 
@@ -44,7 +51,14 @@
         </div>
 
         <div>
-            <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Harga Barang (<span x-text="w.transaksi.kode_valuta"></span>) <span class="text-rose-500">*</span></label>
+            <div class="flex items-center justify-between mb-1">
+                <label class="block font-semibold text-slate-600 dark:text-slate-300">Harga Barang (<span x-text="w.transaksi.kode_valuta"></span>) <span class="text-rose-500">*</span></label>
+                <button type="button" x-show="totalBarangFob() > 0 && Math.abs(Number(w.transaksi.fob || 0) - totalBarangFob()) > 0.01"
+                        @click="applyHeaderFobFromBarang()"
+                        class="text-[10px] font-bold text-[#0284c7] hover:underline cursor-pointer">
+                    Samakan Barang (<span x-text="formatDecimal(totalBarangFob())"></span>)
+                </button>
+            </div>
             <input type="number" step="0.01" x-model.number="w.transaksi.fob" @input="recalculatePungutan()" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono font-bold tabular-nums">
         </div>
 
@@ -101,7 +115,15 @@
                 </select>
             </div>
             <div>
-                <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1" x-text="'Nilai Asuransi - ' + w.transaksi.kode_valuta"></label>
+                <div class="flex items-center justify-between mb-1">
+                    <label class="block font-semibold text-slate-600 dark:text-slate-300" x-text="'Asuransi - ' + w.transaksi.kode_valuta"></label>
+                    <button type="button" x-show="w.transaksi.kode_asuransi === 'LN' && Number(w.transaksi.fob || 0) > 0"
+                            @click="applyDefaultInsuranceHalfPercent()"
+                            class="text-[10px] font-bold text-[#0284c7] hover:underline cursor-pointer"
+                            title="Hitung estimasi asuransi 0,5% dari FOB jika tanpa polis DN">
+                        Est. 0,5%
+                    </button>
+                </div>
                 <input type="number" step="0.01" x-model.number="w.transaksi.asuransi" @input="recalculatePungutan()" class="w-full px-2.5 py-2 rounded-xl border-l-4 border-l-rose-500 border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono tabular-nums">
             </div>
         </div>
@@ -130,7 +152,10 @@
                     class="mt-2 text-[11px] font-semibold text-[#0284c7] hover:underline cursor-pointer">
                 Samakan ke berat kotor
             </button>
-            <p x-show="parseFloat(w.transaksi.netto) !== parseFloat(w.transaksi.bruto)" class="text-[10px] text-amber-600 dark:text-amber-400 mt-1">
+            <p x-show="Number(w.transaksi.bruto || 0) < Number(w.transaksi.netto || 0)" x-cloak class="text-[10px] font-bold text-rose-600 dark:text-rose-400 mt-1">
+                ⚠ Berat Kotor (Bruto) wajib lebih besar atau sama dengan Berat Bersih (Netto)!
+            </p>
+            <p x-show="Number(w.transaksi.bruto || 0) >= Number(w.transaksi.netto || 0) && parseFloat(w.transaksi.netto) !== parseFloat(w.transaksi.bruto)" class="text-[10px] text-amber-600 dark:text-amber-400 mt-1">
                 Berat bersih berbeda dari berat kotor. Gunakan tombol di atas jika ingin menyamakan.
             </p>
         </div>

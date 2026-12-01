@@ -2,6 +2,7 @@
 
 namespace App\Services\Shipment;
 
+use App\Jobs\Import\ExtractBatchZipJob;
 use App\Models\AuditLog;
 use App\Models\Client;
 use App\Models\ImportApplication;
@@ -15,8 +16,10 @@ use App\Models\Shipment;
 use App\Models\ShipmentDocument;
 use App\Models\ShipmentItem;
 use App\Models\ShippingVendor;
+use App\Services\Ai\OpenAiCustomsService;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
@@ -32,8 +35,14 @@ class BatchImportService
     /**
      * Inisialisasi Batch Import Baru dari Unggahan File / Folder / ZIP
      */
-    public function createBatch(array $uploadedFiles, ?string $clientId = null, ?string $notes = null, ?string $type = null): ImportBatch
-    {
+    public function createBatch(
+        array $uploadedFiles,
+        ?string $clientId = null,
+        ?string $notes = null,
+        ?string $type = null,
+        bool $useAi = false,
+        ?string $aiModel = null
+    ): ImportBatch {
         $normalizedType = strtoupper(trim((string) $type));
         if (!in_array($normalizedType, ['IMPORT', 'EXPORT'], true)) {
             throw new \InvalidArgumentException('Tipe kepabeanan (IMPORT atau EXPORT) wajib dipilih terlebih dahulu.');
@@ -54,20 +63,69 @@ class BatchImportService
             'notes' => $notes,
         ]);
 
+        $nonZipFiles = [];
+        $zipFiles = [];
+
         foreach ($uploadedFiles as $file) {
-            $this->processUploadedFile($batch, $file);
+            if (strtolower($file->getClientOriginalExtension()) === 'zip') {
+                $zipFiles[] = $file;
+            } else {
+                $nonZipFiles[] = $file;
+            }
         }
 
-        // Semua hasil bulk upload masuk sebagai DRAFT untuk direview & diedit sebelum diterapkan / kirim CEISA
-        $batch->update([
-            'status' => $batch->error_count > 0 && $batch->success_count === 0 ? 'FAILED' : 'DRAFT',
-        ]);
+        $hasZip = !empty($zipFiles);
+
+        // Proses seluruh berkas non-ZIP terlebih dahulu agar ImportFile & hitungan batch akurat sebelum job ZIP berjalan
+        foreach ($nonZipFiles as $file) {
+            $this->processUploadedFile($batch, $file, $useAi, $aiModel);
+        }
+
+        // Simpan seluruh placeholder ZIP terlebih dahulu sebelum dispatch agar ExtractBatchZipJob mengetahui seluruh ZIP yang tertunda
+        $zipPaths = [];
+        foreach ($zipFiles as $file) {
+            $origName = $file->getClientOriginalName();
+            $fileSizeKb = (int) round($file->getSize() / 1024);
+            $fileHash = hash_file('sha256', $file->getRealPath());
+            $mime = $file->getMimeType() ?: 'application/zip';
+            $safeName = preg_replace('/[^A-Za-z0-9._-]/', '_', basename($origName));
+            $storagePath = $file->storeAs(
+                'import_batches/' . $batch->id,
+                time() . '_' . Str::random(4) . '_' . $safeName,
+                'private'
+            );
+
+            ImportFile::create([
+                'batch_id' => $batch->id,
+                'original_name' => $origName,
+                'file_path' => $storagePath,
+                'file_size_kb' => $fileSizeKb,
+                'file_hash' => $fileHash,
+                'mime_type' => $mime,
+                'status' => 'UPLOADED',
+            ]);
+
+            $zipPaths[] = $storagePath;
+        }
+
+        foreach ($zipPaths as $storagePath) {
+            ExtractBatchZipJob::dispatch($batch, $storagePath, $useAi, $aiModel);
+        }
+
+        $batch->refresh();
+
+        if (!$hasZip) {
+            $batch->update([
+                'status' => $batch->error_count > 0 && $batch->success_count === 0 ? 'FAILED' : 'DRAFT',
+            ]);
+        }
 
         AuditLog::record('BATCH_IMPORT_CREATED', 'ImportBatch', $batch->id, null, [
             'batch_no' => $batch->batch_no,
             'total_files' => $batch->total_files,
             'success' => $batch->success_count,
             'errors' => $batch->error_count,
+            'use_ai' => $useAi,
         ]);
 
         return $batch;
@@ -76,17 +134,22 @@ class BatchImportService
     /**
      * Memproses satu berkas dalam batch (Pemeriksaan keamanan, SHA-256, klasifikasi, ekstraksi)
      */
-    public function processUploadedFile(ImportBatch $batch, UploadedFile $file): ImportFile
-    {
+    public function processUploadedFile(
+        ImportBatch $batch,
+        UploadedFile $file,
+        bool $useAi = false,
+        ?string $aiModel = null
+    ): ImportFile {
         $origName = $file->getClientOriginalName();
-        $fileSizeKb = round($file->getSize() / 1024);
+        $fileSizeKb = (int) round($file->getSize() / 1024);
         $fileHash = hash_file('sha256', $file->getRealPath());
-        $mime = $file->getMimeType();
+        $mime = $file->getMimeType() ?: 'application/octet-stream';
 
         // 1. Deteksi Duplikat (SHA-256)
         $isDuplicate = ImportFile::where('file_hash', $fileHash)->exists();
 
-        $storagePath = $file->storeAs('import_batches/' . $batch->id, time() . '_' . $origName, 'public');
+        $safeName = preg_replace('/[^A-Za-z0-9._-]/', '_', basename($origName));
+        $storagePath = $file->storeAs('import_batches/' . $batch->id, time() . '_' . Str::random(4) . '_' . $safeName, 'private');
 
         $importFile = ImportFile::create([
             'batch_id' => $batch->id,
@@ -105,9 +168,21 @@ class BatchImportService
         }
 
         try {
-            // 2. Ekstraksi teks & Deteksi Tipe Dokumen
             $text = $this->extractionService->extractTextFromFile($file);
             $detectedType = $this->classifyDocumentType($origName, $text);
+            $aiBundle = null;
+
+            if ($useAi) {
+                $aiBundle = $this->extractWithAiBundle(
+                    $file->getRealPath(),
+                    $origName,
+                    $mime,
+                    $text,
+                    $batch,
+                    $aiModel
+                );
+                $detectedType = $this->resolveAiClassifiedType($aiBundle, $origName, $detectedType);
+            }
 
             $importFile->update([
                 'detected_type' => $detectedType['type'],
@@ -115,7 +190,6 @@ class BatchImportService
                 'status' => 'EXTRACTED',
             ]);
 
-            // 3. Buat logical document
             $doc = ImportDocument::create([
                 'file_id' => $importFile->id,
                 'batch_id' => $batch->id,
@@ -125,10 +199,12 @@ class BatchImportService
                 'review_status' => 'PENDING',
             ]);
 
-            // 4. Ekstrak Field Kunci
-            $this->extractDocumentFields($doc, $text, $detectedType['type']);
+            if ($useAi && $aiBundle !== null) {
+                $this->populateFromAiBundle($doc, $aiBundle);
+            } else {
+                $this->extractDocumentFields($doc, $text, $detectedType['type']);
+            }
 
-            // 5. Validasi silang awal
             $this->validateDocumentRules($doc);
 
             $importFile->update(['status' => 'READY']);
@@ -141,6 +217,11 @@ class BatchImportService
             ]);
             $batch->increment('processed_files');
             $batch->increment('error_count');
+
+            if ($useAi) {
+                $batch->update(['status' => 'FAILED']);
+                throw $e instanceof \RuntimeException ? $e : new \RuntimeException($e->getMessage(), 0, $e);
+            }
         }
 
         return $importFile;
@@ -149,69 +230,295 @@ class BatchImportService
     /**
      * Proses ekstraksi & OCR asinkron untuk berkas dari path fisik di storage / ZIP extraction (FIX-14).
      */
-    public function processFileFromPath(ImportBatch $batch, string $filePath, string $origName): ImportFile
-    {
-        $fileSizeKb = round(\Illuminate\Support\Facades\File::size($filePath) / 1024);
-        $fileHash = hash_file('sha256', $filePath);
-        $mime = \Illuminate\Support\Facades\File::mimeType($filePath) ?: 'application/octet-stream';
+    public function processFileFromPath(
+        ImportBatch $batch,
+        string $filePath,
+        string $origName,
+        bool $useAi = false,
+        ?string $aiModel = null
+    ): ImportFile {
+        $tempLocalPath = null;
 
-        $isDuplicate = ImportFile::where('file_hash', $fileHash)->exists();
-
-        $importFile = ImportFile::create([
-            'batch_id' => $batch->id,
-            'original_name' => $origName,
-            'file_path' => $filePath,
-            'file_size_kb' => $fileSizeKb,
-            'file_hash' => $fileHash,
-            'mime_type' => $mime,
-            'status' => $isDuplicate ? 'DUPLICATE' : 'UPLOADED',
-        ]);
-
-        if ($isDuplicate) {
-            $batch->increment('processed_files');
-            $importFile->update(['error_message' => 'Berkas identik (hash duplikat) sudah pernah diunggah sebelumnya.']);
-            return $importFile;
+        if (Storage::disk('private')->exists($filePath)) {
+            $bytes = (string) Storage::disk('private')->get($filePath);
+            $fileSizeKb = (int) round(strlen($bytes) / 1024);
+            $fileHash = hash('sha256', $bytes);
+            $mime = Storage::disk('private')->mimeType($filePath) ?: 'application/octet-stream';
+            $diskPath = Storage::disk('private')->path($filePath);
+            if (File::exists($diskPath)) {
+                $localPath = $diskPath;
+            } else {
+                $tempDir = storage_path('app/private/tmp_ocr');
+                if (!File::exists($tempDir)) {
+                    File::makeDirectory($tempDir, 0750, true);
+                }
+                $ext = pathinfo($origName, PATHINFO_EXTENSION) ?: 'bin';
+                $tempLocalPath = $tempDir . DIRECTORY_SEPARATOR . Str::uuid() . '.' . $ext;
+                File::put($tempLocalPath, $bytes);
+                $localPath = $tempLocalPath;
+            }
+        } else {
+            $fileSizeKb = (int) round(File::size($filePath) / 1024);
+            $fileHash = hash_file('sha256', $filePath);
+            $mime = File::mimeType($filePath) ?: 'application/octet-stream';
+            $localPath = $filePath;
         }
 
         try {
-            $text = $this->extractionService->extractTextFromFile(new \Illuminate\Http\File($filePath));
-            $detectedType = $this->classifyDocumentType($origName, $text);
+            $isDuplicate = ImportFile::where('file_hash', $fileHash)->exists();
 
-            $importFile->update([
-                'detected_type' => $detectedType['type'],
-                'type_confidence' => $detectedType['confidence'],
-                'status' => 'EXTRACTED',
-            ]);
-
-            $doc = ImportDocument::create([
-                'file_id' => $importFile->id,
+            $importFile = ImportFile::create([
                 'batch_id' => $batch->id,
-                'document_type' => $detectedType['type'],
-                'page_range' => '1',
-                'language' => 'id',
-                'review_status' => 'PENDING',
+                'original_name' => $origName,
+                'file_path' => $filePath,
+                'file_size_kb' => $fileSizeKb,
+                'file_hash' => $fileHash,
+                'mime_type' => $mime,
+                'status' => $isDuplicate ? 'DUPLICATE' : 'UPLOADED',
             ]);
 
-            $this->extractDocumentFields($doc, $text, $detectedType['type']);
-            $this->validateDocumentRules($doc);
+            if ($isDuplicate) {
+                $batch->increment('processed_files');
+                $importFile->update(['error_message' => 'Berkas identik (hash duplikat) sudah pernah diunggah sebelumnya.']);
+                return $importFile;
+            }
 
-            $importFile->update(['status' => 'READY']);
-            $batch->increment('processed_files');
-            $batch->increment('success_count');
-        } catch (\Throwable $e) {
-            $importFile->update([
-                'status' => 'FAILED',
-                'error_message' => $e->getMessage(),
+            try {
+                $text = $this->extractionService->extractTextFromFile($localPath);
+                $detectedType = $this->classifyDocumentType($origName, $text);
+                $aiBundle = null;
+
+                if ($useAi) {
+                    $aiBundle = $this->extractWithAiBundle(
+                        $localPath,
+                        $origName,
+                        $mime,
+                        $text,
+                        $batch,
+                        $aiModel
+                    );
+                    $detectedType = $this->resolveAiClassifiedType($aiBundle, $origName, $detectedType);
+                }
+
+                $importFile->update([
+                    'detected_type' => $detectedType['type'],
+                    'type_confidence' => $detectedType['confidence'],
+                    'status' => 'EXTRACTED',
+                ]);
+
+                $doc = ImportDocument::create([
+                    'file_id' => $importFile->id,
+                    'batch_id' => $batch->id,
+                    'document_type' => $detectedType['type'],
+                    'page_range' => '1',
+                    'language' => 'id',
+                    'review_status' => 'PENDING',
+                ]);
+
+                if ($useAi && $aiBundle !== null) {
+                    $this->populateFromAiBundle($doc, $aiBundle);
+                } else {
+                    $this->extractDocumentFields($doc, $text, $detectedType['type']);
+                }
+
+                $this->validateDocumentRules($doc);
+
+                $importFile->update(['status' => 'READY']);
+                $batch->increment('processed_files');
+                $batch->increment('success_count');
+            } catch (\Throwable $e) {
+                $importFile->update([
+                    'status' => 'FAILED',
+                    'error_message' => $e->getMessage(),
+                ]);
+                $batch->increment('processed_files');
+                $batch->increment('error_count');
+
+                if ($useAi) {
+                    $batch->update(['status' => 'FAILED']);
+                    throw $e instanceof \RuntimeException ? $e : new \RuntimeException($e->getMessage(), 0, $e);
+                }
+            }
+
+            return $importFile;
+        } finally {
+            if ($tempLocalPath && File::exists($tempLocalPath)) {
+                @File::delete($tempLocalPath);
+            }
+        }
+    }
+
+    /**
+     * Panggil OpenAiCustomsService::analyzeDocumentBundle() secara fail-closed tanpa fallback dummy.
+     */
+    protected function extractWithAiBundle(
+        string $localPath,
+        string $origName,
+        string $mime,
+        string $text,
+        ImportBatch $batch,
+        ?string $aiModel = null
+    ): array {
+        /** @var OpenAiCustomsService $aiService */
+        $aiService = app(OpenAiCustomsService::class);
+
+        $fileEntry = [
+            'filename' => $origName,
+            'name' => $origName,
+            'mime_type' => $mime,
+            'text' => $text,
+        ];
+
+        if (str_starts_with($mime, 'image/') && File::exists($localPath)) {
+            $fileEntry['image_data_url'] = 'data:' . $mime . ';base64,' . base64_encode((string) File::get($localPath));
+        }
+
+        $aiBundle = $aiService->analyzeDocumentBundle([$fileEntry], $aiModel, $batch->type);
+
+        if (empty($aiBundle['success'])) {
+            throw new \RuntimeException((string) ($aiBundle['error'] ?? 'Ekstraksi dokumen AI gagal.'));
+        }
+
+        $hasMeaningfulPayload = !empty($aiBundle['bl_number'])
+            || !empty($aiBundle['invoice_number'])
+            || !empty($aiBundle['vessel_name'])
+            || !empty($aiBundle['port_of_loading'])
+            || !empty($aiBundle['port_of_discharge'])
+            || !empty($aiBundle['client_name'])
+            || !empty($aiBundle['partner_name'])
+            || !empty($aiBundle['items'])
+            || !empty($aiBundle['file_classifications'])
+            || ((float) ($aiBundle['total_cif'] ?? $aiBundle['total_fob'] ?? $aiBundle['total_amount'] ?? 0) > 0);
+
+        if (!$hasMeaningfulPayload) {
+            throw new \RuntimeException('Respon AI bundle kosong atau tidak memuat data kepabeanan yang valid.');
+        }
+
+        return $aiBundle;
+    }
+
+    protected function resolveAiClassifiedType(array $aiBundle, string $origName, array $fallback): array
+    {
+        if (!empty($aiBundle['file_classifications']) && is_array($aiBundle['file_classifications'])) {
+            foreach ($aiBundle['file_classifications'] as $cls) {
+                if (!is_array($cls)) {
+                    continue;
+                }
+                if (isset($cls['filename']) && strcasecmp((string) $cls['filename'], $origName) === 0 && !empty($cls['slot'])) {
+                    return [
+                        'type' => strtoupper((string) $cls['slot']),
+                        'confidence' => (float) ($cls['confidence'] ?? 95.0),
+                    ];
+                }
+            }
+            $first = $aiBundle['file_classifications'][0] ?? null;
+            if (is_array($first) && !empty($first['slot'])) {
+                return [
+                    'type' => strtoupper((string) $first['slot']),
+                    'confidence' => (float) ($first['confidence'] ?? 95.0),
+                ];
+            }
+        }
+
+        return $fallback;
+    }
+
+    protected function populateFromAiBundle(ImportDocument $doc, array $aiBundle): void
+    {
+        $fieldMap = [
+            'bl_number' => ['key' => 'nomor_bl_awb', 'label' => 'Nomor Bill of Lading (B/L)'],
+            'invoice_number' => ['key' => 'nomor_invoice', 'label' => 'Nomor Commercial Invoice'],
+            'currency' => ['key' => 'kode_valuta', 'label' => 'Mata Uang (Valuta)'],
+            'nomor_kontainer' => ['key' => 'nomor_kontainer', 'label' => 'Nomor Peti Kemas (Container)'],
+            'vessel_name' => ['key' => 'vessel_name', 'label' => 'Nama Kapal / Sarana Pengangkut'],
+            'voyage_number' => ['key' => 'voyage_number', 'label' => 'Nomor Voyage'],
+            'port_of_loading' => ['key' => 'port_of_loading', 'label' => 'Pelabuhan Muat (POL)'],
+            'port_of_discharge' => ['key' => 'port_of_discharge', 'label' => 'Pelabuhan Bongkar (POD)'],
+            'client_npwp' => ['key' => 'importer_npwp', 'label' => 'NPWP Importir/Eksportir'],
+            'total_bruto' => ['key' => 'gross_weight', 'label' => 'Berat Kotor (Gross Weight)'],
+            'total_netto' => ['key' => 'net_weight', 'label' => 'Berat Bersih (Net Weight)'],
+        ];
+
+        foreach ($fieldMap as $aiKey => $meta) {
+            if (isset($aiBundle[$aiKey]) && $aiBundle[$aiKey] !== null && $aiBundle[$aiKey] !== '') {
+                ImportField::create([
+                    'document_id' => $doc->id,
+                    'field_key' => $meta['key'],
+                    'field_label' => $meta['label'],
+                    'original_value' => (string) $aiBundle[$aiKey],
+                    'confidence_score' => 96.0,
+                    'page_number' => 1,
+                    'bounding_box' => ['x' => 100, 'y' => 120, 'width' => 200, 'height' => 24],
+                    'status' => 'DETECTED',
+                ]);
+            }
+        }
+
+        if (!empty($aiBundle['port_of_loading'])) {
+            ImportField::updateOrCreate(
+                ['document_id' => $doc->id, 'field_key' => 'pol'],
+                [
+                    'field_label' => 'POL',
+                    'original_value' => (string) $aiBundle['port_of_loading'],
+                    'confidence_score' => 96.0,
+                    'page_number' => 1,
+                    'status' => 'DETECTED',
+                ]
+            );
+        }
+        if (!empty($aiBundle['port_of_discharge'])) {
+            ImportField::updateOrCreate(
+                ['document_id' => $doc->id, 'field_key' => 'pod'],
+                [
+                    'field_label' => 'POD',
+                    'original_value' => (string) $aiBundle['port_of_discharge'],
+                    'confidence_score' => 96.0,
+                    'page_number' => 1,
+                    'status' => 'DETECTED',
+                ]
+            );
+        }
+
+        $totalAmount = $aiBundle['total_cif'] ?? $aiBundle['total_amount'] ?? $aiBundle['total_fob'] ?? null;
+        if ($totalAmount !== null && (float) $totalAmount > 0) {
+            ImportField::create([
+                'document_id' => $doc->id,
+                'field_key' => 'total_nilai_valuta',
+                'field_label' => 'Total Nilai Komersial (CIF/FOB)',
+                'original_value' => (string) ((float) $totalAmount),
+                'confidence_score' => 96.0,
+                'page_number' => 1,
+                'bounding_box' => ['x' => 520, 'y' => 680, 'width' => 140, 'height' => 20],
+                'status' => 'DETECTED',
             ]);
-            $batch->increment('processed_files');
-            $batch->increment('error_count');
         }
 
-        if ($batch->processed_files >= $batch->total_files) {
-            $batch->update(['status' => 'COMPLETED']);
+        if (!empty($aiBundle['items']) && is_array($aiBundle['items'])) {
+            foreach ($aiBundle['items'] as $idx => $item) {
+                if (!is_array($item)) {
+                    continue;
+                }
+                $desc = trim((string) ($item['uraian_barang'] ?? $item['description'] ?? ''));
+                $hs = trim((string) ($item['kode_hs'] ?? $item['hs_code'] ?? ''));
+                if ($desc === '' && $hs === '') {
+                    continue;
+                }
+                ImportItem::create([
+                    'document_id' => $doc->id,
+                    'item_no' => (int) ($item['nomor_urut'] ?? ($idx + 1)),
+                    'description' => $desc !== '' ? $desc : 'Item ' . ($idx + 1),
+                    'hs_code' => $hs !== '' ? $hs : null,
+                    'quantity' => (float) ($item['jumlah_kemasan'] ?? $item['qty'] ?? $item['quantity'] ?? 1),
+                    'unit' => (string) ($item['jenis_kemasan'] ?? $item['unit'] ?? 'UNIT'),
+                    'unit_price' => (float) ($item['unit_price'] ?? 0),
+                    'total_price' => (float) ($item['nilai_fob'] ?? $item['total_price'] ?? $item['value'] ?? 0),
+                    'gross_weight' => (float) ($item['berat_bruto'] ?? $item['gross_weight'] ?? 0),
+                    'net_weight' => (float) ($item['berat_netto'] ?? $item['net_weight_kg'] ?? $item['net_weight'] ?? 0),
+                    'country_of_origin' => (string) ($item['negara_asal'] ?? $item['country_of_origin'] ?? 'CN'),
+                    'confidence_score' => (float) ($item['hs_confidence_score'] ?? 95.0),
+                ]);
+            }
         }
-
-        return $importFile;
     }
 
     /**
@@ -253,9 +560,14 @@ class BatchImportService
     protected function extractDocumentFields(ImportDocument $doc, string $text, string $type): void
     {
         $fields = [];
+        $text = (string) preg_replace(
+            '/(?<!^)(?<!\s)(?=(?:COMMERCIAL\s+INVOICE|INVOICE\s*(?:NO|NUMBER)|B\/L\s*(?:NO|NUMBER|#)|BL\s*(?:NO|NUMBER|#)|BILL\s+OF\s+LADING|NPWP\s*:|CONTAINER\b|POL\s*:|POD\s*:|GROSS\s+WEIGHT|NET\s+WEIGHT|TOTAL\s+AMOUNT|HS\s*(?:CODE)?\s*[:\.]?\s*\d))/i',
+            "\n",
+            $text
+        );
 
         // Deteksi Nomor B/L
-        if (preg_match('/(?:B\/L|BL|WAYBILL)\s*(?:NO|NUMBER)?\s*[:\.]?\s*([A-Z0-9\-\/]{6,30})/i', $text, $m)) {
+        if (preg_match('/(?:B\/L|BL|WAYBILL)\s*(?:NO|NUMBER|#)?\s*[:\.#]?\s*([A-Z0-9\-\/]{6,30})/i', $text, $m)) {
             $fields[] = [
                 'field_key' => 'nomor_bl_awb',
                 'field_label' => 'Nomor Bill of Lading (B/L)',
@@ -308,12 +620,81 @@ class BatchImportService
             ];
         }
 
+        // Deteksi POL & POD
+        if (preg_match('/\bPOL\s*[:\s]\s*([A-Z0-9]{3,15})/i', $text, $m)) {
+            $fields[] = [
+                'field_key' => 'pol',
+                'field_label' => 'Port of Loading (POL)',
+                'original_value' => strtoupper(trim($m[1])),
+                'confidence_score' => 92.0,
+                'bounding_box' => ['x' => 120, 'y' => 240, 'width' => 120, 'height' => 20],
+            ];
+        }
+        if (preg_match('/\bPOD\s*[:\s]\s*([A-Z0-9]{3,15})/i', $text, $m)) {
+            $fields[] = [
+                'field_key' => 'pod',
+                'field_label' => 'Port of Discharge (POD)',
+                'original_value' => strtoupper(trim($m[1])),
+                'confidence_score' => 92.0,
+                'bounding_box' => ['x' => 320, 'y' => 240, 'width' => 120, 'height' => 20],
+            ];
+        }
+
+        // Deteksi NPWP Importir
+        if (preg_match('/\bNPWP\s*[:\s]\s*([0-9.\-]{15,22})/i', $text, $m)) {
+            $fields[] = [
+                'field_key' => 'importer_npwp',
+                'field_label' => 'NPWP Importir',
+                'original_value' => preg_replace('/[^0-9]/', '', $m[1]),
+                'confidence_score' => 94.0,
+                'bounding_box' => ['x' => 120, 'y' => 190, 'width' => 180, 'height' => 20],
+            ];
+        }
+
+        // Deteksi Berat Kotor / Bersih
+        if (preg_match('/GROSS\s*WEIGHT\s*[:\s]\s*([0-9.,]+)/i', $text, $m)) {
+            $fields[] = [
+                'field_key' => 'gross_weight',
+                'field_label' => 'Gross Weight (KG)',
+                'original_value' => (string) ((float) str_replace(',', '', $m[1])),
+                'confidence_score' => 91.0,
+                'bounding_box' => ['x' => 120, 'y' => 540, 'width' => 120, 'height' => 20],
+            ];
+        }
+        if (preg_match('/NET\s*WEIGHT\s*[:\s]\s*([0-9.,]+)/i', $text, $m)) {
+            $fields[] = [
+                'field_key' => 'net_weight',
+                'field_label' => 'Net Weight (KG)',
+                'original_value' => (string) ((float) str_replace(',', '', $m[1])),
+                'confidence_score' => 91.0,
+                'bounding_box' => ['x' => 320, 'y' => 540, 'width' => 120, 'height' => 20],
+            ];
+        }
+
         foreach ($fields as $f) {
             ImportField::create(array_merge($f, [
                 'document_id' => $doc->id,
                 'page_number' => 1,
                 'status' => 'DETECTED',
             ]));
+        }
+
+        // Ekstraksi HS Code 8-digit ke import_items
+        if (preg_match_all('/\b(?:HS\s*(?:CODE)?\s*[:\.]?\s*)(\d{4}\.?\d{2}\.?\d{2})\b/i', $text, $hsMatches)) {
+            $uniqueHs = array_values(array_unique($hsMatches[1]));
+            foreach ($uniqueHs as $idx => $hsCode) {
+                ImportItem::create([
+                    'document_id' => $doc->id,
+                    'item_no' => $idx + 1,
+                    'description' => "Commodity Item " . ($idx + 1) . " (HS {$hsCode})",
+                    'hs_code' => $hsCode,
+                    'quantity' => 1,
+                    'unit' => 'UNIT',
+                    'unit_price' => 0,
+                    'total_price' => 0,
+                    'confidence_score' => 90.0,
+                ]);
+            }
         }
     }
 
@@ -332,9 +713,23 @@ class BatchImportService
     public function applyDocumentToShipment(ImportDocument $document, ?string $targetShipmentId = null): Shipment
     {
         return DB::transaction(function () use ($document, $targetShipmentId) {
+            $document->loadMissing(['batch.client', 'file', 'fields']);
             $fields = $document->fields->keyBy('field_key');
 
-            $blNumber = $fields->get('nomor_bl_awb')?->effective_value ?? 'BL-' . strtoupper(Str::random(8));
+            $blNumber = $fields->get('nomor_bl_awb')?->effective_value
+                ?? $fields->get('bl_number')?->effective_value
+                ?? $fields->get('bill_of_lading')?->effective_value
+                ?? ('BL-' . strtoupper(Str::random(8)));
+
+            $containerNo = $fields->get('nomor_kontainer')?->effective_value
+                ?? $fields->get('container_number')?->effective_value;
+            $currency = $fields->get('kode_valuta')?->effective_value
+                ?? $fields->get('currency')?->effective_value
+                ?? 'USD';
+            $totalAmount = (float) ($fields->get('total_nilai_valuta')?->effective_value
+                ?? $fields->get('total_amount')?->effective_value
+                ?? $fields->get('total_cif')?->effective_value
+                ?? 0);
 
             $shipment = $targetShipmentId
                 ? Shipment::findOrFail($targetShipmentId)
@@ -346,20 +741,29 @@ class BatchImportService
                     throw new \InvalidArgumentException('Tipe kepabeanan batch (IMPORT atau EXPORT) belum dipilih.');
                 }
 
+                $client = $document->batch?->client;
+                if (!$client) {
+                    throw new \InvalidArgumentException('Klien untuk batch import belum ditentukan atau tidak ditemukan.');
+                }
+
+                if (!$client->hasValidSuratKuasa(30)) {
+                    throw new \DomainException($client->suratKuasaFailureReason(30));
+                }
+
                 // Buat shipment baru dalam status draft pengumpulan dokumen
                 $projectNo = Shipment::generateProjectNo();
 
                 $shipment = Shipment::create([
                     'project_no' => $projectNo,
-                    'client_id' => $document->batch->client_id ?? Client::first()?->id,
+                    'client_id' => $client->id,
                     'jenis_layanan' => $resolvedType === 'EXPORT' ? 'EKSPORT_BC30' : 'IMPORT_BC20',
                     'nomor_bl_awb' => $blNumber,
                     'tgl_bl_awb' => now()->toDateString(),
                     'shipping_vendor_id' => ShippingVendor::first()?->id,
-                    'nomor_kontainer' => $fields->get('nomor_kontainer')?->effective_value,
-                    'kode_valuta' => $fields->get('kode_valuta')?->effective_value ?? 'USD',
-                    'total_nilai_valuta' => (float) ($fields->get('total_nilai_valuta')?->effective_value ?? 0),
-                    'total_cif' => (float) ($fields->get('total_nilai_valuta')?->effective_value ?? 0),
+                    'nomor_kontainer' => $containerNo,
+                    'kode_valuta' => $currency,
+                    'total_nilai_valuta' => $totalAmount,
+                    'total_cif' => $totalAmount,
                     'status_tahap' => 'DOC_COLLECTING',
                 ]);
             }
@@ -464,9 +868,11 @@ class BatchImportService
             }
 
             $batchDir = "import_batches/{$batch->id}";
-            $disk = Storage::disk('public');
-            if ($disk->exists($batchDir) && empty($disk->allFiles($batchDir))) {
-                $disk->deleteDirectory($batchDir);
+            foreach (['private', 'public'] as $diskName) {
+                $disk = Storage::disk($diskName);
+                if ($disk->exists($batchDir) && empty($disk->allFiles($batchDir))) {
+                    $disk->deleteDirectory($batchDir);
+                }
             }
 
             $batchNo = $batch->batch_no;

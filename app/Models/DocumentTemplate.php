@@ -42,6 +42,9 @@ class DocumentTemplate extends Model
      */
     public const CATEGORIES = [
         'EMAIL' => 'Email Korespondensi Divisi',
+        'REPLY' => 'Template Balasan Email',
+        'NOTIFICATION' => 'Notifikasi Sistem Otomatis',
+        'APPROVAL' => 'Permintaan Persetujuan (Approval)',
         'SURAT_JALAN' => 'Surat Jalan Pengeluaran Kargo',
         'TERMS_KLAUSUL' => 'Klausul & Syarat Ketentuan Hukum',
         'WHATSAPP' => 'Pesan Cepat WhatsApp / SMS',
@@ -55,6 +58,8 @@ class DocumentTemplate extends Model
         'finance' => 'Finance & Penagihan',
         'document' => 'Dokumen Kepabeanan',
         'traffic' => 'Traffic & Armada Lapangan',
+        'hrm' => 'Kepegawaian (HRM)',
+        'do' => 'Delivery Order (DO)',
         'general' => 'Operasional Umum',
     ];
 
@@ -79,7 +84,7 @@ class DocumentTemplate extends Model
     }
 
     /**
-     * Render Template dengan menggantikan tag placeholder {variabel}
+     * Render Template dengan menggantikan tag placeholder {{variabel}} maupun {variabel} secara aman
      */
     public function render(array $data = []): array
     {
@@ -90,15 +95,31 @@ class DocumentTemplate extends Model
         $renderedFooter = $this->footer_notes;
 
         foreach ($data as $key => $value) {
-            $tag = '{' . $key . '}';
+            $lowerKey = strtolower((string) $key);
+            if (str_contains($lowerKey, 'password') || str_contains($lowerKey, 'token') || str_contains($lowerKey, 'secret') || str_contains($lowerKey, 'api_key')) {
+                continue;
+            }
             $val = is_scalar($value) ? (string) $value : '';
+            $doubleTag = '{{' . $key . '}}';
+            $singleTag = '{' . $key . '}';
 
-            if ($renderedSubject) $renderedSubject = str_replace($tag, $val, $renderedSubject);
-            if ($renderedBody) $renderedBody = str_replace($tag, $val, $renderedBody);
-            if ($renderedTerms) $renderedTerms = str_replace($tag, $val, $renderedTerms);
-            if ($renderedHeader) $renderedHeader = str_replace($tag, $val, $renderedHeader);
-            if ($renderedFooter) $renderedFooter = str_replace($tag, $val, $renderedFooter);
+            foreach ([$doubleTag, $singleTag] as $tag) {
+                if ($renderedSubject) $renderedSubject = str_replace($tag, $val, $renderedSubject);
+                if ($renderedBody) $renderedBody = str_replace($tag, $val, $renderedBody);
+                if ($renderedTerms) $renderedTerms = str_replace($tag, $val, $renderedTerms);
+                if ($renderedHeader) $renderedHeader = str_replace($tag, $val, $renderedHeader);
+                if ($renderedFooter) $renderedFooter = str_replace($tag, $val, $renderedFooter);
+            }
         }
+
+        // Bersihkan placeholder dinamis yang belum terisi agar output email tetap rapi
+        $cleanPattern = '/\{\{?[a-zA-Z0-9_]+\}?\}/';
+        foreach ([&$renderedSubject, &$renderedBody, &$renderedTerms, &$renderedHeader, &$renderedFooter] as &$field) {
+            if (is_string($field) && $field !== '') {
+                $field = preg_replace($cleanPattern, '', $field) ?? $field;
+            }
+        }
+        unset($field);
 
         return [
             'id' => $this->id,
@@ -247,6 +268,58 @@ class DocumentTemplate extends Model
                 'division' => 'finance',
                 'terms_and_conditions' => "1. Pembayaran tagihan wajib disetorkan penuh ke rekening resmi perusahaan tanpa potongan biaya transfer bank.\n2. Keterlambatan pelunasan melampaui tanggal jatuh tempo dapat dikenakan denda administrasi 2% per bulan.\n3. Bukti transfer mohon diunggah atau dikirimkan ke email finance@genie-logistics.id.",
                 'variables' => ['client_name', 'due_date', 'bank_account'],
+                'is_default' => true,
+                'is_system' => true,
+                'is_active' => true,
+            ],
+            [
+                'code' => 'EMAIL_HRM_DEFAULT',
+                'name' => 'Email Pemberitahuan SDM & Administrasi Karyawan (HRM)',
+                'category' => 'EMAIL',
+                'division' => 'hrm',
+                'subject' => 'Pemberitahuan HRD & Kepegawaian — {{employee_name}}',
+                'body' => "Yth. Bapak/Ibu {{employee_name}},\n\nBerikut pemberitahuan resmi dari Divisi Kepegawaian (HRM) PT GENIE Logistik Indonesia:\n• Status / Perihal: {{status}}\n• Tanggal Referensi: {{created_at}}\n\n{{custom_notes}}\n\nSilakan balas email ini apabila memerlukan klarifikasi lebih lanjut dari tim HRD.",
+                'footer_notes' => 'PT GENIE LOGISTIK INDONESIA - Divisi Human Resources Management (HRM)',
+                'variables' => ['employee_name', 'status', 'created_at', 'custom_notes', 'sender_name'],
+                'is_default' => true,
+                'is_system' => true,
+                'is_active' => true,
+            ],
+            [
+                'code' => 'EMAIL_DO_DEFAULT',
+                'name' => 'Email Permintaan & Konfirmasi Delivery Order (DO)',
+                'category' => 'EMAIL',
+                'division' => 'do',
+                'subject' => 'Korespondensi Delivery Order (DO) — {{delivery_order_number}} ({{document_number}})',
+                'body' => "Kepada Yth. {{recipient_name}},\n\nDengan hormat, kami dari Tim Delivery Order (DO) {{company_name}} menyampaikan korespondensi terkait DO:\n• No. Delivery Order: {{delivery_order_number}}\n• No. Proyek / B/L: {{transaction_number}} / {{document_number}}\n• Status DO: {{status}}\n\n{{custom_notes}}\n\nMohon konfirmasi balasan resmi pada thread email ini.",
+                'footer_notes' => 'PT GENIE LOGISTIK INDONESIA - Tim Delivery Order (DO)',
+                'variables' => ['recipient_name', 'company_name', 'delivery_order_number', 'transaction_number', 'document_number', 'status', 'custom_notes'],
+                'is_default' => true,
+                'is_system' => true,
+                'is_active' => true,
+            ],
+            [
+                'code' => 'EMAIL_REPLY_DEFAULT',
+                'name' => 'Template Balasan Cepat Korespondensi',
+                'category' => 'REPLY',
+                'division' => 'general',
+                'subject' => 'Re: {{transaction_number}} — Konfirmasi Tindak Lanjut',
+                'body' => "Yth. {{recipient_name}},\n\nTerima kasih atas email Anda. Kami telah menerima informasi terkait {{transaction_number}} ({{status}}) dan saat ini sedang kami tindak lanjuti.\n\n{{custom_notes}}",
+                'footer_notes' => 'PT GENIE LOGISTIK INDONESIA - Layanan Korespondensi Terpadu',
+                'variables' => ['recipient_name', 'transaction_number', 'status', 'custom_notes'],
+                'is_default' => true,
+                'is_system' => true,
+                'is_active' => true,
+            ],
+            [
+                'code' => 'EMAIL_APPROVAL_DEFAULT',
+                'name' => 'Template Permintaan Persetujuan (Approval)',
+                'category' => 'APPROVAL',
+                'division' => 'document',
+                'subject' => '[APPROVAL REQUIRED] Review Dokumen / Transaksi {{document_number}}',
+                'body' => "Yth. {{recipient_name}},\n\nDokumen / transaksi {{document_number}} ({{transaction_number}}) saat ini berstatus {{status}} dan memerlukan persetujuan Anda.\n\n{{custom_notes}}\n\nMohon balas email ini atau proses melalui sistem GENIE ERP.",
+                'footer_notes' => 'PT GENIE LOGISTIK INDONESIA - Pusat Persetujuan Sistem',
+                'variables' => ['recipient_name', 'document_number', 'transaction_number', 'status', 'custom_notes'],
                 'is_default' => true,
                 'is_system' => true,
                 'is_active' => true,

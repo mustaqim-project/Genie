@@ -134,9 +134,26 @@ TINGKAT DAMPAK (SEVERITY)
 
 ### 3.10 R10: Eksploitasi Enumerasi Token Publik Pelacakan Kargo Klien
 * **Kategori Risiko:** Kerahasiaan Data Komersial & Siber (Skor: **3 - LOW**).
-* **Fakta Temuan Forensik:** Rute publik `/portal/track/{token}` belum dilindungi middleware pembatas laju akses (`throttle`).
-* **Eksposur Bisnis:**
-  - Pihak kompetitor atau penyerang dapat menjalankan skrip otomatis *dictionary attack* untuk menebak token dan mencuri data rahasia manifes kargo importir bernilai tinggi.
+* **Fakta Temuan & Kontrol:** Rute publik `/portal/track/{token}` telah diproteksi middleware pembatas laju akses (`throttle:60,1`).
+
+### 3.11 R11: Penyalahgunaan Mobile API, IDOR Lintas Karyawan & Eksekusi MCP AI Tanpa Batas
+* **Kategori Risiko:** Keamanan API, Privasi Karyawan & Tata Kelola AI Agent (Skor: **12 - HIGH**).
+* **Kontrol Enterprise Terpasang:**
+  - Named rate limiters (`mobile-login`, `mobile-api`, `mcp-api`, `webhook-api`) pada seluruh endpoint API.
+  - Verifikasi kepemilikan baris (IDOR guard) pada `dailyRoute`, `activityReport`, dan `updateTodoStatus` agar pengguna non-admin tidak dapat mengakses/mengubah data milik personel lain.
+  - Global HTTP `SecurityHeaders` middleware (`nosniff`, `SAMEORIGIN`, `Referrer-Policy`, `Permissions-Policy`, HSTS di produksi).
+
+### 3.12 R12: Pelanggaran Segregation of Duties (SoD) pada Persetujuan Tagihan Vendor
+* **Kategori Risiko:** Fraud Internal & Integritas Pengeluaran Kas (Skor: **12 - HIGH**).
+* **Kontrol Enterprise Terpasang:**
+  - Validasi *Maker != Checker* pada persetujuan tagihan (`approveBill`) serta pembatasan agar tagihan berstatus `PAID` tidak dapat disetujui ulang.
+  - Perluasan trait `Auditable` ke seluruh model aset, slip gaji, kasbon, akun kas/bank, bagan akun, baris jurnal, cuti, lembur, kontrak kerja, penawaran, dan kredensial API/Calendar dengan redaksi token/gaji.
+
+### 3.13 R13: Risiko Infrastruktur Single-Node, Queue Sinkron & Kehilangan Backup Lokal
+* **Kategori Risiko:** Ketersediaan Sistem & Disaster Recovery (Skor: **10 - HIGH**).
+* **Standar Mitigasi Target:**
+  - Lingkungan produksi wajib menjalankan `QUEUE_CONNECTION=redis/database`, `SESSION_DRIVER=database/redis`, `SESSION_ENCRYPT=true`, dan `MAIL_MAILER=smtp`.
+  - Arsip backup harian `backup:archive-10yr` direplikasi ke *object storage* eksternal (S3/GCS/MinIO) dengan uji pemulihan (*restore drill*) bulanan untuk memenuhi target **RPO ≤ 24 jam** dan **RTO ≤ 2 jam**.
 
 ---
 
@@ -154,6 +171,9 @@ TINGKAT DAMPAK (SEVERITY)
 | **R08** | Accounting Lead (`R-FIN`) | • Pasang model observer pada `JournalEntry` dan `JournalLine` penolak mutasi periode terkunci. | Pengecekan neraca saldo berimbang dan selisih rekonsiliasi kas nol. | Fitur *Reverse Entry* resmi bertanggal periode berjalan untuk koreksi jurnal lampau. |
 | **R09** | HRD (`R-HR`) & Operations Manager | • Alih tugas otomatis PIC kargo forwarder saat cuti disetujui. | Notifikasi email/WhatsApp ke Backup Officer kargo. | Pengambilalihan manual darurat (*Take-Over PIC*) oleh Manager Operasional. |
 | **R10** | IT Lead (`R-ADM`) | • Pasang middleware `throttle:60,1` pada rute grup portal publik. | Monitoring log akses server Nginx/Apache untuk mendeteksi IP mencurigakan. | Blokir otomatis IP address penyerang (*Fail2Ban / Cloudflare Rule*). |
+| **R11** | IT Lead (`R-ADM`) | • Pasang `throttle` pada Mobile/MCP API, `SecurityHeaders`, & IDOR check. | Audit log pembuatan/pencabutan `McpCredential` (token hash teredaksi). | Cabut token kompromi seketika via CLI/Panel Pengaturan & paksa login ulang. |
+| **R12** | Finance Lead (`R-FIN`) & Audit | • Validasi *Maker != Checker* pada persetujuan tagihan & `Auditable` menyeluruh. | Rekonsiliasi berkala tabel `audit_logs` pada `Payslip`, `JournalLine`, `Asset`. | Pembatalan persetujuan menyimpang via jurnal balik resmi & investigasi internal. |
+| **R13** | IT Lead (`R-ADM`) & Infra | • Gunakan queue worker async & replikasi offsite S3/GCS terenkripsi. | Alert otomatis status queue worker & verifikasi checksum backup harian. | Failover ke snapshot basis data eksternal dalam jendela RTO ≤ 2 jam. |
 
 ---
 

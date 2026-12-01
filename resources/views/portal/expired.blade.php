@@ -45,29 +45,18 @@
             </p>
         </div>
 
-        @if(isset($shipment))
-        <!-- Info Proyek Singkat -->
+        @if(isset($expiredAt))
         <div class="p-3.5 rounded-[14px] bg-slate-50 dark:bg-white/[0.04] border border-black/[0.06] dark:border-white/[0.06] text-left text-[12px] space-y-1 font-mono">
-            <div class="flex justify-between">
-                <span class="text-slate-400">No. Proyek:</span>
-                <span class="font-bold text-slate-900 dark:text-white">{{ $shipment->project_no }}</span>
-            </div>
-            <div class="flex justify-between">
-                <span class="text-slate-400">No. B/L:</span>
-                <span class="font-bold text-slate-900 dark:text-white">{{ $shipment->nomor_bl_awb }}</span>
-            </div>
-            @if(isset($expiredAt))
             <div class="flex justify-between text-[#FF3B30]">
                 <span>Kedaluwarsa Pada:</span>
                 <span class="font-semibold">{{ $expiredAt->format('d/m/Y H:i') }} WIB</span>
             </div>
-            @endif
         </div>
         @endif
 
         <!-- Action: Hubungi Account Manager -->
         <div class="pt-2 space-y-2.5">
-            <a href="https://wa.me/6281234567890?text={{ urlencode('Halo Tim Agung Trans Solusindo, mohon bantuan untuk menerbitkan link portal pelacakan baru untuk pengapalan proyek ' . ($shipment->project_no ?? 'kargo kami') . ' karena tautan sebelumnya telah kedaluwarsa. Terima kasih.') }}"
+            <a href="https://wa.me/6281234567890?text={{ urlencode('Halo Tim Agung Trans Solusindo, mohon bantuan untuk menerbitkan link portal pelacakan baru untuk pengapalan kargo kami karena tautan sebelumnya telah kedaluwarsa. Terima kasih.') }}"
                target="_blank"
                class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-[12px] bg-[#34C759] hover:bg-[#2EB84F] text-white text-[13px] font-semibold transition-all shadow-sm active:scale-98">
                 <i data-lucide="message-circle" class="w-4 h-4"></i>

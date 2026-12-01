@@ -3,11 +3,22 @@
 @section('title', 'Wizard Edit Dokumen BC 3.0 (PEB) - ' . $bc30->nomor_aju)
 
 @section('content')
+@push('styles')
+@php
+    $docLabels = $refOptions['kode_dokumen'] ?? [];
+    $complianceData = $initialCompliance ?? ['valid' => true, 'score' => 100, 'errors' => [], 'warnings' => []];
+    $jsonFlags = JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT | JSON_INVALID_UTF8_SUBSTITUTE;
+    $initialWizardJson = json_encode($wizardState ?? [], $jsonFlags) ?: '{}';
+    $initialFilesJson = json_encode($previewFiles ?? [], $jsonFlags) ?: '[]';
+    $docLabelsJson = json_encode($docLabels, $jsonFlags) ?: '{}';
+    $initialComplianceJson = json_encode($complianceData, $jsonFlags) ?: '{"valid":true,"score":100,"errors":[],"warnings":[]}';
+@endphp
 <script>
-window.bc30WizardManager = function bc30WizardManager() {
-    const initialWizard = @json($wizardState);
-    const initialFiles = @json($previewFiles);
-    const docLabels = @json($refOptions['kode_dokumen']);
+function bc30WizardManager() {
+    const initialWizard = {!! $initialWizardJson !!};
+    const initialFiles = {!! $initialFilesJson !!};
+    const docLabels = {!! $docLabelsJson !!};
+    const initialCompliance = {!! $initialComplianceJson !!};
 
     let rawPdfDoc = null;
     let currentRenderTask = null;
@@ -23,8 +34,8 @@ window.bc30WizardManager = function bc30WizardManager() {
             { id: 2, label: 'Entitas' },
             { id: 3, label: 'Dokumen' },
             { id: 4, label: 'Pengangkut' },
-            { id: 5, label: 'Kemasan & Peti Kemas' },
-            { id: 6, label: 'Transaksi' },
+            { id: 5, label: 'Kemasan & PKB' },
+            { id: 6, label: 'Transaksi & DHE' },
             { id: 7, label: 'Barang' },
             { id: 8, label: 'Pungutan' },
             { id: 9, label: 'Pernyataan' },
@@ -36,6 +47,10 @@ window.bc30WizardManager = function bc30WizardManager() {
         previewZoom: 100,
         saving: false,
         resyncing: false,
+        kursLoading: false,
+        syncingRates: false,
+        complianceChecking: false,
+        compliance: initialCompliance,
         saveToast: { type: 'success', message: '' },
 
         // PDF.js Canvas Viewer State
@@ -69,6 +84,8 @@ window.bc30WizardManager = function bc30WizardManager() {
         barangModalOpen: false,
         editingBarangIndex: null,
         barangForm: {},
+        csvImportModalOpen: false,
+        csvImportText: '',
 
         // BTKI Database Search State
         btkiSearchInput: '',
@@ -77,18 +94,31 @@ window.bc30WizardManager = function bc30WizardManager() {
         btkiSearchResults: [],
 
         init() {
+            if (!Array.isArray(this.w.kemasan?.rows) || this.w.kemasan.rows.length === 0) {
+                this.w.kemasan.rows = [{ seri: 1, jumlah: this.w.kemasan?.jumlah_kemasan || 1, jenis: this.w.kemasan?.kode_kemasan || 'PK', merk: '-' }];
+            }
+            if (!Array.isArray(this.w.kemasan?.kontainer_rows)) {
+                this.w.kemasan.kontainer_rows = [];
+            }
+            if (!this.w.kesiapan) {
+                this.w.kesiapan = { kode_jenis_gudang: '2', pic_pembuat: '', telepon_pembuat: '', lokasi_siap_periksa: '', alamat_kesiapan: '', tanggal_periksa: new Date().toISOString().slice(0, 10) };
+            }
+
+            const hashMatch = (window.location.hash || '').match(/^#step-(\d+)$/);
+            if (hashMatch) {
+                const target = parseInt(hashMatch[1], 10);
+                if (target >= 1 && target <= 9) {
+                    this.activeStep = target;
+                }
+            }
+
             this.recalculatePungutan();
 
             if (this.previewFiles && this.previewFiles.length > 0) {
-                this.$nextTick(() => {
-                    this.loadActivePreviewFile();
-                });
+                this.$nextTick(() => this.loadActivePreviewFile());
             }
 
-            this.$watch('activePreviewIndex', () => {
-                this.loadActivePreviewFile();
-            });
-
+            this.$watch('activePreviewIndex', () => this.loadActivePreviewFile());
             this.$watch('showPreview', (val) => {
                 if (val && !this.getRawPdfDoc() && this.activePreviewFile?.is_pdf) {
                     this.$nextTick(() => this.loadActivePreviewFile());
@@ -112,6 +142,54 @@ window.bc30WizardManager = function bc30WizardManager() {
         prevPreviewDoc() {
             if (this.previewFiles.length === 0) return;
             this.activePreviewIndex = (this.activePreviewIndex - 1 + this.previewFiles.length) % this.previewFiles.length;
+        },
+
+        setPreviewIndex(idx) {
+            if (!this.previewFiles || this.previewFiles.length === 0) return;
+            const parsed = Number(idx);
+            if (!Number.isNaN(parsed) && parsed >= 0 && parsed < this.previewFiles.length) {
+                this.activePreviewIndex = parsed;
+            }
+        },
+
+        togglePdfMode() {
+            this.pdfMode = (this.pdfMode === 'canvas') ? 'native' : 'canvas';
+            if (this.pdfMode === 'canvas') {
+                this.$nextTick(() => {
+                    this.loadActivePreviewFile();
+                });
+            }
+            this.$nextTick(() => { if (window.lucide) window.lucide.createIcons(); });
+        },
+
+        queueRenderPage(num) {
+            if (this.pdfRendering) {
+                this.pdfPagePending = num;
+            } else {
+                this.renderPdfPage(num);
+            }
+        },
+
+        prevPdfPage() {
+            if (this.pdfPageNum <= 1) return;
+            this.pdfPageNum--;
+            this.queueRenderPage(this.pdfPageNum);
+        },
+
+        nextPdfPage() {
+            if (!this.getRawPdfDoc() || this.pdfPageNum >= this.pdfTotalPages) return;
+            this.pdfPageNum++;
+            this.queueRenderPage(this.pdfPageNum);
+        },
+
+        zoomPdf(delta) {
+            this.pdfScale = Math.max(0.5, Math.min(2.5, Math.round((this.pdfScale + delta) * 100) / 100));
+            this.queueRenderPage(this.pdfPageNum);
+        },
+
+        rotatePdf() {
+            this.pdfRotate = (this.pdfRotate + 90) % 360;
+            this.queueRenderPage(this.pdfPageNum);
         },
 
         selectDocForPreview(doc) {
@@ -142,7 +220,8 @@ window.bc30WizardManager = function bc30WizardManager() {
             this.pdfRotate = 0;
             this.previewZoom = 100;
 
-            if (file.is_pdf && this.pdfMode === 'canvas') {
+            const isPdfFile = Boolean(file.is_pdf || (!file.is_image && file.is_previewable));
+            if (isPdfFile && this.pdfMode === 'canvas') {
                 this.initPdfJsCanvas(file.preview_url);
             }
         },
@@ -153,14 +232,12 @@ window.bc30WizardManager = function bc30WizardManager() {
                 setTimeout(() => this.initPdfJsCanvas(url), 120);
                 return;
             }
-
             if (typeof pdfjsLib === 'undefined') {
                 this.pdfMode = 'native';
                 return;
             }
 
             pdfjsLib.GlobalWorkerOptions.workerSrc = '{{ asset("vendor/pdfjs/pdf.worker.min.js") }}';
-
             this.pdfLoading = true;
             this.pdfError = null;
 
@@ -172,20 +249,21 @@ window.bc30WizardManager = function bc30WizardManager() {
             try {
                 const loadingTask = pdfjsLib.getDocument({
                     url: url,
+                    withCredentials: true,
                     cMapUrl: '{{ asset("vendor/pdfjs/cmaps/") }}/',
                     cMapPacked: true,
                 });
                 rawPdfDoc = await loadingTask.promise;
                 window.__currentPdfDoc = rawPdfDoc;
+                this.pdfDoc = true;
                 this.pdfTotalPages = rawPdfDoc.numPages;
                 this.pdfPageNum = 1;
                 this.pdfLoading = false;
-                this.renderPdfPage(1);
+                this.$nextTick(() => this.renderPdfPage(1));
             } catch (err) {
                 if (err?.name === 'RenderingCancelledException') return;
-                console.warn('PDF.js Canvas error, fallback ke native:', err);
                 this.pdfLoading = false;
-                this.pdfError = 'Pratinjau canvas gagal dimuat: ' + (err.message || 'Format tidak didukung');
+                this.pdfError = 'Preview Canvas mengalami kendala: ' + (err.message || 'Beralih ke browser embed.');
                 this.pdfMode = 'native';
             }
         },
@@ -193,7 +271,6 @@ window.bc30WizardManager = function bc30WizardManager() {
         async renderPdfPage(num) {
             const pdf = this.getRawPdfDoc();
             if (!pdf) return;
-
             const canvas = document.getElementById('bc30PdfCanvas');
             if (!canvas) return;
 
@@ -205,18 +282,20 @@ window.bc30WizardManager = function bc30WizardManager() {
             this.pdfRendering = true;
             try {
                 const page = await pdf.getPage(num);
-                const viewport = page.getViewport({ scale: this.pdfScale, rotation: this.pdfRotate });
-                const ctx = canvas.getContext('2d');
+                const container = canvas.parentElement;
+                const containerWidth = container ? Math.max(320, container.clientWidth - 28) : 580;
+                const unscaledViewport = page.getViewport({ scale: 1.0, rotation: this.pdfRotate });
+                const baseScale = containerWidth / Math.max(1, unscaledViewport.width);
+                const finalScale = Math.max(0.4, baseScale * this.pdfScale);
 
+                const viewport = page.getViewport({ scale: finalScale, rotation: this.pdfRotate });
+                const ctx = canvas.getContext('2d');
                 canvas.height = viewport.height;
                 canvas.width = viewport.width;
-
-                const renderContext = { canvasContext: ctx, viewport: viewport };
-                currentRenderTask = page.render(renderContext);
+                currentRenderTask = page.render({ canvasContext: ctx, viewport: viewport });
                 await currentRenderTask.promise;
                 currentRenderTask = null;
                 this.pdfRendering = false;
-
                 if (this.pdfPagePending !== null) {
                     const p = this.pdfPagePending;
                     this.pdfPagePending = null;
@@ -228,72 +307,16 @@ window.bc30WizardManager = function bc30WizardManager() {
             }
         },
 
-        prevPdfPage() {
-            if (this.pdfPageNum <= 1) return;
-            this.pdfPageNum--;
-            this.renderPdfPage(this.pdfPageNum);
+        goToStep(step) {
+            this.setStep(step);
         },
 
-        nextPdfPage() {
-            if (this.pdfPageNum >= this.pdfTotalPages) return;
-            this.pdfPageNum++;
-            this.renderPdfPage(this.pdfPageNum);
-        },
-
-        zoomPdf(delta) {
-            const newScale = Math.max(0.6, Math.min(2.5, this.pdfScale + delta));
-            this.pdfScale = Math.round(newScale * 100) / 100;
-            this.renderPdfPage(this.pdfPageNum);
-        },
-
-        rotatePdf() {
-            this.pdfRotate = (this.pdfRotate + 90) % 360;
-            this.renderPdfPage(this.pdfPageNum);
-        },
-
-        // Upload berkas fisik dokumen langsung dari wizard
-        async handleWizardDocUpload(event, purpose = 'dokumen') {
-            const file = event.target.files?.[0];
-            if (!file) return;
-
-            const formData = new FormData();
-            formData.append('file', file);
-            formData.append('purpose', purpose);
-            formData.append('kode_dokumen', purpose === 'dokumen' ? '380' : '705');
-            formData.append('nomor_dokumen', file.name.replace(/\.[^/.]+$/, ''));
-            formData.append('tanggal_dokumen', new Date().toISOString().slice(0, 10));
-
-            try {
-                const res = await fetch('{{ route("bc30.upload-document", $bc30->id) }}', {
-                    method: 'POST',
-                    headers: { 'X-CSRF-TOKEN': '{{ csrf_token() }}' },
-                    body: formData
-                });
-                const data = await res.json();
-                if (res.ok && data.success) {
-                    this.previewFiles.unshift(data.preview_file);
-                    this.activePreviewIndex = 0;
-                    this.showPreview = true;
-                    if (data.doc_entry) {
-                        this.w.dokumen.push(data.doc_entry);
-                        this.sortDocumentsAuto();
-                    }
-                    this.showToast('Dokumen berhasil diunggah.');
-                } else {
-                    throw new Error(data.message || 'Gagal mengunggah dokumen.');
-                }
-            } catch (err) {
-                this.showToast(err.message || 'Gagal mengunggah dokumen.', 'error');
-            } finally {
-                event.target.value = '';
-            }
-        },
-
-        // Navigasi langkah wizard (1 - 9)
         setStep(step) {
             if (step >= 1 && step <= 9) {
                 this.activeStep = step;
-                window.scrollTo({ top: 320, behavior: 'smooth' });
+                if (step === 8) this.recalculatePungutan();
+                if (step === 9) this.runComplianceCheck(false);
+                this.$nextTick(() => { if (window.lucide) window.lucide.createIcons(); });
             }
         },
 
@@ -305,7 +328,143 @@ window.bc30WizardManager = function bc30WizardManager() {
             if (this.activeStep > 1) this.setStep(this.activeStep - 1);
         },
 
-        // BTKI Database Autocomplete
+        isStepComplete(id) {
+            switch (id) {
+                case 1: return !!(this.w.header?.kode_kantor && this.w.header?.pelabuhan_muat && this.w.header?.pelabuhan_bongkar);
+                case 2: return !!(this.w.entitas?.eksportir_nama && this.w.entitas?.eksportir_npwp && this.w.entitas?.buyer_nama && this.w.entitas?.buyer_negara);
+                case 3: return Array.isArray(this.w.dokumen) && this.w.dokumen.some(d => String(d.kodeDokumen) === '380' && d.nomorDokumen);
+                case 4: return !!(this.w.pengangkut?.nama_sarana_pengangkut);
+                case 5: return this.totalHeaderKemasan() > 0 && Number(this.w.kemasan?.bruto || 0) >= Number(this.w.kemasan?.netto || 0);
+                case 6: return Number(this.w.transaksi?.ndbm_kurs) > 0 && Number(this.w.transaksi?.fob) > 0 && !!(this.w.transaksi?.bank_kode);
+                case 7: return Array.isArray(this.w.barang) && this.w.barang.length > 0 && this.w.barang.every(b => String(b.hs_code || '').replace(/\D/g, '').length === 8);
+                case 8: return true;
+                case 9: return !!(this.w.pernyataan?.nama_ttd);
+                default: return false;
+            }
+        },
+
+        // Stage 5 Helpers
+        totalHeaderKemasan() {
+            return (this.w.kemasan?.rows || []).reduce((acc, r) => acc + (parseInt(r.jumlah, 10) || 0), 0);
+        },
+        addKemasanRow() {
+            this.w.kemasan.rows.push({ seri: this.w.kemasan.rows.length + 1, jumlah: 1, jenis: 'PK', merk: '-' });
+            this.$nextTick(() => { if (window.lucide) window.lucide.createIcons(); });
+        },
+        removeKemasanRow(idx) {
+            if (this.w.kemasan.rows.length > 1) {
+                this.w.kemasan.rows.splice(idx, 1);
+                this.w.kemasan.rows.forEach((r, i) => r.seri = i + 1);
+            }
+        },
+        addKontainerRow() {
+            this.w.kemasan.kontainer_rows.push({ seri: this.w.kemasan.kontainer_rows.length + 1, nomor: '', ukuran: '40', jenis: '8', tipe: '1' });
+            this.$nextTick(() => { if (window.lucide) window.lucide.createIcons(); });
+        },
+        removeKontainerRow(idx) {
+            this.w.kemasan.kontainer_rows.splice(idx, 1);
+            this.w.kemasan.kontainer_rows.forEach((c, i) => c.seri = i + 1);
+        },
+        isValidContainerNumber(num) {
+            const clean = String(num || '').trim().toUpperCase();
+            return clean === '' || /^[A-Z]{4}[0-9]{7}$/.test(clean);
+        },
+        countContainersBySize(size) {
+            return (this.w.kemasan?.kontainer_rows || []).filter(c => {
+                if (!String(c.nomor || '').trim()) return false;
+                return size === '20' ? c.ukuran === '20' : c.ukuran !== '20';
+            }).length;
+        },
+
+        // Stage 6 & 8 Kalkulasi & Kurs
+        async fetchActiveKurs(notify = true) {
+            this.kursLoading = true;
+            try {
+                const res = await fetch('/ceisa/kurs/' + encodeURIComponent(this.w.transaksi.kode_valuta || 'USD'));
+                if (res.ok) {
+                    const data = await res.json();
+                    if (data.nilai_kurs) {
+                        this.w.transaksi.ndbm_kurs = parseFloat(data.nilai_kurs);
+                        this.recalculatePungutan();
+                        if (notify) this.showToast('Kurs KMK diperbarui: Rp ' + this.formatNumber(this.w.transaksi.ndbm_kurs));
+                    }
+                }
+            } catch (e) {
+                if (notify) this.showToast('Gagal mengambil kurs KMK CEISA.', 'error');
+            } finally {
+                this.kursLoading = false;
+            }
+        },
+
+        computedFobRupiah() {
+            const fob = parseFloat(this.w.transaksi.fob) || 0;
+            const kurs = parseFloat(this.w.transaksi.ndbm_kurs) || 0;
+            return Math.round(fob * kurs);
+        },
+
+        computedTotalBk() {
+            let total = 0;
+            const kurs = parseFloat(this.w.transaksi.ndbm_kurs) || 0;
+            (this.w.barang || []).forEach(b => {
+                const itemFobRupiah = (parseFloat(b.fob) || 0) * kurs;
+                const tarifBk = parseFloat(b.tarif_bk) || 0;
+                total += Math.round((tarifBk / 100) * itemFobRupiah);
+            });
+            return total;
+        },
+
+        computedTotalDanaSawit() {
+            return Math.round((this.w.barang || []).reduce((acc, b) => acc + (parseFloat(b.nilai_dana_sawit) || 0), 0));
+        },
+
+        computedTotalPungutan() {
+            return this.computedTotalBk() + this.computedTotalDanaSawit();
+        },
+
+        totalBarangFob() {
+            return (this.w.barang || []).reduce((acc, b) => acc + (parseFloat(b.fob) || 0), 0);
+        },
+
+        totalBarangNetto() {
+            return (this.w.barang || []).reduce((acc, b) => acc + (parseFloat(b.netto) || 0), 0);
+        },
+
+        applyHeaderFobFromBarang() {
+            const sum = Math.round(this.totalBarangFob() * 100) / 100;
+            if (sum > 0) {
+                this.w.transaksi.fob = sum;
+                this.recalculatePungutan();
+                this.showToast('FOB Header disamakan dengan Total FOB Barang.');
+            }
+        },
+
+        prorateNettoToBarang() {
+            const targetNetto = parseFloat(this.w.kemasan.netto || 0);
+            const totalFob = this.totalBarangFob();
+            const count = (this.w.barang || []).length;
+            if (targetNetto <= 0 || count === 0) return;
+
+            this.w.barang.forEach((b) => {
+                const ratio = totalFob > 0 ? (parseFloat(b.fob || 0) / totalFob) : (1 / count);
+                b.netto = Math.round(targetNetto * ratio * 1000) / 1000;
+            });
+            this.showToast('Berat Netto barang diproporsikan dari Header Netto.');
+        },
+
+        recalculatePungutan() {
+            const totalFob = this.totalBarangFob();
+            if (totalFob > 0 && (!this.w.transaksi.fob || this.w.transaksi.fob === 0)) {
+                this.w.transaksi.fob = Math.round(totalFob * 100) / 100;
+            }
+        },
+
+        // Stage 7: Barang Filters & Modals
+        filteredBarang() {
+            const q = (this.barangSearch || '').trim().toLowerCase();
+            return (this.w.barang || []).map((b, i) => ({ ...b, _origIdx: i, _uid: 'b_' + i + '_' + (b.seri || i) }))
+                .filter(b => !q || String(b.uraian || '').toLowerCase().includes(q) || String(b.hs_code || '').toLowerCase().includes(q));
+        },
+
         async onBtkiSearchInput() {
             const query = (this.btkiSearchInput || '').trim();
             if (query.length < 2) {
@@ -329,131 +488,189 @@ window.bc30WizardManager = function bc30WizardManager() {
         selectBtkiSearchItem(item) {
             this.btkiSearchOpen = false;
             this.openNewBarangModal({
-                hs_code: item.code,
+                hs_code: item.clean_code || item.code,
                 uraian: item.description,
-                tarif_bk: 0.0,
+                tarif_bk: parseFloat(item.duty_bk ?? 0),
+                pernyataan_lartas: item.has_lartas ? 'Y' : 'T',
+                has_lartas: !!item.has_lartas,
+                satuan: item.satuan || 'KGM',
             });
         },
 
-        // Kalkulasi Keuangan Ekspor
-        computedFobRupiah() {
-            const fob = parseFloat(this.w.transaksi.fob) || 0;
-            const kurs = parseFloat(this.w.transaksi.ndbm_kurs) || 0;
-            return Math.round(fob * kurs);
-        },
-
-        computedTotalBk() {
-            let total = 0;
-            const kurs = parseFloat(this.w.transaksi.ndbm_kurs) || 0;
-            this.w.barang.forEach(b => {
-                const itemFobRupiah = (parseFloat(b.fob) || 0) * kurs;
-                const tarifBk = parseFloat(b.tarif_bk) || 0;
-                total += Math.round((tarifBk / 100) * itemFobRupiah);
-            });
-            return total;
-        },
-
-        recalculatePungutan() {
-            let totalFob = 0;
-            this.w.barang.forEach(b => {
-                totalFob += parseFloat(b.fob) || 0;
-            });
-            if (totalFob > 0 && (!this.w.transaksi.fob || this.w.transaksi.fob === 0)) {
-                this.w.transaksi.fob = Math.round(totalFob * 100) / 100;
-            }
-        },
-
-        // Modal Barang
         openNewBarangModal(prefill = {}) {
             this.editingBarangIndex = null;
             this.barangForm = {
                 seri: this.w.barang.length + 1,
-                hs_code: prefill.hs_code || '09011110',
+                hs_code: String(prefill.hs_code || '').replace(/\D/g, ''),
                 uraian: prefill.uraian || '',
-                merk: 'INDONESIAN ORIGIN',
-                tipe: 'GRADE A',
-                jumlah: 1,
-                satuan: 'KGM',
-                jumlah_kemasan: 1,
-                kemasan: 'BG',
-                netto: 1,
-                fob: 100,
-                tarif_bk: prefill.tarif_bk || 0.0,
+                merk: prefill.merk || '-',
+                tipe: prefill.tipe || '-',
+                jumlah: prefill.jumlah || 1,
+                satuan: prefill.satuan || 'KGM',
+                jumlah_kemasan: prefill.jumlah_kemasan || 1,
+                kemasan: prefill.kemasan || 'PK',
+                netto: prefill.netto || 0,
+                fob: prefill.fob || 0,
+                tarif_bk: parseFloat(prefill.tarif_bk ?? 0),
+                nilai_dana_sawit: parseFloat(prefill.nilai_dana_sawit ?? 0),
+                daerah_asal: prefill.daerah_asal || '3171',
+                pernyataan_lartas: prefill.pernyataan_lartas || 'T',
+                has_lartas: !!prefill.has_lartas,
+                barang_dokumen: Array.isArray(prefill.barang_dokumen) ? [...prefill.barang_dokumen] : [],
+                hs_info: '',
             };
             this.barangModalOpen = true;
         },
 
         editBarangModal(index) {
             this.editingBarangIndex = index;
-            this.barangForm = JSON.parse(JSON.stringify(this.w.barang[index]));
+            const src = JSON.parse(JSON.stringify(this.w.barang[index]));
+            if (!Array.isArray(src.barang_dokumen)) src.barang_dokumen = [];
+            this.barangForm = src;
             this.barangModalOpen = true;
         },
 
+        async lookupHsForModal() {
+            const clean = String(this.barangForm.hs_code || '').replace(/\D/g, '');
+            if (clean.length < 4) return;
+            try {
+                const res = await fetch('/ceisa/tarif-hs/' + encodeURIComponent(clean));
+                const data = await res.json();
+                if (res.ok && data.success) {
+                    this.barangForm.tarif_bk = parseFloat(data.tarif_bk ?? data.bk ?? this.barangForm.tarif_bk ?? 0);
+                    this.barangForm.pernyataan_lartas = data.has_lartas ? 'Y' : 'T';
+                    this.barangForm.has_lartas = !!data.has_lartas;
+                    if (!this.barangForm.uraian && data.desc) this.barangForm.uraian = data.desc;
+                    this.barangForm.hs_info = (data.has_lartas ? 'LARTAS: ' + (data.lartas || 'Wajib Izin') : 'Bebas Lartas') + ' | BK ' + this.barangForm.tarif_bk + '%';
+                }
+            } catch (e) {}
+        },
+
+        async syncAllHsRates() {
+            if (!this.w.barang || this.w.barang.length === 0) return;
+            this.syncingRates = true;
+            try {
+                for (let b of this.w.barang) {
+                    const clean = String(b.hs_code || '').replace(/\D/g, '');
+                    if (clean.length >= 4) {
+                        const res = await fetch('/ceisa/tarif-hs/' + encodeURIComponent(clean));
+                        if (res.ok) {
+                            const data = await res.json();
+                            if (data.success) {
+                                b.tarif_bk = parseFloat(data.tarif_bk ?? data.bk ?? b.tarif_bk ?? 0);
+                                b.pernyataan_lartas = data.has_lartas ? 'Y' : 'T';
+                                b.has_lartas = !!data.has_lartas;
+                            }
+                        }
+                    }
+                }
+                this.recalculatePungutan();
+                this.showToast('Tarif Bea Keluar & Lartas BTKI disinkronkan.');
+            } catch (e) {
+                this.showToast('Gagal sinkronisasi tarif BTKI.', 'error');
+            } finally {
+                this.syncingRates = false;
+            }
+        },
+
+        isBarangDocLinked(seriDok) {
+            return Array.isArray(this.barangForm.barang_dokumen) && this.barangForm.barang_dokumen.includes(Number(seriDok));
+        },
+
+        toggleBarangDocLink(seriDok) {
+            if (!Array.isArray(this.barangForm.barang_dokumen)) this.barangForm.barang_dokumen = [];
+            const num = Number(seriDok);
+            const idx = this.barangForm.barang_dokumen.indexOf(num);
+            if (idx === -1) this.barangForm.barang_dokumen.push(num);
+            else this.barangForm.barang_dokumen.splice(idx, 1);
+        },
+
         saveBarangModal() {
+            this.barangForm.hs_code = String(this.barangForm.hs_code || '').replace(/\D/g, '');
             if (this.editingBarangIndex !== null) {
                 this.w.barang[this.editingBarangIndex] = JSON.parse(JSON.stringify(this.barangForm));
             } else {
                 this.w.barang.push(JSON.parse(JSON.stringify(this.barangForm)));
             }
+            this.w.barang.forEach((b, i) => b.seri = i + 1);
             this.barangModalOpen = false;
             this.recalculatePungutan();
-            this.showToast('Data barang berhasil disimpan.');
+            this.showToast('Data komoditas ekspor berhasil disimpan.');
+        },
+
+        duplicateBarang(index) {
+            const copy = JSON.parse(JSON.stringify(this.w.barang[index]));
+            this.w.barang.splice(index + 1, 0, copy);
+            this.w.barang.forEach((b, i) => b.seri = i + 1);
+            this.recalculatePungutan();
         },
 
         removeBarang(index) {
             if (this.w.barang.length > 1) {
                 this.w.barang.splice(index, 1);
+                this.w.barang.forEach((b, i) => b.seri = i + 1);
                 this.recalculatePungutan();
                 this.showToast('Barang berhasil dihapus.');
             }
         },
 
-        // Modal Dokumen & Deteksi Otomatis Ekspor
-        openNewDocModal() {
-            this.editingDocIndex = null;
-            this.docForm = {
-                kodeDokumen: '380',
-                nomorDokumen: '',
-                tanggalDokumen: new Date().toISOString().slice(0, 10),
-                shipmentDocumentId: ''
-            };
-            if (this.$refs.docModalFileInput) {
-                this.$refs.docModalFileInput.value = '';
+        importCsvBarang() {
+            const lines = (this.csvImportText || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+            let added = 0;
+            for (const line of lines) {
+                const cols = line.includes('\t') ? line.split('\t') : line.split(';');
+                if (cols.length < 2) continue;
+                const hs = String(cols[0] || '').replace(/\D/g, '');
+                if (!hs) continue;
+                this.w.barang.push({
+                    seri: this.w.barang.length + 1,
+                    hs_code: hs,
+                    uraian: String(cols[1] || '').trim(),
+                    merk: '-',
+                    tipe: '-',
+                    jumlah: parseFloat(cols[2]) || 1,
+                    satuan: String(cols[3] || 'KGM').trim().toUpperCase(),
+                    jumlah_kemasan: 1,
+                    kemasan: 'PK',
+                    netto: parseFloat(cols[4]) || 0,
+                    fob: parseFloat(cols[5]) || 0,
+                    tarif_bk: parseFloat(cols[6]) || 0,
+                    nilai_dana_sawit: 0,
+                    daerah_asal: '3171',
+                    pernyataan_lartas: 'T',
+                    has_lartas: false,
+                    barang_dokumen: [],
+                });
+                added++;
             }
-            this.docModalOpen = true;
+            this.csvImportModalOpen = false;
+            this.csvImportText = '';
+            this.recalculatePungutan();
+            this.showToast(added + ' baris barang ekspor berhasil diimpor.');
         },
 
+        // Stage 3: Dokumen Modals & OCR Resync
+        openNewDocModal() {
+            this.editingDocIndex = null;
+            this.docForm = { kodeDokumen: '380', nomorDokumen: '', tanggalDokumen: new Date().toISOString().slice(0, 10), shipmentDocumentId: '' };
+            if (this.$refs.docModalFileInput) this.$refs.docModalFileInput.value = '';
+            this.docModalOpen = true;
+        },
         editDocModal(index) {
             this.editingDocIndex = index;
             this.docForm = JSON.parse(JSON.stringify(this.w.dokumen[index]));
-            if (this.$refs.docModalFileInput) {
-                this.$refs.docModalFileInput.value = '';
-            }
+            if (this.$refs.docModalFileInput) this.$refs.docModalFileInput.value = '';
             this.docModalOpen = true;
         },
-
-        setDocDateToday() {
-            this.docForm.tanggalDokumen = new Date().toISOString().slice(0, 10);
-        },
-
-        setDocDateYesterday() {
-            const d = new Date();
-            d.setDate(d.getDate() - 1);
-            this.docForm.tanggalDokumen = d.toISOString().slice(0, 10);
-        },
-
-        setDocDateSevenDaysAgo() {
-            const d = new Date();
-            d.setDate(d.getDate() - 7);
-            this.docForm.tanggalDokumen = d.toISOString().slice(0, 10);
-        },
+        setDocDateToday() { this.docForm.tanggalDokumen = new Date().toISOString().slice(0, 10); },
+        setDocDateYesterday() { const d = new Date(); d.setDate(d.getDate() - 1); this.docForm.tanggalDokumen = d.toISOString().slice(0, 10); },
+        setDocDateSevenDaysAgo() { const d = new Date(); d.setDate(d.getDate() - 7); this.docForm.tanggalDokumen = d.toISOString().slice(0, 10); },
 
         async saveDocModal(keepOpen = false) {
             if (!this.docForm.nomorDokumen || !this.docForm.nomorDokumen.trim()) {
                 this.showToast('Nomor dokumen wajib diisi.', 'error');
                 return;
             }
-
             const fileInput = this.$refs.docModalFileInput;
             const file = fileInput && fileInput.files && fileInput.files[0];
 
@@ -466,15 +683,13 @@ window.bc30WizardManager = function bc30WizardManager() {
                     fd.append('nomor_dokumen', this.docForm.nomorDokumen.trim());
                     fd.append('tanggal_dokumen', this.docForm.tanggalDokumen);
                     fd.append('purpose', 'dokumen');
-
                     const res = await fetch('{{ route("bc30.upload-document", $bc30->id) }}', {
                         method: 'POST',
                         headers: { 'X-CSRF-TOKEN': '{{ csrf_token() }}' },
                         body: fd
                     });
                     const data = await res.json();
-                    if (!res.ok || !data.success) throw new Error(data.message || 'Gagal mengunggah lampiran berkas.');
-
+                    if (!res.ok || !data.success) throw new Error(data.message || 'Gagal mengunggah berkas.');
                     if (data.preview_file) {
                         this.previewFiles.unshift(data.preview_file);
                         this.activePreviewIndex = 0;
@@ -482,7 +697,7 @@ window.bc30WizardManager = function bc30WizardManager() {
                         this.docForm.shipmentDocumentId = data.preview_file.id;
                     }
                 } catch (err) {
-                    this.showToast(err.message || 'Gagal mengunggah berkas lampiran.', 'error');
+                    this.showToast(err.message || 'Gagal mengunggah lampiran.', 'error');
                     this.modalSaving = false;
                     return;
                 } finally {
@@ -499,13 +714,12 @@ window.bc30WizardManager = function bc30WizardManager() {
             }
 
             if (keepOpen) {
-                this.showToast('Dokumen berhasil ditambahkan. Silakan isi dokumen berikutnya.');
+                this.showToast('Dokumen ditambahkan.');
                 this.docForm.nomorDokumen = '';
                 this.docForm.shipmentDocumentId = '';
-                if (fileInput) fileInput.value = '';
             } else {
                 this.docModalOpen = false;
-                this.showToast('Dokumen berhasil disimpan.');
+                this.showToast('Dokumen disimpan.');
             }
             this.$nextTick(() => { if (window.lucide) window.lucide.createIcons(); });
         },
@@ -513,7 +727,6 @@ window.bc30WizardManager = function bc30WizardManager() {
         removeDoc(index) {
             this.w.dokumen.splice(index, 1);
             this.w.dokumen.forEach((d, i) => d.seriDokumen = i + 1);
-            this.showToast('Dokumen berhasil dihapus.');
         },
 
         sortDocumentsAuto() {
@@ -523,15 +736,37 @@ window.bc30WizardManager = function bc30WizardManager() {
             this.showToast('Dokumen pelengkap diurutkan otomatis.');
         },
 
-        // Unggah Bundle Berkas Ekspor (Multi-File / ZIP) dengan Auto-Matching Cerdas
+        async resyncExtraction() {
+            this.resyncing = true;
+            try {
+                const res = await fetch('{{ route("bc30.resync-extraction", $bc30->id) }}', {
+                    method: 'POST',
+                    headers: { 'X-CSRF-TOKEN': '{{ csrf_token() }}', 'Accept': 'application/json' }
+                });
+                const data = await res.json();
+                if (!res.ok || !data.success) throw new Error(data.message || 'Gagal sinkronisasi OCR.');
+
+                const sd = data.sync_data || {};
+                if (sd.entitas?.buyer_nama) this.w.entitas.buyer_nama = sd.entitas.buyer_nama;
+                if (sd.entitas?.buyer_negara) this.w.entitas.buyer_negara = sd.entitas.buyer_negara;
+                if (sd.pengangkut?.nama_sarana_pengangkut) this.w.pengangkut.nama_sarana_pengangkut = sd.pengangkut.nama_sarana_pengangkut;
+                if (sd.pengangkut?.voyage_no) this.w.pengangkut.voyage_no = sd.pengangkut.voyage_no;
+                if (sd.transaksi?.fob > 0) this.w.transaksi.fob = sd.transaksi.fob;
+                if (sd.transaksi?.bruto > 0) this.w.kemasan.bruto = sd.transaksi.bruto;
+                if (sd.transaksi?.netto > 0) this.w.kemasan.netto = sd.transaksi.netto;
+                this.showToast(data.message || 'Ekstraksi OCR berhasil disinkronkan.');
+            } catch (err) {
+                this.showToast(err.message || 'Gagal membaca berkas dokumen.', 'error');
+            } finally {
+                this.resyncing = false;
+            }
+        },
+
         async handleWizardBundleUpload(event) {
             const files = event.target.files;
             if (!files || files.length === 0) return;
-
             const fd = new FormData();
-            for (let i = 0; i < files.length; i++) {
-                fd.append('bundle_files[]', files[i]);
-            }
+            for (let i = 0; i < files.length; i++) fd.append('bundle_files[]', files[i]);
             fd.append('current_dokumen', JSON.stringify(this.w.dokumen));
 
             this.bundleUploading = true;
@@ -542,8 +777,7 @@ window.bc30WizardManager = function bc30WizardManager() {
                     body: fd
                 });
                 const data = await res.json();
-                if (!res.ok || !data.success) throw new Error(data.message || 'Gagal memproses bundle dokumen.');
-
+                if (!res.ok || !data.success) throw new Error(data.message || 'Gagal memproses bundle.');
                 if (data.preview_files) {
                     this.previewFiles = data.preview_files;
                     if (this.previewFiles.length > 0) {
@@ -551,13 +785,10 @@ window.bc30WizardManager = function bc30WizardManager() {
                         this.showPreview = true;
                     }
                 }
-                if (data.dokumen) {
-                    this.w.dokumen = data.dokumen;
-                }
-
-                this.showToast(data.message || 'Bundle dokumen ekspor berhasil diproses.');
+                if (data.dokumen) this.w.dokumen = data.dokumen;
+                this.showToast(data.message || 'Bundle ekspor berhasil diproses.');
             } catch (err) {
-                this.showToast(err.message || 'Gagal memproses bundle berkas ekspor.', 'error');
+                this.showToast(err.message || 'Gagal memproses bundle berkas.', 'error');
             } finally {
                 this.bundleUploading = false;
                 event.target.value = '';
@@ -565,11 +796,9 @@ window.bc30WizardManager = function bc30WizardManager() {
             }
         },
 
-        // Re-upload / Ganti Berkas PDF Khusus Baris Dokumen Ekspor Tertentu
         async handleSingleDocReupload(idx, event) {
             const file = event.target.files[0];
             if (!file) return;
-
             const targetDoc = this.w.dokumen[idx];
             const fd = new FormData();
             fd.append('file', file);
@@ -588,30 +817,20 @@ window.bc30WizardManager = function bc30WizardManager() {
                 });
                 const data = await res.json();
                 if (!res.ok || !data.success) throw new Error(data.message || 'Gagal mengunggah berkas.');
-
                 if (data.preview_file) {
-                    const existingIdx = this.previewFiles.findIndex(f => f.id === data.preview_file.id);
-                    if (existingIdx !== -1) {
-                        this.previewFiles[existingIdx] = data.preview_file;
-                        this.activePreviewIndex = existingIdx;
-                    } else {
-                        this.previewFiles.unshift(data.preview_file);
-                        this.activePreviewIndex = 0;
-                    }
+                    this.previewFiles.unshift(data.preview_file);
+                    this.activePreviewIndex = 0;
                     this.showPreview = true;
                 }
-
-                if (this.w.dokumen[idx]) {
-                    this.w.dokumen[idx].shipmentDocumentId = data.preview_file ? data.preview_file.id : (data.doc_entry ? data.doc_entry.shipmentDocumentId : null);
+                if (this.w.dokumen[idx] && data.preview_file) {
+                    this.w.dokumen[idx].shipmentDocumentId = data.preview_file.id;
                 }
-
-                this.showToast('Berkas fisik untuk seri #' + (idx + 1) + ' berhasil diperbarui.');
+                this.showToast('Berkas seri #' + (idx + 1) + ' diperbarui.');
             } catch (err) {
-                this.showToast(err.message || 'Gagal mengunggah berkas revisi.', 'error');
+                this.showToast(err.message || 'Gagal mengunggah revisi.', 'error');
             } finally {
                 this.singleDocUploadingIndex = null;
                 event.target.value = '';
-                this.$nextTick(() => { if (window.lucide) window.lucide.createIcons(); });
             }
         },
 
@@ -623,16 +842,42 @@ window.bc30WizardManager = function bc30WizardManager() {
         },
 
         syncPernyataan() {
-            this.w.pernyataan.nama_ttd = this.w.entitas.eksportir_nama || 'DIREKTUR';
+            this.w.pernyataan.nama_ttd = this.w.kesiapan?.pic_pembuat || this.w.entitas.eksportir_nama || 'DIREKTUR';
             this.w.pernyataan.tanggal_ttd = new Date().toISOString().slice(0, 10);
             this.w.pernyataan.kota_ttd = 'JAKARTA';
-            this.w.pernyataan.jabatan_ttd = 'DIREKTUR';
+            this.w.pernyataan.jabatan_ttd = 'KUASA EKSPORTIR';
             this.showToast('Informasi penandatanganan disinkronkan.');
+        },
+
+        async runComplianceCheck(notify = true) {
+            this.complianceChecking = true;
+            try {
+                const res = await fetch('{{ route("bc30.compliance-check", $bc30->id) }}', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                        'Accept': 'application/json'
+                    },
+                    body: JSON.stringify({ wizard_payload: this.w })
+                });
+                const data = await res.json();
+                if (res.ok && data.success && data.compliance) {
+                    this.compliance = data.compliance;
+                    if (notify) {
+                        this.showToast('Audit kepatuhan selesai: ' + data.compliance.score + '% siap.');
+                    }
+                }
+            } catch (e) {
+                if (notify) this.showToast('Gagal menjalankan audit kepatuhan.', 'error');
+            } finally {
+                this.complianceChecking = false;
+            }
         },
 
         async saveDraftAjax() {
             if (this.isReadOnly) {
-                this.showToast('Dokumen dalam Mode Inspeksi (Read-Only). Perubahan tidak dapat disimpan ke CEISA.', 'warning');
+                this.showToast('Dokumen dalam Mode Inspeksi (Read-Only).', 'warning');
                 return;
             }
             this.saving = true;
@@ -648,6 +893,7 @@ window.bc30WizardManager = function bc30WizardManager() {
                 });
                 const data = await res.json();
                 if (!res.ok || !data.success) throw new Error(data.message || 'Gagal menyimpan draft.');
+                if (data.compliance) this.compliance = data.compliance;
                 this.showToast('Draft 9 tahap PEB tersimpan.');
             } catch (err) {
                 this.showToast(err.message || 'Gagal menyimpan draft.', 'error');
@@ -673,77 +919,120 @@ window.bc30WizardManager = function bc30WizardManager() {
                     title: msg
                 });
             }
-            setTimeout(() => {
-                if (this.saveToast.message === msg) this.saveToast.message = '';
-            }, 3500);
+            setTimeout(() => { if (this.saveToast.message === msg) this.saveToast.message = ''; }, 3500);
         },
 
         formatNumber(num) {
             return new Intl.NumberFormat('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(num || 0);
         },
-
         formatInt(num) {
             return new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(num || 0);
         },
-
         formatHsCode(hs) {
             const clean = String(hs || '').replace(/[^0-9]/g, '');
-            if (clean.length === 8) {
-                return clean.substring(0, 4) + '.' + clean.substring(4, 6) + '.' + clean.substring(6, 8);
-            }
-            return hs;
+            if (clean.length === 8) return clean.substring(0, 4) + '.' + clean.substring(4, 6) + '.' + clean.substring(6, 8);
+            return hs || '-';
         },
-
         getDocTypeLabel(code) {
             return docLabels[code] || ('Dokumen Kode ' + code);
         }
     };
 };
-</script>
 
-<div class="max-w-[1780px] mx-auto px-3 sm:px-5 space-y-4 pt-3 pb-32" x-data="bc30WizardManager()" x-init="init()">
-    <!-- Header Toolbar -->
-    <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-4 sm:p-5 border border-black/[0.06] dark:border-white/[0.08] shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-3">
-        <div>
-            <nav class="flex items-center gap-1.5 text-xs text-slate-500 font-medium mb-1">
-                <a href="{{ route('dashboard') }}" class="hover:text-[#0284c7]">Dashboard</a>
-                <span>/</span>
-                <a href="{{ route('bc30.index') }}" class="hover:text-[#0284c7]">BC 3.0 (PEB)</a>
-                <span>/</span>
-                <span class="text-slate-800 dark:text-slate-200 font-mono font-bold">{{ $bc30->nomor_aju }}</span>
-            </nav>
-            <div class="flex items-center gap-2 flex-wrap">
-                <h1 class="text-lg font-bold text-slate-900 dark:text-white">Wizard Pengajuan Dokumen BC 3.0 (PEB)</h1>
-                <span class="px-2.5 py-0.5 rounded-full text-xs font-mono font-bold bg-[#0284c7]/10 text-[#0284c7]">
-                    9 TAHAP CEISA 4.0
-                </span>
-                @if($isReadOnly)
-                    <span class="px-2.5 py-0.5 rounded-full text-xs font-mono font-bold bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
-                        MODE INSPEKSI (READ-ONLY)
-                    </span>
-                @endif
+window.bc30WizardManager = bc30WizardManager;
+
+document.addEventListener('alpine:init', () => {
+    if (window.Alpine && typeof window.Alpine.data === 'function') {
+        window.Alpine.data('bc30WizardManager', bc30WizardManager);
+    }
+});
+if (window.Alpine && typeof window.Alpine.data === 'function') {
+    window.Alpine.data('bc30WizardManager', bc30WizardManager);
+}
+</script>
+@endpush
+
+<div class="max-w-[1600px] mx-auto px-4 sm:px-6 space-y-4 pt-4 pb-36 sm:pb-28" x-data="bc30WizardManager()">
+    <!-- Top Compact Header (Adopted from BC 2.0 Reference) -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white dark:bg-[#1C1C1E] rounded-2xl px-5 py-3.5 border border-black/[0.06] dark:border-white/[0.08] shadow-xs">
+        <div class="flex flex-wrap items-center gap-3">
+            <a href="{{ route('bc30.show', $bc30->id) }}" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-white/10 dark:hover:bg-white/20 text-slate-700 dark:text-slate-200 transition-colors" title="Kembali ke Ringkasan BC 3.0">
+                <i data-lucide="arrow-left" class="w-4 h-4"></i>
+            </a>
+            <div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#0284c7]/10 text-[#0284c7] border border-[#0284c7]/20">BC 3.0 (PEB EKSPOR)</span>
+                    <span class="px-2.5 py-0.5 rounded-full text-[10px] font-semibold {{ $bc30->status_badge_class }}">{{ $bc30->status }}</span>
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-slate-300">v{{ $bc30->version_number ?? 1 }}</span>
+                    @if($shipment)
+                        <a href="{{ route('core.document.show', $shipment->id) }}" class="text-[11px] font-mono font-bold text-[#0284c7] hover:underline">
+                            {{ $shipment->project_no }}
+                        </a>
+                    @endif
+                </div>
+                <h1 class="text-base sm:text-lg font-bold font-mono text-slate-900 dark:text-white tracking-tight mt-0.5">
+                    {{ $bc30->nomor_aju }}
+                </h1>
             </div>
         </div>
 
-        <div class="flex items-center gap-2">
-            <!-- Simpan Draft Ajax -->
-            <button type="button" @click="saveDraftAjax()" :disabled="saving || isReadOnly"
+        <div class="flex flex-wrap items-center gap-1.5">
+            <!-- Toast / Save Status -->
+            <template x-if="saveToast.message">
+                <div :class="saveToast.type === 'error' ? 'bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800' : (saveToast.type === 'warning' ? 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800' : 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800')"
+                     class="px-2.5 py-1.5 rounded-xl border text-xs font-semibold flex items-center gap-1.5">
+                    <span x-text="saveToast.message"></span>
+                </div>
+            </template>
+
+            <!-- Readiness Audit Pill -->
+            <button type="button" @click="goToStep(9); runComplianceCheck(true)"
+                    :class="(compliance?.errors?.length || 0) === 0 ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300' : 'bg-rose-50 dark:bg-rose-950/40 border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300'"
+                    class="px-2.5 h-9 rounded-xl border text-[11px] font-bold font-mono inline-flex items-center gap-1.5 cursor-pointer hover:opacity-90 transition-opacity shadow-2xs"
+                    title="Lihat &amp; jalankan Audit Kepatuhan CEISA 4.0 di Tahap 9">
+                <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
+                <span x-text="(compliance?.score ?? 100) + '% Siap'"></span>
+            </button>
+
+            <!-- Tautan Terpadu ke Cockpit Tracking Dokumen (11 Pos Operasional) -->
+            <a href="{{ route('core.tracking.index', ['mode' => 'tracking_dok', 'search' => $shipment?->project_no ?? $bc30->nomor_aju]) }}"
+               target="_blank"
+               class="w-9 h-9 rounded-xl border border-sky-200 dark:border-sky-800 bg-sky-50/80 dark:bg-sky-950/40 hover:bg-sky-100 dark:hover:bg-sky-900/60 text-[#0284c7] inline-flex items-center justify-center transition-colors cursor-pointer shadow-2xs"
+               title="Cockpit Tracking Dokumen (11 Pos Operasional)"
+               aria-label="Cockpit Tracking Dokumen (11 Pos Operasional)">
+                <i data-lucide="compass" class="w-4 h-4"></i>
+            </a>
+
+            <!-- Tombol Cerdas: Sinkron Ulang dari Berkas PDF / Dokumen Fisik -->
+            <button type="button" @click="resyncExtraction()" :disabled="resyncing || isReadOnly"
                     x-show="!isReadOnly"
-                    class="w-9 h-9 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] hover:bg-slate-100 dark:hover:bg-white/10 text-slate-700 dark:text-slate-200 inline-flex items-center justify-center transition-colors cursor-pointer shadow-2xs"
-                    title="Simpan Draft">
-                <template x-if="!saving">
-                    <i data-lucide="save" class="w-4 h-4 text-[#0284c7]"></i>
+                    class="w-9 h-9 rounded-xl border border-indigo-200 dark:border-indigo-800 bg-indigo-50/80 dark:bg-indigo-950/40 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 text-indigo-600 dark:text-indigo-400 inline-flex items-center justify-center transition-colors cursor-pointer shadow-2xs disabled:opacity-50"
+                    title="Sinkron Ulang dari Berkas PDF / Dokumen Fisik"
+                    aria-label="Sinkron Ulang dari Berkas PDF / Dokumen Fisik">
+                <template x-if="!resyncing">
+                    <i data-lucide="sparkles" class="w-4 h-4 text-indigo-500"></i>
                 </template>
-                <template x-if="saving">
-                    <div class="w-4 h-4 border-2 border-[#0284c7] border-t-transparent rounded-full animate-spin"></div>
+                <template x-if="resyncing">
+                    <div class="w-4 h-4 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin"></div>
                 </template>
             </button>
 
-            <!-- Toggle Preview PDF -->
+            <!-- Tombol Simpan Draft (Nonaktif jika Mode Inspeksi Read-Only) -->
+            <button type="button" @click="saveDraftAjax()" :disabled="saving || isReadOnly"
+                    x-show="!isReadOnly"
+                    class="w-9 h-9 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] hover:bg-slate-100 dark:hover:bg-white/10 text-slate-700 dark:text-slate-200 inline-flex items-center justify-center transition-colors cursor-pointer shadow-2xs"
+                    title="Simpan Draft"
+                    aria-label="Simpan Draft">
+                <template x-if="!saving"><i data-lucide="save" class="w-4 h-4 text-[#0284c7]"></i></template>
+                <template x-if="saving"><div class="w-4 h-4 border-2 border-[#0284c7] border-t-transparent rounded-full animate-spin"></div></template>
+            </button>
+
+            <!-- Tombol Toggle Preview PDF / Dokumen Fisik -->
             <button type="button" @click="togglePreview()"
                     :class="showPreview ? 'bg-[#0284c7]/10 text-[#0284c7] border-[#0284c7]/30' : 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-white/10 dark:text-slate-200 dark:border-white/15'"
                     class="w-9 h-9 rounded-xl border inline-flex items-center justify-center transition-colors cursor-pointer shadow-2xs"
-                    :title="showPreview ? 'Tutup Panel Preview' : 'Buka Panel Preview (' + previewFiles.length + ')'">
+                    :title="showPreview ? 'Tutup Panel Preview Berkas' : 'Buka Panel Preview Berkas (' + previewFiles.length + ')'"
+                    :aria-label="showPreview ? 'Tutup Panel Preview Berkas' : 'Buka Panel Preview Berkas'">
                 <i data-lucide="panel-left" class="w-4 h-4"></i>
             </button>
         </div>
@@ -752,18 +1041,18 @@ window.bc30WizardManager = function bc30WizardManager() {
     <!-- Stepper Waterfall Pabean & Tracking Dokumen Terpadu -->
     @include('bc20.components.waterfall_stepper', [
         'activeStage' => 4,
+        'bc20' => $bc30,
         'bc30' => $bc30,
         'shipment' => $shipment,
     ])
 
-    <!-- Mode Notice Banners -->
     @if($isReadOnly)
         <div class="p-4 rounded-2xl bg-amber-50/90 dark:bg-amber-950/40 border border-amber-300/80 dark:border-amber-800/60 text-amber-950 dark:text-amber-200 text-xs flex items-center justify-between gap-3 shadow-xs">
             <div class="flex items-center gap-3">
                 <i data-lucide="lock" class="w-5 h-5 text-amber-600 shrink-0"></i>
                 <div>
                     <strong class="font-bold text-sm">Mode Inspeksi &amp; Arsip Dokumen Pabean (Read-Only)</strong>
-                    <p class="text-[11px] text-amber-800 dark:text-amber-300 mt-0.5">Dokumen telah berstatus Billing / Respon Resmi NPE di CEISA DJBC. Seluruh 9 tahapan pabean ekspor dan berkas dokumen dapat ditinjau. Pengubahan data pabean dinonaktifkan, namun Anda tetap dapat mengunggah berkas fisik pelengkap.</p>
+                    <p class="text-[11px] text-amber-800 dark:text-amber-300 mt-0.5">Dokumen telah berstatus Billing / Respon Resmi NPE di CEISA DJBC. Seluruh 9 tahapan PEB dan berkas dokumen dapat ditinjau transparan.</p>
                 </div>
             </div>
             <span class="px-2.5 py-1 rounded-lg bg-amber-200/80 dark:bg-amber-900/60 font-bold font-mono text-[10px] uppercase shrink-0">Terkunci Fiskal</span>
@@ -774,10 +1063,15 @@ window.bc30WizardManager = function bc30WizardManager() {
                 <i data-lucide="info" class="w-5 h-5 text-[#0284c7] shrink-0"></i>
                 <div>
                     <strong class="font-bold text-sm">Data Hasil Tarikan CEISA 4.0 — Mode Penyesuaian Operasional</strong>
-                    <p class="text-[11px] text-sky-800 dark:text-sky-300 mt-0.5">Dokumen ini ditarik langsung dari CEISA DJBC. Anda dapat melengkapi rincian kontainer, kemasan, dokumen pelengkap, dan mengunggah berkas fisik untuk kebutuhan internal di GENIE. Pengiriman ulang ke CEISA dinonaktifkan karena respon resmi telah terbit.</p>
+                    <p class="text-[11px] text-sky-800 dark:text-sky-300 mt-0.5">Dokumen ditarik dari CEISA DJBC. Anda dapat melengkapi rincian kontainer, kemasan, dan berkas fisik di GENIE.</p>
                 </div>
             </div>
             <span class="px-2.5 py-1 rounded-lg bg-sky-200/80 dark:bg-sky-900/60 font-bold font-mono text-[10px] uppercase shrink-0">Data Tarikan CEISA</span>
+        </div>
+    @elseif(!$isDraft)
+        <div class="p-3.5 rounded-2xl bg-amber-50/90 dark:bg-amber-950/40 border border-amber-300/80 dark:border-amber-800/60 text-amber-950 dark:text-amber-200 text-xs flex items-center gap-3">
+            <i data-lucide="shield-alert" class="w-4 h-4 text-amber-600 shrink-0"></i>
+            <span><strong>Mode Revisi Pasca-Kirim CEISA (v{{ $bc30->version_number ?? 1 }}):</strong> Perubahan akan dicatat pada Riwayat Versi &amp; Audit Trail serta mereset validasi skema untuk pengecekan ulang.</span>
         </div>
     @endif
 
@@ -788,7 +1082,7 @@ window.bc30WizardManager = function bc30WizardManager() {
         <input type="hidden" name="wizard_payload" x-ref="wizardPayloadInput">
 
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-            <!-- LEFT PANE: LIVE DOCUMENT PREVIEW -->
+            <!-- LEFT PANE: LIVE DOCUMENT PREVIEW (Full Parity with BC 2.0 PDF.js Controls) -->
             <div x-show="showPreview" x-cloak class="lg:col-span-5 lg:sticky lg:top-4">
                 <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.08] dark:border-white/[0.1] shadow-sm overflow-hidden flex flex-col h-[720px]">
                     <!-- Preview Header Bar -->
@@ -800,21 +1094,90 @@ window.bc30WizardManager = function bc30WizardManager() {
                         </div>
                         <template x-if="activePreviewFile">
                             <div class="flex items-center gap-1 shrink-0">
-                                <a :href="activePreviewFile.download_url" target="_blank" class="p-1 rounded-lg border border-slate-200 dark:border-white/15 hover:bg-slate-100 text-slate-700 dark:text-slate-200" title="Unduh Berkas">
+                                <template x-if="!activePreviewFile.is_image && activePreviewFile.is_previewable">
+                                    <button type="button" @click="togglePdfMode()"
+                                            :title="pdfMode === 'canvas' ? 'Beralih ke Viewer Browser (Embed)' : 'Beralih ke Viewer Canvas (PDF.js)'"
+                                            class="px-2 py-1 rounded-lg border text-[10px] font-semibold flex items-center gap-1 cursor-pointer"
+                                            :class="pdfMode === 'canvas' ? 'bg-[#0284c7]/10 text-[#0284c7] border-[#0284c7]/30' : 'bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-white/15'">
+                                        <i data-lucide="layers" class="w-3 h-3"></i>
+                                        <span x-text="pdfMode === 'canvas' ? 'Canvas' : 'Embed'"></span>
+                                    </button>
+                                </template>
+                                <a :href="activePreviewFile.download_url" target="_blank" title="Unduh berkas"
+                                   class="p-1.5 rounded-lg hover:bg-slate-200/70 dark:hover:bg-white/10 text-slate-600 dark:text-slate-300">
                                     <i data-lucide="download" class="w-3.5 h-3.5"></i>
                                 </a>
-                                <button type="button" @click="prevPreviewDoc()" :disabled="previewFiles.length <= 1" class="p-1 rounded-lg border border-slate-200 dark:border-white/15 hover:bg-slate-100 disabled:opacity-40 cursor-pointer">
-                                    <i data-lucide="chevron-left" class="w-3.5 h-3.5"></i>
+                                <a :href="activePreviewFile.preview_url" target="_blank" title="Buka di tab baru"
+                                   class="p-1.5 rounded-lg hover:bg-slate-200/70 dark:hover:bg-white/10 text-slate-600 dark:text-slate-300">
+                                    <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+                                </a>
+                            </div>
+                        </template>
+                    </div>
+
+                    <!-- Preview Navigation, Selector & PDF.js Zoom/Rotate Controls -->
+                    <div class="px-3 py-2 bg-white dark:bg-[#1C1C1E] border-b border-black/[0.06] dark:border-white/[0.06] flex items-center justify-between gap-1.5 text-xs flex-wrap">
+                        <!-- Doc Pager -->
+                        <div class="flex items-center gap-1">
+                            <button type="button" @click="prevPreviewDoc()" :disabled="previewFiles.length <= 1"
+                                    class="p-1 rounded-lg border border-slate-200 dark:border-white/15 hover:bg-slate-100 dark:hover:bg-white/10 disabled:opacity-40 cursor-pointer">
+                                <i data-lucide="chevron-left" class="w-3.5 h-3.5"></i>
+                            </button>
+                            <span class="font-mono font-semibold text-slate-700 dark:text-slate-200 px-1 text-[11px]"
+                                  x-text="previewFiles.length > 0 ? ((activePreviewIndex + 1) + '/' + previewFiles.length) : '0/0'"></span>
+                            <button type="button" @click="nextPreviewDoc()" :disabled="previewFiles.length <= 1"
+                                    class="p-1 rounded-lg border border-slate-200 dark:border-white/15 hover:bg-slate-100 dark:hover:bg-white/10 disabled:opacity-40 cursor-pointer">
+                                <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </div>
+
+                        <!-- Doc Selector Dropdown -->
+                        <div class="flex items-center gap-1 flex-1 min-w-[120px] max-w-[200px]">
+                            <select x-show="previewFiles.length > 0" @change="setPreviewIndex(parseInt($event.target.value, 10))" :value="activePreviewIndex"
+                                    class="w-full px-2 py-1 rounded-lg border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-[#2C2C2E] text-[11px] font-medium truncate">
+                                <template x-for="(pf, pIdx) in previewFiles" :key="pf.id">
+                                    <option :value="pIdx" x-text="(pIdx + 1) + '. ' + pf.nama_file"></option>
+                                </template>
+                            </select>
+                        </div>
+
+                        <!-- Image Zoom Controls -->
+                        <template x-if="activePreviewFile && activePreviewFile.is_image">
+                            <div class="flex items-center gap-1">
+                                <button type="button" @click="previewZoom = Math.max(50, previewZoom - 15)" class="px-1.5 py-0.5 rounded border border-slate-200 dark:border-white/15 text-[11px] cursor-pointer hover:bg-slate-100 dark:hover:bg-white/10">-</button>
+                                <span class="font-mono text-[11px] w-9 text-center" x-text="previewZoom + '%'"></span>
+                                <button type="button" @click="previewZoom = Math.min(200, previewZoom + 15)" class="px-1.5 py-0.5 rounded border border-slate-200 dark:border-white/15 text-[11px] cursor-pointer hover:bg-slate-100 dark:hover:bg-white/10">+</button>
+                            </div>
+                        </template>
+
+                        <!-- PDF Multi-Page & Zoom/Rotate Controls (Canvas Mode) -->
+                        <template x-if="activePreviewFile && !activePreviewFile.is_image && activePreviewFile.is_previewable && pdfMode === 'canvas'">
+                            <div class="flex items-center gap-1">
+                                <button type="button" @click="prevPdfPage()" :disabled="pdfPageNum <= 1 || pdfLoading"
+                                        class="p-0.5 px-1 rounded border border-slate-200 dark:border-white/15 text-[11px] hover:bg-slate-100 dark:hover:bg-white/10 disabled:opacity-40 cursor-pointer">
+                                    &lsaquo;
                                 </button>
-                                <span class="text-[11px] font-mono px-1 font-semibold" x-text="(activePreviewIndex + 1) + '/' + previewFiles.length"></span>
-                                <button type="button" @click="nextPreviewDoc()" :disabled="previewFiles.length <= 1" class="p-1 rounded-lg border border-slate-200 dark:border-white/15 hover:bg-slate-100 disabled:opacity-40 cursor-pointer">
-                                    <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+                                <span class="font-mono text-[11px] text-slate-700 dark:text-slate-200 px-0.5 whitespace-nowrap"
+                                      x-text="'Hal ' + pdfPageNum + '/' + (pdfTotalPages || 1)"></span>
+                                <button type="button" @click="nextPdfPage()" :disabled="pdfPageNum >= pdfTotalPages || pdfLoading"
+                                        class="p-0.5 px-1 rounded border border-slate-200 dark:border-white/15 text-[11px] hover:bg-slate-100 dark:hover:bg-white/10 disabled:opacity-40 cursor-pointer">
+                                    &rsaquo;
+                                </button>
+
+                                <button type="button" @click="zoomPdf(-0.2)" :disabled="pdfLoading"
+                                        class="p-0.5 px-1.5 rounded border border-slate-200 dark:border-white/15 text-[11px] hover:bg-slate-100 dark:hover:bg-white/10 cursor-pointer">-</button>
+                                <span class="font-mono text-[11px] w-9 text-center" x-text="Math.round(pdfScale * 100) + '%'"></span>
+                                <button type="button" @click="zoomPdf(0.2)" :disabled="pdfLoading"
+                                        class="p-0.5 px-1.5 rounded border border-slate-200 dark:border-white/15 text-[11px] hover:bg-slate-100 dark:hover:bg-white/10 cursor-pointer">+</button>
+                                <button type="button" @click="rotatePdf()" :disabled="pdfLoading" title="Putar 90 derajat"
+                                        class="p-1 rounded border border-slate-200 dark:border-white/15 text-[11px] hover:bg-slate-100 dark:hover:bg-white/10 cursor-pointer">
+                                    <i data-lucide="rotate-cw" class="w-3 h-3"></i>
                                 </button>
                             </div>
                         </template>
                     </div>
 
-                    <!-- Viewer Canvas Area -->
+                    <!-- Preview Canvas Area -->
                     <div class="flex-1 bg-slate-100 dark:bg-[#111113] overflow-auto relative flex flex-col items-center justify-start min-h-[580px]">
                         <template x-if="!activePreviewFile">
                             <div class="text-center p-6 space-y-3 my-auto">
@@ -822,7 +1185,7 @@ window.bc30WizardManager = function bc30WizardManager() {
                                     <i data-lucide="file-search" class="w-6 h-6"></i>
                                 </div>
                                 <div class="text-xs font-semibold text-slate-600 dark:text-slate-300">Belum ada file PDF / Gambar yang diunggah</div>
-                                <p class="text-[11px] text-slate-400 max-w-xs mx-auto">Unggah Invoice, Packing List, B/L, atau Draft PEB pada tab Dokumen untuk langsung melihat preview di sini.</p>
+                                <p class="text-[11px] text-slate-400 max-w-xs mx-auto">Unggah Invoice, Packing List, B/L, atau Draft PEB pada tab Dokumen untuk langsung melihat preview.</p>
                             </div>
                         </template>
 
@@ -843,15 +1206,48 @@ window.bc30WizardManager = function bc30WizardManager() {
                                     <span class="text-xs font-semibold text-slate-700 dark:text-slate-200">Memuat halaman PDF...</span>
                                 </div>
 
-                                <div class="flex-1 overflow-auto p-4 flex items-start justify-center">
-                                    <canvas id="bc30PdfCanvas" class="shadow-xl rounded-md bg-white"></canvas>
+                                <div x-show="pdfError" class="p-3 bg-amber-50 dark:bg-amber-950/40 border-b border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-200 text-xs flex items-center justify-between gap-2">
+                                    <span x-text="pdfError"></span>
+                                    <button type="button" @click="pdfMode = 'native'" class="font-bold underline cursor-pointer">Beralih ke Embed</button>
+                                </div>
+
+                                <div class="flex-1 overflow-auto p-3 flex flex-col items-center justify-start bg-slate-200/50 dark:bg-black/40">
+                                    <canvas id="bc30PdfCanvas" class="shadow-xl rounded-lg bg-white my-auto max-w-full"></canvas>
                                 </div>
                             </div>
                         </template>
 
-                        <!-- PDF Viewer: Native Fallback -->
+                        <!-- PDF Viewer: Native Browser Embed Mode (Object / Iframe Fallback) -->
                         <template x-if="activePreviewFile && !activePreviewFile.is_image && activePreviewFile.is_previewable && pdfMode === 'native'">
-                            <iframe :src="activePreviewFile.preview_url" class="w-full h-full border-0"></iframe>
+                            <div class="w-full h-full flex flex-col">
+                                <object :data="activePreviewFile.preview_url + '#toolbar=1'" type="application/pdf" class="w-full flex-1 border-0 bg-white">
+                                    <iframe :src="activePreviewFile.preview_url" class="w-full h-full border-0 bg-white">
+                                        <div class="p-6 text-center space-y-2">
+                                            <p class="text-xs text-slate-600">Browser Anda tidak mendukung preview langsung.</p>
+                                            <a :href="activePreviewFile.download_url" class="btn-apple-filled text-xs px-3 py-1.5 inline-flex items-center gap-1">
+                                                <span>Unduh Berkas</span>
+                                            </a>
+                                        </div>
+                                    </iframe>
+                                </object>
+                                <div class="px-3 py-1.5 bg-slate-50 dark:bg-white/[0.04] border-t border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between text-[11px] text-slate-500">
+                                    <span>Viewer Browser Embed</span>
+                                    <button type="button" @click="togglePdfMode()" class="text-[#0284c7] hover:underline font-semibold cursor-pointer">
+                                        Beralih ke Canvas PDF.js
+                                    </button>
+                                </div>
+                            </div>
+                        </template>
+
+                        <!-- Unsupported File Format -->
+                        <template x-if="activePreviewFile && !activePreviewFile.is_previewable">
+                            <div class="text-center p-6 space-y-3 my-auto">
+                                <p class="text-xs font-semibold text-slate-700 dark:text-slate-200" x-text="'Format ' + (activePreviewFile.ext || '') + ' tidak didukung untuk preview langsung.'"></p>
+                                <a :href="activePreviewFile.download_url" class="btn-apple-filled text-xs px-4 py-2 inline-flex items-center gap-1.5 whitespace-nowrap">
+                                    <i data-lucide="download" class="w-3.5 h-3.5 shrink-0"></i>
+                                    <span>Unduh Berkas</span>
+                                </a>
+                            </div>
                         </template>
                     </div>
                 </div>
@@ -859,146 +1255,175 @@ window.bc30WizardManager = function bc30WizardManager() {
 
             <!-- RIGHT PANE: 9-STAGE WIZARD FORM -->
             <div :class="showPreview ? 'lg:col-span-7' : 'lg:col-span-12'" class="space-y-4">
-                <!-- 9-Stage Tab Navigation Bar -->
+                <!-- 9-Stage Horizontal Stepper (Parity with BC 2.0) -->
                 <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-2 border border-black/[0.06] dark:border-white/[0.08] shadow-xs overflow-x-auto">
                     <div class="flex items-center gap-1 min-w-max">
                         <template x-for="s in steps" :key="s.id">
                             <button type="button" @click="setStep(s.id)"
-                                    :class="activeStep === s.id 
-                                        ? 'bg-[#0284c7] text-white shadow-xs font-bold' 
-                                        : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/5 font-semibold'"
-                                    class="px-3 py-2 rounded-xl text-xs transition-colors cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap">
-                                <span class="w-5 h-5 rounded-full inline-flex items-center justify-center text-[10px] font-mono"
-                                      :class="activeStep === s.id ? 'bg-white/20 text-white' : 'bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-slate-300'"
-                                      x-text="s.id"></span>
+                                    :class="activeStep === s.id
+                                        ? 'bg-[#0284c7]/10 border-[#0284c7]/40 text-[#0284c7] font-bold shadow-xs'
+                                        : 'border-transparent text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-white/[0.04] font-medium'"
+                                    class="px-3 py-2 rounded-xl border text-xs flex items-center gap-2 transition-all whitespace-nowrap cursor-pointer">
+                                <span :class="activeStep === s.id
+                                        ? 'bg-[#0284c7] text-white border-[#0284c7]'
+                                        : (isStepComplete(s.id) ? 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-500 text-emerald-600 dark:text-emerald-400' : 'bg-slate-100 dark:bg-white/10 border-slate-300 dark:border-white/20 text-slate-500')"
+                                      class="w-5 h-5 rounded-full border text-[10px] font-bold flex items-center justify-center shrink-0">
+                                    <span x-show="isStepComplete(s.id) && activeStep !== s.id">&check;</span>
+                                    <span x-show="!isStepComplete(s.id) || activeStep === s.id" x-text="s.id"></span>
+                                </span>
                                 <span x-text="s.label"></span>
                             </button>
                         </template>
                     </div>
                 </div>
 
-                <!-- Stage 1 s/d 9 Contents -->
-                <div x-show="activeStep === 1">
-                    @include('bc30.wizard._stage_header')
-                </div>
-                <div x-show="activeStep === 2">
-                    @include('bc30.wizard._stage_entitas')
-                </div>
-                <div x-show="activeStep === 3">
-                    @include('bc30.wizard._stage_dokumen')
-                </div>
-                <div x-show="activeStep === 4">
-                    @include('bc30.wizard._stage_pengangkut')
-                </div>
-                <div x-show="activeStep === 5">
-                    @include('bc30.wizard._stage_kemasan')
-                </div>
-                <div x-show="activeStep === 6">
-                    @include('bc30.wizard._stage_transaksi')
-                </div>
-                <div x-show="activeStep === 7">
-                    @include('bc30.wizard._stage_barang')
-                </div>
-                <div x-show="activeStep === 8">
-                    @include('bc30.wizard._stage_pungutan')
-                </div>
-                <div x-show="activeStep === 9">
-                    @include('bc30.wizard._stage_pernyataan')
-                </div>
+                <div x-show="activeStep === 1" x-cloak>@include('bc30.wizard._stage_header')</div>
+                <div x-show="activeStep === 2" x-cloak>@include('bc30.wizard._stage_entitas')</div>
+                <div x-show="activeStep === 3" x-cloak>@include('bc30.wizard._stage_dokumen')</div>
+                <div x-show="activeStep === 4" x-cloak>@include('bc30.wizard._stage_pengangkut')</div>
+                <div x-show="activeStep === 5" x-cloak>@include('bc30.wizard._stage_kemasan')</div>
+                <div x-show="activeStep === 6" x-cloak>@include('bc30.wizard._stage_transaksi')</div>
+                <div x-show="activeStep === 7" x-cloak>@include('bc30.wizard._stage_barang')</div>
+                <div x-show="activeStep === 8" x-cloak>@include('bc30.wizard._stage_pungutan')</div>
+                <div x-show="activeStep === 9" x-cloak>@include('bc30.wizard._stage_pernyataan')</div>
+            </div>
+        </div>
 
-                <!-- Floating Bottom Navigation Bar -->
-                <div class="p-3.5 bg-white/95 dark:bg-[#1C1C1E]/95 backdrop-blur-md rounded-2xl border border-black/[0.08] dark:border-white/[0.1] shadow-lg flex items-center justify-between gap-3 sticky bottom-4 z-30">
+        <!-- Sticky Bottom Wizard Navigation Bar (Full-Width Fixed Bar - Parity with BC 2.0) -->
+        <div class="fixed bottom-0 inset-x-0 z-30 bg-white/95 dark:bg-[#1C1C1E]/95 backdrop-blur-md border-t border-black/[0.08] dark:border-white/[0.1] px-4 sm:px-8 py-3 shadow-lg">
+            <div class="max-w-[1600px] mx-auto flex flex-wrap items-center justify-between gap-3 text-xs">
+                <!-- Left: Stage Status & Quick Jump Dots -->
+                <div class="flex items-center gap-3">
                     <div class="flex items-center gap-2">
-                        <span class="text-xs font-mono font-bold text-slate-500">
-                            TAHAP <span class="text-[#0284c7]" x-text="activeStep"></span> / 9:
+                        <span class="px-2.5 py-1 rounded-lg bg-[#0284c7] text-white font-bold font-mono text-[11px] whitespace-nowrap"
+                              x-text="'Tahap ' + activeStep + ' / 9'"></span>
+                        <span class="font-bold text-slate-800 dark:text-white" x-text="steps.find(s => s.id === activeStep)?.label"></span>
+                    </div>
+
+                    <!-- Jump Dots (Desktop) -->
+                    <div class="hidden xl:flex items-center gap-1.5 ml-2">
+                        <template x-for="st in steps" :key="st.id">
+                            <button type="button" @click="goToStep(st.id)"
+                                    :class="st.id === activeStep ? 'w-6 bg-[#0284c7]' : (isStepComplete(st.id) ? 'w-2 bg-emerald-500' : 'w-2 bg-slate-300 dark:bg-white/20')"
+                                    :title="'Tahap ' + st.id + ': ' + st.label"
+                                    class="h-2 rounded-full transition-all cursor-pointer"></button>
+                        </template>
+                    </div>
+
+                    <!-- Inline Save Toast -->
+                    <template x-if="saveToast.message">
+                        <span :class="saveToast.type === 'error' ? 'text-rose-600' : 'text-emerald-600'"
+                              class="text-[11px] font-semibold flex items-center gap-1 ml-2">
+                            <i data-lucide="check" class="w-3.5 h-3.5 shrink-0"></i>
+                            <span x-text="saveToast.message"></span>
                         </span>
-                        <span class="text-xs font-bold text-slate-800 dark:text-white" x-text="steps[activeStep - 1]?.label"></span>
-                    </div>
+                    </template>
+                </div>
 
-                    <div class="flex items-center gap-2">
-                        <template x-if="!isReadOnly">
-                            <button type="button" @click="saveDraftAjax()" :disabled="saving"
-                                    class="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] hover:bg-slate-50 text-slate-700 dark:text-slate-200 font-semibold inline-flex items-center gap-1.5 cursor-pointer text-xs">
-                                <template x-if="!saving">
-                                    <i data-lucide="save" class="w-3.5 h-3.5 text-[#0284c7]"></i>
-                                </template>
-                                <template x-if="saving">
-                                    <div class="w-3.5 h-3.5 border-2 border-[#0284c7] border-t-transparent rounded-full animate-spin"></div>
-                                </template>
-                                <span x-text="saving ? 'Menyimpan...' : 'Simpan Draft'"></span>
-                            </button>
-                        </template>
+                <!-- Right: Action & Navigation Buttons (Exact BC 2.0 Order & Sizing) -->
+                <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" @click="togglePreview()"
+                            :class="showPreview ? 'bg-[#0284c7]/10 text-[#0284c7] border-[#0284c7]/30' : 'border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-700 dark:text-slate-200'"
+                            class="h-9 px-3.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer">
+                        <i data-lucide="panel-left" class="w-3.5 h-3.5 shrink-0"></i>
+                        <span x-text="showPreview ? 'Tutup PDF' : 'Buka PDF (' + previewFiles.length + ')'"></span>
+                    </button>
 
-                        <button type="button" @click="prevStep()" :disabled="activeStep <= 1"
-                                class="px-4 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-xs font-semibold text-slate-700 dark:text-slate-200 disabled:opacity-40 inline-flex items-center gap-1.5 cursor-pointer">
-                            <i data-lucide="chevron-left" class="w-4 h-4"></i>
-                            <span>Sebelumnya</span>
+                    <template x-if="!isReadOnly">
+                        <button type="button" @click="saveDraftAjax()" :disabled="saving"
+                                class="h-9 px-3.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] hover:bg-slate-50 dark:hover:bg-white/10 text-slate-700 dark:text-slate-200 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer">
+                            <template x-if="!saving">
+                                <i data-lucide="save" class="w-3.5 h-3.5 shrink-0 text-[#0284c7]"></i>
+                            </template>
+                            <template x-if="saving">
+                                <div class="w-3.5 h-3.5 border-2 border-[#0284c7] border-t-transparent rounded-full animate-spin shrink-0"></div>
+                            </template>
+                            <span x-text="saving ? 'Menyimpan...' : 'Simpan Draft'"></span>
                         </button>
+                    </template>
 
-                        <template x-if="activeStep < 9">
-                            <button type="button" @click="nextStep()"
-                                    class="px-5 py-2 rounded-xl bg-[#0284c7] hover:bg-[#0066D6] text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-sm cursor-pointer transition-colors">
-                                <span>Selanjutnya</span>
-                                <i data-lucide="chevron-right" class="w-4 h-4"></i>
-                            </button>
-                        </template>
-                        <template x-if="activeStep === 9 && !isReadOnly">
-                            <button type="submit"
-                                    class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-sm cursor-pointer transition-colors">
-                                <i data-lucide="check-circle" class="w-4 h-4"></i>
-                                <span>Simpan &amp; Selesai</span>
-                            </button>
-                        </template>
-                        <template x-if="activeStep === 9 && isReadOnly">
-                            <a href="{{ route('bc30.show', $bc30->id) }}"
-                               class="px-5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-sm cursor-pointer transition-colors">
-                                <i data-lucide="arrow-left" class="w-4 h-4"></i>
-                                <span>Selesai Meninjau (Kembali)</span>
-                            </a>
-                        </template>
-                    </div>
+                    <button type="button" @click="prevStep()" :disabled="activeStep <= 1"
+                            class="h-9 px-4 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-xs font-semibold text-slate-700 dark:text-slate-200 disabled:opacity-40 inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer">
+                        <i data-lucide="chevron-left" class="w-4 h-4 shrink-0"></i>
+                        <span>Sebelumnya</span>
+                    </button>
+
+                    <template x-if="activeStep < 9">
+                        <button type="button" @click="nextStep()"
+                                class="h-9 px-5 rounded-xl bg-[#0284c7] hover:bg-[#0066D6] text-white text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shadow-sm cursor-pointer transition-colors">
+                            <span>Selanjutnya</span>
+                            <i data-lucide="chevron-right" class="w-4 h-4 shrink-0"></i>
+                        </button>
+                    </template>
+                    <template x-if="activeStep === 9 && !isReadOnly">
+                        <button type="submit"
+                                class="h-9 px-5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shadow-sm cursor-pointer transition-colors">
+                            <i data-lucide="check-circle" class="w-4 h-4 shrink-0"></i>
+                            <span>Simpan &amp; Selesai</span>
+                        </button>
+                    </template>
+                    <template x-if="activeStep === 9 && isReadOnly">
+                        <a href="{{ route('bc30.show', $bc30->id) }}"
+                           class="h-9 px-5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shadow-sm cursor-pointer transition-colors">
+                            <i data-lucide="arrow-left" class="w-4 h-4 shrink-0"></i>
+                            <span>Selesai Meninjau (Kembali)</span>
+                        </a>
+                    </template>
                 </div>
             </div>
         </div>
     </form>
 
-
-
-    <!-- Modal Form Barang Ekspor -->
-    <div x-show="barangModalOpen" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
-        <div class="bg-white dark:bg-[#1C1C1E] rounded-3xl max-w-xl w-full p-6 border border-black/10 dark:border-white/10 shadow-2xl space-y-4">
+    <!-- Modal Form Barang Ekspor (Dilengkapi Lookup BTKI, Lartas, Dana Sawit, & Penautan Dokumen) -->
+    <div x-show="barangModalOpen" x-cloak class="fixed inset-0 z-50 overflow-y-auto bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-[#1C1C1E] rounded-3xl max-w-2xl w-full p-6 border border-black/10 dark:border-white/10 shadow-2xl space-y-4">
             <div class="flex items-center justify-between pb-3 border-b border-black/[0.06] dark:border-white/[0.08]">
                 <h3 class="font-bold text-sm text-slate-900 dark:text-white" x-text="editingBarangIndex !== null ? 'Edit Komoditas Barang Ekspor' : 'Tambah Komoditas Barang Ekspor'"></h3>
-                <button type="button" @click="barangModalOpen = false" class="p-1 rounded-lg text-slate-400 hover:text-slate-700">
+                <button type="button" @click="barangModalOpen = false" class="p-1 rounded-lg text-slate-400 hover:text-slate-700 cursor-pointer">
                     <i data-lucide="x" class="w-5 h-5"></i>
                 </button>
             </div>
 
             <div class="space-y-3 text-xs">
-                <div class="grid grid-cols-2 gap-3">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div>
-                        <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Pos Tarif (HS Code 8-Digit) <span class="text-rose-500">*</span></label>
-                        <input type="text" x-model="barangForm.hs_code" placeholder="Contoh: 09011110" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono font-bold">
+                        <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Pos Tarif (HS 8-Digit) <span class="text-rose-500">*</span></label>
+                        <div class="flex gap-1.5">
+                            <input type="text" x-model="barangForm.hs_code" placeholder="8-digit HS Code" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono font-bold">
+                            <button type="button" @click="lookupHsForModal()" class="px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-white/10 hover:bg-slate-200 text-slate-700 dark:text-slate-200 font-bold cursor-pointer">Cek</button>
+                        </div>
+                        <div x-show="barangForm.hs_info" class="text-[10px] text-[#0284c7] mt-1 font-medium" x-text="barangForm.hs_info"></div>
                     </div>
                     <div>
                         <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Tarif Bea Keluar (%)</label>
                         <input type="number" step="0.1" x-model.number="barangForm.tarif_bk" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono">
                     </div>
+                    <div>
+                        <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Dana Sawit (IDR)</label>
+                        <input type="number" step="100" x-model.number="barangForm.nilai_dana_sawit" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono">
+                    </div>
                 </div>
 
                 <div>
                     <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Uraian Barang Ekspor <span class="text-rose-500">*</span></label>
-                    <input type="text" x-model="barangForm.uraian" placeholder="Contoh: BIJI KOPI ARABIKA GAYO GRADE 1" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white uppercase font-semibold">
+                    <input type="text" x-model="barangForm.uraian" placeholder="Uraian komoditas barang ekspor" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white uppercase font-semibold">
                 </div>
 
-                <div class="grid grid-cols-2 gap-3">
+                <div class="grid grid-cols-3 gap-3">
                     <div>
                         <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Merek</label>
                         <input type="text" x-model="barangForm.merk" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white uppercase">
                     </div>
                     <div>
-                        <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Tipe / Kualitas</label>
-                        <input type="text" x-model="barangForm.tipe" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white uppercase">
+                        <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Kode Daerah Asal</label>
+                        <input type="text" x-model="barangForm.daerah_asal" placeholder="3171" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono">
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Status Lartas Ekspor</label>
+                        <select x-model="barangForm.pernyataan_lartas" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white">
+                            <option value="T">T - Bebas Lartas</option>
+                            <option value="Y">Y - Wajib Lartas Ekspor</option>
+                        </select>
                     </div>
                 </div>
 
@@ -1009,7 +1434,7 @@ window.bc30WizardManager = function bc30WizardManager() {
                     </div>
                     <div>
                         <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Kode Satuan</label>
-                        <input type="text" x-model="barangForm.satuan" placeholder="KGM, PCE, UNIT" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white uppercase font-mono font-bold">
+                        <input type="text" x-model="barangForm.satuan" placeholder="KGM, PCE, TNE" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white uppercase font-mono font-bold">
                     </div>
                     <div>
                         <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Berat Netto (KG)</label>
@@ -1031,15 +1456,52 @@ window.bc30WizardManager = function bc30WizardManager() {
                         <input type="number" step="0.01" x-model.number="barangForm.fob" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono font-bold">
                     </div>
                 </div>
+
+                <!-- Tautkan Dokumen Izin / Pelengkap -->
+                <div x-show="w.dokumen && w.dokumen.length > 0" class="p-3 rounded-xl bg-slate-50 dark:bg-white/[0.04] border border-black/[0.05] dark:border-white/10 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <label class="font-bold text-slate-700 dark:text-slate-200">Tautkan Dokumen Pelengkap / Izin Ekspor (Opsional)</label>
+                        <span class="text-[10px] text-slate-400" x-text="(barangForm.barang_dokumen?.length || 0) + ' dokumen tertaut'"></span>
+                    </div>
+                    <div class="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto">
+                        <template x-for="dok in w.dokumen" :key="dok.seriDokumen">
+                            <button type="button" @click="toggleBarangDocLink(dok.seriDokumen)"
+                                    :class="isBarangDocLinked(dok.seriDokumen) ? 'bg-[#0284c7] text-white border-[#0284c7]' : 'bg-white dark:bg-[#1C1C1E] text-slate-700 dark:text-slate-300 border-slate-200 dark:border-white/15'"
+                                    class="px-2.5 py-1 rounded-lg border text-[10px] font-mono font-semibold cursor-pointer">
+                                <span x-text="'#' + dok.seriDokumen + ' [' + dok.kodeDokumen + '] ' + (dok.nomorDokumen || '-')"></span>
+                            </button>
+                        </template>
+                    </div>
+                </div>
             </div>
 
             <div class="flex items-center justify-end gap-2 pt-3 border-t border-black/[0.06] dark:border-white/[0.08]">
-                <button type="button" @click="barangModalOpen = false" class="px-4 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-slate-100 text-slate-700 font-semibold text-xs">
+                <button type="button" @click="barangModalOpen = false" class="px-4 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-slate-100 dark:bg-white/10 text-slate-700 dark:text-slate-200 font-semibold text-xs cursor-pointer">
                     Batal
                 </button>
-                <button type="button" @click="saveBarangModal()" class="px-4 py-2 rounded-xl bg-[#0284c7] text-white font-semibold text-xs">
+                <button type="button" @click="saveBarangModal()" class="px-4 py-2 rounded-xl bg-[#0284c7] hover:bg-[#0066D6] text-white font-semibold text-xs cursor-pointer">
                     Simpan Barang
                 </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Paste Excel / CSV Multi-Barang Ekspor -->
+    <div x-show="csvImportModalOpen" x-cloak class="fixed inset-0 z-50 overflow-y-auto bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div @click.away="csvImportModalOpen = false" class="bg-white dark:bg-[#1C1C1E] rounded-3xl border border-black/10 dark:border-white/10 shadow-2xl max-w-2xl w-full p-6 space-y-4 text-xs">
+            <div class="flex items-center justify-between pb-3 border-b border-black/[0.06] dark:border-white/[0.08]">
+                <div>
+                    <h4 class="font-bold text-sm text-slate-900 dark:text-white">Import Massal Barang Ekspor (Paste Excel / CSV)</h4>
+                    <p class="text-[11px] text-slate-500">Tempel baris dari Excel (Tab) atau titik koma (;) dengan format: <code>HS_CODE;URAIAN;JUMLAH;SATUAN;NETTO;FOB;TARIF_BK</code></p>
+                </div>
+                <button type="button" @click="csvImportModalOpen = false" class="text-slate-400 hover:text-slate-800 dark:hover:text-white text-lg cursor-pointer">&times;</button>
+            </div>
+            <textarea x-model="csvImportText" rows="7"
+                      placeholder="09012110;KOPI ARABIKA SANGRAI;1000;KGM;1000;12500;0"
+                      class="w-full p-3 rounded-xl border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-[#2C2C2E] dark:text-white font-mono text-xs"></textarea>
+            <div class="flex justify-end gap-2">
+                <button type="button" @click="csvImportModalOpen = false" class="btn-apple-gray text-xs px-4 py-2">Batal</button>
+                <button type="button" @click="importCsvBarang()" class="btn-apple-filled text-xs px-5 py-2 cursor-pointer">Impor ke Daftar Barang</button>
             </div>
         </div>
     </div>

@@ -63,6 +63,12 @@
             </form>
             @endif
 
+            <button type="button" onclick="document.getElementById('modal-sla-11pos').classList.remove('hidden')"
+                    class="px-3 py-1.5 rounded-[9px] text-[12px] font-semibold bg-amber-500/15 hover:bg-amber-500/25 text-amber-700 dark:text-amber-300 transition-all flex items-center gap-1.5">
+                <i data-lucide="gauge" class="w-3.5 h-3.5"></i>
+                <span>SLA 11 Pos &amp; Laporan</span>
+            </button>
+
             <a href="{{ route('core.document.index') }}" 
                class="px-3.5 py-1.5 rounded-[9px] text-[12px] font-semibold bg-[#0284c7] text-white hover:bg-[#0062CC] transition-all flex items-center gap-1.5 shadow-[0_2px_8px_rgba(0,122,255,0.25)] active:scale-[0.98]">
                 <i data-lucide="folder-plus" class="w-3.5 h-3.5"></i>
@@ -1594,7 +1600,12 @@
 
                 // 1. Overlay Map Info
                 const badgeModeEl = document.getElementById('radar_overlay_mode_badge');
-                if (badgeModeEl) badgeModeEl.textContent = isAir ? 'LIVE ADS-B RADAR' : 'LIVE AIS RADAR';
+                if (badgeModeEl) {
+                    const isEstimated = d.is_estimated || (d.source && /Estimated/i.test(d.source));
+                    badgeModeEl.textContent = isEstimated
+                        ? (isAir ? 'ESTIMATED FLIGHT MODEL' : 'ESTIMATED ROUTE MODEL')
+                        : (isAir ? 'LIVE ADS-B RADAR' : 'LIVE AIS RADAR');
+                }
 
                 const locLabel = pos.location_label || (isAir ? 'Ruang Udara Kargo Internasional' : 'Perairan Terbuka');
                 const overlayLocEl = document.getElementById('radar_overlay_location_label');
@@ -1646,7 +1657,7 @@
                     if (pos.speed_knots) speedEl.textContent = `⚡ ${pos.speed_knots} Knots`;
                     else if (pos.speed_kmh) speedEl.textContent = `⚡ ${pos.speed_kmh} km/h`;
                     else if (pos.speed) speedEl.textContent = `⚡ ${pos.speed} ${pos.speed_unit || ''}`;
-                    else speedEl.textContent = d.is_arrived ? '0 Knots (Sandar)' : '16 Knots';
+                    else speedEl.textContent = d.is_arrived ? '0 Knots (Sandar)' : 'Estimasi Rute (N/A)';
                 }
 
                 const distEl = document.getElementById('res_live_dist');
@@ -1741,5 +1752,69 @@
         document.getElementById('modal-tracking-edit').classList.remove('hidden');
         if (window.lucide) window.lucide.createIcons();
     }
-</script>
+    </script>
+
+    <!-- MODAL: KONFIGURASI SLA 11 POS & LAPORAN PENCAPAIAN -->
+    <div id="modal-sla-11pos" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div class="fixed inset-0 bg-black/60 backdrop-blur-sm" onclick="document.getElementById('modal-sla-11pos').classList.add('hidden')"></div>
+        <div class="relative z-10 w-full max-w-4xl bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/10 dark:border-white/10 shadow-2xl p-6 max-h-[90vh] overflow-y-auto space-y-5 text-xs">
+            <div class="flex items-center justify-between pb-3 border-b border-black/5 dark:border-white/10">
+                <div>
+                    <h3 class="text-base font-bold text-slate-900 dark:text-white">Konfigurasi &amp; Laporan Pencapaian SLA 11 Pos ({{ $slaServiceType ?? 'IMPORT' }})</h3>
+                    <p class="text-[11px] text-slate-500">Atur target jam penyelesaian dan persentase ambang peringatan per tahapan POS</p>
+                </div>
+                <button type="button" onclick="document.getElementById('modal-sla-11pos').classList.add('hidden')" class="btn-apple-gray !p-1.5 rounded-full">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <form action="{{ route('core.tracking.sla-config') }}" method="POST" class="space-y-4">
+                @csrf
+                <input type="hidden" name="service_type" value="{{ $slaServiceType ?? 'IMPORT' }}">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-xs">
+                        <thead class="bg-slate-50 dark:bg-white/[0.04] text-[10px] uppercase tracking-wider text-slate-500">
+                            <tr>
+                                <th class="px-3 py-2">Pos / Tahapan</th>
+                                <th class="px-3 py-2">Target (Jam)</th>
+                                <th class="px-3 py-2">Warning (%)</th>
+                                <th class="px-3 py-2 text-center">Aktif</th>
+                                <th class="px-3 py-2 text-center">Proyek di Pos</th>
+                                <th class="px-3 py-2 text-center">On-Time / Warn / Late</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
+                            @foreach(($stageSlaReport ?? collect()) as $row)
+                                <tr>
+                                    <td class="px-3 py-2 font-semibold text-slate-800 dark:text-white">
+                                        {{ $row['title'] }}
+                                        <input type="hidden" name="slas[{{ $row['key'] }}][title]" value="{{ $row['title'] }}">
+                                    </td>
+                                    <td class="px-3 py-2">
+                                        <input type="number" name="slas[{{ $row['key'] }}][target_hours]" value="{{ $row['target_hours'] }}" min="1" max="720" class="input-apple !h-7 !w-20 !text-xs font-mono">
+                                    </td>
+                                    <td class="px-3 py-2">
+                                        <input type="number" name="slas[{{ $row['key'] }}][warning_pct]" value="{{ $row['warning_pct'] }}" min="10" max="99" class="input-apple !h-7 !w-20 !text-xs font-mono">
+                                    </td>
+                                    <td class="px-3 py-2 text-center">
+                                        <input type="checkbox" name="slas[{{ $row['key'] }}][is_active]" value="1" {{ $row['is_active'] ? 'checked' : '' }} class="rounded">
+                                    </td>
+                                    <td class="px-3 py-2 text-center font-mono font-bold">{{ $row['active_count'] }}</td>
+                                    <td class="px-3 py-2 text-center font-mono">
+                                        <span class="text-emerald-600">{{ $row['on_time_count'] }}</span> /
+                                        <span class="text-amber-600">{{ $row['warn_count'] }}</span> /
+                                        <span class="text-rose-600">{{ $row['late_count'] }}</span>
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+                <div class="flex justify-end gap-2 pt-2 border-t border-black/5 dark:border-white/10">
+                    <button type="button" onclick="document.getElementById('modal-sla-11pos').classList.add('hidden')" class="btn-apple-gray !h-8 !px-3">Tutup</button>
+                    <button type="submit" class="btn-apple-filled !h-8 !px-4">Simpan Konfigurasi SLA 11 Pos</button>
+                </div>
+            </form>
+        </div>
+    </div>
 @endsection

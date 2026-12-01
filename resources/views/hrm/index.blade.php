@@ -220,7 +220,12 @@
             </p>
         </div>
 
-        <div class="flex items-center space-x-2 flex-wrap">
+        <div class="flex items-center space-x-2 flex-wrap gap-y-2">
+            <x-contextual-email-trigger account-code="hrm" linked-module="hrm" label="Email Center HRM" />
+            <a href="{{ route('hrm.ops.index') }}"
+               class="min-h-[42px] px-4 py-2 border border-sky-200 bg-sky-50 hover:bg-sky-100 text-sky-700 rounded-xl text-xs font-bold shadow-xs transition-all flex items-center space-x-2">
+                <span>PKWT H-14, Exit &amp; Cut-Off 25</span>
+            </a>
             <a href="{{ route('hrm.portal') }}" target="_blank"
                class="min-h-[42px] px-4 py-2 border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 rounded-xl text-xs font-semibold shadow-xs transition-all flex items-center space-x-2 active:scale-95">
                 <svg class="w-4 h-4 text-sky-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
@@ -391,6 +396,13 @@
                 <svg class="w-4 h-4 text-slate-700" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
                 <span>Aset Inventaris</span>
                 <span class="px-1.5 py-0.2 rounded-full text-[10px] bg-slate-100 text-slate-700 font-bold">{{ $assets->count() }}</span>
+            </button>
+
+            <button type="button" @click="setTab('analytics')"
+                    :class="activeTab === 'analytics' ? 'bg-white text-slate-900 shadow-sm font-bold' : 'text-slate-600 hover:text-slate-900 font-semibold'"
+                    class="min-h-[44px] px-3.5 py-2 rounded-xl text-xs transition-all flex items-center space-x-2">
+                <svg class="w-4 h-4 text-sky-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+                <span>Analitik &amp; Rekap Bulanan</span>
             </button>
         </div>
     </div>
@@ -1023,18 +1035,43 @@
                                     Rp {{ number_format((float) $loan->balance, 0, ',', '.') }}
                                 </td>
                                 <td class="px-4 py-3.5">
-                                    <span class="px-2 py-0.5 rounded text-[10px] font-bold {{ $loan->status === 'ACTIVE' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800' }}">
+                                    @php
+                                        $loanBadgeClass = match($loan->status) {
+                                            'ACTIVE' => 'bg-amber-100 text-amber-800',
+                                            'PENDING_APPROVAL' => 'bg-sky-100 text-sky-800',
+                                            'REJECTED' => 'bg-rose-100 text-rose-800',
+                                            default => 'bg-emerald-100 text-emerald-800',
+                                        };
+                                    @endphp
+                                    <span class="px-2 py-0.5 rounded text-[10px] font-bold {{ $loanBadgeClass }}">
                                         {{ $loan->status }}
                                     </span>
                                 </td>
                                 <td class="px-4 py-3.5 text-right whitespace-nowrap sticky right-0 z-10 bg-white border-l border-slate-100 shadow-[-6px_0_12px_rgba(0,0,0,0.06)] table-freeze-right">
-                                    @if($loan->status === 'ACTIVE')
+                                    @if($loan->status === 'PENDING_APPROVAL')
+                                        <div class="inline-flex items-center space-x-1.5">
+                                            <form method="POST" action="{{ route('hrm.loans.approve', $loan->id) }}">
+                                                @csrf
+                                                <button type="submit" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] transition">
+                                                    Setujui
+                                                </button>
+                                            </form>
+                                            <form method="POST" action="{{ route('hrm.loans.reject', $loan->id) }}">
+                                                @csrf
+                                                <button type="submit" class="px-2.5 py-1 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700 font-bold text-[11px] transition">
+                                                    Tolak
+                                                </button>
+                                            </form>
+                                        </div>
+                                    @elseif($loan->status === 'ACTIVE')
                                         <form method="POST" action="{{ route('hrm.loans.cancel', $loan->id) }}" onsubmit="return confirmSweetAlert(event, 'Selesaikan/lunaskan kasbon ini secara manual?', { isDanger: false, confirmText: 'Ya, Selesaikan', icon: 'question' });">
                                             @csrf
                                             <button type="submit" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[11px] transition">
                                                 Lunaskan
                                             </button>
                                         </form>
+                                    @elseif($loan->status === 'REJECTED')
+                                        <span class="text-rose-500 text-[10px] font-semibold">Ditolak</span>
                                     @else
                                         <span class="text-slate-400 text-[10px]">Tuntas</span>
                                     @endif
@@ -1119,6 +1156,92 @@
                     Belum ada data inventaris aset perusahaan.
                 </div>
             @endforelse
+        </div>
+    </div>
+
+    <!-- ============================================================== -->
+    <!-- TAB 10: ANALITIK SDM & REKAP ABSENSI BULANAN (ENTERPRISE)      -->
+    <!-- ============================================================== -->
+    <div x-show="activeTab === 'analytics'" x-cloak class="space-y-5">
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs">
+                <div class="text-[11px] font-semibold text-slate-500">Pegawai Kantor (OFFICE)</div>
+                <div class="text-2xl font-bold text-slate-900 mt-1">{{ $workforceAnalytics['by_work_mode']['OFFICE'] }}</div>
+            </div>
+            <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs">
+                <div class="text-[11px] font-semibold text-slate-500">Tim Lapangan (FIELD / HYBRID)</div>
+                <div class="text-2xl font-bold text-sky-600 mt-1">
+                    {{ $workforceAnalytics['by_work_mode']['FIELD'] + $workforceAnalytics['by_work_mode']['HYBRID'] }}
+                </div>
+            </div>
+            <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs">
+                <div class="text-[11px] font-semibold text-slate-500">Kepatuhan Biometrik UU PDP</div>
+                <div class="text-2xl font-bold text-emerald-600 mt-1">{{ $workforceAnalytics['consent_compliance_pct'] }}%</div>
+            </div>
+            <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs">
+                <div class="text-[11px] font-semibold text-slate-500">Kontrak Segera Berakhir (&lt;30 hr)</div>
+                <div class="text-2xl font-bold {{ $workforceAnalytics['expiring_contracts_count'] > 0 ? 'text-amber-600' : 'text-slate-400' }} mt-1">
+                    {{ $workforceAnalytics['expiring_contracts_count'] }}
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-3xl border border-slate-200/80 shadow-xs overflow-hidden p-5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 mb-4 border-b border-slate-100">
+                <div>
+                    <h3 class="text-sm font-bold text-slate-900">Rekapitulasi Kehadiran, Lapangan, Lembur &amp; Cuti Bulanan</h3>
+                    <p class="text-xs text-slate-500">Periode {{ sprintf('%04d-%02d', $recapYear, $recapMonth) }}</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <form method="GET" action="{{ route('hrm.index') }}" class="flex items-center gap-2 text-xs">
+                        <input type="hidden" name="tab" value="analytics">
+                        <select name="recap_month" class="px-2.5 py-1.5 rounded-xl border border-slate-200 text-xs">
+                            @for($m = 1; $m <= 12; $m++)
+                                <option value="{{ $m }}" {{ $recapMonth === $m ? 'selected' : '' }}>{{ \Carbon\Carbon::create()->month($m)->translatedFormat('F') }}</option>
+                            @endfor
+                        </select>
+                        <input type="number" name="recap_year" value="{{ $recapYear }}" min="2024" max="2035" class="w-20 px-2.5 py-1.5 rounded-xl border border-slate-200 text-xs">
+                        <button type="submit" class="px-3 py-1.5 rounded-xl bg-sky-600 text-white font-semibold text-xs">Filter</button>
+                    </form>
+                    <a href="{{ route('hrm.attendance.monthly-recap.export', ['year' => $recapYear, 'month' => $recapMonth]) }}"
+                       class="px-3 py-1.5 rounded-xl bg-slate-900 text-white font-semibold text-xs hover:bg-slate-800">
+                        Export Rekap CSV
+                    </a>
+                </div>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs border-collapse">
+                    <thead>
+                        <tr class="bg-slate-50 text-slate-500 uppercase text-[10px] border-b border-slate-200">
+                            <th class="py-2.5 px-3">NIK</th>
+                            <th class="py-2.5 px-3">Nama Pegawai</th>
+                            <th class="py-2.5 px-3">Tim &amp; Mode</th>
+                            <th class="py-2.5 px-3 text-right">Hadir</th>
+                            <th class="py-2.5 px-3 text-right">Valid</th>
+                            <th class="py-2.5 px-3 text-right">Lapangan</th>
+                            <th class="py-2.5 px-3 text-right">Lembur (Jam)</th>
+                            <th class="py-2.5 px-3 text-right">Cuti (Hari)</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                        @forelse($monthlyRecap as $rec)
+                        <tr class="hover:bg-slate-50/70">
+                            <td class="py-2 px-3 font-mono text-slate-500">{{ $rec['nik'] }}</td>
+                            <td class="py-2 px-3 font-semibold text-slate-900">{{ $rec['full_name'] }}</td>
+                            <td class="py-2 px-3">{{ $rec['team'] }} &bull; {{ $rec['work_mode'] }}</td>
+                            <td class="py-2 px-3 text-right font-semibold">{{ $rec['present_days'] }} hr</td>
+                            <td class="py-2 px-3 text-right text-emerald-600 font-semibold">{{ $rec['valid_days'] }}</td>
+                            <td class="py-2 px-3 text-right text-sky-600 font-semibold">{{ $rec['field_days'] }}</td>
+                            <td class="py-2 px-3 text-right">{{ $rec['overtime_hours'] }}</td>
+                            <td class="py-2 px-3 text-right">{{ $rec['leave_days'] }}</td>
+                        </tr>
+                        @empty
+                        <tr><td colspan="8" class="py-8 text-center text-slate-400">Belum ada data pegawai aktif.</td></tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
         </div>
     </div>
 

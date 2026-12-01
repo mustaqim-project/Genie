@@ -26,7 +26,7 @@
     <div class="container">
         <div class="header">
             <h1>PT GENIE LOGISTIK INDONESIA</h1>
-            <p>Divisi Finance & Penagihan (Billing Dept) • Faktur Pajak & Invoice P19</p>
+            <p>Divisi Finance & Penagihan (Billing Dept) • Faktur Pajak & Invoice Klien</p>
         </div>
 
         <div class="content">

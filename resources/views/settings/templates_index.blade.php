@@ -8,15 +8,16 @@
          showCreateModal: false,
          showEditModal: false,
          showPreviewModal: false,
-         activeTemplate: null,
+         activeTemplate: { id: '', name: '', code: '', category: 'EMAIL', division: '', subject: '', body: '', terms_and_conditions: '', signee_name: '', emergency_phone: '', is_default: false, is_active: true },
          previewRendered: null,
          copyTag(tag) {
              navigator.clipboard.writeText(tag);
              if (window.toast) window.toast('Tag ' + tag + ' disalin!', 'success');
-             else alert('Tag ' + tag + ' disalin ke clipboard!');
+             else if (window.SwalToast) window.SwalToast.fire({ icon: 'success', title: 'Tag ' + tag + ' disalin ke clipboard!' });
          },
          openEdit(tpl) {
-             this.activeTemplate = JSON.parse(JSON.stringify(tpl));
+             const defaults = { id: '', name: '', code: '', category: 'EMAIL', division: '', subject: '', body: '', terms_and_conditions: '', signee_name: '', emergency_phone: '', is_default: false, is_active: true };
+             this.activeTemplate = Object.assign(defaults, JSON.parse(JSON.stringify(tpl || {})));
              this.showEditModal = true;
          },
          openPreview(tplId) {
@@ -131,7 +132,7 @@
                         '{client_name}' => 'Nama Perusahaan Klien',
                         '{contact_person}' => 'Nama PIC / Kontak Klien',
                         '{quotation_no}' => 'Nomor Surat Penawaran',
-                        '{invoice_no}' => 'Nomor Tagihan Invoice P19',
+                        '{invoice_no}' => 'Nomor Tagihan Invoice Klien',
                         '{nomor_aju}' => 'Nomor Pengajuan Pabean (Aju)',
                         '{project_no}' => 'Nomor Job / Project Operasional',
                         '{bl_number}' => 'Nomor B/L atau Air Waybill (AWB)',
@@ -298,7 +299,7 @@
                                 <!-- Delete (non-system only) -->
                                 @if(!$tpl->is_system)
                                 <form action="{{ route('settings.templates.destroy', $tpl->id) }}" method="POST" class="inline"
-                                      onsubmit="return confirm('Hapus template {{ addslashes($tpl->name) }} secara permanen?');">
+                                      data-confirm="Hapus template {{ addslashes($tpl->name) }} secara permanen?">
                                     @csrf
                                     @method('DELETE')
                                     <button type="submit" class="btn-apple-gray !py-1 !px-2 text-rose-600" title="Hapus Template Kustom">
@@ -553,8 +554,25 @@
                 </div>
             </div>
 
-            <div class="pt-3 border-t border-black/5 dark:border-white/5 flex items-center justify-end">
-                <button type="button" @click="showPreviewModal = false" class="btn-apple-filled !bg-slate-900 text-white">Tutup Preview</button>
+            <div class="pt-3 border-t border-black/5 dark:border-white/5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                <template x-if="activeTemplate && ['EMAIL', 'REPLY', 'NOTIFICATION', 'APPROVAL'].includes(activeTemplate.category)">
+                    <form :action="'/settings/templates/' + activeTemplate.id + '/test-send'" method="POST" class="flex flex-wrap items-center gap-2 flex-1">
+                        @csrf
+                        <input type="email" name="recipient_email" required placeholder="Test kirim ke email..."
+                               class="input-apple !h-8 !py-1 !text-[11px] w-48">
+                        <select name="account_code" class="input-apple !h-8 !py-1 !text-[11px] w-32">
+                            <option value="finance">Akun Finance</option>
+                            <option value="document">Akun Document</option>
+                            <option value="traffic">Akun Traffic</option>
+                            <option value="hrm">Akun HRM</option>
+                            <option value="do">Akun DO</option>
+                        </select>
+                        <button type="submit" class="btn-apple-filled !h-8 !px-3 !text-[11px]">
+                            <i data-lucide="send" class="w-3 h-3"></i> Test Kirim Email
+                        </button>
+                    </form>
+                </template>
+                <button type="button" @click="showPreviewModal = false" class="btn-apple-gray !h-8 !px-3 !text-[11px] self-end">Tutup Preview</button>
             </div>
         </div>
     </div>

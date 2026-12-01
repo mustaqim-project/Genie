@@ -8,36 +8,92 @@ use App\Models\Client;
 use App\Models\ClientInvoice;
 use App\Models\Quotation;
 use App\Models\Shipment;
+use App\Models\ShipmentOperationCost;
+use App\Models\VendorBill;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
-class DivisionReportController extends Controller
+class DivisionReportController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:dashboard.financial|finance.view|accounting.view'),
+        ];
+    }
     /**
      * Dashboard Ikhtisar Reporting 4 Divisi
      */
-    public function index()
+    public function index(Request $request)
     {
+        $dateFrom = $request->query('start_date') ?: $request->query('date_from');
+        $dateTo = $request->query('end_date') ?: $request->query('date_to');
+
+        $applyDateFilter = function ($query, string $column = 'created_at') use ($dateFrom, $dateTo) {
+            return $query
+                ->when($dateFrom, fn ($q) => $q->whereDate($column, '>=', $dateFrom))
+                ->when($dateTo, fn ($q) => $q->whereDate($column, '<=', $dateTo));
+        };
+
         // 1. Marketing Metrics
-        $totalQuotations = Quotation::count();
-        $approvedQuotations = Quotation::whereIn('status', ['APPROVED', 'ACCEPTED', 'CONVERTED_TO_INVOICE', 'CONVERTED_TO_SO'])->count();
+        $quotationBase = $applyDateFilter(Quotation::query());
+        $totalQuotations = (clone $quotationBase)->count();
+        $approvedQuotations = (clone $quotationBase)
+            ->whereIn('status', ['APPROVED', 'ACCEPTED', 'CONVERTED_TO_INVOICE', 'CONVERTED_TO_SO'])
+            ->count();
         $marketingWinRate = $totalQuotations > 0 ? round(($approvedQuotations / $totalQuotations) * 100, 1) : 0;
-        $totalPipelineValue = Quotation::where('status', 'PENDING')->sum('total_idr');
+        $totalPipelineValue = (float) (clone $quotationBase)
+            ->whereIn('status', ['DRAFT', 'SENT'])
+            ->sum('total_idr');
 
         // 2. Document Metrics
-        $totalShipments = Shipment::count();
-        $sppbCount = Shipment::where('status_tahap', 'COMPLETED')->orWhere('sppb_received', true)->count();
-        $jalurHijauCount = Shipment::where('customs_channel', 'HIJAU')->count();
-        $jalurMerahCount = Shipment::where('customs_channel', 'MERAH')->count();
+        $shipmentBase = $applyDateFilter(Shipment::query());
+        $totalShipments = (clone $shipmentBase)->count();
+        $sppbCount = (clone $shipmentBase)->where(function ($q) {
+            $q->whereIn('status_tahap', ['COMPLETED', 'SPPB_RELEASED', 'TRAFFIC_SPPB'])
+                ->orWhere('sppb_received', true);
+        })->count();
+        $jalurHijauCount = (clone $shipmentBase)->where('customs_channel', 'HIJAU')->count();
+        $jalurMerahCount = (clone $shipmentBase)->where('customs_channel', 'MERAH')->count();
 
         // 3. Traffic Metrics
-        $activeDeliveries = Shipment::whereIn('status_tahap', ['TRUCKING', 'GATE_OUT', 'IN_TRANSIT', 'DELIVERED'])->count();
-        $completedPod = Shipment::whereNotNull('pod_signed_at')->orWhere('status_tahap', 'COMPLETED')->count();
+        $activeDeliveries = (clone $shipmentBase)
+            ->whereIn('status_tahap', [
+                'DO_RELEASED',
+                'TRUCKING',
+                'GATE_OUT',
+                'TRAFFIC_GATE_OUT',
+                'IN_TRANSIT',
+                'DELIVERED',
+                'DELIVERED_POD',
+            ])->count();
+        $completedPod = (clone $shipmentBase)->where(function ($q) {
+            $q->whereNotNull('pod_signed_at')
+                ->orWhereIn('status_tahap', ['DELIVERED', 'DELIVERED_POD', 'INVOICED_P19', 'COMPLETED']);
+        })->count();
 
-        // 4. Finance Metrics
-        $totalAr = ClientInvoice::where('status', '!=', 'PAID')->sum('total_tagihan_idr');
-        $totalPaid = ClientInvoice::where('status', 'PAID')->sum('total_tagihan_idr');
-        $cashBalance = CashBankAccount::all()->sum(fn($acc) => $acc->current_balance);
+        // 4. Finance & P&L Summary Metrics (Single Aggregate Queries, Anti-N+1)
+        $invoiceBase = $applyDateFilter(ClientInvoice::query());
+        $totalAr = (float) (clone $invoiceBase)
+            ->whereNotIn('status', ['PAID', 'VOID', 'CANCELLED'])
+            ->selectRaw('COALESCE(SUM(COALESCE(sisa_tagihan_idr, total_tagihan_idr, 0)), 0) as total_ar')
+            ->value('total_ar');
+        $totalPaid = (float) (clone $invoiceBase)->where('status', 'PAID')->sum('total_tagihan_idr');
+        $cashBalance = (float) CashBankAccount::withSum('transactions as transactions_sum', 'amount')
+            ->get()
+            ->sum(fn ($acc) => (float) $acc->current_balance);
+
+        $totalRevenue = (float) (clone $invoiceBase)
+            ->where('status', '!=', 'VOID')
+            ->sum('total_tagihan_idr');
+        $opCostSum = (float) $applyDateFilter(ShipmentOperationCost::query())->sum('amount');
+        $vendorBillSum = (float) $applyDateFilter(
+            VendorBill::query()->whereIn('status', ['APPROVED', 'PAID'])
+        )->sum('amount');
+        $totalOperationalCost = $opCostSum + $vendorBillSum;
+        $totalGrossProfit = $totalRevenue - $totalOperationalCost;
 
         return view('reports.division_index', compact(
             'totalQuotations',
@@ -52,7 +108,12 @@ class DivisionReportController extends Controller
             'completedPod',
             'totalAr',
             'totalPaid',
-            'cashBalance'
+            'cashBalance',
+            'totalRevenue',
+            'totalOperationalCost',
+            'totalGrossProfit',
+            'dateFrom',
+            'dateTo'
         ));
     }
 
@@ -61,9 +122,9 @@ class DivisionReportController extends Controller
      */
     public function export(Request $request): StreamedResponse
     {
-        $division = strtolower($request->query('division', 'marketing'));
-        $dateFrom = $request->query('date_from');
-        $dateTo = $request->query('date_to');
+        $division = strtolower((string) $request->query('division', 'marketing'));
+        $dateFrom = $request->query('date_from') ?: $request->query('start_date');
+        $dateTo = $request->query('date_to') ?: $request->query('end_date');
 
         $filename = "Laporan_Divisi_{$division}_" . date('Ymd_His') . ".csv";
 
@@ -73,7 +134,6 @@ class DivisionReportController extends Controller
 
             switch ($division) {
                 case 'marketing':
-                    // Header Marketing: Pipeline, Konversi & Penawaran
                     fputcsv($handle, [
                         'Nomor Quotation',
                         'Nama Klien / Prospek',
@@ -87,10 +147,20 @@ class DivisionReportController extends Controller
                     ]);
 
                     $quotations = Quotation::with('client')->latest();
-                    if ($dateFrom) $quotations->whereDate('created_at', '>=', $dateFrom);
-                    if ($dateTo) $quotations->whereDate('created_at', '<=', $dateTo);
+                    if ($dateFrom) {
+                        $quotations->whereDate('created_at', '>=', $dateFrom);
+                    }
+                    if ($dateTo) {
+                        $quotations->whereDate('created_at', '<=', $dateTo);
+                    }
 
-                    foreach ($quotations->get() as $q) {
+                    $quotationRows = $quotations->get();
+                    $invoicedQuoteIds = ClientInvoice::whereIn('quotation_id', $quotationRows->pluck('id'))
+                        ->where('status', '!=', 'VOID')
+                        ->pluck('quotation_id')
+                        ->flip();
+
+                    foreach ($quotationRows as $q) {
                         fputcsv($handle, [
                             $q->quotation_no ?? $q->quotation_number ?? '-',
                             $q->client->name ?? $q->client->nama_perusahaan ?? '-',
@@ -98,15 +168,14 @@ class DivisionReportController extends Controller
                             ($q->pelabuhan_asal ?? $q->origin ?? '-') . ' -> ' . ($q->pelabuhan_tujuan ?? $q->destination ?? '-'),
                             $q->status ?? 'DRAFT',
                             number_format((float) ($q->total_idr ?? $q->total_amount ?? 0), 2, '.', ''),
-                            $q->tanggal ? date('Y-m-d', strtotime($q->tanggal)) : ($q->created_at ? $q->created_at->format('Y-m-d') : '-'),
-                            $q->valid_until ?? '-',
-                            $q->converted_invoice_id ? 'YA' : 'BELUM',
+                            $q->tanggal ? date('Y-m-d', strtotime((string) $q->tanggal)) : ($q->created_at ? $q->created_at->format('Y-m-d') : '-'),
+                            $q->valid_until ? date('Y-m-d', strtotime((string) $q->valid_until)) : '-',
+                            $invoicedQuoteIds->has($q->id) ? 'YA' : 'BELUM',
                         ]);
                     }
                     break;
 
                 case 'document':
-                    // Header Document: Status Dokumen Pabean & Respon CEISA
                     fputcsv($handle, [
                         'No. Job Order',
                         'Klien / Importir / Eksportir',
@@ -121,29 +190,37 @@ class DivisionReportController extends Controller
                         'Status Dokumen',
                     ]);
 
-                    $shipments = Shipment::with('client')->latest();
-                    if ($dateFrom) $shipments->whereDate('created_at', '>=', $dateFrom);
-                    if ($dateTo) $shipments->whereDate('created_at', '<=', $dateTo);
+                    $shipments = Shipment::with(['client', 'ceisaDocument'])->latest();
+                    if ($dateFrom) {
+                        $shipments->whereDate('created_at', '>=', $dateFrom);
+                    }
+                    if ($dateTo) {
+                        $shipments->whereDate('created_at', '<=', $dateTo);
+                    }
 
                     foreach ($shipments->get() as $s) {
+                        $ceisaDoc = $s->ceisaDocument;
+                        $sppbDate = $ceisaDoc?->tanggal_sppb_npe
+                            ? $ceisaDoc->tanggal_sppb_npe->format('Y-m-d')
+                            : ($s->sppb_received_at ? $s->sppb_received_at->format('Y-m-d') : '-');
+
                         fputcsv($handle, [
                             $s->project_no ?? '-',
                             $s->client->name ?? $s->client->nama_perusahaan ?? '-',
                             $s->type ?? ($s->jenis_layanan === 'EKSPORT_BC30' ? 'EXPORT' : 'IMPORT'),
-                            $s->nomor_aju ?? '-',
-                            $s->nomor_daftar ?? '-',
-                            $s->customs_channel ?? $s->jalur ?? 'DRAFT',
-                            $s->bl_number ?? $s->nomor_bl_awb ?? $s->m_awb ?? '-',
-                            $s->port_of_discharge ?? $s->pod ?? $s->pelabuhan_bongkar ?? '-',
-                            number_format((float) ($s->total_billing ?? $s->total_nilai_idr ?? 0), 2, '.', ''),
-                            $s->sppb_received_at ? $s->sppb_received_at->format('Y-m-d') : ($s->sppb_date ? date('Y-m-d', strtotime($s->sppb_date)) : '-'),
+                            $ceisaDoc?->nomor_aju ?? $s->nomor_aju ?? '-',
+                            $ceisaDoc?->nomor_daftar ?? $s->nomor_daftar ?? '-',
+                            $s->customs_channel ?? $ceisaDoc?->jalur ?? 'DRAFT',
+                            $s->nomor_bl_awb ?? $s->bl_number ?? '-',
+                            $s->pelabuhan_bongkar ?? $s->port_of_discharge ?? '-',
+                            number_format((float) ($ceisaDoc?->total_billing ?? $s->total_nilai_idr ?? 0), 2, '.', ''),
+                            $sppbDate,
                             $s->status_tahap ?? $s->status ?? '-',
                         ]);
                     }
                     break;
 
                 case 'traffic':
-                    // Header Traffic: Utilisasi Armada, Lead Time & POD Delivery
                     fputcsv($handle, [
                         'No. Job Order',
                         'Klien',
@@ -162,31 +239,34 @@ class DivisionReportController extends Controller
                     ]);
 
                     $trafficShipments = Shipment::with('client')->latest();
-                    if ($dateFrom) $trafficShipments->whereDate('created_at', '>=', $dateFrom);
-                    if ($dateTo) $trafficShipments->whereDate('created_at', '<=', $dateTo);
+                    if ($dateFrom) {
+                        $trafficShipments->whereDate('created_at', '>=', $dateFrom);
+                    }
+                    if ($dateTo) {
+                        $trafficShipments->whereDate('created_at', '<=', $dateTo);
+                    }
 
                     foreach ($trafficShipments->get() as $ts) {
                         fputcsv($handle, [
                             $ts->project_no ?? '-',
-                            $ts->client->nama_perusahaan ?? '-',
-                            $ts->vessel_name ?? '-',
-                            $ts->voyage_number ?? '-',
-                            $ts->container_number ?? $ts->bl_number ?? '-',
-                            $ts->trucking_vendor ?? 'Armada Internal',
-                            $ts->police_number ?? '-',
-                            ($ts->driver_name ?? '-') . ' (' . ($ts->driver_phone ?? '-') . ')',
-                            $ts->eta ? date('Y-m-d H:i', strtotime($ts->eta)) : '-',
-                            $ts->ata ? date('Y-m-d H:i', strtotime($ts->ata)) : '-',
-                            $ts->gate_out_date ? date('Y-m-d H:i', strtotime($ts->gate_out_date)) : '-',
-                            $ts->pod_date ? date('Y-m-d H:i', strtotime($ts->pod_date)) : '-',
-                            strtoupper($ts->surat_jalan_template ?? 'FCL'),
-                            $ts->status ?? '-',
+                            $ts->client->name ?? $ts->client->nama_perusahaan ?? '-',
+                            $ts->nama_kapal ?? $ts->vessel_name ?? '-',
+                            $ts->voyage_no ?? $ts->voyage_number ?? '-',
+                            $ts->nomor_kontainer ?? $ts->nomor_bl_awb ?? '-',
+                            $ts->trucking_vendor_name ?? 'Armada Internal',
+                            $ts->truck_plate_number ?? '-',
+                            $ts->driver_name ?? '-',
+                            $ts->eta_date ? $ts->eta_date->format('Y-m-d H:i') : '-',
+                            $ts->actual_arrival_date ? $ts->actual_arrival_date->format('Y-m-d H:i') : '-',
+                            $ts->gate_out_at ? $ts->gate_out_at->format('Y-m-d H:i') : '-',
+                            $ts->pod_signed_at ? $ts->pod_signed_at->format('Y-m-d H:i') : '-',
+                            strtoupper((string) ($ts->surat_jalan_template ?? 'FCL')),
+                            $ts->status_tahap ?? $ts->status ?? '-',
                         ]);
                     }
                     break;
 
                 case 'finance':
-                    // Header Finance: Cashflow, Tagihan Invoice & Aging AR
                     fputcsv($handle, [
                         'Nomor Invoice',
                         'Perusahaan Klien',
@@ -201,29 +281,40 @@ class DivisionReportController extends Controller
                     ]);
 
                     $invoices = ClientInvoice::with(['client', 'shipment'])->latest();
-                    if ($dateFrom) $invoices->whereDate('created_at', '>=', $dateFrom);
-                    if ($dateTo) $invoices->whereDate('created_at', '<=', $dateTo);
+                    if ($dateFrom) {
+                        $invoices->whereDate('created_at', '>=', $dateFrom);
+                    }
+                    if ($dateTo) {
+                        $invoices->whereDate('created_at', '<=', $dateTo);
+                    }
 
                     foreach ($invoices->get() as $inv) {
-                        $dueDate = $inv->due_date ? strtotime($inv->due_date) : time();
-                        $daysOverdue = floor((time() - $dueDate) / (60 * 60 * 24));
+                        $dueTimestamp = $inv->jatuh_tempo
+                            ? $inv->jatuh_tempo->getTimestamp()
+                            : ($inv->due_date ? strtotime((string) $inv->due_date) : time());
+                        $daysOverdue = floor((time() - $dueTimestamp) / (60 * 60 * 24));
                         $aging = 'Lancar (Current)';
-                        if ($inv->status != 'PAID') {
-                            if ($daysOverdue > 90) $aging = '> 90 Hari (Macet)';
-                            elseif ($daysOverdue > 60) $aging = '61 - 90 Hari';
-                            elseif ($daysOverdue > 30) $aging = '31 - 60 Hari';
-                            elseif ($daysOverdue > 0) $aging = '1 - 30 Hari Overdue';
+                        if ($inv->status !== 'PAID') {
+                            if ($daysOverdue > 90) {
+                                $aging = '> 90 Hari (Macet)';
+                            } elseif ($daysOverdue > 60) {
+                                $aging = '61 - 90 Hari';
+                            } elseif ($daysOverdue > 30) {
+                                $aging = '31 - 60 Hari';
+                            } elseif ($daysOverdue > 0) {
+                                $aging = '1 - 30 Hari Overdue';
+                            }
                         }
 
                         fputcsv($handle, [
-                            $inv->invoice_number ?? '-',
-                            $inv->client->nama_perusahaan ?? '-',
+                            $inv->invoice_no ?? $inv->invoice_number ?? '-',
+                            $inv->client->name ?? $inv->client->nama_perusahaan ?? '-',
                             $inv->shipment->project_no ?? '-',
                             $inv->created_at ? $inv->created_at->format('Y-m-d') : '-',
-                            $inv->due_date ?? '-',
-                            number_format($inv->total_tagihan_idr ?? 0, 2, '.', ''),
-                            number_format($inv->deposit_deducted_idr ?? 0, 2, '.', ''),
-                            number_format($inv->sisa_tagihan_idr ?? $inv->total_tagihan_idr ?? 0, 2, '.', ''),
+                            $inv->jatuh_tempo ? $inv->jatuh_tempo->format('Y-m-d') : ($inv->due_date ?? '-'),
+                            number_format((float) ($inv->total_tagihan_idr ?? 0), 2, '.', ''),
+                            number_format((float) ($inv->deposit_deducted_idr ?? 0), 2, '.', ''),
+                            number_format((float) ($inv->sisa_tagihan_idr ?? $inv->total_tagihan_idr ?? 0), 2, '.', ''),
                             $inv->status ?? 'DRAFT',
                             $aging,
                         ]);

@@ -20,6 +20,9 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-2.5">
+            <a href="{{ route('accounting.governance.index') }}" class="btn-apple-tinted !h-[44px] inline-flex items-center gap-1.5 text-xs">
+                <span>Depresiasi, Akta &amp; Budget</span>
+            </a>
             <!-- Filter Tanggal -->
             <form method="GET" action="{{ route('accounting.index') }}" class="flex items-center gap-2 bg-white px-3 py-1.5 rounded-xl border border-slate-200 shadow-xs text-xs">
                 <input type="hidden" name="tab" :value="currentTab">
@@ -114,7 +117,7 @@
     </div>
 
     <!-- Navigation Tabs -->
-    <div class="flex items-center space-x-2 border-b border-slate-200 mb-6 text-xs font-semibold">
+    <div class="flex flex-wrap items-center gap-4 border-b border-slate-200 mb-6 text-xs font-semibold">
         <button type="button" @click="currentTab = 'pnl'"
                 :class="currentTab === 'pnl' ? 'border-sky-600 text-sky-700 border-b-2 font-bold pb-2.5' : 'text-slate-500 hover:text-slate-800 pb-2.5'">
             1. Laporan Laba Rugi (P&L)
@@ -130,6 +133,14 @@
         <button type="button" @click="currentTab = 'job_costing'"
                 :class="currentTab === 'job_costing' ? 'border-sky-600 text-sky-700 border-b-2 font-bold pb-2.5' : 'text-slate-500 hover:text-slate-800 pb-2.5'">
             4. Job Costing per Shipment (Margin)
+        </button>
+        <button type="button" @click="currentTab = 'trial_balance'"
+                :class="currentTab === 'trial_balance' ? 'border-sky-600 text-sky-700 border-b-2 font-bold pb-2.5' : 'text-slate-500 hover:text-slate-800 pb-2.5'">
+            5. Neraca Saldo (Trial Balance)
+        </button>
+        <button type="button" @click="currentTab = 'aging'"
+                :class="currentTab === 'aging' ? 'border-sky-600 text-sky-700 border-b-2 font-bold pb-2.5' : 'text-slate-500 hover:text-slate-800 pb-2.5'">
+            6. Aging Piutang & Hutang (AR/AP)
         </button>
     </div>
 
@@ -355,26 +366,33 @@
         <div class="p-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
                 <h3 class="text-xs font-bold text-slate-900">Buku Jurnal Umum Otomatis (General Ledger Entries)</h3>
-                <p class="text-[11px] text-slate-500">Seluruh entri double-entry yang dihasilkan secara otomatis oleh sistem</p>
+                <p class="text-[11px] text-slate-500">Seluruh entri double-entry yang dihasilkan otomatis oleh sistem maupun jurnal manual</p>
             </div>
             
-            <!-- Filter GL -->
-            <form method="GET" action="{{ route('accounting.index') }}" class="flex items-center gap-2">
-                <input type="hidden" name="tab" value="gl">
-                <select name="account_id" class="px-2.5 py-1.5 rounded-xl border border-slate-200 text-xs font-medium text-slate-700 focus:outline-none" onchange="this.form.submit()">
-                    <option value="">-- Semua Akun (COA) --</option>
-                    @foreach($allCoas as $c)
-                        <option value="{{ $c->id }}" {{ request('account_id') == $c->id ? 'selected' : '' }}>
-                            {{ $c->code }} - {{ $c->name }}
-                        </option>
-                    @endforeach
-                </select>
-                <input type="text" name="search" value="{{ request('search') }}" placeholder="Cari memo / no ref..."
-                       class="px-2.5 py-1.5 rounded-xl border border-slate-200 text-xs focus:outline-none w-44">
-                <button type="submit" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition-colors">
-                    Filter
+            <div class="flex flex-wrap items-center gap-2">
+                <button type="button" onclick="document.getElementById('modalManualEntry').classList.remove('hidden')"
+                        class="px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs transition-colors cursor-pointer">
+                    + Buat Jurnal Manual
                 </button>
-            </form>
+
+                <!-- Filter GL -->
+                <form method="GET" action="{{ route('accounting.index') }}" class="flex items-center gap-2">
+                    <input type="hidden" name="tab" value="gl">
+                    <select name="account_id" class="px-2.5 py-1.5 rounded-xl border border-slate-200 text-xs font-medium text-slate-700 focus:outline-none" onchange="this.form.submit()">
+                        <option value="">-- Semua Akun (COA) --</option>
+                        @foreach($allCoas as $c)
+                            <option value="{{ $c->id }}" {{ request('account_id') == $c->id ? 'selected' : '' }}>
+                                {{ $c->code }} - {{ $c->name }}
+                            </option>
+                        @endforeach
+                    </select>
+                    <input type="text" name="search" value="{{ request('search') }}" placeholder="Cari memo / no ref..."
+                           class="px-2.5 py-1.5 rounded-xl border border-slate-200 text-xs focus:outline-none w-44">
+                    <button type="submit" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition-colors">
+                        Filter
+                    </button>
+                </form>
+            </div>
         </div>
 
         <div class="overflow-x-auto">
@@ -387,6 +405,7 @@
                         <th class="py-3 px-4 text-right">Debit (IDR)</th>
                         <th class="py-3 px-4 text-right">Kredit (IDR)</th>
                         <th class="py-3 px-4 text-center">Status</th>
+                        <th class="py-3 px-4 text-center">Aksi</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100">
@@ -424,12 +443,24 @@
                                             <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-rose-100 text-rose-800">Unbalanced</span>
                                         @endif
                                     </td>
+                                    <td rowspan="{{ $entry->lines->count() }}" class="py-3 px-4 align-top bg-white dark:bg-[#1C1C1E] text-center">
+                                        @if($entry->source_type !== 'REVERSAL')
+                                            <form action="{{ route('accounting.reverse', $entry->id) }}" method="POST" data-confirm="Buat jurnal pembalik (Reversal) untuk entri ini?">
+                                                @csrf
+                                                <button type="submit" class="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-semibold text-[10px] cursor-pointer">
+                                                    Balik Jurnal
+                                                </button>
+                                            </form>
+                                        @else
+                                            <span class="text-[10px] text-slate-400 font-mono">REVERSAL</span>
+                                        @endif
+                                    </td>
                                 @endif
                             </tr>
                         @endforeach
                     @empty
                         <tr>
-                            <td colspan="6" class="py-8 text-center text-slate-400">
+                            <td colspan="7" class="py-8 text-center text-slate-400">
                                 Belum ada entri jurnal akuntansi pada periode ini.
                             </td>
                         </tr>
@@ -517,5 +548,338 @@
         </div>
     </div>
 
+    <!-- ========================================================================= -->
+    <!-- TAB 5: NERACA SALDO (TRIAL BALANCE)                                       -->
+    <!-- ========================================================================= -->
+    <div x-show="currentTab === 'trial_balance'" x-cloak class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden p-6 text-xs">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-4 mb-4 border-b border-slate-100 gap-2">
+            <div>
+                <h3 class="font-bold text-sm text-slate-900">Neraca Saldo (Trial Balance)</h3>
+                <p class="text-[11px] text-slate-500">Saldo Awal, Mutasi Periode, dan Saldo Akhir per Akun COA</p>
+            </div>
+            <div class="flex items-center gap-2">
+                <span class="px-2.5 py-1 rounded-xl font-bold text-[11px] {{ $trialBalance['is_balanced'] ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-rose-50 text-rose-700 border border-rose-200' }}">
+                    {{ $trialBalance['is_balanced'] ? 'SEIMBANG (Debit = Kredit)' : 'TIDAK SEIMBANG' }}
+                </span>
+                <a href="{{ route('accounting.export-trial-balance', ['date_from' => $dateFrom->format('Y-m-d'), 'date_to' => $dateTo->format('Y-m-d')]) }}"
+                   class="px-3 py-1.5 rounded-xl bg-slate-900 text-white font-semibold text-[11px] hover:bg-slate-800">
+                    Export CSV
+                </a>
+            </div>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+                <thead>
+                    <tr class="bg-slate-50 text-slate-500 uppercase text-[10px] tracking-wider border-b border-slate-200">
+                        <th class="py-2.5 px-3">Kode</th>
+                        <th class="py-2.5 px-3">Nama Akun</th>
+                        <th class="py-2.5 px-3 text-right">Awal (D)</th>
+                        <th class="py-2.5 px-3 text-right">Awal (K)</th>
+                        <th class="py-2.5 px-3 text-right">Mutasi (D)</th>
+                        <th class="py-2.5 px-3 text-right">Mutasi (K)</th>
+                        <th class="py-2.5 px-3 text-right">Akhir (D)</th>
+                        <th class="py-2.5 px-3 text-right">Akhir (K)</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 font-mono text-[11px]">
+                    @forelse($trialBalance['rows'] as $tb)
+                    <tr class="hover:bg-slate-50/70">
+                        <td class="py-2 px-3 text-slate-500">{{ $tb['code'] }}</td>
+                        <td class="py-2 px-3 font-sans font-medium text-slate-800">{{ $tb['name'] }}</td>
+                        <td class="py-2 px-3 text-right">{{ number_format($tb['opening_debit'], 0, ',', '.') }}</td>
+                        <td class="py-2 px-3 text-right">{{ number_format($tb['opening_credit'], 0, ',', '.') }}</td>
+                        <td class="py-2 px-3 text-right text-sky-700">{{ number_format($tb['period_debit'], 0, ',', '.') }}</td>
+                        <td class="py-2 px-3 text-right text-rose-700">{{ number_format($tb['period_credit'], 0, ',', '.') }}</td>
+                        <td class="py-2 px-3 text-right font-bold text-slate-900">{{ number_format($tb['ending_debit'], 0, ',', '.') }}</td>
+                        <td class="py-2 px-3 text-right font-bold text-slate-900">{{ number_format($tb['ending_credit'], 0, ',', '.') }}</td>
+                    </tr>
+                    @empty
+                    <tr><td colspan="8" class="py-8 text-center font-sans text-slate-400">Belum ada mutasi jurnal pada periode ini.</td></tr>
+                    @endforelse
+                </tbody>
+                <tfoot class="bg-slate-50 font-bold font-mono text-[11px] border-t-2 border-slate-200">
+                    <tr>
+                        <td colspan="2" class="py-2.5 px-3 font-sans text-slate-900">TOTAL NERACA SALDO</td>
+                        <td class="py-2.5 px-3 text-right">{{ number_format($trialBalance['totals']['opening_debit'], 0, ',', '.') }}</td>
+                        <td class="py-2.5 px-3 text-right">{{ number_format($trialBalance['totals']['opening_credit'], 0, ',', '.') }}</td>
+                        <td class="py-2.5 px-3 text-right">{{ number_format($trialBalance['totals']['period_debit'], 0, ',', '.') }}</td>
+                        <td class="py-2.5 px-3 text-right">{{ number_format($trialBalance['totals']['period_credit'], 0, ',', '.') }}</td>
+                        <td class="py-2.5 px-3 text-right text-sky-800">{{ number_format($trialBalance['totals']['ending_debit'], 0, ',', '.') }}</td>
+                        <td class="py-2.5 px-3 text-right text-sky-800">{{ number_format($trialBalance['totals']['ending_credit'], 0, ',', '.') }}</td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- TAB 6: AGING PIUTANG (AR) & HUTANG (AP)                                   -->
+    <!-- ========================================================================= -->
+    <div x-show="currentTab === 'aging'" x-cloak class="space-y-6 text-xs">
+        <!-- AR Aging -->
+        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden p-6">
+            <div class="flex items-center justify-between pb-4 mb-4 border-b border-slate-100">
+                <div>
+                    <h3 class="font-bold text-sm text-slate-900">Analisis Umur Piutang Usaha (AR Aging Schedule)</h3>
+                    <p class="text-[11px] text-slate-500">Per tanggal {{ $dateTo->translatedFormat('d F Y') }}</p>
+                </div>
+                <span class="font-mono font-bold text-sm text-sky-700">Total AR: Rp {{ number_format($arAging['buckets']['total'], 0, ',', '.') }}</span>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-slate-50 text-slate-500 uppercase text-[10px] border-b border-slate-200">
+                            <th class="py-2 px-3">Klien</th>
+                            <th class="py-2 px-3 text-right">Current</th>
+                            <th class="py-2 px-3 text-right">1-30 Hari</th>
+                            <th class="py-2 px-3 text-right">31-60 Hari</th>
+                            <th class="py-2 px-3 text-right">61-90 Hari</th>
+                            <th class="py-2 px-3 text-right">&gt; 90 Hari</th>
+                            <th class="py-2 px-3 text-right">Total</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 font-mono text-[11px]">
+                        @forelse($arAging['entities'] as $row)
+                        <tr>
+                            <td class="py-2 px-3 font-sans font-semibold text-slate-800">{{ $row['name'] }} ({{ $row['invoice_count'] }})</td>
+                            <td class="py-2 px-3 text-right">{{ number_format($row['current'], 0, ',', '.') }}</td>
+                            <td class="py-2 px-3 text-right">{{ number_format($row['1_30'], 0, ',', '.') }}</td>
+                            <td class="py-2 px-3 text-right text-amber-600">{{ number_format($row['31_60'], 0, ',', '.') }}</td>
+                            <td class="py-2 px-3 text-right text-orange-600">{{ number_format($row['61_90'], 0, ',', '.') }}</td>
+                            <td class="py-2 px-3 text-right text-rose-600 font-bold">{{ number_format($row['over_90'], 0, ',', '.') }}</td>
+                            <td class="py-2 px-3 text-right font-bold text-slate-900">{{ number_format($row['total'], 0, ',', '.') }}</td>
+                        </tr>
+                        @empty
+                        <tr><td colspan="7" class="py-6 text-center font-sans text-slate-400">Tidak ada piutang belum lunas.</td></tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- AP Aging -->
+        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden p-6">
+            <div class="flex items-center justify-between pb-4 mb-4 border-b border-slate-100">
+                <div>
+                    <h3 class="font-bold text-sm text-slate-900">Analisis Umur Hutang Vendor (AP Aging Schedule)</h3>
+                    <p class="text-[11px] text-slate-500">Per tanggal {{ $dateTo->translatedFormat('d F Y') }}</p>
+                </div>
+                <span class="font-mono font-bold text-sm text-rose-700">Total AP: Rp {{ number_format($apAging['buckets']['total'], 0, ',', '.') }}</span>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-slate-50 text-slate-500 uppercase text-[10px] border-b border-slate-200">
+                            <th class="py-2 px-3">Vendor</th>
+                            <th class="py-2 px-3 text-right">Current</th>
+                            <th class="py-2 px-3 text-right">1-30 Hari</th>
+                            <th class="py-2 px-3 text-right">31-60 Hari</th>
+                            <th class="py-2 px-3 text-right">61-90 Hari</th>
+                            <th class="py-2 px-3 text-right">&gt; 90 Hari</th>
+                            <th class="py-2 px-3 text-right">Total</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 font-mono text-[11px]">
+                        @forelse($apAging['entities'] as $row)
+                        <tr>
+                            <td class="py-2 px-3 font-sans font-semibold text-slate-800">{{ $row['name'] }} ({{ $row['bill_count'] }})</td>
+                            <td class="py-2 px-3 text-right">{{ number_format($row['current'], 0, ',', '.') }}</td>
+                            <td class="py-2 px-3 text-right">{{ number_format($row['1_30'], 0, ',', '.') }}</td>
+                            <td class="py-2 px-3 text-right text-amber-600">{{ number_format($row['31_60'], 0, ',', '.') }}</td>
+                            <td class="py-2 px-3 text-right text-orange-600">{{ number_format($row['61_90'], 0, ',', '.') }}</td>
+                            <td class="py-2 px-3 text-right text-rose-600 font-bold">{{ number_format($row['over_90'], 0, ',', '.') }}</td>
+                            <td class="py-2 px-3 text-right font-bold text-slate-900">{{ number_format($row['total'], 0, ',', '.') }}</td>
+                        </tr>
+                        @empty
+                        <tr><td colspan="7" class="py-6 text-center font-sans text-slate-400">Tidak ada hutang vendor belum lunas.</td></tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- MANAJEMEN PERIODE AKUNTANSI (TUTUP BUKU & BUKA KEMBALI PERIODE)           -->
+    <!-- ========================================================================= -->
+    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden p-6 text-xs space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-100">
+            <div>
+                <h3 class="font-bold text-sm text-slate-900">Manajemen Periode Akuntansi (Closing & Reopen Period)</h3>
+                <p class="text-[11px] text-slate-500">Kunci periode buku bulanan untuk mengkonsolidasi Laba/Rugi ke Laba Ditahan, atau buka kembali periode terkunci (otorisasi Pimpinan).</p>
+            </div>
+        </div>
+
+        <form action="{{ route('accounting.close-period') }}" method="POST" class="grid grid-cols-1 sm:grid-cols-5 gap-3 items-end bg-slate-50 p-4 rounded-xl border border-slate-200/80">
+            @csrf
+            <div>
+                <label class="block font-semibold text-slate-700 mb-1">Nama Periode *</label>
+                <input type="text" name="name" required value="{{ now()->format('Y-m') }}" placeholder="Contoh: 2026-11" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white font-mono text-xs">
+            </div>
+            <div>
+                <label class="block font-semibold text-slate-700 mb-1">Tanggal Mulai *</label>
+                <input type="date" name="start_date" required value="{{ now()->startOfMonth()->toDateString() }}" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs">
+            </div>
+            <div>
+                <label class="block font-semibold text-slate-700 mb-1">Tanggal Akhir *</label>
+                <input type="date" name="end_date" required value="{{ now()->endOfMonth()->toDateString() }}" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs">
+            </div>
+            <div>
+                <label class="block font-semibold text-slate-700 mb-1">Catatan Tutup Buku</label>
+                <input type="text" name="closing_notes" placeholder="Catatan audit..." class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs">
+            </div>
+            <div>
+                <button type="submit" class="w-full px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs cursor-pointer">
+                    Tutup Buku Periode
+                </button>
+            </div>
+        </form>
+
+        <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+                <thead>
+                    <tr class="bg-slate-50 text-slate-500 uppercase text-[10px] border-b border-slate-200">
+                        <th class="py-2 px-3">Periode</th>
+                        <th class="py-2 px-3">Rentang Tanggal</th>
+                        <th class="py-2 px-3">Status</th>
+                        <th class="py-2 px-3 text-right">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 text-[11px]">
+                    @forelse($periods ?? [] as $period)
+                        <tr>
+                            <td class="py-2 px-3 font-mono font-bold text-slate-900">{{ $period->name }}</td>
+                            <td class="py-2 px-3 font-mono text-slate-600">
+                                {{ $period->start_date ? \Carbon\Carbon::parse($period->start_date)->format('d/m/Y') : '-' }}
+                                s/d
+                                {{ $period->end_date ? \Carbon\Carbon::parse($period->end_date)->format('d/m/Y') : '-' }}
+                            </td>
+                            <td class="py-2 px-3">
+                                @if($period->is_closed)
+                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800">CLOSED / TERKUNCI</span>
+                                @else
+                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">OPEN</span>
+                                @endif
+                            </td>
+                            <td class="py-2 px-3 text-right">
+                                @if($period->is_closed)
+                                    <form action="{{ route('accounting.reopen-period', $period->id) }}" method="POST" class="inline-block" data-confirm="Buka kembali periode buku {{ $period->name }}?">
+                                        @csrf
+                                        <button type="submit" class="px-3 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 font-semibold text-[11px] cursor-pointer">
+                                            Buka Kembali (Reopen)
+                                        </button>
+                                    </form>
+                                @else
+                                    <span class="text-slate-400 text-[10px]">Aktif Terbuka</span>
+                                @endif
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="4" class="py-4 text-center text-slate-400">Belum ada periode akuntansi yang dicatat.</td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    </div>
+
 </div>
+
+<!-- Modal Buat Jurnal Manual Double-Entry -->
+<div id="modalManualEntry" class="hidden fixed inset-0 z-[200] overflow-y-auto bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-2xl w-full p-6 text-xs space-y-4">
+        <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+            <div>
+                <h3 class="text-sm font-bold text-slate-900">Buat Jurnal Manual (Double-Entry)</h3>
+                <p class="text-[11px] text-slate-500 mt-0.5">Total Debit dan Total Kredit wajib seimbang sebelum diposting ke Buku Besar.</p>
+            </div>
+            <button type="button" onclick="document.getElementById('modalManualEntry').classList.add('hidden')" class="text-slate-400 hover:text-slate-700 text-lg font-bold px-2">&times;</button>
+        </div>
+
+        <form action="{{ route('accounting.manual-entry') }}" method="POST" class="space-y-4">
+            @csrf
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                    <label class="block font-semibold text-slate-700 mb-1">Tanggal Jurnal *</label>
+                    <input type="date" name="entry_date" required value="{{ now()->toDateString() }}" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs">
+                </div>
+                <div class="sm:col-span-2">
+                    <label class="block font-semibold text-slate-700 mb-1">Memo / Keterangan Transaksi *</label>
+                    <input type="text" name="memo" required placeholder="Contoh: Penyesuaian beban administrasi bank bulan berjalan" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs">
+                </div>
+            </div>
+
+            <div class="space-y-2" id="manualEntryLinesContainer">
+                <div class="grid grid-cols-12 gap-2 font-semibold text-[11px] text-slate-500 px-1">
+                    <div class="col-span-6">Akun COA</div>
+                    <div class="col-span-3 text-right">Debit (IDR)</div>
+                    <div class="col-span-3 text-right">Kredit (IDR)</div>
+                </div>
+                @for($lineIdx = 0; $lineIdx < 2; $lineIdx++)
+                <div class="grid grid-cols-12 gap-2 items-center manual-entry-line">
+                    <div class="col-span-6">
+                        <select name="lines[{{ $lineIdx }}][account_id]" required class="w-full px-2.5 py-2 rounded-xl border border-slate-200 text-xs">
+                            @foreach($allCoas as $c)
+                                <option value="{{ $c->id }}">{{ $c->code }} - {{ $c->name }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="col-span-3">
+                        <input type="number" step="0.01" min="0" name="lines[{{ $lineIdx }}][debit]" value="0" oninput="updateManualEntryTotals()" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 text-right font-mono text-xs manual-debit">
+                    </div>
+                    <div class="col-span-3">
+                        <input type="number" step="0.01" min="0" name="lines[{{ $lineIdx }}][credit]" value="0" oninput="updateManualEntryTotals()" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 text-right font-mono text-xs manual-credit">
+                    </div>
+                </div>
+                @endfor
+            </div>
+
+            <div class="flex items-center justify-between pt-2 border-t border-slate-100 text-[11px]">
+                <button type="button" onclick="addManualEntryLine()" class="text-sky-600 hover:underline font-semibold cursor-pointer">
+                    + Tambah Baris Akun
+                </button>
+                <div class="font-mono font-bold text-slate-700" id="manualEntryBalanceStatus">
+                    Debit: Rp 0 | Kredit: Rp 0
+                </div>
+            </div>
+
+            <div class="pt-3 border-t border-slate-100 flex items-center justify-end gap-2">
+                <button type="button" onclick="document.getElementById('modalManualEntry').classList.add('hidden')" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 font-semibold">Batal</button>
+                <button type="submit" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold">Posting Jurnal Manual</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+let manualLineIndex = 2;
+function addManualEntryLine() {
+    const container = document.getElementById('manualEntryLinesContainer');
+    const firstRow = container ? container.querySelector('.manual-entry-line') : null;
+    if (!container || !firstRow) return;
+    const clone = firstRow.cloneNode(true);
+    clone.querySelector('select').name = 'lines[' + manualLineIndex + '][account_id]';
+    const dInput = clone.querySelector('.manual-debit');
+    const cInput = clone.querySelector('.manual-credit');
+    dInput.name = 'lines[' + manualLineIndex + '][debit]';
+    dInput.value = '0';
+    cInput.name = 'lines[' + manualLineIndex + '][credit]';
+    cInput.value = '0';
+    container.appendChild(clone);
+    manualLineIndex++;
+}
+
+function updateManualEntryTotals() {
+    let debit = 0;
+    let credit = 0;
+    document.querySelectorAll('.manual-debit').forEach(el => { debit += parseFloat(el.value || 0); });
+    document.querySelectorAll('.manual-credit').forEach(el => { credit += parseFloat(el.value || 0); });
+    const statusEl = document.getElementById('manualEntryBalanceStatus');
+    if (statusEl) {
+        statusEl.textContent = 'Debit: Rp ' + debit.toLocaleString('id-ID') + ' | Kredit: Rp ' + credit.toLocaleString('id-ID');
+    }
+}
+</script>
 @endsection

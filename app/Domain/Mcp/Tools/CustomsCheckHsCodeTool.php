@@ -55,26 +55,32 @@ class CustomsCheckHsCodeTool implements McpToolInterface
         $cleanQuery = preg_replace('/[^0-9]/', '', $query);
         if (strlen($cleanQuery) >= 8) {
             $formatted = substr($cleanQuery, 0, 4) . '.' . substr($cleanQuery, 4, 2) . '.' . substr($cleanQuery, 6, 2);
-            $tariff = $hsCodeService->getTariff($formatted);
-            if ($tariff) {
+            $tariff = $hsCodeService->getTariffAndLartas($formatted);
+            if (!empty($tariff) && !empty($tariff['success'])) {
                 return [
                     'success' => true,
-                    'source' => 'DJBC_BTKI_2022',
-                    'code' => $formatted,
-                    'clean_code' => $cleanQuery,
-                    'desc' => $tariff['uraian_barang'] ?? 'Barang Impor Sesuai BTKI 2022',
+                    'source' => $tariff['source'] ?? 'DJBC_BTKI_2022',
+                    'code' => $tariff['code'] ?? $formatted,
+                    'clean_code' => $tariff['clean_code'] ?? $cleanQuery,
+                    'desc' => $tariff['desc'] ?? $tariff['uraian_barang'] ?? 'Barang Impor Sesuai BTKI 2022',
                     'bm' => $tariff['bm'] ?? 0,
                     'ppn' => $tariff['ppn'] ?? 11,
                     'pph' => $tariff['pph'] ?? 2.5,
-                    'has_lartas' => !empty($tariff['lartas']),
+                    'has_lartas' => (bool) ($tariff['has_lartas'] ?? false),
                     'lartas_note' => $tariff['lartas'] ?? 'Bebas Lartas',
-                    'legal' => 'Buku Tarif Kepabeanan Indonesia (BTKI 2022)',
+                    'legal' => $tariff['legal'] ?? 'Buku Tarif Kepabeanan Indonesia (BTKI 2022)',
                 ];
             }
         }
 
-        $classified = $hsCodeService->classifyCommodity($query);
-        $code = $classified['code'] ?? $classified['hs_code'] ?? '8412.21.00';
+        $classified = $hsCodeService->classifyCommodity($query, $direction);
+        $code = $classified['code'] ?? $classified['hs_code'] ?? null;
+        if (empty($code)) {
+            return [
+                'success' => false,
+                'error' => "Komoditas '{$query}' belum dapat diklasifikasikan ke pos tarif HS BTKI 2022.",
+            ];
+        }
         $desc = $classified['desc'] ?? $classified['description'] ?? 'Uraian Barang Pabean';
 
         return [

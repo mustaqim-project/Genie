@@ -2,15 +2,28 @@
 
 namespace App\Models;
 
+use App\Traits\Auditable;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Crypt;
 
 class SystemSetting extends Model
 {
-    use HasUuids;
+    use HasUuids, Auditable;
 
     protected $table = 'system_settings';
+
+    /**
+     * Kunci rahasia CEISA yang wajib dienkripsi at-rest sebelum disimpan ke database.
+     *
+     * @var array<int, string>
+     */
+    protected static array $encryptedKeys = [
+        'ceisa_password',
+        'ceisa_api_key',
+        'ceisa_webhook_secret',
+    ];
 
     protected $fillable = [
         'key',
@@ -18,6 +31,44 @@ class SystemSetting extends Model
         'group',
         'description',
     ];
+
+    public static function isSecretKey(string $key): bool
+    {
+        if (in_array($key, static::$encryptedKeys, true)) {
+            return true;
+        }
+
+        return (bool) preg_match('/(?:_password|_secret|_api_key|_token|^ai_api_key$|^whatsapp_meta_config$)$/i', $key);
+    }
+
+    protected static function encryptIfSensitive(string $key, mixed $value): mixed
+    {
+        if (!static::isSecretKey($key) || $value === null || $value === '') {
+            return $value;
+        }
+
+        if (is_string($value) && str_starts_with($value, 'enc::')) {
+            return $value;
+        }
+
+        $str = is_string($value) ? $value : (json_encode($value) ?: '');
+        return 'enc::' . Crypt::encryptString($str);
+    }
+
+    protected static function decryptIfNeeded(string $key, mixed $value): mixed
+    {
+        if (!static::isSecretKey($key) || !is_string($value) || !str_starts_with($value, 'enc::')) {
+            return $value;
+        }
+
+        try {
+            $decrypted = Crypt::decryptString(substr($value, 5));
+            $decoded = json_decode($decrypted, true);
+            return json_last_error() === JSON_ERROR_NONE && is_array($decoded) ? $decoded : $decrypted;
+        } catch (\Throwable $e) {
+            return null;
+        }
+    }
 
     /**
      * Dapatkan nilai pengaturan berdasarkan key
@@ -30,7 +81,9 @@ class SystemSetting extends Model
                 return $default;
             }
             $decoded = json_decode($record->value, true);
-            return json_last_error() === JSON_ERROR_NONE ? $decoded : $record->value;
+            $val = json_last_error() === JSON_ERROR_NONE ? $decoded : $record->value;
+
+            return static::decryptIfNeeded($key, $val);
         });
     }
 
@@ -39,10 +92,12 @@ class SystemSetting extends Model
      */
     public static function set(string $key, mixed $value, string $group = 'general', ?string $description = null): static
     {
+        $storedValue = static::encryptIfSensitive($key, $value);
+
         $record = static::updateOrCreate(
             ['key' => $key],
             [
-                'value' => json_encode($value),
+                'value' => json_encode($storedValue),
                 'group' => $group,
                 'description' => $description,
             ]
@@ -62,7 +117,9 @@ class SystemSetting extends Model
         return Cache::remember('all_system_settings', 3600, function () {
             return static::all()->mapWithKeys(function ($item) {
                 $decoded = json_decode($item->value, true);
-                return [$item->key => (json_last_error() === JSON_ERROR_NONE ? $decoded : $item->value)];
+                $val = json_last_error() === JSON_ERROR_NONE ? $decoded : $item->value;
+
+                return [$item->key => static::decryptIfNeeded($item->key, $val)];
             })->toArray();
         });
     }
@@ -108,6 +165,29 @@ class SystemSetting extends Model
             // 3. Kebijakan Sesi Keamanan Mingguan
             if (isset($settings['session_lifetime_minutes'])) {
                 config(['session.lifetime' => (int) $settings['session_lifetime_minutes']]);
+            }
+
+            // 4. Konfigurasi Live Tracking Pelayaran (AIS) & Penerbangan (ADS-B / Flight API)
+            if (isset($settings['radar_ais_provider']) && $settings['radar_ais_provider'] !== '') {
+                config(['services.radar.ais_provider' => $settings['radar_ais_provider']]);
+            }
+            if (!empty($settings['radar_ais_api_url'])) {
+                config(['services.radar.ais_api_url' => $settings['radar_ais_api_url']]);
+            }
+            if (!empty($settings['radar_ais_api_key'])) {
+                config(['services.radar.ais_api_key' => $settings['radar_ais_api_key']]);
+            }
+            if (!empty($settings['radar_flight_api_url'])) {
+                config(['services.radar.flight_api_url' => $settings['radar_flight_api_url']]);
+            }
+            if (!empty($settings['radar_flight_api_key'])) {
+                config(['services.radar.flight_api_key' => $settings['radar_flight_api_key']]);
+            }
+            if (!empty($settings['radar_opensky_username'])) {
+                config(['services.radar.opensky_username' => $settings['radar_opensky_username']]);
+            }
+            if (!empty($settings['radar_opensky_password'])) {
+                config(['services.radar.opensky_password' => $settings['radar_opensky_password']]);
             }
         } catch (\Throwable $e) {
             // Fail silently during initial migration or schema checks

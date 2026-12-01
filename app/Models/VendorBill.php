@@ -19,9 +19,11 @@ class VendorBill extends Model
         'vendor_type', // SHIPPING_LINE, TRUCKING, TPS, CUSTOMS
         'shipment_id',
         'ref_no',
+        'invoice_file_path',
         'amount',
+        'paid_amount_idr',
         'due_date',
-        'status', // PENDING, APPROVED, PAID
+        'status', // PENDING, APPROVED, PARTIAL, PAID
         'approved_by_id',
     ];
 

@@ -16,6 +16,10 @@ class RunCrossValidationJob implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
+    public int $tries = 3;
+    public array $backoff = [10, 60, 180];
+    public int $timeout = 300;
+
     public ImportBatch $batch;
 
     /**
@@ -40,5 +44,11 @@ class RunCrossValidationJob implements ShouldQueue
 
         $this->batch->update(['status' => 'READY']);
         Log::info("Validasi silang selesai untuk batch {$this->batch->batch_no}. Status READY.");
+    }
+
+    public function failed(\Throwable $e): void
+    {
+        Log::error("RunCrossValidationJob gagal permanen untuk batch {$this->batch->batch_no}: " . $e->getMessage());
+        $this->batch->update(['status' => 'FAILED']);
     }
 }

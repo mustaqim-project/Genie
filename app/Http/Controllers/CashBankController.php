@@ -30,7 +30,7 @@ class CashBankController extends Controller implements HasMiddleware
     {
         Gate::authorize('finance.view');
 
-        $accounts = CashBankAccount::with('transactions')->get();
+        $accounts = CashBankAccount::withSum('transactions as transactions_sum', 'amount')->get();
         $totalLiquidity = $accounts->sum(fn($acc) => $acc->current_balance);
 
         // Rekapitulasi Arus Kas Bulan Berjalan
@@ -136,14 +136,29 @@ class CashBankController extends Controller implements HasMiddleware
         $amount = (float) $request->amount;
         $finalAmount = $request->type === 'OUT' ? (-1 * abs($amount)) : abs($amount);
 
-        CashBankTransaction::create([
-            'account_id' => $request->account_id,
-            'trx_date' => $request->trx_date,
-            'amount' => $finalAmount,
-            'description' => $request->description,
-            'reconciled' => false,
-            'ref_type' => $request->ref_type ?? 'MANUAL_CASH',
-        ]);
+        if (\App\Models\AccountingPeriod::isDateLocked($request->trx_date)) {
+            return back()->with('error', "Transaksi ditolak: Tanggal [{$request->trx_date}] berada pada periode akuntansi yang telah DIKUNCI.");
+        }
+
+        try {
+            DB::transaction(function () use ($request, $amount, $finalAmount) {
+                $account = CashBankAccount::lockForUpdate()->findOrFail($request->account_id);
+                if ($request->type === 'OUT' && (float) $account->transactions()->sum('amount') < $amount) {
+                    throw new \DomainException("Saldo rekening ({$account->name}) tidak mencukupi untuk pengeluaran Rp " . number_format($amount, 0, ',', '.') . '.');
+                }
+
+                CashBankTransaction::create([
+                    'account_id' => $account->id,
+                    'trx_date' => $request->trx_date,
+                    'amount' => $finalAmount,
+                    'description' => $request->description,
+                    'reconciled' => false,
+                    'ref_type' => $request->ref_type ?? 'MANUAL_CASH',
+                ]);
+            });
+        } catch (\DomainException $e) {
+            return back()->with('error', $e->getMessage());
+        }
 
         $typeLabel = $request->type === 'IN' ? 'Kas Masuk' : 'Kas Keluar';
         return back()->with('success', "Mutasi {$typeLabel} sebesar Rp " . number_format($amount, 0, ',', '.') . " berhasil dicatat.");
@@ -169,37 +184,71 @@ class CashBankController extends Controller implements HasMiddleware
         $toAcc = CashBankAccount::findOrFail($request->to_account_id);
         $amount = (float) $request->amount;
 
+        if (\App\Models\AccountingPeriod::isDateLocked($request->transfer_date)) {
+            $msg = "Pindah buku ditolak: Tanggal [{$request->transfer_date}] berada pada periode akuntansi yang telah DIKUNCI.";
+            return $request->expectsJson()
+                ? response()->json(['message' => $msg], 422)
+                : back()->with('error', $msg);
+        }
+
         // Cek kecukupan saldo rekening asal
         if ($fromAcc->current_balance < $amount) {
             return back()->with('error', "Saldo rekening asal ({$fromAcc->name}) tidak mencukupi untuk transfer sebesar Rp " . number_format($amount, 0, ',', '.') . ". Saldo saat ini: Rp " . number_format($fromAcc->current_balance, 0, ',', '.'));
         }
 
-        DB::transaction(function () use ($fromAcc, $toAcc, $amount, $request) {
-            $refId = (string) \Illuminate\Support\Str::uuid();
-            $memo = $request->notes ? " ({$request->notes})" : '';
+        try {
+            DB::transaction(function () use ($fromAcc, $toAcc, $amount, $request) {
+                // Lock kedua rekening dalam urutan ID deterministik untuk mencegah deadlock
+                $ids = [$fromAcc->id, $toAcc->id];
+                sort($ids);
+                $locked = CashBankAccount::whereIn('id', $ids)->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+                $lockedFrom = $locked->get($fromAcc->id) ?? CashBankAccount::lockForUpdate()->findOrFail($fromAcc->id);
+                $lockedTo = $locked->get($toAcc->id) ?? CashBankAccount::lockForUpdate()->findOrFail($toAcc->id);
 
-            // 1. Pengeluaran di Rekening Asal
-            CashBankTransaction::create([
-                'account_id' => $fromAcc->id,
-                'trx_date' => $request->transfer_date,
-                'amount' => -1 * abs($amount),
-                'description' => "Pindah buku ke {$toAcc->name}{$memo}",
-                'reconciled' => true,
-                'ref_type' => 'TRANSFER_OUT',
-                'ref_id' => $refId,
-            ]);
+                if ((float) $lockedFrom->transactions()->sum('amount') < $amount) {
+                    throw new \DomainException("Saldo rekening asal ({$lockedFrom->name}) tidak mencukupi untuk transfer Rp " . number_format($amount, 0, ',', '.') . '.');
+                }
 
-            // 2. Penerimaan di Rekening Tujuan
-            CashBankTransaction::create([
-                'account_id' => $toAcc->id,
-                'trx_date' => $request->transfer_date,
-                'amount' => abs($amount),
-                'description' => "Pindah buku dari {$fromAcc->name}{$memo}",
-                'reconciled' => true,
-                'ref_type' => 'TRANSFER_IN',
-                'ref_id' => $refId,
-            ]);
-        });
+                $refId = (string) \Illuminate\Support\Str::uuid();
+                $memo = $request->notes ? " ({$request->notes})" : '';
+
+                // 1. Pengeluaran di Rekening Asal
+                CashBankTransaction::create([
+                    'account_id' => $lockedFrom->id,
+                    'trx_date' => $request->transfer_date,
+                    'amount' => -1 * abs($amount),
+                    'description' => "Pindah buku ke {$lockedTo->name}{$memo}",
+                    'reconciled' => true,
+                    'ref_type' => 'TRANSFER_OUT',
+                    'ref_id' => $refId,
+                ]);
+
+                // 2. Penerimaan di Rekening Tujuan
+                CashBankTransaction::create([
+                    'account_id' => $lockedTo->id,
+                    'trx_date' => $request->transfer_date,
+                    'amount' => abs($amount),
+                    'description' => "Pindah buku dari {$lockedFrom->name}{$memo}",
+                    'reconciled' => true,
+                    'ref_type' => 'TRANSFER_IN',
+                    'ref_id' => $refId,
+                ]);
+
+                app(\App\Services\Accounting\AccountingService::class)->recordCashBankTransfer(
+                    $lockedFrom,
+                    $lockedTo,
+                    $amount,
+                    $request->transfer_date,
+                    $refId,
+                    $request->notes,
+                    auth()->id()
+                );
+            });
+        } catch (\DomainException $e) {
+            return $request->expectsJson()
+                ? response()->json(['message' => $e->getMessage()], 422)
+                : back()->with('error', $e->getMessage());
+        }
 
         return back()->with('success', "Pindah buku sebesar Rp " . number_format($amount, 0, ',', '.') . " dari {$fromAcc->name} ke {$toAcc->name} berhasil dibukukan.");
     }

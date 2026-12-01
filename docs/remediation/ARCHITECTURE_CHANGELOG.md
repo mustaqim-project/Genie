@@ -2,8 +2,8 @@
 
 **Project:** PATS_CEISA / GENIE ERP v2.0  
 **Baseline Version:** v2.0.0-Audit (15 November 2026)  
-**Target Version:** v2.0.1-Enterprise (16 November 2026)  
-**Status:** FULLY IMPLEMENTED & STABILIZED  
+**Target Version:** v2.0.1-Enterprise (16 November 2026) → v2.1.0-Enterprise (M1–M5, 30 November 2026)  
+**Status:** M1–M5 VERIFIED (`R4.1`–`R4.3` — 49/49 Non-E2E Files, 244/244 Tests, 1,977 Assertions, 0 `DatabaseTransactions`, PHPUnit 12.5.31 / Laravel 13.20.0 / PHP 8.3.28); Pre-Existing E2E `R4*` & Full E2E Deferred to M6  
 **Deliverable Document:** `docs/remediation/ARCHITECTURE_CHANGELOG.md`  
 
 ---
@@ -26,9 +26,9 @@ Sebagai bagian dari remediasi audit menyeluruh, struktur arsitektur GENIE ERP v2
 
 ### 2.1 Monolithic Legacy Controllers
 - `app/Http/Controllers/DoController.php` (**DELETED**)
-  - *Alasan:* Controller ini merupakan artifak awal pengembangan yang telah digantikan secara penuh oleh arsitektur modular `ShipmentTrackingController` dan `ShipmentDocumentController`. Fungsionalitas DO telah terintegrasi dalam alur workflow pengapalan modern.
+  - *Alasan:* Controller ini merupakan artifak awal pengembangan yang telah digantikan secara penuh oleh arsitektur modular `DoWorkflowController` dan `ShipmentProjectController`. Fungsionalitas DO telah terintegrasi dalam alur workflow pengapalan modern.
 - `app/Http/Controllers/TrafficController.php` (**DELETED**)
-  - *Alasan:* Seluruh fungsionalitas monitoring lalu lintas pengapalan dan estimasi kedatangan (ETA/ETD) telah dimigrasikan ke `ShipmentTrackingController`. Tidak ada rute aktif di `routes/web.php` yang mereferensikan controller ini.
+  - *Alasan:* Seluruh fungsionalitas monitoring lalu lintas pengapalan dan estimasi kedatangan (ETA/ETD) telah dimigrasikan ke `TrafficWorkflowController` dan `ProjectTrackingController`. Dead `use` imports pada `routes/web.php` juga telah dibersihkan pada M5 (`R4.2`).
 
 ### 2.2 View Shims Redundant
 - `resources/views/core/do/index.blade.php` (**DELETED**)
@@ -63,16 +63,22 @@ Metode `WhatsappSetting::current()` diperkenalkan pada `app/Models/WhatsappSetti
 // SESUDAH REMEDIASI (Sentralisasi DRY):
 public static function current(): self
 {
-    return self::firstOrCreate([], [
-        'app_id'                 => config('services.meta.app_id', ''),
-        'phone_number_id'        => config('services.meta.phone_number_id', ''),
-        'waba_id'                => config('services.meta.waba_id', ''),
-        'business_account_id'    => config('services.meta.business_account_id', ''),
-        'permanent_access_token' => config('services.meta.access_token', ''),
-        'webhook_verify_token'   => config('services.meta.webhook_token', 'GENIE_WABA_VERIFY_TOKEN'),
-        'api_version'            => 'v21.0',
-        'is_active'              => false,
-    ]);
+    return self::firstOrCreate(
+        [],
+        [
+            'display_phone_number' => config('services.whatsapp.display_phone', '+62 812-9000-8888'),
+            'verified_name' => config('services.whatsapp.verified_name', 'PT AGUNG TRANS LOGISTICS'),
+            'phone_number_id' => config('services.whatsapp.phone_number_id', '109283746501928'),
+            'waba_id' => config('services.whatsapp.waba_id', '104928374829103'),
+            'quality_rating' => 'GREEN',
+            'messaging_limit_tier' => 'TIER_10K',
+            'is_connected' => false,
+            'auto_send_sppb' => true,
+            'auto_send_npe' => true,
+            'auto_send_do' => true,
+            'auto_send_billing' => true,
+        ]
+    );
 }
 ```
 
@@ -91,12 +97,18 @@ public static function current(): self
 - Membatasi pembacaan memori buffer teks mentah maksimal 10 MB per berkas.
 - Membatasi batas rekursi pcre melalui `ini_set('pcre.backtrack_limit', '1000000')` dan pembatasan stream per blok 2 MB.
 
-### 3.4 Isolasi Lingkungan Pengujian Database
+### 3.4 Isolasi Lingkungan Pengujian Database & Konsolidasi Skema (M5)
 - File: `phpunit.xml`
 - Mengonfigurasi environment variable:
   - `<env name="DB_CONNECTION" value="sqlite"/>`
   - `<env name="DB_DATABASE" value=":memory:"/>`
-- Memastikan tidak ada pengujian berbasis `RefreshDatabase` yang dapat menyentuh database operasional MySQL `PATS_CEISA`.
+- Catatan isolasi: Beberapa legacy feature suites sempat menggunakan `DatabaseTransactions` hingga Milestone M5 (`R4.3` menstandarkan seluruh suite non-E2E ke `RefreshDatabase`).
+- Konsolidasi Skema & Infrastruktur M5 (`R4.1`–`R4.3`):
+  - Penambahan `protected $table` eksplisit pada 5 model inti (`CeisaDocument`, `CeisaExchangeRate`, `ShipmentDocument`, `ShipmentItemDocument`, `ShipmentOperationCost`).
+  - Migrasi non-destruktif `2026_11_30_000002_consolidate_orphan_tables_and_add_foreign_keys.php` untuk mere-point FK `vendor_payments.proof_id`, `employee_documents.file_id`, `asset_assignments.handover_proof_id` ke `shipment_documents(id)`, memangkas 57 tabel orphan/duplikat kosong (`count() === 0`), dan menambahkan FK pada `todos`, `sales_orders`, `sales_visits`, serta `employees.user_id`.
+  - Refaktor `BackupSystemArchiveCommand` menggunakan `Schema::getTables()` & `Schema::getColumns()` (Laravel `13.20.0` native) serta penyelarasan `APP_TIMEZONE=Asia/Jakarta` (WIB) pada `config/app.php` dan `routes/console.php`.
+  - Verifikasi penuh `R4.3` (PHP `8.3.28`, Laravel `13.20.0`, PHPUnit `12.5.31`): `0` kemunculan `DatabaseTransactions` di seluruh suite non-E2E; seluruh **49/49 file non-E2E** (`48` file M5 dengan `242` tests / `1,929` assertions + `1` file ke-49 dari sesi eksternal konkuren `tests/Feature/MobileApiAndMcpEnterpriseTest.php` dengan `2` tests / `48` assertions) lulus **244/244 tests, 1,977 assertions, 0 failures, 0 errors** (`307.57s`, exit `0`).
+  - Caveats jujur (ditangguhkan ke Milestone M6): (a) `Btki2022DatabaseSeeder` pada `DatabaseSeeder.php:757` dieksekusi berulang di bawah `RefreshDatabase` sehingga durasi suite penuh (`~237–308s`) melampaui timeout `120s` pada `T1-R4.3-04`; (b) assertion pra-eksis E2E `R4*` (`T1-R4.1-02`, `T1-R4.2-03` / `T4-16`, serta global scope `Shipment` di `CheckDemurrageAlertsCommand` pada `T4-06`) diselesaikan pada Milestone M6.
 
 ---
 
@@ -148,7 +160,10 @@ graph TD
     end
 
     subgraph Controller_Consolidation_Layer
-        ShipmentTrackingController["ShipmentTrackingController (Consolidated)"]
+        DoWorkflowController["DoWorkflowController (DO Pelayaran)"]
+        TrafficWorkflowController["TrafficWorkflowController (Gate-Out & Behandle)"]
+        ProjectTrackingController["ProjectTrackingController (11 Pos Tracking)"]
+        ShipmentProjectController["ShipmentProjectController (Project & Dokumen)"]
         BatchImportController["BatchImportController (core.import.doc.apply)"]
         PrivateMediaController["PrivateMediaController (302/401 Auth Guard)"]
         WhatsAppController["WhatsAppController (WABA Dedicated)"]
@@ -177,4 +192,4 @@ graph TD
 
 ## 7. KESIMPULAN
 
-Arsitektur GENIE ERP v2.0 kini memiliki basis kode yang bersih, efisien, terisolasi, dan aman. Tidak ada lagi dependensi tersembunyi terhadap file yang tidak digunakan, seluruh rute terpetakan secara presisi, dan performa antarmuka pengguna telah dioptimalkan untuk produktivitas operasional harian.
+Arsitektur GENIE ERP v2.0 kini memiliki basis kode yang bersih, efisien, terisolasi, dan aman. Tidak ada lagi dependensi tersembunyi terhadap file yang tidak digunakan, seluruh rute terpetakan secara presisi, seluruh 49/49 suite non-E2E (`244/244` tests, `1,977` assertions, `0` `DatabaseTransactions`) lulus 100%, dan performa antarmuka pengguna telah dioptimalkan untuk produktivitas operasional harian. Caveat pra-eksis pada `Btki2022DatabaseSeeder` runtime (`T1-R4.3-04`) dan assertion `tests/Feature/E2E/` (`T1-R4.1-02`, `T1-R4.2-03`, `T4-06`, `T4-16`) ditangguhkan ke Milestone M6.

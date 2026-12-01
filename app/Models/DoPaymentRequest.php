@@ -1,0 +1,56 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+
+class DoPaymentRequest extends Model
+{
+    use HasFactory, HasUuids;
+
+    protected $table = 'do_payment_requests';
+
+    protected $keyType = 'string';
+    public $incrementing = false;
+
+    public const OPTION_FINANCE_PAY = 'FINANCE_PAY';
+    public const OPTION_CLIENT_PAY = 'CLIENT_PAY';
+
+    protected $fillable = [
+        'shipment_id',
+        'request_no',
+        'payment_option',
+        'amount_idr',
+        'vendor_name',
+        'bank_account_info',
+        'invoice_file_path',
+        'proof_file_path',
+        'status',
+        'notes',
+        'requested_by_user_id',
+        'approved_by_user_id',
+        'approved_at',
+        'paid_at',
+    ];
+
+    protected $casts = [
+        'amount_idr' => 'decimal:2',
+        'approved_at' => 'datetime',
+        'paid_at' => 'datetime',
+    ];
+
+    public function shipment()
+    {
+        return $this->belongsTo(Shipment::class, 'shipment_id');
+    }
+
+    public static function generateRequestNo(): string
+    {
+        $prefix = 'DOP-' . date('Ym') . '-';
+        $latest = self::where('request_no', 'like', $prefix . '%')->orderByDesc('request_no')->value('request_no');
+        $seq = $latest ? ((int) substr($latest, -4)) + 1 : 1;
+        return $prefix . str_pad((string) $seq, 4, '0', STR_PAD_LEFT);
+    }
+}

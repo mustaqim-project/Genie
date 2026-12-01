@@ -9,14 +9,12 @@ use App\Http\Controllers\Api\CeisaApiController;
 use App\Http\Controllers\CeisaConfigController;
 use App\Http\Controllers\CrmController;
 use App\Http\Controllers\DashboardController;
-use App\Http\Controllers\DoController;
 use App\Http\Controllers\FinanceController;
 use App\Http\Controllers\HrmController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RoleController;
 use App\Http\Controllers\SettingController;
 use App\Http\Controllers\StaffPortalController;
-use App\Http\Controllers\TrafficController;
 use Illuminate\Support\Facades\Route;
 
 // Guest Authentication Routes
@@ -24,13 +22,13 @@ Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLoginForm'])->name('login');
     Route::post('/login', [AuthController::class, 'login'])->name('login.post');
     Route::get('/login/otp', [AuthController::class, 'showOtpForm'])->name('login.otp');
-    Route::post('/login/otp', [AuthController::class, 'verifyOtp'])->name('login.otp.post');
-    Route::post('/login/otp/resend', [AuthController::class, 'resendOtp'])->name('login.otp.resend');
+    Route::post('/login/otp', [AuthController::class, 'verifyOtp'])->middleware('throttle:10,1')->name('login.otp.post');
+    Route::post('/login/otp/resend', [AuthController::class, 'resendOtp'])->middleware('throttle:10,1')->name('login.otp.resend');
 
     Route::get('/forgot-password', [AuthController::class, 'showForgotPasswordForm'])->name('password.request');
-    Route::post('/forgot-password', [AuthController::class, 'sendResetLink'])->name('password.email');
+    Route::post('/forgot-password', [AuthController::class, 'sendResetLink'])->middleware('throttle:5,1')->name('password.email');
     Route::get('/reset-password/{token}', [AuthController::class, 'showResetPasswordForm'])->name('password.reset');
-    Route::post('/reset-password', [AuthController::class, 'resetPassword'])->name('password.update');
+    Route::post('/reset-password', [AuthController::class, 'resetPassword'])->middleware('throttle:5,1')->name('password.update');
 });
 
 // Quick Role Switcher (Bisa diakses untuk testing simulasi RBAC)
@@ -42,8 +40,18 @@ Route::middleware('throttle:60,1')->group(function () {
     Route::get('/portal', [\App\Http\Controllers\ClientPortalController::class, 'index'])->name('portal.index');
     Route::get('/portal/track/{token}', [\App\Http\Controllers\ClientPortalController::class, 'track'])->name('portal.track');
     Route::post('/portal/track/{token}/upload', [\App\Http\Controllers\ClientPortalController::class, 'uploadDocumentByToken'])->name('portal.upload-token');
-    Route::post('/portal/{shipmentId}/upload', [\App\Http\Controllers\ClientPortalController::class, 'uploadDocument'])->name('portal.upload');
+    Route::post('/portal/track/{token}/review/comment', [\App\Http\Controllers\ClientPortalController::class, 'storeReviewComment'])->name('portal.review.comment');
+    Route::post('/portal/track/{token}/review/checklist', [\App\Http\Controllers\ClientPortalController::class, 'toggleReviewChecklistByToken'])->name('portal.review.checklist');
+    Route::post('/portal/track/{token}/review/approve', [\App\Http\Controllers\ClientPortalController::class, 'approveReviewByToken'])->name('portal.review.approve');
+    Route::get('/portal/track/{token}/preview-doc/{docId}', [\App\Http\Controllers\ClientPortalController::class, 'previewDocumentByToken'])->name('portal.preview-doc');
+    Route::post('/portal/track/{token}/do-payment/{reqId}/proof', [\App\Http\Controllers\ClientPortalController::class, 'uploadDoPaymentProof'])->name('portal.do-payment.proof');
     Route::get('/portal/{token}', [\App\Http\Controllers\ClientPortalController::class, 'index']);
+});
+
+// Portal Mandiri Vendor Trucking (Link Pengisian Driver/HP/Nopol & Upload SJ/Invoice/LOLO)
+Route::middleware(['throttle:60,1'])->group(function () {
+    Route::get('/trucking-portal/{token}', [\App\Http\Controllers\TruckingPortalController::class, 'show'])->name('trucking.portal.show');
+    Route::post('/trucking-portal/{token}', [\App\Http\Controllers\TruckingPortalController::class, 'submit'])->name('trucking.portal.submit');
 });
 
 // Media & Privasi Biometrik Aman (UU PDP No. 27/2022 - Terproteksi Otorisasi RBAC & Signed URL di Controller)
@@ -61,6 +69,15 @@ Route::middleware('auth')->group(function () {
     // 1. Dashboard
     Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
 
+    // Kurs Kepabeanan & Tarif HS Code Real-Time serta Rekomendasi Cerdas BTKI (ditempatkan sebelum prefix bc-20 agar tidak tertimpa /{bc20})
+    Route::middleware('permission:document.view')->group(function () {
+        Route::get('/ceisa/kurs/{valuta}', [CeisaApiController::class, 'getKurs'])->name('ceisa.kurs');
+        Route::get('/ceisa/tarif-hs/{hsCode}', [CeisaApiController::class, 'getTarifHs'])->name('ceisa.tarif-hs');
+        Route::get('/ceisa/hs-search', [CeisaApiController::class, 'searchHs'])->name('ceisa.hs-search');
+        Route::match(['get', 'post'], '/ceisa/hs-recommend', [CeisaApiController::class, 'recommendHs'])->name('ceisa.hs-recommend');
+        Route::match(['get', 'post'], '/bc-20/recommend-hs', [CeisaApiController::class, 'recommendHs'])->name('bc20.recommend-hs');
+    });
+
     // 2. Core Bisnis - Tim Document (BC 2.0 & BC 3.0)
     Route::prefix('bc-20')->name('bc20.')->group(function () {
         Route::get('/', [BC20Controller::class, 'index'])->name('index');
@@ -70,6 +87,9 @@ Route::middleware('auth')->group(function () {
         Route::get('/{bc20}/edit', [BC20Controller::class, 'edit'])->name('edit');
         Route::put('/{bc20}', [BC20Controller::class, 'update'])->name('update');
         Route::delete('/{bc20}', [BC20Controller::class, 'destroy'])->name('destroy');
+        Route::get('/{bc20}/export-json', [BC20Controller::class, 'exportJson'])->name('export-json');
+        Route::post('/{bc20}/clone', [BC20Controller::class, 'cloneDraft'])->name('clone');
+        Route::post('/{bc20}/compliance-check', [BC20Controller::class, 'complianceCheck'])->name('compliance-check');
         Route::post('/{bc20}/upload-document', [BC20Controller::class, 'uploadWizardDocument'])->name('upload-document');
         Route::post('/{bc20}/upload-wizard-document', [BC20Controller::class, 'uploadWizardDocument'])->name('upload-wizard-document');
         Route::post('/{bc20}/upload-wizard-bundle', [BC20Controller::class, 'uploadWizardBundle'])->name('upload-wizard-bundle');
@@ -77,6 +97,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/{bc20}/reopen-draft', [BC20Controller::class, 'reopenDraft'])->name('reopen-draft');
         Route::post('/{bc20}/check-schema', [BC20Controller::class, 'checkSchema'])->name('check-schema');
         Route::post('/{bc20}/submit', [BC20Controller::class, 'submit'])->name('submit');
+        Route::post('/{bc20}/retry-submit', [BC20Controller::class, 'retrySubmit'])->name('retry-submit');
         Route::post('/{bc20}/check-status', [BC20Controller::class, 'checkStatus'])->name('check-status');
         Route::post('/{bc20}/fetch-response', [BC20Controller::class, 'fetchResponse'])->name('fetch-response');
     });
@@ -89,6 +110,9 @@ Route::middleware('auth')->group(function () {
         Route::get('/{bc30}/edit', [BC30Controller::class, 'edit'])->name('edit');
         Route::put('/{bc30}', [BC30Controller::class, 'update'])->name('update');
         Route::delete('/{bc30}', [BC30Controller::class, 'destroy'])->name('destroy');
+        Route::get('/{bc30}/export-json', [BC30Controller::class, 'exportJson'])->name('export-json');
+        Route::post('/{bc30}/clone', [BC30Controller::class, 'cloneDraft'])->name('clone');
+        Route::match(['get', 'post'], '/{bc30}/compliance-check', [BC30Controller::class, 'complianceCheck'])->name('compliance-check');
         Route::post('/{bc30}/reopen-draft', [BC30Controller::class, 'reopenDraft'])->name('reopen-draft');
         Route::post('/{bc30}/upload-document', [BC30Controller::class, 'uploadWizardDocument'])->name('upload-document');
         Route::post('/{bc30}/upload-wizard-document', [BC30Controller::class, 'uploadWizardDocument'])->name('upload-wizard-document');
@@ -96,16 +120,10 @@ Route::middleware('auth')->group(function () {
         Route::post('/{bc30}/resync-extraction', [BC30Controller::class, 'resyncExtraction'])->name('resync-extraction');
         Route::post('/{bc30}/check-schema', [BC30Controller::class, 'checkSchema'])->name('check-schema');
         Route::post('/{bc30}/submit', [BC30Controller::class, 'submit'])->name('submit');
+        Route::post('/{bc30}/retry-submit', [BC30Controller::class, 'retrySubmit'])->name('retry-submit');
         Route::post('/{bc30}/check-status', [BC30Controller::class, 'checkStatus'])->name('check-status');
         Route::post('/{bc30}/fetch-response', [BC30Controller::class, 'fetchResponse'])->name('fetch-response');
     });
-
-    // Kurs Kepabeanan & Tarif HS Code Real-Time serta Rekomendasi Cerdas BTKI
-    Route::get('/ceisa/kurs/{valuta}', [CeisaApiController::class, 'getKurs'])->name('ceisa.kurs');
-    Route::get('/ceisa/tarif-hs/{hsCode}', [CeisaApiController::class, 'getTarifHs'])->name('ceisa.tarif-hs');
-    Route::get('/ceisa/hs-search', [CeisaApiController::class, 'searchHs'])->name('ceisa.hs-search');
-    Route::match(['get', 'post'], '/ceisa/hs-recommend', [CeisaApiController::class, 'recommendHs'])->name('ceisa.hs-recommend');
-    Route::match(['get', 'post'], '/bc-20/recommend-hs', [CeisaApiController::class, 'recommendHs'])->name('bc20.recommend-hs');
 
     // 2. Core Bisnis - Tim DO & Tim Traffic (Unified Redirects to Active Workflows)
     Route::prefix('do')->name('do.')->group(function () {
@@ -146,6 +164,7 @@ Route::middleware('auth')->group(function () {
 
         // Presensi & Geofencing GPS Wajah UU PDP
         Route::get('/attendance/export', [HrmController::class, 'exportAttendance'])->name('attendance.export');
+        Route::get('/attendance/monthly-recap/export', [HrmController::class, 'exportMonthlyAttendanceRecap'])->name('attendance.monthly-recap.export');
         Route::get('/attendance/template', [HrmController::class, 'attendanceTemplate'])->name('attendance.template');
         Route::post('/attendance/import/preview', [HrmController::class, 'previewAttendanceImport'])->name('attendance.import-preview');
         Route::post('/attendance/import/execute', [HrmController::class, 'executeAttendanceImport'])->name('attendance.import-execute');
@@ -167,6 +186,8 @@ Route::middleware('auth')->group(function () {
         Route::post('/overtime/{overtimeRequest}/approve', [HrmController::class, 'approveOvertime'])->name('overtime.approve');
         Route::post('/overtime/{overtimeRequest}/reject', [HrmController::class, 'rejectOvertime'])->name('overtime.reject');
         Route::post('/cash-advances', [HrmController::class, 'storeCashAdvance'])->name('cash-advances.store');
+        Route::post('/loans/{loan}/approve', [HrmController::class, 'approveCashAdvance'])->name('loans.approve');
+        Route::post('/loans/{loan}/reject', [HrmController::class, 'rejectCashAdvance'])->name('loans.reject');
         Route::post('/loans/{loan}/cancel', [HrmController::class, 'cancelLoan'])->name('loans.cancel');
 
         // Payroll Engine
@@ -174,6 +195,13 @@ Route::middleware('auth')->group(function () {
         Route::post('/payrolls', [HrmController::class, 'storePayroll'])->name('payrolls.store');
         Route::get('/payrolls/{payrollRun}', [HrmController::class, 'showPayroll'])->name('payrolls.show');
         Route::get('/payrolls/{payrollRun}/export-excel', [HrmController::class, 'exportPayrollExcel'])->name('payrolls.export-excel');
+
+        // HRM Policy Hub (Cut-Off 25, PKWT H-14, Exit Clearance & Pengajuan Gaji Finance)
+        Route::get('/ops', [\App\Http\Controllers\HrmOpsController::class, 'index'])->name('ops.index');
+        Route::post('/ops/pkwt-reminder', [\App\Http\Controllers\HrmOpsController::class, 'sendPkwtReminder'])->name('ops.pkwt-reminder');
+        Route::post('/ops/exit-clearances', [\App\Http\Controllers\HrmOpsController::class, 'storeExitClearance'])->name('ops.exit.store');
+        Route::post('/ops/exit-clearances/{id}/clear', [\App\Http\Controllers\HrmOpsController::class, 'clearExitClearance'])->name('ops.exit.clear');
+        Route::post('/ops/payrolls/{runId}/request-finance', [\App\Http\Controllers\HrmOpsController::class, 'requestPayrollToFinance'])->name('ops.payroll.request-finance');
         Route::get('/payrolls/{payrollRun}/export-bank', [HrmController::class, 'exportPayrollBankCsv'])->name('payrolls.export-bank');
         Route::get('/payslips/{payslip}/print', [HrmController::class, 'printPayslip'])->name('payslips.print');
         Route::post('/payroll/generate', [HrmController::class, 'generatePayrollRun'])->name('payroll.generate');
@@ -202,16 +230,19 @@ Route::middleware('auth')->group(function () {
     // 4. CRM & Sales Pipeline
     Route::prefix('crm')->name('crm.')->group(function () {
         Route::get('/', [CrmController::class, 'index'])->name('index');
+        Route::get('/clients/export', [CrmController::class, 'exportClients'])->name('clients.export');
         Route::post('/clients', [CrmController::class, 'storeClient'])->name('clients.store');
         Route::get('/clients/{id}', [CrmController::class, 'showClient'])->name('clients.show');
         Route::put('/clients/{id}', [CrmController::class, 'updateClient'])->name('clients.update');
         Route::patch('/clients/{id}/toggle-status', [CrmController::class, 'toggleClientStatus'])->name('clients.toggle-status');
         Route::post('/clients/{id}/upload-legal', [CrmController::class, 'uploadClientLegal'])->name('clients.upload-legal');
+        Route::get('/clients/{id}/legal/{filename}', [CrmController::class, 'downloadClientLegal'])->name('clients.legal-download');
     });
 
-    // 4.0 Master Vendor (Shipping Lines & Ekspedisi Logistik)
+    // 4.0 Master Vendor (Vendor Pelayaran / Shipping Lines & Vendor Pengiriman Truk)
     Route::prefix('vendors')->name('vendors.')->group(function () {
         Route::get('/', [\App\Http\Controllers\VendorController::class, 'index'])->name('index');
+        Route::get('/export', [\App\Http\Controllers\VendorController::class, 'export'])->name('export');
         Route::post('/', [\App\Http\Controllers\VendorController::class, 'store'])->name('store');
         Route::get('/{id}', [\App\Http\Controllers\VendorController::class, 'show'])->name('show');
         Route::put('/{id}', [\App\Http\Controllers\VendorController::class, 'update'])->name('update');
@@ -243,6 +274,32 @@ Route::middleware('auth')->group(function () {
         Route::delete('/posts/{post}', [\App\Http\Controllers\SocialMediaController::class, 'destroyPost'])->name('posts.destroy');
     });
 
+    // 4.4 Enterprise Email Center (5 Akun Terisolasi: Finance, Document, Traffic, HRM, DO + IMAP/SMTP + Automation)
+    Route::prefix('email-center')->name('email-center.')->group(function () {
+        Route::get('/', [\App\Http\Controllers\EmailCenterController::class, 'index'])->name('index');
+        Route::post('/send', [\App\Http\Controllers\EmailCenterController::class, 'send'])->name('send');
+        Route::put('/drafts/{id}', [\App\Http\Controllers\EmailCenterController::class, 'updateDraft'])->name('drafts.update');
+        Route::post('/drafts/{id}/send', [\App\Http\Controllers\EmailCenterController::class, 'sendDraft'])->name('drafts.send');
+        Route::delete('/drafts/{id}', [\App\Http\Controllers\EmailCenterController::class, 'deleteDraft'])->name('drafts.destroy');
+        Route::post('/messages/{id}/reply', [\App\Http\Controllers\EmailCenterController::class, 'reply'])->name('messages.reply');
+        Route::post('/messages/{id}/action', [\App\Http\Controllers\EmailCenterController::class, 'messageAction'])->name('messages.action');
+        Route::get('/attachments/{id}/download', [\App\Http\Controllers\EmailCenterController::class, 'downloadAttachment'])->name('attachments.download');
+        Route::post('/accounts/{code}/sync', [\App\Http\Controllers\EmailCenterController::class, 'syncAccount'])->name('accounts.sync');
+        Route::get('/thread-history', [\App\Http\Controllers\EmailCenterController::class, 'threadHistory'])->name('thread-history');
+
+        Route::get('/accounts', [\App\Http\Controllers\EmailCenterController::class, 'accounts'])->name('accounts');
+        Route::put('/accounts/{id}', [\App\Http\Controllers\EmailCenterController::class, 'updateAccount'])->name('accounts.update');
+        Route::post('/accounts/{id}/test-smtp', [\App\Http\Controllers\EmailCenterController::class, 'testAccountSmtp'])->name('accounts.test-smtp');
+        Route::post('/accounts/{id}/test-imap', [\App\Http\Controllers\EmailCenterController::class, 'testAccountImap'])->name('accounts.test-imap');
+
+        Route::get('/automations', [\App\Http\Controllers\EmailCenterController::class, 'automations'])->name('automations');
+        Route::post('/automations', [\App\Http\Controllers\EmailCenterController::class, 'storeAutomation'])->name('automations.store');
+        Route::post('/automations/{id}/toggle', [\App\Http\Controllers\EmailCenterController::class, 'toggleAutomation'])->name('automations.toggle');
+        Route::post('/automations/{id}/toggle-approval', [\App\Http\Controllers\EmailCenterController::class, 'toggleAutomationApproval'])->name('automations.toggle-approval');
+        Route::post('/automations/logs/{id}/approve', [\App\Http\Controllers\EmailCenterController::class, 'approveAutomationLog'])->name('automations.approve-log');
+        Route::post('/automations/logs/{id}/reject', [\App\Http\Controllers\EmailCenterController::class, 'rejectAutomationLog'])->name('automations.reject-log');
+    });
+
     // Reporting per Divisi (Sesuai MoM Poin 6)
     Route::prefix('reports/division')->name('reports.division.')->group(function () {
         Route::get('/', [\App\Http\Controllers\DivisionReportController::class, 'index'])->name('index');
@@ -254,12 +311,14 @@ Route::middleware('auth')->group(function () {
         Route::get('/', [FinanceController::class, 'index'])->name('index');
         Route::get('/pnl', [FinanceController::class, 'pnlReport'])->name('pnl');
         Route::get('/pnl/export', [FinanceController::class, 'exportPnl'])->name('pnl.export');
+        Route::post('/customs-billing/{id}/pay', [FinanceController::class, 'payCustomsBilling'])->name('customs-billing.pay');
 
         // Form Deposit Klien & Saldo Berjalan (Sesuai MoM Poin 5)
         Route::prefix('deposits')->name('deposits.')->group(function () {
             Route::get('/', [\App\Http\Controllers\ClientDepositController::class, 'index'])->name('index');
             Route::post('/', [\App\Http\Controllers\ClientDepositController::class, 'store'])->name('store');
             Route::post('/deduct', [\App\Http\Controllers\ClientDepositController::class, 'deduct'])->name('deduct');
+            Route::get('/{id}/proof', [\App\Http\Controllers\ClientDepositController::class, 'downloadProof'])->name('proof');
         });
     });
 
@@ -267,10 +326,20 @@ Route::middleware('auth')->group(function () {
     Route::prefix('accounting')->name('accounting.')->group(function () {
         Route::get('/', [AccountingController::class, 'index'])->name('index');
         Route::get('/export-ledger', [AccountingController::class, 'exportLedger'])->name('export-ledger');
+        Route::get('/export-trial-balance', [AccountingController::class, 'exportTrialBalance'])->name('export-trial-balance');
         Route::post('/manual-entry', [AccountingController::class, 'storeManualEntry'])->name('manual-entry');
         Route::post('/reverse/{id}', [AccountingController::class, 'reverseEntry'])->name('reverse');
         Route::post('/close-period', [AccountingController::class, 'closePeriod'])->name('close-period');
         Route::post('/reopen-period/{id}', [AccountingController::class, 'reopenPeriod'])->name('reopen-period');
+
+        // Depresiasi Aset Berkala, Akta/Shareholder & Annual Budget Independen
+        Route::get('/governance', [\App\Http\Controllers\AccountingGovernanceController::class, 'index'])->name('governance.index');
+        Route::post('/governance/depreciate', [\App\Http\Controllers\AccountingGovernanceController::class, 'runDepreciation'])->name('governance.depreciate');
+        Route::post('/governance/deeds', [\App\Http\Controllers\AccountingGovernanceController::class, 'storeDeed'])->name('governance.deeds.store');
+        Route::post('/governance/shareholders', [\App\Http\Controllers\AccountingGovernanceController::class, 'storeShareholder'])->name('governance.shareholders.store');
+        Route::post('/governance/shareholders/{id}/toggle', [\App\Http\Controllers\AccountingGovernanceController::class, 'toggleShareholder'])->name('governance.shareholders.toggle');
+        Route::post('/governance/budgets', [\App\Http\Controllers\AccountingGovernanceController::class, 'storeBudget'])->name('governance.budgets.store');
+        Route::post('/governance/budgets/{id}/realization', [\App\Http\Controllers\AccountingGovernanceController::class, 'updateBudgetRealization'])->name('governance.budgets.realization');
     });
 
     // 7. AI Agent & MCP Integration Hub
@@ -323,6 +392,7 @@ Route::middleware('auth')->group(function () {
 
         // Parameterization Zero Hardcoding Management
         Route::post('/parameters', [SettingController::class, 'updateSystemParameters'])->name('parameters.update');
+        Route::post('/features', [SettingController::class, 'updateFeatureSettings'])->name('features.update');
 
         // Konfigurasi Master MoM ERP & Backup Retensi 10 Tahun
         Route::post('/mom-config', [SettingController::class, 'updateMomConfig'])->name('mom-config.update');
@@ -339,6 +409,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/{id}/duplicate', [\App\Http\Controllers\DocumentTemplateController::class, 'duplicate'])->name('duplicate');
         Route::post('/{id}/default', [\App\Http\Controllers\DocumentTemplateController::class, 'setDefault'])->name('set-default');
         Route::get('/{id}/preview', [\App\Http\Controllers\DocumentTemplateController::class, 'preview'])->name('preview');
+        Route::post('/{id}/test-send', [\App\Http\Controllers\DocumentTemplateController::class, 'testSend'])->name('test-send');
     });
 
     Route::prefix('config')->name('config.')->group(function () {
@@ -363,19 +434,28 @@ Route::middleware('auth')->group(function () {
         Route::get('/batch/{id}', [\App\Http\Controllers\BatchImportController::class, 'show'])->name('show');
         Route::delete('/batch/{id}', [\App\Http\Controllers\BatchImportController::class, 'destroy'])->name('destroy');
         Route::get('/review/{docId}', [\App\Http\Controllers\BatchImportController::class, 'review'])->name('review');
+        Route::get('/doc/{docId}/preview', [\App\Http\Controllers\BatchImportController::class, 'previewDocument'])->name('doc.preview');
         Route::delete('/doc/{docId}', [\App\Http\Controllers\BatchImportController::class, 'destroyDocument'])->name('doc.destroy');
         Route::post('/fields/{fieldId}/update', [\App\Http\Controllers\BatchImportController::class, 'updateField'])->name('fields.update');
         Route::post('/apply/{docId}', [\App\Http\Controllers\BatchImportController::class, 'applyToShipment'])->name('apply');
         Route::post('/doc/{docId}/apply', [\App\Http\Controllers\BatchImportController::class, 'applyToShipment'])->name('doc.apply');
         Route::post('/jump/{shipmentId}', [\App\Http\Controllers\BatchImportController::class, 'jumpStage'])->name('jump');
+        Route::get('/jump-requests', [\App\Http\Controllers\BatchImportController::class, 'jumpRequests'])->name('jump-requests.index');
+        Route::post('/jump-requests/{id}/approve', [\App\Http\Controllers\BatchImportController::class, 'approveJumpRequest'])->name('jump-requests.approve');
+        Route::post('/jump-requests/{id}/reject', [\App\Http\Controllers\BatchImportController::class, 'rejectJumpRequest'])->name('jump-requests.reject');
     });
 
     // Tim Document Project Lifecycle (P01 - P19)
     Route::prefix('core/document')->name('core.document.')->group(function () {
         Route::get('/', [\App\Http\Controllers\ShipmentProjectController::class, 'index'])->name('index');
+        Route::get('/system-sources', [\App\Http\Controllers\ShipmentProjectController::class, 'systemSources'])->name('system-sources');
+        Route::post('/create-from-source', [\App\Http\Controllers\ShipmentProjectController::class, 'createFromSystemSource'])->name('create-from-source');
         Route::post('/store', [\App\Http\Controllers\ShipmentProjectController::class, 'store'])->name('store');
         Route::post('/parse-documents', [\App\Http\Controllers\ShipmentProjectController::class, 'parseDocuments'])->name('parse-documents');
+        Route::get('/modals/{modal}', [\App\Http\Controllers\ShipmentProjectController::class, 'loadModal'])->name('modals.index');
+        Route::get('/{id}/modals/{modal}', [\App\Http\Controllers\ShipmentProjectController::class, 'loadShowModal'])->name('modals.show');
         Route::get('/{id}', [\App\Http\Controllers\ShipmentProjectController::class, 'show'])->name('show');
+        Route::post('/{id}/advance-stage', [\App\Http\Controllers\ShipmentProjectController::class, 'advanceStage'])->name('advance-stage');
         Route::delete('/{id}', [\App\Http\Controllers\ShipmentProjectController::class, 'destroy'])->name('destroy');
         Route::post('/{id}/sync-from-docs', [\App\Http\Controllers\ShipmentProjectController::class, 'reSyncFromDocs'])->name('sync-from-docs');
         Route::post('/{id}/upload-document', [\App\Http\Controllers\ShipmentProjectController::class, 'uploadDocument'])->name('upload-document');
@@ -384,6 +464,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/{id}/verify-document/{docId}', [\App\Http\Controllers\ShipmentProjectController::class, 'verifyDocument'])->name('verify-document');
         Route::post('/{id}/verify-all', [\App\Http\Controllers\ShipmentProjectController::class, 'verifyAllDocuments'])->name('verify-all');
         Route::post('/{id}/item-document/store', [\App\Http\Controllers\ShipmentProjectController::class, 'addItemCustomsDocument'])->name('item-document.store');
+        Route::get('/{id}/item-document/{docId}/preview', [\App\Http\Controllers\ShipmentProjectController::class, 'previewItemDocument'])->name('item-document.preview');
         Route::post('/{id}/item-document/{docId}', [\App\Http\Controllers\ShipmentProjectController::class, 'updateItemDocument'])->name('item-document.update');
         Route::delete('/{id}/item-document/{docId}', [\App\Http\Controllers\ShipmentProjectController::class, 'deleteItemDocument'])->name('item-document.destroy');
         Route::post('/{id}/item-document/{docId}/verify', [\App\Http\Controllers\ShipmentProjectController::class, 'verifyItemDocument'])->name('item-document.verify');
@@ -393,8 +474,15 @@ Route::middleware('auth')->group(function () {
         Route::delete('/{id}/items/{itemId}', [\App\Http\Controllers\ShipmentProjectController::class, 'deleteItem'])->name('items.destroy');
         Route::get('/{id}/verify-packing-list', [\App\Http\Controllers\ShipmentProjectController::class, 'verifyPackingList'])->name('verify-packing-list');
         Route::post('/{id}/verify-packing-list', [\App\Http\Controllers\ShipmentProjectController::class, 'verifyPackingList'])->name('verify-packing-list.post');
-        Route::get('/{id}/generate-pib-peb', [\App\Http\Controllers\ShipmentProjectController::class, 'generatePibPeb'])->name('generate-pib-peb');
         Route::post('/{id}/generate-pib-peb', [\App\Http\Controllers\ShipmentProjectController::class, 'generatePibPeb'])->name('generate-pib-peb.post');
+        Route::get('/{id}/review', [\App\Http\Controllers\DocumentReviewController::class, 'show'])->name('review');
+        Route::post('/{id}/review/comment', [\App\Http\Controllers\DocumentReviewController::class, 'storeComment'])->name('review.comment');
+        Route::post('/{id}/review/comment/{commentId}/resolve', [\App\Http\Controllers\DocumentReviewController::class, 'resolveComment'])->name('review.comment.resolve');
+        Route::post('/{id}/review/checklist', [\App\Http\Controllers\DocumentReviewController::class, 'toggleChecklist'])->name('review.checklist');
+        Route::post('/{id}/review/revision', [\App\Http\Controllers\DocumentReviewController::class, 'createRevision'])->name('review.revision');
+        Route::post('/{id}/review/approve', [\App\Http\Controllers\DocumentReviewController::class, 'approve'])->name('review.approve');
+        Route::post('/{id}/review/send-email', [\App\Http\Controllers\DocumentReviewController::class, 'sendReviewEmail'])->name('review.send-email');
+        Route::post('/{id}/import-packing-list-excel', [\App\Http\Controllers\DocumentReviewController::class, 'importPackingListExcel'])->name('import-packing-list-excel');
         Route::post('/{id}/submit-ceisa', [\App\Http\Controllers\ShipmentProjectController::class, 'generateAndSubmitCeisa'])->name('submit-ceisa');
         Route::post('/{id}/generate-portal', [\App\Http\Controllers\ClientPortalController::class, 'generateToken'])->name('generate-portal');
         Route::post('/{id}/rollback-stage', [\App\Http\Controllers\ShipmentProjectController::class, 'rollbackStage'])->name('rollback-stage');
@@ -408,6 +496,7 @@ Route::middleware('auth')->group(function () {
 
     // Integrated Project Tracking Cockpit (11 Tahap Workflow & Workload Matriks + Excel Tracking Dok)
     Route::get('/core/tracking', [\App\Http\Controllers\ProjectTrackingController::class, 'index'])->name('core.tracking.index');
+    Route::post('/core/tracking/sla-config', [\App\Http\Controllers\ProjectTrackingController::class, 'updateStageSla'])->name('core.tracking.sla-config');
     Route::post('/core/tracking/auto-assign-all', [\App\Http\Controllers\ProjectTrackingController::class, 'autoAssignAll'])->name('core.tracking.auto-assign-all');
     Route::post('/core/tracking/{id}/quick-update', [\App\Http\Controllers\ProjectTrackingController::class, 'quickUpdateTrackingDok'])->name('core.tracking.quick-update');
     Route::post('/core/tracking/{id}/live-detect', [\App\Http\Controllers\TrafficWorkflowController::class, 'detectLiveArrival'])->name('core.tracking.live-detect');
@@ -424,17 +513,28 @@ Route::middleware('auth')->group(function () {
     Route::prefix('core/do')->name('core.do.')->group(function () {
         Route::get('/', [\App\Http\Controllers\DoWorkflowController::class, 'index'])->name('index');
         Route::post('/{id}/send-email', [\App\Http\Controllers\DoWorkflowController::class, 'sendVendorEmail'])->name('send-email');
+        Route::post('/{id}/eta', [\App\Http\Controllers\DoWorkflowController::class, 'updateEta'])->name('eta.update');
+        Route::post('/{id}/documents', [\App\Http\Controllers\DoWorkflowController::class, 'uploadDocument'])->name('documents.store');
+        Route::get('/{id}/download-all-pdf', [\App\Http\Controllers\DoWorkflowController::class, 'downloadAllPdf'])->name('download-all-pdf');
+        Route::post('/{id}/payment-request', [\App\Http\Controllers\DoWorkflowController::class, 'storePaymentRequest'])->name('payment-request.store');
         Route::post('/{id}/release-do', [\App\Http\Controllers\DoWorkflowController::class, 'releaseDo'])->name('release-do');
     });
 
     // Tim Traffic Lifecycle, Behandle, Foto Pemeriksaan & Resealing, & Gate Out
     Route::prefix('core/traffic')->name('core.traffic.')->group(function () {
         Route::get('/', [\App\Http\Controllers\TrafficWorkflowController::class, 'index'])->name('index');
+        Route::get('/ops', [\App\Http\Controllers\TrafficOpsController::class, 'index'])->name('ops');
+        Route::post('/ops/surat-tugas', [\App\Http\Controllers\TrafficOpsController::class, 'storeSuratTugas'])->name('ops.surat-tugas.store');
+        Route::get('/ops/surat-tugas/{suratId}/print', [\App\Http\Controllers\TrafficOpsController::class, 'printSuratTugas'])->name('ops.surat-tugas.print');
+        Route::post('/ops/trucking-portal', [\App\Http\Controllers\TrafficOpsController::class, 'generateTruckingPortal'])->name('ops.trucking-portal.store');
+        Route::post('/ops/messenger', [\App\Http\Controllers\TrafficOpsController::class, 'storeMessengerTask'])->name('ops.messenger.store');
+        Route::post('/ops/messenger/{taskId}/complete', [\App\Http\Controllers\TrafficOpsController::class, 'completeMessengerTask'])->name('ops.messenger.complete');
         Route::post('/{id}/customs-status', [\App\Http\Controllers\TrafficWorkflowController::class, 'updateCustomsStatus'])->name('customs-status');
         Route::post('/{id}/tracking', [\App\Http\Controllers\TrafficWorkflowController::class, 'updateTracking'])->name('tracking.update');
         Route::post('/{id}/live-detect', [\App\Http\Controllers\TrafficWorkflowController::class, 'detectLiveArrival'])->name('live-detect');
         Route::post('/{id}/customs-responses', [\App\Http\Controllers\TrafficWorkflowController::class, 'updateCustomsResponses'])->name('customs-responses');
         Route::post('/{id}/inspection-photos', [\App\Http\Controllers\TrafficWorkflowController::class, 'uploadInspectionPhotos'])->name('inspection-photos.store');
+        Route::get('/{id}/inspection-photos/{photoId}', [\App\Http\Controllers\TrafficWorkflowController::class, 'showInspectionPhoto'])->name('inspection-photos.show');
         Route::delete('/{id}/inspection-photos/{photoId}', [\App\Http\Controllers\TrafficWorkflowController::class, 'deleteInspectionPhoto'])->name('inspection-photos.destroy');
         Route::post('/{id}/operation-costs', [\App\Http\Controllers\TrafficWorkflowController::class, 'storeOperationCost'])->name('operation-costs.store');
         Route::post('/{id}/gate-out', [\App\Http\Controllers\TrafficWorkflowController::class, 'gateOut'])->name('gate-out');
@@ -446,6 +546,11 @@ Route::middleware('auth')->group(function () {
         Route::get('/', [\App\Http\Controllers\ClientInvoiceController::class, 'index'])->name('index');
         Route::post('/store', [\App\Http\Controllers\ClientInvoiceController::class, 'store'])->name('store');
         Route::get('/{id}', [\App\Http\Controllers\ClientInvoiceController::class, 'show'])->name('show');
+        Route::post('/{id}/items', [\App\Http\Controllers\ClientInvoiceController::class, 'addItem'])->name('items.store');
+        Route::put('/{id}/items/{lineId}', [\App\Http\Controllers\ClientInvoiceController::class, 'updateItem'])->name('items.update');
+        Route::delete('/{id}/items/{lineId}', [\App\Http\Controllers\ClientInvoiceController::class, 'deleteItem'])->name('items.destroy');
+        Route::post('/{id}/revise', [\App\Http\Controllers\ClientInvoiceController::class, 'revise'])->name('revise');
+        Route::post('/{id}/partial-pay', [\App\Http\Controllers\ClientInvoiceController::class, 'recordPayment'])->name('partial-pay');
         Route::post('/{id}/pay', [\App\Http\Controllers\ClientInvoiceController::class, 'markAsPaid'])->name('pay');
     });
 
@@ -457,14 +562,29 @@ Route::middleware('auth')->group(function () {
         Route::post('/{id}/pay', [\App\Http\Controllers\VendorBillController::class, 'pay'])->name('pay');
     });
 
-    // Finance Cash & Bank (Buku Kas, Mutasi & Pindah Buku)
+    // Finance Cash & Bank (Buku Kas, Mutasi, Pindah Buku & Rekonsiliasi BCA/Mandiri)
     Route::prefix('finance/cash-bank')->name('finance.cash-bank.')->group(function () {
         Route::get('/', [\App\Http\Controllers\CashBankController::class, 'index'])->name('index');
         Route::post('/accounts', [\App\Http\Controllers\CashBankController::class, 'storeAccount'])->name('accounts.store');
         Route::post('/transactions', [\App\Http\Controllers\CashBankController::class, 'storeTransaction'])->name('transactions.store');
         Route::post('/transfer', [\App\Http\Controllers\CashBankController::class, 'transfer'])->name('transfer');
         Route::post('/transactions/{id}/reconcile', [\App\Http\Controllers\CashBankController::class, 'reconcile'])->name('transactions.reconcile');
+        Route::get('/reconcile-center', [\App\Http\Controllers\BankReconciliationController::class, 'index'])->name('recon.index');
+        Route::post('/reconcile-center/import', [\App\Http\Controllers\BankReconciliationController::class, 'import'])->name('recon.import');
+        Route::post('/reconcile-center/lines/{lineId}/match', [\App\Http\Controllers\BankReconciliationController::class, 'manualMatch'])->name('recon.match');
+        Route::post('/reconcile-center/lines/{lineId}/unmatch', [\App\Http\Controllers\BankReconciliationController::class, 'unmatch'])->name('recon.unmatch');
+        Route::get('/reconcile-center/{batchId}/export', [\App\Http\Controllers\BankReconciliationController::class, 'exportReport'])->name('recon.export');
     });
+
+    // Finance Approval Center & 9 Laporan Finance Terintegrasi
+    Route::get('/finance/approvals', [\App\Http\Controllers\FinanceOpsController::class, 'approvals'])->name('finance.approvals');
+    Route::post('/finance/expenses/store', [\App\Http\Controllers\FinanceOpsController::class, 'storeExpense'])->name('finance.expenses.store');
+    Route::post('/finance/expenses/{id}/approve', [\App\Http\Controllers\FinanceOpsController::class, 'approveExpense'])->name('finance.expenses.approve');
+    Route::post('/finance/expenses/{id}/pay', [\App\Http\Controllers\FinanceOpsController::class, 'payExpense'])->name('finance.expenses.pay');
+    Route::post('/finance/expenses/{id}/reject', [\App\Http\Controllers\FinanceOpsController::class, 'rejectExpense'])->name('finance.expenses.reject');
+    Route::post('/finance/do-payments/{id}/pay', [\App\Http\Controllers\FinanceOpsController::class, 'payDoPayment'])->name('finance.do-payments.pay');
+    Route::post('/finance/payroll-runs/{id}/recap-paid', [\App\Http\Controllers\FinanceOpsController::class, 'markPayrollRecapPaid'])->name('finance.payroll-runs.recap-paid');
+    Route::get('/finance/reports', [\App\Http\Controllers\FinanceOpsController::class, 'reports'])->name('finance.reports');
 
     // Finance Tax (Perpajakan PPN 1.1% PMK 71/2022 & PPh 23)
     Route::prefix('finance/tax')->name('finance.tax.')->group(function () {
@@ -490,6 +610,19 @@ Route::middleware('auth')->group(function () {
         Route::get('/', [\App\Http\Controllers\SalesVisitController::class, 'index'])->name('index');
         Route::post('/check-in', [\App\Http\Controllers\SalesVisitController::class, 'checkIn'])->name('check-in');
         Route::post('/{id}/check-out', [\App\Http\Controllers\SalesVisitController::class, 'checkOut'])->name('check-out');
+        Route::get('/{id}/photo', [\App\Http\Controllers\SalesVisitController::class, 'showPhoto'])->name('photo');
+    });
+
+    // ==========================================
+    // Enterprise Salesman Tracking & Field Activity
+    // ==========================================
+    Route::prefix('crm/sales-tracking')->name('crm.sales-tracking.')->group(function () {
+        Route::get('/', [\App\Http\Controllers\SalesTrackingController::class, 'index'])->name('index');
+        Route::post('/ping', [\App\Http\Controllers\SalesTrackingController::class, 'pingLocation'])->name('ping');
+        Route::get('/live-data', [\App\Http\Controllers\SalesTrackingController::class, 'liveData'])->name('live-data');
+        Route::get('/route-data', [\App\Http\Controllers\SalesTrackingController::class, 'routeData'])->name('route-data');
+        Route::post('/targets', [\App\Http\Controllers\SalesTrackingController::class, 'storeTarget'])->name('targets.store');
+        Route::get('/reports/export', [\App\Http\Controllers\SalesTrackingController::class, 'exportReport'])->name('reports.export');
     });
 
     // ==========================================
@@ -504,6 +637,41 @@ Route::middleware('auth')->group(function () {
     });
 
     // ==========================================
+    // Enterprise Assets Management (Karyawan & Perusahaan)
+    // ==========================================
+    Route::prefix('assets')->name('assets.')->group(function () {
+        Route::get('/', [\App\Http\Controllers\AssetManagementController::class, 'index'])->name('index');
+        Route::post('/', [\App\Http\Controllers\AssetManagementController::class, 'store'])->name('store');
+        Route::post('/{asset}/assign', [\App\Http\Controllers\AssetManagementController::class, 'assign'])->name('assign');
+        Route::post('/{asset}/return', [\App\Http\Controllers\AssetManagementController::class, 'returnAsset'])->name('return');
+        Route::get('/export', [\App\Http\Controllers\AssetManagementController::class, 'export'])->name('export');
+    });
+
+    // ==========================================
+    // Enterprise Project Management
+    // ==========================================
+    Route::prefix('projects')->name('projects.')->group(function () {
+        Route::get('/', [\App\Http\Controllers\ProjectManagementController::class, 'index'])->name('index');
+        Route::post('/', [\App\Http\Controllers\ProjectManagementController::class, 'store'])->name('store');
+        Route::post('/{project}/status', [\App\Http\Controllers\ProjectManagementController::class, 'updateStatus'])->name('status');
+        Route::post('/{project}/tasks', [\App\Http\Controllers\ProjectManagementController::class, 'addTask'])->name('tasks.store');
+    });
+
+    // ==========================================
+    // Kalender Kegiatan & Agenda (Google Calendar Sync)
+    // ==========================================
+    Route::prefix('calendar')->name('calendar.')->group(function () {
+        Route::get('/', [\App\Http\Controllers\CalendarController::class, 'index'])->name('index');
+        Route::post('/', [\App\Http\Controllers\CalendarController::class, 'store'])->name('store');
+        Route::delete('/{event}', [\App\Http\Controllers\CalendarController::class, 'destroy'])->name('destroy');
+        Route::get('/feed.ics', [\App\Http\Controllers\CalendarController::class, 'exportIcs'])->name('ics');
+        Route::get('/google/connect', [\App\Http\Controllers\CalendarController::class, 'connectGoogle'])->name('google.connect');
+        Route::get('/google/callback', [\App\Http\Controllers\CalendarController::class, 'callbackGoogle'])->name('google.callback');
+        Route::post('/google/sync', [\App\Http\Controllers\CalendarController::class, 'syncGoogle'])->name('google.sync');
+        Route::post('/google/disconnect', [\App\Http\Controllers\CalendarController::class, 'disconnectGoogle'])->name('google.disconnect');
+    });
+
+    // ==========================================
     // Template PDF & Cetak Resmi Routes
     // ==========================================
     Route::prefix('print')->name('pdf.')->group(function () {
@@ -511,6 +679,8 @@ Route::middleware('auth')->group(function () {
         Route::get('/shipments/{id}/peb', [\App\Http\Controllers\PdfController::class, 'peb'])->name('peb');
         Route::get('/shipments/{id}/surat-jalan', [\App\Http\Controllers\PdfController::class, 'suratJalan'])->name('surat-jalan');
         Route::get('/shipments/{id}/do-request', [\App\Http\Controllers\PdfController::class, 'doRequest'])->name('do-request');
+        Route::get('/shipments/{id}/surat-tugas-do', [\App\Http\Controllers\PdfController::class, 'suratTugasDo'])->name('surat-tugas-do');
+        Route::get('/shipments/{id}/surat-tugas-spjm', [\App\Http\Controllers\PdfController::class, 'suratTugasSpjm'])->name('surat-tugas-spjm');
         Route::get('/shipments/{id}/billing', [\App\Http\Controllers\PdfController::class, 'billingMpn'])->name('billing');
         Route::get('/invoices/{id}', [\App\Http\Controllers\PdfController::class, 'invoice'])->name('invoice');
         Route::get('/quotations/{id}', [\App\Http\Controllers\PdfController::class, 'quotation'])->name('quotation');

@@ -58,17 +58,14 @@ class CrmSendWhatsappTool implements McpToolInterface
             return ['success' => false, 'error' => 'Parameter phone dan message wajib diisi.'];
         }
 
-        // Catat ke CrmMessage jika tabel tersedia
-        try {
-            CrmMessage::create([
-                'phone_number' => $phone,
-                'direction' => 'OUTGOING',
-                'message_body' => $message,
-                'status' => 'SENT',
-                'sent_at' => now(),
-            ]);
-        } catch (\Throwable $e) {
-            // Ignore if schema slightly differs
+        $waba = app(\App\Services\Crm\MetaWabaService::class);
+        $dispatch = $waba->sendTextMessage($phone, $message);
+
+        if (empty($dispatch['success'])) {
+            return [
+                'success' => false,
+                'error' => $dispatch['error'] ?? 'Gagal mengirim pesan WhatsApp melalui Meta WABA Gateway.',
+            ];
         }
 
         return [
@@ -76,7 +73,8 @@ class CrmSendWhatsappTool implements McpToolInterface
             'message' => "Pesan WhatsApp berhasil dikirim ke nomor +{$phone}.",
             'details' => [
                 'recipient' => '+' . $phone,
-                'status' => 'DELIVERED',
+                'status' => 'SENT',
+                'message_id' => $dispatch['message_id'] ?? null,
                 'timestamp' => now()->toDateTimeString(),
                 'preview' => substr($message, 0, 100) . '...',
             ],

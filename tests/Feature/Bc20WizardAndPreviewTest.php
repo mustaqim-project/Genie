@@ -26,6 +26,7 @@ class Bc20WizardAndPreviewTest extends TestCase
         parent::setUp();
 
         Storage::fake('public');
+        Storage::fake('private');
 
         $pView = Permission::firstOrCreate(['code' => 'document.view'], ['name' => 'View Document', 'module' => 'core']);
         $pCreate = Permission::firstOrCreate(['code' => 'document.create'], ['name' => 'Create Document', 'module' => 'core']);
@@ -95,8 +96,9 @@ class Bc20WizardAndPreviewTest extends TestCase
         ]);
 
         $shipment = $ceisaDoc->ensureShipment();
-        $pdfFile = UploadedFile::fake()->create('INVOICE_BC2026.pdf', 120, 'application/pdf');
-        $storedPath = $pdfFile->storeAs('shipment_docs/' . $shipment->id, 'INVOICE_BC2026.pdf', 'public');
+        $pdfBytes = "%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\n%%EOF";
+        $pdfFile = UploadedFile::fake()->createWithContent('INVOICE_BC2026.pdf', $pdfBytes);
+        $storedPath = $pdfFile->storeAs('shipment_docs/' . $shipment->id, 'INVOICE_BC2026.pdf', 'private');
 
         $shipDoc = $shipment->documents()->create([
             'jenis_dokumen' => 'INVOICE',
@@ -158,7 +160,7 @@ class Bc20WizardAndPreviewTest extends TestCase
         ]);
 
         // 1. Unggah dokumen baru langsung dari tab Dokumen wizard
-        $newPdf = UploadedFile::fake()->create('COO_FORME_001.pdf', 90, 'application/pdf');
+        $newPdf = UploadedFile::fake()->createWithContent('COO_FORME_001.pdf', "%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\n%%EOF");
         $uploadRes = $this->actingAs($this->editorUser)->postJson(route('bc20.upload-document', $ceisaDoc->id), [
             'file' => $newPdf,
             'kode_dokumen' => '861',

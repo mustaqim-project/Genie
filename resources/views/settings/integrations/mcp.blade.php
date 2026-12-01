@@ -18,12 +18,80 @@ window.mcpIntegrationApp = function mcpIntegrationApp() {
         testLoading: false,
         testResult: null,
         
-        batchText: @json($samplePackingList),
+        batchText: {{ \Illuminate\Support\Js::from($samplePackingList) }},
+        samplePackingListDefault: {{ \Illuminate\Support\Js::from($samplePackingList) }},
+        sseEndpointUrl: {{ \Illuminate\Support\Js::from($sseEndpoint) }},
+        executeEndpointUrl: {{ \Illuminate\Support\Js::from($executeEndpoint) }},
         batchLoading: false,
         batchResult: null,
         
         copyToast: false,
         copyMsg: '',
+
+        loadSamplePackingList() {
+            this.batchText = this.samplePackingListDefault;
+        },
+
+        mcpClientConfigJson() {
+            return JSON.stringify({
+                mcpServers: {
+                    'genie-customs': {
+                        url: this.sseEndpointUrl + '?token=' + this.getToken()
+                    }
+                }
+            }, null, 2);
+        },
+
+        pythonSnippet() {
+            return [
+                'import requests',
+                '',
+                `GENIE_TOKEN = '${this.getToken()}'`,
+                `EXECUTE_URL = '${this.executeEndpointUrl}'`,
+                '',
+                '# 1. Panggil MCP Tool: Cek Pos Tarif HS Code & Dokumen Lartas',
+                'response = requests.post(',
+                '    EXECUTE_URL,',
+                '    headers={',
+                "        'Authorization': f'Bearer {GENIE_TOKEN}',",
+                "        'Content-Type': 'application/json'",
+                '    },',
+                '    json={',
+                "        'jsonrpc': '2.0',",
+                "        'id': 1,",
+                "        'method': 'tools/call',",
+                "        'params': {",
+                "            'name': 'check_hs_code',",
+                "            'arguments': {",
+                "                'query': 'HYDRAULIC BREAKER DYB800 STRAIGHT TYPE',",
+                "                'direction': 'IMPORT_BC20'",
+                '            }',
+                '        }',
+                '    }',
+                ')',
+                '',
+                'result = response.json()',
+                "print('Hasil Deteksi Pos Tarif:', result['result']['structured_data'])",
+            ].join('\n');
+        },
+
+        curlSnippet() {
+            const payload = JSON.stringify({
+                jsonrpc: '2.0',
+                id: 1,
+                method: 'tools/call',
+                params: {
+                    name: 'check_hs_code',
+                    arguments: { query: 'HYDRAULIC BREAKER DYB800' }
+                }
+            }, null, 2).split('\n').map((l, idx) => idx === 0 ? l : '  ' + l).join('\n');
+            return [
+                `curl -X POST '${this.executeEndpointUrl}' \\`,
+                `  -H 'Authorization: Bearer ${this.getToken()}' \\`,
+                `  -H 'Content-Type: application/json' \\`,
+                `  -d '${payload}'`,
+            ].join('\n');
+        },
 
         selectedScopes: ['*'],
         scopePresets: {
@@ -82,13 +150,17 @@ window.mcpIntegrationApp = function mcpIntegrationApp() {
 
         async runCheckHs() {
             if (!this.testQuery.trim()) return;
+            if (!this.customToken || !this.customToken.trim()) {
+                this.testResult = { error: 'Token Akses MCP belum diisi. Buat token di tab "Kunci Akses AI" lalu tempel di tab "Panduan Koneksi AI Client".' };
+                return;
+            }
             this.testLoading = true;
             this.testResult = null;
             try {
-                const headers = { 'Content-Type': 'application/json' };
-                if (this.customToken && this.customToken.trim().length > 0) {
-                    headers['Authorization'] = 'Bearer ' + this.customToken.trim();
-                }
+                const headers = {
+                    'Content-Type': 'application/json',
+                    'Authorization': 'Bearer ' + this.customToken.trim()
+                };
 
                 const res = await fetch('{{ route('api.mcp.execute') }}', {
                     method: 'POST',
@@ -107,7 +179,7 @@ window.mcpIntegrationApp = function mcpIntegrationApp() {
                     })
                 });
                 const data = await res.json();
-                this.testResult = data.result?.structured_data || data;
+                this.testResult = data.result?.structured_data || (data.error ? { error: data.error.message || data.error } : data);
             } catch (e) {
                 this.testResult = { error: 'Gagal terhubung ke MCP Server: ' + e.message };
             } finally {
@@ -118,13 +190,17 @@ window.mcpIntegrationApp = function mcpIntegrationApp() {
 
         async runBatchPackingList() {
             if (!this.batchText.trim()) return;
+            if (!this.customToken || !this.customToken.trim()) {
+                this.batchResult = { error: 'Token Akses MCP belum diisi. Buat token di tab "Kunci Akses AI" lalu tempel di tab "Panduan Koneksi AI Client".' };
+                return;
+            }
             this.batchLoading = true;
             this.batchResult = null;
             try {
-                const headers = { 'Content-Type': 'application/json' };
-                if (this.customToken && this.customToken.trim().length > 0) {
-                    headers['Authorization'] = 'Bearer ' + this.customToken.trim();
-                }
+                const headers = {
+                    'Content-Type': 'application/json',
+                    'Authorization': 'Bearer ' + this.customToken.trim()
+                };
 
                 const res = await fetch('{{ route('api.mcp.execute') }}', {
                     method: 'POST',
@@ -143,7 +219,7 @@ window.mcpIntegrationApp = function mcpIntegrationApp() {
                     })
                 });
                 const data = await res.json();
-                this.batchResult = data.result?.structured_data || data;
+                this.batchResult = data.result?.structured_data || (data.error ? { error: data.error.message || data.error } : data);
             } catch (e) {
                 this.batchResult = { error: 'Gagal memproses parsing packing list: ' + e.message };
             } finally {
@@ -281,6 +357,24 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
 
     <!-- TAB 1: LIVE TESTER DETEKSI HS & PACKING LIST -->
     <div x-show="activeTab === 'tester'" class="space-y-6">
+
+        <!-- Bearer Token Bar for Authenticated MCP Testing -->
+        <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-4 border border-black/[0.06] dark:border-white/[0.08] shadow-xs flex flex-col sm:flex-row sm:items-center gap-3">
+            <div class="flex-1">
+                <label class="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    Token Autentikasi MCP (Wajib untuk Endpoint <code>/api/mcp/execute</code>):
+                </label>
+                <input type="password"
+                       x-model="customToken"
+                       placeholder="Tempel token genie_mcp_live_... Anda di sini"
+                       class="w-full px-3.5 py-2 rounded-xl border border-black/10 dark:border-white/10 bg-black/[0.02] dark:bg-white/[0.04] text-slate-900 dark:text-white font-mono text-xs focus:ring-2 focus:ring-[#0284c7] focus:outline-none">
+            </div>
+            <button type="button"
+                    @click="activeTab = 'tokens'; showTokenModal = true"
+                    class="btn-apple-filled px-4 py-2 text-xs shrink-0 cursor-pointer">
+                + Buat Token Baru
+            </button>
+        </div>
         
         <!-- Sub-Card 1: Cek HS Code Tunggal -->
         <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-6 border border-black/[0.06] dark:border-white/[0.08] shadow-xs">
@@ -406,7 +500,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
 
                 <div class="flex items-center justify-between">
                     <button type="button" 
-                            @click="batchText = @json($samplePackingList)" 
+                            @click="loadSamplePackingList()" 
                             class="text-xs text-[#0284c7] hover:underline font-semibold cursor-pointer">
                         &larr; Muat Ulang Contoh 17 Item Samarinda
                     </button>
@@ -720,22 +814,10 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                 Tambahkan konfigurasi berikut ke file <code>claude_desktop_config.json</code> Anda (lokasi: <code>%APPDATA%\Claude\claude_desktop_config.json</code> di Windows):
             </div>
             <div class="relative">
-                <pre class="bg-slate-950 text-sky-300 p-4 rounded-2xl text-xs font-mono overflow-x-auto" 
-                     x-text="JSON.stringify({
-    'mcpServers': {
-        'genie-customs': {
-            'url': '{{ $sseEndpoint }}?token=' + getToken()
-        }
-    }
-}, null, 2)"></pre>
-                <button type="button" 
-                        @click="copyToClipboard(JSON.stringify({
-    'mcpServers': {
-        'genie-customs': {
-            'url': '{{ $sseEndpoint }}?token=' + getToken()
-        }
-    }
-}, null, 2), 'Konfigurasi Claude Desktop disalin!')" 
+                <pre class="bg-slate-950 text-sky-300 p-4 rounded-2xl text-xs font-mono overflow-x-auto"
+                     x-text="mcpClientConfigJson()"></pre>
+                <button type="button"
+                        @click="copyToClipboard(mcpClientConfigJson(), 'Konfigurasi Claude Desktop disalin!')"
                         class="absolute top-3 right-3 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-[11px] font-semibold transition-colors cursor-pointer flex items-center gap-1.5">
                     <i data-lucide="copy" class="w-3 h-3"></i>
                     <span>Salin JSON</span>
@@ -749,22 +831,10 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                 Buka <strong>Cursor Settings &rarr; Features &rarr; MCP Servers</strong>, lalu tambahkan server baru bertipe <strong>SSE</strong>:
             </div>
             <div class="relative">
-                <pre class="bg-slate-950 text-emerald-300 p-4 rounded-2xl text-xs font-mono overflow-x-auto" 
-                     x-text="JSON.stringify({
-    'mcpServers': {
-        'genie-customs': {
-            'url': '{{ $sseEndpoint }}?token=' + getToken()
-        }
-    }
-}, null, 2)"></pre>
-                <button type="button" 
-                        @click="copyToClipboard(JSON.stringify({
-    'mcpServers': {
-        'genie-customs': {
-            'url': '{{ $sseEndpoint }}?token=' + getToken()
-        }
-    }
-}, null, 2), 'Konfigurasi Cursor disalin!')" 
+                <pre class="bg-slate-950 text-emerald-300 p-4 rounded-2xl text-xs font-mono overflow-x-auto"
+                     x-text="mcpClientConfigJson()"></pre>
+                <button type="button"
+                        @click="copyToClipboard(mcpClientConfigJson(), 'Konfigurasi Cursor disalin!')"
                         class="absolute top-3 right-3 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-[11px] font-semibold transition-colors cursor-pointer flex items-center gap-1.5">
                     <i data-lucide="copy" class="w-3 h-3"></i>
                     <span>Salin JSON</span>
@@ -794,62 +864,9 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
             </div>
             <div class="relative">
                 <pre class="bg-slate-950 text-indigo-300 p-4 rounded-2xl text-xs font-mono overflow-x-auto"
-                     x-text="`import requests
-
-GENIE_TOKEN = '${getToken()}'
-EXECUTE_URL = '{{ $executeEndpoint }}'
-
-# 1. Panggil MCP Tool: Cek Pos Tarif HS Code & Dokumen Lartas
-response = requests.post(
-    EXECUTE_URL,
-    headers={
-        'Authorization': f'Bearer {GENIE_TOKEN}',
-        'Content-Type': 'application/json'
-    },
-    json={
-        'jsonrpc': '2.0',
-        'id': 1,
-        'method': 'tools/call',
-        'params': {
-            'name': 'check_hs_code',
-            'arguments': {
-                'query': 'HYDRAULIC BREAKER DYB800 STRAIGHT TYPE',
-                'direction': 'IMPORT_BC20'
-            }
-        }
-    }
-)
-
-result = response.json()
-print('Hasil Deteksi Pos Tarif:', result['result']['structured_data'])`"></pre>
-                <button type="button" 
-                        @click="copyToClipboard(`import requests
-
-GENIE_TOKEN = '${getToken()}'
-EXECUTE_URL = '{{ $executeEndpoint }}'
-
-response = requests.post(
-    EXECUTE_URL,
-    headers={
-        'Authorization': f'Bearer {GENIE_TOKEN}',
-        'Content-Type': 'application/json'
-    },
-    json={
-        'jsonrpc': '2.0',
-        'id': 1,
-        'method': 'tools/call',
-        'params': {
-            'name': 'check_hs_code',
-            'arguments': {
-                'query': 'HYDRAULIC BREAKER DYB800 STRAIGHT TYPE',
-                'direction': 'IMPORT_BC20'
-            }
-        }
-    }
-)
-
-result = response.json()
-print('Hasil Deteksi Pos Tarif:', result['result']['structured_data'])`, 'Kode Python disalin!')" 
+                     x-text="pythonSnippet()"></pre>
+                <button type="button"
+                        @click="copyToClipboard(pythonSnippet(), 'Kode Python disalin!')"
                         class="absolute top-3 right-3 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-[11px] font-semibold transition-colors cursor-pointer flex items-center gap-1.5">
                     <i data-lucide="copy" class="w-3 h-3"></i>
                     <span>Salin Kode</span>
@@ -864,35 +881,9 @@ print('Hasil Deteksi Pos Tarif:', result['result']['structured_data'])`, 'Kode P
             </div>
             <div class="relative">
                 <pre class="bg-slate-950 text-amber-300 p-4 rounded-2xl text-xs font-mono overflow-x-auto"
-                     x-text="`curl -X POST '{{ $executeEndpoint }}' \\
-  -H 'Authorization: Bearer ${getToken()}' \\
-  -H 'Content-Type: application/json' \\
-  -d '{
-    \"jsonrpc\": \"2.0\",
-    \"id\": 1,
-    \"method\": \"tools/call\",
-    \"params\": {
-      \"name\": \"check_hs_code\",
-      \"arguments\": {
-        \"query\": \"HYDRAULIC BREAKER DYB800\"
-      }
-    }
-  }'`"></pre>
-                <button type="button" 
-                        @click="copyToClipboard(`curl -X POST '{{ $executeEndpoint }}' \\
-  -H 'Authorization: Bearer ${getToken()}' \\
-  -H 'Content-Type: application/json' \\
-  -d '{
-    \"jsonrpc\": \"2.0\",
-    \"id\": 1,
-    \"method\": \"tools/call\",
-    \"params\": {
-      \"name\": \"check_hs_code\",
-      \"arguments\": {
-        \"query\": \"HYDRAULIC BREAKER DYB800\"
-      }
-    }
-  }'`, 'cURL command disalin!')" 
+                     x-text="curlSnippet()"></pre>
+                <button type="button"
+                        @click="copyToClipboard(curlSnippet(), 'cURL command disalin!')"
                         class="absolute top-3 right-3 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-[11px] font-semibold transition-colors cursor-pointer flex items-center gap-1.5">
                     <i data-lucide="copy" class="w-3 h-3"></i>
                     <span>Salin cURL</span>

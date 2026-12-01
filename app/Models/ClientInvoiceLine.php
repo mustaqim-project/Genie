@@ -17,11 +17,19 @@ class ClientInvoiceLine extends Model
     protected $fillable = [
         'invoice_id',
         'description',
+        'line_kind',
+        'qty',
+        'unit_price_idr',
+        'hpp_idr',
         'amount',
         'cost_item_id',
+        'proof_file_path',
     ];
 
     protected $casts = [
+        'qty' => 'decimal:2',
+        'unit_price_idr' => 'decimal:2',
+        'hpp_idr' => 'decimal:2',
         'amount' => 'decimal:2',
     ];
 

@@ -67,7 +67,7 @@
                         Swal.fire({
                             icon: 'info',
                             title: 'Informasi 2FA',
-                            text: {!! json_encode(session('info')) !!},
+                            text: {{ \Illuminate\Support\Js::from(session('info')) }},
                             confirmButtonColor: '#0071E3',
                             background: '#1E293B',
                             color: '#F8FAFC'
@@ -86,7 +86,7 @@
                         Swal.fire({
                             icon: 'success',
                             title: 'Berhasil',
-                            text: {!! json_encode(session('success')) !!},
+                            text: {{ \Illuminate\Support\Js::from(session('success')) }},
                             confirmButtonColor: '#0071E3',
                             background: '#1E293B',
                             color: '#F8FAFC'
@@ -105,7 +105,7 @@
                         Swal.fire({
                             icon: 'error',
                             title: 'Kode OTP Salah',
-                            text: {!! json_encode($errors->first('otp')) !!},
+                            text: {{ \Illuminate\Support\Js::from($errors->first('otp')) }},
                             confirmButtonColor: '#0071E3',
                             background: '#1E293B',
                             color: '#F8FAFC'

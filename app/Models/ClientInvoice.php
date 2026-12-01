@@ -12,11 +12,22 @@ class ClientInvoice extends Model
 {
     use HasFactory, HasUuids, SoftDeletes, Auditable;
 
+    public const TYPE_JASA = 'JASA';
+    public const TYPE_REMBES = 'REMBES';
+    public const TYPE_GABUNGAN = 'GABUNGAN';
+
+    public const INVOICE_TYPES = [
+        self::TYPE_JASA => 'Invoice Jasa (HPP, PPN & PPh)',
+        self::TYPE_REMBES => 'Invoice Rembes (Cost-to-Cost)',
+        self::TYPE_GABUNGAN => 'Invoice Gabungan (Jasa + Talangan)',
+    ];
+
     protected $keyType = 'string';
     public $incrementing = false;
 
     protected $fillable = [
         'invoice_no',
+        'invoice_type',
         'shipment_id',
         'quotation_id',
         'client_id',
@@ -27,13 +38,23 @@ class ClientInvoice extends Model
         'jasa_ppjk_idr',
         'biaya_trucking_idr',
         'subtotal_idr',
+        'hpp_idr',
         'ppn_jasa_idr',
+        'ppn_rate_pct',
+        'pph_type',
+        'pph_rate_pct',
+        'pph_amount_idr',
         'total_tagihan_idr',
         'deposit_deducted_idr',
         'sisa_tagihan_idr',
+        'paid_amount_idr',
         'status',
+        'revision_number',
+        'parent_invoice_id',
+        'revision_reason',
         'paid_at',
         'catatan_pembayaran',
+        'proof_file_path',
         'created_by_user_id',
     ];
 
@@ -46,11 +67,45 @@ class ClientInvoice extends Model
         'jasa_ppjk_idr' => 'decimal:2',
         'biaya_trucking_idr' => 'decimal:2',
         'subtotal_idr' => 'decimal:2',
+        'hpp_idr' => 'decimal:2',
         'ppn_jasa_idr' => 'decimal:2',
+        'ppn_rate_pct' => 'decimal:3',
+        'pph_rate_pct' => 'decimal:3',
+        'pph_amount_idr' => 'decimal:2',
         'total_tagihan_idr' => 'decimal:2',
         'deposit_deducted_idr' => 'decimal:2',
         'sisa_tagihan_idr' => 'decimal:2',
+        'paid_amount_idr' => 'decimal:2',
+        'revision_number' => 'integer',
     ];
+
+    public function parentInvoice()
+    {
+        return $this->belongsTo(self::class, 'parent_invoice_id');
+    }
+
+    public function revisions()
+    {
+        return $this->hasMany(self::class, 'parent_invoice_id')->latest();
+    }
+
+    public function isRembes(): bool
+    {
+        return ($this->invoice_type ?? self::TYPE_JASA) === self::TYPE_REMBES;
+    }
+
+    public function hasAnyPayment(): bool
+    {
+        return $this->status === 'PAID'
+            || $this->status === 'PARTIALLY_PAID'
+            || (float) ($this->paid_amount_idr ?? 0) > 0
+            || (float) ($this->deposit_deducted_idr ?? 0) > 0;
+    }
+
+    public function isEditableBeforePayment(): bool
+    {
+        return !$this->hasAnyPayment() && $this->status !== 'VOID';
+    }
 
     public function shipment()
     {
@@ -109,10 +164,27 @@ class ClientInvoice extends Model
 
     public static function generateInvoiceNo(): string
     {
-        $prefix = 'INV-' . date('Ym') . '-';
-        $latest = self::where('invoice_no', 'like', "{$prefix}%")->latest('created_at')->first();
-        $next = $latest ? ((int) substr($latest->invoice_no, -4) + 1) : 1;
+        $prefix = 'INV-' . now()->format('Ym') . '-';
+        $pattern = '/^' . preg_quote($prefix, '/') . '(\d+)$/';
 
-        return $prefix . str_pad($next, 4, '0', STR_PAD_LEFT);
+        $maxSeq = 0;
+        $existingNos = self::withTrashed()
+            ->where('invoice_no', 'like', "{$prefix}%")
+            ->pluck('invoice_no');
+
+        foreach ($existingNos as $no) {
+            if (preg_match($pattern, (string) $no, $m)) {
+                $maxSeq = max($maxSeq, (int) $m[1]);
+            }
+        }
+
+        $next = $maxSeq + 1;
+        $candidate = $prefix . str_pad((string) $next, 4, '0', STR_PAD_LEFT);
+        while (self::withTrashed()->where('invoice_no', $candidate)->exists()) {
+            $next++;
+            $candidate = $prefix . str_pad((string) $next, 4, '0', STR_PAD_LEFT);
+        }
+
+        return $candidate;
     }
 }

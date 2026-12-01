@@ -119,7 +119,7 @@ class CustomsTrackingIntegrationTest extends TestCase
         // Kedua jenis dokumen muncul di Semua Proyek
         $response->assertSee('BC 2.0 IMPOR');
         $response->assertSee('BC 3.0 EKSPOR');
-        $response->assertSee('Daftar Proyek Shipment Aktif');
+        $response->assertSee('Ledger Gabungan BC 2.0 (PIB Impor) & BC 3.0 (PEB Ekspor)');
     }
 
     /**
@@ -158,12 +158,20 @@ class CustomsTrackingIntegrationTest extends TestCase
         $response = $this->actingAs($this->user)->get(route('bc20.show', $this->bc20Doc->id));
         $response->assertStatus(200);
 
-        // Stepper alur pabean 11 Pos
+        // Stepper alur pabean & tautan tracking 11 Pos
         $response->assertSee('Semua Proyek');
         $response->assertSee('BC 2.0 (PIB)');
-        $response->assertSee('Lihat Proses Sebelumnya');
-        $response->assertSee('Pos 1: Pengumpulan');
-        $response->assertSee('Pembagian Tugas 11 Pos');
+        $response->assertSee('Buka Workspace 9 Berkas & DO', false);
+        $response->assertSee('Pelacakan Alur 11 Pos');
+        $response->assertSee('Skema Alur Waterfall Pabean');
+
+        // Workspace shipment terkait menampilkan 11 Pos & Pembagian Tugas
+        $shipment = $this->bc20Doc->fresh()->shipment;
+        $this->assertNotNull($shipment);
+        $workspaceResponse = $this->actingAs($this->user)->get(route('core.document.show', $shipment->id));
+        $workspaceResponse->assertStatus(200);
+        $workspaceResponse->assertSee('Pos 1: Pengumpulan');
+        $workspaceResponse->assertSee('Pembagian Tugas 11 Pos');
     }
 
     /**

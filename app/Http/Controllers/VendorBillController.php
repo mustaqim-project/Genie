@@ -12,6 +12,7 @@ use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 
 class VendorBillController extends Controller implements HasMiddleware
@@ -23,7 +24,7 @@ class VendorBillController extends Controller implements HasMiddleware
     {
         return [
             new Middleware('permission:finance.view|finance.bill', only: ['index', 'show']),
-            new Middleware('permission:finance.ap_approve|finance.manage', only: ['approve']),
+            new Middleware('permission:finance.ap_approve', only: ['approve']),
             new Middleware('permission:finance.manage|finance.bill', except: ['index', 'show', 'approve']),
         ];
     }
@@ -155,7 +156,12 @@ class VendorBillController extends Controller implements HasMiddleware
             'amount' => 'required|numeric|min:1',
             'due_date' => 'required|date',
             'notes' => 'nullable|string',
+            'invoice_file' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:10240',
         ]);
+
+        $invoiceFilePath = $request->hasFile('invoice_file')
+            ? $request->file('invoice_file')->store('vendor_bill_invoices', 'private')
+            : null;
 
         $amount = (float) $request->amount;
         $needsApproval = $amount > self::APPROVAL_THRESHOLD;
@@ -166,7 +172,9 @@ class VendorBillController extends Controller implements HasMiddleware
             'vendor_type' => $request->vendor_type,
             'shipment_id' => $request->shipment_id,
             'ref_no' => $request->ref_no,
+            'invoice_file_path' => $invoiceFilePath,
             'amount' => $amount,
+            'paid_amount_idr' => 0,
             'due_date' => $request->due_date,
             'status' => $status,
             'approved_by_id' => $approvedById,
@@ -203,34 +211,59 @@ class VendorBillController extends Controller implements HasMiddleware
     {
         Gate::authorize('finance.ap_approve');
 
-        $bill = VendorBill::findOrFail($id);
-
-        if ($bill->status !== 'PENDING') {
-            return back()->with('error', 'Tagihan ini tidak dalam status menunggu persetujuan.');
-        }
-
-        $bill->update([
-            'status' => 'APPROVED',
-            'approved_by_id' => auth()->id(),
-        ]);
-
-        Approval::where('object_type', VendorBill::class)
-            ->where('object_id', $bill->id)
-            ->update([
-                'status' => 'APPROVED',
-                'decided_by_id' => auth()->id(),
-                'decided_at' => now(),
-                'reason' => $request->reason ?? 'Disetujui oleh Pimpinan.',
-            ]);
-
-        // Auto-journal untuk tagihan yang baru disetujui Pimpinan
+        $approvedBill = null;
         try {
-            app(\App\Services\Accounting\AccountingService::class)->recordVendorBillApproved($bill, auth()->id());
-        } catch (\Throwable $e) {
-            \Illuminate\Support\Facades\Log::warning("Gagal auto-journal vendor bill approve: " . $e->getMessage());
+            $approvedBill = DB::transaction(function () use ($id, $request) {
+                $bill = VendorBill::lockForUpdate()->findOrFail($id);
+
+                if ($bill->status !== 'PENDING') {
+                    throw new \DomainException('Tagihan ini tidak dalam status menunggu persetujuan.');
+                }
+
+                $bill->update([
+                    'status' => 'APPROVED',
+                    'approved_by_id' => auth()->id(),
+                ]);
+
+                Approval::where('object_type', VendorBill::class)
+                    ->where('object_id', $bill->id)
+                    ->update([
+                        'status' => 'APPROVED',
+                        'decided_by_id' => auth()->id(),
+                        'decided_at' => now(),
+                        'reason' => $request->reason ?? 'Disetujui oleh Pimpinan.',
+                    ]);
+
+                app(\App\Services\Accounting\AccountingService::class)->recordVendorBillApproved($bill, auth()->id());
+
+                return $bill;
+            });
+        } catch (\DomainException $e) {
+            return $request->expectsJson()
+                ? response()->json(['message' => $e->getMessage()], 422)
+                : back()->with('error', $e->getMessage());
         }
 
-        return back()->with('success', "Tagihan {$bill->ref_no} sebesar Rp " . number_format($bill->amount, 0, ',', '.') . " telah disetujui Pimpinan dan siap dicairkan.");
+        // Email Automation Hook: ketika tagihan vendor di-approve, kirim notifikasi otomatis sesuai rule aktif
+        try {
+            $approvedBill->loadMissing('shipment.shippingVendor');
+            $vendorEmail = $approvedBill->shipment?->shippingVendor?->pic_email
+                ?? $approvedBill->shipment?->do_email_recipient;
+            app(\App\Services\Email\EmailAutomationService::class)->trigger('finance.vendor_bill_approved', [
+                'recipient_email' => $vendorEmail,
+                'vendor_name' => $approvedBill->shipment?->shippingVendor?->name ?? $approvedBill->vendor_type_label,
+                'recipient_name' => $approvedBill->shipment?->shippingVendor?->name ?? 'Tim Keuangan Vendor',
+                'transaction_number' => $approvedBill->ref_no,
+                'payment_amount' => 'Rp ' . number_format((float) $approvedBill->amount, 0, ',', '.'),
+                'due_date' => $approvedBill->due_date ? $approvedBill->due_date->format('d/m/Y') : '-',
+                'status' => 'APPROVED',
+                'linkable_type' => VendorBill::class,
+            ], (string) $approvedBill->id);
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning("Email automation trigger (finance.vendor_bill_approved) dilewati: " . $e->getMessage());
+        }
+
+        return back()->with('success', "Tagihan {$approvedBill->ref_no} sebesar Rp " . number_format($approvedBill->amount, 0, ',', '.') . " telah disetujui Pimpinan dan siap dicairkan.");
     }
 
     /**
@@ -244,70 +277,124 @@ class VendorBillController extends Controller implements HasMiddleware
         $bill = VendorBill::findOrFail($id);
 
         if ($bill->status === 'PENDING') {
-            return back()->with('error', 'Tagihan vendor ini melebihi limit dan belum disetujui Pimpinan. Pencairan dana ditolak.');
+            $msg = 'Tagihan vendor ini melebihi limit dan belum disetujui Pimpinan. Pencairan dana ditolak.';
+            return $request->expectsJson()
+                ? response()->json(['message' => $msg], 422)
+                : back()->with('error', $msg);
         }
 
         if ($bill->status === 'PAID') {
-            return back()->with('error', 'Tagihan ini sudah pernah dilunasi.');
+            $msg = 'Tagihan ini sudah pernah dilunasi.';
+            return $request->expectsJson()
+                ? response()->json(['message' => $msg], 422)
+                : back()->with('error', $msg);
+        }
+
+        if (!in_array($bill->status, ['APPROVED', 'PARTIAL'], true)) {
+            $msg = "Tagihan vendor berstatus {$bill->status} tidak dapat dicairkan.";
+            return $request->expectsJson()
+                ? response()->json(['message' => $msg], 422)
+                : back()->with('error', $msg);
         }
 
         $request->validate([
             'account_id' => 'required|exists:cash_bank_accounts,id',
             'paid_at' => 'required|date',
+            'amount' => 'nullable|numeric|min:1',
             'payment_ref' => 'nullable|string',
             'notes' => 'nullable|string',
+            'proof_file' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:10240',
         ]);
 
         if (\App\Models\AccountingPeriod::isDateLocked($request->paid_at)) {
-            return back()->with('error', "Pembayaran ditolak: Tanggal pembayaran [{$request->paid_at}] berada pada periode akuntansi yang telah DIKUNCI.");
+            $msg = "Pembayaran ditolak: Tanggal pembayaran [{$request->paid_at}] berada pada periode akuntansi yang telah DIKUNCI.";
+            return $request->expectsJson()
+                ? response()->json(['message' => $msg], 422)
+                : back()->with('error', $msg);
         }
 
         $account = CashBankAccount::findOrFail($request->account_id);
-        $amount = (float) $bill->amount;
+        $remaining = $bill->remaining_amount;
+        $amount = $request->filled('amount') ? min($remaining, (float) $request->amount) : $remaining;
 
         // Validasi saldo kas/bank mencukupi
         $currentBalance = (float) $account->transactions()->sum('amount');
         if ($currentBalance < $amount) {
-            return back()->with('error', "Saldo rekening [{$account->name}] tidak mencukupi (Tersedia: Rp " . number_format($currentBalance, 2) . ", Dibutuhkan: Rp " . number_format($amount, 2) . ").");
+            $msg = "Saldo rekening [{$account->name}] tidak mencukupi (Tersedia: Rp " . number_format($currentBalance, 2) . ", Dibutuhkan: Rp " . number_format($amount, 2) . ").";
+            return $request->expectsJson()
+                ? response()->json(['message' => $msg], 422)
+                : back()->with('error', $msg);
         }
 
-        // 1. Catat VendorPayment
-        VendorPayment::create([
-            'bill_id' => $bill->id,
-            'account_id' => $account->id,
-            'amount' => $amount,
-            'paid_at' => $request->paid_at,
-        ]);
+        $proofPath = $request->hasFile('proof_file')
+            ? $request->file('proof_file')->store('vendor_payment_proofs', 'private')
+            : null;
 
-        // 2. Potong Saldo Kas & Bank Otomatis (Mutasi Keluar)
-        CashBankTransaction::create([
-            'account_id' => $account->id,
-            'trx_date' => $request->paid_at,
-            'amount' => -1 * abs($amount),
-            'description' => "Pembayaran {$bill->vendor_type_label} Ref: {$bill->ref_no}" . ($request->payment_ref ? " (Transfer: {$request->payment_ref})" : ''),
-            'reconciled' => true,
-            'ref_type' => 'VENDOR_BILL',
-            'ref_id' => $bill->id,
-        ]);
-
-        // 3. Update Status Tagihan Menjadi PAID
-        $bill->update([
-            'status' => 'PAID',
-        ]);
-
-        // 4. Auto-Journaling Pembayaran AP (DR Hutang Vendor, CR Kas/Bank)
         try {
-            app(\App\Services\Accounting\AccountingService::class)->recordVendorBillPayment(
-                $bill,
-                $amount,
-                $account,
-                $request->paid_at,
-                auth()->id()
-            );
-        } catch (\Throwable $e) {
-            \Illuminate\Support\Facades\Log::warning("Gagal auto-journal vendor bill payment: " . $e->getMessage());
+            DB::transaction(function () use ($id, $account, $request, $proofPath, $amount, &$bill) {
+                $lockedBill = VendorBill::lockForUpdate()->findOrFail($id);
+                if (!in_array($lockedBill->status, ['APPROVED', 'PARTIAL'], true)) {
+                    throw new \DomainException("Tagihan vendor berstatus {$lockedBill->status} tidak dapat dicairkan.");
+                }
+
+                $bill = $lockedBill;
+                $alreadyPaid = (float) $lockedBill->payments()->sum('amount');
+                $payNow = min(max(0.0, (float) $lockedBill->amount - $alreadyPaid), $amount);
+
+                // 1. Catat VendorPayment (Partial / Full + Proof)
+                VendorPayment::create([
+                    'bill_id' => $lockedBill->id,
+                    'account_id' => $account->id,
+                    'amount' => $payNow,
+                    'paid_at' => $request->paid_at,
+                    'proof_file_path' => $proofPath,
+                    'payment_ref' => $request->payment_ref,
+                ]);
+
+                // 2. Potong Saldo Kas & Bank Otomatis (Mutasi Keluar)
+                CashBankTransaction::create([
+                    'account_id' => $account->id,
+                    'trx_date' => $request->paid_at,
+                    'amount' => -1 * abs($payNow),
+                    'description' => "Pembayaran {$lockedBill->vendor_type_label} Ref: {$lockedBill->ref_no}" . ($request->payment_ref ? " (Transfer: {$request->payment_ref})" : ''),
+                    'reconciled' => true,
+                    'ref_type' => 'VENDOR_BILL',
+                    'ref_id' => $lockedBill->id,
+                ]);
+
+                // 3. Update Status Tagihan (PARTIAL atau PAID)
+                $totalPaidAfter = $alreadyPaid + $payNow;
+                $newStatus = ($totalPaidAfter + 0.01 >= (float) $lockedBill->amount) ? 'PAID' : 'PARTIAL';
+                $lockedBill->update([
+                    'paid_amount_idr' => $totalPaidAfter,
+                    'status' => $newStatus,
+                ]);
+
+                // 4. Auto-Journaling Pembayaran AP (DR Hutang Vendor, CR Kas/Bank)
+                try {
+                    app(\App\Services\Accounting\AccountingService::class)->recordVendorBillPayment(
+                        $lockedBill,
+                        $payNow,
+                        $account,
+                        $request->paid_at,
+                        auth()->id()
+                    );
+                } catch (\DomainException $e) {
+                    throw $e;
+                } catch (\Throwable $e) {
+                    \Illuminate\Support\Facades\Log::warning("Gagal auto-journal vendor bill payment: " . $e->getMessage());
+                }
+            });
+        } catch (\DomainException $e) {
+            return $request->expectsJson()
+                ? response()->json(['message' => $e->getMessage()], 422)
+                : back()->with('error', $e->getMessage());
         }
 
-        return back()->with('success', "Pembayaran tagihan {$bill->ref_no} sebesar Rp " . number_format($amount, 0, ',', '.') . " berhasil dicairkan dari rekening {$account->name}. Saldo kas/bank telah terpotong otomatis.");
+        $bill->refresh();
+        $msg = "Pembayaran tagihan {$bill->ref_no} sebesar Rp " . number_format($amount, 0, ',', '.') . " (Status: {$bill->status}) berhasil dicairkan dari rekening {$account->name}.";
+        return $request->expectsJson()
+            ? response()->json(['message' => $msg, 'status' => $bill->status], 200)
+            : back()->with('success', $msg);
     }
 }

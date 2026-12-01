@@ -41,48 +41,64 @@
     </div>
 
     <!-- Apple HIG Bento Grid KPI Cards -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <!-- Total Pendapatan / Revenue -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+        <!-- Total Omzet (Termasuk Jasa + Rembes Masuk) -->
         <div class="bg-white dark:bg-[#1C1C1E] p-5 rounded-2xl border border-black/[0.06] dark:border-white/[0.08] shadow-xs">
             <div class="flex items-center justify-between mb-3">
-                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Total Revenue Terbit</span>
+                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Total Omzet (Jasa + Rembes)</span>
                 <span class="p-2 rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400">
                     <i data-lucide="trending-up" class="w-4 h-4"></i>
                 </span>
             </div>
-            <div class="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
+            <div class="text-xl font-bold text-slate-900 dark:text-white tracking-tight">
                 Rp {{ number_format($totalRevenue, 0, ',', '.') }}
             </div>
             <div class="mt-2 text-[11px] text-slate-500 dark:text-slate-400">
-                Dari akumulasi seluruh invoice aktif
+                Termasuk Invoice Jasa &amp; Rembes Masuk
             </div>
         </div>
 
-        <!-- Total Beban Biaya Langsung -->
+        <!-- Rincian Rembes Masuk -->
+        <div class="bg-amber-50/60 dark:bg-amber-950/20 p-5 rounded-2xl border border-amber-200/80 dark:border-amber-800/30 shadow-xs">
+            <div class="flex items-center justify-between mb-3">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-300">Rincian Rembes Masuk</span>
+                <span class="p-2 rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400">
+                    <i data-lucide="repeat" class="w-4 h-4"></i>
+                </span>
+            </div>
+            <div class="text-xl font-bold text-amber-700 dark:text-amber-300 tracking-tight">
+                Rp {{ number_format($totalRembes ?? 0, 0, ',', '.') }}
+            </div>
+            <div class="mt-2 text-[11px] text-amber-700/80 dark:text-amber-300/80">
+                Masuk Omzet (vs Biaya Keluar)
+            </div>
+        </div>
+
+        <!-- Total Beban Biaya Dikeluarkan + HPP -->
         <div class="bg-white dark:bg-[#1C1C1E] p-5 rounded-2xl border border-black/[0.06] dark:border-white/[0.08] shadow-xs">
             <div class="flex items-center justify-between mb-3">
-                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Total Beban Operasional</span>
+                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Total Biaya Dikeluarkan</span>
                 <span class="p-2 rounded-xl bg-rose-500/10 text-rose-600 dark:text-rose-400">
                     <i data-lucide="credit-card" class="w-4 h-4"></i>
                 </span>
             </div>
-            <div class="text-2xl font-bold text-rose-600 dark:text-rose-400 tracking-tight">
-                Rp {{ number_format($totalCost, 0, ',', '.') }}
+            <div class="text-xl font-bold text-rose-600 dark:text-rose-400 tracking-tight">
+                Rp {{ number_format(($totalHpp ?? 0) + $totalCost, 0, ',', '.') }}
             </div>
             <div class="mt-2 text-[11px] text-slate-500 dark:text-slate-400">
-                Tebus DO + Storage + LOLO + Trucking
+                HPP + DO + Expense + AP + Rembes Keluar
             </div>
         </div>
 
         <!-- Total Gross Profit -->
         <div class="bg-white dark:bg-[#1C1C1E] p-5 rounded-2xl border border-black/[0.06] dark:border-white/[0.08] shadow-xs">
             <div class="flex items-center justify-between mb-3">
-                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Gross Profit (Laba Kotor)</span>
+                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Gross / Net Profit</span>
                 <span class="p-2 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
                     <i data-lucide="coins" class="w-4 h-4"></i>
                 </span>
             </div>
-            <div class="text-2xl font-bold {{ $totalGrossProfit >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400' }} tracking-tight">
+            <div class="text-xl font-bold {{ $totalGrossProfit >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400' }} tracking-tight">
                 Rp {{ number_format($totalGrossProfit, 0, ',', '.') }}
             </div>
             <div class="mt-2 text-[11px] text-slate-500 dark:text-slate-400">
@@ -93,16 +109,16 @@
         <!-- Margin Rata-rata -->
         <div class="bg-white dark:bg-[#1C1C1E] p-5 rounded-2xl border border-black/[0.06] dark:border-white/[0.08] shadow-xs">
             <div class="flex items-center justify-between mb-3">
-                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Margin Laba Rata-rata</span>
+                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Margin Laba</span>
                 <span class="p-2 rounded-xl bg-purple-500/10 text-purple-600 dark:text-purple-400">
                     <i data-lucide="percent" class="w-4 h-4"></i>
                 </span>
             </div>
-            <div class="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
+            <div class="text-xl font-bold text-slate-900 dark:text-white tracking-tight">
                 {{ $avgMarginPct }}%
             </div>
             <div class="mt-2 text-[11px] text-slate-500 dark:text-slate-400">
-                Rasio profitabilitas terhadap revenue
+                Rasio terhadap Omzet Jasa
             </div>
         </div>
     </div>
@@ -177,10 +193,11 @@
                         <th class="py-3 px-4">No. Job & Tanggal</th>
                         <th class="py-3 px-4">Klien & Layanan</th>
                         <th class="py-3 px-4">B/L / AWB & No Aju</th>
-                        <th class="py-3 px-4 text-right">Revenue (Invoice)</th>
+                        <th class="py-3 px-4 text-right">Total Omzet</th>
+                        <th class="py-3 px-4 text-right text-amber-600">Rembes Masuk</th>
                         <th class="py-3 px-4 text-right">Beban DO</th>
                         <th class="py-3 px-4 text-right">Biaya Lapangan</th>
-                        <th class="py-3 px-4 text-right">Total Cost</th>
+                        <th class="py-3 px-4 text-right">Total Biaya Keluar</th>
                         <th class="py-3 px-4 text-right">Gross Profit</th>
                         <th class="py-3 px-4 text-center">Margin %</th>
                         <th class="py-3 px-4 text-center">Aksi</th>
@@ -189,10 +206,16 @@
                 <tbody class="divide-y divide-black/[0.04] dark:divide-white/[0.04] text-slate-700 dark:text-slate-300">
                     @forelse($shipments as $shipment)
                         @php
-                            $rev = (float) $shipment->invoices->where('status', '!=', 'VOID')->sum('total_tagihan_idr');
-                            $doCost = (float) ($shipment->biaya_tebus_do_idr ?? 0);
-                            $opsCost = (float) $shipment->operationCosts->sum('nominal_idr');
-                            $totCost = $doCost + $opsCost;
+                            $activeInvs = $shipment->invoices->where('status', '!=', 'VOID');
+                            $rev = (float) $activeInvs->sum('total_tagihan_idr');
+                            $rembes = (float) $activeInvs->where('invoice_type', 'REMBES')->sum('total_tagihan_idr');
+                            $hpp = (float) $activeInvs->sum('hpp_idr');
+                            $doCost = (float) ($shipment->biaya_tebus_do_idr ?? 0)
+                                + (float) $shipment->doPaymentRequests->where('status', 'PAID')->sum('amount_idr');
+                            $opsCost = (float) $shipment->operationCosts->sum('amount')
+                                + (float) $shipment->expenseRequests->where('status', 'PAID')->sum('amount_idr')
+                                + (float) $shipment->vendorBills->whereIn('status', ['APPROVED', 'PARTIAL', 'PAID'])->sum('amount');
+                            $totCost = $hpp + $doCost + $opsCost;
                             $profit = $rev - $totCost;
                             $margin = $rev > 0 ? round(($profit / $rev) * 100, 1) : ($profit < 0 ? -100 : 0);
                         @endphp
@@ -215,6 +238,9 @@
                             </td>
                             <td class="py-3 px-4 text-right font-semibold text-blue-600 dark:text-blue-400">
                                 Rp {{ number_format($rev, 0, ',', '.') }}
+                            </td>
+                            <td class="py-3 px-4 text-right font-semibold text-amber-600 dark:text-amber-400">
+                                Rp {{ number_format($rembes, 0, ',', '.') }}
                             </td>
                             <td class="py-3 px-4 text-right text-slate-600 dark:text-slate-400">
                                 Rp {{ number_format($doCost, 0, ',', '.') }}

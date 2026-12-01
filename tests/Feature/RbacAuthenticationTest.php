@@ -238,11 +238,52 @@ class RbacAuthenticationTest extends TestCase
      */
     public function test_document_submission_requires_ceisa_submit_permission(): void
     {
+        config([
+            'ceisa.api.read_only' => false,
+            'ceisa.api.mock_mode' => true,
+        ]);
+
         // 1. Staff DOC (R-DOC) tanpa ceisa.submit ditolak 403 saat submit
         $docStaff = User::where('email', 'doc.staff@agungtrans.co.id')->first();
         $this->actingAs($docStaff);
 
-        $doc = CeisaDocument::where('jenis_dokumen', '20')->first();
+        $nomorAju = '040320012345' . date('Ymd') . '990001';
+        $payload = \App\Services\Ceisa\DocumentBC20Service::buildPayload([
+            'nomor_aju' => $nomorAju,
+            'kode_kantor' => '040300',
+            'kode_valuta' => 'USD',
+            'ndbm_kurs' => 16200,
+            'fob' => 9500,
+            'freight' => 400,
+            'asuransi' => 100,
+            'bruto' => 1000,
+            'netto' => 900,
+            'importir_nama' => 'PT RBAC IMPOR',
+            'importir_npwp' => '012345678901000',
+            'supplier_nama' => 'GLOBAL SUPPLIER',
+            'supplier_negara' => 'SG',
+            'nama_sarana_pengangkut' => 'MV RBAC',
+            'pelabuhan_muat' => 'SGSIN',
+            'pelabuhan_bongkar' => 'IDTPP',
+            'invoice_no' => 'INV-RBAC-01',
+            'invoice_date' => date('Y-m-d'),
+            'barang' => [['hs_code' => '84713020', 'uraian' => 'Laptop', 'jumlah_satuan' => 10, 'fob' => 9500, 'netto' => 900]],
+        ]);
+
+        $doc = CeisaDocument::create([
+            'nomor_aju' => $nomorAju,
+            'jenis_dokumen' => '20',
+            'kode_kantor' => '040300',
+            'nama_kantor' => 'KPU Bea dan Cukai Tipe A Tanjung Priok',
+            'status' => 'DRAFT',
+            'kode_valuta' => 'USD',
+            'ndbm_kurs' => 16200,
+            'total_nilai' => 10000,
+            'total_nilai_idr' => 162000000,
+            'total_bruto' => 1000,
+            'total_netto' => 900,
+            'raw_payload' => $payload,
+        ]);
         $submitResponseStaff = $this->post(route('bc20.submit', $doc->id));
         $submitResponseStaff->assertStatus(403);
 

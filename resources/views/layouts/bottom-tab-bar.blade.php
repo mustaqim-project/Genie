@@ -17,6 +17,7 @@
     </a>
 
     <!-- 2. Dokumen Pabean (BC 2.0 / 3.0 / P01) -->
+    @if(!auth()->check() || auth()->user()->hasPermission('document.view'))
     <a href="{{ route('core.document.index') }}" 
        class="flex flex-col items-center justify-center flex-1 min-h-[44px] py-1 text-center transition-transform active:scale-95 group relative {{ request()->routeIs('core.document.*', 'bc20.*', 'bc30.*') ? 'text-[#0284c7] font-semibold' : 'text-black/45 dark:text-white/45 hover:text-black dark:hover:text-white font-medium' }}">
         @if(request()->routeIs('core.document.*', 'bc20.*', 'bc30.*'))
@@ -25,18 +26,22 @@
         <i data-lucide="file-text" class="w-4 h-4 mb-0.5"></i>
         <span class="text-[10px] tracking-tight">Dokumen</span>
     </a>
+    @endif
 
     <!-- 3. DO & Pelabuhan -->
-    <a href="{{ route('core.do.index') }}" 
+    @if(!auth()->check() || auth()->user()->hasPermission('do.view') || auth()->user()->hasPermission('traffic.view'))
+    <a href="{{ auth()->user()?->hasPermission('do.view') ? route('core.do.index') : route('core.traffic.index') }}" 
        class="flex flex-col items-center justify-center flex-1 min-h-[44px] py-1 text-center transition-transform active:scale-95 group relative {{ request()->routeIs('core.do.*', 'core.traffic.*', 'do.*', 'traffic.*') ? 'text-[#0284c7] font-semibold' : 'text-black/45 dark:text-white/45 hover:text-black dark:hover:text-white font-medium' }}">
         @if(request()->routeIs('core.do.*', 'core.traffic.*', 'do.*', 'traffic.*'))
             <span class="absolute -top-1 w-5 h-0.5 rounded-full bg-[#0284c7]"></span>
         @endif
         <i data-lucide="truck" class="w-4 h-4 mb-0.5"></i>
-        <span class="text-[10px] tracking-tight">DO & Traffic</span>
+        <span class="text-[10px] tracking-tight">DO &amp; Traffic</span>
     </a>
+    @endif
 
     <!-- 4. Finance & Kas -->
+    @if(!auth()->check() || auth()->user()->hasPermission('finance.view'))
     <a href="{{ route('finance.invoices.index') }}" 
        class="flex flex-col items-center justify-center flex-1 min-h-[44px] py-1 text-center transition-transform active:scale-95 group relative {{ request()->routeIs('finance.*', 'accounting.*') ? 'text-[#0284c7] font-semibold' : 'text-black/45 dark:text-white/45 hover:text-black dark:hover:text-white font-medium' }}">
         @if(request()->routeIs('finance.*', 'accounting.*'))
@@ -45,6 +50,7 @@
         <i data-lucide="wallet" class="w-4 h-4 mb-0.5"></i>
         <span class="text-[10px] tracking-tight">Finance</span>
     </a>
+    @endif
 
     <!-- 5. Native iOS Bottom Sheet Menu Trigger (FIX-27) -->
     <button type="button" 
@@ -93,22 +99,31 @@
 
         <!-- Quick Grid Modules -->
         <div class="grid grid-cols-4 gap-3 text-center">
+            @if(!auth()->check() || auth()->user()->hasPermission('crm.view'))
             <a href="{{ route('crm.index') }}" class="flex flex-col items-center gap-1.5 p-2.5 rounded-2xl bg-black/5 dark:bg-white/5 hover:bg-sky-50 dark:hover:bg-sky-950/40 transition">
                 <i data-lucide="users" class="w-5 h-5 text-sky-600 dark:text-sky-400"></i>
                 <span class="text-[11px] font-medium">CRM</span>
             </a>
+            @endif
+            @if(!auth()->check() || auth()->user()->hasPermission('hrm.view'))
             <a href="{{ route('hrm.index') }}" class="flex flex-col items-center gap-1.5 p-2.5 rounded-2xl bg-black/5 dark:bg-white/5 hover:bg-sky-50 dark:hover:bg-sky-950/40 transition">
                 <i data-lucide="user-check" class="w-5 h-5 text-sky-600 dark:text-sky-400"></i>
                 <span class="text-[11px] font-medium">HRM</span>
             </a>
+            @endif
+            @if(!auth()->check() || auth()->user()->hasPermission('crm.view'))
             <a href="{{ route('vendors.index') }}" class="flex flex-col items-center gap-1.5 p-2.5 rounded-2xl bg-black/5 dark:bg-white/5 hover:bg-sky-50 dark:hover:bg-sky-950/40 transition">
                 <i data-lucide="anchor" class="w-5 h-5 text-sky-600 dark:text-sky-400"></i>
                 <span class="text-[11px] font-medium">Vendor</span>
             </a>
+            @endif
+            @if(!auth()->check() || auth()->user()->hasPermission('finance.view'))
             <a href="{{ route('finance.cash-bank.index') }}" class="flex flex-col items-center gap-1.5 p-2.5 rounded-2xl bg-black/5 dark:bg-white/5 hover:bg-sky-50 dark:hover:bg-sky-950/40 transition">
                 <i data-lucide="landmark" class="w-5 h-5 text-sky-600 dark:text-sky-400"></i>
                 <span class="text-[11px] font-medium">Bank/Kas</span>
             </a>
+            @endif
+            @if(!auth()->check() || auth()->user()->hasPermission('crm.view'))
             <a href="{{ route('whatsapp.index') }}" class="flex flex-col items-center gap-1.5 p-2.5 rounded-2xl bg-black/5 dark:bg-white/5 hover:bg-sky-50 dark:hover:bg-sky-950/40 transition">
                 <i data-lucide="message-circle" class="w-5 h-5 text-emerald-600 dark:text-emerald-400"></i>
                 <span class="text-[11px] font-medium">WhatsApp</span>
@@ -117,14 +132,17 @@
                 <i data-lucide="share-2" class="w-5 h-5 text-purple-600 dark:text-purple-400"></i>
                 <span class="text-[11px] font-medium">Sosmed</span>
             </a>
+            @endif
             <a href="{{ route('todos.index') }}" class="flex flex-col items-center gap-1.5 p-2.5 rounded-2xl bg-black/5 dark:bg-white/5 hover:bg-sky-50 dark:hover:bg-sky-950/40 transition">
                 <i data-lucide="check-square" class="w-5 h-5 text-amber-600 dark:text-amber-400"></i>
                 <span class="text-[11px] font-medium">To-Do</span>
             </a>
+            @if(!auth()->check() || auth()->user()->hasPermission('setting.view') || auth()->user()->hasPermission('setting.manage'))
             <a href="{{ route('settings.roles.index') }}" class="flex flex-col items-center gap-1.5 p-2.5 rounded-2xl bg-black/5 dark:bg-white/5 hover:bg-sky-50 dark:hover:bg-sky-950/40 transition">
                 <i data-lucide="shield" class="w-5 h-5 text-slate-600 dark:text-slate-400"></i>
                 <span class="text-[11px] font-medium">Akses</span>
             </a>
+            @endif
         </div>
 
         <!-- Profile & Logout Link -->

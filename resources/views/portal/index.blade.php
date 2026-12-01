@@ -165,14 +165,18 @@
 
                                 <div class="shrink-0">
                                     @if(!$isVerified)
-                                        <form action="{{ route('portal.upload', $shp->id) }}" method="POST" enctype="multipart/form-data" class="flex items-center gap-2">
-                                            @csrf
-                                            <input type="hidden" name="document_type" value="{{ $doc->jenis_dokumen }}">
-                                            <label class="btn-apple cursor-pointer inline-flex items-center px-3.5 py-1.5 bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-sm transition-all">
-                                                <span>{{ $doc->nama_file ? 'Ganti Berkas' : 'Unggah Sekarang' }}</span>
-                                                <input type="file" name="document_file" required accept=".pdf,.jpg,.jpeg,.png,.doc,.docx,.xlsx,.xls" class="hidden" onchange="this.form.submit()">
-                                            </label>
-                                        </form>
+                                        @if(!empty($shp->portal_token))
+                                            <form action="{{ route('portal.upload-token', $shp->portal_token) }}" method="POST" enctype="multipart/form-data" class="flex items-center gap-2">
+                                                @csrf
+                                                <input type="hidden" name="document_type" value="{{ $doc->jenis_dokumen }}">
+                                                <label class="btn-apple cursor-pointer inline-flex items-center px-3.5 py-1.5 bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-sm transition-all">
+                                                    <span>{{ $doc->nama_file ? 'Ganti Berkas' : 'Unggah Sekarang' }}</span>
+                                                    <input type="file" name="document_file" required accept=".pdf,.jpg,.jpeg,.png,.doc,.docx,.xlsx,.xls" class="hidden" onchange="this.form.submit()">
+                                                </label>
+                                            </form>
+                                        @else
+                                            <span class="text-xs font-semibold text-amber-600">Tautan Unggah Belum Aktif</span>
+                                        @endif
                                     @else
                                         <span class="text-xs font-semibold text-emerald-600 flex items-center gap-1">
                                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>

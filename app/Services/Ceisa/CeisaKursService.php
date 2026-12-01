@@ -127,28 +127,17 @@ class CeisaKursService
         $tglMulai = Carbon::parse($date)->startOfWeek()->format('Y-m-d');
         $tglSelesai = Carbon::parse($date)->endOfWeek()->format('Y-m-d');
 
-        // Simpan fallback ke DB agar persist
-        CeisaExchangeRate::firstOrCreate(
-            [
-                'kode_valuta' => $valuta,
-                'tanggal_mulai' => $tglMulai,
-                'tanggal_selesai' => $tglSelesai,
-            ],
-            [
-                'nilai_kurs' => $fallbackValue,
-                'nomor_kmk' => 'KMK-DEFAULT-FALLBACK',
-                'sumber' => 'MANUAL_FALLBACK',
-            ]
-        );
-
+        // Jangan simpan kurs fallback statis ke DB sebagai KMK resmi agar integritas fiskal tetap terjaga.
         return [
             'success' => true,
+            'is_fallback' => true,
             'kode_valuta' => $valuta,
             'nilai_kurs' => $fallbackValue,
             'tanggal_mulai' => $tglMulai,
             'tanggal_selesai' => $tglSelesai,
             'nomor_kmk' => 'KMK-DEFAULT-FALLBACK',
             'source' => 'FALLBACK',
+            'warning' => "Menggunakan kurs indikasi fallback untuk {$valuta} karena gateway CEISA tidak terjangkau; verifikasi nilai KMK resmi sebelum submit final.",
         ];
     }
 

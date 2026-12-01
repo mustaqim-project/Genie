@@ -12,6 +12,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Support\Facades\Validator;
 
 class AiAgentController extends Controller implements HasMiddleware
 {
@@ -33,7 +34,7 @@ class AiAgentController extends Controller implements HasMiddleware
     {
         return [
             new Middleware('permission:ai.view', only: ['index', 'matchPackingList', 'classifyHs', 'models', 'testConnection']),
-            new Middleware('permission:ai.view|ai.approve', only: ['updateSettings']),
+            new Middleware('permission:setting.manage', only: ['updateSettings']),
         ];
     }
 
@@ -76,32 +77,30 @@ class AiAgentController extends Controller implements HasMiddleware
             'timeout' => 'nullable|integer|min:5|max:300',
         ]);
 
+        $endpoint = rtrim($validated['endpoint'], '/');
+        if (!OpenAiCustomsService::isSafeExternalEndpoint($endpoint)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Endpoint AI tidak diizinkan (wajib HTTPS/HTTP publik, bukan alamat jaringan privat/metadata internal).',
+            ], 422);
+        }
+
         \App\Models\SystemSetting::set('ai_provider', $validated['provider'], 'ai', 'Provider AI Gateway');
-        \App\Models\SystemSetting::set('ai_endpoint', rtrim($validated['endpoint'], '/'), 'ai', 'Endpoint Base URL AI');
+        \App\Models\SystemSetting::set('ai_endpoint', $endpoint, 'ai', 'Endpoint Base URL AI');
         \App\Models\SystemSetting::set('ai_default_model', $validated['default_model'], 'ai', 'Default Model AI');
         if (!empty($validated['timeout'])) {
             \App\Models\SystemSetting::set('ai_timeout', (int) $validated['timeout'], 'ai', 'Timeout Request AI (detik)');
         }
 
-        // Simpan API Key jika diisi dan bukan placeholder bintang
+        // Simpan API Key terenkripsi di database system_settings jika diisi dan bukan placeholder bintang
         if (!empty($validated['api_key']) && !str_contains($validated['api_key'], '****')) {
             \App\Models\SystemSetting::set('ai_api_key', trim($validated['api_key']), 'ai', 'API Secret Key AI');
         }
 
-        // Sinkronisasi ke .env jika memungkinkan
-        $envUpdates = [
-            'OPENAI_CUSTOMS_ENDPOINT' => rtrim($validated['endpoint'], '/'),
-            'OPENAI_CUSTOMS_MODEL' => $validated['default_model'],
-        ];
-        if (!empty($validated['api_key']) && !str_contains($validated['api_key'], '****')) {
-            $envUpdates['OPENAI_CUSTOMS_API_KEY'] = trim($validated['api_key']);
-        }
-        $this->syncEnvFile($envUpdates);
-
         return response()->json([
             'success' => true,
-            'message' => 'Pengaturan Gateway AI (' . strtoupper($validated['provider']) . ') berhasil disimpan.',
-            'endpoint' => rtrim($validated['endpoint'], '/'),
+            'message' => 'Pengaturan Gateway AI (' . strtoupper($validated['provider']) . ') berhasil disimpan secara terenkripsi.',
+            'endpoint' => $endpoint,
             'model' => $validated['default_model'],
             'provider' => $validated['provider'],
         ]);
@@ -133,28 +132,6 @@ class AiAgentController extends Controller implements HasMiddleware
     }
 
     /**
-     * Helper sinkronisasi nilai ke file .env
-     */
-    protected function syncEnvFile(array $values): void
-    {
-        $envPath = base_path('.env');
-        if (!file_exists($envPath) || !is_writable($envPath)) {
-            return;
-        }
-
-        $envContent = file_get_contents($envPath);
-        foreach ($values as $key => $val) {
-            $valStr = (str_contains($val, ' ') || str_contains($val, '#')) ? '"' . addslashes($val) . '"' : $val;
-            if (preg_match("/^{$key}=.*/m", $envContent)) {
-                $envContent = preg_replace("/^{$key}=.*/m", "{$key}={$valStr}", $envContent);
-            } else {
-                $envContent .= "\n{$key}={$valStr}";
-            }
-        }
-        @file_put_contents($envPath, $envContent);
-    }
-
-    /**
      * Endpoint Pencocokan Dokumen Packing List dengan Pos Tarif HS Code BTKI 2022 via AI
      */
     public function matchPackingList(Request $request): JsonResponse
@@ -165,6 +142,16 @@ class AiAgentController extends Controller implements HasMiddleware
         $rawText = $request->input('raw_text');
 
         if ($request->hasFile('file')) {
+            $validator = Validator::make($request->all(), [
+                'file' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png,webp,xlsx,xls,csv,txt', 'max:20480'],
+            ]);
+            if ($validator->fails()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Format file packing list tidak diizinkan. Gunakan PDF, JPG, JPEG, PNG, WEBP, XLSX, XLS, CSV, atau TXT (maks 20MB).',
+                    'errors' => $validator->errors(),
+                ], 422);
+            }
             $file = $request->file('file');
             $result = $this->extractionService->parsePackingListContent($file, $direction, $model);
         } elseif (!empty($rawText)) {
@@ -178,24 +165,37 @@ class AiAgentController extends Controller implements HasMiddleware
 
         // Jika shipment_id disertakan dan user ingin langsung menyinkronkan item ke database shipment
         if ($shipmentId && !empty($result['items'])) {
+            $user = $request->user();
+            if (!$user || (!$user->isSuperAdmin() && !$user->hasPermission('document.edit') && !$user->hasPermission('document.create'))) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Forbidden: Anda tidak memiliki izin document.edit untuk menyinkronkan item ke shipment.',
+                ], 403);
+            }
+
             try {
-                $shipment = Shipment::find($shipmentId);
-                if ($shipment) {
-                    $shipment->items()->delete();
-                    foreach ($result['items'] as $it) {
-                        $this->workflowService->addCargoItem($shipment, [
-                            'uraian_barang' => $it['uraian_barang'],
-                            'kode_hs' => $it['kode_hs'],
-                            'jumlah_kemasan' => $it['jumlah_kemasan'],
-                            'jenis_kemasan' => $it['jenis_kemasan'],
-                            'berat_bruto' => $it['berat_bruto'],
-                            'berat_netto' => $it['berat_netto'],
-                            'nilai_fob' => $it['nilai_fob'],
-                            'has_lartas' => $it['has_lartas'] ?? false,
-                        ]);
+                \Illuminate\Support\Facades\DB::transaction(function () use ($shipmentId, $result, &$syncedShipmentNumber) {
+                    $shipment = Shipment::lockForUpdate()->find($shipmentId);
+                    if ($shipment) {
+                        $shipment->items()->delete();
+                        foreach ($result['items'] as $it) {
+                            $this->workflowService->addCargoItem($shipment, [
+                                'uraian_barang' => $it['uraian_barang'],
+                                'kode_hs' => $it['kode_hs'],
+                                'jumlah_kemasan' => $it['jumlah_kemasan'],
+                                'jenis_kemasan' => $it['jenis_kemasan'],
+                                'berat_bruto' => $it['berat_bruto'],
+                                'berat_netto' => $it['berat_netto'],
+                                'nilai_fob' => $it['nilai_fob'],
+                                'has_lartas' => $it['has_lartas'] ?? false,
+                            ]);
+                        }
+                        $syncedShipmentNumber = $shipment->shipment_number ?? $shipment->project_no;
                     }
+                });
+                if (!empty($syncedShipmentNumber)) {
                     $result['synced_to_shipment'] = true;
-                    $result['shipment_number'] = $shipment->shipment_number ?? $shipment->project_no;
+                    $result['shipment_number'] = $syncedShipmentNumber;
                 }
             } catch (\Throwable $e) {
                 \Illuminate\Support\Facades\Log::warning("Gagal auto-sync ke shipment {$shipmentId}: " . $e->getMessage());

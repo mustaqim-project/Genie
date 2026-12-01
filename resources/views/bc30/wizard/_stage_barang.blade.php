@@ -3,7 +3,7 @@
     <div class="space-y-1.5 relative">
         <div class="flex items-center justify-between">
             <label class="block font-bold text-slate-800 dark:text-slate-100 text-xs">Lihat Database Pos Tarif Ekspor (BTKI 2022)</label>
-            <span class="text-[10px] text-slate-400 font-mono">11.574 Pos Tarif Resmi DJBC — Tekan untuk Autocomplete</span>
+            <span class="text-[10px] text-slate-400 font-mono">11.574 Pos Tarif Resmi DJBC — Ketik untuk Autocomplete</span>
         </div>
         <div class="relative">
             <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-3"></i>
@@ -38,7 +38,10 @@
                     <div class="min-w-0">
                         <div class="flex items-center gap-2">
                             <span class="font-mono font-bold text-[#0284c7]" x-text="item.formatted_code || item.code"></span>
-                            <span class="px-1.5 py-0.2 rounded text-[10px] bg-slate-100 dark:bg-white/10 font-semibold" x-text="'BM ' + (item.duty_bm || 0) + '%'"></span>
+                            <span class="px-1.5 py-0.2 rounded text-[9px] font-bold"
+                                  :class="item.has_lartas ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'"
+                                  x-text="item.has_lartas ? 'LARTAS' : 'NON LARTAS'"></span>
+                            <span class="px-1.5 py-0.2 rounded text-[10px] bg-slate-100 dark:bg-white/10 font-semibold" x-text="'BK ' + (item.duty_bk || 0) + '%'"></span>
                         </div>
                         <p class="text-slate-600 dark:text-slate-300 text-[11px] mt-0.5 truncate" x-text="item.description"></p>
                     </div>
@@ -48,19 +51,63 @@
         </div>
     </div>
 
-    <!-- Toolbar Barang -->
+    <!-- Toolbar Barang (Adopted from BC 2.0) -->
     <div class="flex flex-wrap items-center justify-between gap-2 pt-2 pb-3 border-b border-black/[0.06] dark:border-white/[0.06]">
-        <div class="flex items-center gap-2">
-            <span class="px-2.5 py-1 rounded-lg bg-[#0284c7]/10 text-[#0284c7] font-bold text-xs font-mono" x-text="'TOTAL: ' + w.barang.length + ' BARANG'"></span>
-            <span class="text-xs font-semibold text-slate-600 dark:text-slate-300">Daftar Komoditas Barang Ekspor</span>
+        <div class="flex flex-wrap items-center gap-2">
+            <span class="px-2.5 py-1 rounded-lg bg-[#0284c7] text-white font-bold text-xs font-mono" x-text="'TOTAL: ' + w.barang.length"></span>
+            <div class="relative">
+                <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2"></i>
+                <input type="text" x-model="barangSearch" placeholder="Filter uraian / HS Code..."
+                       class="pl-8 pr-3 py-1.5 w-52 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white text-xs">
+            </div>
         </div>
 
-        <div class="flex items-center gap-1.5">
-            <button type="button" @click="openNewBarangModal()"
-                    :disabled="isReadOnly"
+        <div class="flex flex-wrap items-center gap-1.5">
+            <button type="button" @click="csvImportModalOpen = true" :disabled="isReadOnly"
+                    class="px-3 py-1.5 rounded-xl border border-indigo-200 dark:border-indigo-800/60 bg-indigo-50/70 dark:bg-indigo-950/30 hover:bg-indigo-100 text-indigo-700 dark:text-indigo-300 font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50">
+                <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
+                <span>Paste Excel / CSV</span>
+            </button>
+            <button type="button" @click="syncAllHsRates()" :disabled="syncingRates || isReadOnly"
+                    class="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] hover:bg-slate-50 text-slate-700 dark:text-slate-200 font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50">
+                <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-emerald-600" :class="syncingRates ? 'animate-spin' : ''"></i>
+                <span x-text="syncingRates ? 'Sync Tarif...' : 'Sync Tarif BTKI'"></span>
+            </button>
+            <button type="button" @click="openNewBarangModal()" :disabled="isReadOnly"
                     class="px-3.5 py-1.5 rounded-xl bg-[#0284c7] hover:bg-[#0066D6] text-white font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50">
                 <i data-lucide="plus" class="w-3.5 h-3.5"></i>
                 <span>Tambah Barang</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Real-Time Rekonsiliasi Header vs Barang -->
+    <div class="p-3 rounded-xl bg-slate-50 dark:bg-white/[0.03] border border-black/[0.06] dark:border-white/[0.06] flex flex-wrap items-center justify-between gap-3 text-[11px]">
+        <div class="flex flex-wrap items-center gap-3 font-mono">
+            <div>
+                <span class="text-slate-500">Total FOB Barang:</span>
+                <strong class="text-slate-900 dark:text-white" x-text="(w.transaksi.kode_valuta || 'USD') + ' ' + formatNumber(totalBarangFob())"></strong>
+                <span class="text-slate-400">(Header: <span x-text="formatNumber(w.transaksi.fob || 0)"></span>)</span>
+            </div>
+            <span class="text-slate-300 dark:text-slate-700">|</span>
+            <div>
+                <span class="text-slate-500">Total Netto:</span>
+                <strong class="text-slate-900 dark:text-white" x-text="formatNumber(totalBarangNetto()) + ' kg'"></strong>
+                <span class="text-slate-400">(Header: <span x-text="formatNumber(w.kemasan.netto || 0)"></span> kg)</span>
+            </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+            <button type="button"
+                    x-show="!isReadOnly && totalBarangFob() > 0 && Math.abs(totalBarangFob() - Number(w.transaksi.fob || 0)) > 0.01"
+                    @click="applyHeaderFobFromBarang()"
+                    class="px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold cursor-pointer">
+                Samakan FOB Header
+            </button>
+            <button type="button"
+                    x-show="!isReadOnly && Number(w.kemasan.netto || 0) > 0 && Math.abs(totalBarangNetto() - Number(w.kemasan.netto || 0)) > 0.5"
+                    @click="prorateNettoToBarang()"
+                    class="px-2.5 py-1 rounded-lg bg-sky-100 hover:bg-sky-200 text-sky-900 font-bold cursor-pointer">
+                Proporsikan Netto dari Header
             </button>
         </div>
     </div>
@@ -72,36 +119,45 @@
                 <tr>
                     <th class="px-3 py-2.5 w-12 text-center">Seri</th>
                     <th class="px-3 py-2.5">HS Code (BTKI)</th>
+                    <th class="px-3 py-2.5 text-center">Lartas</th>
                     <th class="px-3 py-2.5">Uraian Barang Ekspor</th>
-                    <th class="px-3 py-2.5 text-right">Jumlah &amp; Satuan</th>
-                    <th class="px-3 py-2.5 text-right">Kemasan</th>
+                    <th class="px-3 py-2.5 text-right">Jumlah</th>
                     <th class="px-3 py-2.5 text-right">Netto (KG)</th>
                     <th class="px-3 py-2.5 text-right">FOB (<span x-text="w.transaksi.kode_valuta"></span>)</th>
+                    <th class="px-3 py-2.5 text-center">Dok</th>
                     <th class="px-3 py-2.5 text-center">Tarif BK</th>
                     <th class="px-3 py-2.5 text-center sticky right-0 z-20 bg-slate-50 dark:bg-[#1C1C1E] border-l border-black/[0.06] dark:border-white/[0.08]">Aksi</th>
                 </tr>
             </thead>
             <tbody class="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
-                <template x-for="(item, idx) in w.barang" :key="idx">
+                <template x-for="(item, idx) in filteredBarang()" :key="item._uid || idx">
                     <tr class="hover:bg-slate-50/80 dark:hover:bg-white/[0.02] transition-colors">
                         <td class="px-3 py-3 text-center font-mono font-bold text-slate-700 dark:text-slate-300">
-                            #<span x-text="item.seri || (idx + 1)"></span>
+                            #<span x-text="item.seri || (item._origIdx + 1)"></span>
                         </td>
                         <td class="px-3 py-3">
-                            <span class="font-mono font-bold text-[#0284c7]" x-text="formatHsCode(item.hs_code)"></span>
+                            <div class="flex items-center gap-1.5">
+                                <span class="w-1.5 h-1.5 rounded-full" :class="(item.hs_code || '').replace(/\D/g, '').length === 8 ? 'bg-emerald-500' : 'bg-rose-500'"></span>
+                                <span class="font-mono font-bold text-[#0284c7]" x-text="formatHsCode(item.hs_code)"></span>
+                            </div>
+                        </td>
+                        <td class="px-3 py-3 text-center">
+                            <span class="px-2 py-0.5 rounded-md text-[10px] font-bold"
+                                  :class="(item.pernyataan_lartas === 'Y' || item.has_lartas) ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300' : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300'"
+                                  x-text="(item.pernyataan_lartas === 'Y' || item.has_lartas) ? 'LARTAS' : 'NON'"></span>
                         </td>
                         <td class="px-3 py-3">
-                            <div class="font-semibold text-slate-800 dark:text-white truncate max-w-[240px]" x-text="item.uraian"></div>
-                            <div class="text-[10px] text-slate-400" x-text="(item.merk ? 'Merek: ' + item.merk : '') + (item.tipe ? ' | Tipe: ' + item.tipe : '')"></div>
+                            <div class="font-semibold text-slate-800 dark:text-white truncate max-w-[230px]" x-text="item.uraian || '-'"></div>
+                            <div class="text-[10px] text-slate-400" x-text="(item.merk && item.merk !== '-' ? 'Merek: ' + item.merk + ' | ' : '') + 'Daerah Asal: ' + (item.daerah_asal || '3171')"></div>
                         </td>
                         <td class="px-3 py-3 text-right font-mono tabular-nums">
                             <span x-text="formatNumber(item.jumlah)"></span> <span class="text-slate-400 text-[10px]" x-text="item.satuan"></span>
                         </td>
-                        <td class="px-3 py-3 text-right font-mono tabular-nums">
-                            <span x-text="item.jumlah_kemasan || 1"></span> <span class="text-slate-400 text-[10px]" x-text="item.kemasan || 'PK'"></span>
-                        </td>
                         <td class="px-3 py-3 text-right font-mono tabular-nums" x-text="formatNumber(item.netto)"></td>
                         <td class="px-3 py-3 text-right font-mono font-bold tabular-nums text-slate-900 dark:text-white" x-text="formatNumber(item.fob)"></td>
+                        <td class="px-3 py-3 text-center font-mono text-[10px]">
+                            <span class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-white/10 font-bold" x-text="(item.barang_dokumen && item.barang_dokumen.length) ? item.barang_dokumen.length : 0"></span>
+                        </td>
                         <td class="px-3 py-3 text-center">
                             <span class="px-2 py-0.5 rounded-full font-mono text-[10px] font-bold"
                                   :class="(item.tarif_bk > 0) ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300' : 'bg-slate-100 text-slate-600 dark:bg-white/10 dark:text-slate-400'"
@@ -110,11 +166,15 @@
                         </td>
                         <td class="px-3 py-3 text-center sticky right-0 z-10 bg-white dark:bg-[#1C1C1E] border-l border-black/[0.06] dark:border-white/[0.08]">
                             <div class="flex items-center justify-center gap-1">
-                                <button type="button" @click="editBarangModal(idx)"
+                                <button type="button" @click="editBarangModal(item._origIdx)"
                                         class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-white/10 text-[#0284c7] cursor-pointer" title="Edit Barang">
                                     <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
                                 </button>
-                                <button type="button" @click="removeBarang(idx)"
+                                <button type="button" @click="duplicateBarang(item._origIdx)" x-show="!isReadOnly"
+                                        class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-white/10 text-slate-600 dark:text-slate-300 cursor-pointer" title="Duplikat Barang">
+                                    <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                                </button>
+                                <button type="button" @click="removeBarang(item._origIdx)"
                                         x-show="!isReadOnly && w.barang.length > 1"
                                         class="p-1.5 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/40 text-rose-600 cursor-pointer" title="Hapus Barang">
                                     <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>

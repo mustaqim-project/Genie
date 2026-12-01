@@ -141,7 +141,7 @@
                 </a>
             </div>
 
-            <div class="table-responsive flex-1">
+            <div class="table-responsive overflow-x-auto flex-1">
                 <table class="w-full text-left text-[13px]">
                     <thead class="text-[11px] font-semibold text-black/50 dark:text-white/50 uppercase tracking-wider bg-black/[0.02] dark:bg-white/[0.02] border-b border-black/5 dark:border-white/10">
                         <tr>

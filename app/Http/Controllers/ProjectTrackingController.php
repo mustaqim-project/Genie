@@ -23,7 +23,8 @@ class ProjectTrackingController extends Controller implements HasMiddleware
     {
         return [
             new Middleware('permission:document.view|traffic.view|do.view|dashboard.view', only: ['index', 'show']),
-            new Middleware('permission:document.edit|traffic.manage|do.manage|workflow.rollback_stage', except: ['index', 'show']),
+            new Middleware('permission:document.edit|document.approve|traffic.manage|do.manage|workflow.rollback_stage', only: ['assignAutoPic', 'autoAssignAll']),
+            new Middleware('permission:document.edit|traffic.manage|do.manage|workflow.rollback_stage', except: ['index', 'show', 'assignAutoPic', 'autoAssignAll']),
         ];
     }
     protected ShipmentWorkflowService $workflowService;
@@ -133,6 +134,21 @@ class ProjectTrackingController extends Controller implements HasMiddleware
         ];
 
         // Matriks Beban Kerja Tim per Karyawan (Workload Matrix)
+        $todayStr = now()->toDateString();
+        $leaveEmployeeIds = \App\Models\LeaveRequest::where('status', 'APPROVED')
+            ->whereDate('from_date', '<=', $todayStr)
+            ->whereDate('to_date', '>=', $todayStr)
+            ->pluck('employee_id')
+            ->filter()
+            ->unique();
+
+        $onLeaveUserIds = collect();
+        if ($leaveEmployeeIds->isNotEmpty()) {
+            $empUsers = Employee::whereIn('id', $leaveEmployeeIds)->whereNotNull('user_id')->pluck('user_id');
+            $directUsers = User::whereIn('employee_id', $leaveEmployeeIds)->pluck('id');
+            $onLeaveUserIds = $empUsers->merge($directUsers)->unique()->flip();
+        }
+
         $employees = User::with(['roles', 'employee'])
             ->where('is_active', true)
             ->whereHas('roles', function ($rq) {
@@ -141,10 +157,11 @@ class ProjectTrackingController extends Controller implements HasMiddleware
             ->orderBy('name')
             ->get();
 
-        $workloads = $employees->map(function ($emp) use ($allActiveShipments) {
+        $workloads = $employees->map(function ($emp) use ($allActiveShipments, $onLeaveUserIds) {
             $currentActiveCount = 0;
             $upcomingCount = 0;
             $handledProjects = collect();
+            $assignedShipments = collect();
 
             foreach ($allActiveShipments as $s) {
                 $currKey = $s->current_stage_meta['key'] ?? 'doc';
@@ -155,16 +172,25 @@ class ProjectTrackingController extends Controller implements HasMiddleware
                 if ($activePic && ($activePic->user_id === $emp->id || $activePic->backup_id === $emp->id)) {
                     $currentActiveCount++;
                     $handledProjects->push($s->project_no);
+                    $assignedShipments->put($s->id, $s);
                 }
 
                 // Tahap mendatang ditugaskan ke karyawan ini
                 foreach ($sPics as $sp) {
-                    if ($sp->process_code !== $currKey && ($sp->user_id === $emp->id || $sp->backup_id === $emp->id)) {
-                        $upcomingCount++;
-                        $handledProjects->push($s->project_no);
+                    if ($sp->user_id === $emp->id || $sp->backup_id === $emp->id) {
+                        $assignedShipments->put($s->id, $s);
+                        if ($sp->process_code !== $currKey) {
+                            $upcomingCount++;
+                            $handledProjects->push($s->project_no);
+                        }
                     }
                 }
             }
+
+            $assignedCount = $assignedShipments->count();
+            $slaRate = $assignedCount > 0
+                ? round(($assignedShipments->filter(fn ($s) => $s->sla_status !== 'late')->count() / $assignedCount) * 100, 1)
+                : 100.0;
 
             $primaryRole = $emp->roles->first()?->name ?? 'Staf Operasional';
 
@@ -175,12 +201,38 @@ class ProjectTrackingController extends Controller implements HasMiddleware
                 'upcoming' => $upcomingCount,
                 'total_stages' => $currentActiveCount + $upcomingCount,
                 'projects' => $handledProjects->unique()->values(),
-                'on_leave' => false, // Terintegrasi dengan HRM cuti jika ada
-                'sla_rate' => 95, // Persentase ketepatan SLA
+                'on_leave' => $onLeaveUserIds->has($emp->id),
+                'sla_rate' => $slaRate,
             ];
         });
 
         $shippingVendors = \App\Models\ShippingVendor::where('is_active', true)->orderBy('name')->get();
+
+        \App\Models\ShipmentStageSla::ensureDefaultSlas();
+        $slaServiceType = ($direction === 'EXPORT') ? 'EXPORT' : 'IMPORT';
+        $slaConfigs = \App\Models\ShipmentStageSla::where('service_type', $slaServiceType)->get()->keyBy('process_key');
+
+        // Rekap Pencapaian SLA per 11 Pos (berapa proyek di pos tsb, tepat waktu vs warning/late)
+        $stageSlaReport = collect($stages)->map(function ($stg, $idx) use ($allActiveShipments, $slaConfigs) {
+            $cfg = $slaConfigs->get($stg['key']);
+            $targetH = $cfg ? (int) $cfg->target_hours : (int) ($stg['sla_hours'] ?? 8);
+            $inStage = $allActiveShipments->filter(fn ($s) => $s->stage_index === $idx);
+            $late = $inStage->filter(fn ($s) => $s->sla_status === 'late')->count();
+            $warn = $inStage->filter(fn ($s) => $s->sla_status === 'warn')->count();
+            $onTime = max(0, $inStage->count() - $late);
+
+            return [
+                'key' => $stg['key'],
+                'title' => $stg['title'],
+                'target_hours' => $targetH,
+                'warning_pct' => $cfg ? (int) $cfg->warning_pct : 80,
+                'is_active' => $cfg ? (bool) $cfg->is_active : true,
+                'active_count' => $inStage->count(),
+                'on_time_count' => $onTime,
+                'warn_count' => $warn,
+                'late_count' => $late,
+            ];
+        })->values();
 
         return view('core.tracking_index', compact(
             'shipments',
@@ -191,8 +243,43 @@ class ProjectTrackingController extends Controller implements HasMiddleware
             'direction',
             'mode',
             'search',
-            'shippingVendors'
+            'shippingVendors',
+            'slaConfigs',
+            'slaServiceType',
+            'stageSlaReport'
         ));
+    }
+
+    /**
+     * Simpan Konfigurasi SLA 11 POS Tracking
+     */
+    public function updateStageSla(Request $request)
+    {
+        Gate::authorize('document.edit');
+
+        $validated = $request->validate([
+            'service_type' => 'required|in:IMPORT,EXPORT',
+            'slas' => 'required|array',
+            'slas.*.target_hours' => 'required|integer|min:1|max:720',
+            'slas.*.warning_pct' => 'nullable|integer|min:10|max:99',
+            'slas.*.is_active' => 'nullable|boolean',
+        ]);
+
+        \App\Models\ShipmentStageSla::ensureDefaultSlas();
+        foreach ($validated['slas'] as $key => $row) {
+            \App\Models\ShipmentStageSla::updateOrCreate(
+                ['process_key' => $key, 'service_type' => $validated['service_type']],
+                [
+                    'title' => (string) ($row['title'] ?? strtoupper($key)),
+                    'target_hours' => (int) $row['target_hours'],
+                    'warning_pct' => (int) ($row['warning_pct'] ?? 80),
+                    'is_active' => !empty($row['is_active']),
+                ]
+            );
+        }
+        \App\Models\ShipmentStageSla::flushCache();
+
+        return back()->with('success', "Konfigurasi SLA 11 POS ({$validated['service_type']}) berhasil diperbarui.");
     }
 
     /**
@@ -222,24 +309,28 @@ class ProjectTrackingController extends Controller implements HasMiddleware
     public function autoAssignAll()
     {
         $stages = Shipment::STAGES_PIPELINE;
-        $activeShipments = Shipment::whereNull('closed_at')->get();
         $updatedCount = 0;
 
-        foreach ($activeShipments as $s) {
-            $assignedKeys = $s->pics->pluck('process_code')->toArray();
-            $needsAssign = false;
-            foreach ($stages as $stg) {
-                if (!in_array($stg['key'], $assignedKeys)) {
-                    $needsAssign = true;
-                    break;
-                }
-            }
+        Shipment::with('pics')
+            ->whereNull('closed_at')
+            ->orderBy('id')
+            ->chunk(100, function ($activeShipments) use ($stages, &$updatedCount) {
+                foreach ($activeShipments as $s) {
+                    $assignedKeys = $s->pics->pluck('process_code')->toArray();
+                    $needsAssign = false;
+                    foreach ($stages as $stg) {
+                        if (!in_array($stg['key'], $assignedKeys)) {
+                            $needsAssign = true;
+                            break;
+                        }
+                    }
 
-            if ($needsAssign) {
-                $this->workflowService->autoAssignPics($s);
-                $updatedCount++;
-            }
-        }
+                    if ($needsAssign) {
+                        $this->workflowService->autoAssignPics($s);
+                        $updatedCount++;
+                    }
+                }
+            });
 
         return back()->with('success', "Berhasil menugaskan PIC secara otomatis untuk {$updatedCount} project aktif.");
     }

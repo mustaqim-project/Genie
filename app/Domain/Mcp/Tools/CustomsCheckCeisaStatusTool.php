@@ -44,7 +44,8 @@ class CustomsCheckCeisaStatusTool implements McpToolInterface
             return ['success' => false, 'error' => 'Parameter shipment_id wajib diisi.'];
         }
 
-        $shipment = Shipment::where('id', $id)
+        $shipment = Shipment::with(['client', 'ceisaDocument'])
+            ->where('id', $id)
             ->orWhere('project_no', $id)
             ->first();
 
@@ -52,26 +53,38 @@ class CustomsCheckCeisaStatusTool implements McpToolInterface
             return ['success' => false, 'error' => "Pengapalan dengan ID/Nomor '{$id}' tidak ditemukan."];
         }
 
+        $doc = $shipment->ceisaDocument;
+        $channel = strtoupper((string) ($doc?->jalur ?: ($shipment->customs_channel ?: 'BELUM_PENJALURAN')));
+
         return [
             'success' => true,
             'shipment_no' => $shipment->project_no,
             'client' => $shipment->client?->name ?? 'Importir/Eksportir',
             'nomor_bl_awb' => $shipment->nomor_bl_awb,
-            'customs_channel' => $shipment->customs_channel ?? 'HIJAU',
+            'customs_channel' => $channel,
             'status_tahap' => $shipment->status_tahap,
             'ceisa_status' => [
-                'is_registered' => !empty($shipment->ceisa_document_id),
-                'nomor_daftar' => $shipment->ceisaDocument?->nomor_daftar ?? '023194',
-                'tanggal_daftar' => $shipment->ceisaDocument?->tanggal_daftar ?? now()->format('Y-m-d'),
-                'nomor_billing' => '82024102088912',
-                'billing_expired_at' => now()->addDays(3)->format('Y-m-d H:i:s'),
-                'status_respon' => match ($shipment->customs_channel) {
+                'is_registered' => (bool) $doc,
+                'jenis_dokumen' => $doc?->jenis_dokumen,
+                'nomor_aju' => $doc?->nomor_aju,
+                'status' => $doc?->status ?? 'BELUM_DIBUAT',
+                'status_description' => $doc?->status_description,
+                'nomor_daftar' => $doc?->nomor_daftar,
+                'tanggal_daftar' => $doc?->tanggal_daftar?->format('Y-m-d'),
+                'nomor_billing' => $doc?->kode_billing,
+                'total_billing_idr' => $doc ? (float) $doc->total_billing : null,
+                'status_billing' => $doc?->status_billing,
+                'billing_expired_at' => $doc?->tgl_jatuh_tempo_billing?->format('Y-m-d H:i:s'),
+                'nomor_sppb_npe' => $doc?->nomor_sppb_npe,
+                'tanggal_sppb_npe' => $doc?->tanggal_sppb_npe?->format('Y-m-d H:i:s'),
+                'status_respon' => match ($channel) {
                     'MERAH' => 'SPJM (Surat Pemberitahuan Jalur Merah - Pemeriksaan Fisik)',
                     'KUNING' => 'SPJK (Surat Pemberitahuan Jalur Kuning - Dokumen Tambahan)',
-                    default => 'SPPB (Surat Persetujuan Pengeluaran Barang)',
+                    'HIJAU' => $doc?->nomor_sppb_npe ? 'SPPB (Surat Persetujuan Pengeluaran Barang Terbit)' : 'Jalur Hijau',
+                    default => $doc?->status_description ?? 'Menunggu penjaluran CEISA 4.0',
                 },
             ],
-            'last_sync' => now()->toDateTimeString(),
+            'last_sync' => $doc?->updated_at?->toDateTimeString() ?? now()->toDateTimeString(),
         ];
     }
 }

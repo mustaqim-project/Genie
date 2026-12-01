@@ -21,8 +21,8 @@ class StageJumpService
 
         if (!$prereq) {
             return [
-                'can_jump' => true,
-                'missing_fields' => [],
+                'can_jump' => false,
+                'missing_fields' => ['target_stage'],
                 'missing_docs' => [],
                 'needs_approval' => false,
                 'approver_role' => null,
@@ -31,7 +31,8 @@ class StageJumpService
 
         $missingFields = [];
         foreach ($prereq->required_fields as $field) {
-            if (empty($shipment->{$field})) {
+            $value = $shipment->{$field};
+            if (empty($value)) {
                 $missingFields[] = $field;
             }
         }
@@ -69,6 +70,10 @@ class StageJumpService
         ?string $userId = null
     ): ProjectJumpRequest {
         $validation = $this->validatePrerequisites($shipment, $targetStage);
+
+        if (empty($validation['prerequisite'])) {
+            throw new \DomainException("Tahap tujuan '{$targetStage}' tidak valid atau tidak terdaftar dalam konfigurasi tahapan.");
+        }
 
         if (!$validation['can_jump']) {
             $msg = 'Prasyarat tahap tujuan belum terpenuhi. Field kurang: ' . implode(', ', $validation['missing_fields'])
@@ -118,7 +123,10 @@ class StageJumpService
     ): void {
         $prereqs = StagePrerequisite::orderBy('stage_number', 'asc')->get()->keyBy('stage_code');
         $targetPrereq = $prereqs->get($targetStage);
-        $targetNumber = $targetPrereq ? $targetPrereq->stage_number : 1;
+        if (!$targetPrereq) {
+            throw new \DomainException("Tahap tujuan '{$targetStage}' tidak valid atau tidak terdaftar.");
+        }
+        $targetNumber = $targetPrereq->stage_number;
 
         // Validasi aturan finansial F16: Larangan posting historis ke periode yang terkunci
         if ($financialTreatment === 'HISTORICAL_POSTING') {

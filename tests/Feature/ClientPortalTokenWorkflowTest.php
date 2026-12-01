@@ -100,7 +100,7 @@ class ClientPortalTokenWorkflowTest extends TestCase
      */
     public function test_client_can_upload_document_via_active_portal_token(): void
     {
-        Storage::fake('public');
+        Storage::fake('private');
 
         $shipment = Shipment::first();
         $token = $shipment->generatePortalToken(7);
@@ -119,6 +119,12 @@ class ClientPortalTokenWorkflowTest extends TestCase
             'shipment_id' => $shipment->id,
             'jenis_dokumen' => 'INVOICE',
         ]);
+
+        $doc = \App\Models\ShipmentDocument::where('shipment_id', $shipment->id)
+            ->where('jenis_dokumen', 'INVOICE')
+            ->latest()
+            ->firstOrFail();
+        Storage::disk('private')->assertExists($doc->file_path);
     }
 
     /**
@@ -126,7 +132,7 @@ class ClientPortalTokenWorkflowTest extends TestCase
      */
     public function test_client_cannot_upload_document_if_portal_token_is_expired(): void
     {
-        Storage::fake('public');
+        Storage::fake('private');
 
         $shipment = Shipment::first();
         $token = $shipment->generatePortalToken(7);

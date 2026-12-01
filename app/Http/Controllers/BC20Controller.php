@@ -6,6 +6,7 @@ use App\Models\CeisaApiLog;
 use App\Models\CeisaDocument;
 use App\Models\Shipment;
 use App\Services\Ceisa\CeisaDocumentService;
+use App\Services\Ceisa\CeisaPayloadSerializer;
 use App\Services\Ceisa\DocumentBC20Service;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
@@ -21,13 +22,23 @@ class BC20Controller extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
-            new Middleware('permission:document.view', only: ['index', 'show']),
-            new Middleware('permission:document.create', only: ['create', 'store']),
+            new Middleware('permission:document.view', only: ['index', 'show', 'exportJson']),
+            new Middleware('permission:document.create', only: ['create', 'store', 'cloneDraft']),
             new Middleware('permission:document.create|document.edit', only: ['destroy']),
-            new Middleware('permission:document.edit|document.edit_after_ceisa', only: ['edit', 'update', 'uploadWizardDocument', 'uploadWizardBundle', 'resyncExtraction']),
+            new Middleware('permission:document.edit|document.edit_after_ceisa', only: ['edit', 'update', 'uploadWizardDocument', 'uploadWizardBundle', 'resyncExtraction', 'complianceCheck']),
             new Middleware('permission:document.edit_after_ceisa', only: ['reopenDraft']),
-            new Middleware('permission:ceisa.submit', only: ['submit', 'checkSchema', 'checkStatus', 'fetchResponse']),
+            new Middleware('permission:ceisa.submit', only: ['submit', 'retrySubmit', 'checkSchema', 'checkStatus', 'fetchResponse']),
         ];
+    }
+
+    /**
+     * Pastikan dokumen yang diakses benar-benar berjenis BC 2.0 (kode 20).
+     */
+    protected function ensureBc20(CeisaDocument $bc20): void
+    {
+        if ((string) $bc20->jenis_dokumen !== '20') {
+            abort(404, 'Dokumen BC 2.0 tidak ditemukan.');
+        }
     }
 
     public function __construct(
@@ -45,9 +56,7 @@ class BC20Controller extends Controller implements HasMiddleware
      */
     public function destroy(Request $request, CeisaDocument $bc20)
     {
-        if ($bc20->jenis_dokumen !== '20') {
-            abort(404);
-        }
+        $this->ensureBc20($bc20);
 
         try {
             $result = $this->workflowService->deleteDraftCeisaDocumentAndAssets($bc20, true);
@@ -70,28 +79,37 @@ class BC20Controller extends Controller implements HasMiddleware
 
     public function index(Request $request)
     {
-        // Pastikan seluruh proyek shipment impor tersinkronisasi memiliki entri dokumen pabean BC 2.0 (DRAFT / Terbit)
-        $unlinkedShipments = \App\Models\Shipment::where(function ($q) {
+        // Sinkronkan hanya jika benar-benar ada proyek shipment impor yang belum memiliki dokumen CEISA
+        $hasUnlinked = \App\Models\Shipment::where(function ($q) {
             $q->whereIn('jenis_layanan', ['IMPORT_BC20', 'IMPORT', 'IMPOR'])
                 ->orWhereNull('jenis_layanan');
-        })->whereNull('ceisa_document_id')->get();
+        })->whereNull('ceisa_document_id')->exists();
 
-        foreach ($unlinkedShipments as $shp) {
-            try {
-                $this->workflowService->generateCeisaDocFromShipment($shp);
-            } catch (\Throwable $e) {
-                // Abaikan jika berkas shipment belum lengkap, query tetap berjalan
+        if ($hasUnlinked) {
+            $unlinkedShipments = \App\Models\Shipment::where(function ($q) {
+                $q->whereIn('jenis_layanan', ['IMPORT_BC20', 'IMPORT', 'IMPOR'])
+                    ->orWhereNull('jenis_layanan');
+            })->whereNull('ceisa_document_id')->latest()->take(25)->get();
+
+            foreach ($unlinkedShipments as $shp) {
+                try {
+                    $this->workflowService->generateCeisaDocFromShipment($shp);
+                } catch (\Throwable $e) {
+                    // Abaikan jika berkas shipment belum lengkap, query tetap berjalan
+                }
             }
         }
 
         $query = CeisaDocument::where('jenis_dokumen', '20');
 
         if ($request->filled('search')) {
-            $search = $request->search;
+            $search = trim((string) $request->search);
             $query->where(function ($q) use ($search) {
                 $q->where('nomor_aju', 'like', "%{$search}%")
                     ->orWhere('nomor_daftar', 'like', "%{$search}%")
-                    ->orWhere('nama_mitra_luar_negeri', 'like', "%{$search}%");
+                    ->orWhere('nama_mitra_luar_negeri', 'like', "%{$search}%")
+                    ->orWhere('nama_perusahaan_lokal', 'like', "%{$search}%")
+                    ->orWhere('kode_billing', 'like', "%{$search}%");
             });
         }
 
@@ -99,15 +117,20 @@ class BC20Controller extends Controller implements HasMiddleware
             $query->where('status', $request->status);
         }
 
-        $allDocs = $query->latest()->get();
+        if ($request->filled('jalur')) {
+            $query->where('jalur', strtoupper((string) $request->jalur));
+        }
 
-        // Hitung statistik Lartas produk & dokumen
+        // Hitung statistik Lartas produk & dokumen dengan 1 batch lookup (hindari N+1 query)
+        $statsRows = CeisaDocument::where('jenis_dokumen', '20')->get(['id', 'raw_payload']);
+        CeisaDocument::preloadLartasCache($statsRows);
+
         $lartasDocsCount = 0;
         $lartasProductsCount = 0;
         $nonLartasDocsCount = 0;
 
-        foreach ($allDocs as $doc) {
-            $info = $doc->lartas_info;
+        foreach ($statsRows as $statDoc) {
+            $info = $statDoc->lartas_info;
             if ($info['has_lartas']) {
                 $lartasDocsCount++;
                 $lartasProductsCount += $info['lartas_count'];
@@ -116,33 +139,46 @@ class BC20Controller extends Controller implements HasMiddleware
             }
         }
 
-        // Filter berdasarkan status Lartas
-        if ($request->filled('lartas')) {
-            $filterLartas = $request->lartas;
-            if ($filterLartas === 'yes' || $filterLartas === '1') {
-                $allDocs = $allDocs->filter(fn($d) => $d->lartas_info['has_lartas'])->values();
-            } elseif ($filterLartas === 'no' || $filterLartas === '0') {
-                $allDocs = $allDocs->filter(fn($d) => !$d->lartas_info['has_lartas'])->values();
-            }
+        $filterLartas = $request->lartas;
+        if ($filterLartas === 'yes' || $filterLartas === '1' || $filterLartas === 'no' || $filterLartas === '0') {
+            $wantLartas = ($filterLartas === 'yes' || $filterLartas === '1');
+            $filtered = $query->latest()->get();
+            CeisaDocument::preloadLartasCache($filtered);
+            $filtered = $filtered->filter(fn ($d) => $wantLartas ? $d->lartas_info['has_lartas'] : !$d->lartas_info['has_lartas'])->values();
+
+            $page = \Illuminate\Pagination\Paginator::resolveCurrentPage() ?: 1;
+            $perPage = 10;
+            $currentPageItems = $filtered->slice(($page - 1) * $perPage, $perPage)->values();
+            $documents = new \Illuminate\Pagination\LengthAwarePaginator(
+                $currentPageItems,
+                $filtered->count(),
+                $perPage,
+                $page,
+                ['path' => \Illuminate\Pagination\Paginator::resolveCurrentPath(), 'query' => $request->query()]
+            );
+        } else {
+            $documents = $query->with('shipment:id,ceisa_document_id,project_no,nomor_bl_awb,status_tahap')
+                ->latest()
+                ->paginate(10)
+                ->withQueryString();
+            CeisaDocument::preloadLartasCache($documents->getCollection());
         }
 
-        // Paginate collection
-        $page = \Illuminate\Pagination\Paginator::resolveCurrentPage() ?: 1;
-        $perPage = 10;
-        $currentPageItems = $allDocs->slice(($page - 1) * $perPage, $perPage)->values();
-        $documents = new \Illuminate\Pagination\LengthAwarePaginator(
-            $currentPageItems,
-            $allDocs->count(),
-            $perPage,
-            $page,
-            ['path' => \Illuminate\Pagination\Paginator::resolveCurrentPath(), 'query' => $request->query()]
-        );
+        // Konsolidasi 4 statistik status dalam 1 query agregasi SQL
+        $kpiRow = CeisaDocument::where('jenis_dokumen', '20')
+            ->selectRaw("
+                COUNT(*) as total_count,
+                SUM(CASE WHEN status = 'DRAFT' THEN 1 ELSE 0 END) as draft_count,
+                SUM(CASE WHEN status = 'BILLING' THEN 1 ELSE 0 END) as billing_count,
+                SUM(CASE WHEN status = 'SPPB' THEN 1 ELSE 0 END) as sppb_count
+            ")
+            ->first();
 
         $stats = [
-            'total' => CeisaDocument::where('jenis_dokumen', '20')->count(),
-            'draft' => CeisaDocument::where('jenis_dokumen', '20')->where('status', 'DRAFT')->count(),
-            'billing' => CeisaDocument::where('jenis_dokumen', '20')->where('status', 'BILLING')->count(),
-            'sppb' => CeisaDocument::where('jenis_dokumen', '20')->where('status', 'SPPB')->count(),
+            'total' => (int) ($kpiRow->total_count ?? 0),
+            'draft' => (int) ($kpiRow->draft_count ?? 0),
+            'billing' => (int) ($kpiRow->billing_count ?? 0),
+            'sppb' => (int) ($kpiRow->sppb_count ?? 0),
             'lartas_docs' => $lartasDocsCount,
             'lartas_products' => $lartasProductsCount,
             'non_lartas_docs' => $nonLartasDocsCount,
@@ -183,26 +219,38 @@ class BC20Controller extends Controller implements HasMiddleware
     {
         $validated = $request->validate([
             'shipment_id' => 'nullable|uuid|exists:shipments,id',
-            'kode_kantor' => 'required|string',
-            'ndbm_kurs' => 'required|numeric',
-            'kode_valuta' => 'required|string',
-            'fob' => 'required|numeric',
-            'freight' => 'required|numeric',
-            'asuransi' => 'required|numeric',
-            'bruto' => 'required|numeric',
-            'netto' => 'required|numeric',
-            'supplier_nama' => 'required|string',
-            'supplier_negara' => 'required|string',
-            'invoice_no' => 'required|string',
+            'kode_kantor' => 'required|string|max:10',
+            'ndbm_kurs' => 'required|numeric|gt:0',
+            'kode_valuta' => 'required|string|max:5',
+            'fob' => 'required|numeric|min:0',
+            'freight' => 'required|numeric|min:0',
+            'asuransi' => 'required|numeric|min:0',
+            'bruto' => 'required|numeric|gt:0|gte:netto',
+            'netto' => 'required|numeric|gt:0',
+            'supplier_nama' => 'required|string|max:255',
+            'supplier_negara' => 'required|string|max:5',
+            'supplier_alamat' => 'nullable|string|max:500',
+            'importir_nama' => 'nullable|string|max:255',
+            'importir_npwp' => 'nullable|string|max:30',
+            'invoice_no' => 'required|string|max:100',
             'invoice_date' => 'required|date',
-            'nama_sarana_pengangkut' => 'required|string',
-            'pelabuhan_muat' => 'required|string',
-            'pelabuhan_bongkar' => 'required|string',
-            'nomor_bc11' => 'nullable|string',
+            'bl_no' => 'nullable|string|max:100',
+            'bl_date' => 'nullable|date',
+            'pl_no' => 'nullable|string|max:100',
+            'pl_date' => 'nullable|date',
+            'nama_sarana_pengangkut' => 'required|string|max:255',
+            'cara_angkut' => 'nullable|string|max:5',
+            'pelabuhan_muat' => 'required|string|max:10',
+            'pelabuhan_bongkar' => 'required|string|max:10',
+            'nomor_kontainer' => 'nullable|string|max:100',
+            'ukuran_kontainer' => 'nullable|string|max:10',
+            'jumlah_kemasan' => 'nullable|integer|min:1',
+            'kode_kemasan' => 'nullable|string|max:10',
+            'nomor_bc11' => 'nullable|string|max:50',
             'tanggal_bc11' => 'nullable|date',
-            'pos_bc11' => 'nullable|string',
-            'subpos_bc11' => 'nullable|string',
-            'kode_tps' => 'nullable|string',
+            'pos_bc11' => 'nullable|string|max:20',
+            'subpos_bc11' => 'nullable|string|max:20',
+            'kode_tps' => 'nullable|string|max:20',
             'tanggal_tiba' => 'nullable|date',
             'barang' => 'required|array|min:1',
         ]);
@@ -216,6 +264,9 @@ class BC20Controller extends Controller implements HasMiddleware
         $cif = $payload['header']['cif'];
         $cifRupiah = $payload['header']['cifRupiah'];
         $kantorName = config('ceisa.kantor_pabean.' . $validated['kode_kantor'], 'KPU Tanjung Priok');
+        $totalKemasan = (int) collect($payload['kemasan'] ?? [])->sum('jumlahKemasan') ?: (int) ($validated['jumlah_kemasan'] ?? 1);
+        $totalKontainer = count($payload['kontainer'] ?? []);
+        $totalPungutan = (float) ($payload['header']['totalPungutan'] ?? 0);
 
         $doc = CeisaDocument::create([
             'nomor_aju' => $nomorAju,
@@ -230,11 +281,12 @@ class BC20Controller extends Controller implements HasMiddleware
             'total_nilai_idr' => $cifRupiah,
             'total_bruto' => $validated['bruto'],
             'total_netto' => $validated['netto'],
-            'total_kemasan' => $request->jumlah_kemasan ?? 100,
-            'total_kontainer' => 1,
-            'total_barang' => count($validated['barang']),
-            'nama_perusahaan_lokal' => config('ceisa.company.name'),
-            'npwp_perusahaan_lokal' => config('ceisa.company.npwp'),
+            'total_kemasan' => $totalKemasan,
+            'total_kontainer' => $totalKontainer,
+            'total_barang' => count($payload['barang'] ?? $validated['barang']),
+            'total_billing' => $totalPungutan,
+            'nama_perusahaan_lokal' => $payload['entitas'][0]['namaEntitas'] ?? config('ceisa.company.name'),
+            'npwp_perusahaan_lokal' => $payload['entitas'][0]['nomorIdentitas'] ?? config('ceisa.company.npwp'),
             'nama_mitra_luar_negeri' => $validated['supplier_nama'],
             'negara_mitra_luar_negeri' => $validated['supplier_negara'],
             'nomor_bc11' => $validated['nomor_bc11'] ?? null,
@@ -262,10 +314,11 @@ class BC20Controller extends Controller implements HasMiddleware
 
     public function checkSchema(CeisaDocument $bc20)
     {
+        $this->ensureBc20($bc20);
         try {
             $result = $this->documentService->checkSchema($bc20);
             $isValid = ($result['success'] ?? false) && (($result['data']['status'] ?? '') !== 'error');
-            $msg = $result['data']['message'] ?? ($result['data']['error'] ?? ($isValid ? 'JSON Schema Valid dan sesuai spesifikasi CEISA 4.0 DJBC' : 'Validasi skema gagal'));
+            $msg = $result['data']['message'] ?? ($result['data']['error'] ?? ($result['message'] ?? ($isValid ? 'JSON Schema Valid dan sesuai spesifikasi CEISA 4.0 DJBC' : 'Validasi skema gagal')));
 
             $bc20->update([
                 'is_schema_valid' => $isValid,
@@ -288,7 +341,8 @@ class BC20Controller extends Controller implements HasMiddleware
 
     public function show(CeisaDocument $bc20)
     {
-        $bc20->load('logs');
+        $this->ensureBc20($bc20);
+        $bc20->load(['logs', 'versions']);
         $shipment = $bc20->shipment ?? $this->workflowService->ensureShipmentForCeisaDocument($bc20);
         $shipment->load([
             'client',
@@ -304,6 +358,19 @@ class BC20Controller extends Controller implements HasMiddleware
         $completionRate = $shipment->document_completion_rate;
         $threeWay = $shipment->three_way_matching;
         $taxes = $shipment->estimated_taxes;
+        $payload = $bc20->raw_payload ?? [];
+        $compliance = DocumentBC20Service::validateCompliance($payload);
+        $serializedCeisaPayload = CeisaPayloadSerializer::serialize($payload, '20');
+        $officialSchemaValidation = CeisaPayloadSerializer::validateOfficialSchema($serializedCeisaPayload, '20');
+
+        $latestFailedLog = $bc20->logs->firstWhere('is_success', false);
+        $errorDiagnosis = ($latestFailedLog || in_array(strtoupper((string) $bc20->status), ['REJECT', 'SUBMISSION_PENDING_RETRY'], true))
+            ? CeisaDocumentService::diagnoseApiError(
+                $latestFailedLog?->status_code,
+                $latestFailedLog?->response_body ?? $bc20->last_response,
+                $bc20->status
+            )
+            : null;
 
         $isBillingLocked = $bc20->isBillingLocked();
         $isFromCeisaPull = $bc20->isFromCeisaPull();
@@ -316,6 +383,10 @@ class BC20Controller extends Controller implements HasMiddleware
             'completionRate',
             'threeWay',
             'taxes',
+            'compliance',
+            'serializedCeisaPayload',
+            'officialSchemaValidation',
+            'errorDiagnosis',
             'isBillingLocked',
             'isFromCeisaPull',
             'canEditData',
@@ -325,6 +396,7 @@ class BC20Controller extends Controller implements HasMiddleware
 
     public function submit(CeisaDocument $bc20)
     {
+        $this->ensureBc20($bc20);
         if (!$bc20->canSubmitCeisa()) {
             return back()->with('error', "Dokumen tidak dapat disubmit ulang ke CEISA karena Kode Billing / SPPB resmi telah diterbitkan oleh DJBC.");
         }
@@ -341,10 +413,57 @@ class BC20Controller extends Controller implements HasMiddleware
         }
     }
 
+    /**
+     * Pengiriman ulang (Retry) yang aman untuk dokumen BC 2.0 berstatus SUBMISSION_PENDING_RETRY, REJECT, atau DRAFT.
+     * Menolak keras jika dokumen sudah SUBMITTED/SPPB/BILLING untuk mencegah duplikasi transaksi.
+     */
+    public function retrySubmit(Request $request, CeisaDocument $bc20)
+    {
+        $this->ensureBc20($bc20);
+
+        $currentStatus = strtoupper((string) $bc20->status);
+        $retryableStatuses = ['SUBMISSION_PENDING_RETRY', 'REJECT', 'DRAFT', 'SIAP_KIRIM'];
+        if (!in_array($currentStatus, $retryableStatuses, true) || $bc20->isBillingLocked()) {
+            $msg = "Retry diblokir untuk mencegah transaksi ganda: status dokumen saat ini adalah {$currentStatus}.";
+            if ($request->wantsJson()) {
+                return response()->json(['success' => false, 'message' => $msg], 409);
+            }
+            return back()->with('error', $msg);
+        }
+
+        try {
+            $result = $this->documentService->submit($bc20);
+            $ok = (bool) ($result['success'] ?? false);
+            $msg = $ok
+                ? "Kirim ulang (Retry) BC 2.0 ({$bc20->nomor_aju}) ke CEISA 4.0 berhasil!"
+                : ($result['message'] ?? 'Kirim ulang (Retry) gagal.');
+
+            if ($request->wantsJson()) {
+                return response()->json([
+                    'success' => $ok,
+                    'message' => $msg,
+                    'status' => $bc20->fresh()->status,
+                    'data' => $result['data'] ?? [],
+                ], $ok ? 200 : ((int) ($result['status_code'] ?? 502) ?: 502));
+            }
+
+            return back()->with($ok ? 'success' : 'error', $msg);
+        } catch (\Throwable $e) {
+            if ($request->wantsJson()) {
+                return response()->json(['success' => false, 'message' => 'Gagal retry kirim ke CEISA: ' . $e->getMessage()], 500);
+            }
+            return back()->with('error', 'Gagal retry kirim ke CEISA: ' . $e->getMessage());
+        }
+    }
+
     public function checkStatus(CeisaDocument $bc20)
     {
+        $this->ensureBc20($bc20);
         try {
-            $this->documentService->checkStatus($bc20);
+            $result = $this->documentService->checkStatus($bc20);
+            if (!($result['success'] ?? false)) {
+                return back()->with('error', $result['message'] ?? 'Gagal cek status dari server CEISA 4.0.');
+            }
             return back()->with('success', 'Status dokumen berhasil diperbarui dari server CEISA 4.0!');
         } catch (\Throwable $e) {
             return back()->with('error', 'Gagal cek status: ' . $e->getMessage());
@@ -353,8 +472,12 @@ class BC20Controller extends Controller implements HasMiddleware
 
     public function fetchResponse(CeisaDocument $bc20)
     {
+        $this->ensureBc20($bc20);
         try {
-            $this->documentService->fetchResponse($bc20);
+            $result = $this->documentService->fetchResponse($bc20);
+            if (!($result['success'] ?? false)) {
+                return back()->with('error', $result['message'] ?? 'Gagal menarik respon dari CEISA 4.0.');
+            }
             return back()->with('success', 'Respon resmi (Billing / SPPB) berhasil diunduh dari CEISA 4.0!');
         } catch (\Throwable $e) {
             return back()->with('error', 'Gagal ambil respon: ' . $e->getMessage());
@@ -369,6 +492,7 @@ class BC20Controller extends Controller implements HasMiddleware
      */
     public function edit(CeisaDocument $bc20)
     {
+        $this->ensureBc20($bc20);
         $isBillingLocked = $bc20->isBillingLocked();
         $isFromCeisaPull = $bc20->isFromCeisaPull();
         $canEditData = $bc20->canEditData();
@@ -402,6 +526,7 @@ class BC20Controller extends Controller implements HasMiddleware
         $refOptions = $this->buildReferenceOptions();
         [$previewFiles, $dokumenList] = $this->buildPreviewAndLinkedDocs($shipment, $payload);
         $wizardState = $this->buildInitialWizardState($bc20, $payload, $header, $barangList, $dokumenList, $shipment);
+        $initialCompliance = DocumentBC20Service::validateCompliance($payload);
 
         return view('bc20.edit', compact(
             'bc20',
@@ -419,7 +544,8 @@ class BC20Controller extends Controller implements HasMiddleware
             'isReadOnly',
             'refOptions',
             'previewFiles',
-            'wizardState'
+            'wizardState',
+            'initialCompliance'
         ));
     }
 
@@ -428,6 +554,7 @@ class BC20Controller extends Controller implements HasMiddleware
      */
     public function update(Request $request, CeisaDocument $bc20)
     {
+        $this->ensureBc20($bc20);
         if (!$bc20->canEditData()) {
             $msg = "Dokumen BC 2.0 (Nomor Aju: {$bc20->nomor_aju}) telah berstatus Billing / Respon Resmi dan terkunci permanen untuk menjaga integritas data pabean.";
             if ($request->wantsJson()) {
@@ -450,26 +577,26 @@ class BC20Controller extends Controller implements HasMiddleware
             $barangArray = $inputData['barang'];
         } else {
             $validated = $request->validate([
-                'kode_kantor' => 'required|string',
-                'ndbm_kurs' => 'required|numeric',
-                'kode_valuta' => 'required|string',
-                'fob' => 'required|numeric',
-                'freight' => 'required|numeric',
-                'asuransi' => 'required|numeric',
-                'bruto' => 'required|numeric',
-                'netto' => 'required|numeric',
-                'supplier_nama' => 'required|string',
-                'supplier_negara' => 'required|string',
-                'invoice_no' => 'required|string',
+                'kode_kantor' => 'required|string|max:10',
+                'ndbm_kurs' => 'required|numeric|gt:0',
+                'kode_valuta' => 'required|string|max:5',
+                'fob' => 'required|numeric|min:0',
+                'freight' => 'required|numeric|min:0',
+                'asuransi' => 'required|numeric|min:0',
+                'bruto' => 'required|numeric|gt:0|gte:netto',
+                'netto' => 'required|numeric|gt:0',
+                'supplier_nama' => 'required|string|max:255',
+                'supplier_negara' => 'required|string|max:5',
+                'invoice_no' => 'required|string|max:100',
                 'invoice_date' => 'required|date',
-                'nama_sarana_pengangkut' => 'required|string',
-                'pelabuhan_muat' => 'required|string',
-                'pelabuhan_bongkar' => 'required|string',
-                'nomor_bc11' => 'nullable|string',
+                'nama_sarana_pengangkut' => 'required|string|max:255',
+                'pelabuhan_muat' => 'required|string|max:10',
+                'pelabuhan_bongkar' => 'required|string|max:10',
+                'nomor_bc11' => 'nullable|string|max:50',
                 'tanggal_bc11' => 'nullable|date',
-                'pos_bc11' => 'nullable|string',
-                'subpos_bc11' => 'nullable|string',
-                'kode_tps' => 'nullable|string',
+                'pos_bc11' => 'nullable|string|max:20',
+                'subpos_bc11' => 'nullable|string|max:20',
+                'kode_tps' => 'nullable|string|max:20',
                 'tanggal_tiba' => 'nullable|date',
                 'barang' => 'required|array|min:1',
             ]);
@@ -482,6 +609,7 @@ class BC20Controller extends Controller implements HasMiddleware
 
         // Susun Payload CEISA 9 Tahap
         $payload = DocumentBC20Service::buildPayload($inputData);
+        $compliance = DocumentBC20Service::validateCompliance($payload);
 
         $cif = $payload['header']['cif'];
         $cifRupiah = $payload['header']['cifRupiah'];
@@ -492,8 +620,8 @@ class BC20Controller extends Controller implements HasMiddleware
             ? 'Draft dokumen pabean BC 2.0 (PIB) diperbarui oleh ' . $user->name . '.'
             : 'Dokumen pabean BC 2.0 direvisi pasca-kirim CEISA oleh ' . $user->name . ' pada ' . now()->format('d/m/Y H:i') . '.';
 
-        $totalKemasan = collect($payload['kemasan'] ?? [])->sum('jumlahKemasan') ?: ($inputData['jumlah_kemasan'] ?? $bc20->total_kemasan);
-        $totalKontainer = count($payload['kontainer'] ?? []) ?: $bc20->total_kontainer;
+        $totalKemasan = (int) (collect($payload['kemasan'] ?? [])->sum('jumlahKemasan') ?: ($inputData['jumlah_kemasan'] ?? $bc20->total_kemasan));
+        $totalKontainer = count($payload['kontainer'] ?? []);
         $totalPungutan = (float) ($payload['header']['totalPungutan'] ?? $bc20->total_billing);
 
         $bc20->update([
@@ -560,6 +688,7 @@ class BC20Controller extends Controller implements HasMiddleware
                 'message' => "Draft BC 2.0 ({$bc20->nomor_aju}) berhasil disimpan.",
                 'pungutan' => $payload['pungutan'] ?? [],
                 'header' => $payload['header'] ?? [],
+                'compliance' => $compliance,
             ]);
         }
 
@@ -572,6 +701,7 @@ class BC20Controller extends Controller implements HasMiddleware
      */
     public function uploadWizardDocument(Request $request, CeisaDocument $bc20)
     {
+        $this->ensureBc20($bc20);
         $validated = $request->validate([
             'file' => 'required|file|mimes:pdf,jpg,jpeg,png,webp,txt,csv|max:10240',
             'kode_dokumen' => 'nullable|string|max:10',
@@ -617,8 +747,8 @@ class BC20Controller extends Controller implements HasMiddleware
             'doc_index' => $request->has('doc_index') ? (int) $request->input('doc_index') : null,
             'doc_entry' => [
                 'kodeDokumen' => $kodeDok,
-                'nomorDokumen' => $validated['nomor_dokumen'] ?: pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME),
-                'tanggalDokumen' => $validated['tanggal_dokumen'] ?: date('Y-m-d'),
+                'nomorDokumen' => ($validated['nomor_dokumen'] ?? null) ?: pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME),
+                'tanggalDokumen' => ($validated['tanggal_dokumen'] ?? null) ?: date('Y-m-d'),
                 'shipmentDocumentId' => $doc->id,
                 'ecooStatus' => $kodeDok === '861' ? 'Valid / Linked' : '-',
                 'linkedSeri' => '',
@@ -631,6 +761,7 @@ class BC20Controller extends Controller implements HasMiddleware
      */
     public function uploadWizardBundle(Request $request, CeisaDocument $bc20)
     {
+        $this->ensureBc20($bc20);
         $validated = $request->validate([
             'bundle_files' => 'nullable|array',
             'bundle_files.*' => 'nullable|file|mimes:pdf,jpg,jpeg,png,webp,zip|max:51200',
@@ -652,36 +783,32 @@ class BC20Controller extends Controller implements HasMiddleware
 
         $filesToProcess = [];
         $tempDirs = [];
-        foreach ($rawFiles as $rf) {
-            $ext = strtolower($rf->getClientOriginalExtension());
-            if ($ext === 'zip' && class_exists(\ZipArchive::class)) {
-                $zip = new \ZipArchive();
-                if ($zip->open($rf->getRealPath()) === true) {
-                    $tmpDir = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'genie_wiz_' . uniqid();
-                    @mkdir($tmpDir, 0755, true);
-                    $zip->extractTo($tmpDir);
-                    $zip->close();
-                    $tempDirs[] = $tmpDir;
-
-                    $it = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($tmpDir, \FilesystemIterator::SKIP_DOTS));
-                    foreach ($it as $subFile) {
-                        if ($subFile->isFile()) {
-                            $subExt = strtolower($subFile->getExtension());
-                            if (in_array($subExt, ['pdf', 'jpg', 'jpeg', 'png', 'webp'], true)) {
-                                $filesToProcess[] = new \Illuminate\Http\UploadedFile(
-                                    $subFile->getPathname(),
-                                    $subFile->getFilename(),
-                                    mime_content_type($subFile->getPathname()) ?: 'application/pdf',
-                                    null,
-                                    true
-                                );
-                            }
-                        }
+        try {
+            foreach ($rawFiles as $rf) {
+                $ext = strtolower($rf->getClientOriginalExtension());
+                if ($ext === 'zip' && class_exists(\ZipArchive::class)) {
+                    $extracted = CeisaDocumentService::extractSafeBundleZip($rf, 'genie_wiz_');
+                    if (!empty($extracted['temp_dir'])) {
+                        $tempDirs[] = $extracted['temp_dir'];
+                    }
+                    foreach ($extracted['files'] as $subUploaded) {
+                        $filesToProcess[] = $subUploaded;
                     }
                     continue;
                 }
+                $filesToProcess[] = $rf;
             }
-            $filesToProcess[] = $rf;
+        } catch (\Throwable $e) {
+            foreach ($tempDirs as $dir) {
+                if (is_dir($dir)) {
+                    $filesIt = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($dir, \FilesystemIterator::SKIP_DOTS), \RecursiveIteratorIterator::CHILD_FIRST);
+                    foreach ($filesIt as $f) {
+                        $f->isDir() ? @rmdir($f->getRealPath()) : @unlink($f->getRealPath());
+                    }
+                    @rmdir($dir);
+                }
+            }
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
         }
 
         if (empty($filesToProcess)) {
@@ -776,7 +903,7 @@ class BC20Controller extends Controller implements HasMiddleware
         // Ambil semua preview files yang aktif
         $allPreviewFiles = $shipment->documents()
             ->get()
-            ->filter(fn($d) => !empty($d->file_path) && Storage::disk('public')->exists($d->file_path))
+            ->filter(fn($d) => !empty($d->file_path) && $this->resolveDocumentDisk($d->file_path) !== null)
             ->sortByDesc(fn($d) => ($d->is_current ? 1 : 0) . '_' . optional($d->created_at)->timestamp)
             ->map(fn($d) => $this->formatPreviewFileEntry($shipment, $d))
             ->values()
@@ -885,13 +1012,14 @@ class BC20Controller extends Controller implements HasMiddleware
      */
     public function resyncExtraction(CeisaDocument $bc20, Request $request, \App\Services\Shipment\DocumentExtractionService $extractionService)
     {
+        $this->ensureBc20($bc20);
         if (!$bc20->canEditData()) {
             return response()->json(['success' => false, 'message' => 'Dokumen telah terbit Billing/SPPB resmi di CEISA dan terkunci permanen.'], 403);
         }
 
         $shipment = $bc20->shipment ?? $this->workflowService->ensureShipmentForCeisaDocument($bc20);
         $docs = $shipment->documents
-            ->filter(fn($d) => !empty($d->file_path) && Storage::disk('public')->exists($d->file_path))
+            ->filter(fn($d) => !empty($d->file_path) && $this->resolveDocumentDisk($d->file_path) !== null)
             ->values();
 
         if ($docs->isEmpty()) {
@@ -903,7 +1031,10 @@ class BC20Controller extends Controller implements HasMiddleware
 
         $filePaths = [];
         foreach ($docs as $d) {
-            $filePaths[] = Storage::disk('public')->path($d->file_path);
+            $diskName = $this->resolveDocumentDisk($d->file_path);
+            if ($diskName) {
+                $filePaths[] = Storage::disk($diskName)->path($d->file_path);
+            }
         }
 
         try {
@@ -1031,13 +1162,27 @@ class BC20Controller extends Controller implements HasMiddleware
         ];
     }
 
+    protected function resolveDocumentDisk(?string $filePath): ?string
+    {
+        if (empty($filePath)) {
+            return null;
+        }
+        if (Storage::disk('private')->exists($filePath)) {
+            return 'private';
+        }
+        if (Storage::disk('public')->exists($filePath)) {
+            return 'public';
+        }
+        return null;
+    }
+
     /**
      * Susun daftar file preview & tautkan ke array dokumen CEISA
      */
     protected function buildPreviewAndLinkedDocs(Shipment $shipment, array $payload): array
     {
         $uploadedDocs = $shipment->documents
-            ->filter(fn($d) => !empty($d->file_path) && Storage::disk('public')->exists($d->file_path))
+            ->filter(fn($d) => !empty($d->file_path) && $this->resolveDocumentDisk($d->file_path) !== null)
             ->sortByDesc(fn($d) => ($d->is_current ? 1 : 0) . '_' . optional($d->created_at)->timestamp)
             ->values();
 
@@ -1287,7 +1432,7 @@ class BC20Controller extends Controller implements HasMiddleware
                 'kemasan' => (string) ($b['kodeJenisKemasan'] ?? ($b['jenisKemasan'] ?? 'CT')),
                 'netto' => (float) ($b['netto'] ?? 0),
                 'bruto' => (float) ($b['bruto'] ?? 0),
-                'fob' => (float) ($b['cif'] ?? ($b['fob'] ?? 0)),
+                'fob' => (float) (!empty($b['fob']) ? $b['fob'] : ($b['cif'] ?? 0)),
                 'tarif_bm' => (float) ($bm['tarif'] ?? ($b['tarifBm'] ?? ($b['tarif_bm'] ?? 0))),
                 'tarif_ppn' => (float) ($ppn['tarif'] ?? ($b['tarifPpn'] ?? ($b['tarif_ppn'] ?? 11))),
                 'tarif_pph' => (float) ($pph['tarif'] ?? ($b['tarifPph'] ?? ($b['tarif_pph'] ?? 2.5))),
@@ -1327,9 +1472,9 @@ class BC20Controller extends Controller implements HasMiddleware
                 'pemusatan_nama' => (string) ($ePemusatan['namaEntitas'] ?? ($eImp['namaEntitas'] ?? '')),
                 'pemusatan_alamat' => (string) ($ePemusatan['alamatEntitas'] ?? ($eImp['alamatEntitas'] ?? '')),
 
-                'supplier_nama' => (string) ($ePengirim['namaEntitas'] ?? ($bc20->nama_mitra_luar_negeri ?? 'OVERSEAS SUPPLIER CO., LTD.')),
+                'supplier_nama' => (string) ($ePengirim['namaEntitas'] ?? ($bc20->nama_mitra_luar_negeri ?? '')),
                 'supplier_negara' => (string) ($ePengirim['kodeNegara'] ?? ($bc20->negara_mitra_luar_negeri ?? 'CN')),
-                'supplier_alamat' => (string) ($ePengirim['alamatEntitas'] ?? '88 Industrial Park, Harbor City'),
+                'supplier_alamat' => (string) ($ePengirim['alamatEntitas'] ?? ''),
 
                 'seller_nama' => (string) ($ePenjual['namaEntitas'] ?? ($ePengirim['namaEntitas'] ?? ($bc20->nama_mitra_luar_negeri ?? ''))),
                 'seller_negara' => (string) ($ePenjual['kodeNegara'] ?? ($ePengirim['kodeNegara'] ?? ($bc20->negara_mitra_luar_negeri ?? 'CN'))),
@@ -1349,29 +1494,29 @@ class BC20Controller extends Controller implements HasMiddleware
                 'subpos_bc11' => (string) ($bc20->subpos_bc11 ?? ($payload['subposBc11'] ?? '')),
                 'subsubpos_bc11' => (string) ($payload['subsubposBc11'] ?? ''),
                 'cara_angkut' => (string) ($angkut['kodeCaraAngkut'] ?? ($shipment?->cara_angkut ?? '1')),
-                'nama_sarana_pengangkut' => (string) ($angkut['namaPengangkut'] ?? ($shipment?->nama_kapal ?? 'COSCO SHIPPING')),
-                'nomor_voyage' => (string) ($angkut['nomorPengangkut'] ?? ($shipment?->voyage_no ?? '001E')),
-                'bendera_kapal' => (string) ($angkut['kodeBendera'] ?? 'CN'),
+                'nama_sarana_pengangkut' => (string) ($angkut['namaPengangkut'] ?? ($shipment?->nama_kapal ?? '')),
+                'nomor_voyage' => (string) ($angkut['nomorPengangkut'] ?? ($shipment?->voyage_no ?? '')),
+                'bendera_kapal' => (string) ($angkut['kodeBendera'] ?? ''),
                 'tanggal_tiba' => $bc20->tanggal_tiba?->format('Y-m-d') ?? (string) ($payload['tanggalTiba'] ?? date('Y-m-d')),
-                'pelabuhan_muat' => (string) ($payload['kodePelMuat'] ?? ($shipment?->pelabuhan_muat ?? 'CNSHA')),
+                'pelabuhan_muat' => (string) ($payload['kodePelMuat'] ?? ($shipment?->pelabuhan_muat ?? '')),
                 'pelabuhan_transit' => (string) ($payload['kodePelTransit'] ?? ''),
-                'pelabuhan_bongkar' => (string) ($payload['kodePelTujuan'] ?? ($shipment?->pelabuhan_bongkar ?? 'IDTPP')),
-                'kode_tps' => (string) ($bc20->kode_tps ?? ($payload['kodeTps'] ?? 'TPS1')),
+                'pelabuhan_bongkar' => (string) ($payload['kodePelTujuan'] ?? ($shipment?->pelabuhan_bongkar ?? '')),
+                'kode_tps' => (string) ($bc20->kode_tps ?? ($payload['kodeTps'] ?? '')),
                 'noa_document_id' => $payload['noaDocumentId'] ?? null,
             ],
             'kemasan' => array_values($payload['kemasan'] ?? [[
                 'seriKemasan' => 1,
                 'kodeJenisKemasan' => 'CT',
-                'jumlahKemasan' => (int) ($bc20->total_kemasan ?? 100),
+                'jumlahKemasan' => (int) ($bc20->total_kemasan ?? 0),
                 'merkKemasan' => '-',
             ]]),
-            'kontainer' => array_values($payload['kontainer'] ?? [[
+            'kontainer' => array_values($payload['kontainer'] ?? (!empty($shipment?->nomor_kontainer) ? [[
                 'seriKontainer' => 1,
-                'nomorKontainer' => explode(',', (string) ($shipment?->nomor_kontainer ?? 'TEMU1234567'))[0],
+                'nomorKontainer' => trim(explode(',', (string) $shipment->nomor_kontainer)[0]),
                 'kodeUkuranKontainer' => '40',
                 'kodeJenisKontainer' => '8',
                 'kodeTipeKontainer' => '1',
-            ]]),
+            ]] : [])),
             'transaksi' => [
                 'kode_valuta' => (string) ($bc20->kode_valuta ?? 'USD'),
                 'ndbm_kurs' => (float) ($bc20->ndbm_kurs ?? 15850),
@@ -1510,11 +1655,130 @@ class BC20Controller extends Controller implements HasMiddleware
     }
 
     /**
+     * Unduh payload resmi CEISA 4.0 BC 2.0 dalam format JSON terstruktur sesuai OpenAPI DJBC.
+     */
+    public function exportJson(CeisaDocument $bc20, \Illuminate\Http\Request $request)
+    {
+        $this->ensureBc20($bc20);
+        $rawPayload = $bc20->raw_payload ?? [];
+        $serialized = \App\Services\Ceisa\CeisaPayloadSerializer::serialize($rawPayload, '20');
+        $schemaCheck = \App\Services\Ceisa\CeisaPayloadSerializer::validateOfficialSchema($serialized, '20');
+        $outputPayload = $request->boolean('raw') ? $rawPayload : $serialized;
+        $filename = 'CEISA-BC20-' . preg_replace('/[^A-Za-z0-9\-_]/', '', (string) $bc20->nomor_aju) . '.json';
+
+        return response(
+            json_encode($outputPayload, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE),
+            200,
+            [
+                'Content-Type' => 'application/json; charset=utf-8',
+                'Content-Disposition' => 'attachment; filename="' . $filename . '"',
+                'X-CEISA-Schema-Version' => $schemaCheck['schema_version'],
+                'X-CEISA-Schema-Valid' => $schemaCheck['valid'] ? 'true' : 'false',
+            ]
+        );
+    }
+
+    /**
+     * Gandakan (Clone) dokumen BC 2.0 menjadi DRAFT baru untuk import berulang.
+     */
+    public function cloneDraft(CeisaDocument $bc20)
+    {
+        $this->ensureBc20($bc20);
+        $user = auth()->user();
+
+        $oldPayload = $bc20->raw_payload ?? [];
+        $newNomorAju = DocumentBC20Service::generateNomorAju($bc20->kode_kantor);
+
+        $newPayload = $oldPayload;
+        $newPayload['nomorAju'] = $newNomorAju;
+        $newPayload['tanggalAju'] = date('Y-m-d');
+        $newPayload['tanggalTtd'] = date('Y-m-d');
+        if (isset($newPayload['header']) && is_array($newPayload['header'])) {
+            $newPayload['header']['nomorAju'] = $newNomorAju;
+        }
+        // Reset manifes BC 1.1 & dokumen lampiran ID agar tidak menautkan file shipment lama
+        $newPayload['nomorBc11'] = null;
+        $newPayload['tanggalBc11'] = null;
+        $newPayload['posBc11'] = null;
+        $newPayload['subposBc11'] = null;
+        $newPayload['noaDocumentId'] = null;
+        $newPayload['freightDocumentId'] = null;
+        if (!empty($newPayload['dokumen']) && is_array($newPayload['dokumen'])) {
+            foreach ($newPayload['dokumen'] as &$dok) {
+                $dok['shipmentDocumentId'] = null;
+            }
+            unset($dok);
+        }
+
+        $cloned = CeisaDocument::create([
+            'nomor_aju' => $newNomorAju,
+            'jenis_dokumen' => '20',
+            'kode_kantor' => $bc20->kode_kantor,
+            'nama_kantor' => $bc20->nama_kantor,
+            'status' => 'DRAFT',
+            'status_description' => "Draft BC 2.0 hasil duplikasi dari Nomor Aju {$bc20->nomor_aju} oleh " . ($user?->name ?? 'System') . '.',
+            'kode_valuta' => $bc20->kode_valuta,
+            'ndbm_kurs' => $bc20->ndbm_kurs,
+            'total_nilai' => $bc20->total_nilai,
+            'total_nilai_idr' => $bc20->total_nilai_idr,
+            'total_bruto' => $bc20->total_bruto,
+            'total_netto' => $bc20->total_netto,
+            'total_kemasan' => $bc20->total_kemasan,
+            'total_kontainer' => $bc20->total_kontainer,
+            'total_barang' => $bc20->total_barang,
+            'total_billing' => $bc20->total_billing,
+            'nama_perusahaan_lokal' => $bc20->nama_perusahaan_lokal,
+            'npwp_perusahaan_lokal' => $bc20->npwp_perusahaan_lokal,
+            'nama_mitra_luar_negeri' => $bc20->nama_mitra_luar_negeri,
+            'negara_mitra_luar_negeri' => $bc20->negara_mitra_luar_negeri,
+            'kode_tps' => $bc20->kode_tps,
+            'raw_payload' => $newPayload,
+            'is_schema_valid' => false,
+            'schema_validation_message' => 'Draft hasil clone — silakan perbarui nomor Invoice/B/L, BC 1.1, dan lakukan Pre-Check.',
+        ]);
+
+        return redirect()->route('bc20.edit', $cloned->id)
+            ->with('success', "Draft BC 2.0 berhasil digandakan dari {$bc20->nomor_aju} menjadi Nomor Aju baru: {$newNomorAju}");
+    }
+
+    /**
+     * Audit kepatuhan & rekonsiliasi real-time langsung dari state Wizard BC 2.0 (AJAX).
+     */
+    public function complianceCheck(Request $request, CeisaDocument $bc20)
+    {
+        $this->ensureBc20($bc20);
+
+        $wizardInput = $request->input('wizard_payload');
+        if (is_string($wizardInput)) {
+            $decoded = json_decode($wizardInput, true);
+            $wizardInput = is_array($decoded) ? $decoded : null;
+        }
+
+        if (is_array($wizardInput)) {
+            $inputData = $this->mergeWizardPayloadToBuildInput($wizardInput, $bc20);
+            $inputData['nomor_aju'] = $bc20->nomor_aju;
+            $payload = DocumentBC20Service::buildPayload($inputData);
+        } else {
+            $payload = $bc20->raw_payload ?? [];
+        }
+
+        $compliance = DocumentBC20Service::validateCompliance($payload);
+
+        return response()->json([
+            'success' => true,
+            'compliance' => $compliance,
+            'pungutan' => $payload['pungutan'] ?? [],
+            'header' => $payload['header'] ?? [],
+        ]);
+    }
+
+    /**
      * Mengembalikan status dokumen setelah kirim CEISA kembali ke DRAFT
      * Hak Akses: document.edit_after_ceisa
      */
     public function reopenDraft(CeisaDocument $bc20)
     {
+        $this->ensureBc20($bc20);
         if ($bc20->isBillingLocked()) {
             return redirect()->route('bc20.show', $bc20->id)
                 ->with('error', "Dokumen tidak dapat dikembalikan ke DRAFT karena Kode Billing Kepabeanan telah diterbitkan oleh CEISA DJBC. Dokumen terkunci permanen untuk menjaga integritas data fiskal.");
@@ -1527,11 +1791,20 @@ class BC20Controller extends Controller implements HasMiddleware
         }
 
         $prevStatus = $bc20->status;
+        $this->documentService->recordVersionSnapshot(
+            $bc20,
+            'REOPEN_DRAFT',
+            'Dokumen dibuka kembali ke status DRAFT oleh ' . $user->name,
+            $prevStatus,
+            'DRAFT'
+        );
+
         $bc20->update([
             'status' => 'DRAFT',
             'status_description' => 'Dokumen dibuka kembali ke status DRAFT oleh ' . $user->name . ' (Status sebelumnya: ' . $prevStatus . ') untuk revisi/perbaikan data.',
             'is_schema_valid' => false,
             'schema_validation_message' => 'Status dikembalikan ke DRAFT. Silakan lakukan validasi skema ulang sebelum pengiriman berikutnya.',
+            'version_number' => max(1, ((int) $bc20->version_number) + 1),
         ]);
 
         CeisaApiLog::create([

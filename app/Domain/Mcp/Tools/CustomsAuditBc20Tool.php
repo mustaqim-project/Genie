@@ -1,0 +1,88 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Domain\Mcp\Tools;
+
+use App\Models\CeisaDocument;
+use App\Models\Shipment;
+use App\Services\Ceisa\DocumentBC20Service;
+
+class CustomsAuditBc20Tool implements McpToolInterface
+{
+    public function getName(): string
+    {
+        return 'customs_audit_bc20';
+    }
+
+    public function getDescription(): string
+    {
+        return 'Menjalankan audit kepatuhan & rekonsiliasi lokal CEISA 4.0 untuk dokumen BC 2.0 (PIB Impor), mengembalikan skor kesiapan (0-100%), error pemblokir, peringatan, lartas, dan matriks pungutan BM/PPN/PPh.';
+    }
+
+    public function getCategory(): string
+    {
+        return 'Kepabeanan & CEISA 4.0';
+    }
+
+    public function getInputSchema(): array
+    {
+        return [
+            'type' => 'object',
+            'properties' => [
+                'document_id' => [
+                    'type' => 'string',
+                    'description' => 'UUID CeisaDocument BC 2.0 (opsional jika nomor_aju atau shipment_id diisi).',
+                ],
+                'nomor_aju' => [
+                    'type' => 'string',
+                    'description' => 'Nomor Aju 26 digit BC 2.0.',
+                ],
+                'shipment_id' => [
+                    'type' => 'string',
+                    'description' => 'UUID atau nomor proyek pengapalan terkait BC 2.0.',
+                ],
+            ],
+        ];
+    }
+
+    public function execute(array $arguments = []): array
+    {
+        $doc = null;
+
+        if (!empty($arguments['document_id'])) {
+            $doc = CeisaDocument::where('jenis_dokumen', '20')->find($arguments['document_id']);
+        } elseif (!empty($arguments['nomor_aju'])) {
+            $doc = CeisaDocument::where('jenis_dokumen', '20')->where('nomor_aju', $arguments['nomor_aju'])->first();
+        } elseif (!empty($arguments['shipment_id'])) {
+            $shp = Shipment::where('id', $arguments['shipment_id'])
+                ->orWhere('project_no', $arguments['shipment_id'])
+                ->first();
+            if ($shp && $shp->ceisaDocument && (string) $shp->ceisaDocument->jenis_dokumen === '20') {
+                $doc = $shp->ceisaDocument;
+            }
+        }
+
+        if (!$doc) {
+            return [
+                'success' => false,
+                'error' => 'Dokumen BC 2.0 tidak ditemukan. Berikan document_id, nomor_aju, atau shipment_id yang valid.',
+            ];
+        }
+
+        $payload = $doc->raw_payload ?? [];
+        $compliance = DocumentBC20Service::validateCompliance($payload);
+
+        return [
+            'success' => true,
+            'document_id' => $doc->id,
+            'nomor_aju' => $doc->nomor_aju,
+            'status' => $doc->status,
+            'jalur' => $doc->jalur,
+            'kode_kantor' => $doc->kode_kantor,
+            'compliance' => $compliance,
+            'lartas_info' => $doc->lartas_info,
+            'pungutan' => $payload['pungutan'] ?? null,
+        ];
+    }
+}

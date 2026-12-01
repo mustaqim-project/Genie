@@ -61,8 +61,14 @@ class InspectionPhoto extends Model
 
     public function getUrlAttribute(): ?string
     {
-        if ($this->file_path && Storage::disk('public')->exists($this->file_path)) {
-            return Storage::disk('public')->url($this->file_path);
+        if (
+            $this->file_path
+            && (
+                Storage::disk('private')->exists($this->file_path)
+                || Storage::disk('public')->exists($this->file_path)
+            )
+        ) {
+            return route('core.traffic.inspection-photos.show', ['id' => $this->shipment_id, 'photoId' => $this->id]);
         }
         return null;
     }

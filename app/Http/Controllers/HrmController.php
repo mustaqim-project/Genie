@@ -42,7 +42,7 @@ class HrmController extends Controller implements HasMiddleware
         return [
             new Middleware('permission:hrm.view', only: [
                 'index', 'showEmployee', 'showPayslip', 'exportEmployees', 
-                'employeeTemplate', 'exportAttendance', 'attendanceTemplate', 
+                'employeeTemplate', 'exportAttendance', 'attendanceTemplate', 'exportMonthlyAttendanceRecap',
                 'showPayroll', 'exportPayrollExcel', 'exportPayrollBankCsv', 'printPayslip'
             ]),
             new Middleware('permission:hrm.manage', except: [
@@ -58,6 +58,7 @@ class HrmController extends Controller implements HasMiddleware
                 'exportEmployees',
                 'employeeTemplate',
                 'exportAttendance',
+                'exportMonthlyAttendanceRecap',
                 'attendanceTemplate',
                 'exportPayrollExcel',
                 'exportPayrollBankCsv',
@@ -142,11 +143,11 @@ class HrmController extends Controller implements HasMiddleware
             ->latest('created_at')
             ->get();
 
-        // 6. Data Tab Payroll
-        $payrollRuns = PayrollRun::with('payslips.employee')
+        // 6. Data Tab Payroll (1 query paginasi, dipakai ulang untuk $payrollRuns)
+        $payrolls = PayrollRun::with('payslips.employee')
             ->latest('created_at')
-            ->take(12)
-            ->get();
+            ->paginate(10, ['*'], 'payrolls_page');
+        $payrollRuns = $payrolls->getCollection();
 
         // 7. Data Tab Aset
         $assets = Asset::with(['currentAssignment.employee', 'assignments'])
@@ -156,7 +157,7 @@ class HrmController extends Controller implements HasMiddleware
         // 8. Master Data Pendukung
         $workLocations = WorkLocation::all();
         $shifts = Shift::all();
-        $teams = ['DOCUMENT', 'DO', 'TRAFFIC', 'FIELD', 'OPERATIONS', 'FINANCE', 'HR', 'IT', 'CS'];
+        $teams = ['DOCUMENT', 'DO', 'TRAFFIC', 'FIELD', 'SALES', 'OPERATIONS', 'FINANCE', 'HR', 'IT', 'CS'];
 
         // 9. Data Tambahan Lengkap untuk Fitur COOCA CORE
         $corrections = AttendanceCorrection::with(['employee', 'attendance', 'approver'])
@@ -171,17 +172,26 @@ class HrmController extends Controller implements HasMiddleware
         $loans = CashAdvance::with('employee')
             ->latest('created_at')
             ->paginate(15, ['*'], 'loans_page');
-        $payrolls = PayrollRun::with('payslips.employee')
-            ->latest('created_at')
-            ->paginate(10, ['*'], 'payrolls_page');
 
-        $totalBaseSalary = (float) Employee::active()->sum('base_salary');
+        $totalBaseSalary = 0.0;
+        Employee::active()->select(['id', 'base_salary'])->orderBy('id')->chunk(200, function ($chunk) use (&$totalBaseSalary) {
+            foreach ($chunk as $e) {
+                $totalBaseSalary += (float) ($e->base_salary ?? 0);
+            }
+        });
         $totalActiveLoans = (float) CashAdvance::active()->sum('balance');
         $latestPaidPayroll = PayrollRun::where('status', 'DISBURSED')->latest('created_at')->first();
         $todayPresentCount = $todayClockIns;
         $totalStaff = $totalEmployees;
         $totalBpjsTk = round($totalBaseSalary * 0.02);
         $totalBpjsKes = round($totalBaseSalary * 0.01);
+
+        // 10. Analitik SDM & Rekap Absensi Bulanan Skala Enterprise
+        $recapYear = (int) $request->query('recap_year', now()->year);
+        $recapMonth = (int) $request->query('recap_month', now()->month);
+        $enterpriseHrm = app(\App\Services\Hrm\EnterpriseHrmService::class);
+        $workforceAnalytics = $enterpriseHrm->getWorkforceAnalytics();
+        $monthlyRecap = $enterpriseHrm->getMonthlyAttendanceRecap($recapYear, $recapMonth);
 
         return view('hrm.index', compact(
             'employees',
@@ -209,7 +219,11 @@ class HrmController extends Controller implements HasMiddleware
             'todayPresentCount',
             'totalStaff',
             'totalBpjsTk',
-            'totalBpjsKes'
+            'totalBpjsKes',
+            'workforceAnalytics',
+            'monthlyRecap',
+            'recapYear',
+            'recapMonth'
         ));
     }
 
@@ -224,6 +238,7 @@ class HrmController extends Controller implements HasMiddleware
             'email' => 'nullable|email|unique:users,email|max:255',
             'position' => 'required|string|max:150',
             'team' => 'required|string|max:50',
+            'work_mode' => 'nullable|in:OFFICE,FIELD,HYBRID',
             'start_date' => 'required|date',
             'base_salary' => 'required|numeric|min:0',
             'contract_kind' => 'required|in:PKWT,PKWTT,INTERNSHIP',
@@ -243,12 +258,15 @@ class HrmController extends Controller implements HasMiddleware
                 ]);
             }
 
+            $defaultWorkMode = in_array(strtoupper($validated['team']), ['FIELD', 'SALES', 'TRAFFIC', 'DO'], true) ? 'FIELD' : 'OFFICE';
+
             $employee = Employee::create([
                 'nik' => $validated['nik'],
                 'user_id' => $user?->id,
                 'full_name' => $validated['full_name'],
                 'position' => $validated['position'],
                 'team' => $validated['team'],
+                'work_mode' => $validated['work_mode'] ?? $defaultWorkMode,
                 'start_date' => $validated['start_date'],
                 'status' => 'ACTIVE',
                 'base_salary' => $validated['base_salary'],
@@ -308,9 +326,14 @@ class HrmController extends Controller implements HasMiddleware
             'full_name' => 'required|string|max:255',
             'position' => 'required|string|max:150',
             'team' => 'required|string|max:50',
+            'work_mode' => 'nullable|in:OFFICE,FIELD,HYBRID',
             'base_salary' => 'required|numeric|min:0',
             'status' => 'required|in:ACTIVE,INACTIVE,RESIGNED,TERMINATED',
         ]);
+
+        if (empty($validated['work_mode'])) {
+            unset($validated['work_mode']);
+        }
 
         $employee->update($validated);
 
@@ -328,6 +351,26 @@ class HrmController extends Controller implements HasMiddleware
     }
 
     /**
+     * Validasi otorisasi aksi kepegawaian mandiri / admin HRM (anti-IDOR).
+     */
+    private function authorizeEmployeeAction(string $targetEmployeeId): void
+    {
+        $user = auth()->user();
+        if (!$user) {
+            abort(401, 'Unauthenticated.');
+        }
+
+        if ($user->hasPermission('hrm.manage')) {
+            return;
+        }
+
+        $ownEmployeeId = $user->employee_id ?: Employee::where('user_id', $user->id)->value('id');
+        if (!$ownEmployeeId || $ownEmployeeId !== $targetEmployeeId) {
+            abort(403, 'Akses ditolak: Anda hanya dapat memproses data kepegawaian milik Anda sendiri.');
+        }
+    }
+
+    /**
      * Rekam Absensi GPS Geofencing & Verifikasi Wajah.
      * Sesuai UU PDP No. 27/2022, persetujuan pemrosesan data biometrik wajib valid.
      */
@@ -338,8 +381,12 @@ class HrmController extends Controller implements HasMiddleware
             'kind' => 'required|in:CLOCK_IN,CLOCK_OUT',
             'lat' => 'required|numeric|between:-90,90',
             'lng' => 'required|numeric|between:-180,180',
-            'face_match' => 'nullable|numeric|between:0,1',
+            'accuracy_m' => 'nullable|integer|min:0|max:10000',
+            'is_mock_location' => 'nullable|boolean',
+            'notes' => 'nullable|string|max:500',
         ]);
+
+        $this->authorizeEmployeeAction($validated['employee_id']);
 
         $employee = Employee::findOrFail($validated['employee_id']);
 
@@ -352,17 +399,47 @@ class HrmController extends Controller implements HasMiddleware
         $locations = WorkLocation::active()->get();
         $matchedLocation = null;
         $isWithinAnyGeofence = false;
+        $minDistance = null;
 
         foreach ($locations as $loc) {
-            if ($loc->isWithinRadius($validated['lat'], $validated['lng'])) {
-                $matchedLocation = $loc;
-                $isWithinAnyGeofence = true;
-                break;
+            if ($loc->lat && $loc->lng) {
+                $dist = \App\Services\Tracking\FieldTrackingService::haversineMeters(
+                    (float) $validated['lat'],
+                    (float) $validated['lng'],
+                    (float) $loc->lat,
+                    (float) $loc->lng
+                );
+                if (is_null($minDistance) || $dist < $minDistance) {
+                    $minDistance = $dist;
+                }
+                if ($loc->isWithinRadius($validated['lat'], $validated['lng'])) {
+                    $matchedLocation = $loc;
+                    $isWithinAnyGeofence = true;
+                    $minDistance = $dist;
+                    break;
+                }
             }
         }
 
-        // Verifikasi Biometrik Wajah Riil (FIX-11)
+        $isFieldWorker = $employee->isFieldWorker();
+        $trackingService = app(\App\Services\Tracking\FieldTrackingService::class);
+        $modeInfo = $trackingService->resolveFieldAttendanceMode(
+            $employee,
+            (float) $validated['lat'],
+            (float) $validated['lng'],
+            $isWithinAnyGeofence
+        );
+
+        $isMock = (bool) ($validated['is_mock_location'] ?? false);
+        $clockAt = now();
+        $workLocationMode = strtoupper((string) $request->input('work_location_mode', $employee->work_mode === 'REMOTE' ? 'WFH' : 'WFO'));
+        $policyMetrics = $validated['kind'] === 'CLOCK_IN'
+            ? app(\App\Services\Hrm\HrmPolicyCalculator::class)->evaluateClockInRules($employee, $clockAt, $workLocationMode)
+            : ['work_location_mode' => $workLocationMode, 'late_minutes' => 0, 'late_fine_idr' => 0, 'is_saturday_incentive' => false, 'saturday_incentive_idr' => 0];
+
+        // Verifikasi Biometrik Wajah Riil Server-Side (Fail-Closed jika wajah sudah terdaftar)
         $faceScore = null;
+        $faceVerified = true;
         if ($request->filled('face_descriptor') || $request->filled('face_photo')) {
             $verification = app(\App\Services\Hrm\FaceVerificationService::class)->verify(
                 $employee,
@@ -370,9 +447,13 @@ class HrmController extends Controller implements HasMiddleware
                 $request->input('face_photo')
             );
             $faceScore = $verification['score'];
-        } elseif ($request->filled('face_match')) {
-            $faceScore = (float) $validated['face_match'];
+            $faceVerified = $verification['verified'];
+        } elseif ($employee->hasFaceRegistered()) {
+            $faceScore = 0.0;
+            $faceVerified = false;
         }
+
+        $isValid = ($isWithinAnyGeofence || $isFieldWorker) && $faceVerified && !$isMock;
 
         // Simpan log absensi
         $log = AttendanceLog::create([
@@ -383,14 +464,41 @@ class HrmController extends Controller implements HasMiddleware
             'lng' => $validated['lng'],
             'location_id' => $matchedLocation?->id,
             'face_match' => $faceScore,
-            'valid' => $isWithinAnyGeofence && ($faceScore === null || $faceScore >= 0.75),
+            'valid' => $isValid,
+            'is_geofenced' => $isWithinAnyGeofence,
+            'attendance_mode' => $modeInfo['mode'],
+            'work_location_mode' => $policyMetrics['work_location_mode'],
+            'late_minutes' => $policyMetrics['late_minutes'],
+            'late_fine_idr' => $policyMetrics['late_fine_idr'],
+            'is_saturday_incentive' => $policyMetrics['is_saturday_incentive'],
+            'saturday_incentive_idr' => $policyMetrics['saturday_incentive_idr'],
+            'accuracy_m' => $validated['accuracy_m'] ?? null,
+            'is_mock_location' => $isMock,
+            'distance_m' => is_null($minDistance) ? null : (int) round($minDistance),
+            'device_info' => $request->userAgent(),
+            'notes' => $validated['notes'] ?? null,
         ]);
 
-        $locationName = $matchedLocation ? $matchedLocation->name : 'Luar Radius Kantor/Pelabuhan TPS';
-        $statusMsg = $isWithinAnyGeofence ? 'Valid di ' . $locationName : 'Peringatan: Koordinat berada di ' . $locationName;
+        // Catat ke jejak rute jika pegawai adalah tim lapangan/sales
+        $trackingService->recordAttendancePing(
+            $employee,
+            $validated['kind'],
+            (float) $validated['lat'],
+            (float) $validated['lng'],
+            $validated['accuracy_m'] ?? null,
+            $isMock,
+            $modeInfo['client_id']
+        );
+
+        $locationName = $matchedLocation
+            ? $matchedLocation->name
+            : ($isFieldWorker ? "Mode Lapangan ({$modeInfo['mode']})" : 'Luar Radius Kantor/Pelabuhan TPS');
+        $statusMsg = ($isWithinAnyGeofence || $isFieldWorker)
+            ? 'Valid di ' . $locationName
+            : 'Peringatan: Koordinat berada di ' . $locationName;
 
         return redirect()->route('hrm.index', ['tab' => 'attendance'])
-            ->with($isWithinAnyGeofence ? 'success' : 'warning', "Presensi {$validated['kind']} {$employee->full_name} berhasil direkam. ({$statusMsg})");
+            ->with(($isWithinAnyGeofence || $isFieldWorker) && !$isMock ? 'success' : 'warning', "Presensi {$validated['kind']} {$employee->full_name} berhasil direkam. ({$statusMsg})");
     }
 
     /**
@@ -402,6 +510,8 @@ class HrmController extends Controller implements HasMiddleware
             'employee_id' => 'required|exists:employees,id',
             'agree' => 'required|accepted',
         ]);
+
+        $this->authorizeEmployeeAction($validated['employee_id']);
 
         BiometricConsent::updateOrCreate(
             ['employee_id' => $validated['employee_id']],
@@ -428,6 +538,8 @@ class HrmController extends Controller implements HasMiddleware
             'to_date' => 'required|date|after_or_equal:from_date',
         ]);
 
+        $this->authorizeEmployeeAction($validated['employee_id']);
+
         LeaveRequest::create([
             'employee_id' => $validated['employee_id'],
             'kind' => $validated['kind'],
@@ -443,50 +555,80 @@ class HrmController extends Controller implements HasMiddleware
     /**
      * Setujui Cuti & Otomatis Alihkan Tugas PIC Operasional Forwarder ke Backup PIC.
      */
-    public function approveLeave(LeaveRequest $leaveRequest)
+    public function approveLeave(Request $request, LeaveRequest $leaveRequest)
     {
         if (!$leaveRequest->isPending()) {
+            if ($request->expectsJson()) {
+                return response()->json(['success' => false, 'message' => 'Permohonan cuti ini sudah diproses sebelumnya.'], 422);
+            }
             return back()->with('error', 'Permohonan cuti ini sudah diproses sebelumnya.');
         }
 
         $employee = $leaveRequest->employee;
         $reassignedCount = 0;
 
-        DB::transaction(function () use ($leaveRequest, $employee, &$reassignedCount) {
-            // 1. Setujui Permohonan Cuti
-            $leaveRequest->update([
-                'status' => 'APPROVED',
-                'approver_id' => auth()->id(),
-            ]);
+        try {
+            DB::transaction(function () use ($leaveRequest, $employee, &$reassignedCount) {
+                $lockedLeave = LeaveRequest::lockForUpdate()->findOrFail($leaveRequest->id);
+                if (!$lockedLeave->isPending()) {
+                    throw new \DomainException('Permohonan cuti ini sudah diproses sebelumnya.');
+                }
 
-            // 2. Kurangi Saldo Hak Cuti
-            $duration = $leaveRequest->duration_days;
-            $leaveBalance = LeaveBalance::where('employee_id', $employee->id)
-                ->where('year', (int) date('Y'))
-                ->first();
+                // 1. Validasi & Kurangi Saldo Hak Cuti Tahunan SEBELUM status menjadi APPROVED
+                if ($lockedLeave->kind === 'TAHUNAN') {
+                    $duration = (float) $lockedLeave->duration_days;
+                    $targetYear = (int) ($lockedLeave->from_date?->year ?? date('Y'));
+                    $leaveBalance = LeaveBalance::where('employee_id', $employee->id)
+                        ->where('year', $targetYear)
+                        ->where('kind', 'TAHUNAN')
+                        ->lockForUpdate()
+                        ->first();
 
-            if ($leaveBalance && $leaveRequest->kind === 'TAHUNAN') {
-                $leaveBalance->deduct($duration);
-            }
-
-            // 3. LOGISTIK FORWARDER AUTO-REASSIGN:
-            // Jika pegawai ini adalah PIC operasional pada shipment aktif, alihkan ke backup_id
-            if ($employee->user_id) {
-                $activePics = ShipmentPic::where('user_id', $employee->user_id)
-                    ->whereNotNull('backup_id')
-                    ->get();
-
-                foreach ($activePics as $pic) {
-                    if ($pic->reassignToBackup()) {
-                        $reassignedCount++;
+                    if (!$leaveBalance || !$leaveBalance->deduct($duration)) {
+                        throw new \DomainException("Saldo cuti tahunan {$employee->full_name} untuk tahun {$targetYear} tidak mencukupi atau belum tersedia.");
                     }
                 }
+
+                // 2. Setujui Permohonan Cuti
+                $lockedLeave->update([
+                    'status' => 'APPROVED',
+                    'approver_id' => auth()->id(),
+                ]);
+
+                // 3. LOGISTIK FORWARDER AUTO-REASSIGN:
+                // Jika pegawai ini adalah PIC operasional pada shipment aktif, alihkan ke backup_id
+                if ($employee->user_id) {
+                    $activePics = ShipmentPic::where('user_id', $employee->user_id)
+                        ->whereNotNull('backup_id')
+                        ->get();
+
+                    foreach ($activePics as $pic) {
+                        if ($pic->reassignToBackup()) {
+                            $reassignedCount++;
+                        }
+                    }
+                }
+            });
+        } catch (\DomainException $e) {
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => $e->getMessage(),
+                ], 422);
             }
-        });
+            return back()->with('error', $e->getMessage());
+        }
 
         $reassignNotice = $reassignedCount > 0
             ? " Berhasil mengalihkan {$reassignedCount} penugasan PIC shipment ke staf cadangan (backup PIC) secara otomatis."
             : '';
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'success' => true,
+                'message' => "Permohonan cuti {$employee->full_name} telah disetujui.{$reassignNotice}",
+            ]);
+        }
 
         return redirect()->route('hrm.index', ['tab' => 'leaves'])
             ->with('success', "Permohonan cuti {$employee->full_name} telah disetujui.{$reassignNotice}");
@@ -515,17 +657,29 @@ class HrmController extends Controller implements HasMiddleware
             'employee_id' => 'required|exists:employees,id',
             'work_date' => 'required|date',
             'hours' => 'required|numeric|min:0.5|max:12',
+            'start_time' => 'nullable|string|max:10',
+            'end_time' => 'nullable|string|max:10',
+            'notes' => 'nullable|string|max:500',
         ]);
+
+        $this->authorizeEmployeeAction($validated['employee_id']);
+
+        $calc = app(\App\Services\Hrm\HrmPolicyCalculator::class)->calculateOvertimePay((float) $validated['hours']);
 
         OvertimeRequest::create([
             'employee_id' => $validated['employee_id'],
             'work_date' => $validated['work_date'],
             'hours' => $validated['hours'],
+            'start_time' => $validated['start_time'] ?? null,
+            'end_time' => $validated['end_time'] ?? null,
+            'notes' => $validated['notes'] ?? null,
+            'computed_incentive_idr' => $calc['incentive_idr'],
+            'computed_meal_idr' => $calc['meal_idr'],
             'status' => 'PENDING',
         ]);
 
         return redirect()->route('hrm.index', ['tab' => 'overtime'])
-            ->with('success', 'Pengajuan lembur berhasil dicatat.');
+            ->with('success', 'Pengajuan lembur berhasil dicatat (Upah: Rp ' . number_format($calc['total_idr'], 0, ',', '.') . ').');
     }
 
     /**
@@ -572,11 +726,11 @@ class HrmController extends Controller implements HasMiddleware
             'amount' => $validated['amount'],
             'installments' => $validated['installments'],
             'balance' => $validated['amount'],
-            'status' => 'ACTIVE',
+            'status' => 'PENDING_APPROVAL',
         ]);
 
-        return redirect()->route('hrm.index', ['tab' => 'overtime'])
-            ->with('success', 'Kasbon pegawai berhasil diterbitkan.');
+        return redirect()->route('hrm.index', ['tab' => 'loans'])
+            ->with('success', 'Permohonan kasbon pegawai berhasil diajukan dan menunggu persetujuan.');
     }
 
     /**
@@ -589,94 +743,149 @@ class HrmController extends Controller implements HasMiddleware
         ]);
 
         $period = $validated['period'];
+        $isDecember = str_ends_with($period, '-12');
+        $year = (int) substr($period, 0, 4);
+        $month = (int) substr($period, 5, 2);
+        $policyCalc = app(\App\Services\Hrm\HrmPolicyCalculator::class);
+        $cutOff = $policyCalc->getCutOffDateRange($year, $month);
+        $taxReconService = $isDecember ? app(\App\Services\Hrm\AnnualTaxReconciliationService::class) : null;
 
-        DB::transaction(function () use ($period) {
+        DB::transaction(function () use ($period, $isDecember, $year, $taxReconService, $cutOff, $policyCalc) {
             $payrollRun = PayrollRun::create([
                 'period' => $period,
                 'status' => 'DRAFT',
                 'approved_by_id' => null,
             ]);
 
-            $activeEmployees = Employee::active()->get();
+            $activeAdvancesByEmp = CashAdvance::active()->get()->keyBy('employee_id');
+            $otByEmp = OvertimeRequest::where('status', 'APPROVED')
+                ->whereBetween('work_date', [$cutOff['start']->toDateString(), $cutOff['end']->toDateString()])
+                ->get()
+                ->groupBy('employee_id');
+            $attByEmp = AttendanceLog::where('kind', 'CLOCK_IN')
+                ->whereBetween('at', [$cutOff['start'], $cutOff['end']])
+                ->get(['employee_id', 'late_fine_idr', 'saturday_incentive_idr'])
+                ->groupBy('employee_id');
+            $now = now();
+            $payslipLinesBatch = [];
 
-            foreach ($activeEmployees as $emp) {
-                $base = (float) $emp->base_salary;
-                $allowanceMeal = 1200000;
-                $allowanceTransport = 800000;
-                $allowanceCustoms = ($emp->team === 'DOCUMENT' || $emp->team === 'FIELD') ? 1500000 : 0;
-                $gross = $base + $allowanceMeal + $allowanceTransport + $allowanceCustoms;
+            Employee::active()->orderBy('id')->chunk(200, function ($activeEmployees) use ($payrollRun, $activeAdvancesByEmp, $otByEmp, $attByEmp, $now, &$payslipLinesBatch, $isDecember, $year, $taxReconService, $policyCalc) {
+                foreach ($activeEmployees as $emp) {
+                    $base = (float) $emp->base_salary;
+                    $allowanceMeal = 1200000;
+                    $allowanceTransport = 800000;
+                    $allowanceCustoms = ($emp->team === 'DOCUMENT' || $emp->team === 'FIELD') ? 1500000 : 0;
 
-                // 1. Hitung Rincian BPJS Karyawan & BPJS Perusahaan (Plafon Kes Rp12jt, JP Rp11.086.300)
-                $bpjs = TaxTerCalculatorService::calculateBpjs($base);
-                $deductBpjsTk = $bpjs['employee']['jht'] + $bpjs['employee']['jp'];
-                $deductBpjsKes = $bpjs['employee']['kes'];
-                $totalEmployeeBpjs = $bpjs['employee']['total'];
+                    $otPay = 0.0;
+                    foreach ($otByEmp->get($emp->id, collect()) as $ot) {
+                        $lineSum = (float) ($ot->computed_incentive_idr ?? 0) + (float) ($ot->computed_meal_idr ?? 0);
+                        if ($lineSum <= 0 && (float) $ot->hours > 0) {
+                            $lineSum = $policyCalc->calculateOvertimePay((float) $ot->hours)['total_idr'];
+                        }
+                        $otPay += $lineSum;
+                    }
 
-                // Premi perusahaan yang menjadi komponen bruto pajak
-                $companyPremiums = $bpjs['company']['kes'] + $bpjs['company']['jkk'] + $bpjs['company']['jkm'];
+                    $saturdayIncentive = (float) $attByEmp->get($emp->id, collect())->sum('saturday_incentive_idr');
+                    $lateFineDeduction = (float) $attByEmp->get($emp->id, collect())->sum('late_fine_idr');
 
-                // 2. Hitung PPh 21 TER PMK 168/2023 (Kategori A, B, atau C)
-                $taxResult = TaxTerCalculatorService::calculatePph21(
-                    cashEarnings: $gross,
-                    companyPremiums: $companyPremiums,
-                    ptkp: $emp->tax_ptkp_status ?? 'TK/0',
-                    hasNpwp: !empty($emp->tax_id_npwp)
-                );
-                $deductPph21 = $taxResult['pph21'];
+                    $gross = $base + $allowanceMeal + $allowanceTransport + $allowanceCustoms + $otPay + $saturdayIncentive;
 
-                // 3. Cek cicilan kasbon aktif
-                $activeAdvance = CashAdvance::where('employee_id', $emp->id)->active()->first();
-                $deductKasbon = 0;
-                if ($activeAdvance && $activeAdvance->installments > 0) {
-                    $installmentValue = round($activeAdvance->amount / $activeAdvance->installments);
-                    $deductKasbon = min($installmentValue, (float) $activeAdvance->balance);
-                }
+                    // 1. Hitung Rincian BPJS Karyawan & BPJS Perusahaan (Plafon Kes Rp12jt, JP Rp11.086.300)
+                    $bpjs = TaxTerCalculatorService::calculateBpjs($base);
+                    $totalEmployeeBpjs = $bpjs['employee']['total'];
 
-                $deductions = $totalEmployeeBpjs + $deductKasbon + $deductPph21;
-                $net = $gross - $deductions;
+                    // Premi perusahaan yang menjadi komponen bruto pajak
+                    $companyPremiums = $bpjs['company']['kes'] + $bpjs['company']['jkk'] + $bpjs['company']['jkm'];
 
-                $slip = Payslip::create([
-                    'run_id' => $payrollRun->id,
-                    'employee_id' => $emp->id,
-                    'gross' => $gross,
-                    'net' => $net,
-                    'deductions' => $deductions,
-                ]);
+                    // 2. Hitung PPh 21: Rekonsiliasi Pasal 17 Akhir Tahun untuk Desember, atau TER PMK 168/2023 untuk Jan-Nov
+                    if ($isDecember && $taxReconService !== null) {
+                        $recon = $taxReconService->calculateDecemberPayrollPph21(
+                            $emp,
+                            $year,
+                            $gross,
+                            (float) $bpjs['employee']['jht'],
+                            (float) $bpjs['employee']['jp']
+                        );
+                        $deductPph21 = (float) $recon['pph21'];
+                        $pphLabel = "Pajak Penghasilan PPh 21 (Rekonsiliasi Akhir Tahun {$year})";
+                    } else {
+                        $taxResult = TaxTerCalculatorService::calculatePph21(
+                            cashEarnings: $gross,
+                            companyPremiums: $companyPremiums,
+                            ptkp: $emp->tax_ptkp_status ?? 'TK/0',
+                            hasNpwp: !empty($emp->tax_id_npwp)
+                        );
+                        $deductPph21 = $taxResult['pph21'];
+                        $pphLabel = "Pajak Penghasilan PPh 21 (TER {$taxResult['category']} " . number_format($taxResult['rate_percent'], 2) . "%)";
+                    }
 
-                // Line items penghasilan
-                PayslipLine::create(['payslip_id' => $slip->id, 'label' => 'Gaji Pokok Pegawai', 'kind' => 'ALLOWANCE', 'amount' => $base]);
-                PayslipLine::create(['payslip_id' => $slip->id, 'label' => 'Uang Makan & Operasional Harian', 'kind' => 'ALLOWANCE', 'amount' => $allowanceMeal]);
-                PayslipLine::create(['payslip_id' => $slip->id, 'label' => 'Tunjangan Transportasi Pelabuhan', 'kind' => 'ALLOWANCE', 'amount' => $allowanceTransport]);
+                    // 3. Cek cicilan kasbon aktif (preloaded)
+                    $activeAdvance = $activeAdvancesByEmp->get($emp->id);
+                    $deductKasbon = 0;
+                    if ($activeAdvance && $activeAdvance->installments > 0) {
+                        $installmentValue = round($activeAdvance->amount / $activeAdvance->installments);
+                        $deductKasbon = min($installmentValue, (float) $activeAdvance->balance);
+                    }
 
-                if ($allowanceCustoms > 0) {
-                    PayslipLine::create(['payslip_id' => $slip->id, 'label' => 'Insentif Sertifikasi Ahli PPJK & Behandle', 'kind' => 'ALLOWANCE', 'amount' => $allowanceCustoms]);
-                }
+                    $deductions = $totalEmployeeBpjs + $deductKasbon + $deductPph21 + $lateFineDeduction;
+                    $net = max(0, $gross - $deductions);
 
-                // Line items potongan resmi (Deductions)
-                PayslipLine::create(['payslip_id' => $slip->id, 'label' => 'Potongan Iuran JHT BPJS Ketenagakerjaan (2%)', 'kind' => 'DEDUCTION', 'amount' => $bpjs['employee']['jht']]);
-                PayslipLine::create(['payslip_id' => $slip->id, 'label' => 'Potongan Iuran JP BPJS Ketenagakerjaan (1%)', 'kind' => 'DEDUCTION', 'amount' => $bpjs['employee']['jp']]);
-                PayslipLine::create(['payslip_id' => $slip->id, 'label' => 'Potongan Iuran BPJS Kesehatan (1%)', 'kind' => 'DEDUCTION', 'amount' => $bpjs['employee']['kes']]);
-
-                if ($deductPph21 > 0) {
-                    PayslipLine::create([
-                        'payslip_id' => $slip->id,
-                        'label' => "Pajak Penghasilan PPh 21 (TER {$taxResult['category']} " . number_format($taxResult['rate_percent'], 2) . "%)",
-                        'kind' => 'DEDUCTION',
-                        'amount' => $deductPph21,
+                    $slip = Payslip::create([
+                        'run_id' => $payrollRun->id,
+                        'employee_id' => $emp->id,
+                        'gross' => $gross,
+                        'net' => $net,
+                        'deductions' => $deductions,
                     ]);
-                }
 
-                if ($deductKasbon > 0) {
-                    PayslipLine::create(['payslip_id' => $slip->id, 'label' => 'Potongan Cicilan Kasbon Pegawai', 'kind' => 'DEDUCTION', 'amount' => $deductKasbon]);
-                }
+                    $pushLine = function (string $label, string $kind, float $amount) use (&$payslipLinesBatch, $slip, $now) {
+                        $payslipLinesBatch[] = [
+                            'id' => (string) \Illuminate\Support\Str::uuid(),
+                            'payslip_id' => $slip->id,
+                            'label' => $label,
+                            'kind' => $kind,
+                            'amount' => $amount,
+                            'created_at' => $now,
+                            'updated_at' => $now,
+                        ];
+                    };
 
-                // Line item tanggungan BPJS perusahaan (untuk rekonsiliasi beban dan jurnal umum)
-                PayslipLine::create([
-                    'payslip_id' => $slip->id,
-                    'label' => 'Tanggungan BPJS Dibayar Perusahaan (JHT, JP, Kes, JKK, JKM)',
-                    'kind' => 'COMPANY_BPJS',
-                    'amount' => $bpjs['company']['total'],
-                ]);
+                    $pushLine('Gaji Pokok Pegawai', 'ALLOWANCE', $base);
+                    $pushLine('Uang Makan & Operasional Harian', 'ALLOWANCE', $allowanceMeal);
+                    $pushLine('Tunjangan Transportasi Pelabuhan', 'ALLOWANCE', $allowanceTransport);
+
+                    if ($allowanceCustoms > 0) {
+                        $pushLine('Insentif Sertifikasi Ahli PPJK & Behandle', 'ALLOWANCE', $allowanceCustoms);
+                    }
+                    if ($otPay > 0) {
+                        $pushLine('Upah Lembur & Uang Makan Lembur (Cut-Off tgl 25)', 'ALLOWANCE', $otPay);
+                    }
+                    if ($saturdayIncentive > 0) {
+                        $pushLine('Insentif Kehadiran Kantor Hari Sabtu (WFO)', 'ALLOWANCE', $saturdayIncentive);
+                    }
+
+                    $pushLine('Potongan Iuran JHT BPJS Ketenagakerjaan (2%)', 'DEDUCTION', $bpjs['employee']['jht']);
+                    $pushLine('Potongan Iuran JP BPJS Ketenagakerjaan (1%)', 'DEDUCTION', $bpjs['employee']['jp']);
+                    $pushLine('Potongan Iuran BPJS Kesehatan (1%)', 'DEDUCTION', $bpjs['employee']['kes']);
+
+                    if ($isDecember || $deductPph21 > 0) {
+                        $pushLine($pphLabel, 'DEDUCTION', $bpjs['employee']['total'] >= 0 ? $deductPph21 : 0);
+                    }
+
+                    if ($deductKasbon > 0) {
+                        $pushLine('Potongan Cicilan Kasbon Pegawai', 'DEDUCTION', $deductKasbon);
+                    }
+
+                    if ($lateFineDeduction > 0) {
+                        $pushLine('Potongan Denda Keterlambatan (Cut-Off tgl 25)', 'DEDUCTION', $lateFineDeduction);
+                    }
+
+                    $pushLine('Tanggungan BPJS Dibayar Perusahaan (JHT, JP, Kes, JKK, JKM)', 'COMPANY_BPJS', $bpjs['company']['total']);
+                }
+            });
+
+            foreach (array_chunk($payslipLinesBatch, 500) as $batch) {
+                PayslipLine::insert($batch);
             }
         });
 
@@ -703,14 +912,22 @@ class HrmController extends Controller implements HasMiddleware
      */
     public function disbursePayrollRun(PayrollRun $payrollRun)
     {
-        DB::transaction(function () use ($payrollRun) {
-            $payrollRun->update(['status' => 'DISBURSED']);
+        $alreadyDisbursed = false;
+
+        DB::transaction(function () use ($payrollRun, &$alreadyDisbursed) {
+            $lockedRun = PayrollRun::with('payslips')->lockForUpdate()->findOrFail($payrollRun->id);
+            if ($lockedRun->status === 'DISBURSED') {
+                $alreadyDisbursed = true;
+                return;
+            }
+
+            $lockedRun->update(['status' => 'DISBURSED']);
 
             // 1. Potong saldo cicilan kasbon yang tercatat di payslip lines
-            foreach ($payrollRun->payslips as $slip) {
+            foreach ($lockedRun->payslips as $slip) {
                 $kasbonLine = $slip->lines()->where('label', 'like', '%Kasbon%')->first();
                 if ($kasbonLine) {
-                    $advance = CashAdvance::where('employee_id', $slip->employee_id)->active()->first();
+                    $advance = CashAdvance::where('employee_id', $slip->employee_id)->active()->lockForUpdate()->first();
                     if ($advance) {
                         $advance->deductInstallment((float) $kasbonLine->amount);
                     }
@@ -718,8 +935,13 @@ class HrmController extends Controller implements HasMiddleware
             }
 
             // 2. Terbitkan Jurnal Akuntansi Penggajian Lengkap (Debit Beban Gaji & BPJS, Kredit Kas/Bank & Hutang Pajak)
-            app(AccountingService::class)->recordPayrollDisbursement($payrollRun);
+            app(AccountingService::class)->recordPayrollDisbursement($lockedRun);
         });
+
+        if ($alreadyDisbursed) {
+            return redirect()->route('hrm.index', ['tab' => 'payroll'])
+                ->with('info', "Payroll periode {$payrollRun->period} sudah dicairkan sebelumnya.");
+        }
 
         return redirect()->route('hrm.index', ['tab' => 'payroll'])
             ->with('success', "Payroll periode {$payrollRun->period} berhasil dicairkan (DISBURSED) dan jurnal umum telah terbentuk secara otomatis.");
@@ -864,10 +1086,14 @@ class HrmController extends Controller implements HasMiddleware
     public function destroyEmployee(Employee $employee)
     {
         $name = $employee->full_name;
-        $employee->delete();
+        DB::transaction(function () use ($employee) {
+            $locked = Employee::lockForUpdate()->findOrFail($employee->id);
+            $locked->update(['status' => 'INACTIVE']);
+            $locked->delete();
+        });
 
         return redirect()->route('hrm.index', ['tab' => 'employees'])
-            ->with('success', "Pegawai {$name} berhasil dinonaktifkan/dihapus.");
+            ->with('success', "Pegawai {$name} berhasil dinonaktifkan (arsip soft-delete).");
     }
 
     /**
@@ -875,7 +1101,6 @@ class HrmController extends Controller implements HasMiddleware
      */
     public function exportEmployees()
     {
-        $employees = Employee::with('latestContract')->orderBy('full_name')->get();
         $filename = 'employees_export_' . date('Ymd_His') . '.csv';
 
         $headers = [
@@ -886,31 +1111,34 @@ class HrmController extends Controller implements HasMiddleware
             'Expires' => '0',
         ];
 
-        $callback = function () use ($employees) {
+        $callback = function () {
             $file = fopen('php://output', 'w');
             fprintf($file, chr(0xEF).chr(0xBB).chr(0xBF)); // UTF-8 BOM
             fputcsv($file, [
-                'NIK', 'NAMA_LENGKAP', 'JABATAN', 'DIVISI_TIM', 'STATUS_KONTRAK', 
+                'NIK', 'NAMA_LENGKAP', 'JABATAN', 'DIVISI_TIM', 'MODE_KERJA', 'STATUS_KONTRAK',
                 'GAJI_POKOK', 'BANK', 'NO_REKENING', 'ATAS_NAMA', 'BPJS_TK', 'BPJS_KES', 'STATUS_PTKP', 'STATUS_AKTIF'
             ]);
 
-            foreach ($employees as $emp) {
-                fputcsv($file, [
-                    $emp->nik,
-                    $emp->full_name,
-                    $emp->position,
-                    $emp->team,
-                    $emp->latestContract?->kind ?? 'PKWT',
-                    (float) ($emp->base_salary ?? 0),
-                    $emp->bank_name ?? 'BCA',
-                    $emp->bank_account_number ?? '',
-                    $emp->bank_account_holder ?? $emp->full_name,
-                    $emp->bpjs_tk_number ?? '',
-                    $emp->bpjs_kes_number ?? '',
-                    $emp->tax_ptkp_status ?? 'TK/0',
-                    $emp->status,
-                ]);
-            }
+            Employee::with('latestContract')->orderBy('full_name')->chunk(250, function ($employees) use ($file) {
+                foreach ($employees as $emp) {
+                    fputcsv($file, [
+                        $emp->nik,
+                        $emp->full_name,
+                        $emp->position,
+                        $emp->team,
+                        $emp->work_mode ?? 'OFFICE',
+                        $emp->latestContract?->kind ?? 'PKWT',
+                        (float) ($emp->base_salary ?? 0),
+                        $emp->bank_name ?? 'BCA',
+                        $emp->bank_account_number ?? '',
+                        $emp->bank_account_holder ?? $emp->full_name,
+                        $emp->bpjs_tk_number ?? '',
+                        $emp->bpjs_kes_number ?? '',
+                        $emp->tax_ptkp_status ?? 'TK/0',
+                        $emp->status,
+                    ]);
+                }
+            });
             fclose($file);
         };
 
@@ -1087,9 +1315,8 @@ class HrmController extends Controller implements HasMiddleware
     /**
      * Export Log Presensi ke CSV.
      */
-    public function exportAttendance()
+    public function exportAttendance(Request $request)
     {
-        $logs = AttendanceLog::with(['employee', 'location'])->latest('at')->take(500)->get();
         $filename = 'attendance_logs_' . date('Ymd_His') . '.csv';
 
         $headers = [
@@ -1097,30 +1324,82 @@ class HrmController extends Controller implements HasMiddleware
             'Content-Disposition' => "attachment; filename=\"{$filename}\"",
         ];
 
-        $callback = function () use ($logs) {
+        $query = AttendanceLog::with(['employee', 'location'])->latest('at');
+        if ($request->filled('date_from')) {
+            $query->whereDate('at', '>=', $request->date_from);
+        }
+        if ($request->filled('date_to')) {
+            $query->whereDate('at', '<=', $request->date_to);
+        }
+
+        $callback = function () use ($query) {
             $file = fopen('php://output', 'w');
             fprintf($file, chr(0xEF).chr(0xBB).chr(0xBF));
             fputcsv($file, [
-                'WAKTU', 'TANGGAL', 'NIK', 'NAMA_PEGAWAI', 'TIPE', 'LOKASI_TITIK', 'STATUS_GEOFENCE', 'JARAK_METER', 'VALID'
+                'WAKTU', 'TANGGAL', 'NIK', 'NAMA_PEGAWAI', 'TIPE', 'MODE_PRESENSI',
+                'LOKASI_TITIK', 'STATUS_GEOFENCE', 'JARAK_METER', 'AKURASI_GPS_M', 'VALID'
             ]);
 
-            foreach ($logs as $log) {
-                fputcsv($file, [
-                    $log->at?->format('H:i:s'),
-                    $log->at?->format('Y-m-d'),
-                    $log->employee?->nik,
-                    $log->employee?->full_name,
-                    $log->kind,
-                    $log->location?->name ?? 'Titik Lapangan Bebas',
-                    $log->is_geofenced ? 'DALAM RADIUS' : 'LUAR RADIUS',
-                    $log->distance_m ?? 0,
-                    $log->valid ? 'SAH' : 'TIDAK VALID',
-                ]);
-            }
+            $query->chunk(500, function ($logs) use ($file) {
+                foreach ($logs as $log) {
+                    fputcsv($file, [
+                        $log->at?->format('H:i:s'),
+                        $log->at?->format('Y-m-d'),
+                        $log->employee?->nik,
+                        $log->employee?->full_name,
+                        $log->kind,
+                        $log->attendance_mode ?? 'OFFICE',
+                        $log->location?->name ?? 'Titik Lapangan Bebas',
+                        $log->is_geofenced ? 'DALAM RADIUS' : 'LUAR RADIUS',
+                        $log->distance_m ?? 0,
+                        $log->accuracy_m ?? '-',
+                        $log->valid ? 'SAH' : 'TIDAK VALID',
+                    ]);
+                }
+            });
             fclose($file);
         };
 
         return response()->stream($callback, 200, $headers);
+    }
+
+    /**
+     * Export Rekapitulasi Absensi, Lapangan, Lembur & Cuti Bulanan (CSV).
+     */
+    public function exportMonthlyAttendanceRecap(Request $request)
+    {
+        $year = (int) $request->query('year', now()->year);
+        $month = (int) $request->query('month', now()->month);
+
+        $rows = app(\App\Services\Hrm\EnterpriseHrmService::class)->getMonthlyAttendanceRecap($year, $month);
+        $filename = sprintf('rekap_absensi_bulanan_%04d_%02d.csv', $year, $month);
+
+        return response()->streamDownload(function () use ($rows, $year, $month) {
+            $file = fopen('php://output', 'w');
+            fprintf($file, chr(0xEF).chr(0xBB).chr(0xBF));
+            fputcsv($file, ['Rekapitulasi Kehadiran & Lembur Bulanan', sprintf('%04d-%02d', $year, $month)]);
+            fputcsv($file, [
+                'NIK', 'NAMA_PEGAWAI', 'TIM', 'MODE_KERJA',
+                'HARI_HADIR', 'HARI_VALID', 'HARI_TIDAK_VALID', 'HARI_LAPANGAN',
+                'TOTAL_LEMBUR_JAM', 'TOTAL_CUTI_HARI'
+            ]);
+
+            foreach ($rows as $r) {
+                fputcsv($file, [
+                    $r['nik'],
+                    $r['full_name'],
+                    $r['team'],
+                    $r['work_mode'],
+                    $r['present_days'],
+                    $r['valid_days'],
+                    $r['invalid_days'],
+                    $r['field_days'],
+                    $r['overtime_hours'],
+                    $r['leave_days'],
+                ]);
+            }
+            fclose($file);
+        }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
     /**
@@ -1225,6 +1504,32 @@ class HrmController extends Controller implements HasMiddleware
             'success' => true,
             'message' => "Berhasil memproses {$count} catatan presensi karyawan.",
         ]);
+    }
+
+    /**
+     * Simpan Pengajuan Koreksi Presensi Karyawan.
+     */
+    public function storeCorrection(Request $request)
+    {
+        $validated = $request->validate([
+            'employee_id' => 'required|uuid|exists:employees,id',
+            'correction_date' => 'required|date',
+            'proposed_clock_in' => 'nullable|date_format:H:i',
+            'proposed_clock_out' => 'nullable|date_format:H:i',
+            'reason' => 'required|string|max:500',
+        ]);
+
+        AttendanceCorrection::create([
+            'employee_id' => $validated['employee_id'],
+            'correction_date' => $validated['correction_date'],
+            'proposed_clock_in' => $validated['proposed_clock_in'] ?? null,
+            'proposed_clock_out' => $validated['proposed_clock_out'] ?? null,
+            'reason' => $validated['reason'],
+            'status' => 'PENDING',
+        ]);
+
+        return redirect()->route('hrm.index', ['tab' => 'corrections'])
+            ->with('success', 'Pengajuan koreksi presensi berhasil dicatat.');
     }
 
     /**
@@ -1379,6 +1684,52 @@ class HrmController extends Controller implements HasMiddleware
     }
 
     /**
+     * Setujui Pengajuan Pinjaman / Kasbon (PENDING_APPROVAL -> ACTIVE).
+     */
+    public function approveCashAdvance(Request $request, CashAdvance $loan)
+    {
+        if ($loan->status !== 'PENDING_APPROVAL') {
+            $msg = 'Hanya pengajuan kasbon berstatus PENDING_APPROVAL yang dapat disetujui.';
+            if ($request->expectsJson()) {
+                return response()->json(['success' => false, 'message' => $msg], 422);
+            }
+            return back()->with('error', $msg);
+        }
+
+        $loan->update(['status' => 'ACTIVE']);
+
+        if ($request->expectsJson()) {
+            return response()->json(['success' => true, 'message' => 'Kasbon pegawai disetujui dan aktif.', 'loan' => $loan->fresh()]);
+        }
+
+        return redirect()->route('hrm.index', ['tab' => 'loans'])
+            ->with('success', "Pengajuan kasbon {$loan->employee?->full_name} berhasil disetujui (ACTIVE).");
+    }
+
+    /**
+     * Tolak Pengajuan Pinjaman / Kasbon (PENDING_APPROVAL -> REJECTED).
+     */
+    public function rejectCashAdvance(Request $request, CashAdvance $loan)
+    {
+        if ($loan->status !== 'PENDING_APPROVAL') {
+            $msg = 'Hanya pengajuan kasbon berstatus PENDING_APPROVAL yang dapat ditolak.';
+            if ($request->expectsJson()) {
+                return response()->json(['success' => false, 'message' => $msg], 422);
+            }
+            return back()->with('error', $msg);
+        }
+
+        $loan->update(['status' => 'REJECTED', 'balance' => 0]);
+
+        if ($request->expectsJson()) {
+            return response()->json(['success' => true, 'message' => 'Pengajuan kasbon ditolak.', 'loan' => $loan->fresh()]);
+        }
+
+        return redirect()->route('hrm.index', ['tab' => 'loans'])
+            ->with('info', "Pengajuan kasbon {$loan->employee?->full_name} telah ditolak.");
+    }
+
+    /**
      * Batalkan Pinjaman / Kasbon.
      */
     public function cancelLoan(CashAdvance $loan)
@@ -1448,14 +1799,29 @@ class HrmController extends Controller implements HasMiddleware
                 $deductBpjsKes = $bpjs['employee']['kes'];
                 $companyPremiums = $bpjs['company']['kes'] + $bpjs['company']['jkk'] + $bpjs['company']['jkm'];
 
-                // 2. Hitung PPh 21 TER PMK 168/2023
-                $taxResult = TaxTerCalculatorService::calculatePph21(
-                    cashEarnings: $gross,
-                    companyPremiums: $companyPremiums,
-                    ptkp: $emp->tax_ptkp_status ?? 'TK/0',
-                    hasNpwp: !empty($emp->tax_id_npwp)
-                );
-                $deductPph21 = $taxResult['pph21'];
+                // 2. Hitung PPh 21: Rekonsiliasi Pasal 17 Akhir Tahun untuk Desember, atau TER PMK 168/2023 untuk Jan-Nov
+                $isDecemberStore = ((int) $validated['month']) === 12;
+                $yearStore = (int) $validated['year'];
+                if ($isDecemberStore) {
+                    $recon = app(\App\Services\Hrm\AnnualTaxReconciliationService::class)->calculateDecemberPayrollPph21(
+                        $emp,
+                        $yearStore,
+                        $gross,
+                        (float) $bpjs['employee']['jht'],
+                        (float) $bpjs['employee']['jp']
+                    );
+                    $deductPph21 = (float) $recon['pph21'];
+                    $pphLabelStore = "Pajak Penghasilan PPh 21 (Rekonsiliasi Akhir Tahun {$yearStore})";
+                } else {
+                    $taxResult = TaxTerCalculatorService::calculatePph21(
+                        cashEarnings: $gross,
+                        companyPremiums: $companyPremiums,
+                        ptkp: $emp->tax_ptkp_status ?? 'TK/0',
+                        hasNpwp: !empty($emp->tax_id_npwp)
+                    );
+                    $deductPph21 = $taxResult['pph21'];
+                    $pphLabelStore = "Pajak Penghasilan PPh 21 (TER {$taxResult['category']} " . number_format($taxResult['rate_percent'], 2) . "%)";
+                }
                 $deductKasbon = (float) ($data['deduct_kasbon'] ?? 0);
 
                 $deductions = $bpjs['employee']['total'] + $deductKasbon + $deductPph21;
@@ -1487,10 +1853,10 @@ class HrmController extends Controller implements HasMiddleware
                 PayslipLine::create(['payslip_id' => $slip->id, 'label' => 'Iuran BPJS Ketenagakerjaan (1% JP)', 'kind' => 'DEDUCTION', 'amount' => $bpjs['employee']['jp']]);
                 PayslipLine::create(['payslip_id' => $slip->id, 'label' => 'Iuran BPJS Kesehatan (1%)', 'kind' => 'DEDUCTION', 'amount' => $bpjs['employee']['kes']]);
 
-                if ($deductPph21 > 0) {
+                if ($isDecemberStore || $deductPph21 > 0) {
                     PayslipLine::create([
                         'payslip_id' => $slip->id,
-                        'label' => "Pajak Penghasilan PPh 21 (TER {$taxResult['category']} " . number_format($taxResult['rate_percent'], 2) . "%)",
+                        'label' => $pphLabelStore,
                         'kind' => 'DEDUCTION',
                         'amount' => $deductPph21,
                     ]);

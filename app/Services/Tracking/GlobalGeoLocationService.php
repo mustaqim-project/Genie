@@ -64,10 +64,12 @@ class GlobalGeoLocationService
 
             foreach ($queries as $q) {
                 try {
+                    $nominatimBase = rtrim((string) config('services.radar.nominatim_url', 'https://nominatim.openstreetmap.org'), '/');
+                    $timeout = max(2, (int) config('services.radar.timeout', 5));
                     $response = Http::withHeaders([
                         'User-Agent' => $this->userAgent,
                         'Accept-Language' => 'id,en;q=0.9',
-                    ])->timeout(5)->get('https://nominatim.openstreetmap.org/search', [
+                    ])->timeout($timeout)->get("{$nominatimBase}/search", [
                         'q' => $q,
                         'format' => 'json',
                         'limit' => 1,
@@ -159,10 +161,12 @@ class GlobalGeoLocationService
 
             foreach ($queries as $q) {
                 try {
+                    $nominatimBase = rtrim((string) config('services.radar.nominatim_url', 'https://nominatim.openstreetmap.org'), '/');
+                    $timeout = max(2, (int) config('services.radar.timeout', 5));
                     $response = Http::withHeaders([
                         'User-Agent' => $this->userAgent,
                         'Accept-Language' => 'id,en;q=0.9',
-                    ])->timeout(5)->get('https://nominatim.openstreetmap.org/search', [
+                    ])->timeout($timeout)->get("{$nominatimBase}/search", [
                         'q' => $q,
                         'format' => 'json',
                         'limit' => 1,
@@ -225,9 +229,11 @@ class GlobalGeoLocationService
 
         return Cache::remember($cacheKey, 86400 * 30, function () use ($lat, $lon, $destPort) {
             try {
+                $marineBase = rtrim((string) config('services.radar.marineregions_url', 'https://www.marineregions.org/rest'), '/');
+                $timeout = max(2, (int) config('services.radar.timeout', 4));
                 $response = Http::withHeaders([
                     'User-Agent' => $this->userAgent,
-                ])->timeout(4)->get("https://www.marineregions.org/rest/getGazetteerRecordsByLatLong.json/{$lat}/{$lon}/");
+                ])->timeout($timeout)->get("{$marineBase}/getGazetteerRecordsByLatLong.json/{$lat}/{$lon}/");
 
                 if ($response->successful()) {
                     $records = $response->json();
@@ -272,10 +278,12 @@ class GlobalGeoLocationService
 
         return Cache::remember($cacheKey, 86400 * 30, function () use ($lat, $lon, $destAirport) {
             try {
+                $nominatimBase = rtrim((string) config('services.radar.nominatim_url', 'https://nominatim.openstreetmap.org'), '/');
+                $timeout = max(2, (int) config('services.radar.timeout', 4));
                 $response = Http::withHeaders([
                     'User-Agent' => $this->userAgent,
                     'Accept-Language' => 'id,en;q=0.9',
-                ])->timeout(4)->get('https://nominatim.openstreetmap.org/reverse', [
+                ])->timeout($timeout)->get("{$nominatimBase}/reverse", [
                     'lat' => $lat,
                     'lon' => $lon,
                     'format' => 'json',

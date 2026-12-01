@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Traits\Auditable;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -10,7 +11,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Asset extends Model
 {
-    use HasFactory, HasUuids;
+    use HasFactory, HasUuids, Auditable;
 
     protected $table = 'assets';
 
@@ -20,14 +21,31 @@ class Asset extends Model
     protected $fillable = [
         'code',
         'name',
+        'category',
+        'ownership_scope',
+        'serial_or_cert_no',
+        'location',
         'status',
+        'condition',
         'purchase_value',
+        'purchase_date',
+        'useful_life_years',
+        'depreciation_method',
+        'salvage_value',
+        'maintenance_due_date',
+        'insurance_expiry_date',
+        'notes',
     ];
 
     protected function casts(): array
     {
         return [
             'purchase_value' => 'decimal:2',
+            'salvage_value' => 'decimal:2',
+            'purchase_date' => 'date',
+            'maintenance_due_date' => 'date',
+            'insurance_expiry_date' => 'date',
+            'useful_life_years' => 'integer',
         ];
     }
 
@@ -41,6 +59,11 @@ class Asset extends Model
         return $this->hasOne(AssetAssignment::class, 'asset_id')->whereNull('returned_at');
     }
 
+    public function depreciationLogs(): HasMany
+    {
+        return $this->hasMany(AssetDepreciationLog::class, 'asset_id')->orderByDesc('period_ym');
+    }
+
     public function scopeAvailable($query)
     {
         return $query->where('status', 'AVAILABLE');
@@ -49,6 +72,42 @@ class Asset extends Model
     public function scopeAssigned($query)
     {
         return $query->where('status', 'ASSIGNED');
+    }
+
+    public function scopeCompanyFacilities($query)
+    {
+        return $query->where('ownership_scope', 'COMPANY_FACILITY');
+    }
+
+    public function scopeEmployeeAssets($query)
+    {
+        return $query->where('ownership_scope', 'EMPLOYEE_ASSIGNABLE');
+    }
+
+    /**
+     * Hitung Nilai Buku Saat Ini (Metode Garis Lurus / Straight-Line Depreciation).
+     */
+    public function getBookValueAttribute(): float
+    {
+        $cost = (float) ($this->purchase_value ?? 0);
+        $salvage = (float) ($this->salvage_value ?? 0);
+        $lifeYears = max(1, (int) ($this->useful_life_years ?? 5));
+
+        if ($cost <= 0 || !$this->purchase_date) {
+            return $cost;
+        }
+
+        // Tanah tidak mengalami penyusutan
+        if ($this->category === 'LAND') {
+            return $cost;
+        }
+
+        $monthsElapsed = max(0, (int) $this->purchase_date->diffInMonths(now()));
+        $totalMonths = $lifeYears * 12;
+        $depreciable = max(0.0, $cost - $salvage);
+        $accumulated = min($depreciable, ($depreciable / $totalMonths) * $monthsElapsed);
+
+        return round(max($salvage, $cost - $accumulated), 2);
     }
 
     public function getFormattedValueAttribute(): string

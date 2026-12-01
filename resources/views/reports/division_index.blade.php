@@ -32,15 +32,38 @@
         <form method="GET" action="{{ route('reports.division.index') }}" class="flex flex-wrap items-center gap-4 text-xs">
             <span class="font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
                 <i data-lucide="calendar" class="w-4 h-4 text-[#0284c7]"></i>
-                Filter Periode Tanggal Ekspor:
+                Filter Periode Tanggal:
             </span>
             <div class="flex items-center gap-2">
-                <input type="date" id="global_date_from" value="{{ request('date_from') }}" class="text-xs rounded-xl border-slate-200 dark:border-neutral-700 bg-slate-50 dark:bg-neutral-800 text-slate-800 dark:text-white">
+                <input type="date" id="global_date_from" name="start_date" value="{{ request('start_date', request('date_from')) }}" class="text-xs rounded-xl border-slate-200 dark:border-neutral-700 bg-slate-50 dark:bg-neutral-800 text-slate-800 dark:text-white">
                 <span class="text-slate-400">s/d</span>
-                <input type="date" id="global_date_to" value="{{ request('date_to') }}" class="text-xs rounded-xl border-slate-200 dark:border-neutral-700 bg-slate-50 dark:bg-neutral-800 text-slate-800 dark:text-white">
+                <input type="date" id="global_date_to" name="end_date" value="{{ request('end_date', request('date_to')) }}" class="text-xs rounded-xl border-slate-200 dark:border-neutral-700 bg-slate-50 dark:bg-neutral-800 text-slate-800 dark:text-white">
+                <button type="submit" class="btn-apple-filled !py-1.5 !px-3.5 text-xs">Terapkan</button>
             </div>
-            <span class="text-[11px] text-slate-400">Tanggal akan otomatis diterapkan saat mengklik tombol ekspor di bawah</span>
+            <span class="text-[11px] text-slate-400">Filter berlaku untuk ringkasan metrik dan tombol ekspor di bawah</span>
         </form>
+    </div>
+
+    <!-- Ringkasan P&L Lintas Divisi (Revenue, Biaya Operasional & Gross Profit) -->
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-4 sm:p-5 border border-black/[0.06] dark:border-white/[0.08] shadow-xs">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Total Pendapatan (Revenue)</span>
+            <div class="mt-1 text-xl font-bold font-mono tabular-nums text-slate-900 dark:text-white">
+                Rp {{ number_format($totalRevenue ?? 0, 0, ',', '.') }}
+            </div>
+        </div>
+        <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-4 sm:p-5 border border-black/[0.06] dark:border-white/[0.08] shadow-xs">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Total Biaya Operasional</span>
+            <div class="mt-1 text-xl font-bold font-mono tabular-nums text-rose-600 dark:text-rose-400">
+                Rp {{ number_format($totalOperationalCost ?? 0, 0, ',', '.') }}
+            </div>
+        </div>
+        <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-4 sm:p-5 border border-black/[0.06] dark:border-white/[0.08] shadow-xs">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Laba Kotor (Gross Profit)</span>
+            <div class="mt-1 text-xl font-bold font-mono tabular-nums {{ ($totalGrossProfit ?? 0) >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400' }}">
+                Rp {{ number_format($totalGrossProfit ?? 0, 0, ',', '.') }}
+            </div>
+        </div>
     </div>
 
     <!-- Apple HIG Bento Grid 4 Divisi (MoM Poin 6) -->

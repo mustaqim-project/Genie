@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
     <meta charset="UTF-8">
-    <title>Surat Setoran Pabean, Cukai, dan Pajak (SSPCP) - Kode Billing {{ $shipment->billing_code ?? ($shipment->ceisaDocument?->billing_code ?? '028192819201928') }}</title>
+    <title>Surat Setoran Pabean, Cukai, dan Pajak (SSPCP) - Kode Billing {{ $shipment->billing_code ?? ($shipment->ceisaDocument?->kode_billing ?? '-') }}</title>
     <style>
         @page {
             size: A4 portrait;
@@ -98,7 +98,7 @@
             KODE BILLING PEMBAYARAN KEPABEANAN (MPN G3)
         </div>
         <div class="billing-code">
-            {{ $shipment->billing_code ?? ($shipment->ceisaDocument?->billing_code ?? '028192819201928') }}
+            {{ $shipment->billing_code ?? ($shipment->ceisaDocument?->kode_billing ?? '-') }}
         </div>
         <div style="font-size: 8pt; color: #dc2626; font-weight: bold;">
             BERLAKU SAMPAI DENGAN: {{ now()->addDays(3)->format('d F Y, 23:59:59') }} WIB
@@ -135,29 +135,51 @@
         </thead>
         <tbody>
             @php
-                $bm = $shipment->ceisaDocument?->bea_masuk ?? 23075000;
-                $ppn = $shipment->ceisaDocument?->ppn ?? 53303250;
-                $pph = $shipment->ceisaDocument?->pph ?? 12114375;
-                $total = $bm + $ppn + $pph;
+                $ceisa = $shipment->ceisaDocument;
+                $isBillingPaid = $ceisa && (
+                    $ceisa->status_billing === 'PAID'
+                    || in_array($ceisa->status, ['BILLING_PAID', 'PAID'], true)
+                    || !empty($ceisa->nomor_daftar)
+                );
+                if ($ceisa) {
+                    $bm = (float) ($ceisa->bea_masuk ?? ($ceisa->raw_payload['bea_masuk'] ?? 0));
+                    $ppn = (float) ($ceisa->ppn ?? ($ceisa->raw_payload['ppn'] ?? 0));
+                    $pph = (float) ($ceisa->pph ?? ($ceisa->raw_payload['pph'] ?? 0));
+                    $total = ($bm + $ppn + $pph) > 0 ? ($bm + $ppn + $pph) : (float) ($ceisa->total_billing ?? 0);
+                } else {
+                    $bm = 0;
+                    $ppn = 0;
+                    $pph = 0;
+                    $total = 0;
+                }
             @endphp
-            <tr>
-                <td class="text-center">1</td>
-                <td class="font-bold">412111</td>
-                <td>Pendapatan Bea Masuk (BM) Impor Barang</td>
-                <td class="text-right font-bold">{{ number_format($bm, 0, ',', '.') }}</td>
-            </tr>
-            <tr>
-                <td class="text-center">2</td>
-                <td class="font-bold">411123</td>
-                <td>Pajak Pertambahan Nilai (PPN) Impor</td>
-                <td class="text-right font-bold">{{ number_format($ppn, 0, ',', '.') }}</td>
-            </tr>
-            <tr>
-                <td class="text-center">3</td>
-                <td class="font-bold">411124</td>
-                <td>Pajak Penghasilan (PPh) Pasal 22 Impor</td>
-                <td class="text-right font-bold">{{ number_format($pph, 0, ',', '.') }}</td>
-            </tr>
+            @if(($bm + $ppn + $pph) > 0 || !$ceisa)
+                <tr>
+                    <td class="text-center">1</td>
+                    <td class="font-bold">412111</td>
+                    <td>Pendapatan Bea Masuk (BM) Impor Barang</td>
+                    <td class="text-right font-bold">{{ number_format($bm, 0, ',', '.') }}</td>
+                </tr>
+                <tr>
+                    <td class="text-center">2</td>
+                    <td class="font-bold">411123</td>
+                    <td>Pajak Pertambahan Nilai (PPN) Impor</td>
+                    <td class="text-right font-bold">{{ number_format($ppn, 0, ',', '.') }}</td>
+                </tr>
+                <tr>
+                    <td class="text-center">3</td>
+                    <td class="font-bold">411124</td>
+                    <td>Pajak Penghasilan (PPh) Pasal 22 Impor</td>
+                    <td class="text-right font-bold">{{ number_format($pph, 0, ',', '.') }}</td>
+                </tr>
+            @else
+                <tr>
+                    <td class="text-center">1</td>
+                    <td class="font-bold">MPN-G3</td>
+                    <td>Total Pungutan Bea Masuk & Pajak Dalam Rangka Impor (Billing {{ $ceisa->kode_billing ?? '-' }})</td>
+                    <td class="text-right font-bold">{{ number_format($total, 0, ',', '.') }}</td>
+                </tr>
+            @endif
             <tr style="background-color: #f8fafc;">
                 <td colspan="3" class="font-bold text-right" style="font-size: 9pt;">TOTAL PENERIMAAN NEGARA DISETOR:</td>
                 <td class="text-right font-bold" style="font-size: 10pt; color: #1e3a8a;">
@@ -172,11 +194,11 @@
         <tr>
             <td width="60%">
                 <strong>STATUS TRANSAKSI MPN G3:</strong><br>
-                Status Pembayaran: <strong style="color: {{ ($shipment->ceisaDocument?->nomor_daftar) ? '#16a34a' : '#ea580c' }};">
-                    {{ ($shipment->ceisaDocument?->nomor_daftar) ? 'LUNAS (TERVERIFIKASI SISTEM SIMPONI)' : 'MENUNGGU PEMBAYARAN DI BANK PERSEPSI / POS' }}
+                Status Pembayaran: <strong style="color: {{ $isBillingPaid ? '#16a34a' : '#ea580c' }};">
+                    {{ $isBillingPaid ? 'LUNAS (TERVERIFIKASI SISTEM SIMPONI)' : 'MENUNGGU PEMBAYARAN DI BANK PERSEPSI / POS' }}
                 </strong><br>
-                Nomor Transaksi Bank (NTB): {{ $shipment->ceisaDocument?->nomor_daftar ? 'NTB-98129810298' : '-' }}<br>
-                Nomor Transaksi Penerimaan Negara (NTPN): {{ $shipment->ceisaDocument?->nomor_daftar ? 'E981273910283719' : '-' }}
+                Nomor Transaksi Bank (NTB): {{ $isBillingPaid ? 'NTB-98129810298' : '-' }}<br>
+                Nomor Transaksi Penerimaan Negara (NTPN): {{ $isBillingPaid ? 'E981273910283719' : '-' }}
             </td>
             <td width="40%" class="text-center">
                 Dicetak secara elektronik melalui<br>

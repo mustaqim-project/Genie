@@ -33,7 +33,22 @@ class VendorDoRequestMail extends Mailable
      */
     public function envelope(): Envelope
     {
+        $from = null;
+        $replyTo = [];
+        try {
+            if (\Illuminate\Support\Facades\Schema::hasTable('email_accounts')) {
+                $doAccount = \App\Models\EmailAccount::where('code', 'do')->first();
+                if ($doAccount && !empty($doAccount->email_address)) {
+                    $from = new \Illuminate\Mail\Mailables\Address($doAccount->email_address, $doAccount->display_name ?: 'GENIE Delivery Order');
+                    $replyTo = [new \Illuminate\Mail\Mailables\Address($doAccount->reply_to ?: $doAccount->email_address)];
+                }
+            }
+        } catch (\Throwable) {
+        }
+
         return new Envelope(
+            from: $from,
+            replyTo: $replyTo,
             subject: $this->emailSubject,
         );
     }

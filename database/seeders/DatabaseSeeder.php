@@ -167,7 +167,6 @@ class DatabaseSeeder extends Seeder
             $permissions['finance.invoice']->id,
             $permissions['finance.pay']->id,
             $permissions['finance.bill']->id,
-            $permissions['finance.ap_approve']->id,
             $permissions['accounting.view']->id,
             $permissions['accounting.manage']->id,
         ]);
@@ -204,7 +203,6 @@ class DatabaseSeeder extends Seeder
                 $permissions['hrm.view']->id,
                 $permissions['crm.view']->id,
                 $permissions['finance.view']->id,
-                $permissions['finance.ap_approve']->id,
                 $permissions['accounting.view']->id,
                 $permissions['ai.view']->id,
             ]);
@@ -755,8 +753,9 @@ class DatabaseSeeder extends Seeder
         $this->call(CashBankAccountSeeder::class);
         $this->call(VendorBillSeeder::class);
 
-        // 11. MASTER HS CODE & BTKI 2022 BEA CUKAI (F2 & CEISA 4.0)
+        // 11. MASTER HS CODE & BTKI 2022 BEA CUKAI + REFERENSI RESMI CEISA 4.0 (F2 & CEISA 4.0)
         $this->call(Btki2022DatabaseSeeder::class);
+        $this->call(CeisaReferenceSeeder::class);
 
         // 12. AUTO-ASSIGN PIC WORKFLOW 11 POS & SINKRONISASI SHIPMENT TRACKING UNTUK SEMUA CEISA DOCUMENT
         $workflowService = app(\App\Services\Shipment\ShipmentWorkflowService::class);

@@ -1,0 +1,162 @@
+@extends('layouts.app')
+
+@section('title', 'Tata Kelola Aset, Akta & Annual Budget Independen')
+
+@section('content')
+<div class="max-w-[1360px] mx-auto px-4 sm:px-6 space-y-6 pt-4 pb-28 lg:pb-12"
+     x-data="{ tab: 'depreciation' }">
+
+    <div class="rounded-[16px] bg-white dark:bg-[#1C1C1E] p-5 border border-black/[0.06] dark:border-white/10 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+            <h1 class="text-xl font-bold text-slate-900 dark:text-white tracking-tight">Accounting Governance — Depresiasi, Akta &amp; Annual Budget</h1>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Penyusutan aset perusahaan berkala, histori Akta &amp; Pemegang Saham, dan Manajemen Annual Budget terpisah (independen).</p>
+        </div>
+        <a href="{{ route('accounting.index') }}" class="btn-apple-gray">
+            <i data-lucide="arrow-left" class="w-4 h-4"></i>
+            <span>Kembali ke Buku Besar</span>
+        </a>
+    </div>
+
+    <div class="flex flex-wrap gap-2 text-xs font-semibold">
+        <button type="button" @click="tab = 'depreciation'" :class="tab === 'depreciation' ? 'bg-[#0284c7] text-white' : 'bg-white dark:bg-[#1C1C1E] text-slate-600 dark:text-slate-300 border border-black/10'" class="px-4 py-2 rounded-xl cursor-pointer">1. Depresiasi Aset Berkala</button>
+        <button type="button" @click="tab = 'deeds'" :class="tab === 'deeds' ? 'bg-[#0284c7] text-white' : 'bg-white dark:bg-[#1C1C1E] text-slate-600 dark:text-slate-300 border border-black/10'" class="px-4 py-2 rounded-xl cursor-pointer">2. Akta &amp; Pemegang Saham</button>
+        <button type="button" @click="tab = 'budget'" :class="tab === 'budget' ? 'bg-[#0284c7] text-white' : 'bg-white dark:bg-[#1C1C1E] text-slate-600 dark:text-slate-300 border border-black/10'" class="px-4 py-2 rounded-xl cursor-pointer">3. Annual Budget (Independen)</button>
+    </div>
+
+    <!-- TAB 1: Penyusutan Aset Berkala -->
+    <div x-show="tab === 'depreciation'" class="space-y-4 text-xs">
+        <div class="rounded-2xl bg-white dark:bg-[#1C1C1E] p-5 border border-black/[0.06] dark:border-white/10 flex flex-wrap items-center justify-between gap-4">
+            <div>
+                <h2 class="text-sm font-bold text-slate-900 dark:text-white">Jalankan Penyusutan Bulanan Aset Perusahaan</h2>
+                <p class="text-[11px] text-slate-500">Menghitung penyusutan Garis Lurus / Saldo Menurun ke tabel riwayat penyusutan secara idempoten.</p>
+            </div>
+            <form action="{{ route('accounting.governance.depreciate') }}" method="POST" class="flex items-center gap-2">
+                @csrf
+                <input type="month" name="period_ym" value="{{ now()->format('Y-m') }}" required class="h-9 px-3 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E]">
+                <button type="submit" class="btn-apple-filled !h-9 cursor-pointer">Hitung &amp; Catat Depresiasi</button>
+            </form>
+        </div>
+
+        <div class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/10 overflow-x-auto">
+            <table class="w-full text-left">
+                <thead class="bg-black/[0.02] text-[10px] font-bold uppercase text-slate-500">
+                    <tr><th class="p-3">Periode</th><th class="p-3">Aset</th><th class="p-3">Metode</th><th class="p-3 text-right">Beban Susut/Bln</th><th class="p-3 text-right">Akumulasi</th><th class="p-3 text-right">Nilai Buku Akhir</th></tr>
+                </thead>
+                <tbody class="divide-y divide-black/[0.05]">
+                    @forelse($depreciationLogs as $dl)
+                        <tr>
+                            <td class="p-3 font-mono font-bold">{{ $dl->period_ym }}</td>
+                            <td class="p-3">{{ $dl->asset?->name ?? '-' }}</td>
+                            <td class="p-3 font-mono text-[10px]">{{ $dl->method }}</td>
+                            <td class="p-3 text-right font-mono tabular-nums">Rp {{ number_format((float) $dl->depreciation_amount_idr, 0, ',', '.') }}</td>
+                            <td class="p-3 text-right font-mono tabular-nums">Rp {{ number_format((float) $dl->accumulated_depreciation_idr, 0, ',', '.') }}</td>
+                            <td class="p-3 text-right font-mono font-bold text-[#0284c7] tabular-nums">Rp {{ number_format((float) $dl->book_value_after_idr, 0, ',', '.') }}</td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="6" class="p-6 text-center text-slate-400">Belum ada riwayat penyusutan periodik.</td></tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- TAB 2: Akta & Pemegang Saham -->
+    <div x-show="tab === 'deeds'" x-cloak class="grid grid-cols-1 lg:grid-cols-2 gap-6 text-xs">
+        <div class="rounded-2xl bg-white dark:bg-[#1C1C1E] p-5 border border-black/[0.06] dark:border-white/10 space-y-4">
+            <h2 class="text-sm font-bold text-slate-900 dark:text-white">Akta Perusahaan &amp; Riwayat Perubahan</h2>
+            <form action="{{ route('accounting.governance.deeds.store') }}" method="POST" enctype="multipart/form-data" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                @csrf
+                <input type="text" name="deed_number" required placeholder="No. Akta (cth: Akta No. 12)" class="h-9 px-3 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E]">
+                <input type="text" name="deed_title" required placeholder="Judul Akta (Pendirian / Perubahan)" class="h-9 px-3 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E]">
+                <input type="date" name="deed_date" required class="h-9 px-3 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E]">
+                <input type="text" name="notary_name" required placeholder="Nama Notaris" class="h-9 px-3 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E]">
+                <input type="number" name="authorized_capital_idr" placeholder="Modal Dasar (Rp)" class="h-9 px-3 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E]">
+                <input type="number" name="paid_up_capital_idr" placeholder="Modal Disetor (Rp)" class="h-9 px-3 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E]">
+                <div class="sm:col-span-2"><button type="submit" class="btn-apple-filled !h-9 cursor-pointer">Simpan Akta</button></div>
+            </form>
+            <div class="divide-y divide-black/[0.05]">
+                @forelse($deeds as $d)
+                    <div class="py-2.5">
+                        <div class="font-bold">{{ $d->deed_number }} — {{ $d->deed_title }}</div>
+                        <div class="text-[11px] text-slate-500">Notaris: {{ $d->notary_name }} • {{ $d->deed_date?->format('d/m/Y') }} • Modal Disetor: Rp {{ number_format((float) $d->paid_up_capital_idr, 0, ',', '.') }}</div>
+                    </div>
+                @empty
+                    <div class="py-4 text-slate-400 text-center">Belum ada akta tersimpan.</div>
+                @endforelse
+            </div>
+        </div>
+
+        <div class="rounded-2xl bg-white dark:bg-[#1C1C1E] p-5 border border-black/[0.06] dark:border-white/10 space-y-4">
+            <h2 class="text-sm font-bold text-slate-900 dark:text-white">Pemegang Saham &amp; Porsi Kepemilikan</h2>
+            <form action="{{ route('accounting.governance.shareholders.store') }}" method="POST" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                @csrf
+                <input type="text" name="shareholder_name" required placeholder="Nama Pemegang Saham" class="h-9 px-3 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E]">
+                <input type="text" name="role_title" placeholder="Jabatan (Direktur/Komisaris)" class="h-9 px-3 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E]">
+                <input type="number" name="share_count" required placeholder="Jumlah Lembar Saham" class="h-9 px-3 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E]">
+                <input type="number" name="nominal_per_share_idr" required placeholder="Nominal/Lembar (Rp)" class="h-9 px-3 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E]">
+                <input type="number" step="0.01" max="100" name="ownership_pct" required placeholder="% Kepemilikan" class="h-9 px-3 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E]">
+                <input type="date" name="effective_date" value="{{ now()->toDateString() }}" required class="h-9 px-3 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E]">
+                <div class="sm:col-span-2"><button type="submit" class="btn-apple-filled !h-9 cursor-pointer">Catat Pemegang Saham</button></div>
+            </form>
+            <div class="divide-y divide-black/[0.05]">
+                @forelse($shareholders as $sh)
+                    <div class="py-2.5 flex items-center justify-between">
+                        <div>
+                            <strong>{{ $sh->shareholder_name }}</strong> ({{ $sh->role_title }}) • <strong class="text-[#0284c7]">{{ $sh->ownership_pct }}%</strong>
+                            <div class="text-[11px] text-slate-500">{{ number_format($sh->share_count) }} lbr • Modal: Rp {{ number_format((float) $sh->total_capital_idr, 0, ',', '.') }} • {{ $sh->is_active ? 'Aktif' : 'Histori Nonaktif' }}</div>
+                        </div>
+                        <form action="{{ route('accounting.governance.shareholders.toggle', $sh->id) }}" method="POST">@csrf
+                            <button type="submit" class="text-[10px] font-bold text-slate-500 hover:underline cursor-pointer">{{ $sh->is_active ? 'Arsipkan' : 'Aktifkan' }}</button>
+                        </form>
+                    </div>
+                @empty
+                    <div class="py-4 text-slate-400 text-center">Belum ada data pemegang saham.</div>
+                @endforelse
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB 3: Independent Annual Budget -->
+    <div x-show="tab === 'budget'" x-cloak class="space-y-4 text-xs">
+        <div class="rounded-2xl bg-white dark:bg-[#1C1C1E] p-5 border border-black/[0.06] dark:border-white/10">
+            <h2 class="text-sm font-bold text-slate-900 dark:text-white mb-3">Annual Budget Manajemen (Terpisah &amp; Independen dari Ledger Finance/Accounting)</h2>
+            <form action="{{ route('accounting.governance.budgets.store') }}" method="POST" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
+                @csrf
+                <div><label class="block font-semibold mb-1">Tahun *</label><input type="number" name="budget_year" value="{{ $budgetYear }}" required class="w-full h-9 px-2.5 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E]"></div>
+                <div><label class="block font-semibold mb-1">Divisi *</label><input type="text" name="division" required placeholder="Traffic / Marketing / IT" class="w-full h-9 px-2.5 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E]"></div>
+                <div><label class="block font-semibold mb-1">Pos Anggaran *</label><input type="text" name="cost_center_name" required placeholder="Operasional Armada / Event" class="w-full h-9 px-2.5 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E]"></div>
+                <div><label class="block font-semibold mb-1">Pagu Tahunan (Rp) *</label><input type="number" step="1" name="planned_amount_idr" required class="w-full h-9 px-2.5 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E]"></div>
+                <div><button type="submit" class="btn-apple-filled w-full h-9 justify-center cursor-pointer">Simpan Budget</button></div>
+            </form>
+        </div>
+
+        <div class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/10 overflow-x-auto">
+            <table class="w-full text-left">
+                <thead class="bg-black/[0.02] text-[10px] font-bold uppercase text-slate-500">
+                    <tr><th class="p-3">Tahun &amp; Divisi</th><th class="p-3">Pos Anggaran</th><th class="p-3 text-right">Pagu</th><th class="p-3 text-right">Realisasi</th><th class="p-3 text-right">Serapan</th><th class="p-3 text-right">Update Realisasi</th></tr>
+                </thead>
+                <tbody class="divide-y divide-black/[0.05]">
+                    @forelse($budgets as $bg)
+                        <tr>
+                            <td class="p-3 font-bold">{{ $bg->budget_year }} • {{ $bg->division }}</td>
+                            <td class="p-3">{{ $bg->cost_center_name }}</td>
+                            <td class="p-3 text-right font-mono tabular-nums">Rp {{ number_format((float) $bg->planned_amount_idr, 0, ',', '.') }}</td>
+                            <td class="p-3 text-right font-mono tabular-nums">Rp {{ number_format((float) $bg->realized_amount_idr, 0, ',', '.') }}</td>
+                            <td class="p-3 text-right font-mono font-bold {{ $bg->utilization_pct > 100 ? 'text-rose-600' : 'text-emerald-600' }}">{{ $bg->utilization_pct }}%</td>
+                            <td class="p-3 text-right">
+                                <form action="{{ route('accounting.governance.budgets.realization', $bg->id) }}" method="POST" class="inline-flex items-center gap-1">
+                                    @csrf
+                                    <input type="number" step="1" name="realized_amount_idr" value="{{ (int) $bg->realized_amount_idr }}" class="w-28 h-7 px-2 rounded border text-[11px] font-mono">
+                                    <button type="submit" class="px-2 py-1 rounded bg-[#0284c7] text-white text-[10px] font-bold cursor-pointer">Simpan</button>
+                                </form>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="6" class="p-6 text-center text-slate-400">Belum ada annual budget untuk tahun {{ $budgetYear }}.</td></tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+@endsection

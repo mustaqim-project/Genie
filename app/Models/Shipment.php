@@ -79,6 +79,11 @@ class Shipment extends Model
         'customs_channel',
         'trucking_vendor_reason',
         'trucking_vendor_name',
+        'truck_plate_number',
+        'driver_name',
+        'driver_phone',
+        'surat_jalan_number',
+        'gate_out_at',
         'last_work_status',
         'odoo_synced',
         'physical_doc_archived',
@@ -105,7 +110,18 @@ class Shipment extends Model
         'portal_expires_at',
         'portal_last_accessed_at',
         'portal_duration_days',
+        'doc_review_status',
+        'doc_review_approved_by_type',
+        'doc_review_approved_by_name',
+        'doc_review_approved_at',
+        'doc_review_sent_at',
+        'doc_review_revision',
+        'doc_review_checklist',
         'created_by_user_id',
+    ];
+
+    protected $hidden = [
+        'portal_token',
     ];
 
     protected $casts = [
@@ -119,12 +135,17 @@ class Shipment extends Model
         'do_expired_at' => 'datetime',
         'do_email_sent_at' => 'datetime',
         'pod_signed_at' => 'datetime',
+        'gate_out_at' => 'datetime',
         'delivery_date' => 'date',
         'spjm_received_at' => 'datetime',
         'inspection_scheduled_at' => 'datetime',
         'closed_at' => 'datetime',
         'portal_expires_at' => 'datetime',
         'portal_last_accessed_at' => 'datetime',
+        'doc_review_approved_at' => 'datetime',
+        'doc_review_sent_at' => 'datetime',
+        'doc_review_revision' => 'integer',
+        'doc_review_checklist' => 'array',
         'customs_hold_steps' => 'array',
         'odoo_synced' => 'boolean',
         'physical_doc_archived' => 'boolean',
@@ -171,6 +192,16 @@ class Shipment extends Model
     public function itemCustomsDocuments()
     {
         return $this->hasMany(ShipmentItemDocument::class);
+    }
+
+    public function stageEntries()
+    {
+        return $this->hasMany(ShipmentStageEntry::class, 'shipment_id');
+    }
+
+    public function jumpRequests()
+    {
+        return $this->hasMany(ProjectJumpRequest::class, 'shipment_id');
     }
 
     public function getIsAllLartasDocumentsCompleteAttribute(): bool
@@ -339,6 +370,11 @@ class Shipment extends Model
     public function getEtaAttribute()
     {
         return $this->eta_date;
+    }
+
+    public function getGateOutDateAttribute()
+    {
+        return $this->gate_out_at;
     }
 
     /**
@@ -609,7 +645,7 @@ class Shipment extends Model
         }
 
         // Overdue jika DO expired lewat tapi kargo belum gate out
-        if ($this->do_expired_at && $this->do_expired_at->lt($now) && !$this->gate_out_date) {
+        if ($this->do_expired_at && $this->do_expired_at->lt($now) && !$this->gate_out_at && !$this->gate_out_date) {
             return true;
         }
 
@@ -670,7 +706,23 @@ class Shipment extends Model
      */
     public function getStagesPipelineAttribute(): array
     {
-        return $this->is_export ? self::STAGES_PIPELINE_EXPORT : self::STAGES_PIPELINE;
+        $base = $this->is_export ? self::STAGES_PIPELINE_EXPORT : self::STAGES_PIPELINE;
+        $svcType = $this->is_export ? 'EXPORT' : 'IMPORT';
+        $slaMap = ShipmentStageSla::getConfigMap()[$svcType] ?? [];
+
+        if (empty($slaMap)) {
+            return $base;
+        }
+
+        foreach ($base as $idx => $meta) {
+            if (isset($slaMap[$meta['key']])) {
+                $base[$idx]['sla_hours'] = $slaMap[$meta['key']]['is_active']
+                    ? $slaMap[$meta['key']]['target_hours']
+                    : 0;
+            }
+        }
+
+        return $base;
     }
 
     /**
@@ -683,17 +735,18 @@ class Shipment extends Model
         }
 
         return match ($this->status_tahap) {
-            'DOC_COLLECTING', 'DRAFT', 'DOCUMENT_RECEIVED' => 0,
-            'DOC_READY' => 1,
-            'HS_DETECTED', 'DRAFT_REVIEW' => 2,
-            'CEISA_SUBMITTED', 'BILLING_ISSUED' => 3,
-            'BILLING_PAID', 'DO_PROCESSING', 'STUFFING' => 4,
-            'DO_RELEASED', 'ARRIVED', 'GATE_IN', 'GATE_IN_CY' => 5,
+            'DOC_COLLECTING', 'DRAFT', 'DOCUMENT_RECEIVED', 'P01_INTAKE' => 0,
+            'DOC_READY', 'P02_DOCS_VERIFIED' => 1,
+            'HS_DETECTED', 'DRAFT_REVIEW', 'P03_HS_DETECTED', 'P04_CEISA_DRAFT' => 2,
+            'CEISA_SUBMITTED', 'BILLING_ISSUED', 'P05_CEISA_SUBMITTED' => 3,
+            'BILLING_PAID', 'DO_PROCESSING', 'STUFFING', 'P07_DO_RELEASE' => 4,
+            'DO_RELEASED', 'ARRIVED', 'GATE_IN', 'GATE_IN_CY', 'P06_CUSTOMS_CLEARANCE' => 5,
             'TRAFFIC_HOLD', 'INSPECTION_CUSTOMS', 'PPB_INSPECTION' => 6,
             'TRAFFIC_SPPB', 'SPPB_RELEASED', 'NPE_ISSUED', 'NPE_RELEASED' => 7,
-            'TRAFFIC_GATE_OUT', 'GATE_OUT', 'VESSEL_DEPARTED', 'VESSEL_LOADING' => 8,
+            'TRAFFIC_GATE_OUT', 'GATE_OUT', 'VESSEL_DEPARTED', 'VESSEL_LOADING', 'P08_TRAFFIC_DELIVERY' => 8,
             'DELIVERY', 'DELIVERED', 'ATD_DEPARTED' => 9,
             'DELIVERED_POD', 'FINAL_BL_ISSUED' => 10,
+            'P09_COMPLETED' => 11,
             default => 0,
         };
     }
@@ -821,7 +874,7 @@ class Shipment extends Model
         $stageMeta = $pipeline[$this->stage_index] ?? null;
         $targetHours = $stageMeta['sla_hours'] ?? 8;
 
-        $elapsedHours = $this->updated_at ? now()->diffInHours($this->updated_at) : 0;
+        $elapsedHours = $this->updated_at ? max(0, $this->updated_at->diffInHours(now())) : 0;
 
         if ($elapsedHours > $targetHours) {
             return 'late';
@@ -915,11 +968,41 @@ class Shipment extends Model
     public function generatePortalToken(int $durationDays = 7): string
     {
         $token = 'TRK-' . strtoupper(\Illuminate\Support\Str::random(6)) . '-' . date('Ymd') . '-' . strtoupper(\Illuminate\Support\Str::random(8));
+        $expiresAt = now()->addDays($durationDays);
         $this->update([
             'portal_token' => $token,
-            'portal_expires_at' => now()->addDays($durationDays),
+            'portal_expires_at' => $expiresAt,
             'portal_duration_days' => $durationDays,
         ]);
+
+        if ($this->client_id && \Illuminate\Support\Facades\Schema::hasTable('client_portal_tokens')) {
+            $tokenHash = hash('sha256', $token);
+            $existing = \Illuminate\Support\Facades\DB::table('client_portal_tokens')
+                ->where('token_hash', $tokenHash)
+                ->first();
+
+            if ($existing) {
+                \Illuminate\Support\Facades\DB::table('client_portal_tokens')
+                    ->where('id', $existing->id)
+                    ->update([
+                        'client_id' => $this->client_id,
+                        'expires_at' => $expiresAt,
+                        'revoked_at' => null,
+                        'updated_at' => now(),
+                    ]);
+            } else {
+                \Illuminate\Support\Facades\DB::table('client_portal_tokens')->insert([
+                    'id' => (string) \Illuminate\Support\Str::uuid(),
+                    'client_id' => $this->client_id,
+                    'token_hash' => $tokenHash,
+                    'expires_at' => $expiresAt,
+                    'revoked_at' => null,
+                    'last_used_at' => null,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+            }
+        }
 
         return $token;
     }
@@ -1206,6 +1289,48 @@ class Shipment extends Model
             'detail' => 'Jadwal belum ditentukan',
             'is_arrived' => false,
         ];
+    }
+
+    public function reviewComments()
+    {
+        return $this->hasMany(DocumentReviewComment::class, 'shipment_id')->orderBy('created_at');
+    }
+
+    public function doDocuments()
+    {
+        return $this->hasMany(DoDocument::class, 'shipment_id')->latest();
+    }
+
+    public function doPaymentRequests()
+    {
+        return $this->hasMany(DoPaymentRequest::class, 'shipment_id')->latest();
+    }
+
+    public function expenseRequests()
+    {
+        return $this->hasMany(ExpenseRequest::class, 'shipment_id')->latest();
+    }
+
+    public function isDocReviewApproved(): bool
+    {
+        return ($this->doc_review_status ?? 'PENDING') === 'APPROVED';
+    }
+
+    public function requiresDocReviewApprovalBlocking(): bool
+    {
+        if ($this->isDocReviewApproved()) {
+            return false;
+        }
+
+        if ($this->doc_review_sent_at !== null || ($this->doc_review_status ?? 'PENDING') === 'CHANGES_REQUESTED') {
+            return true;
+        }
+
+        if ($this->reviewComments()->where('status', 'OPEN')->exists()) {
+            return true;
+        }
+
+        return (bool) \App\Models\SystemSetting::get('document_require_review_approval', false);
     }
 }
 

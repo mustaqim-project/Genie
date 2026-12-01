@@ -119,24 +119,78 @@
     $totalPages = $itemCount > 1 ? (1 + $totalItemSheets + 1) : 2;
     $client = $shipment->client;
     $ceisa = $shipment->ceisaDocument;
-    $nomorAju = $ceisa?->nomor_aju ?? '00002090556620240621000039';
-    $tglAju = ($ceisa && $ceisa->tanggal_aju) ? date('d-m-Y', strtotime($ceisa->tanggal_aju)) : '03-07-2024';
-    $nomorDaftar = $ceisa?->nomor_daftar ?? '600124';
-    $tglDaftar = ($ceisa && $ceisa->tanggal_daftar) ? date('d-m-Y', strtotime($ceisa->tanggal_daftar)) : '05-07-2024';
-    $kantorPabean = $ceisa?->nama_kantor_pendek ?? 'KPPBC TMP B SAMARINDA';
-    $kodeKantor = $ceisa?->kode_kantor ?? '100500';
-    $valuta = $shipment->kode_valuta ?: 'CNY';
-    $kursNdbm = (float)($shipment->ndbm_kurs ?: 2249.69);
-    $totalCifValuta = (float)($shipment->total_nilai_valuta ?: 487940.90);
-    $itemsSumFob = (float)($items->sum('nilai_fob') ?: 471875.90);
-    $freightValuta = max(0, $totalCifValuta - $itemsSumFob);
-    $totalCifIdr = (float)($shipment->total_nilai_idr ?: ($totalCifValuta * $kursNdbm));
+    $rawPayload = is_array($ceisa?->raw_payload) ? $ceisa->raw_payload : [];
+    $entitasByKode = collect($rawPayload['entitas'] ?? [])->keyBy('kodeEntitas');
+    $pengirimEntitas = $entitasByKode->get('9', []);
+    $penjualEntitas = $entitasByKode->get('10', $pengirimEntitas);
+    $angkutPayload = ($rawPayload['pengangkut'][0] ?? []);
+    $payloadDocs = collect($rawPayload['dokumen'] ?? [])->keyBy('kodeDokumen');
+    $shipmentDocs = $shipment->relationLoaded('documents') ? $shipment->documents : $shipment->documents()->get();
+    $invShipDoc = $shipmentDocs->firstWhere('jenis_dokumen', 'INVOICE');
+    $plShipDoc = $shipmentDocs->firstWhere('jenis_dokumen', 'PACKING_LIST');
+    $cooShipDoc = $shipmentDocs->firstWhere('jenis_dokumen', 'COO_FORME');
+
+    $nomorAju = $ceisa?->nomor_aju ?: '-';
+    $tglAju = ($ceisa && $ceisa->tanggal_aju)
+        ? date('d-m-Y', strtotime($ceisa->tanggal_aju))
+        : ($ceisa?->created_at ? $ceisa->created_at->format('d-m-Y') : '-');
+    $nomorDaftar = $ceisa?->nomor_daftar ?: '-';
+    $tglDaftar = ($ceisa && $ceisa->tanggal_daftar) ? date('d-m-Y', strtotime($ceisa->tanggal_daftar)) : '-';
+    $kantorPabean = $ceisa?->nama_kantor_pendek ?? ($ceisa?->nama_kantor ?: '-');
+    $kodeKantor = $ceisa?->kode_kantor ?: '-';
+    $valuta = $shipment->kode_valuta ?: ($ceisa?->kode_valuta ?: 'USD');
+    $kursNdbm = (float) ($shipment->ndbm_kurs ?: ($ceisa?->ndbm_kurs ?? 0));
+    $totalCifValuta = (float) ($shipment->total_nilai_valuta ?: ($ceisa?->total_nilai ?? 0));
+    $itemsSumFob = (float) $items->sum('nilai_fob');
+    $freightValuta = (float) ($rawPayload['freight'] ?? max(0, $totalCifValuta - $itemsSumFob));
+    $asuransiValuta = (float) ($rawPayload['asuransi'] ?? 0);
+    $totalCifIdr = (float) ($shipment->total_nilai_idr ?: ($ceisa?->total_nilai_idr ?? ($totalCifValuta * $kursNdbm)));
+
+    $supplierName = $shipment->supplier_name ?? ($ceisa?->nama_mitra_luar_negeri ?? ($pengirimEntitas['namaEntitas'] ?? '-'));
+    $supplierAddress = $shipment->supplier_address ?? ($pengirimEntitas['alamatEntitas'] ?? '-');
+    $supplierCountry = $shipment->country_of_loading ?? ($ceisa?->negara_mitra_luar_negeri ?? ($pengirimEntitas['kodeNegara'] ?? '-'));
+    $sellerName = $penjualEntitas['namaEntitas'] ?? $supplierName;
+    $sellerAddress = $penjualEntitas['alamatEntitas'] ?? $supplierAddress;
+    $sellerCountry = $penjualEntitas['kodeNegara'] ?? $supplierCountry;
+
+    $vesselName = $shipment->nama_kapal ?: ($angkutPayload['namaPengangkut'] ?? '-');
+    $voyageNo = $shipment->voyage_no ?: ($angkutPayload['nomorPengangkut'] ?? '-');
+    $vesselFlag = $angkutPayload['kodeBendera'] ?? $supplierCountry;
+    $polCode = $shipment->pelabuhan_muat ?: ($rawPayload['kodePelMuat'] ?? '-');
+    $pelTransit = $rawPayload['kodePelTransit'] ?? '-';
+    $podCode = $shipment->pelabuhan_bongkar ?: ($rawPayload['kodePelTujuan'] ?? '-');
+    $tpsLocation = $shipment->tps_location ?: ($ceisa?->kode_tps ?? ($rawPayload['kodeTps'] ?? '-'));
+
+    $invDocEntry = $payloadDocs->get('380');
+    $blDocEntry = $payloadDocs->get('705') ?? $payloadDocs->get('740');
+    $plDocEntry = $payloadDocs->get('217');
+    $cooDocEntry = $payloadDocs->get('860') ?? $payloadDocs->get('861');
+
+    $invNo = $shipment->invoice_number ?? ($invDocEntry['nomorDokumen'] ?? '-');
+    $invDate = !empty($invDocEntry['tanggalDokumen'])
+        ? date('d-m-Y', strtotime($invDocEntry['tanggalDokumen']))
+        : ($invShipDoc?->created_at?->format('d-m-Y') ?? '-');
+    $blNo = $shipment->nomor_bl_awb ?: ($blDocEntry['nomorDokumen'] ?? '-');
+    $blDate = $shipment->tgl_bl_awb
+        ? $shipment->tgl_bl_awb->format('d-m-Y')
+        : (!empty($blDocEntry['tanggalDokumen']) ? date('d-m-Y', strtotime($blDocEntry['tanggalDokumen'])) : '-');
+    $plNo = $shipment->packing_list_number ?? ($plDocEntry['nomorDokumen'] ?? $invNo);
+    $plDate = !empty($plDocEntry['tanggalDokumen'])
+        ? date('d-m-Y', strtotime($plDocEntry['tanggalDokumen']))
+        : ($plShipDoc?->created_at?->format('d-m-Y') ?? $invDate);
+    $cooNo = $cooDocEntry['nomorDokumen'] ?? '-';
+    $cooDate = !empty($cooDocEntry['tanggalDokumen'])
+        ? date('d-m-Y', strtotime($cooDocEntry['tanggalDokumen']))
+        : ($cooShipDoc?->created_at?->format('d-m-Y') ?? '-');
+
+    $signName = $rawPayload['namaTtd'] ?? (auth()->user()?->name ?? config('ceisa.company.name', '-'));
+    $signTitle = $rawPayload['jabatanTtd'] ?? 'Importir/PPJK';
 
     // Perhitungan Pungutan (Real / Estimated)
-    $tax = $shipment->estimated_taxes;
-    $bmBayar = (float)($tax['bea_masuk'] ?? 127000.00);
-    $ppnBayar = (float)($tax['ppn'] ?? 120762588.00);
-    $pphBayar = (float)($tax['pph'] ?? 27444375.00);
+    $tax = $shipment->estimated_taxes ?? [];
+    $bmBayar = (float) ($tax['bea_masuk'] ?? 0);
+    $ppnBayar = (float) ($tax['ppn'] ?? 0);
+    $pphBayar = (float) ($tax['pph'] ?? 0);
     $totalBayar = $bmBayar + $ppnBayar + $pphBayar;
 @endphp
 
@@ -225,28 +279,28 @@
                         <tr>
                             <td style="background: #fafafa; font-weight: bold;" colspan="2">PENGIRIM</td>
                             <td style="background: #fafafa; text-align: right; font-weight: bold; width: 35px;" class="border-l text-center">
-                                {{ $shipment->country_of_loading ?? 'CN' }}
+                                {{ $supplierCountry }}
                             </td>
                         </tr>
                         <tr>
                             <td colspan="3" style="padding-bottom: 4px;">
-                                <strong>1. Nama, Alamat :</strong> {{ $shipment->supplier_name ?? 'WEIFANG SINO-TRUST TRADING CO.,LTD' }}<br>
+                                <strong>1. Nama, Alamat :</strong> {{ $supplierName }}<br>
                                 <span style="font-size: 6.8pt; color: #333;">
-                                    {{ $shipment->supplier_address ?? '1316, BLOCK B, QUANFUYUAN BUSINESS CENTER, XINGLONG ROAD, LINQU COUNTY, CHINA' }}
+                                    {{ $supplierAddress }}
                                 </span>
                             </td>
                         </tr>
                         <tr class="border-t">
                             <td style="background: #fafafa; font-weight: bold;" colspan="2">PENJUAL</td>
                             <td style="background: #fafafa; text-align: right; font-weight: bold;" class="border-l text-center">
-                                {{ $shipment->country_of_loading ?? 'CN' }}
+                                {{ $sellerCountry }}
                             </td>
                         </tr>
                         <tr>
                             <td colspan="3" style="padding-bottom: 4px;">
-                                <strong>1a. Nama, Alamat :</strong> {{ $shipment->supplier_name ?? 'WEIFANG SINO-TRUST TRADING CO.,LTD' }}<br>
+                                <strong>1a. Nama, Alamat :</strong> {{ $sellerName }}<br>
                                 <span style="font-size: 6.8pt; color: #333;">
-                                    {{ $shipment->supplier_address ?? '1316, BLOCK B, QUANFUYUAN BUSINESS CENTER, XINGLONG ROAD, LINQU COUNTY, CHINA' }}
+                                    {{ $sellerAddress }}
                                 </span>
                             </td>
                         </tr>
@@ -255,15 +309,15 @@
                         </tr>
                         <tr>
                             <td colspan="3">
-                                <strong>2. Identitas :</strong> {{ $client->npwp ?? '752967141041000' }} / {{ $client->npwp ?? '752967141041000' }}<br>
-                                <strong>3. Nama, Alamat :</strong> {{ $client->name ?? 'PT. JINDI MATERIAL INDONESIA' }}<br>
+                                <strong>2. Identitas :</strong> {{ $client->npwp ?? '-' }}<br>
+                                <strong>3. Nama, Alamat :</strong> {{ $client->name ?? '-' }}<br>
                                 <span style="font-size: 6.8pt; color: #333;">
-                                    {{ $client->address ?? 'JLN. PANTAI INDAH BARAT KOMPLEK TOHO BLOK I NO 3, KAMAL MUARA -' }}
+                                    {{ $client->address ?? '-' }}
                                 </span><br>
                                 <table style="margin-top: 2px;">
                                     <tr>
                                         <td style="width: 50%; padding: 0;"><strong>4. Status :</strong> LAINNYA</td>
-                                        <td style="width: 50%; padding: 0;"><strong>5. NIB :</strong> {{ $client->nib ?? '8120007862149' }}</td>
+                                        <td style="width: 50%; padding: 0;"><strong>5. NIB :</strong> {{ $client->nib ?? '-' }}</td>
                                     </tr>
                                 </table>
                             </td>
@@ -273,10 +327,10 @@
                         </tr>
                         <tr>
                             <td colspan="3">
-                                <strong>2a. Identitas :</strong> {{ $client->npwp ?? '752967141041000' }}<br>
-                                <strong>3a. Nama, Alamat :</strong> {{ $client->name ?? 'PT. JINDI MATERIAL INDONESIA' }}<br>
+                                <strong>2a. Identitas :</strong> {{ $client->npwp ?? '-' }}<br>
+                                <strong>3a. Nama, Alamat :</strong> {{ $client->name ?? '-' }}<br>
                                 <span style="font-size: 6.8pt; color: #333;">
-                                    {{ $client->address ?? 'JLN. PANTAI INDAH BARAT KOMPLEK TOHO BLOK I NO 3, KAMAL MUARA -' }}
+                                    {{ $client->address ?? '-' }}
                                 </span>
                             </td>
                         </tr>
@@ -285,10 +339,10 @@
                         </tr>
                         <tr>
                             <td colspan="3">
-                                <strong>6. NPWP :</strong> 905566048034000<br>
-                                <strong>7. Nama, Alamat :</strong> AGUNG TRANS SOLUSINDO<br>
+                                <strong>6. NPWP :</strong> {{ config('ceisa.company.npwp', '-') }}<br>
+                                <strong>7. Nama, Alamat :</strong> {{ config('ceisa.company.name', '-') }}<br>
                                 <span style="font-size: 6.8pt; color: #333;">
-                                    THE MANSION - TOWER FONTANA, LANTAI 30 UNIT BF-30BI, JALAN TREMBESI BLOK D4 BANDAR BARU KOMPLEK KEMAYORAN, JAKARTA
+                                    {{ config('ceisa.company.address', '-') }}
                                 </span><br>
                                 <strong>8. NP-PPJK :</strong> -
                             </td>
@@ -312,42 +366,42 @@
                             <td colspan="2">
                                 <strong>10. Nama Sarana Pengangkutan & No. Voy/Flight dan Bendera :</strong><br>
                                 <div style="display: flex; justify-content: space-between;">
-                                    <span><strong>{{ $shipment->nama_kapal ?? 'EVER VIM' }}</strong></span>
-                                    <span>{{ $shipment->voyage_no ?? '0731-004S' }}</span>
-                                    <span>CHINA (CN)</span>
+                                    <span><strong>{{ $vesselName }}</strong></span>
+                                    <span>{{ $voyageNo }}</span>
+                                    <span>{{ $vesselFlag }}</span>
                                 </div>
                             </td>
                         </tr>
                         <tr class="border-t">
                             <td colspan="2">
-                                <strong>11. Perkiraan Tanggal Tiba :</strong> {{ $shipment->eta_date ? date('d-m-Y', strtotime($shipment->eta_date)) : '28-06-2024' }}
+                                <strong>11. Perkiraan Tanggal Tiba :</strong> {{ $shipment->eta_date ? $shipment->eta_date->format('d-m-Y') : '-' }}
                             </td>
                         </tr>
                         <tr class="border-t">
                             <td colspan="2">
                                 <table style="width: 100%;">
                                     <tr>
-                                        <td style="width: 50%; padding: 0;"><strong>12. Pelabuhan Muat :</strong> QINGDAO</td>
-                                        <td style="width: 50%; padding: 0; text-align: right;" class="font-bold">CNTAO</td>
+                                        <td style="width: 50%; padding: 0;"><strong>12. Pelabuhan Muat :</strong> {{ $polCode }}</td>
+                                        <td style="width: 50%; padding: 0; text-align: right;" class="font-bold">{{ $polCode }}</td>
                                     </tr>
                                     <tr>
-                                        <td style="width: 50%; padding: 0;"><strong>13. Pelabuhan Transit :</strong> -</td>
-                                        <td style="width: 50%; padding: 0; text-align: right;">-</td>
+                                        <td style="width: 50%; padding: 0;"><strong>13. Pelabuhan Transit :</strong> {{ $pelTransit }}</td>
+                                        <td style="width: 50%; padding: 0; text-align: right;">{{ $pelTransit }}</td>
                                     </tr>
                                     <tr>
-                                        <td style="width: 50%; padding: 0;"><strong>14. Pelabuhan Tujuan :</strong> SAMARINDA</td>
-                                        <td style="width: 50%; padding: 0; text-align: right;" class="font-bold">IDSRD</td>
+                                        <td style="width: 50%; padding: 0;"><strong>14. Pelabuhan Tujuan :</strong> {{ $podCode }}</td>
+                                        <td style="width: 50%; padding: 0; text-align: right;" class="font-bold">{{ $podCode }}</td>
                                     </tr>
                                 </table>
                             </td>
                         </tr>
                         <tr class="border-t">
                             <td colspan="2">
-                                <strong>15. Invoice :</strong> No. {{ $shipment->invoice_number ?? 'HZ20240519' }} &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Tgl. 19-05-2024<br>
-                                <strong>16. Transaksi :</strong> LAI<br>
-                                <strong>17. House-BL/AWB :</strong> No. {{ $shipment->nomor_bl_awb ?? 'EGLV140401309432' }} &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Tgl. 28-05-2024<br>
+                                <strong>15. Invoice :</strong> No. {{ $invNo }} &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Tgl. {{ $invDate }}<br>
+                                <strong>16. Transaksi :</strong> {{ $rawPayload['kodeJenisNilai'] ?? '-' }}<br>
+                                <strong>17. House-BL/AWB :</strong> No. {{ $blNo }} &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Tgl. {{ $blDate }}<br>
                                 &nbsp;&nbsp;&nbsp;&nbsp; <strong>Master-BL/AWB :</strong> No. -<br>
-                                <strong>18. BC 1.1/1.2 :</strong> No. - &nbsp;&nbsp;&nbsp; Tgl. - &nbsp;&nbsp;&nbsp; Pos. - &nbsp;&nbsp;&nbsp; Sub Pos. -
+                                <strong>18. BC 1.1/1.2 :</strong> No. {{ $ceisa?->nomor_bc11 ?? '-' }} &nbsp;&nbsp;&nbsp; Tgl. {{ $ceisa?->tanggal_bc11 ? $ceisa->tanggal_bc11->format('d-m-Y') : '-' }} &nbsp;&nbsp;&nbsp; Pos. {{ $ceisa?->pos_bc11 ?? '-' }} &nbsp;&nbsp;&nbsp; Sub Pos. {{ $ceisa?->subpos_bc11 ?? '-' }}
                             </td>
                         </tr>
                         <tr class="border-t">
@@ -355,9 +409,9 @@
                                 <table style="width: 100%;">
                                     <tr>
                                         <td style="padding: 0;"><strong>19. Pemenuhan Persyaratan/Fasilitas Impor :</strong><br>
-                                            NO. E24MA3BXKGH80073 &nbsp;&nbsp;&nbsp;&nbsp; TGL. 21-06-2024
+                                            No. {{ $cooNo }} &nbsp;&nbsp;&nbsp;&nbsp; Tgl. {{ $cooDate }}
                                         </td>
-                                        <td style="padding: 0; text-align: right; width: 25px;" class="font-bold">54</td>
+                                        <td style="padding: 0; text-align: right; width: 25px;" class="font-bold">{{ $cooDocEntry ? ($cooDocEntry['kodeDokumen'] ?? '-') : '-' }}</td>
                                     </tr>
                                 </table>
                             </td>
@@ -366,8 +420,8 @@
                             <td colspan="2">
                                 <table style="width: 100%;">
                                     <tr>
-                                        <td style="padding: 0;"><strong>20. Tempat Penimbunan :</strong> KAWASAN PABEAN</td>
-                                        <td style="padding: 0; text-align: right;" class="font-bold">A001</td>
+                                        <td style="padding: 0;"><strong>20. Tempat Penimbunan :</strong> {{ $tpsLocation }}</td>
+                                        <td style="padding: 0; text-align: right;" class="font-bold">{{ $tpsLocation }}</td>
                                     </tr>
                                 </table>
                             </td>
@@ -389,7 +443,7 @@
                                     </tr>
                                     <tr>
                                         <td style="padding: 0;">
-                                            <strong>24. Asuransi/LDN :</strong> 0.00<br>
+                                            <strong>24. Asuransi/LDN :</strong> {{ number_format($asuransiValuta, 2) }}<br>
                                             <strong>25. Freight :</strong> {{ number_format($freightValuta, 2) }}
                                         </td>
                                     </tr>
@@ -407,19 +461,19 @@
                         <tr>
                             <td style="width: 32%;" class="border-r">
                                 <strong>27. Nomor, Ukuran, dan Tipe Peti Kemas</strong><br>
-                                <span class="font-bold" style="font-size: 8pt;">{{ $shipment->nomor_kontainer ?? 'EGSU9374923' }} &nbsp; 40 FCL</span>
+                                <span class="font-bold" style="font-size: 8pt;">{{ $shipment->nomor_kontainer ?: '-' }}</span>
                             </td>
                             <td style="width: 34%;" class="border-r">
                                 <strong>28. Jumlah, Jenis, dan Merek Kemas :</strong><br>
-                                <span class="font-bold">{{ $shipment->total_kemasan ?? 421 }} PACKAGE, Tanpa Merk</span>
+                                <span class="font-bold">{{ $shipment->total_kemasan ?? 0 }} {{ $shipment->jenis_kemasan ?: '-' }}</span>
                             </td>
                             <td style="width: 17%;" class="border-r">
                                 <strong>29. Berat Kotor (Kg)</strong><br>
-                                <span class="font-bold">{{ number_format($shipment->total_bruto ?? 28741.35, 4) }}</span>
+                                <span class="font-bold">{{ number_format((float) ($shipment->total_bruto ?? 0), 4) }}</span>
                             </td>
                             <td style="width: 17%;">
                                 <strong>30. Berat Bersih</strong><br>
-                                <span class="font-bold">{{ number_format($shipment->total_netto ?? 28563.00, 4) }}</span>
+                                <span class="font-bold">{{ number_format((float) ($shipment->total_netto ?? 0), 4) }}</span>
                             </td>
                         </tr>
                     </table>
@@ -470,7 +524,7 @@
                                         Uraian : {{ $single->uraian_barang }}<br>
                                         Merk: -, Tipe: -, Ukuran: -, Spesifikasi lain: -<br>
                                         Kondisi Brg : BARU<br>
-                                        Negara : CHINA (CN)
+                                        Negara : {{ $single->negara_asal ?: ($supplierCountry ?: '-') }}
                                     </td>
                                     <td>- PREFERENSI TARIF IMPORTASI ASEAN-CHINA (ACFTA) (4)</td>
                                     <td>
@@ -605,8 +659,8 @@
                     <div style="margin-top: 10px; text-align: center; font-size: 7.5pt;">
                         JAKARTA, {{ $tglAju }}<br>
                         Importir/PPJK<br><br><br>
-                        <strong>JOHANA MEGAWATI</strong><br>
-                        DIREKTUR
+                        <strong>{{ $signName }}</strong><br>
+                        {{ $signTitle }}
                     </div>
                 </td>
                 <td style="width: 42%; padding: 4px; vertical-align: top;">
@@ -728,7 +782,7 @@
                         @foreach($chunkItems as $itIdx => $it)
                             @php
                                 $globalIdx = ($chunkIndex * $chunkSize) + $itIdx + 1;
-                                $hasAcfta = ($it->tarif_bm_persen == 0 || str_contains(strtolower($it->hs_legal_basis ?? ''), 'acfta') || true);
+                                $hasAcfta = ($it->tarif_bm_persen == 0 || str_contains(strtolower($it->hs_legal_basis ?? ''), 'acfta'));
                             @endphp
                             <tr>
                                 <td style="text-align: center; font-weight: bold;">{{ $globalIdx }}</td>
@@ -738,7 +792,7 @@
                                     <span style="font-size: 6.5pt; color: #333;">
                                         Merk: -, Tipe: -, Ukuran: -, Spesifikasi lain: -,<br>
                                         Kondisi Brg : BARU<br>
-                                        Negara : CHINA (CN)
+                                        Negara : {{ $it->negara_asal ?: ($supplierCountry ?: '-') }}
                                     </span>
                                 </td>
                                 <td>
@@ -775,7 +829,7 @@
                 <div style="margin-top: 15px; text-align: right; font-size: 7.5pt; padding-right: 25px;">
                     JAKARTA, {{ $tglAju }}<br>
                     Importir/PPJK<br><br><br>
-                    <strong>JOHANA MEGAWATI</strong>
+                    <strong>{{ $signName }}</strong>
                 </div>
             </div>
         @endforeach
@@ -841,8 +895,8 @@
                     <td style="text-align: center; font-weight: bold;" class="border-r">705</td>
                     <td class="border-r">B/L</td>
                     <td class="border-r font-bold">
-                        No. {{ $shipment->nomor_bl_awb ?? 'EGLV140401309432' }}<br>
-                        <span style="font-weight: normal; font-size: 6.8pt;">Tgl. 28-05-2024</span>
+                        No. {{ $blNo }}<br>
+                        <span style="font-weight: normal; font-size: 6.8pt;">Tgl. {{ $blDate }}</span>
                     </td>
                     <td style="text-align: center; font-weight: bold;">YA / TIDAK</td>
                 </tr>
@@ -853,8 +907,8 @@
                     <td style="text-align: center; font-weight: bold;" class="border-r">380</td>
                     <td class="border-r">INVOICE</td>
                     <td class="border-r font-bold">
-                        No. {{ $shipment->invoice_number ?? 'HZ20240519' }}<br>
-                        <span style="font-weight: normal; font-size: 6.8pt;">Tgl. 19-05-2024</span>
+                        No. {{ $invNo }}<br>
+                        <span style="font-weight: normal; font-size: 6.8pt;">Tgl. {{ $invDate }}</span>
                     </td>
                     <td style="text-align: center; font-weight: bold;">YA / TIDAK</td>
                 </tr>
@@ -865,8 +919,8 @@
                     <td style="text-align: center; font-weight: bold;" class="border-r">217</td>
                     <td class="border-r">PACKING LIST</td>
                     <td class="border-r font-bold">
-                        No. {{ $shipment->packing_list_number ?? 'HZ20240519' }}<br>
-                        <span style="font-weight: normal; font-size: 6.8pt;">Tgl. 19-05-2024</span>
+                        No. {{ $plNo }}<br>
+                        <span style="font-weight: normal; font-size: 6.8pt;">Tgl. {{ $plDate }}</span>
                     </td>
                     <td style="text-align: center; font-weight: bold;">YA / TIDAK</td>
                 </tr>
@@ -877,8 +931,8 @@
                     <td style="text-align: center; font-weight: bold;" class="border-r">860</td>
                     <td class="border-r">ELECTRONIC CERTIFICATE OF ORIGIN (E-CO)</td>
                     <td class="border-r font-bold">
-                        No. E24MA3BXKGH80073<br>
-                        <span style="font-weight: normal; font-size: 6.8pt;">Tgl. 21-06-2024</span>
+                        No. {{ $cooNo }}<br>
+                        <span style="font-weight: normal; font-size: 6.8pt;">Tgl. {{ $cooDate }}</span>
                     </td>
                     <td style="text-align: center; font-weight: bold;">YA / TIDAK</td>
                 </tr>
@@ -903,7 +957,7 @@
         <div style="margin-top: 40px; text-align: right; font-size: 7.5pt; padding-right: 30px;">
             JAKARTA, {{ $tglAju }}<br>
             Importir/PPJK<br><br><br><br>
-            <strong>JOHANA MEGAWATI</strong>
+            <strong>{{ $signName }}</strong>
         </div>
     </div>
 

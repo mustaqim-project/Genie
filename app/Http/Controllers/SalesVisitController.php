@@ -19,8 +19,8 @@ class SalesVisitController extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
-            new Middleware('permission:crm.view', only: ['index', 'show']),
-            new Middleware('permission:crm.manage', except: ['index', 'show']),
+            new Middleware('permission:crm.view', only: ['index', 'show', 'showPhoto']),
+            new Middleware('permission:crm.manage', except: ['index', 'show', 'showPhoto']),
         ];
     }
     /**
@@ -103,8 +103,8 @@ class SalesVisitController extends Controller implements HasMiddleware
                 $image = str_replace(' ', '+', $image);
                 $filename = 'visit_' . auth()->id() . '_' . time() . '.jpg';
                 $destPath = 'visits/' . $filename;
-                Storage::disk('public')->put($destPath, base64_decode($image));
-                $photoPath = 'uploads/' . $destPath;
+                Storage::disk('private')->put($destPath, base64_decode($image));
+                $photoPath = $destPath;
             } catch (\Exception $e) {
                 $photoPath = null;
             }
@@ -122,6 +122,18 @@ class SalesVisitController extends Controller implements HasMiddleware
             'photo_path' => $photoPath,
             'result_status' => 'FOLLOW_UP_REQUIRED',
             'notes' => $validated['notes'] ?? null,
+        ]);
+
+        // Rekam ping lokasi otomatis saat check-in klien
+        $employee = \App\Models\Employee::where('user_id', auth()->id())->first();
+        \App\Models\SalesmanLocationPing::create([
+            'sales_user_id' => auth()->id(),
+            'employee_id' => $employee?->id,
+            'latitude' => $validated['latitude'],
+            'longitude' => $validated['longitude'],
+            'activity_type' => 'AT_CLIENT',
+            'current_client_id' => $client->id,
+            'recorded_at' => now(),
         ]);
 
         $msg = "Check-in kunjungan di {$client->name} berhasil dicatat.";
@@ -142,16 +154,73 @@ class SalesVisitController extends Controller implements HasMiddleware
         $validated = $request->validate([
             'result_status' => 'required|in:INTERESTED,DEAL_CLOSE,FOLLOW_UP_REQUIRED,REJECTED,NEEDS_QUOTATION',
             'notes' => 'required|string',
+            'deal_value_idr' => 'nullable|numeric|min:0',
+            'latitude' => 'nullable|numeric|between:-90,90',
+            'longitude' => 'nullable|numeric|between:-180,180',
         ]);
 
         $visit = SalesVisit::findOrFail($id);
+        $now = now();
+        $durationMinutes = $visit->check_in_time ? (int) $visit->check_in_time->diffInMinutes($now) : null;
+
         $visit->update([
-            'check_out_time' => now(),
+            'check_out_time' => $now,
+            'check_out_latitude' => $validated['latitude'] ?? $visit->latitude,
+            'check_out_longitude' => $validated['longitude'] ?? $visit->longitude,
+            'duration_minutes' => $durationMinutes,
             'result_status' => $validated['result_status'],
+            'deal_value_idr' => $validated['deal_value_idr'] ?? $visit->deal_value_idr,
             'notes' => $validated['notes'],
         ]);
 
+        if (!empty($validated['latitude']) && !empty($validated['longitude'])) {
+            $employee = \App\Models\Employee::where('user_id', auth()->id())->first();
+            \App\Models\SalesmanLocationPing::create([
+                'sales_user_id' => auth()->id(),
+                'employee_id' => $employee?->id,
+                'latitude' => $validated['latitude'],
+                'longitude' => $validated['longitude'],
+                'activity_type' => 'MOVING',
+                'recorded_at' => $now,
+            ]);
+        }
+
         return back()->with('success', "Check-out kunjungan selesai. Hasil: {$validated['result_status']}.");
+    }
+
+    /**
+     * Tampilkan foto bukti kunjungan sales secara aman dari disk private (fallback legacy public).
+     */
+    public function showPhoto(string $id)
+    {
+        Gate::authorize('crm.view');
+
+        $visit = SalesVisit::findOrFail($id);
+        $user = auth()->user();
+        if (!$user->isSuperAdmin() && !$user->hasRole(['R-OWN', 'R-MGR', 'R-SYS']) && !in_array($user->role ?? '', ['R-OWN', 'R-MGR', 'R-SYS'], true) && $visit->sales_user_id !== $user->id) {
+            abort(403, 'Akses ditolak: Anda hanya dapat melihat foto kunjungan milik Anda sendiri.');
+        }
+
+        if (empty($visit->photo_path)) {
+            abort(404, 'Foto kunjungan tidak tersedia.');
+        }
+
+        $relativePath = ltrim(preg_replace('/^uploads\//', '', $visit->photo_path), '/');
+        $diskName = Storage::disk('private')->exists($relativePath)
+            ? 'private'
+            : (Storage::disk('public')->exists($relativePath) ? 'public' : null);
+
+        if (!$diskName) {
+            abort(404, 'Berkas foto kunjungan tidak ditemukan di storage.');
+        }
+
+        $disk = Storage::disk($diskName);
+        $fullPath = $disk->path($relativePath);
+
+        return response()->file($fullPath, [
+            'Content-Type' => $disk->mimeType($relativePath) ?: 'image/jpeg',
+            'Cache-Control' => 'private, no-store, max-age=0',
+        ]);
     }
 
     /**

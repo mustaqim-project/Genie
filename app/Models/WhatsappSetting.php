@@ -29,6 +29,12 @@ class WhatsappSetting extends Model
         'auto_send_billing',
     ];
 
+    protected $hidden = [
+        'access_token',
+        'app_secret',
+        'webhook_verify_token',
+    ];
+
     protected $casts = [
         'is_connected' => 'boolean',
         'auto_send_sppb' => 'boolean',

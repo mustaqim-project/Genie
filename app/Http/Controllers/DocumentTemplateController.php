@@ -4,10 +4,19 @@ namespace App\Http\Controllers;
 
 use App\Models\DocumentTemplate;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 use Illuminate\Support\Str;
 
-class DocumentTemplateController extends Controller
+class DocumentTemplateController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:setting.view', only: ['index', 'preview']),
+            new Middleware('permission:setting.manage', except: ['index', 'preview']),
+        ];
+    }
     /**
      * Tampilkan Daftar Seluruh Template Dokumen & Email (CRUD Index)
      */
@@ -65,8 +74,8 @@ class DocumentTemplateController extends Controller
         $validated = $request->validate([
             'name' => 'required|string|max:200',
             'code' => 'nullable|string|max:100|unique:document_templates,code',
-            'category' => 'required|string|in:EMAIL,SURAT_JALAN,TERMS_KLAUSUL,WHATSAPP',
-            'division' => 'nullable|string|in:marketing,finance,document,traffic,general',
+            'category' => 'required|string|in:EMAIL,REPLY,NOTIFICATION,APPROVAL,SURAT_JALAN,TERMS_KLAUSUL,WHATSAPP',
+            'division' => 'nullable|string|in:marketing,finance,document,traffic,hrm,do,general',
             'subject' => 'nullable|string|max:255',
             'body' => 'nullable|string',
             'terms_and_conditions' => 'nullable|string',
@@ -108,8 +117,8 @@ class DocumentTemplateController extends Controller
         $validated = $request->validate([
             'name' => 'required|string|max:200',
             'code' => 'required|string|max:100|unique:document_templates,code,' . $template->id,
-            'category' => 'required|string|in:EMAIL,SURAT_JALAN,TERMS_KLAUSUL,WHATSAPP',
-            'division' => 'nullable|string|in:marketing,finance,document,traffic,general',
+            'category' => 'required|string|in:EMAIL,REPLY,NOTIFICATION,APPROVAL,SURAT_JALAN,TERMS_KLAUSUL,WHATSAPP',
+            'division' => 'nullable|string|in:marketing,finance,document,traffic,hrm,do,general',
             'subject' => 'nullable|string|max:255',
             'body' => 'nullable|string',
             'terms_and_conditions' => 'nullable|string',
@@ -232,5 +241,48 @@ class DocumentTemplateController extends Controller
             'rendered' => $rendered,
             'sample_data' => $sampleData,
         ]);
+    }
+
+    /**
+     * Kirim Test Email Template via akun Email Center yang dipilih
+     */
+    public function testSend(Request $request, string $id, \App\Services\Email\EmailAccountService $accountService, \App\Services\Email\EmailCenterService $centerService)
+    {
+        $template = DocumentTemplate::findOrFail($id);
+        $validated = $request->validate([
+            'recipient_email' => 'required|email',
+            'account_code' => 'required|string|in:finance,document,traffic,hrm,do',
+        ]);
+
+        $account = $accountService->findByCodeOrFail($validated['account_code']);
+        $accountService->authorizeAccount($request->user(), $account);
+
+        $rendered = $template->render([
+            'recipient_name' => $request->user()->name,
+            'sender_name' => $account->display_name,
+            'company_name' => 'PT GENIE Logistik Indonesia',
+            'client_name' => 'PT INDO SARI MAKMUR',
+            'document_number' => 'SHP-SAMPLE-001',
+            'transaction_number' => 'INV-SAMPLE-001',
+            'invoice_number' => 'INV-SAMPLE-001',
+            'payment_amount' => 'Rp 15.000.000',
+            'due_date' => now()->addDays(14)->format('d/m/Y'),
+            'employee_name' => $request->user()->name,
+            'delivery_order_number' => 'DO-SAMPLE-001',
+            'status' => 'READY',
+            'created_at' => now()->format('d/m/Y H:i'),
+        ]);
+
+        $centerService->compose($request->user(), $account, [
+            'to' => [$validated['recipient_email']],
+            'subject' => '[TEST TEMPLATE] ' . ($rendered['subject'] ?: $template->name),
+            'body_html' => nl2br(e((string) ($rendered['body'] ?? 'Test template preview.'))),
+            'template_id' => $template->id,
+            'skip_template_render' => true,
+            'append_signature' => true,
+            'linked_module' => $account->code,
+        ]);
+
+        return back()->with('success', "Email uji coba template '{$template->name}' berhasil dikirim ke {$validated['recipient_email']} dari akun [{$account->email_address}].");
     }
 }

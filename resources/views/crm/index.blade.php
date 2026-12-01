@@ -3,10 +3,7 @@
 @section('title', 'CRM & Pipeline Penjualan Logistik - PT Agung Trans Logistics')
 
 @section('content')
-<div class="max-w-[1360px] mx-auto px-4 sm:px-6 space-y-6 pt-4 pb-28 lg:pb-12" x-data="{
-    activeTab: '{{ $currentTab }}',
-    showCreateClientModal: false
-}">
+<div class="max-w-[1360px] mx-auto px-4 sm:px-6 space-y-6 pt-4 pb-28 lg:pb-12" x-data="crmClientManager()">
 
     <!-- 1. BENTO HEADER & ACTIONS -->
     <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6">
@@ -162,17 +159,61 @@
         </div>
     </div>
 
+    <!-- 3B. ENTERPRISE CRM PIPELINE & CLV INTELLIGENCE -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5 mb-6">
+        <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs">
+            <div class="text-[11px] font-semibold text-slate-500">Nilai Pipeline Penawaran</div>
+            <div class="text-lg font-bold font-mono text-sky-700 mt-1">Rp {{ number_format($pipelineAnalytics['pipeline_value_idr'], 0, ',', '.') }}</div>
+            <div class="text-[11px] text-slate-400 mt-0.5">{{ $pipelineAnalytics['quotations_sent'] }} Sent &bull; {{ $pipelineAnalytics['quotations_accepted'] }} Accepted</div>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs">
+            <div class="text-[11px] font-semibold text-slate-500">Sales Order Terkonfirmasi</div>
+            <div class="text-lg font-bold font-mono text-emerald-700 mt-1">Rp {{ number_format($pipelineAnalytics['confirmed_value_idr'], 0, ',', '.') }}</div>
+            <div class="text-[11px] text-slate-400 mt-0.5">{{ $pipelineAnalytics['sales_orders_confirmed'] }} / {{ $pipelineAnalytics['sales_orders_total'] }} SO</div>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs">
+            <div class="text-[11px] font-semibold text-slate-500">Quotation Win Rate</div>
+            <div class="text-2xl font-bold text-indigo-600 mt-1">{{ $pipelineAnalytics['win_rate_pct'] }}%</div>
+            <div class="text-[11px] text-slate-400 mt-0.5">Dari {{ $pipelineAnalytics['quotations_total'] }} penawaran</div>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs">
+            <div class="text-[11px] font-semibold text-slate-500">Surat Kuasa PPJK (&lt;30 hr)</div>
+            <div class="text-2xl font-bold {{ $pipelineAnalytics['expiring_sk_count'] > 0 ? 'text-amber-600' : 'text-emerald-600' }} mt-1">{{ $pipelineAnalytics['expiring_sk_count'] }}</div>
+            <div class="text-[11px] text-slate-400 mt-0.5">Klien perlu pembaruan legal</div>
+        </div>
+    </div>
+
     <!-- 4. TABEL DAFTAR KLIEN IMPORTIR & EKSPORTIR -->
-    <div class="bg-white rounded-3xl border border-slate-200/80 shadow-xs overflow-hidden mb-8">
-        <div class="p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <div class="bg-white dark:bg-[#1C1C1E] rounded-3xl border border-slate-200/80 dark:border-white/[0.08] shadow-xs overflow-hidden mb-8">
+        <div class="p-5 border-b border-slate-100 dark:border-white/[0.08] flex flex-col lg:flex-row lg:items-center justify-between gap-3">
             <div>
-                <h2 class="font-bold text-slate-900 text-sm sm:text-base">Direktori Buku Kontak Importir & Eksportir</h2>
-                <p class="text-xs text-slate-500 mt-0.5">Daftar klien logistik aktif yang memiliki penugasan shipment, dokumen kepabeanan, dan kontak resmi WhatsApp.</p>
+                <h2 class="font-bold text-slate-900 dark:text-white text-sm sm:text-base">Master Klien (Importir, Eksportir &amp; Mitra PPJK)</h2>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                    Total <strong>{{ $clientStats['total'] ?? $clients->total() }}</strong> klien &bull; <strong>{{ $clientStats['active'] ?? 0 }}</strong> aktif &bull; Pengelolaan profil, TOP kredit, Surat Kuasa PPJK &amp; CLV.
+                </p>
             </div>
-            <div class="flex items-center space-x-2">
-                <span class="text-xs text-slate-500 font-mono mr-2">Total: {{ $clients->total() }} Perusahaan</span>
+            <div class="flex flex-wrap items-center gap-2">
+                <form method="GET" action="{{ route('crm.index') }}" class="flex flex-wrap items-center gap-1.5">
+                    <input type="text" name="search" value="{{ request('search') }}" placeholder="Cari nama, kode, NPWP, kota..." class="input-apple !h-8 !text-xs w-44 sm:w-52">
+                    <select name="client_type" class="input-apple !h-8 !py-1 !text-xs w-36">
+                        <option value="">Semua Tipe</option>
+                        @foreach(\App\Models\Client::CLIENT_TYPES as $tKey => $tLabel)
+                            <option value="{{ $tKey }}" {{ request('client_type') === $tKey ? 'selected' : '' }}>{{ $tLabel }}</option>
+                        @endforeach
+                    </select>
+                    <select name="client_status" class="input-apple !h-8 !py-1 !text-xs w-28">
+                        <option value="">Semua Status</option>
+                        <option value="active" {{ request('client_status') === 'active' ? 'selected' : '' }}>Aktif</option>
+                        <option value="inactive" {{ request('client_status') === 'inactive' ? 'selected' : '' }}>Nonaktif</option>
+                    </select>
+                    <button type="submit" class="btn-apple-gray !h-8 !px-3 !text-xs">Filter</button>
+                </form>
+                <a href="{{ route('crm.clients.export', ['search' => request('search'), 'client_status' => request('client_status'), 'client_type' => request('client_type')]) }}"
+                   class="btn-apple-gray !h-8 !px-3 !text-xs">
+                    <i data-lucide="download" class="w-3.5 h-3.5"></i> Export CSV
+                </a>
                 @canany(['crm.manage', 'document.create'])
-                <button type="button" @click="showCreateClientModal = true" class="btn-apple-filled !py-1.5 !px-3 text-xs inline-flex items-center gap-1.5 cursor-pointer">
+                <button type="button" @click="showCreateClientModal = true" class="btn-apple-filled !h-8 !px-3 !text-xs inline-flex items-center gap-1.5 cursor-pointer">
                     <i data-lucide="plus" class="w-3.5 h-3.5"></i>
                     <span>Tambah Klien</span>
                 </button>
@@ -182,50 +223,95 @@
 
         <div class="overflow-x-auto">
             <table class="w-full text-left text-xs">
-                <thead class="bg-slate-50 text-slate-600 font-semibold border-b border-slate-100">
+                <thead class="bg-slate-50 dark:bg-white/[0.04] text-slate-600 dark:text-slate-300 font-semibold border-b border-slate-100 dark:border-white/[0.08]">
                     <tr>
-                        <th class="py-3 px-4">Nama Perusahaan / NPWP</th>
-                        <th class="py-3 px-4">Kontak PIC & WA</th>
-                        <th class="py-3 px-4">Tipe Bisnis</th>
-                        <th class="py-3 px-4">Status Klien</th>
-                        <th class="py-3 px-4">Terdaftar</th>
+                        <th class="py-3 px-4">Perusahaan &amp; Legalitas</th>
+                        <th class="py-3 px-4">Kontak PIC, Email &amp; WA</th>
+                        <th class="py-3 px-4">Tipe &amp; Termin Kredit</th>
+                        <th class="py-3 px-4">Surat Kuasa &amp; CLV</th>
+                        <th class="py-3 px-4">Status</th>
                         <th class="py-3 px-4 text-right">Aksi</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-slate-100">
+                <tbody class="divide-y divide-slate-100 dark:divide-white/[0.06]">
                     @forelse($clients as $client)
-                        <tr class="hover:bg-slate-50/70 transition-colors">
+                        @php
+                            $skDays = $client->suratKuasaRemainingDays();
+                            $skOk = $client->hasValidSuratKuasa(30);
+                        @endphp
+                        <tr class="hover:bg-slate-50/70 dark:hover:bg-white/[0.03] transition-colors">
                             <td class="py-3 px-4">
-                                <div class="font-bold text-slate-900">{{ $client->name }}</div>
-                                <div class="text-[11px] font-mono text-slate-400 mt-0.5">NPWP: {{ $client->npwp ?: '-' }}</div>
+                                <div class="font-bold text-slate-900 dark:text-white">{{ $client->name }}</div>
+                                <div class="text-[11px] font-mono text-slate-500 dark:text-slate-400 mt-0.5">
+                                    {{ $client->code }} &bull; NPWP: {{ $client->npwp ?: '-' }}
+                                </div>
+                                @if($client->city)
+                                    <div class="text-[10px] text-slate-400 mt-0.5">{{ $client->city }}</div>
+                                @endif
                             </td>
                             <td class="py-3 px-4">
-                                <div class="text-slate-800 font-medium">{{ $client->contact_person ?: 'Bagian Impor / Ekspor' }}</div>
-                                <div class="text-[11px] font-mono text-emerald-600 flex items-center space-x-1 mt-0.5">
-                                    <span>{{ $client->phone ?: '+62 812-9000-8888' }}</span>
+                                <div class="text-slate-800 dark:text-slate-100 font-semibold">{{ $client->pic_name ?: '-' }}</div>
+                                <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">{{ $client->email ?: '-' }}</div>
+                                <div class="text-[11px] font-mono text-emerald-600 dark:text-emerald-400 mt-0.5">{{ $client->phone ?: '-' }}</div>
+                            </td>
+                            <td class="py-3 px-4">
+                                <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 dark:bg-white/10 text-slate-700 dark:text-slate-200">
+                                    {{ $client->client_type_label }}
+                                </span>
+                                <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-1 font-mono">
+                                    TOP: {{ $client->payment_terms_days ?? 14 }} hr
+                                    @if(($client->credit_limit_idr ?? 0) > 0)
+                                        &bull; Limit Rp {{ number_format($client->credit_limit_idr, 0, ',', '.') }}
+                                    @endif
                                 </div>
                             </td>
                             <td class="py-3 px-4">
-                                <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-700">
-                                    {{ $client->business_type ?: 'Importir Umum (API-U)' }}
-                                </span>
+                                @if($client->surat_kuasa_expired_at)
+                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold {{ $skOk ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : ($skDays !== null && $skDays >= 0 ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300' : 'bg-rose-500/15 text-rose-700 dark:text-rose-300') }}">
+                                        SK: {{ $client->surat_kuasa_expired_at->format('d/m/Y') }} ({{ $skDays }} hr)
+                                    </span>
+                                @else
+                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/15 text-rose-700 dark:text-rose-300">SK Belum Ada</span>
+                                @endif
+                                <div class="text-[11px] font-mono text-slate-600 dark:text-slate-300 mt-1">
+                                    {{ $client->shipments_count ?? 0 }} Job &bull; CLV Rp {{ number_format((float) ($client->clv_idr ?? 0), 0, ',', '.') }}
+                                </div>
                             </td>
                             <td class="py-3 px-4">
-                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold {{ $client->status === 'inactive' ? 'bg-slate-100 text-slate-600' : 'bg-emerald-100 text-emerald-800' }}">
-                                    {{ $client->status === 'inactive' ? 'Nonaktif' : 'Aktif (PPJK)' }}
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold {{ $client->is_active ? 'bg-emerald-100 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300' : 'bg-rose-100 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300' }}">
+                                    {{ $client->is_active ? 'Aktif (PPJK)' : 'Nonaktif' }}
                                 </span>
                             </td>
-                            <td class="py-3 px-4 text-slate-500 font-mono text-[11px]">
-                                {{ $client->created_at ? $client->created_at->format('d/m/Y') : '-' }}
-                            </td>
-                            <td class="py-3 px-4 text-right">
-                                <a href="{{ route('inbox.index') }}"
-                                    class="inline-flex items-center space-x-1 px-3 py-1.5 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 font-bold text-xs transition-colors shadow-xs">
-                                    <svg class="w-3.5 h-3.5 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/>
-                                    </svg>
-                                    <span>Kirim Pesan</span>
-                                </a>
+                            <td class="py-3 px-4 text-right whitespace-nowrap">
+                                <div class="inline-flex items-center justify-end gap-1.5">
+                                    <button type="button" @click="openDetailClient('{{ $client->id }}')"
+                                            class="btn-apple-gray !h-7 !px-2.5 !text-[11px]" title="Detail, CLV &amp; Upload Legalitas">
+                                        Detail
+                                    </button>
+                                    @can('crm.manage')
+                                    <button type="button" @click="openEditClient('{{ $client->id }}')"
+                                            class="btn-apple-gray !h-7 !px-2.5 !text-[11px]" title="Edit Data Klien">
+                                        Edit
+                                    </button>
+                                    <form action="{{ route('crm.clients.toggle-status', $client->id) }}" method="POST" class="inline">
+                                        @csrf
+                                        @method('PATCH')
+                                        <button type="submit" class="btn-apple-gray !h-7 !w-7 !p-0 flex items-center justify-center" title="{{ $client->is_active ? 'Nonaktifkan Klien' : 'Aktifkan Klien' }}">
+                                            <i data-lucide="{{ $client->is_active ? 'pause-circle' : 'play-circle' }}" class="w-3.5 h-3.5"></i>
+                                        </button>
+                                    </form>
+                                    @endcan
+                                    @if($client->email)
+                                        <a href="{{ route('email-center.index', ['account' => 'document', 'compose' => 1, 'to' => $client->email, 'subject' => 'Korespondensi ' . $client->name]) }}"
+                                           class="btn-apple-gray !h-7 !w-7 !p-0 flex items-center justify-center text-[#007AFF]" title="Kirim Email via Email Center">
+                                            <i data-lucide="mail" class="w-3.5 h-3.5"></i>
+                                        </a>
+                                    @endif
+                                    <a href="{{ route('inbox.index') }}"
+                                       class="btn-apple-gray !h-7 !px-2.5 !text-[11px] !text-emerald-600" title="Kotak Masuk WhatsApp">
+                                        Chat
+                                    </a>
+                                </div>
                             </td>
                         </tr>
                     @empty
@@ -239,7 +325,7 @@
             </table>
         </div>
 
-        <div class="p-4 border-t border-slate-100">
+        <div class="p-4 border-t border-slate-100 dark:border-white/[0.08]">
             {{ $clients->links() }}
         </div>
     </div>
@@ -370,6 +456,26 @@
                 </div>
 
                 <div>
+                    <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Tipe Klien / Usaha</label>
+                    <select name="client_type" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white focus:ring-2 focus:ring-[#0284c7] focus:outline-none">
+                        @foreach(\App\Models\Client::CLIENT_TYPES as $tKey => $tLabel)
+                            <option value="{{ $tKey }}">{{ $tLabel }}</option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Kota / Kawasan Industri</label>
+                        <input type="text" name="city" placeholder="Contoh: Cikarang / Jakarta Utara" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white focus:ring-2 focus:ring-[#0284c7] focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Termin Kredit (TOP Hari)</label>
+                        <input type="number" name="payment_terms_days" value="14" min="0" max="365" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white focus:ring-2 focus:ring-[#0284c7] focus:outline-none font-mono">
+                    </div>
+                </div>
+
+                <div>
                     <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Alamat Domisili Perusahaan</label>
                     <textarea name="address" rows="2" placeholder="Jalan, Kawasan Industri, Gedung, Kota, Kode Pos" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white focus:ring-2 focus:ring-[#0284c7] focus:outline-none"></textarea>
                 </div>
@@ -386,5 +492,215 @@
     </div>
     @endcanany
 
+    <!-- 7. MODAL EDIT KLIEN -->
+    @can('crm.manage')
+    <div x-show="showEditClientModal" x-cloak class="fixed inset-0 z-[205] overflow-y-auto flex items-center justify-center p-4">
+        <div class="fixed inset-0 bg-black/60 backdrop-blur-sm" @click="showEditClientModal = false"></div>
+        <div class="relative z-10 bg-white dark:bg-[#1C1C1E] rounded-3xl border border-slate-200/90 dark:border-white/10 shadow-2xl max-w-xl w-full p-6 text-xs max-h-[90vh] overflow-y-auto space-y-4">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-white/10">
+                <h3 class="text-base font-bold text-slate-900 dark:text-white">Edit Profil Klien</h3>
+                <button type="button" @click="showEditClientModal = false" class="btn-apple-gray !p-1.5 rounded-full"><i data-lucide="x" class="w-4 h-4"></i></button>
+            </div>
+            <form :action="'/crm/clients/' + editClient.id" method="POST" class="space-y-3">
+                @csrf
+                @method('PUT')
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div class="sm:col-span-2">
+                        <label class="block font-semibold mb-1">Nama Perusahaan *</label>
+                        <input type="text" name="name" x-model="editClient.name" required class="input-apple !h-9 !text-xs w-full">
+                    </div>
+                    <div>
+                        <label class="block font-semibold mb-1">Tipe Klien</label>
+                        <select name="client_type" x-model="editClient.client_type" class="input-apple !h-9 !text-xs w-full">
+                            @foreach(\App\Models\Client::CLIENT_TYPES as $tKey => $tLabel)
+                                <option value="{{ $tKey }}">{{ $tLabel }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-semibold mb-1">NPWP</label>
+                        <input type="text" name="npwp" x-model="editClient.npwp" class="input-apple !h-9 !text-xs font-mono w-full">
+                    </div>
+                    <div>
+                        <label class="block font-semibold mb-1">NIB</label>
+                        <input type="text" name="nib" x-model="editClient.nib" class="input-apple !h-9 !text-xs font-mono w-full">
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                        <label class="block font-semibold mb-1">Nama PIC</label>
+                        <input type="text" name="pic_name" x-model="editClient.pic_name" class="input-apple !h-9 !text-xs w-full">
+                    </div>
+                    <div>
+                        <label class="block font-semibold mb-1">Telepon / WA</label>
+                        <input type="text" name="phone" x-model="editClient.phone" class="input-apple !h-9 !text-xs w-full">
+                    </div>
+                    <div>
+                        <label class="block font-semibold mb-1">Email Resmi</label>
+                        <input type="email" name="email" x-model="editClient.email" class="input-apple !h-9 !text-xs w-full">
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                        <label class="block font-semibold mb-1">Kota</label>
+                        <input type="text" name="city" x-model="editClient.city" class="input-apple !h-9 !text-xs w-full">
+                    </div>
+                    <div>
+                        <label class="block font-semibold mb-1">TOP (Hari)</label>
+                        <input type="number" name="payment_terms_days" x-model="editClient.payment_terms_days" min="0" max="365" class="input-apple !h-9 !text-xs font-mono w-full">
+                    </div>
+                    <div>
+                        <label class="block font-semibold mb-1">Limit Kredit (Rp)</label>
+                        <input type="number" name="credit_limit_idr" x-model="editClient.credit_limit_idr" min="0" step="1000" class="input-apple !h-9 !text-xs font-mono w-full">
+                    </div>
+                </div>
+                <div>
+                    <label class="block font-semibold mb-1">Masa Berlaku Surat Kuasa PPJK</label>
+                    <input type="date" name="surat_kuasa_expired_at" x-model="editClient.surat_kuasa_expired_at" class="input-apple !h-9 !text-xs w-full">
+                </div>
+                <div>
+                    <label class="block font-semibold mb-1">Alamat Domisili</label>
+                    <textarea name="address" x-model="editClient.address" rows="2" class="input-apple !py-1.5 !text-xs w-full"></textarea>
+                </div>
+                <div>
+                    <label class="block font-semibold mb-1">Catatan Klien</label>
+                    <textarea name="notes" x-model="editClient.notes" rows="2" class="input-apple !py-1.5 !text-xs w-full"></textarea>
+                </div>
+                <div class="flex justify-end gap-2 pt-3 border-t border-slate-100 dark:border-white/10">
+                    <button type="button" @click="showEditClientModal = false" class="btn-apple-gray !h-9 !px-4 !text-xs">Batal</button>
+                    <button type="submit" class="btn-apple-filled !h-9 !px-4 !text-xs">Simpan Perubahan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    @endcan
+
+    <!-- 8. MODAL DETAIL & LEGALITAS KLIEN -->
+    <div x-show="showDetailClientModal" x-cloak class="fixed inset-0 z-[206] overflow-y-auto flex items-center justify-center p-4">
+        <div class="fixed inset-0 bg-black/60 backdrop-blur-sm" @click="showDetailClientModal = false"></div>
+        <div class="relative z-10 bg-white dark:bg-[#1C1C1E] rounded-3xl border border-slate-200/90 dark:border-white/10 shadow-2xl max-w-xl w-full p-6 text-xs max-h-[90vh] overflow-y-auto space-y-4">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-white/10">
+                <div>
+                    <h3 class="text-base font-bold text-slate-900 dark:text-white" x-text="detailClient ? detailClient.name : 'Detail Klien'"></h3>
+                    <p class="text-[11px] font-mono text-slate-400" x-text="detailClient ? (detailClient.code + ' • ' + (detailClient.client_type_label || '')) : ''"></p>
+                </div>
+                <button type="button" @click="showDetailClientModal = false" class="btn-apple-gray !p-1.5 rounded-full"><i data-lucide="x" class="w-4 h-4"></i></button>
+            </div>
+
+            <div x-show="detailLoading" class="py-8 text-center text-slate-400">Memuat detail &amp; dokumen legalitas klien...</div>
+
+            <template x-if="!detailLoading && detailClient">
+                <div class="space-y-4">
+                    <div class="grid grid-cols-3 gap-2.5">
+                        <div class="p-3 rounded-xl bg-slate-50 dark:bg-white/[0.04]">
+                            <div class="text-[10px] uppercase font-bold text-slate-400">Shipment</div>
+                            <div class="text-lg font-bold font-mono text-slate-900 dark:text-white" x-text="detailClient.shipments_count || 0"></div>
+                        </div>
+                        <div class="p-3 rounded-xl bg-slate-50 dark:bg-white/[0.04]">
+                            <div class="text-[10px] uppercase font-bold text-slate-400">Invoice</div>
+                            <div class="text-lg font-bold font-mono text-slate-900 dark:text-white" x-text="detailClient.invoices_count || 0"></div>
+                        </div>
+                        <div class="p-3 rounded-xl bg-slate-50 dark:bg-white/[0.04]">
+                            <div class="text-[10px] uppercase font-bold text-slate-400">TOP</div>
+                            <div class="text-lg font-bold font-mono text-sky-600" x-text="(detailClient.payment_terms_days || 14) + ' hr'"></div>
+                        </div>
+                    </div>
+
+                    <div class="rounded-xl border border-black/[0.06] dark:border-white/[0.08] p-3.5 space-y-2">
+                        <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Dokumen Legalitas Terunggah (Private Vault)</div>
+                        <template x-if="!detailClient.legal_files || detailClient.legal_files.length === 0">
+                            <div class="text-slate-400 italic">Belum ada file NIB/NPWP/Surat Kuasa yang diunggah.</div>
+                        </template>
+                        <div class="flex flex-wrap gap-2">
+                            <template x-for="f in (detailClient.legal_files || [])" :key="f.filename">
+                                <a :href="f.download_url" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-white/10 text-slate-700 dark:text-slate-200 hover:text-[#007AFF] font-mono text-[11px]">
+                                    <i data-lucide="file-down" class="w-3.5 h-3.5"></i>
+                                    <span x-text="f.filename"></span>
+                                </a>
+                            </template>
+                        </div>
+                    </div>
+
+                    @can('crm.manage')
+                    <form :action="'/crm/clients/' + detailClient.id + '/upload-legal'" method="POST" enctype="multipart/form-data" class="rounded-xl bg-slate-50 dark:bg-white/[0.04] p-3.5 space-y-2.5">
+                        @csrf
+                        <div class="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">Unggah Legalitas Baru (PDF/JPG/PNG)</div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <select name="doc_type" class="input-apple !h-8 !py-1 !text-xs w-36" required>
+                                <option value="SURAT_KUASA">Surat Kuasa</option>
+                                <option value="NPWP">NPWP</option>
+                                <option value="NIB">NIB</option>
+                                <option value="LAINNYA">Lainnya</option>
+                            </select>
+                            <input type="file" name="file" accept=".pdf,.jpg,.jpeg,.png" required class="text-[11px] flex-1">
+                            <button type="submit" class="btn-apple-filled !h-8 !px-3 !text-xs">Upload</button>
+                        </div>
+                    </form>
+                    @endcan
+                </div>
+            </template>
+        </div>
+    </div>
+
 </div>
+
+<script>
+window.__crmClients = {{ \Illuminate\Support\Js::from($clients->getCollection()->keyBy('id')->map(fn ($c) => [
+    'id' => $c->id,
+    'name' => $c->name,
+    'client_type' => $c->client_type ?: 'IMPORTIR_UMUM',
+    'npwp' => $c->npwp ?? '',
+    'nib' => $c->nib ?? '',
+    'pic_name' => $c->pic_name ?? '',
+    'phone' => $c->phone ?? '',
+    'email' => $c->email ?? '',
+    'city' => $c->city ?? '',
+    'payment_terms_days' => $c->payment_terms_days ?? 14,
+    'credit_limit_idr' => $c->credit_limit_idr ?? 0,
+    'surat_kuasa_expired_at' => $c->surat_kuasa_expired_at ? $c->surat_kuasa_expired_at->format('Y-m-d') : '',
+    'address' => $c->address ?? '',
+    'notes' => $c->notes ?? '',
+])) }};
+
+function crmClientManager() {
+    return {
+        activeTab: @js($currentTab),
+        showCreateClientModal: false,
+        showEditClientModal: false,
+        showDetailClientModal: false,
+        detailLoading: false,
+        detailClient: null,
+        editClient: {
+            id: '', name: '', client_type: 'IMPORTIR_UMUM', npwp: '', nib: '',
+            pic_name: '', phone: '', email: '', city: '',
+            payment_terms_days: 14, credit_limit_idr: 0,
+            surat_kuasa_expired_at: '', address: '', notes: '',
+        },
+        openEditClient(id) {
+            const row = (window.__crmClients || {})[id];
+            if (!row) return;
+            this.editClient = { ...row };
+            this.showEditClientModal = true;
+        },
+        async openDetailClient(id) {
+            this.showDetailClientModal = true;
+            this.detailLoading = true;
+            this.detailClient = null;
+            try {
+                const res = await fetch('/crm/clients/' + id, {
+                    headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+                });
+                const json = await res.json();
+                this.detailClient = json.data || null;
+            } catch (e) {
+                this.detailClient = null;
+            } finally {
+                this.detailLoading = false;
+            }
+        }
+    };
+}
+</script>
 @endsection

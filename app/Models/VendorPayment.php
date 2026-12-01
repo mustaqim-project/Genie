@@ -2,13 +2,14 @@
 
 namespace App\Models;
 
+use App\Traits\Auditable;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class VendorPayment extends Model
 {
-    use HasFactory, HasUuids;
+    use HasFactory, HasUuids, Auditable;
 
     protected $table = 'vendor_payments';
     protected $keyType = 'string';
@@ -20,6 +21,8 @@ class VendorPayment extends Model
         'amount',
         'paid_at',
         'proof_id',
+        'proof_file_path',
+        'payment_ref',
     ];
 
     protected $casts = [

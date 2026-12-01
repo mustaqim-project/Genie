@@ -72,7 +72,7 @@ class McpListPendingApprovalsTool implements McpToolInterface
         // 2. Vendor Bills Pending Approval
         if ($type === 'ALL' || $type === 'BILLS') {
             $bills = VendorBill::with('shipment')
-                ->where('status', 'UNPAID')
+                ->where('status', 'PENDING')
                 ->latest()
                 ->take(5)
                 ->get();

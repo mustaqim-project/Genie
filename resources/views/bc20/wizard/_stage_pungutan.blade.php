@@ -11,6 +11,26 @@
         </button>
     </div>
 
+    <!-- Dasar Pengenaan Pajak & Ringkasan Fiskal -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+        <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-white/[0.03] border border-black/[0.06] dark:border-white/[0.06]">
+            <span class="block text-[10px] font-semibold text-slate-500 uppercase">Total CIF (<span x-text="w.transaksi.kode_valuta"></span>)</span>
+            <span class="font-mono font-bold text-sm text-slate-900 dark:text-white tabular-nums" x-text="w.transaksi.kode_valuta + ' ' + formatDecimal(computedCifValuta())"></span>
+        </div>
+        <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-white/[0.03] border border-black/[0.06] dark:border-white/[0.06]">
+            <span class="block text-[10px] font-semibold text-slate-500 uppercase">Nilai Pabean (IDR)</span>
+            <span class="font-mono font-bold text-sm text-slate-900 dark:text-white tabular-nums" x-text="'Rp ' + formatInt(computedCifRupiah())"></span>
+        </div>
+        <div class="p-3.5 rounded-xl bg-sky-50/70 dark:bg-sky-950/30 border border-sky-200/80 dark:border-sky-800/50">
+            <span class="block text-[10px] font-bold text-[#0284c7] uppercase">Total Dibayar (MPN G3)</span>
+            <span class="font-mono font-black text-sm text-[#0284c7] tabular-nums" x-text="'Rp ' + formatInt(pungutan.TOTAL?.dibayar || 0)"></span>
+        </div>
+        <div class="p-3.5 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200/80 dark:border-emerald-800/50">
+            <span class="block text-[10px] font-bold text-emerald-700 dark:text-emerald-400 uppercase">Total Fasilitas / Bebas</span>
+            <span class="font-mono font-bold text-sm text-emerald-700 dark:text-emerald-300 tabular-nums" x-text="'Rp ' + formatInt(totalPungutanFasilitas())"></span>
+        </div>
+    </div>
+
     <div class="overflow-x-auto rounded-xl border border-black/[0.06] dark:border-white/[0.08]">
         <table class="w-full text-xs text-right">
             <thead class="bg-slate-50 dark:bg-white/[0.03] text-slate-600 dark:text-slate-300 font-semibold border-b border-black/[0.06] dark:border-white/[0.08]">

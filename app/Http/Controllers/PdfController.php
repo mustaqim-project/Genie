@@ -20,6 +20,7 @@ class PdfController extends Controller implements HasMiddleware
     {
         return [
             new Middleware('permission:document.view', only: ['pib', 'peb']),
+            new Middleware('permission:document.view|finance.view|finance.pay', only: ['billingMpn']),
             new Middleware('permission:finance.view|finance.invoice', only: ['invoice']),
             new Middleware('permission:crm.view', only: ['quotation']),
             new Middleware('permission:hrm.view|finance.view', only: ['form1721A1']),
@@ -89,7 +90,7 @@ class PdfController extends Controller implements HasMiddleware
     {
         Gate::authorize('finance.view');
 
-        $invoice = ClientInvoice::with(['client', 'shipment.ceisaDocument'])->findOrFail($id);
+        $invoice = ClientInvoice::with(['client', 'lines', 'shipment.ceisaDocument'])->findOrFail($id);
 
         if ($request->has('download')) {
             $pdf = Pdf::loadView('pdf.invoice', compact('invoice'));
@@ -134,11 +135,52 @@ class PdfController extends Controller implements HasMiddleware
     }
 
     /**
-     * Cetak / Download Billing MPN G3 / SSPCP (Hak Akses: document.view)
+     * Cetak Surat Tugas Pengambilan DO (Hak Akses: do.view)
+     */
+    public function suratTugasDo(string $id, Request $request)
+    {
+        Gate::authorize('do.view');
+        $shipment = Shipment::with(['client', 'shippingVendor'])->findOrFail($id);
+        $assigneeName = $request->query('assignee');
+
+        if ($request->has('download')) {
+            $pdf = Pdf::loadView('pdf.surat_tugas_do', compact('shipment', 'assigneeName'));
+            return $pdf->download("SURAT-TUGAS-DO-{$shipment->project_no}.pdf");
+        }
+
+        return view('pdf.surat_tugas_do', compact('shipment', 'assigneeName'));
+    }
+
+    /**
+     * Cetak Surat Tugas SPJM & Pemeriksaan Fisik (Hak Akses: do.view | traffic.view)
+     */
+    public function suratTugasSpjm(string $id, Request $request)
+    {
+        abort_unless(
+            auth()->check() && auth()->user()->hasAnyPermission(['do.view', 'traffic.view', 'document.view']),
+            403
+        );
+        $shipment = Shipment::with(['client', 'shippingVendor', 'ceisaDocument'])->findOrFail($id);
+        $assigneeName = $request->query('assignee');
+
+        if ($request->has('download')) {
+            $pdf = Pdf::loadView('pdf.surat_tugas_spjm', compact('shipment', 'assigneeName'));
+            return $pdf->download("SURAT-TUGAS-SPJM-{$shipment->project_no}.pdf");
+        }
+
+        return view('pdf.surat_tugas_spjm', compact('shipment', 'assigneeName'));
+    }
+
+    /**
+     * Cetak / Download Billing MPN G3 / SSPCP (Hak Akses: document.view | finance.view | finance.pay)
      */
     public function billingMpn(string $id, Request $request)
     {
-        Gate::authorize('document.view');
+        abort_unless(
+            auth()->check() && auth()->user()->hasAnyPermission(['document.view', 'finance.view', 'finance.pay']),
+            403,
+            'Akses ditolak: Anda tidak memiliki hak akses untuk mencetak Billing MPN G3.'
+        );
 
         $shipment = Shipment::with(['client', 'ceisaDocument'])->findOrFail($id);
 

@@ -2,6 +2,9 @@
 
 namespace App\Services\Shipment;
 
+use App\Models\HsCode;
+use App\Models\HsRegulation;
+use App\Models\ImportBatch;
 use App\Models\ImportDocument;
 use App\Models\ImportField;
 use App\Models\ImportValidation;
@@ -17,7 +20,7 @@ class CrossDocumentValidationService
             ->get()
             ->mapWithKeys(fn($f) => [$f->field_key => $f->effective_value])
             ->toArray();
-        $batchId = $document->file ? $document->file->batch_id : null;
+        $batchId = $document->batch_id ?? $document->file?->batch_id;
         
         $results = [];
 
@@ -41,6 +44,15 @@ class CrossDocumentValidationService
 
         // V07: Validasi Nomor Entitas Importir & NPWP 16 Digit (BLOCKING)
         $results[] = $this->ruleV07Npwp16Digit($document, $fields);
+
+        // V08: Validasi Kelengkapan Izin Lartas / HS Regulation (BLOCKING)
+        $results[] = $this->ruleV08LartasPermits($document, $fields, $batchId);
+
+        // V09: Konsistensi Pelabuhan Muat (POL) & Bongkar (POD) Antar-Dokumen (WARNING)
+        $results[] = $this->ruleV09PortConsistency($document, $fields, $batchId);
+
+        // V10: Kelengkapan NIB, NPWP & Status Aktif Entitas Importir/Eksportir (BLOCKING)
+        $results[] = $this->ruleV10EntityLicenseCompleteness($document, $fields, $batchId);
 
         // Simpan atau perbarui record ke import_validations
         foreach ($results as $res) {
@@ -76,7 +88,10 @@ class CrossDocumentValidationService
 
         // Cek dengan dokumen lain dalam batch yang sama
         if ($batchId) {
-            $otherDocs = ImportDocument::whereHas('file', fn($q) => $q->where('batch_id', $batchId))
+            $otherDocs = ImportDocument::where(function ($q) use ($batchId) {
+                    $q->where('batch_id', $batchId)
+                        ->orWhereHas('file', fn($fq) => $fq->where('batch_id', $batchId));
+                })
                 ->where('id', '!=', $doc->id)
                 ->with('fields')
                 ->get();
@@ -137,7 +152,7 @@ class CrossDocumentValidationService
 
     protected function ruleV03InvoiceItemsSum(ImportDocument $doc, array $fields): array
     {
-        $headerTotal = (float) ($fields['total_amount'] ?? $fields['invoice_total'] ?? 0);
+        $headerTotal = (float) ($fields['total_amount'] ?? $fields['invoice_total'] ?? $fields['total_nilai_valuta'] ?? 0);
         $itemsTotal = (float) $doc->items()->sum('total_price');
 
         if ($headerTotal > 0 && $itemsTotal > 0) {
@@ -166,7 +181,7 @@ class CrossDocumentValidationService
 
     protected function ruleV04ContainerChecksum(ImportDocument $doc, array $fields): array
     {
-        $containerNo = strtoupper(trim($fields['container_number'] ?? ''));
+        $containerNo = strtoupper(trim((string) ($fields['container_number'] ?? $fields['nomor_kontainer'] ?? '')));
         if (!$containerNo) {
             return [
                 'rule_code' => 'V04',
@@ -190,12 +205,40 @@ class CrossDocumentValidationService
             ];
         }
 
+        // Verifikasi check digit ISO 6346 (weighted modulo-11, digit ke-11)
+        $letterValues = [
+            'A' => 10, 'B' => 12, 'C' => 13, 'D' => 14, 'E' => 15, 'F' => 16, 'G' => 17,
+            'H' => 18, 'I' => 19, 'J' => 20, 'K' => 21, 'L' => 23, 'M' => 24, 'N' => 25,
+            'O' => 26, 'P' => 27, 'Q' => 28, 'R' => 29, 'S' => 30, 'T' => 31, 'U' => 32,
+            'V' => 34, 'W' => 35, 'X' => 36, 'Y' => 37, 'Z' => 38,
+        ];
+
+        $weightedSum = 0;
+        for ($i = 0; $i < 10; $i++) {
+            $ch = $containerNo[$i];
+            $val = $i < 4 ? ($letterValues[$ch] ?? 0) : (int) $ch;
+            $weightedSum += $val * (1 << $i);
+        }
+        $expectedCheckDigit = ($weightedSum % 11) % 10;
+        $actualCheckDigit = (int) $containerNo[10];
+
+        if ($actualCheckDigit !== $expectedCheckDigit) {
+            return [
+                'rule_code' => 'V04',
+                'rule_name' => 'Validasi Checksum Kontainer ISO 6346',
+                'severity' => 'WARNING',
+                'status' => 'FAILED',
+                'message' => "Nomor kontainer '{$containerNo}' gagal checksum ISO 6346: check digit {$actualCheckDigit} tidak cocok (seharusnya {$expectedCheckDigit}).",
+                'field_references' => ['container_number'],
+            ];
+        }
+
         return [
             'rule_code' => 'V04',
             'rule_name' => 'Validasi Checksum Kontainer ISO 6346',
             'severity' => 'WARNING',
             'status' => 'PASSED',
-            'message' => "Nomor kontainer '{$containerNo}' memenuhi format ISO 6346.",
+            'message' => "Nomor kontainer '{$containerNo}' valid memenuhi standar dan check digit ISO 6346.",
             'field_references' => ['container_number'],
         ];
     }
@@ -206,9 +249,10 @@ class CrossDocumentValidationService
         $items = $doc->items;
 
         foreach ($items as $item) {
-            $hs = preg_replace('/[^0-9]/', '', $item->hs_code_proposed ?? '');
-            if ($hs && strlen($hs) !== 8) {
-                $invalidCodes[] = $item->hs_code_proposed;
+            $rawHs = $item->hs_code ?? $item->hs_code_proposed ?? '';
+            $hs = preg_replace('/[^0-9]/', '', (string) $rawHs);
+            if ($hs !== '' && strlen($hs) !== 8) {
+                $invalidCodes[] = (string) $rawHs;
             }
         }
 
@@ -235,7 +279,7 @@ class CrossDocumentValidationService
 
     protected function ruleV06CurrencyAndKmk(ImportDocument $doc, array $fields): array
     {
-        $currency = strtoupper(trim($fields['currency'] ?? 'USD'));
+        $currency = strtoupper(trim((string) ($fields['currency'] ?? $fields['kode_valuta'] ?? 'USD')));
         $validCurrencies = ['USD', 'EUR', 'CNY', 'SGD', 'JPY', 'IDR', 'GBP', 'AUD', 'MYR'];
 
         if (!in_array($currency, $validCurrencies)) {
@@ -281,6 +325,174 @@ class CrossDocumentValidationService
             'status' => 'PASSED',
             'message' => 'Identitas NPWP importir memenuhi regulasi PMK 112/2022.',
             'field_references' => ['importer_npwp'],
+        ];
+    }
+
+    protected function ruleV08LartasPermits(ImportDocument $doc, array $fields, ?string $batchId): array
+    {
+        $candidateCodes = [];
+        foreach ($doc->items as $item) {
+            $clean = preg_replace('/[^0-9]/', '', (string) ($item->hs_code ?? $item->hs_code_proposed ?? ''));
+            if (strlen($clean) === 8) {
+                $candidateCodes[] = $clean;
+            }
+        }
+
+        $fieldHs = preg_replace('/[^0-9]/', '', (string) ($fields['hs_code'] ?? $fields['kode_hs'] ?? ''));
+        if (strlen($fieldHs) === 8) {
+            $candidateCodes[] = $fieldHs;
+        }
+
+        $candidateCodes = array_values(array_unique($candidateCodes));
+        $lartasCodes = [];
+
+        foreach ($candidateCodes as $hs) {
+            $dotted = substr($hs, 0, 4) . '.' . substr($hs, 4, 2) . '.' . substr($hs, 6, 2);
+
+            $isHsLartas = HsCode::whereIn('code', [$hs, $dotted])
+                ->where('has_lartas', true)
+                ->exists();
+
+            $hasRegulation = HsRegulation::whereRaw("REPLACE(hs_from, '.', '') <= ? AND REPLACE(hs_to, '.', '') >= ?", [$hs, $hs])
+                ->exists();
+
+            if ($isHsLartas || $hasRegulation) {
+                $lartasCodes[] = $dotted;
+            }
+        }
+
+        if (empty($lartasCodes)) {
+            return [
+                'rule_code' => 'V08',
+                'rule_name' => 'Validasi Kelengkapan Izin Lartas',
+                'severity' => 'BLOCKING',
+                'status' => 'PASSED',
+                'message' => 'Tidak ada pos tarif terkena ketentuan Lartas atau izin tidak dipersyaratkan.',
+                'field_references' => ['lartas_permit_no'],
+            ];
+        }
+
+        $permitVal = trim((string) ($fields['lartas_permit_no'] ?? $fields['lartas_permits'] ?? $fields['permit_number'] ?? ''));
+        $hasPermitDoc = $batchId
+            ? ImportDocument::where(function ($q) use ($batchId) {
+                    $q->where('batch_id', $batchId)
+                        ->orWhereHas('file', fn($fq) => $fq->where('batch_id', $batchId));
+                })
+                ->where('document_type', 'PERIJINAN_LARTAS')
+                ->exists()
+            : false;
+
+        if ($permitVal === '' && !$hasPermitDoc) {
+            return [
+                'rule_code' => 'V08',
+                'rule_name' => 'Validasi Kelengkapan Izin Lartas',
+                'severity' => 'BLOCKING',
+                'status' => 'FAILED',
+                'message' => 'Komoditas Lartas (' . implode(', ', $lartasCodes) . ') wajib melampirkan dokumen/nomor izin Lartas (PI/LS/BPOM/SNI).',
+                'field_references' => ['lartas_permit_no'],
+            ];
+        }
+
+        return [
+            'rule_code' => 'V08',
+            'rule_name' => 'Validasi Kelengkapan Izin Lartas',
+            'severity' => 'BLOCKING',
+            'status' => 'PASSED',
+            'message' => 'Perizinan Lartas lengkap untuk HS Code: ' . implode(', ', $lartasCodes) . '.',
+            'field_references' => ['lartas_permit_no'],
+        ];
+    }
+
+    protected function ruleV09PortConsistency(ImportDocument $doc, array $fields, ?string $batchId): array
+    {
+        $pol = strtoupper(trim((string) ($fields['pol'] ?? $fields['port_of_loading'] ?? '')));
+        $pod = strtoupper(trim((string) ($fields['pod'] ?? $fields['port_of_discharge'] ?? '')));
+
+        if ($batchId && ($pol !== '' || $pod !== '')) {
+            $otherDocs = ImportDocument::where(function ($q) use ($batchId) {
+                    $q->where('batch_id', $batchId)
+                        ->orWhereHas('file', fn($fq) => $fq->where('batch_id', $batchId));
+                })
+                ->where('id', '!=', $doc->id)
+                ->with('fields')
+                ->get();
+
+            foreach ($otherDocs as $other) {
+                $otherFields = $other->fields->mapWithKeys(fn($f) => [$f->field_key => $f->effective_value]);
+                $otherPol = strtoupper(trim((string) ($otherFields->get('pol') ?? $otherFields->get('port_of_loading') ?? '')));
+                $otherPod = strtoupper(trim((string) ($otherFields->get('pod') ?? $otherFields->get('port_of_discharge') ?? '')));
+
+                if ($pol !== '' && $otherPol !== '' && $pol !== $otherPol) {
+                    return [
+                        'rule_code' => 'V09',
+                        'rule_name' => 'Konsistensi Pelabuhan Muat (POL) & Bongkar (POD)',
+                        'severity' => 'WARNING',
+                        'status' => 'FAILED',
+                        'message' => "Inkonsistensi POL: Dokumen ini ({$pol}) berbeda dengan Dokumen #{$other->id} ({$otherPol}).",
+                        'field_references' => ['pol', 'port_of_loading'],
+                    ];
+                }
+
+                if ($pod !== '' && $otherPod !== '' && $pod !== $otherPod) {
+                    return [
+                        'rule_code' => 'V09',
+                        'rule_name' => 'Konsistensi Pelabuhan Muat (POL) & Bongkar (POD)',
+                        'severity' => 'WARNING',
+                        'status' => 'FAILED',
+                        'message' => "Inkonsistensi POD: Dokumen ini ({$pod}) berbeda dengan Dokumen #{$other->id} ({$otherPod}).",
+                        'field_references' => ['pod', 'port_of_discharge'],
+                    ];
+                }
+            }
+        }
+
+        return [
+            'rule_code' => 'V09',
+            'rule_name' => 'Konsistensi Pelabuhan Muat (POL) & Bongkar (POD)',
+            'severity' => 'WARNING',
+            'status' => 'PASSED',
+            'message' => 'Pelabuhan muat (POL) dan bongkar (POD) konsisten antar-dokumen.',
+            'field_references' => ['pol', 'pod'],
+        ];
+    }
+
+    protected function ruleV10EntityLicenseCompleteness(ImportDocument $doc, array $fields, ?string $batchId): array
+    {
+        $batch = $doc->batch ?? ($batchId ? ImportBatch::with('client')->find($batchId) : null);
+        $client = $batch?->client;
+
+        if ($client && !$client->is_active) {
+            return [
+                'rule_code' => 'V10',
+                'rule_name' => 'Kelengkapan Izin Entitas & NIB Importir/Eksportir',
+                'severity' => 'BLOCKING',
+                'status' => 'FAILED',
+                'message' => "Entitas klien [{$client->name}] berstatus NON-AKTIF.",
+                'field_references' => ['importer_nib', 'importer_npwp'],
+            ];
+        }
+
+        $nib = trim((string) ($fields['importer_nib'] ?? $fields['nib'] ?? $client?->nib ?? ''));
+        $npwp = preg_replace('/[^0-9]/', '', (string) ($fields['importer_npwp'] ?? $fields['client_npwp'] ?? $client?->npwp ?? ''));
+
+        if ($nib === '' || $npwp === '') {
+            return [
+                'rule_code' => 'V10',
+                'rule_name' => 'Kelengkapan Izin Entitas & NIB Importir/Eksportir',
+                'severity' => 'BLOCKING',
+                'status' => 'FAILED',
+                'message' => 'Kelengkapan legalitas entitas belum terpenuhi: NIB dan NPWP importir/eksportir wajib tersedia.',
+                'field_references' => ['importer_nib', 'importer_npwp'],
+            ];
+        }
+
+        return [
+            'rule_code' => 'V10',
+            'rule_name' => 'Kelengkapan Izin Entitas & NIB Importir/Eksportir',
+            'severity' => 'BLOCKING',
+            'status' => 'PASSED',
+            'message' => "Legalitas entitas lengkap (NIB: {$nib}).",
+            'field_references' => ['importer_nib', 'importer_npwp'],
         ];
     }
 }

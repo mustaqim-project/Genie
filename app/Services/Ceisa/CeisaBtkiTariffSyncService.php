@@ -13,6 +13,13 @@ class CeisaBtkiTariffSyncService
 {
     protected CeisaClientService $client;
 
+    /**
+     * In-process cache for parsed official BTKI 2022 CSV rows keyed by realpath:mtime.
+     *
+     * @var array<string, array{total_parsed: int, rows: array<int, array{code: string, clean_code: string, description: string, btki: string}>}>
+     */
+    protected static array $parsedCsvCache = [];
+
     public function __construct(CeisaClientService $client)
     {
         $this->client = $client;
@@ -1452,15 +1459,34 @@ class CeisaBtkiTariffSyncService
         $updated = 0;
         $regulationsCount = 0;
 
+        $lookupCodes = [];
+        $cleanCodes = [];
+        foreach ($registry as $item) {
+            $clean = str_replace(['.', ' ', '-'], '', $item['code']);
+            $lookupCodes[] = $item['code'];
+            $lookupCodes[] = $clean;
+            $cleanCodes[] = $clean;
+        }
+
+        $existingHsByCode = [];
+        foreach (HsCode::whereIn('code', array_values(array_unique($lookupCodes)))->get() as $existingHs) {
+            $existingHsByCode[$existingHs->code] = $existingHs;
+            $existingHsByCode[str_replace(['.', ' ', '-'], '', $existingHs->code)] = $existingHs;
+        }
+
+        $existingRegsByKey = [];
+        foreach (HsRegulation::whereIn('hs_from', array_values(array_unique($cleanCodes)))->get() as $existingReg) {
+            $regKey = $existingReg->hs_from . '|' . $existingReg->hs_to . '|' . $existingReg->required_doc;
+            $existingRegsByKey[$regKey] = $existingReg;
+        }
+
         DB::beginTransaction();
         try {
             foreach ($registry as $item) {
                 $cleanCode = str_replace(['.', ' ', '-'], '', $item['code']);
 
-                // Cari berdasarkan format titik maupun unpunctuated
-                $hsRecord = HsCode::where('code', $item['code'])
-                    ->orWhere('code', $cleanCode)
-                    ->first();
+                // Cari berdasarkan format titik maupun unpunctuated dari preload map
+                $hsRecord = $existingHsByCode[$item['code']] ?? $existingHsByCode[$cleanCode] ?? null;
 
                 $attributes = [
                     'description' => $item['description'],
@@ -1480,6 +1506,8 @@ class CeisaBtkiTariffSyncService
                 if (!$hsRecord) {
                     $attributes['code'] = $item['code'];
                     $hsRecord = HsCode::create($attributes);
+                    $existingHsByCode[$item['code']] = $hsRecord;
+                    $existingHsByCode[$cleanCode] = $hsRecord;
                     $inserted++;
                 } else {
                     if ($force || empty($hsRecord->duty_bm) || $hsRecord->duty_bm == 0) {
@@ -1491,19 +1519,26 @@ class CeisaBtkiTariffSyncService
                 // Sinkronisasi Tabel Regulasi Lartas (hs_regulations)
                 if (!empty($item['regulations'])) {
                     foreach ($item['regulations'] as $reg) {
-                        HsRegulation::updateOrCreate(
-                            [
-                                'hs_from' => $cleanCode,
-                                'hs_to' => $cleanCode,
-                                'required_doc' => $reg['required_doc'],
-                            ],
-                            [
+                        $regKey = $cleanCode . '|' . $cleanCode . '|' . $reg['required_doc'];
+                        $regRecord = $existingRegsByKey[$regKey] ?? null;
+                        if ($regRecord) {
+                            $regRecord->update([
                                 'doc_condition' => $reg['doc_condition'],
                                 'source_regulation' => $reg['source_regulation'],
                                 'verified' => $reg['verified'] ?? true,
                                 'valid_from' => '2022-04-01',
-                            ]
-                        );
+                            ]);
+                        } else {
+                            $existingRegsByKey[$regKey] = HsRegulation::create([
+                                'hs_from' => $cleanCode,
+                                'hs_to' => $cleanCode,
+                                'required_doc' => $reg['required_doc'],
+                                'doc_condition' => $reg['doc_condition'],
+                                'source_regulation' => $reg['source_regulation'],
+                                'verified' => $reg['verified'] ?? true,
+                                'valid_from' => '2022-04-01',
+                            ]);
+                        }
                         $regulationsCount++;
                     }
                 }
@@ -1548,8 +1583,8 @@ class CeisaBtkiTariffSyncService
             ];
         }
 
-        $handle = fopen($path, 'r');
-        if ($handle === false) {
+        $parsedCsv = self::loadParsedOfficialCsv($path);
+        if ($parsedCsv === null) {
             return [
                 'success' => false,
                 'total_parsed' => 0,
@@ -1559,19 +1594,133 @@ class CeisaBtkiTariffSyncService
             ];
         }
 
-        // Preload semua kode (dotted & clean) agar tidak bentrok dengan data terkurasi / CEISA
+        // Preload kode eksisting hanya jika tabel sudah berisi baris
         $existingMap = [];
-        foreach (HsCode::pluck('code') as $existingCode) {
-            $existingMap[$existingCode] = true;
-            $existingMap[str_replace(['.', ' ', '-'], '', $existingCode)] = true;
+        if (HsCode::count() > 0) {
+            foreach (HsCode::pluck('code') as $existingCode) {
+                $existingMap[$existingCode] = true;
+                $existingMap[str_replace(['.', ' ', '-'], '', $existingCode)] = true;
+            }
         }
 
-        $now = Carbon::now();
-        $currentHeading = '';
-        $totalParsed = 0;
+        $nowStr = Carbon::now()->format('Y-m-d H:i:s');
+        $totalParsed = $parsedCsv['total_parsed'];
         $inserted = 0;
         $skipped = 0;
-        $batch = [];
+        $rowsToInsert = [];
+
+        foreach ($parsedCsv['rows'] as $row) {
+            $code = $row['code'];
+            $cleanCode = $row['clean_code'];
+
+            if (isset($existingMap[$code]) || isset($existingMap[$cleanCode])) {
+                $skipped++;
+                continue;
+            }
+
+            $existingMap[$code] = true;
+            $existingMap[$cleanCode] = true;
+
+            $rowsToInsert[] = [
+                'id' => (string) Str::uuid(),
+                'code' => $code,
+                'description' => $row['description'],
+                'duty_bm' => null,
+                'duty_ppn' => 11.00,
+                'duty_pph' => 2.50,
+                'duty_bk' => 0.00,
+                'satuan' => 'PCE',
+                'has_lartas' => false,
+                'lartas_desc' => null,
+                'source' => 'DJBC_BTKI_2022_OFFICIAL',
+                'btki' => $row['btki'],
+                'valid_from' => '2022-04-01',
+                'valid_to' => null,
+                'created_at' => $nowStr,
+                'updated_at' => $nowStr,
+            ];
+        }
+
+        if (!empty($rowsToInsert)) {
+            $connection = DB::connection();
+            if ($connection->getDriverName() === 'sqlite') {
+                $pdo = $connection->getPdo();
+                $startedTx = $connection->transactionLevel() === 0;
+                if ($startedTx) {
+                    $pdo->beginTransaction();
+                }
+                try {
+                    $stmt = $pdo->prepare(
+                        'INSERT OR IGNORE INTO hs_codes (id, code, description, duty_bm, duty_ppn, duty_pph, duty_bk, satuan, has_lartas, lartas_desc, source, btki, valid_from, valid_to, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+                    );
+                    foreach ($rowsToInsert as $item) {
+                        $stmt->execute([
+                            $item['id'],
+                            $item['code'],
+                            $item['description'],
+                            null,
+                            $item['duty_ppn'],
+                            $item['duty_pph'],
+                            $item['duty_bk'],
+                            $item['satuan'],
+                            0,
+                            null,
+                            $item['source'],
+                            $item['btki'],
+                            $item['valid_from'],
+                            null,
+                            $item['created_at'],
+                            $item['updated_at'],
+                        ]);
+                        $inserted += $stmt->rowCount();
+                    }
+                    if ($startedTx && $pdo->inTransaction()) {
+                        $pdo->commit();
+                    }
+                } catch (\Throwable $e) {
+                    if ($startedTx && $pdo->inTransaction()) {
+                        $pdo->rollBack();
+                    }
+                    throw $e;
+                }
+            } else {
+                foreach (array_chunk($rowsToInsert, 500) as $batch) {
+                    $inserted += DB::table('hs_codes')->insertOrIgnore($batch);
+                }
+            }
+        }
+
+        return [
+            'success' => true,
+            'total_parsed' => $totalParsed,
+            'inserted' => $inserted,
+            'skipped' => $skipped,
+        ];
+    }
+
+    /**
+     * Parse official BTKI 2022 CSV once per process and cache rows in static memory.
+     *
+     * @return array{total_parsed: int, rows: array<int, array{code: string, clean_code: string, description: string, btki: string}>}|null
+     */
+    protected static function loadParsedOfficialCsv(string $path): ?array
+    {
+        $realPath = realpath($path) ?: $path;
+        $mtime = @filemtime($path) ?: 0;
+        $cacheKey = $realPath . ':' . $mtime;
+
+        if (isset(self::$parsedCsvCache[$cacheKey])) {
+            return self::$parsedCsvCache[$cacheKey];
+        }
+
+        $handle = fopen($path, 'r');
+        if ($handle === false) {
+            return null;
+        }
+
+        $currentHeading = '';
+        $totalParsed = 0;
+        $rows = [];
 
         while (($row = fgetcsv($handle)) !== false) {
             $no = trim((string) ($row[1] ?? ''));
@@ -1581,7 +1730,7 @@ class CeisaBtkiTariffSyncService
 
             // Catat konteks Pos 4-digit (misal: 01.01 - Kuda, keledai...)
             if ($no === '' && preg_match('/^\d{2}\.\d{2}$/', $code) && $uraianIdRaw !== '') {
-                $cleanHeading = trim(preg_replace('/\s+/', ' ', $uraianIdRaw));
+                $cleanHeading = trim((preg_replace('/\s+/', ' ', $uraianIdRaw) ?? $uraianIdRaw));
                 $currentHeading = "{$code} - {$cleanHeading}";
                 continue;
             }
@@ -1593,19 +1742,11 @@ class CeisaBtkiTariffSyncService
             $totalParsed++;
             $cleanCode = str_replace('.', '', $code);
 
-            if (isset($existingMap[$code]) || isset($existingMap[$cleanCode])) {
-                $skipped++;
-                continue;
-            }
-
-            $existingMap[$code] = true;
-            $existingMap[$cleanCode] = true;
-
-            $uraianId = trim(preg_replace('/\s+/', ' ', ltrim($uraianIdRaw, "- \t\n\r\0\x0B")));
+            $uraianId = trim(preg_replace('/\s+/', ' ', ltrim($uraianIdRaw, "- \t\n\r\0\x0B")) ?? '');
             if ($uraianId === '') {
-                $uraianId = trim(preg_replace('/\s+/', ' ', $uraianIdRaw));
+                $uraianId = trim(preg_replace('/\s+/', ' ', $uraianIdRaw) ?? $uraianIdRaw);
             }
-            $uraianEn = trim(preg_replace('/\s+/', ' ', ltrim($uraianEnRaw, "- \t\n\r\0\x0B")));
+            $uraianEn = trim(preg_replace('/\s+/', ' ', ltrim($uraianEnRaw, "- \t\n\r\0\x0B")) ?? '');
 
             $description = $uraianId !== '' ? $uraianId : ($uraianEn !== '' ? $uraianEn : "Pos Tarif {$code}");
             if ($uraianId !== '' && $uraianEn !== '' && strcasecmp($uraianId, $uraianEn) !== 0) {
@@ -1617,42 +1758,19 @@ class CeisaBtkiTariffSyncService
                 $btkiContext .= " | {$currentHeading}";
             }
 
-            $batch[] = [
-                'id' => (string) Str::uuid(),
+            $rows[] = [
                 'code' => $code,
+                'clean_code' => $cleanCode,
                 'description' => $description,
-                'duty_bm' => null,
-                'duty_ppn' => 11.00,
-                'duty_pph' => 2.50,
-                'duty_bk' => 0.00,
-                'satuan' => 'PCE',
-                'has_lartas' => false,
-                'lartas_desc' => null,
-                'source' => 'DJBC_BTKI_2022_OFFICIAL',
                 'btki' => $btkiContext,
-                'valid_from' => '2022-04-01',
-                'valid_to' => null,
-                'created_at' => $now,
-                'updated_at' => $now,
             ];
-
-            if (count($batch) >= 500) {
-                $inserted += DB::table('hs_codes')->insertOrIgnore($batch);
-                $batch = [];
-            }
         }
 
         fclose($handle);
 
-        if (!empty($batch)) {
-            $inserted += DB::table('hs_codes')->insertOrIgnore($batch);
-        }
-
-        return [
-            'success' => true,
+        return self::$parsedCsvCache[$cacheKey] = [
             'total_parsed' => $totalParsed,
-            'inserted' => $inserted,
-            'skipped' => $skipped,
+            'rows' => $rows,
         ];
     }
 

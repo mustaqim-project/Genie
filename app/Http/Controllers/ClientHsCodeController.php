@@ -14,8 +14,8 @@ class ClientHsCodeController extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
-            new Middleware('permission:core.view', only: ['index', 'suggest']),
-            new Middleware('permission:core.manage', except: ['index', 'suggest']),
+            new Middleware('permission:document.view', only: ['index', 'suggest']),
+            new Middleware('permission:document.edit', except: ['index', 'suggest']),
         ];
     }
 
@@ -58,6 +58,7 @@ class ClientHsCodeController extends Controller implements HasMiddleware
             'client_id' => 'required|exists:clients,id',
             'hs_code_id' => 'nullable|exists:hs_codes,id',
             'hs_code_manual' => 'nullable|string|max:20',
+            'hs_code' => 'nullable|string|max:20',
             'uraian_barang_client' => 'required|string|max:500',
             'spesifikasi_teknis' => 'nullable|string|max:500',
             'negara_asal_default' => 'nullable|string|max:10',
@@ -68,24 +69,49 @@ class ClientHsCodeController extends Controller implements HasMiddleware
         ]);
 
         $hsCodeId = $validated['hs_code_id'] ?? null;
+        $manualRaw = trim((string) ($validated['hs_code_manual'] ?? $validated['hs_code'] ?? ''));
 
-        // Jika user mengetik nomor HS manual tanpa memilih ID
-        if (!$hsCodeId && !empty($validated['hs_code_manual'])) {
-            $cleanCode = preg_replace('/[^0-9]/', '', $validated['hs_code_manual']);
-            $hs = HsCode::where('code', 'like', "%{$cleanCode}%")->first();
-            if ($hs) {
-                $hsCodeId = $hs->id;
-            } else {
-                // Buat entitas HS code baru
-                $newHs = HsCode::create([
-                    'code' => $validated['hs_code_manual'],
-                    'description' => $validated['uraian_barang_client'],
-                    'duty_bm' => $validated['tarif_bm_persen'] ?? 0,
-                    'duty_ppn' => $validated['tarif_ppn_persen'] ?? 11,
-                    'duty_pph' => $validated['tarif_pph_persen'] ?? 2.5,
-                    'source' => 'CLIENT_CUSTOM_MOM',
+        if (!$hsCodeId && $manualRaw === '') {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'hs_code_manual' => 'Pilih HS Code dari daftar atau masukkan kode HS 8 digit (BTKI 2022).',
+            ]);
+        }
+
+        if ($manualRaw !== '') {
+            if (!preg_match('/^[0-9.\s-]+$/', $manualRaw)) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'hs_code_manual' => 'Format HS Code tidak valid. Hanya angka 8 digit BTKI 2022 yang diperbolehkan (contoh: 8471.30.20).',
                 ]);
-                $hsCodeId = $newHs->id;
+            }
+
+            $cleanCode = preg_replace('/[^0-9]/', '', $manualRaw);
+            if (!preg_match('/^\d{8}$/', $cleanCode)) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'hs_code_manual' => 'Format HS Code harus tepat 8 digit numerik BTKI 2022 (contoh: 8471.30.20 atau 84713020).',
+                ]);
+            }
+
+            if (!$hsCodeId) {
+                $formatted = substr($cleanCode, 0, 4) . '.' . substr($cleanCode, 4, 2) . '.' . substr($cleanCode, 6, 2);
+                $hs = HsCode::where('code', $formatted)
+                    ->orWhere('code', $cleanCode)
+                    ->first();
+
+                if ($hs) {
+                    $hsCodeId = $hs->id;
+                } else {
+                    $newHs = HsCode::firstOrCreate(
+                        ['code' => $formatted],
+                        [
+                            'description' => $validated['uraian_barang_client'],
+                            'duty_bm' => $validated['tarif_bm_persen'] ?? 0,
+                            'duty_ppn' => $validated['tarif_ppn_persen'] ?? 11,
+                            'duty_pph' => $validated['tarif_pph_persen'] ?? 2.5,
+                            'source' => 'CLIENT_CUSTOM_MOM',
+                        ]
+                    );
+                    $hsCodeId = $newHs->id;
+                }
             }
         }
 

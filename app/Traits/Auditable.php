@@ -23,8 +23,8 @@ trait Auditable
             $new = [];
             foreach ($dirty as $key => $newValue) {
                 if ($model->isAuditableAttribute($key)) {
-                    $old[$key] = $model->getOriginal($key);
-                    $new[$key] = $newValue;
+                    $old[$key] = $model->redactAuditableValue($key, $model->getOriginal($key));
+                    $new[$key] = $model->redactAuditableValue($key, $newValue);
                 }
             }
 
@@ -44,7 +44,7 @@ trait Auditable
             AuditLog::record(
                 action: $action,
                 objectType: class_basename($model),
-                objectId: $model->getKey(),
+                objectId: $model->getKey() !== null ? (string) $model->getKey() : null,
                 oldValue: $old,
                 newValue: $new,
                 actorId: auth()->id(),
@@ -58,11 +58,15 @@ trait Auditable
 
     public function getAuditableAttributes(): array
     {
-        $hidden = array_merge($this->getHidden(), ['password', 'remember_token', 'token', 'secret']);
+        $hidden = array_merge($this->getHidden(), ['password', 'remember_token', 'token', 'token_hash', 'access_token', 'refresh_token', 'secret', 'client_secret', 'face_data', 'portal_token']);
         $attributes = $this->attributesToArray();
 
         foreach ($hidden as $key) {
             unset($attributes[$key]);
+        }
+
+        foreach ($attributes as $key => $val) {
+            $attributes[$key] = $this->redactAuditableValue($key, $val);
         }
 
         return $attributes;
@@ -70,7 +74,28 @@ trait Auditable
 
     public function isAuditableAttribute(string $key): bool
     {
-        $sensitive = ['password', 'remember_token', 'token', 'secret', 'updated_at'];
+        $sensitive = ['password', 'remember_token', 'token', 'token_hash', 'access_token', 'refresh_token', 'secret', 'client_secret', 'face_data', 'portal_token', 'updated_at'];
         return !in_array($key, $sensitive, true);
+    }
+
+    protected function redactAuditableValue(string $key, mixed $value): mixed
+    {
+        if ($value === null) {
+            return null;
+        }
+
+        if ($key === 'base_salary') {
+            return '[REDACTED]';
+        }
+
+        if (
+            $this instanceof \App\Models\SystemSetting
+            && $key === 'value'
+            && preg_match('/secret|password|token|api_key|key/i', (string) ($this->key ?? ''))
+        ) {
+            return '[REDACTED]';
+        }
+
+        return $value;
     }
 }

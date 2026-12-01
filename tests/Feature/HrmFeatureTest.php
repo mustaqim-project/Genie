@@ -179,4 +179,37 @@ class HrmFeatureTest extends TestCase
         $this->assertEquals('AVAILABLE', $asset->fresh()->status);
         $this->assertNotNull($assignment->fresh()->returned_at);
     }
+
+    public function test_payroll_wizard_store_and_show_renders_with_approver_relation(): void
+    {
+        $employees = Employee::active()->get();
+        $this->assertGreaterThan(0, $employees->count());
+
+        $empPayload = [];
+        foreach ($employees as $emp) {
+            $empPayload[$emp->id] = [
+                'base_salary' => (float) $emp->base_salary,
+                'allowance_meal' => 1200000,
+                'allowance_transport' => 800000,
+                'allowance_customs' => 0,
+                'overtime_pay' => 0,
+                'deduct_kasbon' => 0,
+            ];
+        }
+
+        $response = $this->actingAs($this->admin)->post(route('hrm.payrolls.store'), [
+            'month' => 12,
+            'year' => 2026,
+            'include_thr' => 0,
+            'employees' => $empPayload,
+        ]);
+
+        $payrollRun = PayrollRun::where('period', '2026-12')->firstOrFail();
+        $response->assertRedirect(route('hrm.payrolls.show', $payrollRun->id));
+
+        $showResponse = $this->actingAs($this->admin)->get(route('hrm.payrolls.show', $payrollRun->id));
+        $showResponse->assertStatus(200);
+        $showResponse->assertSee('Batch Penggajian 2026-12');
+        $this->assertTrue($payrollRun->fresh()->approver()->getModel() instanceof User);
+    }
 }

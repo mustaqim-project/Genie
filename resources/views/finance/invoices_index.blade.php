@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Finance — Invoicing Klien (P19) & Talangan Pabean')
+@section('title', 'Finance — Invoicing Klien & Talangan Pabean')
 
 @section('content')
 <div class="max-w-[1360px] mx-auto px-4 sm:px-6 space-y-6 pt-4 pb-28 lg:pb-12" 
@@ -13,7 +13,7 @@
          ppjk: 1500000, 
          trucking: 2500000, 
          get subtotal() { return Number(this.talangan || 0) + Number(this.pelayaran || 0) + Number(this.ppjk || 0) + Number(this.trucking || 0); }, 
-         get ppn() { return Math.round((Number(this.ppjk || 0) + Number(this.trucking || 0)) * 0.011); }, 
+         get ppn() { return Math.round((Number(this.pelayaran || 0) + Number(this.ppjk || 0) + Number(this.trucking || 0)) * 0.011); }, 
          get total() { return this.subtotal + this.ppn; } 
      }">
 
@@ -28,12 +28,13 @@
                 <i data-lucide="chevron-right" class="w-3 h-3 text-slate-300 dark:text-slate-600"></i>
                 <a href="{{ route('finance.index') }}" class="hover:text-[#0284c7] transition-colors">Finance</a>
                 <i data-lucide="chevron-right" class="w-3 h-3 text-slate-300 dark:text-slate-600"></i>
-                <span class="text-slate-800 dark:text-white font-semibold">Invoice Klien (P19)</span>
+                <span class="text-slate-800 dark:text-white font-semibold">Invoice Klien</span>
             </nav>
-            <h1 class="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">Invoice Penagihan Klien (P19)</h1>
+            <h1 class="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">Invoice Penagihan Klien</h1>
             <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Rekapitulasi talangan pabean (reimbursable), biaya pelayaran, jasa freight forwarder / PPJK, dan PPN 1.1%.</p>
         </div>
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+            <x-contextual-email-trigger account-code="finance" linked-module="finance" linkable-type="App\Models\ClientInvoice" label="Email Center Finance" />
             <a href="{{ route('finance.deposits.index') }}" 
                class="btn-apple-gray px-3.5 py-2 text-xs inline-flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400 font-semibold hover:bg-emerald-50 dark:hover:bg-emerald-950/30">
                 <i data-lucide="wallet" class="w-4 h-4"></i>
@@ -177,8 +178,11 @@
                     @forelse($invoices as $inv)
                         <tr class="hover:bg-black/[0.02] dark:hover:bg-white/[0.02] transition-colors">
                             <td class="py-3.5 px-4 font-mono" data-sort-value="{{ $inv->invoice_number ?? $inv->invoice_no }}">
-                                <a href="{{ route('finance.invoices.show', $inv->id) }}" class="font-bold text-[#0284c7] hover:underline block">
-                                    {{ $inv->invoice_number ?? $inv->invoice_no }}
+                                <a href="{{ route('finance.invoices.show', $inv->id) }}" class="font-bold text-[#0284c7] hover:underline inline-flex items-center gap-1.5">
+                                    <span>{{ $inv->invoice_number ?? $inv->invoice_no }}</span>
+                                    <span class="px-1.5 py-0.5 rounded text-[9px] font-bold uppercase {{ ($inv->invoice_type ?? 'JASA') === 'REMBES' ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300' : 'bg-sky-500/15 text-sky-700 dark:text-sky-300' }}">
+                                        {{ $inv->invoice_type ?? 'JASA' }}
+                                    </span>
                                 </a>
                                 <div class="text-[10px] text-slate-400 dark:text-slate-500 font-sans mt-0.5 tabular-nums">{{ $inv->invoice_date ? $inv->invoice_date->format('d/m/Y') : '-' }}</div>
                             </td>
@@ -316,8 +320,27 @@
                 </button>
             </div>
 
-            <form action="{{ route('finance.invoices.store') }}" method="POST" class="space-y-4">
+            <form action="{{ route('finance.invoices.store') }}" method="POST" enctype="multipart/form-data" class="space-y-4">
                 @csrf
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Jenis Invoice <span class="text-rose-500">*</span></label>
+                        <select name="invoice_type" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white focus:ring-2 focus:ring-[#0284c7] focus:outline-none">
+                            <option value="JASA">Invoice Jasa (HPP + PPN {{ $taxConfig['ppn_jasa_pct'] ?? 1.1 }}% + PPh)</option>
+                            <option value="REMBES">Invoice Rembes (Masuk Omzet &amp; Biaya Dikeluarkan)</option>
+                            <option value="GABUNGAN">Invoice Gabungan (Jasa + Talangan)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Potongan PPh (Setting Pajak)</label>
+                        <select name="pph_type" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white focus:ring-2 focus:ring-[#0284c7] focus:outline-none">
+                            <option value="NONE">Tanpa PPh (0%)</option>
+                            <option value="PPH_23">PPh Pasal 23 ({{ $taxConfig['pph23_pct'] ?? 2.0 }}%)</option>
+                            <option value="PPH_FINAL">PPh Final ({{ $taxConfig['pph_final_pct'] ?? 0.5 }}%)</option>
+                        </select>
+                    </div>
+                </div>
                 
                 <div>
                     <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Pilih Klien / Importir <span class="text-rose-500">*</span></label>
@@ -368,6 +391,14 @@
                         <div>
                             <label class="block text-slate-600 dark:text-slate-400 mb-1">Biaya Trucking / Transportasi Darat</label>
                             <input type="number" step="any" name="biaya_trucking_idr" x-model.number="trucking" placeholder="2500000" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white focus:ring-2 focus:ring-[#0284c7] font-mono">
+                        </div>
+                        <div>
+                            <label class="block text-slate-600 dark:text-slate-400 mb-1">HPP Jasa Layanan (Khusus Invoice Jasa)</label>
+                            <input type="number" step="any" name="hpp_idr" placeholder="0" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white focus:ring-2 focus:ring-[#0284c7] font-mono">
+                        </div>
+                        <div>
+                            <label class="block text-slate-600 dark:text-slate-400 mb-1">Bukti Pengeluaran Rembes (PDF/Img Opsional)</label>
+                            <input type="file" name="proof_file" accept=".pdf,.jpg,.jpeg,.png" class="w-full text-[11px] py-1.5">
                         </div>
                     </div>
                 </div>
@@ -442,7 +473,7 @@
                         <i data-lucide="receipt" class="w-4 h-4"></i>
                     </div>
                     <div>
-                        <h3 class="text-sm font-bold text-slate-900 dark:text-white">Kirim Tagihan Invoice P19 Resmi</h3>
+                        <h3 class="text-sm font-bold text-slate-900 dark:text-white">Kirim Tagihan Invoice Klien Resmi</h3>
                         <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Dikirim atas nama resmi Divisi Finance &amp; Billing</p>
                     </div>
                 </div>

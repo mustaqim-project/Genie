@@ -54,8 +54,9 @@ class User extends Authenticatable
      */
     public function employee()
     {
-        return $this->belongsTo(Employee::class, 'employee_id')
-            ?? $this->hasOne(Employee::class, 'user_id');
+        return $this->employee_id
+            ? $this->belongsTo(Employee::class, 'employee_id')
+            : $this->hasOne(Employee::class, 'user_id');
     }
 
     /**

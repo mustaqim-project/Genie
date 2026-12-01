@@ -85,26 +85,40 @@ class AnnualTaxReconciliationService
     {
         // Ambil seluruh payslip pegawai pada tahun bersangkutan
         $payslips = Payslip::where('employee_id', $employee->id)
-            ->whereHas('payrollRun', function ($q) use ($year) {
-                $q->whereYear('period_end', $year);
+            ->whereHas('run', function ($q) use ($year) {
+                $q->where('period', 'like', "{$year}-%");
             })
-            ->with('lines')
+            ->with(['lines', 'run'])
             ->get();
 
         $monthCount = $payslips->count();
         $totalGross = (float) $payslips->sum('gross');
 
-        // Total potongan pajak PPh 21 yang sudah dipotong bulanan (TER)
+        // Total potongan pajak PPh 21 yang sudah dipotong bulanan (TER Jan-Nov) & iuran JHT/JP karyawan
         $taxAlreadyWithheld = 0.0;
         $totalJhtJpDeductions = 0.0;
 
         foreach ($payslips as $slip) {
+            $isDecember = str_ends_with((string) $slip->run?->period, '-12');
+
             foreach ($slip->lines as $line) {
-                if ($line->code === 'DED_PPH21') {
-                    $taxAlreadyWithheld += abs((float) $line->amount);
+                if ($line->kind !== 'DEDUCTION') {
+                    continue;
                 }
-                if (in_array($line->code, ['DED_BPJS_JHT', 'DED_BPJS_JP'])) {
-                    $totalJhtJpDeductions += abs((float) $line->amount);
+
+                $labelLower = strtolower((string) $line->label);
+                $amount = abs((float) $line->amount);
+
+                if (str_contains($labelLower, 'pph 21') || str_contains($labelLower, 'pajak penghasilan')) {
+                    if (!$isDecember) {
+                        $taxAlreadyWithheld += $amount;
+                    }
+                } elseif (
+                    preg_match('/\b(jht|jp)\b/', $labelLower)
+                    || str_contains($labelLower, 'jaminan pensiun')
+                    || str_contains($labelLower, 'jaminan hari tua')
+                ) {
+                    $totalJhtJpDeductions += $amount;
                 }
             }
         }
@@ -155,6 +169,78 @@ class AnnualTaxReconciliationService
             'pph21_already_withheld' => round($taxAlreadyWithheld),
             'difference' => round($difference),
             'status' => $difference > 0 ? 'UNDERPAID' : ($difference < 0 ? 'OVERPAID' : 'BALANCED'),
+        ];
+    }
+
+    /**
+     * Hitung PPh 21 Masa Pajak Terakhir (Desember) menggunakan Rekonsiliasi Pasal 17 Tahunan
+     * dikurangi akumulasi PPh 21 yang telah dipotong pada masa pajak Jan–Nov tahun berjalan.
+     */
+    public function calculateDecemberPayrollPph21(
+        Employee $employee,
+        int $year,
+        float $decGross,
+        float $decJht,
+        float $decJp
+    ): array {
+        $priorSlips = Payslip::where('employee_id', $employee->id)
+            ->whereHas('run', function ($q) use ($year) {
+                $q->where('period', 'like', "{$year}-%")
+                    ->where('period', '!=', "{$year}-12");
+            })
+            ->with(['lines', 'run'])
+            ->get();
+
+        $monthCount = $priorSlips->count() + 1;
+        $totalGross = (float) $priorSlips->sum('gross') + $decGross;
+
+        $taxAlreadyWithheld = 0.0;
+        $totalJhtJpDeductions = $decJht + $decJp;
+
+        foreach ($priorSlips as $slip) {
+            foreach ($slip->lines as $line) {
+                if ($line->kind !== 'DEDUCTION') {
+                    continue;
+                }
+
+                $labelLower = strtolower((string) $line->label);
+                $amount = (float) $line->amount;
+
+                if (str_contains($labelLower, 'pph 21') || str_contains($labelLower, 'pajak penghasilan')) {
+                    $taxAlreadyWithheld += $amount;
+                } elseif (
+                    preg_match('/\b(jht|jp)\b/', $labelLower)
+                    || str_contains($labelLower, 'jaminan pensiun')
+                    || str_contains($labelLower, 'jaminan hari tua')
+                ) {
+                    $totalJhtJpDeductions += abs($amount);
+                }
+            }
+        }
+
+        $taxParams = SystemSetting::get('tax_pph21_parameters', []);
+        $biayaJabatanRate = (float) ($taxParams['biaya_jabatan_rate'] ?? 0.05);
+        $maxTahunan = (float) ($taxParams['max_biaya_jabatan_tahunan'] ?? 6000000.0);
+        $maxBulanan = (float) ($taxParams['max_biaya_jabatan_bulanan'] ?? 500000.0);
+
+        $maxBiayaJabatan = min($maxTahunan, $maxBulanan * max(1, $monthCount));
+        $biayaJabatan = min($totalGross * $biayaJabatanRate, $maxBiayaJabatan);
+
+        $totalPengurang = $biayaJabatan + $totalJhtJpDeductions;
+        $penghasilanNeto = max(0.0, $totalGross - $totalPengurang);
+        $ptkp = self::getAnnualPtkp($employee->tax_ptkp_status);
+        $pkpRaw = max(0.0, $penghasilanNeto - $ptkp);
+        $pkp = floor($pkpRaw / 1000) * 1000;
+
+        $pph21AnnualOwed = self::calculateArticle17AnnualTax($pkp);
+        $difference = round($pph21AnnualOwed - $taxAlreadyWithheld);
+
+        return [
+            'pph21' => $difference,
+            'annual_owed' => $pph21AnnualOwed,
+            'already_withheld' => round($taxAlreadyWithheld),
+            'biaya_jabatan' => round($biayaJabatan),
+            'pkp' => $pkp,
         ];
     }
 }

@@ -5,17 +5,18 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\SoftDeletes;
 
 class CeisaApiLog extends Model
 {
-    use HasFactory, HasUuids, SoftDeletes;
+    use HasFactory, HasUuids;
 
     protected $keyType = 'string';
     public $incrementing = false;
 
     protected $fillable = [
         'nomor_aju',
+        'correlation_id',
+        'actor_id',
         'endpoint',
         'method',
         'status_code',
@@ -34,6 +35,14 @@ class CeisaApiLog extends Model
         'request_body' => 'array',
         'response_body' => 'array',
     ];
+
+    /**
+     * Log integrasi kepabeanan bersifat immutable (append-only) dan tidak boleh dihapus.
+     */
+    public function delete(): ?bool
+    {
+        throw new \LogicException('CeisaApiLog bersifat immutable (append-only) dan tidak dapat dihapus.');
+    }
 
     public function document()
     {

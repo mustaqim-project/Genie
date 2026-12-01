@@ -28,12 +28,17 @@ class Bc20CompleteLifecycleTest extends TestCase
         $this->seed();
 
         Storage::fake('public');
+        Storage::fake('private');
+        config([
+            'ceisa.api.read_only' => false,
+            'ceisa.api.mock_mode' => true,
+        ]);
 
         // Create Permissions required for all modules
         $permissions = [
-            'document.view', 'document.create', 'document.verify', 'document.submit',
-            'do.view', 'do.process', 'do.release',
-            'traffic.view', 'traffic.process', 'traffic.gateout',
+            'document.view', 'document.create', 'document.edit', 'document.verify', 'document.submit', 'document.manage',
+            'do.view', 'do.process', 'do.release', 'do.manage',
+            'traffic.view', 'traffic.process', 'traffic.gateout', 'traffic.manage',
             'ceisa.submit', 'ceisa.view',
         ];
 
@@ -58,6 +63,7 @@ class Bc20CompleteLifecycleTest extends TestCase
                 'email' => 'import@indojaya.co.id',
                 'phone' => '021-5551234',
                 'address' => 'Kawasan Industri Pulogadung, Jakarta Timur',
+                'surat_kuasa_expired_at' => now()->addDays(90),
             ]
         );
 
@@ -115,7 +121,7 @@ class Bc20CompleteLifecycleTest extends TestCase
         $shipment = Shipment::where('nomor_bl_awb', 'MSKU9821739')->first();
         $this->assertNotNull($shipment, 'Shipment BC 2.0 gagal dibuat di database');
         $this->assertEquals('IMPORT', $shipment->type);
-        $this->assertEquals(14, $shipment->documents()->count(), '14 slot checklist dokumen wajib harus terinisialisasi');
+        $this->assertEquals(14, $shipment->documents()->count(), '11 slot checklist + 3 dokumen terunggah harus terinisialisasi');
 
         // Pastikan berkas inti tersimpan di dokumen
         $docBL = $shipment->documents()->where('jenis_dokumen', 'BL_AWB')->first();
@@ -227,7 +233,7 @@ class Bc20CompleteLifecycleTest extends TestCase
             ]);
         $responseGateOut->assertSessionHas('success');
         $shipment->refresh();
-        $this->assertEquals('TRAFFIC_GATE_OUT', $shipment->status_tahap);
+        $this->assertEquals('GATE_OUT', $shipment->status_tahap);
 
         // 5D. Konfirmasi Penerimaan di Gudang Klien (Proof of Delivery / POD)
         $podFile = UploadedFile::fake()->create('POD_TTD_BASAH.jpg', 400, 'image/jpeg');
@@ -277,7 +283,7 @@ class Bc20CompleteLifecycleTest extends TestCase
         $response->assertSessionHas('error');
         $this->assertStringContainsString('DO belum dirilis', session('error'));
         $shipment->refresh();
-        $this->assertNotEquals('TRAFFIC_GATE_OUT', $shipment->status_tahap);
+        $this->assertNotEquals('GATE_OUT', $shipment->status_tahap);
     }
 
     /**

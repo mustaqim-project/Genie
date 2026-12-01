@@ -3,6 +3,10 @@
 namespace App\Services\Ceisa;
 
 use App\Models\CeisaDocument;
+use App\Models\CeisaDocumentVersion;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 
 class CeisaDocumentService
 {
@@ -40,16 +44,39 @@ class CeisaDocumentService
             throw new \Exception('Payload dokumen belum disiapkan untuk validasi skema.');
         }
 
+        $compliance = $this->runLocalCompliance($document, $payload);
+        if ($compliance !== null && !($compliance['valid'] ?? true)) {
+            $firstErrors = collect($compliance['errors'])->take(3)->pluck('message')->implode(' | ');
+            return [
+                'status_code' => 422,
+                'success' => false,
+                'message' => 'Pre-Check Lokal Gagal: ' . $firstErrors,
+                'compliance' => $compliance,
+                'data' => [
+                    'status' => 'error',
+                    'message' => 'Pre-Check Lokal Gagal: ' . $firstErrors,
+                    'compliance' => $compliance,
+                ],
+            ];
+        }
+
+        $jenisDokumen = (string) ($document->jenis_dokumen ?? '20');
+        $serializedPayload = CeisaPayloadSerializer::serialize($payload, $jenisDokumen);
         $endpoint = config('ceisa.endpoints.check_schema', '/document/check');
-        $result = $this->client->send('POST', $endpoint, $payload, $document->nomor_aju);
+        $result = $this->client->send('POST', $endpoint, $serializedPayload, $document->nomor_aju);
+        if ($compliance !== null) {
+            $result['compliance'] = $compliance;
+        }
+        $result['official_schema'] = CeisaPayloadSerializer::validateOfficialSchema($serializedPayload, $jenisDokumen);
 
         return $result;
     }
 
     /**
-     * Kirim dokumen ke CEISA 4.0 DJBC (/document)
+     * Kirim dokumen ke CEISA 4.0 DJBC (/document) dengan compliance gate (BC 2.0 & BC 3.0),
+     * concurrency lock, strict payload serialization, anti-duplikat & versioning snapshot.
      */
-    public function submit(CeisaDocument $document): array
+    public function submit(CeisaDocument $document, bool $isFinal = false, bool $isRevision = false): array
     {
         if ((bool) config('ceisa.api.read_only', true)) {
             return [
@@ -60,37 +87,229 @@ class CeisaDocumentService
             ];
         }
 
-        if (empty($document->raw_payload)) {
-            $shipment = $document->shipment ?? \App\Models\Shipment::where('ceisa_document_id', $document->id)->first();
-            if ($shipment) {
-                app(\App\Services\Ceisa\CeisaHsCodeService::class)->generatePibOrPebFromPackingList($shipment);
-                $document->refresh();
+        $lock = Cache::lock('ceisa_submit_' . $document->id, 30);
+        if (!$lock->get()) {
+            return [
+                'status_code' => 409,
+                'success' => false,
+                'duplicate_blocked' => true,
+                'message' => "Pengiriman dokumen {$document->nomor_aju} sedang diproses oleh request lain. Tunggu beberapa detik untuk mencegah transaksi ganda.",
+                'data' => [
+                    'status' => 'conflict',
+                    'message' => "Pengiriman dokumen {$document->nomor_aju} sedang diproses.",
+                ],
+            ];
+        }
+
+        try {
+            $document->refresh();
+
+            // Proteksi anti-pengiriman ganda (idempotency guard)
+            $currentStatus = strtoupper((string) $document->status);
+            $lockedSubmittedStatuses = ['SUBMITTED', 'TERKIRIM', 'PROSES', 'PAID', 'BILLING', 'SPPB', 'NPE', 'GATE_OUT', 'SELESAI'];
+            if (!$isRevision && in_array($currentStatus, $lockedSubmittedStatuses, true)) {
+                return [
+                    'status_code' => 409,
+                    'success' => false,
+                    'duplicate_blocked' => true,
+                    'message' => "Dokumen {$document->nomor_aju} sudah berstatus {$currentStatus} di CEISA 4.0. Gunakan Cek Status / Tarik Respon (atau Buka Kembali ke Draft jika perlu revisi) untuk menghindari pengiriman ganda.",
+                    'data' => [
+                        'status' => 'conflict',
+                        'message' => "Dokumen sudah berstatus {$currentStatus}.",
+                    ],
+                ];
             }
+
+            if (empty($document->raw_payload)) {
+                $shipment = $document->shipment ?? \App\Models\Shipment::where('ceisa_document_id', $document->id)->first();
+                if ($shipment) {
+                    app(\App\Services\Ceisa\CeisaHsCodeService::class)->generatePibOrPebFromPackingList($shipment);
+                    $document->refresh();
+                }
+            }
+
+            $payload = $document->raw_payload;
+            if (empty($payload)) {
+                throw new \Exception('Payload dokumen belum disiapkan.');
+            }
+
+            $jenisDokumen = (string) ($document->jenis_dokumen ?? '20');
+
+            // Pre-submit compliance gate (BC 2.0 & BC 3.0 mencegah payload cacat terkirim ke DJBC)
+            $compliance = $this->runLocalCompliance($document, $payload);
+            if ($compliance !== null && !($compliance['valid'] ?? true)) {
+                $firstErrors = collect($compliance['errors'])->take(3)->pluck('message')->implode(' | ');
+                $docLabel = $jenisDokumen === '30' ? 'BC 3.0' : 'BC 2.0';
+                return [
+                    'status_code' => 422,
+                    'success' => false,
+                    'message' => "Validasi pra-kirim {$docLabel} gagal: " . $firstErrors,
+                    'compliance' => $compliance,
+                    'data' => [
+                        'status' => 'error',
+                        'message' => "Validasi pra-kirim {$docLabel} gagal: " . $firstErrors,
+                        'compliance' => $compliance,
+                    ],
+                ];
+            }
+
+            $serializedPayload = CeisaPayloadSerializer::serialize($payload, $jenisDokumen);
+            $officialSchema = CeisaPayloadSerializer::validateOfficialSchema($serializedPayload, $jenisDokumen);
+            $payloadHash = hash('sha256', json_encode($serializedPayload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) ?: '');
+            $correlationId = (string) Str::uuid();
+            $nextRetryCount = in_array($currentStatus, ['SUBMISSION_PENDING_RETRY', 'REJECT'], true)
+                ? ((int) $document->retry_count + 1)
+                : (int) $document->retry_count;
+
+            $this->recordVersionSnapshot(
+                $document,
+                $isRevision ? 'REVISION_SUBMIT' : 'PRE_SUBMIT',
+                null,
+                $currentStatus,
+                $currentStatus,
+                $serializedPayload,
+                $payloadHash
+            );
+
+            $baseEndpoint = config('ceisa.endpoints.kirim_dokumen', '/document');
+            $queryParams = [];
+            if ($isFinal) {
+                $queryParams['isFinal'] = 'true';
+            }
+            if ($isRevision) {
+                $queryParams['isRevision'] = 'true';
+            }
+            $endpoint = !empty($queryParams) ? ($baseEndpoint . '?' . http_build_query($queryParams)) : $baseEndpoint;
+
+            $result = $this->client->send('POST', $endpoint, $serializedPayload, $document->nomor_aju, $correlationId);
+            $result['official_schema'] = $officialSchema;
+
+            if ($result['success'] ?? false) {
+                $resData = is_array($result['data'] ?? null) ? $result['data'] : [];
+                $updates = [
+                    'status' => 'SUBMITTED',
+                    'status_description' => $resData['message'] ?? 'Dokumen berhasil dikirim ke gateway CEISA 4.0 DJBC, menunggu pemrosesan sistem.',
+                    'last_response' => $resData,
+                    'payload_sha256' => $payloadHash,
+                    'submitted_at' => now(),
+                    'submitted_by' => auth()->id(),
+                    'retry_count' => $nextRetryCount,
+                    'last_correlation_id' => $correlationId,
+                ];
+
+                if (!empty($resData['idHeader'])) {
+                    $updates['ceisa_header_id'] = (string) $resData['idHeader'];
+                }
+                if (!empty($resData['nomorDaftar'])) {
+                    $updates['nomor_daftar'] = (string) $resData['nomorDaftar'];
+                }
+                if (!empty($resData['tanggalDaftar'])) {
+                    $updates['tanggal_daftar'] = (string) $resData['tanggalDaftar'];
+                }
+                if (!empty($resData['kodeBilling'])) {
+                    $updates['kode_billing'] = (string) $resData['kodeBilling'];
+                }
+                if (isset($resData['totalBilling']) && (float) $resData['totalBilling'] > 0) {
+                    $updates['total_billing'] = (float) $resData['totalBilling'];
+                }
+
+                $document->update($updates);
+                $this->syncLinkedShipmentStage($document->fresh());
+            } else {
+                $statusCode = (int) ($result['status_code'] ?? 0);
+                $resData = is_array($result['data'] ?? null) ? $result['data'] : [];
+                $isConfigError = !empty($result['config_error'])
+                    || !empty($resData['config_error'])
+                    || str_contains(strtolower((string) ($result['message'] ?? $resData['error'] ?? '')), 'kredensial');
+
+                if ($isConfigError) {
+                    $result['message'] = $result['message'] ?? ($resData['error'] ?? 'Kredensial CEISA 4.0 belum dikonfigurasi.');
+                    return $result;
+                }
+
+                if ($statusCode >= 500 || $statusCode === 0 || $statusCode === 408 || $statusCode === 429) {
+                    $document->update([
+                        'status' => 'SUBMISSION_PENDING_RETRY',
+                        'status_description' => 'Gateway CEISA 4.0 mengalami gangguan / timeout (HTTP ' . $statusCode . '). Dokumen aman untuk dikirim ulang tanpa duplikasi.',
+                        'last_response' => $resData,
+                        'retry_count' => $nextRetryCount,
+                        'last_correlation_id' => $correlationId,
+                    ]);
+                    $result['message'] = $result['message'] ?? ('Gateway CEISA 4.0 tidak merespons (HTTP ' . $statusCode . '). Dokumen ditandai Siap Kirim Ulang (Retry).');
+                } else {
+                    $errDetail = $resData['message'] ?? $resData['error'] ?? json_encode($resData, JSON_UNESCAPED_UNICODE);
+                    $document->update([
+                        'status' => 'REJECT',
+                        'status_description' => 'Penolakan gateway (HTTP ' . $statusCode . '): ' . $errDetail,
+                        'last_response' => $resData,
+                        'retry_count' => $nextRetryCount,
+                        'last_correlation_id' => $correlationId,
+                    ]);
+                    $result['message'] = $result['message'] ?? ('Dokumen ditolak oleh CEISA 4.0: ' . $errDetail);
+                }
+            }
+
+            return $result;
+        } finally {
+            $lock->release();
         }
+    }
 
-        $payload = $document->raw_payload;
-        if (empty($payload)) {
-            throw new \Exception('Payload dokumen belum disiapkan.');
-        }
+    /**
+     * Unggah Dokumen Pelengkap (Dokap) PDF ke CEISA 4.0 OpenAPI (/file/dokumen) sebelum kirim draft final.
+     */
+    public function uploadSupportingDocument(CeisaDocument $document, int $seriDokumen, string $filePath): array
+    {
+        $endpoint = config('ceisa.endpoints.upload_dokumen', '/file/dokumen');
+        $npwp = preg_replace('/[^0-9]/', '', (string) ($document->npwp_perusahaan_lokal ?: config('ceisa.company.npwp', '')));
 
-        $endpoint = config('ceisa.endpoints.kirim_dokumen', '/document');
-        $result = $this->client->send('POST', $endpoint, $payload, $document->nomor_aju);
+        return $this->client->sendMultipart(
+            $endpoint,
+            $filePath,
+            [
+                'nomorAju' => (string) $document->nomor_aju,
+                'seriDokumen' => $seriDokumen,
+                'npwp' => $npwp,
+            ],
+            (string) $document->nomor_aju
+        );
+    }
 
-        if ($result['success'] ?? false) {
-            $document->update([
-                'status' => 'SUBMITTED',
-                'status_description' => 'Dokumen berhasil dikirim ke gateway CEISA 4.0 DJBC, menunggu pemrosesan sistem.',
-                'last_response' => $result['data'] ?? [],
+    public function recordVersionSnapshot(
+        CeisaDocument $document,
+        string $actionType,
+        ?string $reason = null,
+        ?string $statusBefore = null,
+        ?string $statusAfter = null,
+        ?array $serializedPayload = null,
+        ?string $payloadHash = null
+    ): void {
+        try {
+            if (!Schema::hasTable('ceisa_document_versions')) {
+                return;
+            }
+
+            $raw = $document->raw_payload ?? [];
+            $hash = $payloadHash ?: hash('sha256', json_encode($serializedPayload ?? $raw, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) ?: '');
+            $nextVer = max(1, ((int) $document->versions()->max('version_number')) + 1);
+
+            CeisaDocumentVersion::create([
+                'ceisa_document_id' => $document->id,
+                'nomor_aju' => $document->nomor_aju,
+                'version_number' => $nextVer,
+                'action_type' => $actionType,
+                'reason' => $reason,
+                'status_before' => $statusBefore,
+                'status_after' => $statusAfter,
+                'payload_sha256' => $hash,
+                'payload_snapshot' => $raw,
+                'ceisa_payload_snapshot' => $serializedPayload,
+                'actor_id' => auth()->id(),
+                'created_at' => now(),
             ]);
-        } else {
-            $document->update([
-                'status' => 'REJECT',
-                'status_description' => 'Penolakan gateway: ' . json_encode($result['data'] ?? []),
-                'last_response' => $result['data'] ?? [],
-            ]);
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('Gagal menyimpan snapshot versi dokumen CEISA: ' . $e->getMessage());
         }
-
-        return $result;
     }
 
     /**
@@ -104,25 +323,7 @@ class CeisaDocumentService
         $result = $this->client->send('GET', $endpoint, [], $document->nomor_aju);
 
         if ($result['success'] ?? false) {
-            $data = $result['data'] ?? [];
-
-            // Parsing format resmi CEISA 4.0 dataStatus
-            $latestStatus = null;
-            $keterangan = null;
-            if (!empty($data['dataStatus']) && is_array($data['dataStatus'])) {
-                $lastStatusItem = end($data['dataStatus']);
-                $latestStatus = $lastStatusItem['kodeStatus'] ?? null;
-                $keterangan = $lastStatusItem['keterangan'] ?? null;
-            }
-
-            $newStatus = $data['status'] ?? ($latestStatus ?? $document->status);
-            $newKeterangan = $data['keterangan'] ?? ($keterangan ?? $document->status_description);
-
-            $document->update([
-                'status' => $newStatus,
-                'status_description' => $newKeterangan,
-                'last_response' => $data,
-            ]);
+            $this->applyParsedStatusResponse($document, $result['data'] ?? []);
         }
 
         return $result;
@@ -139,47 +340,302 @@ class CeisaDocumentService
         $result = $this->client->send('GET', $endpoint, [], $document->nomor_aju);
 
         if ($result['success'] ?? false) {
-            $data = $result['data'] ?? [];
-            $parsed = CeisaDocumentSyncService::parseCeisaStatusResponse(
-                is_array($data['data'] ?? null) ? $data['data'] : $data,
-                (string) ($document->jenis_dokumen ?? '20')
-            );
-
-            $updates = [
-                'last_response' => $data,
-                'status' => $parsed['status'],
-                'status_description' => $parsed['status_description'],
-                'status_billing' => $parsed['status_billing'],
-            ];
-
-            if (!empty($parsed['nomor_daftar'])) {
-                $updates['nomor_daftar'] = $parsed['nomor_daftar'];
-            }
-            if (!empty($parsed['tanggal_daftar'])) {
-                $updates['tanggal_daftar'] = $parsed['tanggal_daftar'];
-            }
-            if (!empty($parsed['jalur'])) {
-                $updates['jalur'] = strtoupper($parsed['jalur']);
-            }
-            if (!empty($parsed['nomor_sppb_npe'])) {
-                $updates['nomor_sppb_npe'] = $parsed['nomor_sppb_npe'];
-            }
-            if (!empty($parsed['tanggal_sppb_npe'])) {
-                $updates['tanggal_sppb_npe'] = $parsed['tanggal_sppb_npe'];
-            }
-            if (!empty($parsed['kode_billing'])) {
-                $updates['kode_billing'] = $parsed['kode_billing'];
-            }
-            if (!empty($parsed['total_billing'])) {
-                $updates['total_billing'] = $parsed['total_billing'];
-            }
-            if (!empty($parsed['tgl_jatuh_tempo_billing'])) {
-                $updates['tgl_jatuh_tempo_billing'] = $parsed['tgl_jatuh_tempo_billing'];
-            }
-
-            $document->update($updates);
+            $this->applyParsedStatusResponse($document, $result['data'] ?? []);
         }
 
         return $result;
+    }
+
+    protected function runLocalCompliance(CeisaDocument $document, array $payload): ?array
+    {
+        return match ((string) $document->jenis_dokumen) {
+            '20' => DocumentBC20Service::validateCompliance($payload),
+            '30' => DocumentBC30Service::validateCompliance($payload),
+            default => null,
+        };
+    }
+
+    protected function applyParsedStatusResponse(CeisaDocument $document, array $data): void
+    {
+        $parsed = CeisaDocumentSyncService::parseCeisaStatusResponse(
+            is_array($data['data'] ?? null) ? $data['data'] : $data,
+            (string) ($document->jenis_dokumen ?? '20')
+        );
+
+        $updates = [
+            'last_response' => $data,
+            'status' => $parsed['status'],
+            'status_description' => $parsed['status_description'],
+            'status_billing' => $parsed['status_billing'],
+        ];
+
+        if (!empty($parsed['nomor_daftar'])) {
+            $updates['nomor_daftar'] = $parsed['nomor_daftar'];
+        }
+        if (!empty($parsed['tanggal_daftar'])) {
+            $updates['tanggal_daftar'] = $parsed['tanggal_daftar'];
+        }
+        if (!empty($parsed['jalur'])) {
+            $updates['jalur'] = strtoupper($parsed['jalur']);
+        }
+        if (!empty($parsed['nomor_sppb_npe'])) {
+            $updates['nomor_sppb_npe'] = $parsed['nomor_sppb_npe'];
+        }
+        if (!empty($parsed['tanggal_sppb_npe'])) {
+            $updates['tanggal_sppb_npe'] = $parsed['tanggal_sppb_npe'];
+        }
+        if (!empty($parsed['kode_billing'])) {
+            $updates['kode_billing'] = $parsed['kode_billing'];
+        }
+        if (!empty($parsed['total_billing'])) {
+            $updates['total_billing'] = $parsed['total_billing'];
+        }
+        if (!empty($parsed['tgl_jatuh_tempo_billing'])) {
+            $updates['tgl_jatuh_tempo_billing'] = $parsed['tgl_jatuh_tempo_billing'];
+        }
+
+        $document->update($updates);
+        $this->syncLinkedShipmentStage($document->fresh());
+    }
+
+    /**
+     * Diagnosis error API CEISA & rekomendasi tindak lanjut operasional untuk Monitoring & Troubleshooting.
+     *
+     * @return array{category: string, summary: string, recommendation: string, can_retry: bool}
+     */
+    public static function diagnoseApiError(?int $statusCode, mixed $responseBody, ?string $docStatus = null): array
+    {
+        $bodyArr = is_array($responseBody) ? $responseBody : [];
+        $rawMsg = trim((string) (
+            $bodyArr['message']
+            ?? $bodyArr['error']
+            ?? (is_array($bodyArr['data'] ?? null) ? ($bodyArr['data']['message'] ?? $bodyArr['data']['error'] ?? '') : '')
+        ));
+
+        if ($statusCode === 403 || str_contains(strtolower($rawMsg), 'read-only')) {
+            return [
+                'category' => 'READ_ONLY_GUARD',
+                'summary' => $rawMsg !== '' ? $rawMsg : 'Mode Tarik Data Saja (Read-Only) aktif.',
+                'recommendation' => 'Nonaktifkan CEISA_READ_ONLY=false di .env / Pengaturan CEISA saat siap mengirim dokumen ke DJBC.',
+                'can_retry' => false,
+            ];
+        }
+
+        if (!empty($bodyArr['config_error']) || str_contains(strtolower($rawMsg), 'kredensial')) {
+            return [
+                'category' => 'CREDENTIAL_MISSING',
+                'summary' => $rawMsg !== '' ? $rawMsg : 'Kredensial host-to-host CEISA 4.0 belum lengkap.',
+                'recommendation' => 'Lengkapi CEISA_API_KEY, CEISA_USERNAME, dan CEISA_PASSWORD di konfigurasi .env.',
+                'can_retry' => false,
+            ];
+        }
+
+        if ($statusCode === 401) {
+            return [
+                'category' => 'AUTH_EXPIRED',
+                'summary' => $rawMsg !== '' ? $rawMsg : 'Token autentikasi CEISA 4.0 ditolak / kedaluwarsa (HTTP 401).',
+                'recommendation' => 'Periksa kredensial akun portal CEISA atau lakukan Kirim Ulang agar sistem mengambil JWT baru.',
+                'can_retry' => true,
+            ];
+        }
+
+        if (in_array($statusCode, [400, 422], true) || strtoupper((string) $docStatus) === 'REJECT') {
+            return [
+                'category' => 'SCHEMA_REJECT',
+                'summary' => $rawMsg !== '' ? $rawMsg : 'Gateway DJBC menolak skema/field dokumen.',
+                'recommendation' => 'Buka Wizard 9 Tahap & jalankan Pre-Check Kepatuhan (periksa HS 8-digit, PKB, Bank DHE, Pelabuhan, Dokumen 380/Lartas), lalu simpan & kirim ulang.',
+                'can_retry' => true,
+            ];
+        }
+
+        if ($statusCode === 0 || $statusCode === 408 || $statusCode === 429 || ($statusCode !== null && $statusCode >= 500) || strtoupper((string) $docStatus) === 'SUBMISSION_PENDING_RETRY') {
+            return [
+                'category' => 'GATEWAY_TIMEOUT',
+                'summary' => $rawMsg !== '' ? $rawMsg : 'Timeout / gangguan koneksi gateway CEISA 4.0 (HTTP ' . ($statusCode ?? 0) . ').',
+                'recommendation' => 'Cek Status terlebih dahulu untuk memastikan Nomor Aju belum masuk DJBC, lalu klik Kirim Ulang (Retry) yang aman.',
+                'can_retry' => true,
+            ];
+        }
+
+        return [
+            'category' => 'OK',
+            'summary' => $rawMsg !== '' ? $rawMsg : 'Komunikasi gateway CEISA 4.0 berjalan normal.',
+            'recommendation' => 'Gunakan Cek Status / Tarik Respon NPE secara berkala hingga NPE terbit.',
+            'can_retry' => in_array(strtoupper((string) $docStatus), ['DRAFT', 'REJECT', 'SUBMISSION_PENDING_RETRY'], true),
+        ];
+    }
+
+    /**
+     * Sinkronisasi status pengajuan CEISA (BC 2.0 / BC 3.0) ke alur tahap proyek Shipment (Water Flow).
+     */
+    public function syncLinkedShipmentStage(CeisaDocument $document): void
+    {
+        $shipment = \App\Models\Shipment::withoutGlobalScopes()
+            ->where('ceisa_document_id', $document->id)
+            ->first();
+
+        if (!$shipment) {
+            return;
+        }
+
+        $docStatus = strtoupper((string) $document->status);
+        $isExport = $document->jenis_dokumen === '30' || $shipment->is_export;
+
+        $targetStage = match ($docStatus) {
+            'SUBMITTED', 'PROSES' => 'CEISA_SUBMITTED',
+            'BILLING' => 'BILLING_ISSUED',
+            'SPPB' => 'TRAFFIC_SPPB',
+            'NPE' => 'NPE_ISSUED',
+            'HOLD', 'SPJM', 'MERAH' => 'TRAFFIC_HOLD',
+            default => null,
+        };
+
+        $updatePayload = [];
+        if (!empty($document->jalur) && empty($shipment->customs_channel)) {
+            $updatePayload['customs_channel'] = strtoupper((string) $document->jalur);
+        } elseif (!empty($document->jalur) && strtoupper((string) $document->jalur) !== strtoupper((string) $shipment->customs_channel)) {
+            $updatePayload['customs_channel'] = strtoupper((string) $document->jalur);
+        }
+
+        if ($targetStage !== null) {
+            // Prioritas progresif agar stage operasional hilir (DO_RELEASED, GATE_OUT, POD, INVOICE) tidak mundur
+            $stageRank = [
+                'DOC_COLLECTING' => 1, 'DRAFT' => 1, 'P01_INTAKE' => 1,
+                'DOC_READY' => 2, 'P02_DOCS_VERIFIED' => 2,
+                'HS_DETECTED' => 3, 'DRAFT_REVIEW' => 3, 'P03_HS_DETECTED' => 3, 'P04_CEISA_DRAFT' => 3,
+                'CEISA_SUBMITTED' => 4, 'P05_CEISA_SUBMITTED' => 4,
+                'BILLING_ISSUED' => 5,
+                'DO_PROCESSING' => 6, 'DO_REQUESTED' => 6, 'STUFFING' => 6, 'P07_DO_RELEASE' => 6,
+                'DO_RELEASED' => 7, 'GATE_IN_CY' => 7, 'P06_CUSTOMS_CLEARANCE' => 7,
+                'TRAFFIC_HOLD' => 8, 'INSPECTION_CUSTOMS' => 8,
+                'TRAFFIC_SPPB' => 9, 'SPPB_RELEASED' => 9, 'NPE_ISSUED' => 9,
+                'TRAFFIC_GATE_OUT' => 10, 'GATE_OUT' => 10, 'VESSEL_DEPARTED' => 10, 'P08_TRAFFIC_DELIVERY' => 10,
+                'DELIVERED_POD' => 11,
+                'INVOICED_P19' => 12, 'COMPLETED' => 12, 'P09_COMPLETED' => 12,
+            ];
+
+            $currentRank = $stageRank[$shipment->status_tahap ?? ''] ?? 0;
+            $targetRank = $stageRank[$targetStage] ?? 0;
+
+            if ($targetRank > $currentRank) {
+                if ($isExport && $targetStage === 'TRAFFIC_SPPB') {
+                    $targetStage = 'NPE_ISSUED';
+                }
+                $updatePayload['status_tahap'] = $targetStage;
+            }
+        }
+
+        if (!empty($updatePayload)) {
+            $shipment->update($updatePayload);
+        }
+    }
+
+    /**
+     * Ekstrak arsip ZIP bundle wizard secara aman dengan proteksi Zip Slip,
+     * pembatasan jumlah file (maks 50), whitelist ekstensi, dan batas ukuran stream (maks 15 MB).
+     *
+     * @return array{files: array<int, \Illuminate\Http\UploadedFile>, temp_dir: string|null}
+     */
+    public static function extractSafeBundleZip(\Illuminate\Http\UploadedFile $zipFile, string $dirPrefix = 'genie_wiz_'): array
+    {
+        if (!class_exists(\ZipArchive::class)) {
+            return ['files' => [], 'temp_dir' => null];
+        }
+
+        $zip = new \ZipArchive();
+        if ($zip->open($zipFile->getRealPath()) !== true) {
+            throw new \InvalidArgumentException('File arsip ZIP tidak valid atau rusak.');
+        }
+
+        $tmpDir = sys_get_temp_dir() . DIRECTORY_SEPARATOR . $dirPrefix . uniqid('', true);
+        if (!@mkdir($tmpDir, 0755, true) && !is_dir($tmpDir)) {
+            $zip->close();
+            throw new \RuntimeException('Gagal membuat direktori sementara ekstraksi ZIP.');
+        }
+
+        $allowedExts = ['pdf', 'jpg', 'jpeg', 'png', 'webp'];
+        $maxFiles = min((int) $zip->numFiles, 50);
+        $maxBytes = 15 * 1024 * 1024;
+        $totalBytes = 0;
+        $extractedFiles = [];
+
+        try {
+            for ($i = 0; $i < $maxFiles; $i++) {
+                $entryName = (string) $zip->getNameIndex($i);
+                if ($entryName === '' || str_ends_with($entryName, '/')) {
+                    continue;
+                }
+
+                // Tolak keras segala pola Zip Slip / Path Traversal / Null byte / Absolute path
+                if (
+                    str_contains($entryName, '..')
+                    || str_contains($entryName, "\0")
+                    || str_starts_with($entryName, '/')
+                    || str_starts_with($entryName, '\\')
+                    || preg_match('/^[A-Za-z]:/', $entryName) === 1
+                ) {
+                    throw new \InvalidArgumentException("Entry ZIP ditolak karena indikasi path traversal (Zip Slip): {$entryName}");
+                }
+
+                $normalized = str_replace('\\', '/', $entryName);
+                $baseName = basename($normalized);
+                $entryExt = strtolower(pathinfo($baseName, PATHINFO_EXTENSION));
+
+                if (!in_array($entryExt, $allowedExts, true)) {
+                    continue;
+                }
+
+                $stream = $zip->getStream($entryName);
+                if ($stream === false) {
+                    continue;
+                }
+
+                $safeName = $i . '_' . preg_replace('/[^A-Za-z0-9._-]/', '_', $baseName);
+                $destPath = $tmpDir . DIRECTORY_SEPARATOR . $safeName;
+                $out = @fopen($destPath, 'wb');
+                if ($out === false) {
+                    fclose($stream);
+                    continue;
+                }
+
+                try {
+                    while (!feof($stream)) {
+                        $chunk = fread($stream, 65536);
+                        if ($chunk === false) {
+                            break;
+                        }
+                        $totalBytes += strlen($chunk);
+                        if ($totalBytes > $maxBytes) {
+                            throw new \InvalidArgumentException('Total ukuran ekstraksi arsip ZIP melebihi batas 15 MB.');
+                        }
+                        fwrite($out, $chunk);
+                    }
+                } finally {
+                    fclose($out);
+                    fclose($stream);
+                }
+
+                $extractedFiles[] = new \Illuminate\Http\UploadedFile(
+                    $destPath,
+                    $baseName,
+                    @mime_content_type($destPath) ?: null,
+                    null,
+                    true
+                );
+            }
+        } catch (\Throwable $e) {
+            // Bersihkan direktori sementara jika ekstraksi gagal atau dibatalkan
+            foreach (glob($tmpDir . DIRECTORY_SEPARATOR . '*') ?: [] as $leftover) {
+                if (is_file($leftover)) {
+                    @unlink($leftover);
+                }
+            }
+            @rmdir($tmpDir);
+            $zip->close();
+            throw $e;
+        }
+
+        $zip->close();
+        return ['files' => $extractedFiles, 'temp_dir' => $tmpDir];
     }
 }

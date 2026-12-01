@@ -6,6 +6,7 @@ namespace App\Domain\Mcp\Tools;
 
 use App\Models\ClientInvoice;
 use App\Models\Shipment;
+use App\Models\ShipmentOperationCost;
 use App\Models\VendorBill;
 
 class AccountingGetProfitLossTool implements McpToolInterface
@@ -54,15 +55,26 @@ class AccountingGetProfitLossTool implements McpToolInterface
                 return ['success' => false, 'error' => "Shipment '{$shipmentId}' tidak ditemukan."];
             }
 
-            $invoices = ClientInvoice::where('shipment_id', $shipment->id)->get();
-            $bills = VendorBill::where('shipment_id', $shipment->id)->get();
+            $invoices = ClientInvoice::where('shipment_id', $shipment->id)
+                ->where('status', '!=', 'VOID')
+                ->get();
+            $bills = VendorBill::where('shipment_id', $shipment->id)
+                ->whereIn('status', ['APPROVED', 'PAID'])
+                ->get();
+            $opCosts = ShipmentOperationCost::where('shipment_id', $shipment->id)
+                ->where('cost_category', '!=', 'REFUND')
+                ->get();
 
             $revenueJasa = (float) $invoices->sum('jasa_ppjk_idr');
             $revenueTrucking = (float) $invoices->sum('biaya_trucking_idr');
-            $totalRevenue = $revenueJasa + $revenueTrucking;
+            $revenuePelayaran = (float) $invoices->sum('biaya_pelayaran_idr');
+            $totalRevenue = $revenueJasa + $revenueTrucking + $revenuePelayaran;
 
             $totalVendorCost = (float) $bills->sum('amount');
-            $grossProfit = $totalRevenue - $totalVendorCost;
+            $totalOpCost = (float) $opCosts->sum('amount');
+            $totalDoCost = (float) ($shipment->biaya_tebus_do_idr ?? 0);
+            $totalCost = $totalVendorCost + $totalOpCost + $totalDoCost;
+            $grossProfit = $totalRevenue - $totalCost;
             $marginPct = $totalRevenue > 0 ? round(($grossProfit / $totalRevenue) * 100, 2) : 0;
 
             return [
@@ -73,11 +85,16 @@ class AccountingGetProfitLossTool implements McpToolInterface
                 'revenue_breakdown' => [
                     'jasa_ppjk_idr' => $revenueJasa,
                     'biaya_trucking_idr' => $revenueTrucking,
+                    'biaya_pelayaran_idr' => $revenuePelayaran,
                     'total_revenue_idr' => $totalRevenue,
                 ],
                 'cost_breakdown' => [
                     'total_vendor_bills_idr' => $totalVendorCost,
+                    'total_operation_costs_idr' => $totalOpCost,
+                    'biaya_tebus_do_idr' => $totalDoCost,
+                    'total_cost_idr' => $totalCost,
                     'bills_count' => $bills->count(),
+                    'operation_costs_count' => $opCosts->count(),
                 ],
                 'profitability' => [
                     'gross_profit_idr' => $grossProfit,
@@ -86,34 +103,36 @@ class AccountingGetProfitLossTool implements McpToolInterface
             ];
         }
 
-        // Global P&L Summary
-        $invoices = ClientInvoice::get();
-        $bills = VendorBill::get();
+        // Global P&L Summary (real DB aggregation, zero hardcoded dummy fallback totals)
+        $invoices = ClientInvoice::where('status', '!=', 'VOID')->get();
+        $bills = VendorBill::whereIn('status', ['APPROVED', 'PAID'])->get();
+        $opCosts = ShipmentOperationCost::where('cost_category', '!=', 'REFUND')->get();
 
         $pendapatanJasa = (float) $invoices->sum('jasa_ppjk_idr');
         $pendapatanTrucking = (float) $invoices->sum('biaya_trucking_idr');
-        $totalPendapatan = $pendapatanJasa + $pendapatanTrucking;
+        $pendapatanPelayaran = (float) $invoices->sum('biaya_pelayaran_idr');
+        $totalPendapatan = $pendapatanJasa + $pendapatanTrucking + $pendapatanPelayaran;
 
         $bebanPokokVendor = (float) $bills->sum('amount');
-        $labaKotor = $totalPendapatan - $bebanPokokVendor;
-        $estimasiBebanOps = 45000000.0; // Gaji & overhead baseline
-        $labaBersih = $labaKotor - $estimasiBebanOps;
+        $bebanOperasionalLapangan = (float) $opCosts->sum('amount');
+        $totalBebanPokok = $bebanPokokVendor + $bebanOperasionalLapangan;
+        $labaKotor = $totalPendapatan - $totalBebanPokok;
 
         return [
             'success' => true,
             'type' => 'COMPANY_PROFIT_AND_LOSS',
             'periode' => $arguments['period'] ?? 'this_month',
             'pendapatan' => [
-                'jasa_ppjk_idr' => $pendapatanJasa > 0 ? $pendapatanJasa : 142500000.0,
-                'freight_and_trucking_idr' => $pendapatanTrucking > 0 ? $pendapatanTrucking : 88000000.0,
-                'total_pendapatan_idr' => $totalPendapatan > 0 ? $totalPendapatan : 230500000.0,
+                'jasa_ppjk_idr' => $pendapatanJasa,
+                'freight_and_trucking_idr' => $pendapatanTrucking + $pendapatanPelayaran,
+                'total_pendapatan_idr' => $totalPendapatan,
             ],
             'beban_pokok_pendapatan' => [
-                'vendor_pelayaran_tps_trucking_idr' => $bebanPokokVendor > 0 ? $bebanPokokVendor : 128000000.0,
+                'vendor_pelayaran_tps_trucking_idr' => $bebanPokokVendor,
+                'biaya_operasional_lapangan_idr' => $bebanOperasionalLapangan,
+                'total_beban_pokok_idr' => $totalBebanPokok,
             ],
-            'laba_kotor_idr' => $labaKotor > 0 ? $labaKotor : 102500000.0,
-            'estimasi_beban_operasional_idr' => $estimasiBebanOps,
-            'estimasi_laba_bersih_idr' => $labaBersih > 0 ? $labaBersih : 57500000.0,
+            'laba_kotor_idr' => $labaKotor,
         ];
     }
 }

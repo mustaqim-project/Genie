@@ -46,13 +46,24 @@ class QuotationController extends Controller implements HasMiddleware
         }
 
         $quotations = $query->latest()->paginate(10);
-        $clients = Client::orderBy('name')->get();
+        $clients = Client::select(['id', 'name', 'code', 'surat_kuasa_expired_at', 'is_active'])
+            ->orderBy('name')
+            ->get();
+
+        $quoAgg = Quotation::selectRaw("
+            COUNT(*) as total,
+            SUM(CASE WHEN status = 'DRAFT' THEN 1 ELSE 0 END) as draft,
+            SUM(CASE WHEN status = 'SENT' THEN 1 ELSE 0 END) as sent,
+            SUM(CASE WHEN status = 'ACCEPTED' THEN 1 ELSE 0 END) as accepted,
+            SUM(CASE WHEN discount_approval_status = 'PENDING_APPROVAL' THEN 1 ELSE 0 END) as pending_approval
+        ")->first();
+
         $stats = [
-            'total' => Quotation::count(),
-            'draft' => Quotation::where('status', 'DRAFT')->count(),
-            'sent' => Quotation::where('status', 'SENT')->count(),
-            'accepted' => Quotation::where('status', 'ACCEPTED')->count(),
-            'pending_approval' => Quotation::where('discount_approval_status', 'PENDING_APPROVAL')->count(),
+            'total' => (int) ($quoAgg->total ?? 0),
+            'draft' => (int) ($quoAgg->draft ?? 0),
+            'sent' => (int) ($quoAgg->sent ?? 0),
+            'accepted' => (int) ($quoAgg->accepted ?? 0),
+            'pending_approval' => (int) ($quoAgg->pending_approval ?? 0),
         ];
 
         return view('crm.quotations_index', compact('quotations', 'clients', 'stats'));
@@ -82,6 +93,18 @@ class QuotationController extends Controller implements HasMiddleware
             'total_estimate' => 'nullable|numeric|min:0',
         ]);
 
+        // BR-03: Validasi Klien aktif & Surat Kuasa PPJK berlaku >= 30 hari kalender
+        $client = Client::find($validated['client_id']);
+        if (!$client || !$client->hasValidSuratKuasa(30)) {
+            $errMsg = $client
+                ? $client->suratKuasaFailureReason(30)
+                : 'Klien tidak ditemukan.';
+            if ($request->expectsJson()) {
+                return response()->json(['status' => 'error', 'success' => false, 'message' => $errMsg], 422);
+            }
+            return back()->withInput()->with('error', $errMsg);
+        }
+
         $quotation = DB::transaction(function () use ($validated) {
             $nextNum = Quotation::count() + 1;
             $quotationNumber = 'QUO-' . date('Ym') . '-' . str_pad($nextNum, 4, '0', STR_PAD_LEFT);
@@ -107,7 +130,7 @@ class QuotationController extends Controller implements HasMiddleware
                 $subtotal = (float) ($validated['total_estimate'] ?? 0);
             }
 
-            $ppn = $subtotal * 0.11; // PPN 11%
+            $ppn = round($subtotal * 0.011, 2); // PPN 1.1% (PMK 71/2022)
             $total = $subtotal + $ppn;
 
             $status = $hasDiscountExceeded ? 'DRAFT' : 'SENT';
@@ -265,13 +288,15 @@ class QuotationController extends Controller implements HasMiddleware
         $quotation = Quotation::with('client')->findOrFail($id);
         $client = $quotation->client;
 
-        // Validasi Surat Kuasa PPJK Klien
-        if (!$client || !$client->surat_kuasa_expired_at) {
-            return back()->with('error', 'Surat kuasa PPJK klien belum terdaftar. Lengkapi surat kuasa di data Klien sebelum membuat project.');
-        }
-
-        if (now()->isAfter($client->surat_kuasa_expired_at)) {
-            return back()->with('error', "Surat kuasa PPJK klien [{$client->name}] telah kedaluwarsa pada " . $client->surat_kuasa_expired_at->format('d/m/Y') . ". Pembukaan project baru diblokir.");
+        // BR-03: Validasi Klien aktif & Surat Kuasa PPJK berlaku >= 30 hari kalender
+        if (!$client || !$client->hasValidSuratKuasa(30)) {
+            $errMsg = $client
+                ? $client->suratKuasaFailureReason(30)
+                : 'Surat kuasa PPJK klien belum terdaftar. Lengkapi surat kuasa di data Klien sebelum membuat project.';
+            if ($request->expectsJson()) {
+                return response()->json(['status' => 'error', 'success' => false, 'message' => $errMsg], 422);
+            }
+            return back()->with('error', $errMsg);
         }
 
         $validated = $request->validate([
@@ -302,53 +327,79 @@ class QuotationController extends Controller implements HasMiddleware
      */
     public function convertToInvoice(string $id, Request $request)
     {
-        $quotation = Quotation::with(['client', 'lines'])->findOrFail($id);
+        Gate::authorize('crm.deal');
 
-        if ($quotation->discount_approval_status === 'PENDING_APPROVAL') {
-            return back()->with('error', 'Penawaran ini belum disetujui Pimpinan karena memuat diskon > 10%.');
-        }
+        try {
+            $quotation = null;
+            $invoice = DB::transaction(function () use ($id, $request, &$quotation) {
+                $quotation = Quotation::with(['client', 'lines'])->lockForUpdate()->findOrFail($id);
 
-        $invoice = DB::transaction(function () use ($quotation, $request) {
-            $quotation->update(['status' => 'ACCEPTED']);
+                if ($quotation->discount_approval_status === 'PENDING_APPROVAL') {
+                    throw new \DomainException('Penawaran ini belum disetujui Pimpinan karena memuat diskon > 10%.');
+                }
 
-            $totalTagihan = (float) $quotation->total_idr;
-            $jatuhTempo = $request->jatuh_tempo ? \Carbon\Carbon::parse($request->jatuh_tempo) : now()->addDays(14);
+                if (in_array($quotation->status, ['REJECTED', 'EXPIRED'], true)) {
+                    throw new \DomainException("Penawaran {$quotation->quotation_no} berstatus {$quotation->status} sehingga tidak dapat dikonversi menjadi Invoice.");
+                }
 
-            $inv = \App\Models\ClientInvoice::create([
-                'invoice_no' => \App\Models\ClientInvoice::generateInvoiceNo(),
-                'quotation_id' => $quotation->id,
-                'client_id' => $quotation->client_id,
-                'tanggal' => now(),
-                'jatuh_tempo' => $jatuhTempo,
-                'jasa_ppjk_idr' => $quotation->subtotal_idr,
-                'subtotal_idr' => $quotation->subtotal_idr,
-                'ppn_jasa_idr' => $quotation->ppn_idr,
-                'total_tagihan_idr' => $totalTagihan,
-                'deposit_deducted_idr' => 0,
-                'sisa_tagihan_idr' => $totalTagihan,
-                'status' => 'UNPAID',
-                'created_by_user_id' => auth()->id(),
-            ]);
+                $existing = \App\Models\ClientInvoice::where('quotation_id', $quotation->id)
+                    ->where('status', '!=', 'VOID')
+                    ->lockForUpdate()
+                    ->first();
 
-            // Salin seluruh baris rincian quotation ke client_invoice_lines
-            if ($quotation->lines->isNotEmpty()) {
-                foreach ($quotation->lines as $line) {
+                if ($existing) {
+                    throw new \DomainException("Penawaran {$quotation->quotation_no} sudah pernah dikonversi menjadi Invoice {$existing->invoice_no}.");
+                }
+
+                $quotation->update(['status' => 'ACCEPTED']);
+
+                $totalTagihan = (float) $quotation->total_idr;
+                $jatuhTempo = $request->jatuh_tempo ? \Carbon\Carbon::parse($request->jatuh_tempo) : now()->addDays(14);
+
+                $inv = \App\Models\ClientInvoice::create([
+                    'invoice_no' => \App\Models\ClientInvoice::generateInvoiceNo(),
+                    'quotation_id' => $quotation->id,
+                    'client_id' => $quotation->client_id,
+                    'tanggal' => now(),
+                    'jatuh_tempo' => $jatuhTempo,
+                    'jasa_ppjk_idr' => $quotation->subtotal_idr,
+                    'subtotal_idr' => $quotation->subtotal_idr,
+                    'ppn_jasa_idr' => $quotation->ppn_idr,
+                    'total_tagihan_idr' => $totalTagihan,
+                    'deposit_deducted_idr' => 0,
+                    'sisa_tagihan_idr' => $totalTagihan,
+                    'status' => 'UNPAID',
+                    'created_by_user_id' => auth()->id(),
+                ]);
+
+                // Salin seluruh baris rincian quotation ke client_invoice_lines
+                if ($quotation->lines->isNotEmpty()) {
+                    foreach ($quotation->lines as $line) {
+                        \App\Models\ClientInvoiceLine::create([
+                            'invoice_id' => $inv->id,
+                            'description' => $line->description . ($line->quantity > 1 ? " ({$line->quantity} {$line->unit})" : ''),
+                            'amount' => $line->subtotal_idr,
+                        ]);
+                    }
+                } else {
                     \App\Models\ClientInvoiceLine::create([
                         'invoice_id' => $inv->id,
-                        'description' => $line->description . ($line->quantity > 1 ? " ({$line->quantity} {$line->unit})" : ''),
-                        'amount' => $line->subtotal_idr,
+                        'description' => "Jasa Logistik & Kepabeanan sesuai Penawaran {$quotation->quotation_no}",
+                        'amount' => $quotation->subtotal_idr,
                     ]);
                 }
-            } else {
-                \App\Models\ClientInvoiceLine::create([
-                    'invoice_id' => $inv->id,
-                    'description' => "Jasa Logistik & Kepabeanan sesuai Penawaran {$quotation->quotation_no}",
-                    'amount' => $quotation->subtotal_idr,
-                ]);
-            }
 
-            return $inv;
-        });
+                if ($totalTagihan > 0) {
+                    app(\App\Services\Accounting\AccountingService::class)->recordClientInvoiceIssued($inv, auth()->id());
+                }
+
+                return $inv;
+            });
+        } catch (\DomainException $e) {
+            return $request->expectsJson()
+                ? response()->json(['message' => $e->getMessage()], 422)
+                : back()->with('error', $e->getMessage());
+        }
 
         return redirect()->route('finance.invoices.show', $invoice->id)
             ->with('success', "Invoice {$invoice->invoice_no} berhasil diterbitkan dari Penawaran {$quotation->quotation_no}.");

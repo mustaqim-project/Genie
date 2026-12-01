@@ -26,6 +26,7 @@
 
 @push('scripts')
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script src="{{ asset('js/offline-behandle.js') }}"></script>
 @endpush
 
 @section('content')
@@ -54,13 +55,39 @@
             </p>
         </div>
 
-        <div class="flex items-center gap-2 w-full sm:w-auto">
+        <div class="flex items-center gap-2 w-full sm:w-auto flex-wrap">
+            <span id="offline-behandle-queue-badge" class="hidden inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-[10px] bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 text-[11px] font-semibold">
+                <i data-lucide="cloud-off" class="w-3.5 h-3.5"></i>
+                <span>Antrean Foto Offline: <strong id="offline-behandle-queue-count" class="font-mono">0</strong></span>
+            </span>
+            <button type="button" id="btn-retry-offline-behandle" onclick="window.flushOfflineBehandleQueue && window.flushOfflineBehandleQueue()" class="hidden btn-apple-gray !h-8 !px-3 !text-[11px] text-[#0284c7] font-semibold">
+                <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                <span>Sinkronkan Antrean</span>
+            </button>
+            <x-contextual-email-trigger account-code="traffic" linked-module="traffic" linkable-type="App\Models\Shipment" label="Email Center Traffic" />
+            <a href="{{ route('core.traffic.ops') }}" class="btn-apple-tinted w-full sm:w-auto">
+                <i data-lucide="clipboard-list" class="w-4 h-4"></i>
+                <span>Surat Tugas, Trucking Portal &amp; Messenger</span>
+            </a>
             <a href="{{ route('core.document.index') }}" class="btn-apple-gray w-full sm:w-auto">
                 <i data-lucide="arrow-left" class="w-4 h-4"></i>
                 <span>Kembali ke Dokumen</span>
             </a>
         </div>
     </header>
+
+    <div id="offline-behandle-error-notice" role="alert" class="hidden rounded-[14px] bg-[#FF3B30]/10 border border-[#FF3B30]/25 px-4 py-3 text-[12px] text-[#C41E17] dark:text-[#FF453A] flex items-start justify-between gap-3">
+        <div class="flex items-start gap-2.5">
+            <i data-lucide="alert-circle" class="w-4 h-4 shrink-0 mt-0.5"></i>
+            <div>
+                <div class="font-bold">Sinkronisasi Foto Behandle Offline Ditolak</div>
+                <div id="offline-behandle-error-message" class="mt-0.5 text-[11px]"></div>
+            </div>
+        </div>
+        <button type="button" id="btn-dismiss-offline-behandle-error" onclick="window.clearOfflineBehandleError && window.clearOfflineBehandleError()" class="p-1 rounded-[8px] hover:bg-[#FF3B30]/15 transition-colors cursor-pointer shrink-0" aria-label="Tutup pesan error">
+            <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+    </div>
 
     <!-- 2. 4 CUSTOMS CHANNEL FILTER PILLS (Apple HIG Status Indicators) -->
     <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-[12px] font-semibold">
@@ -108,7 +135,7 @@
             <span class="text-[12px] text-black/45 dark:text-white/45 hidden sm:block">Pergerakan fisik TPS menuju pabrik klien</span>
         </div>
 
-        <div class="table-responsive flex-1">
+        <div class="table-responsive overflow-x-auto flex-1">
             <table class="w-full text-left text-[13px]">
                 <thead class="text-[11px] font-semibold text-black/50 dark:text-white/50 uppercase tracking-wider bg-black/[0.02] dark:bg-white/[0.02] border-b border-black/5 dark:border-white/10">
                     <tr>
@@ -217,8 +244,13 @@
                                         <span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-[#FF9500]/15 text-[#FF9500]">DNP</span>
                                     @endif
                                 </div>
-                                <div class="text-[10px] font-mono text-black/50 dark:text-white/50 mt-1">
-                                    {{ $photoCnt }} Foto {{ $shp->new_seal_number ? '/ Segel: ' . $shp->new_seal_number : '' }}
+                                <div class="text-[10px] font-mono text-black/50 dark:text-white/50 mt-1 flex items-center gap-2">
+                                    <span>{{ $photoCnt }} Foto {{ $shp->new_seal_number ? '/ Segel: ' . $shp->new_seal_number : '' }}</span>
+                                    <button type="button"
+                                            onclick="openCustomsStatusModal('{{ route('core.traffic.customs-status', $shp->id) }}', '{{ $shp->shipment_number ?? $shp->project_no }}', '{{ $channel }}')"
+                                            class="text-[10px] font-sans font-semibold text-[#0284c7] hover:underline cursor-pointer">
+                                        Atur Jalur
+                                    </button>
                                 </div>
                             </td>
                             <td class="py-3 px-4">
@@ -541,7 +573,7 @@
                     <select name="shipping_vendor_id" id="trk_input_vendor_id" class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] text-black dark:text-white text-[13px] focus:outline-none focus:border-[#0284c7]">
                         <option value="">-- Pilih Vendor Pelayaran / Airline --</option>
                         @if(isset($shippingVendors))
-                            @foreach($shippingVendors as $v)
+                            @foreach($shippingVendors->where('vendor_type', 'SHIPPING_LINE') as $v)
                                 <option value="{{ $v->id }}">{{ $v->name }} {{ $v->code ? '[' . $v->code . ']' : '' }}</option>
                             @endforeach
                         @endif
@@ -639,11 +671,9 @@
                 <label class="block font-semibold text-black dark:text-white mb-1 text-[12px]">Vendor Trucking / Ekspedisi <span class="text-[#FF3B30]">*</span></label>
                 <input type="text" id="gateout_trucking_vendor" name="trucking_vendor_name" list="trucking_vendor_list" required placeholder="Pilih atau ketik vendor trucking..." class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] text-black dark:text-white text-[13px] focus:outline-none focus:border-[#0284c7]">
                 <datalist id="trucking_vendor_list">
-                    @if(isset($shippingVendors))
-                        @foreach($shippingVendors as $v)
-                            <option value="{{ $v->name }}">{{ $v->code ? '[' . $v->code . ']' : '' }}</option>
-                        @endforeach
-                    @endif
+                    @foreach(($truckingVendors ?? $shippingVendors ?? collect()) as $v)
+                        <option value="{{ $v->name }}">{{ $v->code ? '[' . $v->code . '] ' . ($v->fleet_types ?: '') : '' }}</option>
+                    @endforeach
                     <option value="PT Agung Trans Logistik">Armada Internal ATS</option>
                     <option value="PT Samudera Logistik Nusantara"></option>
                     <option value="PT Dunex Trans Express"></option>
@@ -685,6 +715,12 @@
                 </div>
             </div>
 
+            <div>
+                <label class="block font-semibold text-black dark:text-white mb-1 text-[12px]">Waktu Gate Out Aktual (Opsional)</label>
+                <input type="datetime-local" name="gate_out_at" class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] text-black dark:text-white font-mono text-[13px] focus:outline-none focus:border-[#0284c7]">
+                <span class="text-[10px] text-black/40 dark:text-white/40">Kosongkan untuk menggunakan stempel waktu TPS Online / saat ini</span>
+            </div>
+
             <div class="pt-3 border-t border-black/5 dark:border-white/5 flex items-center justify-end space-x-2">
                 <button type="button" onclick="document.getElementById('modal-gate-out').classList.add('hidden')" class="btn-apple-gray !h-9 text-[12px]">Batal</button>
                 <button type="submit" class="btn-apple-filled !h-9 text-[12px] !bg-[#0284c7] hover:!bg-[#0066D6]">
@@ -713,7 +749,7 @@
         </div>
 
         <!-- Tabel Rincian Biaya Tersimpan -->
-        <div class="rounded-xl border border-black/10 dark:border-white/10 overflow-hidden">
+        <div class="rounded-xl border border-black/10 dark:border-white/10 overflow-x-auto">
             <table class="w-full text-left text-xs">
                 <thead class="bg-slate-50 dark:bg-white/[0.03] text-black/60 dark:text-white/60 font-semibold border-b border-black/10 dark:border-white/10 text-[11px]">
                     <tr>
@@ -814,6 +850,10 @@
 <script>
 let currentTrkLinks = {};
 let currentTrackingShipmentId = null;
+window.__genieOfflineCapabilities = {
+    serviceWorker: typeof navigator !== 'undefined' && 'serviceWorker' in navigator,
+    indexedDB: typeof window !== 'undefined' && 'indexedDB' in window,
+};
 let leafletRadarMap = null;
 let leafletRadarMarkers = [];
 let leafletRadarPolyline = null;
@@ -1061,7 +1101,12 @@ function triggerLiveArrivalDetection() {
 
             // 1. Overlay Map Info
             const badgeModeEl = document.getElementById('radar_overlay_mode_badge');
-            if (badgeModeEl) badgeModeEl.textContent = isAir ? 'LIVE ADS-B RADAR' : 'LIVE AIS RADAR';
+            if (badgeModeEl) {
+                const isEstimated = d.source && /Estimated/i.test(d.source);
+                badgeModeEl.textContent = isEstimated
+                    ? (isAir ? 'ESTIMATED FLIGHT MODEL' : 'ESTIMATED ROUTE MODEL')
+                    : (isAir ? 'LIVE ADS-B RADAR' : 'LIVE AIS RADAR');
+            }
 
             const locLabel = pos.location_label || (isAir ? 'Ruang Udara Kargo Internasional' : 'Perairan Terbuka');
             const overlayLocEl = document.getElementById('radar_overlay_location_label');
@@ -1113,7 +1158,7 @@ function triggerLiveArrivalDetection() {
                 if (pos.speed_knots) speedEl.textContent = `⚡ ${pos.speed_knots} Knots`;
                 else if (pos.speed_kmh) speedEl.textContent = `⚡ ${pos.speed_kmh} km/h`;
                 else if (pos.speed) speedEl.textContent = `⚡ ${pos.speed} ${pos.speed_unit || ''}`;
-                else speedEl.textContent = d.is_arrived ? '0 Knots (Sandar)' : '16 Knots';
+                else speedEl.textContent = d.is_arrived ? '0 Knots (Sandar)' : 'Estimasi Rute (N/A)';
             }
 
             const distEl = document.getElementById('res_live_dist');
@@ -1304,6 +1349,9 @@ function openTrafficEmailModal(shipmentId, shipmentNumber, vesselName, clientEma
                 <label class="block font-semibold text-black dark:text-white mb-1 text-[12px]">Catatan Lapangan</label>
                 <input type="text" name="caption" placeholder="Kondisi barang, pemeriksa DJBC, penyegelan ulang..." class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] text-[13px]">
             </div>
+            <div id="offline-behandle-modal-notice" class="hidden p-2.5 rounded-[10px] bg-amber-500/10 border border-amber-500/25 text-amber-800 dark:text-amber-300 text-[11px]">
+                Mode Offline Aktif (Service Worker + IndexedDB): Foto akan disimpan ke antrean lokal dan otomatis diunggah saat koneksi pulih.
+            </div>
             <div class="pt-3 border-t border-black/5 flex justify-end gap-2">
                 <button type="button" onclick="document.getElementById('modal-inspection-photo').classList.add('hidden')" class="btn-apple-gray !h-9 text-[12px]">Batal</button>
                 <button type="submit" class="btn-apple-filled !h-9 text-[12px]">Simpan Foto Pemeriksaan</button>
@@ -1394,4 +1442,55 @@ function openTrafficEmailModal(shipmentId, shipmentNumber, vesselName, clientEma
         </form>
     </div>
 </div>
+
+<!-- Modal Atur Jalur Pabean (Hijau / Kuning / Merah / Hold) -->
+<div id="modalCustomsStatus" class="hidden fixed inset-0 z-[200] overflow-y-auto bg-black/60 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="app-modal-dialog app-modal-dialog-md rounded-t-[20px] sm:rounded-[20px] bg-white dark:bg-[#1C1C1E] border border-black/10 dark:border-white/10 shadow-2xl p-6 text-[13px] max-w-md w-full space-y-4">
+        <div class="flex items-center justify-between pb-3 border-b border-black/5 dark:border-white/5">
+            <div>
+                <h3 class="text-[16px] font-bold text-black dark:text-white">Atur Jalur Kepabeanan</h3>
+                <p id="customs_status_project_label" class="text-[11px] font-mono text-black/50 dark:text-white/50"></p>
+            </div>
+            <button type="button" onclick="document.getElementById('modalCustomsStatus').classList.add('hidden')" class="p-1 rounded-[8px] text-black/40 hover:text-black dark:hover:text-white cursor-pointer">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+        </div>
+
+        <form id="form-customs-status" action="" method="POST" class="space-y-3.5">
+            @csrf
+            <div>
+                <label class="block font-semibold text-black dark:text-white mb-1 text-[12px]">Jalur Pabean *</label>
+                <select name="channel" id="customs_status_channel" required class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] text-black dark:text-white text-[13px] font-semibold">
+                    <option value="HIJAU">HIJAU (SPPB Langsung)</option>
+                    <option value="KUNING">KUNING (SPJK / Pemeriksaan Dokumen)</option>
+                    <option value="MERAH">MERAH (SPJM / Behandle Fisik)</option>
+                    <option value="HOLD">HOLD (Sengketa / Notul / SPTNP)</option>
+                </select>
+            </div>
+            <div>
+                <label class="block font-semibold text-black dark:text-white mb-1 text-[12px]">Catatan Penjaluran</label>
+                <textarea name="notes" rows="2" placeholder="Nomor SPJM/SPJK, instruksi pemeriksa, atau keterangan hold..." class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] text-black dark:text-white text-[12px]"></textarea>
+            </div>
+            <div class="pt-3 border-t border-black/5 dark:border-white/5 flex justify-end gap-2">
+                <button type="button" onclick="document.getElementById('modalCustomsStatus').classList.add('hidden')" class="btn-apple-gray !h-9 text-[12px]">Batal</button>
+                <button type="submit" class="btn-apple-filled !h-9 text-[12px]">Simpan Jalur</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+function openCustomsStatusModal(actionUrl, projectNo, currentChannel) {
+    var form = document.getElementById('form-customs-status');
+    var modal = document.getElementById('modalCustomsStatus');
+    if (!form || !modal) return;
+    form.action = actionUrl;
+    var label = document.getElementById('customs_status_project_label');
+    if (label) label.textContent = 'Proyek: ' + (projectNo || '-');
+    var select = document.getElementById('customs_status_channel');
+    if (select && currentChannel) select.value = currentChannel;
+    modal.classList.remove('hidden');
+    if (window.lucide) window.lucide.createIcons();
+}
+</script>
 @endsection

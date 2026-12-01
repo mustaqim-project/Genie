@@ -2,30 +2,97 @@
 
 namespace App\Services\Accounting;
 
+use App\Models\AuditLog;
 use App\Models\CashBankAccount;
 use App\Models\ChartOfAccount;
+use App\Models\ClientDeposit;
+use App\Models\ClientDepositUsage;
 use App\Models\ClientInvoice;
 use App\Models\JournalEntry;
 use App\Models\JournalLine;
 use App\Models\Shipment;
+use App\Models\SystemSetting;
+use App\Models\User;
 use App\Models\VendorBill;
+use ArrayObject;
+use Illuminate\Container\Container;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
 class AccountingService
 {
+    protected const COA_CACHE_BINDING = 'accounting.coa_cache';
+
+    /**
+     * Fallback in-memory COA cache when no Laravel Container instance is active.
+     *
+     * @var array<string, array<string, string>>|null
+     */
     protected static ?array $coaCache = null;
 
     /**
-     * Dapatkan ID Bagan Akun (COA) berdasarkan kodenya
+     * Dapatkan ID Bagan Akun (COA) berdasarkan kodenya.
+     * Cache terisolasi per container aplikasi (per request / per test) dan koneksi PDO
+     * agar tidak pernah menyajikan UUID basi lintas RefreshDatabase maupun mutasi COA.
      */
     public static function getCoaId(string $code): ?string
     {
-        if (self::$coaCache === null) {
-            self::$coaCache = ChartOfAccount::pluck('id', 'code')->toArray();
+        $cacheKey = self::resolveConnectionCacheKey();
+        $container = Container::getInstance();
+
+        if ($container !== null) {
+            $container->scopedIf(self::COA_CACHE_BINDING, static fn (): ArrayObject => new ArrayObject());
+
+            /** @var ArrayObject<string, array<string, string>> $store */
+            $store = $container->make(self::COA_CACHE_BINDING);
+
+            if (! $store->offsetExists($cacheKey)) {
+                $store->offsetSet($cacheKey, ChartOfAccount::pluck('id', 'code')->toArray());
+            }
+
+            $map = $store->offsetGet($cacheKey);
+
+            return $map[$code] ?? null;
         }
 
-        return self::$coaCache[$code] ?? null;
+        if (self::$coaCache === null || ! array_key_exists($cacheKey, self::$coaCache)) {
+            self::$coaCache[$cacheKey] = ChartOfAccount::pluck('id', 'code')->toArray();
+        }
+
+        return self::$coaCache[$cacheKey][$code] ?? null;
+    }
+
+    /**
+     * Kosongkan cache Bagan Akun (COA) pada container aktif maupun fallback statis.
+     */
+    public static function flushCoaCache(): void
+    {
+        self::$coaCache = null;
+
+        $container = Container::getInstance();
+        if ($container !== null && $container->resolved(self::COA_CACHE_BINDING)) {
+            /** @var ArrayObject<string, array<string, string>> $store */
+            $store = $container->make(self::COA_CACHE_BINDING);
+            $store->exchangeArray([]);
+        }
+    }
+
+    protected static function resolveConnectionCacheKey(): string
+    {
+        $connection = ChartOfAccount::resolveConnection();
+        $name = method_exists($connection, 'getName') ? ($connection->getName() ?? 'default') : 'default';
+        $database = method_exists($connection, 'getDatabaseName') ? (string) $connection->getDatabaseName() : '';
+        $pdoId = 'none';
+
+        if (method_exists($connection, 'getPdo')) {
+            $pdo = $connection->getPdo();
+            if (is_object($pdo)) {
+                $pdoId = (string) spl_object_id($pdo);
+            }
+        }
+
+        return "{$name}:{$database}:{$pdoId}";
     }
 
     /**
@@ -75,10 +142,19 @@ class AccountingService
             );
         }
 
+        $nonZeroLines = array_values(array_filter(
+            $lines,
+            static fn ($l) => ((float) ($l['debit'] ?? 0)) > 0 || ((float) ($l['credit'] ?? 0)) > 0
+        ));
+
+        if (empty($nonZeroLines)) {
+            return null;
+        }
+
         $totalDebit = 0.0;
         $totalCredit = 0.0;
 
-        foreach ($lines as $line) {
+        foreach ($nonZeroLines as $line) {
             $totalDebit += (float) ($line['debit'] ?? 0);
             $totalCredit += (float) ($line['credit'] ?? 0);
         }
@@ -91,7 +167,7 @@ class AccountingService
             );
         }
 
-        return DB::transaction(function () use ($sourceType, $sourceId, $entryDate, $memo, $lines, $postedById) {
+        return DB::transaction(function () use ($sourceType, $sourceId, $entryDate, $memo, $nonZeroLines, $postedById) {
             $entry = JournalEntry::create([
                 'id' => (string) Str::uuid(),
                 'entry_date' => $entryDate,
@@ -101,11 +177,7 @@ class AccountingService
                 'posted_by_id' => $postedById ?? auth()->id(),
             ]);
 
-            foreach ($lines as $line) {
-                if (($line['debit'] ?? 0) <= 0 && ($line['credit'] ?? 0) <= 0) {
-                    continue;
-                }
-
+            foreach ($nonZeroLines as $line) {
                 JournalLine::create([
                     'id' => (string) Str::uuid(),
                     'entry_id' => $entry->id,
@@ -132,6 +204,10 @@ class AccountingService
     public function recordClientInvoiceIssued(ClientInvoice $invoice, ?string $userId = null): ?JournalEntry
     {
         $totalTagihan = (float) $invoice->total_tagihan_idr;
+        if ($totalTagihan <= 0) {
+            return null;
+        }
+
         $jasaPpjk = (float) $invoice->jasa_ppjk_idr;
         $trucking = (float) $invoice->biaya_trucking_idr;
         $pelayaran = (float) $invoice->biaya_pelayaran_idr;
@@ -211,6 +287,10 @@ class AccountingService
         ?string $paidDate = null,
         ?string $userId = null
     ): ?JournalEntry {
+        if ($amount <= 0) {
+            return null;
+        }
+
         $bankCoaId = self::getCoaForCashBank($account);
         $arCoaId = self::getCoaId('1-1200');
 
@@ -256,6 +336,10 @@ class AccountingService
             'TPS' => self::getCoaId('2-1120'),
             default => self::getCoaId('2-1100'),
         };
+
+        if (!$expenseCoaId || !$payableCoaId) {
+            return null;
+        }
 
         $lines = [
             [
@@ -329,38 +413,89 @@ class AccountingService
         ?CashBankAccount $account = null,
         ?string $paidDate = null,
         ?string $userId = null,
-        bool $bypassEscrowCheck = false
+        bool $bypassEscrowCheck = false,
+        ?string $bypassReason = null
     ): ?JournalEntry {
-        // Gerbang Verifikasi Dana Talangan Masuk (Pre-Funding Escrow Gate - FIX-18)
+        $existing = JournalEntry::where('source_type', 'CUSTOMS_BILLING')
+            ->where('source_id', $shipment->id)
+            ->first();
+
+        if ($existing) {
+            return $existing;
+        }
+
+        $requiredBilling = (float) ($shipment->ceisaDocument?->total_billing ?? 0);
+        if ($shipment->ceisaDocument && $requiredBilling > 0 && ($amount + 0.01) < $requiredBilling) {
+            throw new \DomainException(
+                'Pembayaran Billing MPN G3 Ditolak: Nominal pembayaran kurang dari total billing bea cukai.'
+            );
+        }
+
+        $actor = $userId ? User::with('roles')->find($userId) : auth()->user();
+
+        // Gerbang Verifikasi Dana Talangan Masuk (Pre-Funding Escrow Gate - BR-05)
         if (!$bypassEscrowCheck) {
+            $threshold = 5000000.0;
+            if (Schema::hasTable('system_settings')) {
+                $tariffSettings = SystemSetting::get('shipment_tariff_estimates', []);
+                if (is_array($tariffSettings) && isset($tariffSettings['minimum_escrow_buffer'])) {
+                    $threshold = (float) $tariffSettings['minimum_escrow_buffer'];
+                }
+            }
+
             $isEscrowCleared = false;
 
-            // 1. Cek apakah ada invoice talangan untuk shipment ini yang sudah berstatus PAID
-            $paidInvoice = $shipment->invoices()
-                ->where('status', 'PAID')
-                ->where('talangan_pabean_idr', '>=', $amount)
-                ->first();
-
-            if ($paidInvoice) {
+            // 1. Nominal <= batas minimum escrow buffer
+            if ($amount <= $threshold) {
                 $isEscrowCleared = true;
             }
 
-            // 2. Otorisasi Direksi (R-OWN / R-ADM) sebagai bypass kebijakan kredit
-            $hasExecutiveApproval = auth()->check() && (
-                auth()->user()->hasRole('R-OWN') ||
-                auth()->user()->hasRole('R-ADM') ||
-                auth()->user()->can('setting.manage')
+            // 2. Cek apakah ada invoice talangan untuk shipment ini yang sudah berstatus PAID
+            if (!$isEscrowCleared) {
+                $isEscrowCleared = $shipment->invoices()
+                    ->where('status', 'PAID')
+                    ->where('talangan_pabean_idr', '>=', $amount)
+                    ->exists();
+            }
+
+            // 3. Cek saldo deposit klien berstatus FUNDS_CLEARED / CONFIRMED
+            if (!$isEscrowCleared && $shipment->client_id) {
+                $availableDeposit = (float) ClientDeposit::where('client_id', $shipment->client_id)
+                    ->whereIn('status', ['FUNDS_CLEARED', 'CONFIRMED'])
+                    ->where('saldo_sisa', '>', 0)
+                    ->sum('saldo_sisa');
+
+                if ($availableDeposit >= $amount) {
+                    $isEscrowCleared = true;
+                }
+            }
+
+            // 4. Otorisasi Direksi (R-OWN / R-ADM) atau pemegang setting.manage sebagai bypass kebijakan kredit
+            $hasExecutiveApproval = $actor && (
+                $actor->hasRole(['R-OWN', 'R-ADM']) ||
+                $actor->hasPermission('setting.manage')
             );
 
             if (!$isEscrowCleared && !$hasExecutiveApproval) {
                 throw new \DomainException(
-                    "Pembayaran Billing MPN G3 Ditolak [Escrow Gate]: Dana talangan pabean klien belum berstatus FUNDS_CLEARED (Lunas). Diperlukan pelunasan invoice talangan klien terlebih dahulu atau otorisasi persetujuan khusus Direksi (R-OWN)."
+                    'Pembayaran Billing MPN G3 Ditolak [Escrow Gate]: Saldo deposit klien FUNDS_CLEARED tidak mencukupi dan belum ada pelunasan talangan (BR-05).'
+                );
+            }
+
+            if (!$isEscrowCleared && $hasExecutiveApproval) {
+                AuditLog::record(
+                    'BYPASS_ESCROW_CUSTOMS_BILLING',
+                    Shipment::class,
+                    $shipment->id,
+                    null,
+                    ['amount' => $amount, 'reason' => $bypassReason],
+                    $actor->id
                 );
             }
         }
 
         $piutangTalanganCoaId = self::getCoaId('1-1300');
-        $mandiriCoaId = self::getCoaId('1-1120');
+        $bankCoaId = $account ? self::getCoaForCashBank($account) : self::getCoaId('1-1120');
 
         $lines = [
             [
@@ -369,7 +504,7 @@ class AccountingService
                 'credit' => 0,
             ],
             [
-                'account_id' => $mandiriCoaId,
+                'account_id' => $bankCoaId,
                 'debit' => 0,
                 'credit' => $amount,
             ],
@@ -379,7 +514,108 @@ class AccountingService
         $memo = "Pembayaran Talangan Billing Bea Cukai (MPN G3) Aju: {$nomorAju}";
         $date = $paidDate ?? now()->toDateString();
 
-        return self::createBalancedEntry('CUSTOMS_BILLING', $shipment->id, $date, $memo, $lines, $userId);
+        return self::createBalancedEntry('CUSTOMS_BILLING', $shipment->id, $date, $memo, $lines, $actor?->id ?? $userId);
+    }
+
+    /**
+     * 5B. AUTO-JOURNAL: Penerimaan Setoran Deposit Klien (Escrow Liability)
+     * DR: Kas & Bank (1-1130 / 1-1120 / 1-1110)
+     * CR: 2-1200 Titipan Uang Muka Pabean Klien (Deposit)
+     */
+    public function recordClientDepositReceived(
+        ClientDeposit $deposit,
+        ?CashBankAccount $account = null,
+        ?string $userId = null
+    ): ?JournalEntry {
+        $amount = (float) $deposit->nominal;
+        if ($amount <= 0) {
+            return null;
+        }
+
+        $bankCoaId = self::getCoaForCashBank($account);
+        $depositLiabilityCoaId = self::getCoaId('2-1200');
+        if (!$bankCoaId || !$depositLiabilityCoaId) {
+            return null;
+        }
+
+        $lines = [
+            ['account_id' => $bankCoaId, 'debit' => $amount, 'credit' => 0],
+            ['account_id' => $depositLiabilityCoaId, 'debit' => 0, 'credit' => $amount],
+        ];
+
+        $memo = "Penerimaan Deposit Klien {$deposit->deposit_no} a/n " . ($deposit->client?->name ?? 'Klien');
+        $date = $deposit->tanggal ? $deposit->tanggal->format('Y-m-d') : now()->toDateString();
+
+        return self::createBalancedEntry('CLIENT_DEPOSIT', $deposit->id, $date, $memo, $lines, $userId);
+    }
+
+    /**
+     * 5C. AUTO-JOURNAL: Penggunaan / Pemotongan Deposit Klien untuk Invoice atau Talangan
+     * DR: 2-1200 Titipan Uang Muka Pabean Klien
+     * CR: 1-1200 Piutang Usaha Klien (AR) [jika invoice] atau 1-1300 Piutang Talangan Pabean
+     */
+    public function recordClientDepositDeducted(
+        ClientDeposit $deposit,
+        ClientDepositUsage $usage,
+        ?ClientInvoice $invoice = null,
+        ?string $userId = null
+    ): ?JournalEntry {
+        $amount = (float) $usage->nominal_terpakai;
+        if ($amount <= 0) {
+            return null;
+        }
+
+        $depositLiabilityCoaId = self::getCoaId('2-1200');
+        $creditCoaId = $invoice ? self::getCoaId('1-1200') : self::getCoaId('1-1300');
+        if (!$depositLiabilityCoaId || !$creditCoaId) {
+            return null;
+        }
+
+        $lines = [
+            ['account_id' => $depositLiabilityCoaId, 'debit' => $amount, 'credit' => 0],
+            ['account_id' => $creditCoaId, 'debit' => 0, 'credit' => $amount],
+        ];
+
+        $memo = $invoice
+            ? "Pemotongan Deposit {$deposit->deposit_no} untuk Invoice {$invoice->invoice_no}"
+            : "Pemotongan Deposit {$deposit->deposit_no}: {$usage->keterangan}";
+        $date = $usage->tanggal ? $usage->tanggal->format('Y-m-d') : now()->toDateString();
+
+        return self::createBalancedEntry('DEPOSIT_DEDUCTION', $usage->id, $date, $memo, $lines, $userId);
+    }
+
+    /**
+     * 5D. AUTO-JOURNAL: Transfer / Pindah Buku Antar-Rekening Kas & Bank
+     * DR: COA Rekening Tujuan
+     * CR: COA Rekening Asal
+     */
+    public function recordCashBankTransfer(
+        CashBankAccount $from,
+        CashBankAccount $to,
+        float $amount,
+        string $date,
+        string $refId,
+        ?string $notes = null,
+        ?string $userId = null
+    ): ?JournalEntry {
+        if ($amount <= 0) {
+            return null;
+        }
+
+        $toCoaId = self::getCoaForCashBank($to);
+        $fromCoaId = self::getCoaForCashBank($from);
+        if (!$toCoaId || !$fromCoaId) {
+            return null;
+        }
+
+        $lines = [
+            ['account_id' => $toCoaId, 'debit' => $amount, 'credit' => 0],
+            ['account_id' => $fromCoaId, 'debit' => 0, 'credit' => $amount],
+        ];
+
+        $memo = "Pindah buku kas/bank dari {$from->name} ke {$to->name}" . ($notes ? " ({$notes})" : '');
+
+        return self::createBalancedEntry('CASH_TRANSFER', $refId, $date, $memo, $lines, $userId);
     }
 
     /**
@@ -400,9 +636,16 @@ class AccountingService
 
         // Cek apakah tanggal transaksi berada di periode akuntansi yang telah dikunci
         if (\App\Models\AccountingPeriod::isDateLocked($entryDate)) {
-            throw new \DomainException(
-                "Posting Jurnal ditolak: Tanggal transaksi [{$entryDate}] berada pada periode buku akuntansi yang telah DIKUNCI / DITUTUP."
-            );
+            return null;
+        }
+
+        $kasCoaId = self::getCoaId('1-1110');
+        $mandiriCoaId = self::getCoaId('1-1120');
+        $bcaCoaId = self::getCoaId('1-1130');
+        $equityCoaId = self::getCoaId('3-1100');
+
+        if (!$kasCoaId || !$mandiriCoaId || !$bcaCoaId || !$equityCoaId) {
+            return null;
         }
 
         $config = \App\Models\SystemSetting::get('accounting_initial_balance_config', [
@@ -419,10 +662,10 @@ class AccountingService
         $memo = $config['description'] ?? 'Saldo Awal Modal Disetor Pemilik & Likuiditas Rekening Kas/Bank';
 
         $lines = [
-            ['account_id' => self::getCoaId('1-1110'), 'debit' => $kasInit, 'credit' => 0],
-            ['account_id' => self::getCoaId('1-1120'), 'debit' => $mandiriInit, 'credit' => 0],
-            ['account_id' => self::getCoaId('1-1130'), 'debit' => $bcaInit, 'credit' => 0],
-            ['account_id' => self::getCoaId('3-1100'), 'debit' => 0, 'credit' => $totalCapital],
+            ['account_id' => $kasCoaId, 'debit' => $kasInit, 'credit' => 0],
+            ['account_id' => $mandiriCoaId, 'debit' => $mandiriInit, 'credit' => 0],
+            ['account_id' => $bcaCoaId, 'debit' => $bcaInit, 'credit' => 0],
+            ['account_id' => $equityCoaId, 'debit' => 0, 'credit' => $totalCapital],
         ];
 
         return self::createBalancedEntry(
@@ -490,13 +733,15 @@ class AccountingService
         }
 
         $totalBpjsCombined = $totalBpjsKaryawan + $totalBpjsPerusahaan;
+        $pph21Debit = $totalPph21 < 0 ? abs($totalPph21) : 0.0;
+        $pph21Credit = $totalPph21 > 0 ? $totalPph21 : 0.0;
 
         $lines = [
             // DEBIT
             ['account_id' => self::getCoaId('5-2100'), 'debit' => $totalGross, 'credit' => 0],
             ['account_id' => self::getCoaId('5-2110'), 'debit' => $totalBpjsPerusahaan, 'credit' => 0],
+            ['account_id' => self::getCoaId('2-1800'), 'debit' => $pph21Debit, 'credit' => $pph21Credit],
             // KREDIT
-            ['account_id' => self::getCoaId('2-1800'), 'debit' => 0, 'credit' => $totalPph21],
             ['account_id' => self::getCoaId('2-1300'), 'debit' => 0, 'credit' => $totalBpjsCombined],
             ['account_id' => self::getCoaId('1-1300'), 'debit' => 0, 'credit' => $totalKasbon],
             ['account_id' => self::getCoaId('1-1130'), 'debit' => 0, 'credit' => $totalNet],
@@ -521,53 +766,57 @@ class AccountingService
         // 1. Pastikan saldo awal modal disetor tercatat
         $this->recordOpeningBalance();
 
-        $invoices = ClientInvoice::all();
-        $bills = VendorBill::all();
-
         $invoicesJournaled = 0;
         $billsJournaled = 0;
 
-        foreach ($invoices as $inv) {
-            $entry = $this->recordClientInvoiceIssued($inv);
-            if ($entry && $entry->wasRecentlyCreated) {
-                $invoicesJournaled++;
-            }
+        $defaultBca = CashBankAccount::where('bank', 'like', '%BCA%')->first();
+        $defaultAccount = $defaultBca ?? CashBankAccount::first();
 
-            if ($inv->status === 'PAID') {
-                $bca = CashBankAccount::where('bank', 'like', '%BCA%')->first();
-                $payEntry = $this->recordClientInvoicePayment(
-                    $inv,
-                    (float) $inv->total_tagihan_idr,
-                    $bca,
-                    $inv->paid_at ? $inv->paid_at->format('Y-m-d') : null
-                );
-                if ($payEntry && $payEntry->wasRecentlyCreated) {
-                    $invoicesJournaled++;
-                }
-            }
-        }
+        ClientInvoice::where('status', '!=', 'VOID')
+            ->orderBy('id')
+            ->chunk(200, function ($invoices) use (&$invoicesJournaled, $defaultBca) {
+                foreach ($invoices as $inv) {
+                    $entry = $this->recordClientInvoiceIssued($inv);
+                    if ($entry && $entry->wasRecentlyCreated) {
+                        $invoicesJournaled++;
+                    }
 
-        foreach ($bills as $bill) {
-            if ($bill->status === 'APPROVED' || $bill->status === 'PAID') {
-                $entry = $this->recordVendorBillApproved($bill);
-                if ($entry && $entry->wasRecentlyCreated) {
-                    $billsJournaled++;
+                    if ($inv->status === 'PAID') {
+                        $payEntry = $this->recordClientInvoicePayment(
+                            $inv,
+                            (float) $inv->total_tagihan_idr,
+                            $defaultBca,
+                            $inv->paid_at ? $inv->paid_at->format('Y-m-d') : null
+                        );
+                        if ($payEntry && $payEntry->wasRecentlyCreated) {
+                            $invoicesJournaled++;
+                        }
+                    }
                 }
-            }
+            });
 
-            if ($bill->status === 'PAID') {
-                $account = CashBankAccount::first();
-                $payEntry = $this->recordVendorBillPayment(
-                    $bill,
-                    (float) $bill->amount,
-                    $account,
-                    $bill->updated_at ? $bill->updated_at->format('Y-m-d') : null
-                );
-                if ($payEntry && $payEntry->wasRecentlyCreated) {
-                    $billsJournaled++;
+        VendorBill::whereIn('status', ['APPROVED', 'PAID'])
+            ->orderBy('id')
+            ->chunk(200, function ($bills) use (&$billsJournaled, $defaultAccount) {
+                foreach ($bills as $bill) {
+                    $entry = $this->recordVendorBillApproved($bill);
+                    if ($entry && $entry->wasRecentlyCreated) {
+                        $billsJournaled++;
+                    }
+
+                    if ($bill->status === 'PAID') {
+                        $payEntry = $this->recordVendorBillPayment(
+                            $bill,
+                            (float) $bill->amount,
+                            $defaultAccount,
+                            $bill->updated_at ? $bill->updated_at->format('Y-m-d') : null
+                        );
+                        if ($payEntry && $payEntry->wasRecentlyCreated) {
+                            $billsJournaled++;
+                        }
+                    }
                 }
-            }
-        }
+            });
 
         return [
             'invoices_journaled' => $invoicesJournaled,

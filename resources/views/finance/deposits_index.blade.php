@@ -242,7 +242,7 @@
             </div>
             <div>
                 <label class="block font-semibold text-xs mb-1">Keterangan Pemotongan <span class="text-rose-500">*</span></label>
-                <input type="text" name="keterangan" required placeholder="Contoh: Pembayaran Invoice P19 INV-202611-0001" class="w-full px-3 py-2 rounded-xl border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] text-xs">
+                <input type="text" name="keterangan" required placeholder="Contoh: Pembayaran Invoice Klien INV-202611-0001" class="w-full px-3 py-2 rounded-xl border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] text-xs">
             </div>
             <div class="pt-3 border-t border-black/5 flex justify-end gap-2">
                 <button type="button" onclick="document.getElementById('modal-deduct-deposit').classList.add('hidden')" class="btn-apple-gray !h-9 text-xs">Batal</button>

@@ -6,7 +6,6 @@ namespace App\Domain\Mcp\Tools;
 
 use App\Models\Client;
 use App\Models\Shipment;
-use Illuminate\Support\Str;
 
 class ShipmentCreateProjectTool implements McpToolInterface
 {
@@ -78,25 +77,33 @@ class ShipmentCreateProjectTool implements McpToolInterface
 
     public function execute(array $arguments = []): array
     {
+        $client = null;
         $clientId = $arguments['client_id'] ?? null;
-        if (!$clientId && !empty($arguments['client_name'])) {
+        if ($clientId) {
+            $client = Client::find($clientId);
+        } elseif (!empty($arguments['client_name'])) {
             $client = Client::where('name', 'like', '%' . trim($arguments['client_name']) . '%')->first();
-            if (!$client) {
-                $client = Client::create([
-                    'code' => 'CLI-' . strtoupper(Str::random(4)),
-                    'name' => trim($arguments['client_name']),
-                    'is_active' => true,
-                ]);
-            }
-            $clientId = $client->id;
         }
 
-        if (!$clientId) {
-            $client = Client::first();
-            $clientId = $client?->id;
+        if (!$client) {
+            return [
+                'success' => false,
+                'error' => 'Klien tidak ditemukan. Daftarkan klien terlebih dahulu dengan Surat Kuasa PPJK yang berlaku minimal 30 hari kalender (BR-03).',
+            ];
         }
 
-        $projectNo = 'SHP-' . date('Ym') . '-' . str_pad((string) (Shipment::count() + 1), 4, '0', STR_PAD_LEFT);
+        if (!$client->hasValidSuratKuasa(30)) {
+            return [
+                'success' => false,
+                'error' => $client->suratKuasaFailureReason(30),
+            ];
+        }
+
+        $clientId = $client->id;
+
+        $projectNo = Shipment::generateProjectNo();
+        $createdByUserId = auth()->id()
+            ?? (app()->bound('request') ? request()->attributes->get('mcp_credential')?->user_id : null);
 
         $shipment = Shipment::create([
             'project_no' => $projectNo,
@@ -114,6 +121,7 @@ class ShipmentCreateProjectTool implements McpToolInterface
             'status_tahap' => 'DOCUMENT_RECEIVED',
             'status_do' => 'PENDING',
             'customs_channel' => 'HIJAU',
+            'created_by_user_id' => $createdByUserId,
         ]);
 
         return [

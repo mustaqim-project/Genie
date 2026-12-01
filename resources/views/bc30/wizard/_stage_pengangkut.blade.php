@@ -1,8 +1,8 @@
 <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-5 border border-black/[0.06] dark:border-white/[0.08] shadow-xs space-y-4 text-xs">
     <div class="flex items-center justify-between pb-3 border-b border-black/[0.06] dark:border-white/[0.06]">
         <div>
-            <h3 class="font-bold text-sm text-slate-900 dark:text-white">Sarana Pengangkut &amp; Rute Ekspor</h3>
-            <p class="text-[11px] text-slate-500 dark:text-slate-400">Informasi kapal/pesawat pengangkut dan jadwal keberangkatan kargo.</p>
+            <h3 class="font-bold text-sm text-slate-900 dark:text-white">Sarana Pengangkut, TPS &amp; Jadwal Ekspor</h3>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400">Informasi moda pengangkutan sesuai referensi resmi CEISA 4.0 DJBC dan jadwal keberangkatan.</p>
         </div>
         <span class="px-2 py-0.5 rounded-lg bg-sky-50 dark:bg-sky-950/40 text-[#0284c7] font-bold font-mono text-[10px]">
             TRANSPORT &amp; ROUTING
@@ -11,27 +11,30 @@
 
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         <div>
-            <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Cara Pengangkutan <span class="text-rose-500">*</span></label>
+            <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Cara Pengangkutan (CEISA) <span class="text-rose-500">*</span></label>
             <select x-model="w.pengangkut.cara_angkut" :disabled="isReadOnly" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-semibold">
-                <option value="1">1 - LAUT</option>
-                <option value="2">2 - UDARA</option>
-                <option value="3">3 - DARAT</option>
+                @foreach($refOptions['cara_angkut'] as $code => $label)
+                    <option value="{{ $code }}">{{ $label }}</option>
+                @endforeach
             </select>
         </div>
 
         <div>
             <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Nama Sarana Pengangkut <span class="text-rose-500">*</span></label>
-            <input type="text" x-model="w.pengangkut.nama_sarana_pengangkut" :disabled="isReadOnly" placeholder="Contoh: WAN HAI 315" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white uppercase font-semibold">
+            <input type="text" x-model="w.pengangkut.nama_sarana_pengangkut" :disabled="isReadOnly" placeholder="Contoh: MV CMA CGM SINGAPORE / GA-820" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white uppercase font-semibold">
         </div>
 
         <div>
-            <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Nomor Voyage / Flight <span class="text-rose-500">*</span></label>
+            <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Nomor Voyage / Flight</label>
             <input type="text" x-model="w.pengangkut.voyage_no" :disabled="isReadOnly" placeholder="Contoh: 045N" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white uppercase font-mono font-bold">
         </div>
 
         <div>
             <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Bendera Sarana Pengangkut</label>
-            <input type="text" x-model="w.pengangkut.bendera_sarana_pengangkut" :disabled="isReadOnly" placeholder="Kode ISO 2 Huruf: ID, SG, PA, LR" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white uppercase font-mono font-bold">
+            <input type="text" x-model="w.pengangkut.bendera_sarana_pengangkut"
+                   @input="w.pengangkut.bendera_sarana_pengangkut = ($event.target.value || '').toUpperCase().slice(0, 2)"
+                   :disabled="isReadOnly" placeholder="ISO 2 Huruf: ID, SG, PA, LR"
+                   class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white uppercase font-mono font-bold">
         </div>
 
         <div>
@@ -40,8 +43,11 @@
         </div>
 
         <div>
-            <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Lokasi Kesiapan Barang / Stuffing</label>
-            <input type="text" x-model="w.pengangkut.lokasi_siap_periksa" :disabled="isReadOnly" placeholder="Contoh: GUDANG PT AGUNG TRANS SOLUSINDO" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white uppercase">
+            <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Kode Gudang TPS / CY Muat</label>
+            <input type="text" x-model="w.pengangkut.kode_tps"
+                   @input="w.pengangkut.kode_tps = ($event.target.value || '').toUpperCase()"
+                   :disabled="isReadOnly" placeholder="Contoh: JICT, KOJA, TPK3"
+                   class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono uppercase">
         </div>
     </div>
 </div>

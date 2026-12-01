@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Mail\DivisionEmailMail;
 use App\Models\ClientInvoice;
 use App\Models\DocumentTemplate;
 use App\Models\Quotation;
@@ -19,6 +20,16 @@ class DivisionMailService
     public static function getDivisionConfig(string $division): array
     {
         $division = strtolower($division);
+
+        // Prioritaskan konfigurasi independen dari tabel email_accounts apabila tersedia
+        $accountModel = null;
+        try {
+            if (\Illuminate\Support\Facades\Schema::hasTable('email_accounts')) {
+                $accountModel = \App\Models\EmailAccount::where('code', $division)->first();
+            }
+        } catch (\Throwable) {
+        }
+
         $base = match ($division) {
             'marketing' => [
                 'division_name' => 'Marketing & Sales',
@@ -48,6 +59,20 @@ class DivisionMailService
                 'reply_to' => SystemSetting::get('email_traffic_reply_to', 'traffic@genie-logistics.id'),
                 'default_subject' => SystemSetting::get('email_traffic_subject', 'Update Status Kargo, Estimasi Kedatangan (ETA) & SPPB'),
             ],
+            'hrm' => [
+                'division_name' => 'Kepegawaian (HRM)',
+                'from_address' => SystemSetting::get('email_hrm_from_address', 'hrm@genie-logistics.id'),
+                'from_name' => SystemSetting::get('email_hrm_from_name', 'GENIE Human Resources Management'),
+                'reply_to' => SystemSetting::get('email_hrm_reply_to', 'hrm@genie-logistics.id'),
+                'default_subject' => SystemSetting::get('email_hrm_subject', 'Pemberitahuan Resmi HRD - PT GENIE Logistik Indonesia'),
+            ],
+            'do' => [
+                'division_name' => 'Delivery Order (DO)',
+                'from_address' => SystemSetting::get('email_do_from_address', 'do@genie-logistics.id'),
+                'from_name' => SystemSetting::get('email_do_from_name', 'GENIE Delivery Order Desk'),
+                'reply_to' => SystemSetting::get('email_do_reply_to', 'do@genie-logistics.id'),
+                'default_subject' => SystemSetting::get('email_do_subject', 'Korespondensi Delivery Order (DO) - PT GENIE Logistik Indonesia'),
+            ],
             default => [
                 'division_name' => 'General Operations',
                 'from_address' => config('mail.from.address', 'noreply@genie-logistics.id'),
@@ -57,12 +82,17 @@ class DivisionMailService
             ]
         };
 
-        $base['is_custom_smtp'] = (bool) SystemSetting::get("email_{$division}_smtp_custom", false);
-        $base['smtp_host'] = SystemSetting::get("email_{$division}_smtp_host", '');
-        $base['smtp_port'] = (int) SystemSetting::get("email_{$division}_smtp_port", 587);
-        $base['smtp_encryption'] = SystemSetting::get("email_{$division}_smtp_encryption", 'tls');
-        $base['smtp_username'] = SystemSetting::get("email_{$division}_smtp_username", '');
-        $base['smtp_password'] = SystemSetting::get("email_{$division}_smtp_password", '');
+        $base['is_custom_smtp'] = (bool) ($accountModel?->is_custom_smtp ?? SystemSetting::get("email_{$division}_smtp_custom", false));
+        $base['smtp_host'] = $accountModel?->smtp_host ?: SystemSetting::get("email_{$division}_smtp_host", '');
+        $base['smtp_port'] = (int) ($accountModel?->smtp_port ?: SystemSetting::get("email_{$division}_smtp_port", 587));
+        $base['smtp_encryption'] = $accountModel?->smtp_encryption ?: SystemSetting::get("email_{$division}_smtp_encryption", 'tls');
+        $base['smtp_username'] = $accountModel?->smtp_username ?: SystemSetting::get("email_{$division}_smtp_username", '');
+        $base['smtp_password'] = $accountModel?->smtp_password ?: SystemSetting::get("email_{$division}_smtp_password", '');
+        if ($accountModel) {
+            $base['from_address'] = $accountModel->email_address ?: $base['from_address'];
+            $base['from_name'] = $accountModel->display_name ?: $base['from_name'];
+            $base['reply_to'] = $accountModel->reply_to ?: $base['from_address'];
+        }
 
         return $base;
     }
@@ -182,15 +212,16 @@ class DivisionMailService
             $pdf = Pdf::loadView('pdf.quotation', compact('quotation'))->setPaper('a4');
             $pdfContent = $pdf->output();
 
-            self::getMailer('marketing')->send('emails.marketing_quotation', ['quotation' => $quotation, 'customNotes' => $customNotes, 'customBody' => $customBody], function ($message) use ($to, $cfg, $subject, $pdfContent, $quotation) {
-                $message->to($to)
-                    ->from($cfg['from_address'], $cfg['from_name'])
-                    ->replyTo($cfg['reply_to'])
-                    ->subject($subject)
-                    ->attachData($pdfContent, "Quotation_{$quotation->quotation_no}.pdf", [
-                        'mime' => 'application/pdf',
-                    ]);
-            });
+            self::getMailer('marketing')->to($to)->send(new DivisionEmailMail(
+                viewName: 'emails.marketing_quotation',
+                viewDataPayload: ['quotation' => $quotation, 'customNotes' => $customNotes, 'customBody' => $customBody],
+                emailSubject: $subject,
+                fromAddress: $cfg['from_address'],
+                fromName: $cfg['from_name'],
+                replyToAddress: $cfg['reply_to'],
+                attachmentContent: $pdfContent,
+                attachmentFilename: "Quotation_{$quotation->quotation_no}.pdf"
+            ));
 
             if ($quotation->status === 'DRAFT') {
                 $quotation->update(['status' => 'SENT']);
@@ -240,15 +271,30 @@ class DivisionMailService
             $pdf = Pdf::loadView('pdf.invoice', compact('invoice'))->setPaper('a4');
             $pdfContent = $pdf->output();
 
-            self::getMailer('finance')->send('emails.finance_invoice', ['invoice' => $invoice, 'customNotes' => $customNotes, 'customBody' => $customBody], function ($message) use ($to, $cfg, $subject, $pdfContent, $invoice) {
-                $message->to($to)
-                    ->from($cfg['from_address'], $cfg['from_name'])
-                    ->replyTo($cfg['reply_to'])
-                    ->subject($subject)
-                    ->attachData($pdfContent, "Invoice_{$invoice->invoice_number}.pdf", [
-                        'mime' => 'application/pdf',
-                    ]);
-            });
+            self::getMailer('finance')->to($to)->send(new DivisionEmailMail(
+                viewName: 'emails.finance_invoice',
+                viewDataPayload: ['invoice' => $invoice, 'customNotes' => $customNotes, 'customBody' => $customBody],
+                emailSubject: $subject,
+                fromAddress: $cfg['from_address'],
+                fromName: $cfg['from_name'],
+                replyToAddress: $cfg['reply_to'],
+                attachmentContent: $pdfContent,
+                attachmentFilename: "Invoice_{$invoice->invoice_number}.pdf"
+            ));
+
+            if (\Illuminate\Support\Facades\Schema::hasTable('email_messages')) {
+                app(\App\Services\Email\EmailCenterService::class)->mirrorOutboundHistory(
+                    accountCode: 'finance',
+                    to: $to,
+                    subject: $subject,
+                    bodyTextOrHtml: nl2br(e((string) ($customBody ?: "Tagihan Invoice {$invoice->invoice_no}"))),
+                    linkedModule: 'finance',
+                    linkableType: ClientInvoice::class,
+                    linkableId: (string) $invoice->id,
+                    attachmentName: "Invoice_{$invoice->invoice_number}.pdf",
+                    attachmentContent: $pdfContent
+                );
+            }
 
             Log::info("Email Invoice dikirim ke {$to} dari Divisi Finance ({$cfg['from_address']})");
             return [
@@ -296,16 +342,31 @@ class DivisionMailService
             $pdf = Pdf::loadView($pdfView, compact('shipment'))->setPaper('a4');
             $pdfContent = $pdf->output();
 
-            self::getMailer('document')->send('emails.document_pabean_draft', ['shipment' => $shipment, 'customNotes' => $customNotes, 'customBody' => $customBody], function ($message) use ($to, $cfg, $subject, $pdfContent, $shipment) {
-                $docName = $shipment->type === 'EXPORT' ? 'Draft_PEB' : 'Draft_PIB';
-                $message->to($to)
-                    ->from($cfg['from_address'], $cfg['from_name'])
-                    ->replyTo($cfg['reply_to'])
-                    ->subject($subject)
-                    ->attachData($pdfContent, "{$docName}_{$shipment->project_no}.pdf", [
-                        'mime' => 'application/pdf',
-                    ]);
-            });
+            $docName = $shipment->type === 'EXPORT' ? 'Draft_PEB' : 'Draft_PIB';
+            self::getMailer('document')->to($to)->send(new DivisionEmailMail(
+                viewName: 'emails.document_pabean_draft',
+                viewDataPayload: ['shipment' => $shipment, 'customNotes' => $customNotes, 'customBody' => $customBody],
+                emailSubject: $subject,
+                fromAddress: $cfg['from_address'],
+                fromName: $cfg['from_name'],
+                replyToAddress: $cfg['reply_to'],
+                attachmentContent: $pdfContent,
+                attachmentFilename: "{$docName}_{$shipment->project_no}.pdf"
+            ));
+
+            if (\Illuminate\Support\Facades\Schema::hasTable('email_messages')) {
+                app(\App\Services\Email\EmailCenterService::class)->mirrorOutboundHistory(
+                    accountCode: 'document',
+                    to: $to,
+                    subject: $subject,
+                    bodyTextOrHtml: nl2br(e((string) ($customBody ?: "Draft Dokumen {$shipment->project_no}"))),
+                    linkedModule: 'document',
+                    linkableType: Shipment::class,
+                    linkableId: (string) $shipment->id,
+                    attachmentName: "{$docName}_{$shipment->project_no}.pdf",
+                    attachmentContent: $pdfContent
+                );
+            }
 
             Log::info("Email Draft Pabean dikirim ke {$to} dari Divisi Dokumen ({$cfg['from_address']})");
             return [
@@ -358,15 +419,30 @@ class DivisionMailService
             $pdf = Pdf::loadView($sjView, compact('shipment'))->setPaper('a4');
             $pdfContent = $pdf->output();
 
-            self::getMailer('traffic')->send('emails.traffic_eta_notice', ['shipment' => $shipment, 'customNotes' => $customNotes, 'customBody' => $customBody], function ($message) use ($to, $cfg, $subject, $pdfContent, $shipment) {
-                $message->to($to)
-                    ->from($cfg['from_address'], $cfg['from_name'])
-                    ->replyTo($cfg['reply_to'])
-                    ->subject($subject)
-                    ->attachData($pdfContent, "Surat_Jalan_{$shipment->project_no}.pdf", [
-                        'mime' => 'application/pdf',
-                    ]);
-            });
+            self::getMailer('traffic')->to($to)->send(new DivisionEmailMail(
+                viewName: 'emails.traffic_eta_notice',
+                viewDataPayload: ['shipment' => $shipment, 'customNotes' => $customNotes, 'customBody' => $customBody],
+                emailSubject: $subject,
+                fromAddress: $cfg['from_address'],
+                fromName: $cfg['from_name'],
+                replyToAddress: $cfg['reply_to'],
+                attachmentContent: $pdfContent,
+                attachmentFilename: "Surat_Jalan_{$shipment->project_no}.pdf"
+            ));
+
+            if (\Illuminate\Support\Facades\Schema::hasTable('email_messages')) {
+                app(\App\Services\Email\EmailCenterService::class)->mirrorOutboundHistory(
+                    accountCode: 'traffic',
+                    to: $to,
+                    subject: $subject,
+                    bodyTextOrHtml: nl2br(e((string) ($customBody ?: "Update ETA/SPPB {$shipment->project_no}"))),
+                    linkedModule: 'traffic',
+                    linkableType: Shipment::class,
+                    linkableId: (string) $shipment->id,
+                    attachmentName: "Surat_Jalan_{$shipment->project_no}.pdf",
+                    attachmentContent: $pdfContent
+                );
+            }
 
             Log::info("Email ETA Traffic dikirim ke {$to} dari Divisi Traffic ({$cfg['from_address']})");
             return [
@@ -379,6 +455,53 @@ class DivisionMailService
         } catch (\Throwable $e) {
             Log::error("Gagal mengirim email traffic: " . $e->getMessage());
             return ['success' => false, 'message' => "Gagal mengirim email: " . $e->getMessage()];
+        }
+    }
+
+    /**
+     * Kirim Pemberitahuan SDM / Karyawan melalui akun email terisolasi Divisi HRM
+     */
+    public function sendHrmNotice(string $recipientEmail, string $employeeName, string $subject, string $messageBody, ?string $employeeId = null): array
+    {
+        if (!filter_var($recipientEmail, FILTER_VALIDATE_EMAIL)) {
+            return ['success' => false, 'message' => 'Alamat email penerima HRM tidak valid.'];
+        }
+
+        $cfg = self::getDivisionConfig('hrm');
+        try {
+            $html = nl2br(e("Yth. {$employeeName},\n\n{$messageBody}"));
+            self::getMailer('hrm')->to($recipientEmail)->send(new \App\Mail\EnterpriseCenterMail(
+                emailSubject: $subject ?: $cfg['default_subject'],
+                htmlBody: $html,
+                textBody: "Yth. {$employeeName},\n\n{$messageBody}",
+                fromAddress: $cfg['from_address'],
+                fromName: $cfg['from_name'],
+                replyToAddress: $cfg['reply_to']
+            ));
+
+            if (\Illuminate\Support\Facades\Schema::hasTable('email_messages')) {
+                app(\App\Services\Email\EmailCenterService::class)->mirrorOutboundHistory(
+                    accountCode: 'hrm',
+                    to: $recipientEmail,
+                    subject: $subject ?: $cfg['default_subject'],
+                    bodyTextOrHtml: $html,
+                    linkedModule: 'hrm',
+                    linkableType: $employeeId ? \App\Models\Employee::class : null,
+                    linkableId: $employeeId
+                );
+            }
+
+            return [
+                'success' => true,
+                'from' => $cfg['from_address'],
+                'division' => $cfg['division_name'],
+                'recipient' => $recipientEmail,
+                'message' => "Pemberitahuan HRM berhasil dikirim ke {$recipientEmail} melalui [{$cfg['from_address']}].",
+            ];
+        } catch (\Throwable $e) {
+            Log::error("Gagal mengirim email HRM: " . $e->getMessage());
+
+            return ['success' => false, 'message' => 'Gagal mengirim email HRM: ' . $e->getMessage()];
         }
     }
 }

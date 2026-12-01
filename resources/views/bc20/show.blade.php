@@ -77,6 +77,12 @@
             <span class="text-slate-800 dark:text-white font-mono font-semibold">{{ $bc20->nomor_aju }}</span>
         </nav>
 
+        @php
+            $officialValid = (bool) ($officialSchemaValidation['valid'] ?? false);
+            $officialSchemaVersion = $officialSchemaValidation['schema_version'] ?? \App\Services\Ceisa\CeisaPayloadSerializer::BC20_SCHEMA_VERSION;
+            $officialErrors = $officialSchemaValidation['errors'] ?? [];
+        @endphp
+
         <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-5 pt-2">
             <div>
                 <div class="flex flex-wrap items-center gap-2 mb-2">
@@ -91,6 +97,12 @@
                             Jalur {{ $bc20->jalur }}
                         </span>
                     @endif
+                    <span class="px-2 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-slate-100 dark:bg-white/10 text-slate-700 dark:text-slate-300 border border-slate-200/80 dark:border-white/10">
+                        v{{ $bc20->version_number ?? 1 }}
+                    </span>
+                    <span class="px-2 py-0.5 rounded-full text-[11px] font-mono font-semibold {{ $officialValid ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-200/80' : 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-400 border border-amber-200/80' }}">
+                        Schema {{ $officialSchemaVersion }}: {{ $officialValid ? 'VALID' : count($officialErrors) . ' Gap' }}
+                    </span>
                     @if(isset($shipment))
                         <a href="{{ route('core.document.show', $shipment->id) }}" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-mono font-semibold bg-sky-50 dark:bg-sky-950/40 text-[#0284c7] border border-sky-200/80 hover:underline" title="Buka Workspace Proyek Pengapalan">
                             <i data-lucide="package" class="w-3 h-3"></i>
@@ -99,13 +111,55 @@
                     @endif
                 </div>
                 <h1 class="text-2xl font-bold font-mono text-slate-900 dark:text-white tracking-tight">{{ $bc20->nomor_aju }}</h1>
-                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                    Kantor Pabean: <strong class="text-slate-700 dark:text-slate-300">{{ $bc20->kode_kantor }}</strong> ({{ $bc20->nama_kantor }}) <span class="text-slate-300 dark:text-slate-600 mx-1">/</span> Dibuat: <span class="tabular-nums">{{ $bc20->created_at->format('d/m/Y H:i') }}</span>
-                </p>
+                <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500 dark:text-slate-400 mt-1">
+                    <span>
+                        Kantor Pabean: <strong class="text-slate-700 dark:text-slate-300">{{ $bc20->kode_kantor }}</strong> ({{ $bc20->nama_kantor }})
+                    </span>
+                    <span class="text-slate-300 dark:text-slate-600">/</span>
+                    <span class="tabular-nums">Dibuat: {{ $bc20->created_at->format('d/m/Y H:i') }}</span>
+                    @if($bc20->ceisa_header_id)
+                        <span class="text-slate-300 dark:text-slate-600">/</span>
+                        <span class="font-mono text-slate-700 dark:text-slate-300">Header ID: <strong>{{ $bc20->ceisa_header_id }}</strong></span>
+                    @endif
+                    @if($bc20->submitted_at)
+                        <span class="text-slate-300 dark:text-slate-600">/</span>
+                        <span class="tabular-nums">Dikirim: {{ $bc20->submitted_at->format('d/m/Y H:i') }}</span>
+                    @endif
+                </div>
             </div>
 
             <!-- Action Buttons Host-to-Host (Apple HIG Icon-Only Group) -->
             <div class="flex items-center gap-1.5 flex-wrap justify-end">
+                <!-- Cetak Formulir PIB BC 2.0 (PDF) -->
+                <a href="{{ route('pdf.pib', ['id' => $shipment?->id ?? $bc20->id, 'download' => 1]) }}"
+                   class="w-9 h-9 rounded-xl border border-rose-200 dark:border-rose-900/60 bg-rose-50/70 dark:bg-rose-950/30 hover:bg-rose-100 text-rose-600 dark:text-rose-400 inline-flex items-center justify-center transition-colors shadow-2xs cursor-pointer"
+                   title="Unduh Formulir PIB BC 2.0 (PDF)"
+                   aria-label="Unduh PDF PIB">
+                    <i data-lucide="file-down" class="w-4 h-4"></i>
+                </a>
+
+                <!-- Ekspor Payload JSON CEISA 4.0 -->
+                <a href="{{ route('bc20.export-json', $bc20->id) }}"
+                   class="w-9 h-9 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] hover:bg-slate-100 dark:hover:bg-white/10 text-slate-700 dark:text-slate-200 inline-flex items-center justify-center transition-colors shadow-2xs cursor-pointer"
+                   title="Unduh Payload JSON Resmi CEISA 4.0"
+                   aria-label="Unduh JSON CEISA">
+                    <i data-lucide="braces" class="w-4 h-4 text-indigo-600 dark:text-indigo-400"></i>
+                </a>
+
+                <!-- Duplikat / Clone Draft BC 2.0 -->
+                @if(auth()->user()->isSuperAdmin() || auth()->user()->hasPermission('document.create'))
+                    <form action="{{ route('bc20.clone', $bc20->id) }}" method="POST" class="inline"
+                          onsubmit="return confirmSweetAlert(event, 'Duplikat dokumen BC 2.0 ({{ $bc20->nomor_aju }}) menjadi DRAFT baru untuk pengapalan berulang?');">
+                        @csrf
+                        <button type="submit"
+                                class="w-9 h-9 rounded-xl border border-teal-200 dark:border-teal-900/60 bg-teal-50/70 dark:bg-teal-950/30 hover:bg-teal-100 text-teal-700 dark:text-teal-400 inline-flex items-center justify-center transition-colors shadow-2xs cursor-pointer"
+                                title="Clone / Duplikat Menjadi Draft Baru"
+                                aria-label="Duplikat Draft">
+                            <i data-lucide="copy" class="w-4 h-4"></i>
+                        </button>
+                    </form>
+                @endif
+
                 <!-- Tautan Terpadu ke Cockpit Tracking Dokumen (11 Pos Operasional) -->
                 <a href="{{ route('core.tracking.index', ['mode' => 'tracking_dok', 'search' => $shipment?->project_no ?? $bc20->nomor_aju]) }}"
                    target="_blank"
@@ -201,8 +255,19 @@
                     </button>
                 </form>
 
-                <!-- Kirim ke CEISA -->
-                @if($bc20->status === 'DRAFT' || $bc20->status === 'REJECT')
+                <!-- Kirim ke CEISA 4.0 atau Kirim Ulang (Retry) -->
+                @if(in_array(strtoupper((string) $bc20->status), ['SUBMISSION_PENDING_RETRY', 'REJECT'], true) && !$isBillingLocked)
+                    <form action="{{ route('bc20.retry-submit', $bc20->id) }}" method="POST" class="inline">
+                        @csrf
+                        <button type="submit"
+                                class="h-9 px-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs inline-flex items-center gap-1.5 shadow-xs cursor-pointer"
+                                title="Kirim Ulang (Retry) Dokumen ke CEISA 4.0"
+                                aria-label="Kirim Ulang ke CEISA">
+                            <i data-lucide="rotate-cw" class="w-3.5 h-3.5"></i>
+                            <span>Kirim Ulang (Retry)</span>
+                        </button>
+                    </form>
+                @elseif($bc20->status === 'DRAFT' && !$isBillingLocked)
                     <form action="{{ route('bc20.submit', $bc20->id) }}" method="POST" class="inline">
                         @csrf
                         <button type="submit"
@@ -238,20 +303,66 @@
             </div>
         </div>
 
-        @if($bc20->is_schema_valid)
-            <div class="mt-4 p-3 rounded-2xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200/80 dark:border-emerald-800/40 text-emerald-800 dark:text-emerald-300 text-xs flex items-center justify-between">
-                <div class="flex items-center gap-2">
-                    <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0"></i>
-                    <span><strong>Pre-Flight Check Lolos:</strong> {{ $bc20->schema_validation_message }}</span>
+        <!-- Diagnostic Banner saat SUBMISSION_PENDING_RETRY atau REJECT -->
+        @if(!empty($errorDiagnosis) && in_array(strtoupper((string) $bc20->status), ['SUBMISSION_PENDING_RETRY', 'REJECT'], true))
+            <div class="mt-4 p-4 rounded-2xl border text-xs space-y-2 {{ strtoupper((string) $bc20->status) === 'SUBMISSION_PENDING_RETRY' ? 'bg-orange-50/90 dark:bg-orange-950/30 border-orange-300 dark:border-orange-800/60 text-orange-900 dark:text-orange-200' : 'bg-rose-50/90 dark:bg-rose-950/30 border-rose-300 dark:border-rose-800/60 text-rose-900 dark:text-rose-200' }}">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2 font-bold">
+                        <i data-lucide="alert-octagon" class="w-4 h-4 shrink-0"></i>
+                        <span>Diagnosis Integrasi CEISA ({{ $errorDiagnosis['category'] }}): {{ $errorDiagnosis['summary'] }}</span>
+                    </div>
+                    <span class="px-2 py-0.5 rounded font-mono text-[10px] font-bold bg-white/70 dark:bg-black/30">{{ $bc20->status }}</span>
                 </div>
-                <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-100 dark:bg-emerald-900/40 text-emerald-800 dark:text-emerald-300 font-bold">READY TO SUBMIT</span>
-            </div>
-        @elseif($bc20->schema_validation_message)
-            <div class="mt-4 p-3 rounded-2xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200/80 dark:border-rose-900/40 text-rose-800 dark:text-rose-300 text-xs flex items-center gap-2">
-                <i data-lucide="alert-circle" class="w-4 h-4 text-rose-600 shrink-0"></i>
-                <span><strong>Catatan Skema:</strong> {{ $bc20->schema_validation_message }}</span>
+                <p class="text-[11px]"><strong>Rekomendasi Tindakan:</strong> {{ $errorDiagnosis['recommendation'] }}</p>
             </div>
         @endif
+
+        <!-- Pre-Flight Compliance & Schema Readiness -->
+        @php
+            $compScore = (int) ($compliance['score'] ?? 100);
+            $compErrors = $compliance['errors'] ?? [];
+            $compWarnings = $compliance['warnings'] ?? [];
+        @endphp
+        <div class="mt-4 p-3.5 rounded-2xl border text-xs space-y-2 {{ empty($compErrors) ? 'bg-emerald-50/70 dark:bg-emerald-950/25 border-emerald-200/80 dark:border-emerald-800/40 text-emerald-900 dark:text-emerald-200' : 'bg-rose-50/80 dark:bg-rose-950/30 border-rose-200/80 dark:border-rose-900/50 text-rose-900 dark:text-rose-200' }}">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="{{ empty($compErrors) ? 'shield-check' : 'shield-alert' }}" class="w-4 h-4 shrink-0"></i>
+                    <span>
+                        <strong>Audit Kepatuhan CEISA 4.0 ({{ $compScore }}%):</strong>
+                        @if($bc20->is_schema_valid)
+                            Pre-Check Skema Valid — {{ $bc20->schema_validation_message }}
+                        @elseif($bc20->schema_validation_message)
+                            {{ $bc20->schema_validation_message }}
+                        @else
+                            {{ empty($compErrors) ? 'Struktur dasar dokumen siap diajukan.' : count($compErrors) . ' temuan wajib perlu dilengkapi sebelum pengiriman.' }}
+                        @endif
+                    </span>
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5 shrink-0 font-mono text-[10px] font-bold">
+                    @if(!empty($compWarnings))
+                        <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300">
+                            {{ count($compWarnings) }} Peringatan
+                        </span>
+                    @endif
+                    <span class="px-2 py-0.5 rounded {{ empty($compErrors) ? 'bg-emerald-100 dark:bg-emerald-900/40 text-emerald-800 dark:text-emerald-300' : 'bg-rose-100 dark:bg-rose-900/40 text-rose-800 dark:text-rose-300' }}">
+                        {{ empty($compErrors) ? ($bc20->is_schema_valid ? 'READY TO SUBMIT' : 'COMPLIANT LOCAL') : count($compErrors) . ' BLOCKER' }}
+                    </span>
+                    <span class="px-2 py-0.5 rounded {{ $officialValid ? 'bg-sky-100 dark:bg-sky-900/50 text-sky-800 dark:text-sky-300' : 'bg-amber-100 dark:bg-amber-900/50 text-amber-800 dark:text-amber-300' }}">
+                        {{ $officialValid ? 'OFFICIAL ' . $officialSchemaVersion . ' VALID' : count($officialErrors) . ' SCHEMA GAP (' . $officialSchemaVersion . ')' }}
+                    </span>
+                </div>
+            </div>
+            @if(!empty($compErrors) || !empty($compWarnings))
+                <div class="pt-2 border-t border-black/[0.06] dark:border-white/[0.08] grid grid-cols-1 md:grid-cols-2 gap-1.5 text-[11px]">
+                    @foreach($compErrors as $err)
+                        <div class="text-rose-700 dark:text-rose-300 font-medium">&bull; [Tahap {{ $err['stage'] }}] {{ $err['message'] }}</div>
+                    @endforeach
+                    @foreach($compWarnings as $warn)
+                        <div class="text-amber-700 dark:text-amber-300">&bull; [Tahap {{ $warn['stage'] }}] {{ $warn['message'] }}</div>
+                    @endforeach
+                </div>
+            @endif
+        </div>
 
         @if(isset($shipment))
         <div class="mt-6 pt-5 border-t border-black/[0.06] dark:border-white/[0.06] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -336,7 +447,7 @@
     <!-- Document Breakdown Details -->
     <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-5 sm:p-6 border border-black/[0.06] dark:border-white/[0.08] shadow-xs space-y-6">
         <div>
-            <h2 class="text-base font-bold text-slate-900 dark:text-white mb-4">Ringkasan Nilai Pabean & Estimasi Pungutan Negara</h2>
+            <h2 class="text-base font-bold text-slate-900 dark:text-white mb-4">Ringkasan Nilai Pabean &amp; Estimasi Pungutan Negara</h2>
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs mb-4">
                 <div class="p-3.5 rounded-xl bg-black/[0.02] dark:bg-white/[0.03] border border-black/[0.06] dark:border-white/[0.06]">
                     <span class="text-slate-400 dark:text-slate-500 block font-medium">Valuasi CIF ({{ $bc20->kode_valuta }})</span>
@@ -353,6 +464,77 @@
                 <div class="p-3.5 rounded-xl bg-black/[0.02] dark:bg-white/[0.03] border border-black/[0.06] dark:border-white/[0.06]">
                     <span class="text-slate-400 dark:text-slate-500 block font-medium">Total Bruto / Netto</span>
                     <span class="font-mono font-bold text-slate-800 dark:text-white text-sm tabular-nums">{{ number_format($bc20->total_bruto, 2) }} / {{ number_format($bc20->total_netto, 2) }} KG</span>
+                </div>
+            </div>
+
+            @php
+                $pungutanMatrix = $bc20->raw_payload['pungutan'] ?? null;
+                $headerInfo = $bc20->raw_payload['header'] ?? [];
+                $entitasByKode = collect($bc20->raw_payload['entitas'] ?? [])->keyBy('kodeEntitas');
+                $eImpShow = $entitasByKode->get('1', []);
+                $ePengirimShow = $entitasByKode->get('9', []);
+                $ePpjkShow = $entitasByKode->get('4', []);
+                $kemasanShow = $bc20->raw_payload['kemasan'] ?? [];
+                $kontainerShow = $bc20->raw_payload['kontainer'] ?? [];
+            @endphp
+
+            @if(is_array($pungutanMatrix) && isset($pungutanMatrix['TOTAL']))
+                <div class="overflow-x-auto border border-black/[0.06] dark:border-white/[0.08] rounded-2xl mb-4">
+                    <table class="w-full text-xs text-right">
+                        <thead class="bg-black/[0.02] dark:bg-white/[0.02] text-slate-500 dark:text-slate-400 font-semibold uppercase text-[10px] tracking-wider border-b border-black/[0.06] dark:border-white/[0.06]">
+                            <tr>
+                                <th class="py-2.5 px-3.5 text-left">Jenis Pungutan</th>
+                                <th class="py-2.5 px-3.5">Dibayar</th>
+                                <th class="py-2.5 px-3.5">DTP</th>
+                                <th class="py-2.5 px-3.5">Ditunda</th>
+                                <th class="py-2.5 px-3.5">Tidak Dipungut</th>
+                                <th class="py-2.5 px-3.5">Dibebaskan</th>
+                                <th class="py-2.5 px-3.5">Sudah Dilunasi</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-black/[0.04] dark:divide-white/[0.04] font-mono tabular-nums">
+                            @foreach(['BM', 'PPN', 'PPH', 'TOTAL'] as $pKey)
+                                @php $rowP = $pungutanMatrix[$pKey] ?? []; @endphp
+                                <tr class="{{ $pKey === 'TOTAL' ? 'bg-sky-50/60 dark:bg-sky-950/20 font-bold' : '' }}">
+                                    <td class="py-2.5 px-3.5 text-left font-sans font-bold text-slate-800 dark:text-white">{{ $pKey === 'PPH' ? 'PPh Pasal 22' : ($pKey === 'BM' ? 'Bea Masuk (BM)' : $pKey) }}</td>
+                                    <td class="py-2.5 px-3.5 text-[#0284c7] font-bold">Rp {{ number_format((float) ($rowP['dibayar'] ?? 0), 0, ',', '.') }}</td>
+                                    <td class="py-2.5 px-3.5 text-slate-600 dark:text-slate-300">Rp {{ number_format((float) ($rowP['ditanggung_pemerintah'] ?? 0), 0, ',', '.') }}</td>
+                                    <td class="py-2.5 px-3.5 text-slate-600 dark:text-slate-300">Rp {{ number_format((float) ($rowP['ditunda'] ?? 0), 0, ',', '.') }}</td>
+                                    <td class="py-2.5 px-3.5 text-slate-600 dark:text-slate-300">Rp {{ number_format((float) ($rowP['tidak_dipungut'] ?? 0), 0, ',', '.') }}</td>
+                                    <td class="py-2.5 px-3.5 text-slate-600 dark:text-slate-300">Rp {{ number_format((float) ($rowP['dibebaskan'] ?? 0), 0, ',', '.') }}</td>
+                                    <td class="py-2.5 px-3.5 text-slate-600 dark:text-slate-300">Rp {{ number_format((float) ($rowP['sudah_dilunasi'] ?? 0), 0, ',', '.') }}</td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            @endif
+
+            <!-- Entitas & Kemasan / Peti Kemas Ringkas -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+                <div class="p-3.5 rounded-2xl bg-black/[0.02] dark:bg-white/[0.03] border border-black/[0.06] dark:border-white/[0.06] space-y-1">
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Importir &amp; PPJK</span>
+                    <div class="font-bold text-slate-900 dark:text-white truncate">{{ $eImpShow['namaEntitas'] ?? $bc20->nama_perusahaan_lokal }}</div>
+                    <div class="font-mono text-[11px] text-slate-500">NPWP: {{ $eImpShow['nomorIdentitas'] ?? $bc20->npwp_perusahaan_lokal }}</div>
+                    @if(!empty($ePpjkShow['namaEntitas']))
+                        <div class="text-[10px] text-slate-400 truncate">PPJK: {{ $ePpjkShow['namaEntitas'] }}</div>
+                    @endif
+                </div>
+                <div class="p-3.5 rounded-2xl bg-black/[0.02] dark:bg-white/[0.03] border border-black/[0.06] dark:border-white/[0.06] space-y-1">
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Pengirim / Supplier LN</span>
+                    <div class="font-bold text-slate-900 dark:text-white truncate">{{ $ePengirimShow['namaEntitas'] ?? $bc20->nama_mitra_luar_negeri }}</div>
+                    <div class="font-mono text-[11px] text-slate-500">Negara Asal: {{ $ePengirimShow['kodeNegara'] ?? $bc20->negara_mitra_luar_negeri }}</div>
+                </div>
+                <div class="p-3.5 rounded-2xl bg-black/[0.02] dark:bg-white/[0.03] border border-black/[0.06] dark:border-white/[0.06] space-y-1">
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Kemasan &amp; Peti Kemas</span>
+                    <div class="font-mono font-bold text-slate-900 dark:text-white">
+                        {{ number_format((int) (collect($kemasanShow)->sum('jumlahKemasan') ?: $bc20->total_kemasan)) }} Kemasan &bull; {{ count($kontainerShow) ?: $bc20->total_kontainer }} Kontainer
+                    </div>
+                    @if(!empty($kontainerShow))
+                        <div class="text-[10px] font-mono text-[#0284c7] truncate">
+                            {{ collect($kontainerShow)->pluck('nomorKontainer')->filter()->implode(', ') ?: '-' }}
+                        </div>
+                    @endif
                 </div>
             </div>
         </div>
@@ -522,26 +704,112 @@
             </div>
         </div>
 
-        <!-- Raw JSON Inspector -->
-        <details class="group bg-black/[0.02] dark:bg-white/[0.03] rounded-2xl p-4 border border-black/[0.06] dark:border-white/[0.06]">
-            <summary class="cursor-pointer text-xs font-bold text-slate-700 dark:text-slate-300 flex items-center justify-between">
-                <span>Inspeksi Raw JSON Payload & Respon CEISA 4.0</span>
+        <!-- Enhanced JSON Inspector (CEISA 4.0 v.0.5.7.23 vs Internal vs Gateway Response) -->
+        @php
+            $serializedJsonText = json_encode($serializedCeisaPayload ?? [], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) ?: '{}';
+            $rawJsonText = json_encode($bc20->raw_payload ?? [], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) ?: '{}';
+            $responseJsonText = json_encode($bc20->last_response ?? [], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) ?: '{}';
+        @endphp
+        <details class="group bg-black/[0.02] dark:bg-white/[0.03] rounded-2xl p-4 border border-black/[0.06] dark:border-white/[0.06]" x-data="{ jsonTab: 'official', copiedJson: false }">
+            <summary class="cursor-pointer text-xs font-bold text-slate-700 dark:text-slate-300 flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="braces" class="w-4 h-4 text-[#0284c7]"></i>
+                    <span>Inspeksi Payload Resmi CEISA 4.0 ({{ $officialSchemaVersion }}) &amp; Respon DJBC</span>
+                </div>
                 <i data-lucide="chevron-down" class="w-4 h-4 text-[#0284c7] group-open:rotate-180 transition-transform"></i>
             </summary>
-            <div class="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4 text-[11px] font-mono">
-                <div>
-                    <span class="block text-slate-500 dark:text-slate-400 font-semibold mb-1">Payload Pengiriman (Request):</span>
-                    <pre class="p-3.5 rounded-xl bg-slate-950 text-emerald-400 overflow-x-auto max-h-80">{{ json_encode($bc20->raw_payload, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) }}</pre>
+            <div class="mt-4 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="inline-flex p-1 rounded-xl bg-black/[0.04] dark:bg-white/[0.06] text-[11px] font-semibold">
+                        <button type="button" @click="jsonTab = 'official'" :class="jsonTab === 'official' ? 'bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white shadow-2xs' : 'text-slate-500 dark:text-slate-400'" class="px-3 py-1 rounded-lg transition-all cursor-pointer">
+                            Payload Resmi CEISA {{ $officialSchemaVersion }}
+                        </button>
+                        <button type="button" @click="jsonTab = 'internal'" :class="jsonTab === 'internal' ? 'bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white shadow-2xs' : 'text-slate-500 dark:text-slate-400'" class="px-3 py-1 rounded-lg transition-all cursor-pointer">
+                            Payload Internal GENIE
+                        </button>
+                        <button type="button" @click="jsonTab = 'response'" :class="jsonTab === 'response' ? 'bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white shadow-2xs' : 'text-slate-500 dark:text-slate-400'" class="px-3 py-1 rounded-lg transition-all cursor-pointer">
+                            Respon Gateway DJBC
+                        </button>
+                    </div>
+                    <div class="flex items-center gap-2 text-[10px] font-mono">
+                        @if($bc20->payload_sha256)
+                            <span class="px-2 py-1 rounded-lg bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-slate-300" title="SHA-256 Checksum: {{ $bc20->payload_sha256 }}">
+                                SHA-256: {{ substr($bc20->payload_sha256, 0, 12) }}...
+                            </span>
+                        @endif
+                        <button type="button"
+                                @click="const txt = $refs[jsonTab === 'official' ? 'jsonOfficial' : (jsonTab === 'internal' ? 'jsonInternal' : 'jsonResponse')]?.textContent || ''; navigator.clipboard?.writeText(txt); copiedJson = true; setTimeout(() => copiedJson = false, 2000);"
+                                class="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] hover:bg-slate-50 text-slate-700 dark:text-slate-200 font-semibold inline-flex items-center gap-1 cursor-pointer">
+                            <i data-lucide="copy" class="w-3 h-3 text-[#0284c7]"></i>
+                            <span x-text="copiedJson ? 'Tersalin' : 'Salin JSON'"></span>
+                        </button>
+                    </div>
                 </div>
-                <div>
-                    <span class="block text-slate-500 dark:text-slate-400 font-semibold mb-1">Respon Gateway DJBC (Response):</span>
-                    <pre class="p-3.5 rounded-xl bg-slate-950 text-sky-300 overflow-x-auto max-h-80">{{ json_encode($bc20->last_response, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) }}</pre>
-                </div>
+
+                @if(!$officialValid && !empty($officialErrors))
+                    <div class="p-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200/80 dark:border-amber-800/50 text-[11px] text-amber-800 dark:text-amber-300">
+                        <strong>Catatan Validasi Skema {{ $officialSchemaVersion }}:</strong>
+                        @foreach(array_slice($officialErrors, 0, 3) as $oErr)
+                            <span class="block font-mono">&bull; {{ is_array($oErr) ? ($oErr['message'] ?? json_encode($oErr)) : $oErr }}</span>
+                        @endforeach
+                    </div>
+                @endif
+
+                <pre x-show="jsonTab === 'official'" x-ref="jsonOfficial" class="p-3.5 rounded-xl bg-slate-950 text-emerald-400 text-[11px] font-mono overflow-x-auto max-h-96">{{ $serializedJsonText }}</pre>
+                <pre x-show="jsonTab === 'internal'" x-ref="jsonInternal" class="p-3.5 rounded-xl bg-slate-950 text-indigo-300 text-[11px] font-mono overflow-x-auto max-h-96">{{ $rawJsonText }}</pre>
+                <pre x-show="jsonTab === 'response'" x-ref="jsonResponse" class="p-3.5 rounded-xl bg-slate-950 text-sky-300 text-[11px] font-mono overflow-x-auto max-h-96">{{ $responseJsonText }}</pre>
             </div>
         </details>
     </div>
 
-    <!-- Audit Logs for this document -->
+    <!-- Riwayat Versi & Revisi Dokumen (Audit Versioning CEISA 4.0) -->
+    <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-6 border border-black/[0.06] dark:border-white/[0.08] shadow-xs">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <h2 class="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                <i data-lucide="history" class="w-4 h-4 text-[#0284c7]"></i>
+                <span>Riwayat Versi &amp; Jejak Revisi Dokumen PIB</span>
+            </h2>
+            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-slate-300">
+                Versi Aktif: v{{ $bc20->version_number ?? 1 }} ({{ $bc20->versions->count() }} Catatan)
+            </span>
+        </div>
+        <div class="overflow-x-auto border border-black/[0.06] dark:border-white/[0.08] rounded-2xl">
+            <table class="w-full text-left text-xs">
+                <thead class="bg-black/[0.02] dark:bg-white/[0.02] text-slate-500 dark:text-slate-400 font-semibold uppercase text-[10px] tracking-wider border-b border-black/[0.06] dark:border-white/[0.06]">
+                    <tr>
+                        <th class="py-2.5 px-3.5">Versi</th>
+                        <th class="py-2.5 px-3.5">Aksi</th>
+                        <th class="py-2.5 px-3.5">Perubahan Status</th>
+                        <th class="py-2.5 px-3.5">Alasan / Catatan</th>
+                        <th class="py-2.5 px-3.5">Checksum SHA-256</th>
+                        <th class="py-2.5 px-3.5">Waktu</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-black/[0.04] dark:divide-white/[0.04]">
+                    @forelse($bc20->versions as $ver)
+                        <tr class="hover:bg-black/[0.02] dark:hover:bg-white/[0.02] transition-colors">
+                            <td class="py-2.5 px-3.5 font-mono font-bold text-[#0284c7]">v{{ $ver->version_number }}</td>
+                            <td class="py-2.5 px-3.5 font-mono text-[11px]">
+                                <span class="px-2 py-0.5 rounded bg-sky-50 dark:bg-sky-950/40 text-[#0284c7] font-semibold">{{ $ver->action_type }}</span>
+                            </td>
+                            <td class="py-2.5 px-3.5 font-mono text-[11px] text-slate-700 dark:text-slate-300">
+                                {{ $ver->status_before ?: '-' }} &rarr; <strong>{{ $ver->status_after ?: '-' }}</strong>
+                            </td>
+                            <td class="py-2.5 px-3.5 text-slate-600 dark:text-slate-300">{{ $ver->reason ?: 'Pembaruan data PIB' }}</td>
+                            <td class="py-2.5 px-3.5 font-mono text-[10px] text-slate-500">{{ $ver->payload_sha256 ? substr($ver->payload_sha256, 0, 14) . '...' : '-' }}</td>
+                            <td class="py-2.5 px-3.5 text-slate-500 dark:text-slate-400 tabular-nums">{{ $ver->created_at?->format('d/m/Y H:i') ?? '-' }}</td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="6" class="py-5 text-center text-slate-400 dark:text-slate-500">Belum ada riwayat revisi pasca-submit pada versi v{{ $bc20->version_number ?? 1 }}.</td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Audit Logs & Troubleshooting API CEISA -->
     <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-6 border border-black/[0.06] dark:border-white/[0.08] shadow-xs">
         <h2 class="text-sm font-bold text-slate-900 dark:text-white mb-3 flex items-center gap-2">
             <i data-lucide="scroll-text" class="w-4 h-4 text-[#0284c7]"></i>
@@ -556,14 +824,21 @@
                         <th class="py-3 px-3.5">Status Code</th>
                         <th class="py-3 px-3.5">Durasi</th>
                         <th class="py-3 px-3.5">Status</th>
+                        <th class="py-3 px-3.5">Detail Respon &amp; Saran Perbaikan</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-black/[0.04] dark:divide-white/[0.04]">
                     @forelse($bc20->logs as $log)
+                        @php
+                            $logDiag = \App\Services\Ceisa\CeisaDocumentService::diagnoseApiError($log->status_code, $log->response_body, $bc20->status);
+                        @endphp
                         <tr class="hover:bg-black/[0.02] dark:hover:bg-white/[0.02] transition-colors">
                             <td class="py-3 px-3.5 text-slate-500 dark:text-slate-400 tabular-nums">{{ $log->created_at->format('d/m/Y H:i:s') }}</td>
                             <td class="py-3 px-3.5 font-mono">
                                 <span class="font-bold text-[#0284c7]">{{ $log->method }}</span> {{ $log->endpoint }}
+                                @if($log->correlation_id)
+                                    <div class="text-[10px] text-slate-400 mt-0.5">CID: {{ $log->correlation_id }}</div>
+                                @endif
                             </td>
                             <td class="py-3 px-3.5 font-mono font-bold {{ $log->status_code === 200 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400' }} tabular-nums">
                                 {{ $log->status_code }}
@@ -574,10 +849,16 @@
                                     {{ $log->is_success ? 'BERHASIL' : 'GAGAL' }}
                                 </span>
                             </td>
+                            <td class="py-3 px-3.5 text-[11px] max-w-md">
+                                <div class="font-medium text-slate-700 dark:text-slate-200">{{ $logDiag['summary'] }}</div>
+                                @if(!$log->is_success)
+                                    <div class="text-[10px] text-rose-600 dark:text-rose-400 mt-0.5">{{ $logDiag['recommendation'] }}</div>
+                                @endif
+                            </td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="5" class="py-6 text-center text-slate-400 dark:text-slate-500">Belum ada panggilan API tercatat untuk nomor aju ini.</td>
+                            <td colspan="6" class="py-6 text-center text-slate-400 dark:text-slate-500">Belum ada panggilan API tercatat untuk nomor aju ini.</td>
                         </tr>
                     @endforelse
                 </tbody>

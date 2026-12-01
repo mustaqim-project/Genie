@@ -7,14 +7,18 @@ use App\Models\ImportBatch;
 use App\Models\ImportDocument;
 use App\Models\ImportField;
 use App\Models\ImportFile;
+use App\Models\ProjectJumpRequest;
 use App\Models\Shipment;
 use App\Models\StagePrerequisite;
 use App\Services\Shipment\BatchImportService;
+use App\Services\Shipment\CrossDocumentValidationService;
 use App\Services\Shipment\StageJumpService;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Storage;
 
 class BatchImportController extends Controller implements HasMiddleware
 {
@@ -24,8 +28,9 @@ class BatchImportController extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
-            new Middleware('permission:document.view', only: ['index', 'show', 'review']),
-            new Middleware('permission:document.create|document.edit', only: ['store', 'updateField', 'applyJumpStage', 'destroy', 'destroyDocument']),
+            new Middleware('permission:document.view', only: ['index', 'show', 'review', 'previewDocument', 'jumpRequests']),
+            new Middleware('permission:document.create|document.edit', only: ['store', 'updateField', 'applyToShipment', 'jumpStage', 'destroy', 'destroyDocument']),
+            new Middleware('permission:document.approve', only: ['approveJumpRequest', 'rejectJumpRequest']),
         ];
     }
     protected BatchImportService $importService;
@@ -52,6 +57,10 @@ class BatchImportController extends Controller implements HasMiddleware
 
         $clients = Client::orderBy('name')->get();
         $prerequisites = StagePrerequisite::orderBy('stage_number')->get();
+        $pendingJumpRequests = ProjectJumpRequest::with(['shipment', 'requester'])
+            ->where('status', 'PENDING')
+            ->latest()
+            ->get();
 
         $stats = [
             'total_batches' => ImportBatch::count(),
@@ -60,31 +69,51 @@ class BatchImportController extends Controller implements HasMiddleware
             'applied_docs' => ImportDocument::where('review_status', 'APPROVED')->count(),
         ];
 
-        return view('core.import.batch_index', compact('batches', 'clients', 'prerequisites', 'stats'));
+        return view('core.import.batch_index', compact('batches', 'clients', 'prerequisites', 'stats', 'pendingJumpRequests'));
     }
 
     /**
      * Unggah Berkas Massal (Multiple Files / Folder / ZIP)
-     * Hak Akses: document.create
+     * Hak Akses: document.create | document.edit
      */
     public function store(Request $request)
     {
-        Gate::authorize('document.create');
+        if (!Gate::any(['document.create', 'document.edit'])) {
+            abort(403, 'Anda tidak memiliki hak akses untuk mengunggah batch dokumen import.');
+        }
 
         $request->validate([
             'files' => 'required|array|min:1',
-            'files.*' => 'file|max:51200', // max 50 MB per file
+            'files.*' => 'file|mimes:pdf,jpg,jpeg,png,zip,xlsx,xls,csv,txt|max:51200', // max 50 MB per file
             'client_id' => 'nullable|uuid|exists:clients,id',
             'type' => 'required|in:IMPORT,EXPORT',
             'notes' => 'nullable|string|max:500',
+            'use_ai' => 'nullable',
+            'ai_model' => 'nullable|string|max:100',
         ]);
 
-        $batch = $this->importService->createBatch(
-            $request->file('files'),
-            $request->client_id,
-            $request->notes,
-            $request->type
-        );
+        try {
+            $batch = $this->importService->createBatch(
+                $request->file('files'),
+                $request->client_id,
+                $request->notes,
+                $request->type,
+                $request->boolean('use_ai'),
+                $request->input('ai_model')
+            );
+        } catch (\InvalidArgumentException|\RuntimeException $e) {
+            if ($request->expectsJson()) {
+                return response()->json(['status' => 'error', 'success' => false, 'message' => $e->getMessage()], 422);
+            }
+            return back()->withInput()->with('error', $e->getMessage());
+        }
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'status' => 'success',
+                'batch' => $batch,
+            ]);
+        }
 
         return redirect()->route('core.import.show', $batch->id)
             ->with('success', "Batch {$batch->batch_no} berhasil diproses ({$batch->success_count} berhasil, {$batch->error_count} gagal).");
@@ -121,12 +150,71 @@ class BatchImportController extends Controller implements HasMiddleware
     }
 
     /**
+     * Preview aman dokumen sumber Batch Import dari disk private (fallback legacy public).
+     * Hak Akses: document.view
+     */
+    public function previewDocument(string $docId)
+    {
+        Gate::authorize('document.view');
+
+        $document = ImportDocument::with('file')->findOrFail($docId);
+        $filePath = $document->file?->file_path;
+        if (empty($filePath)) {
+            abort(404, 'Berkas dokumen import tidak ditemukan.');
+        }
+
+        $fullPath = null;
+        $mime = null;
+
+        if (Storage::disk('private')->exists($filePath)) {
+            $fullPath = Storage::disk('private')->path($filePath);
+            $mime = Storage::disk('private')->mimeType($filePath);
+        } elseif (Storage::disk('public')->exists($filePath)) {
+            $fullPath = Storage::disk('public')->path($filePath);
+            $mime = Storage::disk('public')->mimeType($filePath);
+        } else {
+            // Tangani path absolut hasil ekstraksi ZIP jika berada di dalam direktori private yang diizinkan
+            $allowedBase = realpath(storage_path('app/private'));
+            $resolved = realpath($filePath);
+            if ($allowedBase && $resolved && str_starts_with($resolved, $allowedBase . DIRECTORY_SEPARATOR) && is_file($resolved)) {
+                $fullPath = $resolved;
+            }
+        }
+
+        if (!$fullPath || !is_file($fullPath)) {
+            abort(404, 'Berkas fisik dokumen import tidak ditemukan di penyimpanan server.');
+        }
+
+        $ext = strtolower(pathinfo($document->file?->original_name ?? $fullPath, PATHINFO_EXTENSION));
+        $resolvedMime = match ($ext) {
+            'pdf' => 'application/pdf',
+            'png' => 'image/png',
+            'jpg', 'jpeg' => 'image/jpeg',
+            'webp' => 'image/webp',
+            'gif' => 'image/gif',
+            'txt', 'csv' => 'text/plain; charset=UTF-8',
+            default => ($mime ?: (@mime_content_type($fullPath) ?: 'application/octet-stream')),
+        };
+
+        $safeName = addslashes($document->file?->original_name ?? basename($fullPath));
+
+        return response()->file($fullPath, [
+            'Content-Type' => $resolvedMime,
+            'Content-Disposition' => 'inline; filename="' . $safeName . '"',
+            'Content-Security-Policy' => "frame-ancestors 'self' http://localhost:* http://127.0.0.1:* http://*.test:*",
+            'Cache-Control' => 'private, no-store, max-age=0',
+        ]);
+    }
+
+    /**
      * Simpan Koreksi Nilai Field via AJAX
-     * Hak Akses: document.create
+     * Hak Akses: document.create | document.edit
      */
     public function updateField(string $fieldId, Request $request)
     {
-        Gate::authorize('document.create');
+        if (!Gate::any(['document.create', 'document.edit'])) {
+            abort(403, 'Anda tidak memiliki hak akses untuk mengubah field dokumen import.');
+        }
 
         $validated = $request->validate([
             'corrected_value' => 'required|string',
@@ -140,6 +228,11 @@ class BatchImportController extends Controller implements HasMiddleware
             'edited_at' => now(),
         ]);
 
+        $field->loadMissing('document');
+        if ($field->document) {
+            app(CrossDocumentValidationService::class)->validateDocument($field->document);
+        }
+
         return response()->json([
             'status' => 'success',
             'message' => 'Nilai field berhasil diperbarui.',
@@ -149,26 +242,53 @@ class BatchImportController extends Controller implements HasMiddleware
 
     /**
      * Terapkan Dokumen ke Shipment Nyata
-     * Hak Akses: document.create
+     * Hak Akses: document.create | document.edit
      */
     public function applyToShipment(string $docId, Request $request)
     {
-        Gate::authorize('document.create');
+        if (!Gate::any(['document.create', 'document.edit'])) {
+            abort(403, 'Anda tidak memiliki hak akses untuk menerapkan dokumen ke proyek.');
+        }
 
         $doc = ImportDocument::findOrFail($docId);
-        $shipment = $this->importService->applyDocumentToShipment($doc, $request->input('shipment_id'));
+
+        try {
+            $shipment = $this->importService->applyDocumentToShipment($doc, $request->input('shipment_id'));
+        } catch (\DomainException|\InvalidArgumentException $e) {
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'status' => 'error',
+                    'success' => false,
+                    'message' => $e->getMessage(),
+                ], 422);
+            }
+
+            return back()->with('error', $e->getMessage());
+        }
+
+        $msg = "Data hasil impor dokumen {$doc->document_type} berhasil diterapkan ke proyek {$shipment->project_no}.";
+        if ($request->expectsJson()) {
+            return response()->json([
+                'status' => 'success',
+                'success' => true,
+                'message' => $msg,
+                'shipment' => $shipment,
+            ]);
+        }
 
         return redirect()->route('core.document.show', $shipment->id)
-            ->with('success', "Data hasil impor dokumen {$doc->document_type} berhasil diterapkan ke proyek {$shipment->project_no}.");
+            ->with('success', $msg);
     }
 
     /**
      * Eksekusi Lompat Tahap Proyek (Entry Stage)
-     * Hak Akses: document.create
+     * Hak Akses: document.create | document.edit
      */
     public function jumpStage(string $shipmentId, Request $request)
     {
-        Gate::authorize('document.create');
+        if (!Gate::any(['document.create', 'document.edit'])) {
+            abort(403, 'Anda tidak memiliki hak akses untuk mengajukan lompat tahap proyek.');
+        }
 
         $validated = $request->validate([
             'target_stage' => 'required|string',
@@ -187,13 +307,141 @@ class BatchImportController extends Controller implements HasMiddleware
             );
 
             $msg = $jumpReq->status === 'APPROVED'
-                ? "Proyek {$shipment->project_no} berhasil melompat dan langsung aktif pada tahap {$validated['target_stage']}."
-                : "Permintaan lompat tahap ke {$validated['target_stage']} diajukan dan menunggu persetujuan Supervisor/Pimpinan.";
+                ? "Lompat tahap proyek (B/L: {$shipment->nomor_bl_awb}) berhasil diaktifkan pada tahap {$validated['target_stage']}."
+                : "Permintaan lompat tahap ke {$validated['target_stage']} (B/L: {$shipment->nomor_bl_awb}) diajukan dan menunggu persetujuan Supervisor/Pimpinan.";
+
+            if ($request->expectsJson()) {
+                return response()->json(['status' => 'success', 'message' => $msg, 'jump_request' => $jumpReq]);
+            }
 
             return redirect()->route('core.document.show', $shipment->id)->with('success', $msg);
         } catch (\DomainException $e) {
+            if ($request->expectsJson()) {
+                return response()->json(['status' => 'error', 'message' => $e->getMessage()], 422);
+            }
             return back()->with('error', $e->getMessage());
         }
+    }
+
+    /**
+     * Daftar Permintaan Lompat Tahap (F16)
+     * Hak Akses: document.view
+     */
+    public function jumpRequests(Request $request)
+    {
+        Gate::authorize('document.view');
+
+        if ($request->expectsJson()) {
+            $items = ProjectJumpRequest::with(['shipment', 'requester', 'approver'])
+                ->latest()
+                ->paginate(20);
+            return response()->json(['status' => 'success', 'data' => $items]);
+        }
+
+        return $this->index($request);
+    }
+
+    /**
+     * Setujui Permintaan Lompat Tahap (F16)
+     * Hak Akses: document.approve + StagePrerequisite::approver_role
+     */
+    public function approveJumpRequest(string $id, Request $request)
+    {
+        Gate::authorize('document.approve');
+
+        $user = auth()->user();
+        $jumpReq = ProjectJumpRequest::with('shipment')->findOrFail($id);
+
+        if ($jumpReq->status !== 'PENDING') {
+            $msg = "Permintaan lompat tahap ini sudah berstatus {$jumpReq->status}.";
+            return $request->expectsJson()
+                ? response()->json(['status' => 'error', 'message' => $msg], 422)
+                : back()->with('error', $msg);
+        }
+
+        $prereq = StagePrerequisite::where('stage_code', $jumpReq->to_stage)->first();
+        if ($prereq && $prereq->approver_role) {
+            $isAuthorized = $user && (
+                $user->isSuperAdmin()
+                || $user->hasRole($prereq->approver_role)
+                || $user->hasRole(['R-OWN', 'R-ADM'])
+            );
+            if (!$isAuthorized) {
+                abort(403, "Persetujuan lompat tahap ke {$jumpReq->to_stage} hanya diizinkan untuk {$prereq->approver_role}.");
+            }
+        }
+
+        try {
+            DB::transaction(function () use ($jumpReq, $user) {
+                $this->jumpService->executeJump(
+                    $jumpReq->shipment,
+                    $jumpReq->to_stage,
+                    $jumpReq->financial_treatment,
+                    $jumpReq->reason
+                );
+
+                $jumpReq->update([
+                    'status' => 'APPROVED',
+                    'approved_by_id' => $user->id,
+                    'decided_at' => now(),
+                ]);
+            });
+        } catch (\DomainException $e) {
+            return $request->expectsJson()
+                ? response()->json(['status' => 'error', 'message' => $e->getMessage()], 422)
+                : back()->with('error', $e->getMessage());
+        }
+
+        $msg = "Permintaan lompat tahap ke {$jumpReq->to_stage} (B/L: " . ($jumpReq->shipment?->nomor_bl_awb ?? '-') . ") berhasil disetujui.";
+        if ($request->expectsJson()) {
+            return response()->json(['status' => 'success', 'message' => $msg, 'jump_request' => $jumpReq->fresh()]);
+        }
+
+        return back()->with('success', $msg);
+    }
+
+    /**
+     * Tolak Permintaan Lompat Tahap (F16)
+     * Hak Akses: document.approve + StagePrerequisite::approver_role
+     */
+    public function rejectJumpRequest(string $id, Request $request)
+    {
+        Gate::authorize('document.approve');
+
+        $user = auth()->user();
+        $jumpReq = ProjectJumpRequest::with('shipment')->findOrFail($id);
+
+        if ($jumpReq->status !== 'PENDING') {
+            $msg = "Permintaan lompat tahap ini sudah berstatus {$jumpReq->status}.";
+            return $request->expectsJson()
+                ? response()->json(['status' => 'error', 'message' => $msg], 422)
+                : back()->with('error', $msg);
+        }
+
+        $prereq = StagePrerequisite::where('stage_code', $jumpReq->to_stage)->first();
+        if ($prereq && $prereq->approver_role) {
+            $isAuthorized = $user && (
+                $user->isSuperAdmin()
+                || $user->hasRole($prereq->approver_role)
+                || $user->hasRole(['R-OWN', 'R-ADM'])
+            );
+            if (!$isAuthorized) {
+                abort(403, "Penolakan lompat tahap ke {$jumpReq->to_stage} hanya diizinkan untuk {$prereq->approver_role}.");
+            }
+        }
+
+        $jumpReq->update([
+            'status' => 'REJECTED',
+            'approved_by_id' => $user->id,
+            'decided_at' => now(),
+        ]);
+
+        $msg = "Permintaan lompat tahap ke {$jumpReq->to_stage} (B/L: " . ($jumpReq->shipment?->nomor_bl_awb ?? '-') . ") telah ditolak.";
+        if ($request->expectsJson()) {
+            return response()->json(['status' => 'success', 'message' => $msg, 'jump_request' => $jumpReq->fresh()]);
+        }
+
+        return back()->with('success', $msg);
     }
 
     /**

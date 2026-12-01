@@ -65,14 +65,8 @@ class WhatsAppController extends Controller implements HasMiddleware
             'media_url' => 'nullable|url',
         ]);
 
-        $query = Client::where('is_active', true);
-        $clients = $query->get();
-
-        if ($clients->isEmpty()) {
-            $clients = Client::take(10)->get();
-        }
-
-        $totalRecipients = $clients->count();
+        $query = Client::where('is_active', true)->whereNotNull('phone')->where('phone', '!=', '');
+        $totalRecipients = (clone $query)->count();
         $sentCount = 0;
         $failedCount = 0;
 
@@ -89,26 +83,31 @@ class WhatsAppController extends Controller implements HasMiddleware
             'sent_at' => now(),
         ]);
 
-        foreach ($clients as $client) {
-            $phone = $client->phone ?: '+6281234567890';
-            $res = $wabaService->sendTextMessage($phone, $validated['message']);
+        $query->orderBy('id')->chunk(50, function ($clients) use ($wabaService, $campaign, $validated, &$sentCount, &$failedCount) {
+            foreach ($clients as $client) {
+                $phone = trim((string) $client->phone);
+                if ($phone === '') {
+                    continue;
+                }
+                $res = $wabaService->sendTextMessage($phone, $validated['message']);
 
-            $isSuccess = $res['success'] ?? false;
-            if ($isSuccess) {
-                $sentCount++;
-            } else {
-                $failedCount++;
+                $isSuccess = $res['success'] ?? false;
+                if ($isSuccess) {
+                    $sentCount++;
+                } else {
+                    $failedCount++;
+                }
+
+                WhatsappBroadcastRecipient::create([
+                    'campaign_id' => $campaign->id,
+                    'client_id' => $client->id,
+                    'recipient_name' => $client->pic_name ?: $client->name,
+                    'phone_number' => $phone,
+                    'status' => $isSuccess ? 'sent' : 'failed',
+                    'sent_at' => now(),
+                ]);
             }
-
-            WhatsappBroadcastRecipient::create([
-                'campaign_id' => $campaign->id,
-                'client_id' => $client->id,
-                'recipient_name' => $client->pic_name ?: $client->name,
-                'phone_number' => $phone,
-                'status' => $isSuccess ? 'sent' : 'failed',
-                'sent_at' => now(),
-            ]);
-        }
+        });
 
         $campaign->update([
             'total_sent' => $sentCount,
@@ -190,6 +189,12 @@ class WhatsAppController extends Controller implements HasMiddleware
     public function handleWebhook(Request $request, \App\Services\Crm\MetaWabaService $wabaService)
     {
         $result = $wabaService->handleInboundWebhook($request);
-        return response()->json($result);
+        if ($result instanceof \Symfony\Component\HttpFoundation\Response) {
+            return $result;
+        }
+
+        $statusCode = (int) ($result['status_code'] ?? 200);
+
+        return response()->json($result, $statusCode);
     }
 }

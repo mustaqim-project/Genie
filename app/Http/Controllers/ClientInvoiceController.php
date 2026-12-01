@@ -2,12 +2,18 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AccountingPeriod;
+use App\Models\CashBankAccount;
+use App\Models\CashBankTransaction;
 use App\Models\Client;
 use App\Models\ClientInvoice;
+use App\Models\ClientInvoiceLine;
 use App\Models\Shipment;
+use App\Services\Accounting\AccountingService;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 
 class ClientInvoiceController extends Controller implements HasMiddleware
@@ -35,6 +41,9 @@ class ClientInvoiceController extends Controller implements HasMiddleware
         if ($request->filled('status')) {
             $query->where('status', $request->status);
         }
+        if ($request->filled('invoice_type')) {
+            $query->where('invoice_type', strtoupper((string) $request->invoice_type));
+        }
 
         if ($request->filled('search')) {
             $s = $request->search;
@@ -45,19 +54,27 @@ class ClientInvoiceController extends Controller implements HasMiddleware
             });
         }
 
-        $invoices = $query->latest()->paginate(10);
+        $invoices = $query->latest()->paginate(10)->withQueryString();
 
         $stats = [
             'total' => ClientInvoice::count(),
             'paid' => ClientInvoice::where('status', 'PAID')->count(),
             'unpaid' => ClientInvoice::where('status', 'UNPAID')->count(),
             'total_amount' => ClientInvoice::sum('total_tagihan_idr'),
+            'jasa_amount' => ClientInvoice::where('invoice_type', '!=', 'REMBES')->sum('total_tagihan_idr'),
+            'rembes_amount' => ClientInvoice::where('invoice_type', 'REMBES')->sum('total_tagihan_idr'),
+        ];
+
+        $taxConfig = [
+            'ppn_jasa_pct' => (float) \App\Models\SystemSetting::get('finance_ppn_jasa_rate_pct', 1.1),
+            'pph23_pct' => (float) \App\Models\SystemSetting::get('finance_pph23_rate_pct', 2.0),
+            'pph_final_pct' => (float) \App\Models\SystemSetting::get('finance_pph_final_rate_pct', 0.5),
         ];
 
         $clients = Client::where('is_active', true)->orderBy('name')->get();
         $shipments = Shipment::whereNull('closed_at')->latest()->take(50)->get();
 
-        return view('finance.invoices_index', compact('invoices', 'stats', 'clients', 'shipments'));
+        return view('finance.invoices_index', compact('invoices', 'stats', 'clients', 'shipments', 'taxConfig'));
     }
 
     /**
@@ -71,55 +88,195 @@ class ClientInvoiceController extends Controller implements HasMiddleware
         $validated = $request->validate([
             'client_id' => 'required|uuid|exists:clients,id',
             'shipment_id' => 'nullable|uuid|exists:shipments,id',
+            'invoice_type' => 'nullable|string|in:JASA,REMBES,GABUNGAN',
             'tanggal' => 'required|date',
             'jatuh_tempo' => 'required|date|after_or_equal:tanggal',
             'talangan_pabean_idr' => 'nullable|numeric|min:0',
             'biaya_pelayaran_idr' => 'nullable|numeric|min:0',
             'jasa_ppjk_idr' => 'nullable|numeric|min:0',
             'biaya_trucking_idr' => 'nullable|numeric|min:0',
+            'hpp_idr' => 'nullable|numeric|min:0',
             'ppn_jasa_idr' => 'nullable|numeric|min:0',
+            'pph_type' => 'nullable|string|in:NONE,PPH_23,PPH_FINAL',
             'catatan' => 'nullable|string|max:500',
+            'proof_file' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:10240',
+            'items' => 'nullable|array',
+            'items.*.description' => 'required_with:items|string|max:255',
+            'items.*.line_kind' => 'nullable|string|in:JASA,REMBES',
+            'items.*.qty' => 'nullable|numeric|min:0.01',
+            'items.*.unit_price_idr' => 'required_with:items|numeric|min:0',
+            'items.*.hpp_idr' => 'nullable|numeric|min:0',
         ]);
 
-        $talangan = (float) ($validated['talangan_pabean_idr'] ?? 0);
-        $pelayaran = (float) ($validated['biaya_pelayaran_idr'] ?? 0);
-        $jasaPpjk = (float) ($validated['jasa_ppjk_idr'] ?? 0);
-        $trucking = (float) ($validated['biaya_trucking_idr'] ?? 0);
+        $invoiceType = $validated['invoice_type'] ?? ClientInvoice::TYPE_JASA;
+        if (!empty($validated['shipment_id'])) {
+            $linkedShipment = Shipment::find($validated['shipment_id']);
+            if ($linkedShipment && $linkedShipment->requiresDocReviewApprovalBlocking()) {
+                $msg = 'Penerbitan Invoice diblokir: Draft PIB/PEB untuk proyek ' . $linkedShipment->project_no . ' wajib disetujui (Approve) oleh Customer atau SPV/Manager terlebih dahulu.';
+                return $request->expectsJson()
+                    ? response()->json(['message' => $msg], 422)
+                    : back()->withInput()->with('error', $msg);
+            }
+        }
+        $ppnRatePct = (float) \App\Models\SystemSetting::get('finance_ppn_jasa_rate_pct', 1.1);
+        $pphType = $validated['pph_type'] ?? 'NONE';
+        $pphRatePct = match ($pphType) {
+            'PPH_23' => (float) \App\Models\SystemSetting::get('finance_pph23_rate_pct', 2.0),
+            'PPH_FINAL' => (float) \App\Models\SystemSetting::get('finance_pph_final_rate_pct', 0.5),
+            default => 0.0,
+        };
+
+        $proofPath = null;
+        if ($request->hasFile('proof_file')) {
+            $proofPath = $request->file('proof_file')->store('invoices/proofs', 'private');
+        }
+
+        $rawItems = $validated['items'] ?? [];
+        if (!empty($rawItems)) {
+            $talangan = 0.0;
+            $jasaPpjk = 0.0;
+            $pelayaran = 0.0;
+            $trucking = 0.0;
+            $hppTotal = (float) ($validated['hpp_idr'] ?? 0);
+
+            foreach ($rawItems as $it) {
+                $qty = (float) ($it['qty'] ?? 1);
+                $lineTotal = round($qty * (float) $it['unit_price_idr'], 2);
+                $kind = $invoiceType === ClientInvoice::TYPE_REMBES ? 'REMBES' : ($it['line_kind'] ?? 'JASA');
+                if ($kind === 'REMBES') {
+                    $talangan += $lineTotal;
+                } else {
+                    $jasaPpjk += $lineTotal;
+                }
+                $hppTotal += (float) ($it['hpp_idr'] ?? 0);
+            }
+        } else {
+            $talangan = (float) ($validated['talangan_pabean_idr'] ?? 0);
+            $pelayaran = (float) ($validated['biaya_pelayaran_idr'] ?? 0);
+            $jasaPpjk = (float) ($validated['jasa_ppjk_idr'] ?? 0);
+            $trucking = (float) ($validated['biaya_trucking_idr'] ?? 0);
+            $hppTotal = (float) ($validated['hpp_idr'] ?? 0);
+
+            if ($invoiceType === ClientInvoice::TYPE_REMBES && ($pelayaran + $jasaPpjk + $trucking) > 0 && $talangan <= 0) {
+                // Rembes is purely cost-to-cost reimbursable (never counted in Jasa Omzet)
+                $talangan = $pelayaran + $jasaPpjk + $trucking;
+                $pelayaran = $jasaPpjk = $trucking = 0.0;
+            }
+        }
 
         $subtotal = $talangan + $pelayaran + $jasaPpjk + $trucking;
 
-        // PPN Jasa 1.1% default sesuai PMK 71/2022 jika tidak diinput khusus
-        $dppJasa = $jasaPpjk + $trucking;
-        $ppnJasa = isset($validated['ppn_jasa_idr']) && $validated['ppn_jasa_idr'] !== null && $validated['ppn_jasa_idr'] !== ''
-            ? (float) $validated['ppn_jasa_idr']
-            : round($dppJasa * 0.011, 2);
+        // PPN & PPh berlaku atas DPP Jasa saja (Invoice Rembes bebas PPN/PPh jasa)
+        $dppJasa = $invoiceType === ClientInvoice::TYPE_REMBES ? 0.0 : ($pelayaran + $jasaPpjk + $trucking);
+        $ppnJasa = $invoiceType === ClientInvoice::TYPE_REMBES
+            ? 0.0
+            : ((isset($validated['ppn_jasa_idr']) && $validated['ppn_jasa_idr'] !== null && $validated['ppn_jasa_idr'] !== '')
+                ? (float) $validated['ppn_jasa_idr']
+                : round($dppJasa * ($ppnRatePct / 100), 2));
+        $pphAmount = $dppJasa > 0 && $pphRatePct > 0 ? round($dppJasa * ($pphRatePct / 100), 2) : 0.0;
 
         $totalTagihan = $subtotal + $ppnJasa;
 
-        $invoice = ClientInvoice::create([
-            'invoice_no' => ClientInvoice::generateInvoiceNo(),
-            'shipment_id' => $validated['shipment_id'] ?? null,
-            'client_id' => $validated['client_id'],
-            'tanggal' => $validated['tanggal'],
-            'jatuh_tempo' => $validated['jatuh_tempo'],
-            'talangan_pabean_idr' => $talangan,
-            'biaya_pelayaran_idr' => $pelayaran,
-            'jasa_ppjk_idr' => $jasaPpjk,
-            'biaya_trucking_idr' => $trucking,
-            'subtotal_idr' => $subtotal,
-            'ppn_jasa_idr' => $ppnJasa,
-            'total_tagihan_idr' => $totalTagihan,
-            'status' => 'UNPAID',
-            'catatan_pembayaran' => $validated['catatan'] ?? null,
-            'created_by_user_id' => auth()->id(),
-        ]);
+        $invoice = DB::transaction(function () use (
+            $validated, $invoiceType, $talangan, $pelayaran, $jasaPpjk, $trucking,
+            $subtotal, $hppTotal, $ppnJasa, $ppnRatePct, $pphType, $pphRatePct, $pphAmount,
+            $totalTagihan, $proofPath, $rawItems
+        ) {
+            $invoice = ClientInvoice::create([
+                'invoice_no' => ClientInvoice::generateInvoiceNo(),
+                'invoice_type' => $invoiceType,
+                'shipment_id' => $validated['shipment_id'] ?? null,
+                'client_id' => $validated['client_id'],
+                'tanggal' => $validated['tanggal'],
+                'jatuh_tempo' => $validated['jatuh_tempo'],
+                'talangan_pabean_idr' => $talangan,
+                'biaya_pelayaran_idr' => $pelayaran,
+                'jasa_ppjk_idr' => $jasaPpjk,
+                'biaya_trucking_idr' => $trucking,
+                'subtotal_idr' => $subtotal,
+                'hpp_idr' => $hppTotal,
+                'ppn_jasa_idr' => $ppnJasa,
+                'ppn_rate_pct' => $invoiceType === ClientInvoice::TYPE_REMBES ? 0 : $ppnRatePct,
+                'pph_type' => $pphType !== 'NONE' ? $pphType : null,
+                'pph_rate_pct' => $pphRatePct,
+                'pph_amount_idr' => $pphAmount,
+                'total_tagihan_idr' => $totalTagihan,
+                'deposit_deducted_idr' => 0,
+                'sisa_tagihan_idr' => $totalTagihan,
+                'paid_amount_idr' => 0,
+                'status' => 'UNPAID',
+                'catatan_pembayaran' => $validated['catatan'] ?? null,
+                'proof_file_path' => $proofPath,
+                'created_by_user_id' => auth()->id(),
+            ]);
+
+            if (!empty($rawItems)) {
+                foreach ($rawItems as $it) {
+                    $qty = (float) ($it['qty'] ?? 1);
+                    $unit = (float) $it['unit_price_idr'];
+                    ClientInvoiceLine::create([
+                        'invoice_id' => $invoice->id,
+                        'description' => $it['description'],
+                        'line_kind' => $invoiceType === ClientInvoice::TYPE_REMBES ? 'REMBES' : ($it['line_kind'] ?? 'JASA'),
+                        'qty' => $qty,
+                        'unit_price_idr' => $unit,
+                        'hpp_idr' => (float) ($it['hpp_idr'] ?? 0),
+                        'amount' => round($qty * $unit, 2),
+                    ]);
+                }
+            } else {
+                $components = [
+                    ['label' => 'Talangan / Rembes Biaya Operasional & Pabean (Cost-to-Cost)', 'kind' => 'REMBES', 'amount' => $talangan],
+                    ['label' => 'Biaya Pelayaran, DO & Terminal Pelabuhan', 'kind' => 'JASA', 'amount' => $pelayaran],
+                    ['label' => 'Jasa Pengurusan Kepabeanan (PPJK)', 'kind' => 'JASA', 'amount' => $jasaPpjk],
+                    ['label' => 'Biaya Trucking & Pengiriman Inland', 'kind' => 'JASA', 'amount' => $trucking],
+                ];
+
+                foreach ($components as $comp) {
+                    if ($comp['amount'] > 0) {
+                        ClientInvoiceLine::create([
+                            'invoice_id' => $invoice->id,
+                            'description' => $comp['label'],
+                            'line_kind' => $comp['kind'],
+                            'qty' => 1,
+                            'unit_price_idr' => $comp['amount'],
+                            'hpp_idr' => $comp['kind'] === 'JASA' && $hppTotal > 0 ? $hppTotal : 0,
+                            'amount' => $comp['amount'],
+                        ]);
+                        if ($comp['kind'] === 'JASA') {
+                            $hppTotal = 0; // attribute once on first Jasa line
+                        }
+                    }
+                }
+            }
+
+            return $invoice;
+        });
 
         // Auto-journaling Piutang Usaha
+        if ($totalTagihan > 0) {
+            try {
+                $accountingService = app(AccountingService::class);
+                $accountingService->recordClientInvoiceIssued($invoice, auth()->id());
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning("Gagal auto-journal invoice manual: " . $e->getMessage());
+            }
+        }
+
+        // Email Automation Hook (aman: jika rule aktif & requires_approval=true, masuk antrian approval; approve -> langsung kirim)
         try {
-            $accountingService = app(\App\Services\Accounting\AccountingService::class);
-            $accountingService->recordClientInvoiceIssued($invoice, auth()->id());
+            $invoice->loadMissing('client');
+            app(\App\Services\Email\EmailAutomationService::class)->trigger('finance.invoice_issued', [
+                'recipient_email' => $invoice->client?->email,
+                'client_name' => $invoice->client?->name ?? 'Klien',
+                'invoice_no' => $invoice->invoice_no,
+                'transaction_number' => $invoice->invoice_no,
+                'payment_amount' => 'Rp ' . number_format((float) $invoice->total_tagihan_idr, 0, ',', '.'),
+                'due_date' => $invoice->jatuh_tempo ? $invoice->jatuh_tempo->format('d/m/Y') : '-',
+                'linkable_type' => ClientInvoice::class,
+            ], (string) $invoice->id);
         } catch (\Throwable $e) {
-            \Illuminate\Support\Facades\Log::warning("Gagal auto-journal invoice manual: " . $e->getMessage());
+            \Illuminate\Support\Facades\Log::warning("Email automation trigger (finance.invoice_issued) dilewati: " . $e->getMessage());
         }
 
         return redirect()->route('finance.invoices.show', $invoice->id)
@@ -134,8 +291,8 @@ class ClientInvoiceController extends Controller implements HasMiddleware
     {
         Gate::authorize('finance.view');
 
-        $invoice = ClientInvoice::with(['client', 'shipment.ceisaDocument', 'shipment.items'])->findOrFail($id);
-        $bankAccounts = \App\Models\CashBankAccount::all();
+        $invoice = ClientInvoice::with(['client', 'lines', 'shipment.ceisaDocument', 'shipment.items'])->findOrFail($id);
+        $bankAccounts = CashBankAccount::all();
 
         return view('finance.invoices_show', compact('invoice', 'bankAccounts'));
     }
@@ -155,58 +312,414 @@ class ClientInvoiceController extends Controller implements HasMiddleware
             'notes' => 'nullable|string',
         ]);
 
-        $invoice = ClientInvoice::findOrFail($id);
+        $invoice = ClientInvoice::with(['client', 'shipment'])->findOrFail($id);
+
+        if ($invoice->status === 'PAID') {
+            $msg = "Invoice {$invoice->invoice_no} sudah berstatus LUNAS sebelumnya.";
+            return $request->expectsJson()
+                ? response()->json(['message' => $msg, 'status' => 'PAID'], 200)
+                : back()->with('info', $msg);
+        }
+
+        if (AccountingPeriod::isDateLocked($request->payment_date)) {
+            $msg = "Pelunasan ditolak: Tanggal [{$request->payment_date}] berada pada periode buku akuntansi yang telah DIKUNCI.";
+            return $request->expectsJson()
+                ? response()->json(['message' => $msg], 422)
+                : back()->with('error', $msg);
+        }
 
         // 1. Tentukan Rekening Penerimaan Kas/Bank
         $account = null;
         if ($request->filled('account_id')) {
-            $account = \App\Models\CashBankAccount::find($request->account_id);
+            $account = CashBankAccount::find($request->account_id);
         }
-        
+
         if (!$account && $request->filled('payment_method')) {
             $methodLower = strtolower($request->payment_method);
             if (str_contains($methodLower, 'mandiri')) {
-                $account = \App\Models\CashBankAccount::where('bank', 'like', '%Mandiri%')->first();
+                $account = CashBankAccount::where('bank', 'like', '%Mandiri%')->first();
             } elseif (str_contains($methodLower, 'kas') || str_contains($methodLower, 'tunai')) {
-                $account = \App\Models\CashBankAccount::where('name', 'like', '%Kas%')->first();
+                $account = CashBankAccount::where('name', 'like', '%Kas%')->first();
             } else {
-                $account = \App\Models\CashBankAccount::where('bank', 'like', '%BCA%')->first();
+                $account = CashBankAccount::where('bank', 'like', '%BCA%')->first();
             }
         }
 
         if (!$account) {
-            $account = \App\Models\CashBankAccount::first();
+            $account = CashBankAccount::first();
         }
 
         $methodName = $account ? "{$account->name} ({$account->bank})" : ($request->payment_method ?? 'Bank Transfer');
         $keterangan = "Lunas via {$methodName}" . ($request->notes ? " (Ref: {$request->notes})" : "");
 
-        $invoice->update([
-            'status' => 'PAID',
-            'paid_at' => $request->payment_date,
-            'catatan_pembayaran' => $invoice->catatan_pembayaran ? ($invoice->catatan_pembayaran . ' | ' . $keterangan) : $keterangan,
-        ]);
+        $amount = max(0.0, (float) ($invoice->sisa_tagihan_idr > 0
+            ? $invoice->sisa_tagihan_idr
+            : ((float) $invoice->total_tagihan_idr - (float) $invoice->deposit_deducted_idr)));
 
-        $amount = (float) $invoice->total_tagihan_idr;
+        try {
+            $alreadyPaid = false;
+            DB::transaction(function () use ($id, $account, $request, $keterangan, &$alreadyPaid) {
+                $invoice = ClientInvoice::with(['client', 'shipment'])->lockForUpdate()->findOrFail($id);
+                if ($invoice->status === 'PAID') {
+                    $alreadyPaid = true;
+                    return;
+                }
 
-        // 2. Catat Mutasi Kas Masuk ke Buku Bank (Cash Flow In)
-        if ($account) {
-            \App\Models\CashBankTransaction::create([
-                'account_id' => $account->id,
-                'trx_date' => $request->payment_date,
-                'amount' => abs($amount),
-                'description' => "Penerimaan Pelunasan Invoice {$invoice->invoice_no} a/n " . ($invoice->client?->name ?? 'Klien'),
-                'reconciled' => true,
-                'ref_type' => 'CLIENT_INVOICE',
-                'ref_id' => $invoice->id,
-            ]);
+                $amount = max(0.0, (float) ($invoice->sisa_tagihan_idr > 0
+                    ? $invoice->sisa_tagihan_idr
+                    : ((float) $invoice->total_tagihan_idr - (float) $invoice->deposit_deducted_idr)));
+
+                $invoice->update([
+                    'status' => 'PAID',
+                    'sisa_tagihan_idr' => 0,
+                    'paid_at' => $request->payment_date,
+                    'catatan_pembayaran' => $invoice->catatan_pembayaran ? ($invoice->catatan_pembayaran . ' | ' . $keterangan) : $keterangan,
+                ]);
+
+                if ($invoice->shipment) {
+                    $invoice->shipment->update(['closed_at' => now()]);
+                }
+
+                // 2. Catat Mutasi Kas Masuk ke Buku Bank (Cash Flow In) secara idempoten
+                if ($account && $amount > 0) {
+                    $trxExists = CashBankTransaction::where('ref_type', 'CLIENT_INVOICE')
+                        ->where('ref_id', $invoice->id)
+                        ->exists();
+
+                    if (!$trxExists) {
+                        CashBankTransaction::create([
+                            'account_id' => $account->id,
+                            'trx_date' => $request->payment_date,
+                            'amount' => abs($amount),
+                            'description' => "Penerimaan Pelunasan Invoice {$invoice->invoice_no} a/n " . ($invoice->client?->name ?? 'Klien'),
+                            'reconciled' => true,
+                            'ref_type' => 'CLIENT_INVOICE',
+                            'ref_id' => $invoice->id,
+                        ]);
+                    }
+                }
+
+                // 3. Engine Auto-Jurnal: Posting Double-Entry (DR Bank, CR Piutang Usaha)
+                $accountingService = app(AccountingService::class);
+                if ((float) $invoice->total_tagihan_idr > 0) {
+                    $accountingService->recordClientInvoiceIssued($invoice, auth()->id());
+                }
+                if ($amount > 0) {
+                    $accountingService->recordClientInvoicePayment($invoice, $amount, $account, $request->payment_date, auth()->id());
+                }
+            });
+            if ($alreadyPaid) {
+                $msg = "Invoice {$invoice->invoice_no} sudah berstatus LUNAS sebelumnya.";
+                return $request->expectsJson()
+                    ? response()->json(['message' => $msg, 'status' => 'PAID'], 200)
+                    : back()->with('info', $msg);
+            }
+        } catch (\DomainException $e) {
+            return $request->expectsJson()
+                ? response()->json(['message' => $e->getMessage()], 422)
+                : back()->with('error', $e->getMessage());
         }
 
-        // 3. Engine Auto-Jurnal: Posting Double-Entry (DR Bank, CR Piutang Usaha)
-        $accountingService = app(\App\Services\Accounting\AccountingService::class);
-        $accountingService->recordClientInvoiceIssued($invoice, auth()->id());
-        $accountingService->recordClientInvoicePayment($invoice, $amount, $account, $request->payment_date, auth()->id());
+        // Email Automation Hook (Konfirmasi Pelunasan Invoice)
+        try {
+            app(\App\Services\Email\EmailAutomationService::class)->trigger('finance.payment_received', [
+                'recipient_email' => $invoice->client?->email,
+                'client_name' => $invoice->client?->name ?? 'Klien',
+                'invoice_no' => $invoice->invoice_no,
+                'transaction_number' => $invoice->invoice_no,
+                'payment_amount' => 'Rp ' . number_format($amount, 0, ',', '.'),
+                'status' => 'PAID',
+                'linkable_type' => ClientInvoice::class,
+            ], (string) $invoice->id);
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning("Email automation trigger (finance.payment_received) dilewati: " . $e->getMessage());
+        }
 
-        return back()->with('success', "Invoice {$invoice->invoice_number} berhasil ditandai LUNAS. Saldo rekening kas/bank dan buku jurnal umum telah diperbarui otomatis.");
+        return back()->with('success', "Invoice {$invoice->invoice_no} berhasil ditandai LUNAS. Saldo rekening kas/bank dan buku jurnal umum telah diperbarui otomatis.");
+    }
+
+    /**
+     * Tambah item baru pada invoice (hanya boleh sebelum ada pembayaran).
+     */
+    public function addItem(Request $request, string $id)
+    {
+        $invoice = ClientInvoice::with('lines')->findOrFail($id);
+        if (!$invoice->isEditableBeforePayment()) {
+            $msg = 'Invoice ini sudah memiliki pembayaran/potongan deposit sehingga item tidak dapat diubah langsung. Gunakan mekanisme Revisi Invoice.';
+            return $request->expectsJson() ? response()->json(['message' => $msg], 422) : back()->with('error', $msg);
+        }
+
+        $validated = $request->validate([
+            'description' => 'required|string|max:255',
+            'line_kind' => 'nullable|in:JASA,REMBES',
+            'qty' => 'nullable|numeric|min:0.01',
+            'unit_price_idr' => 'required|numeric|min:0',
+            'hpp_idr' => 'nullable|numeric|min:0',
+        ]);
+
+        $qty = (float) ($validated['qty'] ?? 1);
+        $unit = (float) $validated['unit_price_idr'];
+        $kind = $invoice->isRembes() ? 'REMBES' : ($validated['line_kind'] ?? 'JASA');
+
+        ClientInvoiceLine::create([
+            'invoice_id' => $invoice->id,
+            'description' => $validated['description'],
+            'line_kind' => $kind,
+            'qty' => $qty,
+            'unit_price_idr' => $unit,
+            'hpp_idr' => (float) ($validated['hpp_idr'] ?? 0),
+            'amount' => round($qty * $unit, 2),
+        ]);
+
+        $this->recalculateInvoiceTotals($invoice->fresh('lines'));
+
+        return back()->with('success', 'Item invoice berhasil ditambahkan dan total telah dikalkulasi ulang.');
+    }
+
+    /**
+     * Ubah item pada invoice sebelum ada pembayaran.
+     */
+    public function updateItem(Request $request, string $id, string $lineId)
+    {
+        $invoice = ClientInvoice::findOrFail($id);
+        if (!$invoice->isEditableBeforePayment()) {
+            $msg = 'Invoice sudah memiliki pembayaran sehingga item tidak boleh diubah langsung. Gunakan Revisi Invoice.';
+            return $request->expectsJson() ? response()->json(['message' => $msg], 422) : back()->with('error', $msg);
+        }
+
+        $line = ClientInvoiceLine::where('invoice_id', $invoice->id)->findOrFail($lineId);
+        $validated = $request->validate([
+            'description' => 'required|string|max:255',
+            'qty' => 'nullable|numeric|min:0.01',
+            'unit_price_idr' => 'required|numeric|min:0',
+            'hpp_idr' => 'nullable|numeric|min:0',
+        ]);
+
+        $qty = (float) ($validated['qty'] ?? 1);
+        $unit = (float) $validated['unit_price_idr'];
+
+        $line->update([
+            'description' => $validated['description'],
+            'qty' => $qty,
+            'unit_price_idr' => $unit,
+            'hpp_idr' => (float) ($validated['hpp_idr'] ?? $line->hpp_idr ?? 0),
+            'amount' => round($qty * $unit, 2),
+        ]);
+
+        $this->recalculateInvoiceTotals($invoice->fresh('lines'));
+
+        return back()->with('success', 'Item invoice berhasil diperbarui.');
+    }
+
+    /**
+     * Hapus item invoice sebelum ada pembayaran.
+     */
+    public function deleteItem(Request $request, string $id, string $lineId)
+    {
+        $invoice = ClientInvoice::findOrFail($id);
+        if (!$invoice->isEditableBeforePayment()) {
+            $msg = 'Invoice sudah memiliki pembayaran sehingga item tidak dapat dihapus. Gunakan Revisi Invoice.';
+            return $request->expectsJson() ? response()->json(['message' => $msg], 422) : back()->with('error', $msg);
+        }
+
+        ClientInvoiceLine::where('invoice_id', $invoice->id)->where('id', $lineId)->delete();
+        $this->recalculateInvoiceTotals($invoice->fresh('lines'));
+
+        return back()->with('success', 'Item invoice berhasil dihapus dan total disesuaikan.');
+    }
+
+    /**
+     * Mekanisme Revisi Invoice (ketika sudah terdapat pembayaran).
+     */
+    public function revise(Request $request, string $id)
+    {
+        $orig = ClientInvoice::with('lines')->findOrFail($id);
+
+        $validated = $request->validate([
+            'revision_reason' => 'required|string|max:500',
+            'adjustment_amount_idr' => 'nullable|numeric',
+            'description' => 'nullable|string|max:255',
+        ]);
+
+        $revInvoice = DB::transaction(function () use ($orig, $validated) {
+            $nextRev = (int) ($orig->revision_number ?? 0) + 1;
+            $baseNo = preg_replace('/-REV\d+$/', '', (string) $orig->invoice_no);
+            $revNo = $baseNo . '-REV' . $nextRev;
+            $adj = (float) ($validated['adjustment_amount_idr'] ?? 0);
+            $newTotal = max(0, (float) $orig->total_tagihan_idr + $adj);
+            $alreadyPaid = (float) ($orig->paid_amount_idr ?? 0) + (float) ($orig->deposit_deducted_idr ?? 0);
+            $newRemaining = max(0, $newTotal - $alreadyPaid);
+
+            $rev = ClientInvoice::create([
+                'invoice_no' => $revNo,
+                'invoice_type' => $orig->invoice_type ?? ClientInvoice::TYPE_JASA,
+                'shipment_id' => $orig->shipment_id,
+                'quotation_id' => $orig->quotation_id,
+                'client_id' => $orig->client_id,
+                'tanggal' => now()->toDateString(),
+                'jatuh_tempo' => $orig->jatuh_tempo ?? now()->addDays(14)->toDateString(),
+                'talangan_pabean_idr' => $orig->talangan_pabean_idr,
+                'biaya_pelayaran_idr' => $orig->biaya_pelayaran_idr,
+                'jasa_ppjk_idr' => $orig->jasa_ppjk_idr,
+                'biaya_trucking_idr' => $orig->biaya_trucking_idr,
+                'subtotal_idr' => (float) $orig->subtotal_idr + $adj,
+                'hpp_idr' => $orig->hpp_idr,
+                'ppn_jasa_idr' => $orig->ppn_jasa_idr,
+                'ppn_rate_pct' => $orig->ppn_rate_pct ?? 1.1,
+                'pph_type' => $orig->pph_type,
+                'pph_rate_pct' => $orig->pph_rate_pct ?? 0,
+                'pph_amount_idr' => $orig->pph_amount_idr ?? 0,
+                'total_tagihan_idr' => $newTotal,
+                'deposit_deducted_idr' => $orig->deposit_deducted_idr,
+                'paid_amount_idr' => $orig->paid_amount_idr,
+                'sisa_tagihan_idr' => $newRemaining,
+                'status' => $newRemaining <= 0 ? 'PAID' : ($alreadyPaid > 0 ? 'PARTIALLY_PAID' : 'UNPAID'),
+                'revision_number' => $nextRev,
+                'parent_invoice_id' => $orig->id,
+                'revision_reason' => $validated['revision_reason'],
+                'catatan_pembayaran' => "Revisi {$revNo}: {$validated['revision_reason']}",
+                'created_by_user_id' => auth()->id(),
+            ]);
+
+            foreach ($orig->lines as $line) {
+                ClientInvoiceLine::create([
+                    'invoice_id' => $rev->id,
+                    'description' => $line->description,
+                    'line_kind' => $line->line_kind ?? 'JASA',
+                    'qty' => $line->qty ?? 1,
+                    'unit_price_idr' => $line->unit_price_idr ?? $line->amount,
+                    'hpp_idr' => $line->hpp_idr ?? 0,
+                    'amount' => $line->amount,
+                    'cost_item_id' => $line->cost_item_id,
+                ]);
+            }
+
+            if (abs($adj) > 0) {
+                ClientInvoiceLine::create([
+                    'invoice_id' => $rev->id,
+                    'description' => $validated['description'] ?? 'Koreksi / Penyesuaian Revisi Invoice',
+                    'line_kind' => $rev->isRembes() ? 'REMBES' : 'JASA',
+                    'qty' => 1,
+                    'unit_price_idr' => $adj,
+                    'amount' => $adj,
+                ]);
+            }
+
+            $orig->update(['status' => 'VOID', 'sisa_tagihan_idr' => 0]);
+
+            \App\Models\AuditLog::record('INVOICE_REVISED', 'ClientInvoice', $rev->id, ['orig_no' => $orig->invoice_no], [
+                'rev_no' => $revNo,
+                'reason' => $validated['revision_reason'],
+                'adjustment_idr' => $adj,
+            ]);
+
+            return $rev;
+        });
+
+        return redirect()->route('finance.invoices.show', $revInvoice->id)
+            ->with('success', "Invoice revisi {$revInvoice->invoice_no} berhasil diterbitkan.");
+    }
+
+    /**
+     * Pembayaran Parsial atau Penuh pada Invoice Klien (AR) dengan Bukti Pembayaran Opsional.
+     */
+    public function recordPayment(Request $request, string $id)
+    {
+        Gate::authorize('finance.pay');
+
+        $validated = $request->validate([
+            'payment_date' => 'required|date',
+            'amount' => 'required|numeric|min:1',
+            'account_id' => 'nullable|exists:cash_bank_accounts,id',
+            'notes' => 'nullable|string|max:255',
+            'payment_proof' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:10240',
+        ]);
+
+        if (AccountingPeriod::isDateLocked($validated['payment_date'])) {
+            return back()->with('error', "Pembayaran ditolak: Tanggal [{$validated['payment_date']}] berada pada periode akuntansi terkunci.");
+        }
+
+        $invoice = ClientInvoice::with(['client', 'shipment'])->findOrFail($id);
+        $remaining = (float) ($invoice->sisa_tagihan_idr ?? $invoice->total_tagihan_idr);
+        $payAmt = min((float) $validated['amount'], max(0.0, $remaining));
+        if ($payAmt <= 0) {
+            return back()->with('info', "Invoice {$invoice->invoice_no} tidak memiliki sisa tagihan.");
+        }
+
+        $account = !empty($validated['account_id'])
+            ? CashBankAccount::find($validated['account_id'])
+            : (CashBankAccount::where('bank', 'like', '%BCA%')->first() ?? CashBankAccount::first());
+
+        $proofPath = $request->hasFile('payment_proof')
+            ? $request->file('payment_proof')->store('invoices/payments', 'private')
+            : $invoice->proof_file_path;
+
+        DB::transaction(function () use ($invoice, $payAmt, $account, $validated, $proofPath) {
+            $locked = ClientInvoice::lockForUpdate()->findOrFail($invoice->id);
+            $newRemaining = max(0.0, (float) $locked->sisa_tagihan_idr - $payAmt);
+            $newPaid = (float) ($locked->paid_amount_idr ?? 0) + $payAmt;
+            $newStatus = $newRemaining <= 0.01 ? 'PAID' : 'PARTIALLY_PAID';
+
+            $noteLine = 'Bayar Rp ' . number_format($payAmt, 0, ',', '.') . ' tgl ' . $validated['payment_date']
+                . (!empty($validated['notes']) ? " ({$validated['notes']})" : '');
+
+            $locked->update([
+                'paid_amount_idr' => $newPaid,
+                'sisa_tagihan_idr' => $newRemaining <= 0.01 ? 0 : $newRemaining,
+                'status' => $newStatus,
+                'paid_at' => $newStatus === 'PAID' ? $validated['payment_date'] : $locked->paid_at,
+                'proof_file_path' => $proofPath,
+                'catatan_pembayaran' => $locked->catatan_pembayaran ? ($locked->catatan_pembayaran . ' | ' . $noteLine) : $noteLine,
+            ]);
+
+            if ($account) {
+                CashBankTransaction::create([
+                    'account_id' => $account->id,
+                    'trx_date' => $validated['payment_date'],
+                    'amount' => abs($payAmt),
+                    'description' => "Pembayaran {$newStatus} Invoice {$locked->invoice_no} a/n " . ($locked->client?->name ?? 'Klien'),
+                    'reconciled' => false,
+                    'ref_type' => 'CLIENT_INVOICE_PAYMENT',
+                    'ref_id' => $locked->id,
+                ]);
+            }
+
+            $accSvc = app(AccountingService::class);
+            if ((float) $locked->total_tagihan_idr > 0) {
+                $accSvc->recordClientInvoiceIssued($locked, auth()->id());
+            }
+            $accSvc->recordClientInvoicePayment($locked, $payAmt, $account, $validated['payment_date'], auth()->id());
+        });
+
+        return back()->with('success', 'Pembayaran sebesar Rp ' . number_format($payAmt, 0, ',', '.') . ' berhasil dicatat.');
+    }
+
+    protected function recalculateInvoiceTotals(ClientInvoice $invoice): void
+    {
+        $lines = $invoice->lines;
+        $talangan = (float) $lines->where('line_kind', 'REMBES')->sum('amount');
+        $jasa = (float) $lines->where('line_kind', '!=', 'REMBES')->sum('amount');
+        $hpp = (float) $lines->sum('hpp_idr');
+
+        $ppnRate = $invoice->isRembes() ? 0.0 : (float) ($invoice->ppn_rate_pct ?: \App\Models\SystemSetting::get('finance_ppn_jasa_rate_pct', 1.1));
+        $pphRate = $invoice->isRembes() ? 0.0 : (float) ($invoice->pph_rate_pct ?? 0);
+
+        $ppnAmount = $jasa > 0 ? round($jasa * ($ppnRate / 100), 2) : 0.0;
+        $pphAmount = $jasa > 0 && $pphRate > 0 ? round($jasa * ($pphRate / 100), 2) : 0.0;
+        $subtotal = $talangan + $jasa;
+        $total = $subtotal + $ppnAmount;
+
+        $invoice->update([
+            'talangan_pabean_idr' => $talangan,
+            'jasa_ppjk_idr' => $jasa,
+            'biaya_pelayaran_idr' => 0,
+            'biaya_trucking_idr' => 0,
+            'subtotal_idr' => $subtotal,
+            'hpp_idr' => $hpp,
+            'ppn_jasa_idr' => $ppnAmount,
+            'pph_amount_idr' => $pphAmount,
+            'total_tagihan_idr' => $total,
+            'sisa_tagihan_idr' => max(0, $total - (float) ($invoice->deposit_deducted_idr ?? 0) - (float) ($invoice->paid_amount_idr ?? 0)),
+        ]);
     }
 }

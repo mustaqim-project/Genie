@@ -747,7 +747,7 @@ if (!window.createProjectModalManagerRegistered) {
                             <span class="font-bold text-black dark:text-white text-[11px]">Rincian Item Kargo & Klasifikasi Pos Tarif BTKI (<span x-text="detected.items.length"></span> Item)</span>
                             <span class="text-[10px] text-[#248A3D] dark:text-[#30D158] font-bold bg-[#34C759]/15 px-2 py-0.5 rounded-full">✓ Otomatis Diimpor ke Database</span>
                         </div>
-                        <div class="max-h-64 overflow-y-auto rounded-[10px] border border-black/5 dark:border-white/5">
+                        <div class="max-h-64 overflow-y-auto overflow-x-auto rounded-[10px] border border-black/5 dark:border-white/5">
                             <table class="w-full text-left border-collapse text-[11px]">
                                 <thead class="bg-black/[0.04] dark:bg-white/[0.06] sticky top-0 text-[10px] font-bold text-black/60 dark:text-white/60 uppercase border-b border-black/5 dark:border-white/5">
                                     <tr>

@@ -27,6 +27,7 @@ class Todo extends Model
         'assigned_to_user_id',
         'created_by_user_id',
         'shipment_id',
+        'project_id',
         'category',
         'is_recurring',
         'recurrence_interval',
@@ -52,6 +53,11 @@ class Todo extends Model
     public function shipment(): BelongsTo
     {
         return $this->belongsTo(Shipment::class, 'shipment_id');
+    }
+
+    public function project(): BelongsTo
+    {
+        return $this->belongsTo(Project::class, 'project_id');
     }
 
     public function checklists(): HasMany

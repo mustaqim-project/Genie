@@ -59,14 +59,25 @@ class McpDeleteRecordTool implements McpToolInterface
             return ['success' => false, 'error' => 'Parameter entity_type dan entity_id wajib diisi.'];
         }
 
+        $credential = app()->bound('request') ? request()->attributes->get('mcp_credential') : null;
+        $actor = ($credential && $credential->user_id)
+            ? \App\Models\User::with('roles.permissions')->find($credential->user_id)
+            : auth()->user();
+        if (!$actor) {
+            throw new \Illuminate\Auth\Access\AuthorizationException('Akses ditolak: Identitas aktor penghapusan tidak valid.');
+        }
+
         switch ($type) {
             case 'SHIPMENT':
+                if (!$actor->isSuperAdmin() && !$actor->hasRole(['R-OWN', 'R-ADM']) && !$actor->hasPermission('document.approve') && !$actor->hasPermission('document.edit')) {
+                    throw new \Illuminate\Auth\Access\AuthorizationException('Akses ditolak: Penghapusan shipment membutuhkan izin document.edit atau document.approve.');
+                }
                 $shipment = Shipment::where('id', $id)->orWhere('project_no', $id)->first();
                 if (!$shipment) {
                     return ['success' => false, 'error' => "Shipment '{$id}' tidak ditemukan."];
                 }
-                if ($shipment->status_tahap === 'SPPB_APPROVED' || $shipment->status_tahap === 'CLOSED') {
-                    return ['success' => false, 'error' => "Shipment '{$shipment->project_no}' sudah memiliki status {$shipment->status_tahap} dan tidak boleh dihapus secara permanen."];
+                if (in_array($shipment->status_tahap, ['SPPB_APPROVED', 'CLOSED', 'GATE_OUT'], true)) {
+                    return ['success' => false, 'error' => "Shipment '{$shipment->project_no}' sudah memiliki status {$shipment->status_tahap} dan tidak boleh dihapus."];
                 }
                 $no = $shipment->project_no;
                 $shipment->delete();
@@ -77,6 +88,9 @@ class McpDeleteRecordTool implements McpToolInterface
                 ];
 
             case 'INVOICE':
+                if (!$actor->isSuperAdmin() && !$actor->hasRole(['R-OWN', 'R-ADM']) && !$actor->hasPermission('finance.manage') && !$actor->hasPermission('finance.invoice')) {
+                    throw new \Illuminate\Auth\Access\AuthorizationException('Akses ditolak: Penghapusan invoice membutuhkan izin finance.manage atau finance.invoice.');
+                }
                 $invoice = ClientInvoice::where('id', $id)->orWhere('invoice_no', $id)->first();
                 if (!$invoice) {
                     return ['success' => false, 'error' => "Invoice '{$id}' tidak ditemukan."];
@@ -93,6 +107,9 @@ class McpDeleteRecordTool implements McpToolInterface
                 ];
 
             case 'VENDOR_BILL':
+                if (!$actor->isSuperAdmin() && !$actor->hasRole(['R-OWN', 'R-ADM']) && !$actor->hasPermission('finance.ap_approve') && !$actor->hasPermission('finance.manage')) {
+                    throw new \Illuminate\Auth\Access\AuthorizationException('Akses ditolak: Penghapusan tagihan vendor membutuhkan izin finance.ap_approve atau finance.manage.');
+                }
                 $bill = VendorBill::where('id', $id)->orWhere('ref_no', $id)->first();
                 if (!$bill) {
                     return ['success' => false, 'error' => "Tagihan vendor '{$id}' tidak ditemukan."];
@@ -109,9 +126,17 @@ class McpDeleteRecordTool implements McpToolInterface
                 ];
 
             case 'CLIENT':
+                if (!$actor->isSuperAdmin() && !$actor->hasRole(['R-OWN', 'R-ADM']) && !$actor->hasPermission('crm.manage') && !$actor->hasPermission('crm.deal')) {
+                    throw new \Illuminate\Auth\Access\AuthorizationException('Akses ditolak: Penghapusan data klien membutuhkan izin crm.manage atau crm.deal.');
+                }
                 $client = Client::where('id', $id)->orWhere('code', $id)->first();
                 if (!$client) {
                     return ['success' => false, 'error' => "Klien '{$id}' tidak ditemukan."];
+                }
+                $hasActiveRecords = Shipment::where('client_id', $client->id)->exists()
+                    || ClientInvoice::where('client_id', $client->id)->where('status', '!=', 'CANCELLED')->exists();
+                if ($hasActiveRecords) {
+                    return ['success' => false, 'error' => "Klien '{$client->name}' masih memiliki proyek pengapalan atau invoice aktif dan tidak dapat dihapus."];
                 }
                 $name = $client->name;
                 $client->delete();

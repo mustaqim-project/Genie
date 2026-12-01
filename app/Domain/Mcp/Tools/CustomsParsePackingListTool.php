@@ -57,22 +57,48 @@ class CustomsParsePackingListTool implements McpToolInterface
         $direction = $arguments['direction'] ?? 'IMPORT_BC20';
 
         if (!empty($arguments['file_base64'])) {
-            $base64 = $arguments['file_base64'];
-            $fileName = $arguments['file_name'] ?? ('upload_' . time() . '.pdf');
-            $tmpPath = sys_get_temp_dir() . '/' . uniqid('mcp_pl_') . '_' . $fileName;
-            file_put_contents($tmpPath, base64_decode($base64));
+            $base64 = (string) $arguments['file_base64'];
+            if (str_contains($base64, ',') && str_starts_with($base64, 'data:')) {
+                $base64 = substr($base64, strpos($base64, ',') + 1);
+            }
 
-            $uploadedFile = new \Illuminate\Http\UploadedFile(
-                $tmpPath,
-                $fileName,
-                mime_content_type($tmpPath) ?: 'application/octet-stream',
-                null,
-                true
-            );
+            $decoded = base64_decode($base64, true);
+            if ($decoded === false || $decoded === '') {
+                return ['success' => false, 'error' => 'Konten file_base64 tidak valid atau kosong.'];
+            }
 
-            $result = $extractionService->parsePackingListContent($uploadedFile, $direction);
-            @unlink($tmpPath);
-            return $result;
+            if (strlen($decoded) > 20 * 1024 * 1024) {
+                return ['success' => false, 'error' => 'Ukuran file melebihi batas maksimal 20MB.'];
+            }
+
+            $rawName = (string) ($arguments['file_name'] ?? ('upload_' . time() . '.pdf'));
+            $safeFileName = preg_replace('/[^A-Za-z0-9._-]/', '_', basename($rawName));
+            $ext = strtolower(pathinfo($safeFileName, PATHINFO_EXTENSION));
+            $allowedExtensions = ['pdf', 'jpg', 'jpeg', 'png', 'webp', 'xlsx', 'xls', 'csv', 'txt'];
+
+            if (!in_array($ext, $allowedExtensions, true)) {
+                return ['success' => false, 'error' => "Ekstensi file '{$ext}' tidak diizinkan."];
+            }
+
+            $tmpDir = rtrim(realpath(sys_get_temp_dir()) ?: sys_get_temp_dir(), "\\/");
+            $tmpPath = $tmpDir . DIRECTORY_SEPARATOR . uniqid('mcp_pl_', true) . '_' . $safeFileName;
+            file_put_contents($tmpPath, $decoded);
+
+            try {
+                $uploadedFile = new \Illuminate\Http\UploadedFile(
+                    $tmpPath,
+                    $safeFileName,
+                    @mime_content_type($tmpPath) ?: 'application/octet-stream',
+                    null,
+                    true
+                );
+
+                return $extractionService->parsePackingListContent($uploadedFile, $direction);
+            } finally {
+                if (is_file($tmpPath)) {
+                    @unlink($tmpPath);
+                }
+            }
         }
 
         if (empty($rawText)) {
