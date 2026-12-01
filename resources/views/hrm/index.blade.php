@@ -2,6 +2,19 @@
 
 @section('title', 'SDM & Penggajian (HRM Hub) — GENIE ERP')
 
+@push('styles')
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+    <style>
+        .hrm-leaflet-map {
+            font-family: inherit;
+            z-index: 10;
+        }
+        .hrm-leaflet-map .leaflet-control-attribution {
+            font-size: 10px;
+        }
+    </style>
+@endpush
+
 @section('content')
 <div class="max-w-[1360px] mx-auto px-4 sm:px-6 space-y-6 pt-4 pb-28 lg:pb-12"
      x-data="{
@@ -11,11 +24,153 @@
             const url = new URL(window.location.href);
             url.searchParams.set('tab', tab);
             window.history.replaceState({}, '', url.toString());
+            if (tab === 'locations') {
+                this.$nextTick(() => window.HrmGeoMap && window.HrmGeoMap.initOverview());
+            }
+        },
+        init() {
+            if (this.activeTab === 'locations') {
+                this.$nextTick(() => window.HrmGeoMap && window.HrmGeoMap.initOverview());
+            }
+            this.$watch('showCreateLocationModal', (val) => {
+                if (val) {
+                    this.$nextTick(() => {
+                        if (window.HrmGeoMap) {
+                            window.HrmGeoMap.initPicker(this.locForm.lat, this.locForm.lng, this.locForm.radius_m, (lat, lng, addr) => {
+                                this.locForm.lat = Number(lat.toFixed(6));
+                                this.locForm.lng = Number(lng.toFixed(6));
+                                if (addr && !this.locForm.address) {
+                                    this.locForm.address = addr;
+                                }
+                            });
+                        }
+                    });
+                }
+            });
         },
 
         // Modals
         showCreateEmployeeModal: false,
         showCreateLocationModal: false,
+        locationModalMode: 'create',
+        locForm: {
+            id: '',
+            name: '',
+            address: '',
+            lat: -6.1038,
+            lng: 106.8837,
+            radius_m: 300,
+            is_active: true,
+        },
+        locSearchQuery: '',
+        locSearchResults: [],
+        locSearching: false,
+        locGpsLoading: false,
+        locGpsStatus: '',
+        openCreateLocationModal() {
+            this.locationModalMode = 'create';
+            this.locForm = {
+                id: '',
+                name: '',
+                address: '',
+                lat: -6.1038,
+                lng: 106.8837,
+                radius_m: 300,
+                is_active: true,
+            };
+            this.locSearchQuery = '';
+            this.locSearchResults = [];
+            this.locGpsStatus = '';
+            this.showCreateLocationModal = true;
+        },
+        openEditLocationModal(loc) {
+            this.locationModalMode = 'edit';
+            this.locForm = {
+                id: loc.id,
+                name: loc.name || '',
+                address: loc.address || '',
+                lat: parseFloat(loc.lat) || -6.1038,
+                lng: parseFloat(loc.lng) || 106.8837,
+                radius_m: parseInt(loc.radius_m || 300, 10),
+                is_active: loc.is_active !== false && loc.is_active !== 0 && loc.is_active !== '0',
+            };
+            this.locSearchQuery = '';
+            this.locSearchResults = [];
+            this.locGpsStatus = '';
+            this.showCreateLocationModal = true;
+        },
+        syncPickerFromInputs() {
+            const lat = parseFloat(this.locForm.lat);
+            const lng = parseFloat(this.locForm.lng);
+            const rad = parseInt(this.locForm.radius_m || 300, 10);
+            if (!isNaN(lat) && !isNaN(lng) && window.HrmGeoMap) {
+                window.HrmGeoMap.updatePicker(lat, lng, isNaN(rad) ? 300 : rad, false);
+            }
+        },
+        useCurrentGpsForLocation() {
+            if (!navigator.geolocation) {
+                this.locGpsStatus = 'Browser tidak mendukung Geolocation GPS.';
+                return;
+            }
+            this.locGpsLoading = true;
+            this.locGpsStatus = 'Mengunci koordinat GPS perangkat...';
+            navigator.geolocation.getCurrentPosition(
+                (pos) => {
+                    this.locGpsLoading = false;
+                    const lat = Number(pos.coords.latitude.toFixed(6));
+                    const lng = Number(pos.coords.longitude.toFixed(6));
+                    this.locForm.lat = lat;
+                    this.locForm.lng = lng;
+                    this.locGpsStatus = 'GPS terkunci: ' + lat + ', ' + lng + ' (akurasi ±' + Math.round(pos.coords.accuracy || 0) + 'm)';
+                    if (window.HrmGeoMap) {
+                        window.HrmGeoMap.updatePicker(lat, lng, parseInt(this.locForm.radius_m || 300, 10), true);
+                        window.HrmGeoMap.reverseGeocode(lat, lng, (addr) => {
+                            if (addr && !this.locForm.address) {
+                                this.locForm.address = addr;
+                            }
+                        });
+                    }
+                },
+                (err) => {
+                    this.locGpsLoading = false;
+                    this.locGpsStatus = 'Gagal mengambil GPS (' + (err.message || 'izin ditolak') + '). Klik langsung titik di peta.';
+                },
+                { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+            );
+        },
+        searchMapPlace() {
+            const q = (this.locSearchQuery || '').trim();
+            if (!q) return;
+            this.locSearching = true;
+            fetch('https://nominatim.openstreetmap.org/search?format=json&limit=5&addressdetails=1&q=' + encodeURIComponent(q), {
+                headers: { 'Accept': 'application/json' }
+            })
+            .then(r => r.json())
+            .then(list => {
+                this.locSearching = false;
+                this.locSearchResults = Array.isArray(list) ? list : [];
+            })
+            .catch(() => {
+                this.locSearching = false;
+                this.locSearchResults = [];
+            });
+        },
+        pickSearchResult(item) {
+            const lat = Number(parseFloat(item.lat).toFixed(6));
+            const lng = Number(parseFloat(item.lon).toFixed(6));
+            this.locForm.lat = lat;
+            this.locForm.lng = lng;
+            if (item.display_name) {
+                this.locForm.address = item.display_name;
+                if (!this.locForm.name) {
+                    this.locForm.name = item.display_name.split(',')[0].trim();
+                }
+            }
+            this.locSearchResults = [];
+            if (window.HrmGeoMap) {
+                window.HrmGeoMap.updatePicker(lat, lng, parseInt(this.locForm.radius_m || 300, 10), true);
+            }
+        },
         showCreateShiftModal: false,
         showCreateScheduleModal: false,
         showCreateAssetModal: false,
@@ -731,51 +886,77 @@
     <!-- TAB 4: TITIK GEOFENCE MULTI-LOKASI (LOCATIONS)                 -->
     <!-- ============================================================== -->
     <div x-show="activeTab === 'locations'" class="space-y-4">
-        <div class="bg-white p-5 rounded-3xl border border-slate-200/80 shadow-xs flex items-center justify-between">
+        <div class="bg-white dark:bg-[#1C1C1E] p-5 rounded-3xl border border-slate-200/80 dark:border-white/10 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-                <h2 class="text-base font-bold text-slate-900">Titik Geofencing & Penugasan Lapangan</h2>
-                <p class="text-xs text-slate-500">Koordinat GPS kantor pusat, TPS JICT Tanjung Priok, TPS Bandara Soetta, dan depo kontainer.</p>
+                <h2 class="text-base font-bold text-slate-900 dark:text-white">Titik Geofencing &amp; Peta GPS Kehadiran</h2>
+                <p class="text-xs text-slate-500 dark:text-slate-400">Pilih titik kantor, TPS JICT Tanjung Priok, Bandara Soetta, atau depo kontainer langsung dari peta interaktif.</p>
             </div>
-            <button type="button" @click="showCreateLocationModal = true"
-                    class="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold transition flex items-center space-x-1.5">
-                <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+            <button type="button" @click="openCreateLocationModal()"
+                    class="px-4 py-2 bg-slate-900 dark:bg-[#0A84FF] hover:bg-slate-800 dark:hover:bg-[#0284c7] text-white rounded-xl text-xs font-bold transition flex items-center space-x-1.5 cursor-pointer shrink-0">
+                <svg class="w-4 h-4 text-sky-400 dark:text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
                 <span>Tambah Lokasi Baru</span>
             </button>
         </div>
 
+        <!-- PETA INTERAKTIF SEMUA TITIK GEOFENCE -->
+        <div class="bg-white dark:bg-[#1C1C1E] p-4 rounded-3xl border border-slate-200/80 dark:border-white/10 shadow-xs space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div class="flex items-center gap-2 font-bold text-slate-800 dark:text-white">
+                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                    <span>Peta Sebaran Titik Geofence ({{ $allLocations->count() }} Lokasi)</span>
+                </div>
+                <span class="text-[11px] text-slate-500 dark:text-slate-400">Klik pin di peta atau tombol <b>Fokus Peta</b> / <b>Edit</b> pada kartu lokasi.</span>
+            </div>
+            <div id="locationsOverviewMap" class="hrm-leaflet-map w-full h-72 sm:h-80 rounded-2xl border border-slate-200 dark:border-white/10 overflow-hidden bg-slate-100 dark:bg-slate-900"></div>
+        </div>
+
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             @foreach($allLocations as $loc)
-                <div class="bg-white p-5 rounded-3xl border border-slate-200/80 shadow-xs flex flex-col justify-between space-y-3">
+                <div class="bg-white dark:bg-[#1C1C1E] p-5 rounded-3xl border border-slate-200/80 dark:border-white/10 shadow-xs flex flex-col justify-between space-y-3">
                     <div>
                         <div class="flex items-center justify-between mb-1">
                             <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Titik Geofence</span>
-                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold {{ $loc->is_active ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-500' }}">
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold {{ $loc->is_active ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300' : 'bg-slate-100 text-slate-500 dark:bg-white/10 dark:text-slate-400' }}">
                                 {{ $loc->is_active ? 'AKTIF' : 'NON-AKTIF' }}
                             </span>
                         </div>
-                        <h3 class="text-base font-bold text-slate-900 leading-snug">{{ $loc->name }}</h3>
-                        <p class="text-xs text-slate-500 mt-1">{{ $loc->address ?: 'Alamat belum diatur' }}</p>
+                        <h3 class="text-base font-bold text-slate-900 dark:text-white leading-snug">{{ $loc->name }}</h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 line-clamp-2">{{ $loc->address ?: 'Alamat belum diatur' }}</p>
                     </div>
 
-                    <div class="p-3 rounded-2xl bg-slate-50 border border-slate-100 space-y-1.5 text-xs font-mono">
+                    <div class="p-3 rounded-2xl bg-slate-50 dark:bg-[#2C2C2E] border border-slate-100 dark:border-white/10 space-y-1.5 text-xs font-mono">
                         <div class="flex justify-between">
                             <span class="text-slate-400 font-sans">Koordinat Lat/Lng:</span>
-                            <span class="text-slate-800 font-bold">{{ number_format((float) $loc->lat, 4) }}, {{ number_format((float) $loc->lng, 4) }}</span>
+                            <span class="text-slate-800 dark:text-slate-200 font-bold">{{ number_format((float) $loc->lat, 6) }}, {{ number_format((float) $loc->lng, 6) }}</span>
                         </div>
                         <div class="flex justify-between">
                             <span class="text-slate-400 font-sans">Radius Toleransi:</span>
-                            <span class="text-sky-700 font-bold">{{ $loc->radius_m }} meter</span>
+                            <span class="text-sky-700 dark:text-sky-400 font-bold">{{ $loc->radius_m }} meter</span>
                         </div>
                     </div>
 
-                    <div class="flex items-center justify-end space-x-2 pt-2 border-t border-slate-50">
-                        <form method="POST" action="{{ route('hrm.locations.destroy', $loc->id) }}" onsubmit="return confirmSweetAlert(event, 'Hapus titik lokasi ini?');">
-                            @csrf
-                            @method('DELETE')
-                            <button type="submit" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 transition" title="Hapus Lokasi">
-                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                    <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-white/10">
+                        <button type="button"
+                                onclick="window.HrmGeoMap && window.HrmGeoMap.focusLocation('{{ $loc->id }}')"
+                                class="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-white/10 hover:bg-sky-50 dark:hover:bg-sky-500/20 text-slate-700 dark:text-slate-200 text-[11px] font-semibold transition cursor-pointer">
+                            Fokus Peta
+                        </button>
+                        <div class="flex items-center space-x-1.5">
+                            <button type="button"
+                                    @click='openEditLocationModal(@json(["id" => $loc->id, "name" => $loc->name, "address" => $loc->address, "lat" => $loc->lat, "lng" => $loc->lng, "radius_m" => $loc->radius_m, "is_active" => (bool) $loc->is_active]))'
+                                    class="px-3 py-1.5 rounded-lg bg-sky-50 dark:bg-sky-500/15 hover:bg-sky-100 dark:hover:bg-sky-500/25 text-sky-700 dark:text-sky-300 text-[11px] font-bold transition cursor-pointer flex items-center gap-1"
+                                    title="Edit Titik & Peta Lokasi">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                                <span>Edit</span>
                             </button>
-                        </form>
+                            <form method="POST" action="{{ route('hrm.locations.destroy', $loc->id) }}" onsubmit="return confirmSweetAlert(event, 'Hapus titik lokasi ini?');">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 transition cursor-pointer" title="Hapus Lokasi">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                                </button>
+                            </form>
+                        </div>
                     </div>
                 </div>
             @endforeach
@@ -1463,54 +1644,121 @@
     </div>
 
     <!-- ============================================================== -->
-    <!-- MODAL: TAMBAH TITIK GEOFENCE LOKASI KERJA                      -->
+    <!-- MODAL: TAMBAH / EDIT TITIK GEOFENCE LOKASI KERJA (PETA MAPS)   -->
     <!-- ============================================================== -->
     <div x-show="showCreateLocationModal" x-cloak
          class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-sm"
          role="dialog" aria-modal="true">
         <div @click.away="showCreateLocationModal = false"
-             class="bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-3xl max-w-2xl w-full p-5 sm:p-6 shadow-2xl border border-slate-200 dark:border-white/10 space-y-4 pb-24 sm:pb-6">
+             class="bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-3xl max-w-3xl w-full p-5 sm:p-6 shadow-2xl border border-slate-200 dark:border-white/10 space-y-4 max-h-[92vh] overflow-y-auto pb-24 sm:pb-6">
             <div class="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-white/10">
-                <h3 class="text-base font-bold text-slate-900 dark:text-white">Tambah Titik Geofence Baru</h3>
+                <div>
+                    <h3 class="text-base font-bold text-slate-900 dark:text-white"
+                        x-text="locationModalMode === 'edit' ? 'Edit Titik Geofence &amp; Lokasi Peta' : 'Tambah Titik Geofence Baru via Peta'"></h3>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400">Klik peta, geser pin, cari nama tempat, atau gunakan GPS perangkat saat ini.</p>
+                </div>
                 <button type="button" @click="showCreateLocationModal = false" class="text-slate-400 hover:text-slate-600 dark:hover:text-white p-2 cursor-pointer" aria-label="Tutup Modal Geofence">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
                 </button>
             </div>
 
-            <form method="POST" action="{{ route('hrm.locations.store') }}" class="space-y-4 text-xs">
+            <!-- Bar Pencarian Lokasi & Tombol GPS Saat Ini -->
+            <div class="space-y-2 text-xs">
+                <div class="flex flex-col sm:flex-row gap-2">
+                    <div class="relative flex-1">
+                        <input type="text"
+                               x-model="locSearchQuery"
+                               @keydown.enter.prevent="searchMapPlace()"
+                               placeholder="Cari nama lokasi di peta (cth: Tanjung Priok, Kantor SCBD, Bandara Soetta)..."
+                               class="w-full pl-3.5 pr-20 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs">
+                        <button type="button"
+                                @click="searchMapPlace()"
+                                :disabled="locSearching"
+                                class="absolute right-1.5 top-1.5 px-3 py-1 rounded-lg bg-slate-900 dark:bg-[#0A84FF] text-white text-[11px] font-bold cursor-pointer">
+                            <span x-text="locSearching ? 'Cari...' : 'Cari Peta'"></span>
+                        </button>
+                    </div>
+                    <button type="button"
+                            @click="useCurrentGpsForLocation()"
+                            :disabled="locGpsLoading"
+                            class="px-3.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold flex items-center justify-center gap-1.5 cursor-pointer shrink-0">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                        <span x-text="locGpsLoading ? 'Mengunci GPS...' : 'Gunakan GPS Saya'"></span>
+                    </button>
+                </div>
+
+                <!-- Dropdown Hasil Pencarian OpenStreetMap -->
+                <div x-show="locSearchResults.length > 0" x-cloak class="rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] divide-y divide-slate-100 dark:divide-white/10 max-h-40 overflow-y-auto shadow-md">
+                    <template x-for="(item, idx) in locSearchResults" :key="idx">
+                        <button type="button" @click="pickSearchResult(item)" class="w-full text-left px-3 py-2 hover:bg-sky-50 dark:hover:bg-sky-500/20 text-[11px] text-slate-700 dark:text-slate-200 cursor-pointer flex items-start justify-between gap-2">
+                            <span x-text="item.display_name"></span>
+                            <span class="font-mono text-[10px] text-sky-600 dark:text-sky-400 shrink-0" x-text="parseFloat(item.lat).toFixed(4) + ', ' + parseFloat(item.lon).toFixed(4)"></span>
+                        </button>
+                    </template>
+                </div>
+
+                <div x-show="locGpsStatus" x-cloak class="text-[11px] font-medium text-emerald-700 dark:text-emerald-400" x-text="locGpsStatus"></div>
+
+                <!-- Canvas Peta Leaflet Interaktif -->
+                <div id="locationPickerMap" class="hrm-leaflet-map w-full h-64 sm:h-72 rounded-2xl border border-slate-200 dark:border-white/15 overflow-hidden bg-slate-100 dark:bg-slate-900"></div>
+            </div>
+
+            <form method="POST"
+                  :action="locationModalMode === 'edit' ? '{{ url('/hrm/locations') }}/' + locForm.id : '{{ route('hrm.locations.store') }}'"
+                  class="space-y-3.5 text-xs">
                 @csrf
-                <div>
-                    <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Nama Lokasi Titik Tugas</label>
-                    <input type="text" name="name" placeholder="Contoh: Terminal Petikemas Koja TPS Priok" required
-                           class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs focus:ring-2 focus:ring-sky-500/20">
-                </div>
+                <input type="hidden" name="_method" :value="locationModalMode === 'edit' ? 'PUT' : 'POST'">
 
-                <div class="grid grid-cols-2 gap-3">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                        <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Latitude</label>
-                        <input type="number" step="0.000001" name="lat" value="-6.1038" required
-                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs font-mono">
+                        <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Nama Lokasi Titik Tugas *</label>
+                        <input type="text" name="name" x-model="locForm.name" placeholder="Contoh: Terminal Petikemas Koja TPS Priok" required
+                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs focus:ring-2 focus:ring-sky-500/20">
                     </div>
                     <div>
-                        <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Longitude</label>
-                        <input type="number" step="0.000001" name="lng" value="106.8837" required
-                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs font-mono">
+                        <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Alamat / Keterangan</label>
+                        <input type="text" name="address" x-model="locForm.address" placeholder="Otomatis terisi dari peta atau ketik manual"
+                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs">
                     </div>
                 </div>
 
-                <div>
-                    <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Radius Toleransi (Meter)</label>
-                    <input type="number" name="radius_m" value="300" min="20" max="5000" required
-                           class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs font-mono">
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                    <div>
+                        <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Latitude (Otomatis dari Peta)</label>
+                        <input type="number" step="any" name="lat" x-model="locForm.lat" @input="syncPickerFromInputs()" required
+                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs font-mono">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Longitude (Otomatis dari Peta)</label>
+                        <input type="number" step="any" name="lng" x-model="locForm.lng" @input="syncPickerFromInputs()" required
+                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs font-mono">
+                    </div>
+                    <div class="col-span-2 sm:col-span-1">
+                        <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Radius Toleransi (Meter)</label>
+                        <input type="number" name="radius_m" x-model.number="locForm.radius_m" @input="syncPickerFromInputs()" min="20" max="5000" required
+                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs font-mono">
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+                    <label class="inline-flex items-center gap-2 cursor-pointer text-slate-700 dark:text-slate-300 font-semibold">
+                        <input type="hidden" name="is_active" value="0">
+                        <input type="checkbox" name="is_active" value="1" x-model="locForm.is_active"
+                               class="rounded border-slate-300 text-[#0284c7] focus:ring-[#0284c7]">
+                        <span>Titik Geofence Aktif</span>
+                    </label>
+                    <div class="flex items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400">
+                        <span>Geser slider radius:</span>
+                        <input type="range" min="20" max="2000" step="10" x-model.number="locForm.radius_m" @input="syncPickerFromInputs()" class="w-28 accent-[#0284c7]">
+                    </div>
                 </div>
 
                 <div class="flex justify-end space-x-2 pt-3 border-t border-slate-100 dark:border-white/10">
                     <button type="button" @click="showCreateLocationModal = false" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-white/10 hover:bg-slate-200 text-slate-700 dark:text-slate-200 font-bold cursor-pointer">
                         Batal
                     </button>
-                    <button type="submit" class="px-5 py-2 rounded-xl bg-[#0284c7] hover:bg-[#0071E3] text-white font-bold cursor-pointer">
-                        Simpan Titik Geofence
-                    </button>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-[#0284c7] hover:bg-[#0071E3] text-white font-bold cursor-pointer"
+                            x-text="locationModalMode === 'edit' ? 'Perbarui Lokasi' : 'Simpan Titik Geofence'"></button>
                 </div>
             </form>
         </div>
@@ -1650,3 +1898,166 @@
 
 </div>
 @endsection
+
+@push('scripts')
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script>
+window.HrmGeoMap = (function () {
+    let overviewMap = null;
+    const overviewMarkers = {};
+    let pickerMap = null;
+    let pickerMarker = null;
+    let pickerCircle = null;
+    let onPickerChange = null;
+
+    const savedLocations = @json($allLocations->map(fn($l) => [
+        'id' => $l->id,
+        'name' => $l->name,
+        'address' => $l->address,
+        'lat' => (float) $l->lat,
+        'lng' => (float) $l->lng,
+        'radius_m' => (int) $l->radius_m,
+        'is_active' => (bool) $l->is_active,
+    ])->values());
+
+    function addOsmLayer(map) {
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '&copy; OpenStreetMap contributors',
+            maxZoom: 19
+        }).addTo(map);
+    }
+
+    function reverseGeocode(lat, lng, cb) {
+        fetch('https://nominatim.openstreetmap.org/reverse?format=json&lat=' + encodeURIComponent(lat) + '&lon=' + encodeURIComponent(lng), {
+            headers: { 'Accept': 'application/json' }
+        })
+        .then(r => r.json())
+        .then(data => {
+            if (cb) cb(data && data.display_name ? data.display_name : '');
+        })
+        .catch(() => {});
+    }
+
+    function initOverview() {
+        const el = document.getElementById('locationsOverviewMap');
+        if (!el || typeof L === 'undefined') return;
+
+        if (!overviewMap) {
+            const first = savedLocations[0] || { lat: -6.1038, lng: 106.8837 };
+            overviewMap = L.map(el, { center: [first.lat, first.lng], zoom: 13 });
+            addOsmLayer(overviewMap);
+
+            const bounds = [];
+            savedLocations.forEach((loc) => {
+                if (isNaN(loc.lat) || isNaN(loc.lng)) return;
+                const color = loc.is_active ? '#0284c7' : '#64748b';
+                L.circle([loc.lat, loc.lng], {
+                    color: color,
+                    fillColor: color,
+                    fillOpacity: 0.16,
+                    radius: loc.radius_m || 250
+                }).addTo(overviewMap);
+
+                const marker = L.marker([loc.lat, loc.lng]).addTo(overviewMap);
+                marker.bindPopup(
+                    '<div style="min-width:170px;font-size:12px;">' +
+                    '<strong>' + (loc.name || 'Lokasi') + '</strong><br>' +
+                    '<span style="color:#64748b;">' + (loc.address || 'Alamat belum diatur') + '</span><br>' +
+                    '<span style="font-family:monospace;font-size:11px;">' + loc.lat.toFixed(6) + ', ' + loc.lng.toFixed(6) + ' • ' + (loc.radius_m || 250) + 'm</span>' +
+                    '</div>'
+                );
+                overviewMarkers[loc.id] = marker;
+                bounds.push([loc.lat, loc.lng]);
+            });
+
+            if (bounds.length > 1) {
+                overviewMap.fitBounds(bounds, { padding: [32, 32], maxZoom: 15 });
+            }
+        }
+
+        setTimeout(() => overviewMap && overviewMap.invalidateSize(), 180);
+    }
+
+    function focusLocation(locId) {
+        initOverview();
+        const loc = savedLocations.find(l => String(l.id) === String(locId));
+        if (loc && overviewMap) {
+            overviewMap.flyTo([loc.lat, loc.lng], 16, { duration: 0.6 });
+            const marker = overviewMarkers[loc.id];
+            if (marker) {
+                setTimeout(() => marker.openPopup(), 350);
+            }
+            document.getElementById('locationsOverviewMap')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+    }
+
+    function initPicker(lat, lng, radius, callback) {
+        onPickerChange = callback;
+        const el = document.getElementById('locationPickerMap');
+        if (!el || typeof L === 'undefined') return;
+
+        const safeLat = isNaN(parseFloat(lat)) ? -6.1038 : parseFloat(lat);
+        const safeLng = isNaN(parseFloat(lng)) ? 106.8837 : parseFloat(lng);
+        const safeRad = Math.max(20, parseInt(radius || 300, 10) || 300);
+
+        if (!pickerMap) {
+            pickerMap = L.map(el, { center: [safeLat, safeLng], zoom: 16 });
+            addOsmLayer(pickerMap);
+
+            pickerCircle = L.circle([safeLat, safeLng], {
+                color: '#0284c7',
+                fillColor: '#38bdf8',
+                fillOpacity: 0.22,
+                radius: safeRad
+            }).addTo(pickerMap);
+
+            pickerMarker = L.marker([safeLat, safeLng], { draggable: true }).addTo(pickerMap);
+            pickerMarker.on('dragend', function () {
+                const pos = pickerMarker.getLatLng();
+                pickerCircle.setLatLng(pos);
+                reverseGeocode(pos.lat, pos.lng, (addr) => {
+                    if (onPickerChange) onPickerChange(pos.lat, pos.lng, addr);
+                });
+                if (onPickerChange) onPickerChange(pos.lat, pos.lng, '');
+            });
+
+            pickerMap.on('click', function (e) {
+                const pos = e.latlng;
+                pickerMarker.setLatLng(pos);
+                pickerCircle.setLatLng(pos);
+                reverseGeocode(pos.lat, pos.lng, (addr) => {
+                    if (onPickerChange) onPickerChange(pos.lat, pos.lng, addr);
+                });
+                if (onPickerChange) onPickerChange(pos.lat, pos.lng, '');
+            });
+        } else {
+            updatePicker(safeLat, safeLng, safeRad, true);
+        }
+
+        setTimeout(() => {
+            if (pickerMap) {
+                pickerMap.invalidateSize();
+                pickerMap.setView([safeLat, safeLng], 16);
+            }
+        }, 220);
+    }
+
+    function updatePicker(lat, lng, radius, panTo) {
+        if (!pickerMap || !pickerMarker || !pickerCircle) return;
+        const safeLat = parseFloat(lat);
+        const safeLng = parseFloat(lng);
+        const safeRad = Math.max(20, parseInt(radius || 300, 10) || 300);
+        if (isNaN(safeLat) || isNaN(safeLng)) return;
+
+        pickerMarker.setLatLng([safeLat, safeLng]);
+        pickerCircle.setLatLng([safeLat, safeLng]);
+        pickerCircle.setRadius(safeRad);
+        if (panTo) {
+            pickerMap.setView([safeLat, safeLng], Math.max(pickerMap.getZoom(), 16));
+        }
+    }
+
+    return { initOverview, focusLocation, initPicker, updatePicker, reverseGeocode };
+})();
+</script>
+@endpush

@@ -1027,6 +1027,8 @@ class HrmController extends Controller implements HasMiddleware
             'lat' => 'required|numeric|between:-90,90',
             'lng' => 'required|numeric|between:-180,180',
             'radius_m' => 'required|integer|min:20|max:5000',
+            'address' => 'nullable|string|max:500',
+            'is_active' => 'nullable|boolean',
         ]);
 
         WorkLocation::create([
@@ -1034,6 +1036,8 @@ class HrmController extends Controller implements HasMiddleware
             'lat' => $validated['lat'],
             'lng' => $validated['lng'],
             'radius_m' => $validated['radius_m'],
+            'address' => $validated['address'] ?? null,
+            'is_active' => $request->has('is_active') ? $request->boolean('is_active') : true,
             'valid_from' => now()->toDateString(),
         ]);
 
@@ -1061,7 +1065,7 @@ class HrmController extends Controller implements HasMiddleware
             'lng' => $validated['lng'],
             'radius_m' => $validated['radius_m'],
             'address' => $validated['address'] ?? null,
-            'is_active' => $request->has('is_active') ? (bool) $request->is_active : true,
+            'is_active' => $request->has('is_active') ? $request->boolean('is_active') : true,
         ]);
 
         return redirect()->route('hrm.index', ['tab' => 'locations'])

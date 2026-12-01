@@ -9,10 +9,10 @@
         <div>
             <div class="flex items-center gap-2">
                 <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20">Manajemen Tugas</span>
-                <span class="text-xs text-slate-500 dark:text-neutral-400">Auto-Briefing 07:00 WIB sesuai Role</span>
+                <span class="text-xs text-slate-500 dark:text-neutral-400">Auto-Briefing 07:00 WIB sesuai Permission</span>
             </div>
             <h1 class="text-2xl font-bold tracking-tight text-slate-900 dark:text-white mt-1">To-Do List &amp; Delegasi Tugas</h1>
-            <p class="text-sm text-slate-500 dark:text-neutral-400">Tugas otomatis harian jam 07:00 pagi sesuai role akses (AR/AP, Deadline SLA Pabean, DO, Traffic &amp; HR) serta papan delegasi kerja.</p>
+            <p class="text-sm text-slate-500 dark:text-neutral-400">Tugas otomatis harian jam 07:00 pagi sesuai permission akses Anda (AR/AP, Deadline SLA Pabean, DO, Traffic &amp; HR) serta papan delegasi kerja.</p>
         </div>
 
         <div class="flex items-center flex-wrap gap-2.5">
@@ -23,11 +23,11 @@
                 <a href="{{ route('todos.index', ['scope' => 'all']) }}" class="px-3 py-1.5 rounded-lg text-xs font-medium transition {{ $viewScope === 'all' ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-600 dark:text-neutral-400 hover:text-slate-900 dark:hover:text-white' }}">Semua Divisi</a>
             </div>
 
-            @if(auth()->user()->isSuperAdmin() || auth()->user()->hasAnyRole(['R-ADM', 'R-OWN', 'R-MGR']) || auth()->user()->hasPermission('setting.manage'))
+            @if(auth()->user()->hasPermission('setting.manage'))
             <form action="{{ route('todos.trigger-daily-briefing') }}" method="POST" class="inline">
                 @csrf
                 <input type="hidden" name="force" value="1">
-                <button type="submit" title="Jalankan & kirim ulang To-Do List Harian 07:00 WIB ke seluruh role sekarang" class="px-3.5 py-2 bg-white dark:bg-neutral-900 hover:bg-slate-50 dark:hover:bg-neutral-800 border border-slate-200 dark:border-neutral-700 text-slate-700 dark:text-neutral-200 rounded-xl text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer">
+                <button type="submit" title="Jalankan & kirim ulang To-Do List Harian 07:00 WIB ke seluruh pengguna sekarang" class="px-3.5 py-2 bg-white dark:bg-neutral-900 hover:bg-slate-50 dark:hover:bg-neutral-800 border border-slate-200 dark:border-neutral-700 text-slate-700 dark:text-neutral-200 rounded-xl text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer">
                     <i data-lucide="bell-ring" class="w-3.5 h-3.5 text-amber-500"></i>
                     <span>Kirim Briefing 07:00</span>
                 </button>
