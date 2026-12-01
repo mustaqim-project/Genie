@@ -178,4 +178,39 @@ class MasterClientAndVendorOptimizationTest extends TestCase
         $this->assertStringContainsString('PT Sumber Makmur Abadi', $clientCsv->streamedContent());
         $this->assertStringContainsString('Cikarang', $clientCsv->streamedContent());
     }
+
+    public function test_do_and_traffic_roles_see_vendor_menu_and_can_create_shipping_and_trucking_vendors(): void
+    {
+        $doUser = $this->makeUserWithPerms('R-DO-TEST', ['do.view', 'do.manage']);
+        $trfUser = $this->makeUserWithPerms('R-TRF-TEST', ['traffic.view', 'traffic.process']);
+
+        $this->actingAs($doUser)->get(route('vendors.index'))
+            ->assertStatus(200)
+            ->assertSee('Vendor Pelayaran &amp; Truk', false)
+            ->assertSee('+ Vendor Pelayaran')
+            ->assertSee('+ Vendor Truk');
+
+        $this->actingAs($doUser)->post(route('vendors.store'), [
+            'name' => 'PT Pelayaran Nusantara DO',
+            'vendor_type' => ShippingVendor::TYPE_SHIPPING_LINE,
+        ])->assertRedirect();
+
+        $this->actingAs($trfUser)->get(route('vendors.index'))
+            ->assertStatus(200)
+            ->assertSee('Vendor Pelayaran &amp; Truk', false);
+
+        $this->actingAs($trfUser)->post(route('vendors.store'), [
+            'name' => 'PT Angkutan Truk Traffic',
+            'vendor_type' => ShippingVendor::TYPE_TRUCKING,
+        ])->assertRedirect();
+
+        $this->assertDatabaseHas('shipping_vendors', [
+            'name' => 'PT Pelayaran Nusantara DO',
+            'vendor_type' => ShippingVendor::TYPE_SHIPPING_LINE,
+        ]);
+        $this->assertDatabaseHas('shipping_vendors', [
+            'name' => 'PT Angkutan Truk Traffic',
+            'vendor_type' => ShippingVendor::TYPE_TRUCKING,
+        ]);
+    }
 }

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\CeisaApiLog;
 use App\Models\CeisaDocument;
 use App\Models\Shipment;
+use App\Models\Todo;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
@@ -40,6 +41,18 @@ class DashboardController extends Controller implements HasMiddleware
         $recentDocuments = CeisaDocument::latest()->take(6)->get();
         $recentLogs = CeisaApiLog::latest()->take(6)->get();
 
+        $todayDailyTodos = Todo::with('checklists')
+            ->where('assigned_to_user_id', auth()->id())
+            ->where('status', '!=', 'DONE')
+            ->where(function ($q) {
+                $q->where('category', 'DAILY_BRIEFING')
+                  ->orWhereDate('due_date', '<=', now()->toDateString());
+            })
+            ->orderByDesc('priority')
+            ->orderBy('due_date')
+            ->take(4)
+            ->get();
+
         return view('dashboard', compact(
             'totalDoc',
             'totalBC20',
@@ -56,7 +69,8 @@ class DashboardController extends Controller implements HasMiddleware
             'shipmentsTraffic',
             'recentShipments',
             'recentDocuments',
-            'recentLogs'
+            'recentLogs',
+            'todayDailyTodos'
         ));
     }
 }

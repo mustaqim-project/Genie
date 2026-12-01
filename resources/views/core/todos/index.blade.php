@@ -15,7 +15,7 @@
             <p class="text-sm text-slate-500 dark:text-neutral-400">Pantau tugas operasional pabean, batas waktu dokumen, dan pendelegasian antar rekan kerja.</p>
         </div>
 
-        <div class="flex items-center gap-3">
+        <div class="flex items-center flex-wrap gap-2.5">
             <!-- Filter View Scope -->
             <div class="inline-flex rounded-xl bg-white dark:bg-neutral-900 border border-slate-200 dark:border-neutral-800 p-1">
                 <a href="{{ route('todos.index', ['scope' => 'my_tasks']) }}" class="px-3 py-1.5 rounded-lg text-xs font-medium transition {{ $viewScope === 'my_tasks' ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-600 dark:text-neutral-400 hover:text-slate-900 dark:hover:text-white' }}">Tugas Saya</a>
@@ -23,8 +23,19 @@
                 <a href="{{ route('todos.index', ['scope' => 'all']) }}" class="px-3 py-1.5 rounded-lg text-xs font-medium transition {{ $viewScope === 'all' ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-600 dark:text-neutral-400 hover:text-slate-900 dark:hover:text-white' }}">Semua Divisi</a>
             </div>
 
+            @if(auth()->user()->isSuperAdmin() || auth()->user()->hasAnyRole(['R-ADM', 'R-OWN', 'R-MGR']) || auth()->user()->hasPermission('setting.manage'))
+            <form action="{{ route('todos.trigger-daily-briefing') }}" method="POST" class="inline">
+                @csrf
+                <input type="hidden" name="force" value="1">
+                <button type="submit" title="Jalankan & kirim ulang To-Do List Harian 07:00 WIB ke seluruh role sekarang" class="px-3.5 py-2 bg-white dark:bg-neutral-900 hover:bg-slate-50 dark:hover:bg-neutral-800 border border-slate-200 dark:border-neutral-700 text-slate-700 dark:text-neutral-200 rounded-xl text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer">
+                    <i data-lucide="bell-ring" class="w-3.5 h-3.5 text-amber-500"></i>
+                    <span>Kirim Briefing 07:00</span>
+                </button>
+            </form>
+            @endif
+
             <!-- Tombol Buat Tugas -->
-            <button onclick="document.getElementById('modalNewTodo').classList.remove('hidden')" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-semibold transition flex items-center gap-2 shadow-lg shadow-indigo-600/20">
+            <button type="button" onclick="document.getElementById('modalNewTodo').classList.remove('hidden')" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-semibold transition flex items-center gap-2 shadow-lg shadow-indigo-600/20 cursor-pointer">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
                 Buat Tugas Baru
             </button>

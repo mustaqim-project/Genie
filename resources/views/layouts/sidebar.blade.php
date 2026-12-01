@@ -202,6 +202,17 @@
             </a>
             @endif
 
+            <!-- MENU 4: VENDOR PELAYARAN & TRUK (UNTUK TIM DO / TRAFFIC YANG TIDAK PUNYA CRM.VIEW) -->
+            @if(auth()->check() && !auth()->user()->hasPermission('crm.view') && auth()->user()->hasAnyPermission(['do.view', 'traffic.view', 'setting.view']))
+            <a href="{{ route('vendors.index') }}"
+               :class="sidebarCollapsed ? 'lg:w-10 lg:h-10 lg:mx-auto lg:px-0 lg:justify-center' : 'w-full px-2.5 py-2'"
+               class="{{ $navLinkBase }} {{ request()->routeIs('vendors.*') ? $navLinkActive : $navLinkIdle }}"
+               title="Tambah & Kelola Master Vendor Pelayaran dan Vendor Pengiriman Truk">
+                <i data-lucide="anchor" class="w-4 h-4 flex-shrink-0 {{ request()->routeIs('vendors.*') ? 'text-white' : 'text-slate-400 dark:text-slate-500 group-hover:text-slate-900 dark:group-hover:text-white' }}"></i>
+                <span x-show="!sidebarCollapsed" class="truncate">Vendor Pelayaran &amp; Truk</span>
+            </a>
+            @endif
+
             <!-- MENU 5: TO-DO & DELEGASI TUGAS -->
             <a href="{{ route('todos.index') }}"
                :class="sidebarCollapsed ? 'lg:w-10 lg:h-10 lg:mx-auto lg:px-0 lg:justify-center' : 'w-full px-2.5 py-2'"

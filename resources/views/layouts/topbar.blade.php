@@ -140,13 +140,25 @@
                 </button>
 
                 <!-- Notifications Bell Popover -->
+                @php
+                    $hasNotifTable = \Illuminate\Support\Facades\Schema::hasTable('erp_notifications');
+                    $erpNotifications = auth()->check() && $hasNotifTable
+                        ? \App\Models\ErpNotification::where('user_id', auth()->id())->latest()->limit(6)->get()
+                        : collect();
+                    $unreadNotifCount = auth()->check() && $hasNotifTable
+                        ? \App\Models\ErpNotification::where('user_id', auth()->id())->whereNull('read_at')->count()
+                        : 0;
+                @endphp
                 <div class="relative" x-data="{ openNotif: false }">
                     <button @click="openNotif = !openNotif" 
                             type="button" 
                             class="w-8 h-8 flex items-center justify-center rounded-[8px] text-black/60 dark:text-white/60 hover:text-black dark:hover:text-white hover:bg-black/[0.05] dark:hover:bg-white/[0.08] transition-colors relative cursor-pointer"
+                            aria-label="Pemberitahuan Sistem"
                             title="Pemberitahuan Sistem">
                         <i data-lucide="bell" class="w-4 h-4"></i>
-                        <span class="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-[#FF3B30]"></span>
+                        @if($unreadNotifCount > 0)
+                            <span class="absolute top-1 right-1 w-2 h-2 rounded-full bg-[#FF3B30]"></span>
+                        @endif
                     </button>
 
                     <!-- Dropdown Notifications Menu -->
@@ -159,36 +171,42 @@
                          x-transition:leave="transition ease-in duration-100"
                          x-transition:leave-start="transform opacity-100 scale-100"
                          x-transition:leave-end="transform opacity-0 scale-95"
-                         class="absolute right-0 mt-2 w-72 rounded-[12px] bg-white/95 dark:bg-[#1C1C1E]/95 backdrop-blur-2xl border border-black/10 dark:border-white/10 shadow-xl py-1.5 z-50 text-[12px]">
+                         class="absolute right-0 mt-2 w-80 rounded-[12px] bg-white/95 dark:bg-[#1C1C1E]/95 backdrop-blur-2xl border border-black/10 dark:border-white/10 shadow-xl py-1.5 z-50 text-[12px]">
                         <div class="px-3 py-2 border-b border-black/5 dark:border-white/5 flex items-center justify-between">
-                            <span class="font-semibold text-black dark:text-white text-[11px]">Pemberitahuan Operasional</span>
-                            <span class="text-[10px] px-1.5 py-0.2 rounded-full bg-[#0284c7]/10 text-[#0284c7] font-medium font-mono">3 Baru</span>
+                            <span class="font-semibold text-black dark:text-white text-[11px]">Pemberitahuan &amp; To-Do Harian</span>
+                            <span class="text-[10px] px-1.5 py-0.5 rounded-full bg-[#0284c7]/10 text-[#0284c7] dark:text-[#0A84FF] font-medium font-mono">{{ $unreadNotifCount }} Baru</span>
                         </div>
-                        <div class="divide-y divide-black/5 dark:divide-white/5">
-                            <div class="p-2.5 hover:bg-black/[0.02] dark:hover:bg-white/[0.02] transition-colors">
-                                <div class="text-[#FF9500] font-semibold text-[11px] flex items-center gap-1">
-                                    <i data-lucide="alert-triangle" class="w-3 h-3"></i>
-                                    <span>Peringatan Demurrage</span>
+                        <div class="divide-y divide-black/5 dark:divide-white/5 max-h-72 overflow-y-auto">
+                            @forelse($erpNotifications as $notif)
+                                <div class="p-2.5 hover:bg-black/[0.02] dark:hover:bg-white/[0.02] transition-colors {{ is_null($notif->read_at) ? 'bg-[#0284c7]/[0.03] dark:bg-[#0A84FF]/[0.05]' : '' }}">
+                                    <div class="flex items-start justify-between gap-2">
+                                        <div class="{{ $notif->kind === 'DEMURRAGE' ? 'text-[#FF9500]' : 'text-[#0284c7] dark:text-[#0A84FF]' }} font-semibold text-[11px] flex items-center gap-1">
+                                            <i data-lucide="{{ $notif->kind === 'DAILY_TODO' ? 'check-square' : 'bell' }}" class="w-3 h-3 shrink-0"></i>
+                                            <span class="line-clamp-1">{{ $notif->title ?? $notif->kind }}</span>
+                                        </div>
+                                        @if(is_null($notif->read_at))
+                                            <form action="{{ route('todos.notifications.read', $notif->id) }}" method="POST" class="shrink-0">
+                                                @csrf
+                                                <button type="submit" class="text-[10px] text-black/45 dark:text-white/45 hover:text-[#0284c7] cursor-pointer" title="Tandai telah dibaca">✓</button>
+                                            </form>
+                                        @endif
+                                    </div>
+                                    <p class="text-[11px] text-black/65 dark:text-white/65 mt-0.5 leading-snug line-clamp-2">{{ $notif->body }}</p>
+                                    <div class="flex items-center justify-between mt-1">
+                                        <span class="text-[10px] text-black/35 dark:text-white/35">{{ $notif->created_at?->diffForHumans() }}</span>
+                                        @if($notif->kind === 'DAILY_TODO')
+                                            <a href="{{ route('todos.index', ['scope' => 'my_tasks']) }}" class="text-[10px] font-semibold text-[#0284c7] dark:text-[#0A84FF] hover:underline">Buka To-Do &rarr;</a>
+                                        @endif
+                                    </div>
                                 </div>
-                                <p class="text-[11px] text-black/60 dark:text-white/60 mt-0.5 leading-snug">Kontainer BL MAEU-982182910 tersisa 2 hari free time.</p>
-                                <span class="text-[10px] text-black/35 dark:text-white/35 mt-1 block">10 menit yang lalu</span>
-                            </div>
-                            <div class="p-2.5 hover:bg-black/[0.02] dark:hover:bg-white/[0.02] transition-colors">
-                                <div class="text-[#0284c7] font-semibold text-[11px] flex items-center gap-1">
-                                    <i data-lucide="receipt" class="w-3 h-3"></i>
-                                    <span>Billing MPN G3 Terbit</span>
+                            @empty
+                                <div class="p-4 text-center text-[11px] text-black/45 dark:text-white/45">
+                                    Belum ada notifikasi baru. To-Do Harian dikirim setiap pukul 07:00 WIB.
                                 </div>
-                                <p class="text-[11px] text-black/60 dark:text-white/60 mt-0.5 leading-snug">Kode billing 820260918237192 siap disetor.</p>
-                                <span class="text-[10px] text-black/35 dark:text-white/35 mt-1 block">45 menit yang lalu</span>
-                            </div>
-                            <div class="p-2.5 hover:bg-black/[0.02] dark:hover:bg-white/[0.02] transition-colors">
-                                <div class="text-[#34C759] font-semibold text-[11px] flex items-center gap-1">
-                                    <i data-lucide="check-circle" class="w-3 h-3"></i>
-                                    <span>SPPB Rilis (Jalur Hijau)</span>
-                                </div>
-                                <p class="text-[11px] text-black/60 dark:text-white/60 mt-0.5 leading-snug">Shipment SHP-202610-0001 siap Gate Out TPS.</p>
-                                <span class="text-[10px] text-black/35 dark:text-white/35 mt-1 block">2 jam yang lalu</span>
-                            </div>
+                            @endforelse
+                        </div>
+                        <div class="px-3 py-1.5 border-t border-black/5 dark:border-white/5 text-center">
+                            <a href="{{ route('todos.index', ['scope' => 'my_tasks']) }}" class="text-[11px] font-semibold text-[#0284c7] dark:text-[#0A84FF] hover:underline">Lihat Papan Tugas Harian &rarr;</a>
                         </div>
                     </div>
                 </div>

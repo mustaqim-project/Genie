@@ -49,6 +49,55 @@
         </div>
     </header>
 
+    <!-- 2.5 DAILY ROLE TO-DO BRIEFING (OTOMATIS JAM 07:00 WIB SESUAI ROLE) -->
+    <section class="rounded-[16px] bg-white dark:bg-[#1C1C1E] border border-black/5 dark:border-white/10 p-4 sm:p-5 shadow-sm">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-black/5 dark:border-white/5">
+            <div class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-[10px] bg-indigo-500/12 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
+                    <i data-lucide="list-checks" class="w-4 h-4"></i>
+                </div>
+                <div>
+                    <h2 class="text-[14px] font-semibold text-black dark:text-white">To-Do List Kegiatan Hari Ini (Briefing 07:00 WIB)</h2>
+                    <p class="text-[11px] text-black/50 dark:text-white/50">Tugas operasional &amp; jatuh tempo otomatis sesuai peran <span class="font-mono font-semibold text-[#0284c7] dark:text-[#0A84FF]">{{ auth()->user()->roles->pluck('code')->implode(', ') ?: 'USER' }}</span>.</p>
+                </div>
+            </div>
+            <a href="{{ route('todos.index', ['scope' => 'my_tasks']) }}" class="btn-apple-gray !h-8 !px-3 !text-[11px] shrink-0">
+                <span>Buka Papan To-Do</span>
+                <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+            </a>
+        </div>
+
+        @if(isset($todayDailyTodos) && $todayDailyTodos->isNotEmpty())
+            <div class="mt-3 grid grid-cols-1 md:grid-cols-2 gap-3">
+                @foreach($todayDailyTodos as $dailyTodo)
+                    <div class="p-3.5 rounded-[12px] bg-black/[0.02] dark:bg-white/[0.03] border border-black/5 dark:border-white/10 space-y-2">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-[12px] font-semibold text-black dark:text-white truncate">{{ $dailyTodo->title }}</span>
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold font-mono {{ $dailyTodo->priority === 'URGENT' ? 'bg-rose-500/15 text-rose-600 dark:text-rose-400' : 'bg-[#0284c7]/15 text-[#0284c7]' }}">
+                                {{ $dailyTodo->priority }}
+                            </span>
+                        </div>
+                        <div class="space-y-1.5 max-h-40 overflow-y-auto pr-1">
+                            @foreach($dailyTodo->checklists->take(5) as $chk)
+                                <div class="flex items-start gap-2 text-[11px] text-black/75 dark:text-white/75">
+                                    <span class="mt-0.5 w-3.5 h-3.5 rounded border {{ $chk->is_completed ? 'bg-emerald-500 border-emerald-500 text-white' : 'border-black/20 dark:border-white/25' }} inline-flex items-center justify-center shrink-0 text-[9px]">
+                                        {{ $chk->is_completed ? '✓' : '' }}
+                                    </span>
+                                    <span class="{{ $chk->is_completed ? 'line-through opacity-50' : '' }}">{{ $chk->item_text }}</span>
+                                </div>
+                            @endforeach
+                        </div>
+                    </div>
+                @endforeach
+            </div>
+        @else
+            <div class="mt-3 py-4 text-[12px] text-black/45 dark:text-white/45 flex items-center justify-between flex-wrap gap-2">
+                <span>Belum ada tugas To-Do harian aktif. Sistem otomatis mengirimkan briefing harian setiap pukul 07:00 WIB ke Papan To-Do, Email, dan WhatsApp.</span>
+                <a href="{{ route('todos.index') }}" class="text-[#0284c7] font-semibold hover:underline">Kelola To-Do &rarr;</a>
+            </div>
+        @endif
+    </section>
+
     <!-- 2. BENTO STATISTICS GRID (Apple HIG Standard from Cooca Core) -->
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
         

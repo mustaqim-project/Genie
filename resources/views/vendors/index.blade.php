@@ -9,7 +9,11 @@
     <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] p-5 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
             <div class="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                <a href="{{ route('crm.index') }}" class="hover:text-[#007AFF]">CRM &amp; Relasi</a>
+                @if(auth()->user()?->hasPermission('crm.view'))
+                    <a href="{{ route('crm.index') }}" class="hover:text-[#007AFF]">CRM &amp; Relasi</a>
+                @else
+                    <a href="{{ route('dashboard') }}" class="hover:text-[#007AFF]">Operasional</a>
+                @endif
                 <span>/</span>
                 <span class="text-[#007AFF] dark:text-[#0A84FF]">Master Vendor</span>
             </div>
@@ -29,12 +33,12 @@
             <button type="button" @click="openAdd('TRUCKING')"
                     class="btn-apple-gray !h-9 !px-3.5 !text-xs !text-amber-700 dark:!text-amber-300">
                 <i data-lucide="truck" class="w-3.5 h-3.5 shrink-0"></i>
-                <span>Vendor Truk</span>
+                <span>+ Vendor Truk</span>
             </button>
             <button type="button" @click="openAdd('SHIPPING_LINE')"
                     class="btn-apple-filled !h-9 !px-4 !text-xs">
                 <i data-lucide="plus" class="w-3.5 h-3.5 shrink-0"></i>
-                <span>Vendor Pelayaran</span>
+                <span>+ Vendor Pelayaran</span>
             </button>
         </div>
     </div>

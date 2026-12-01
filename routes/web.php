@@ -631,6 +631,8 @@ Route::middleware('auth')->group(function () {
     Route::prefix('todos')->name('todos.')->group(function () {
         Route::get('/', [\App\Http\Controllers\TodoController::class, 'index'])->name('index');
         Route::post('/store', [\App\Http\Controllers\TodoController::class, 'store'])->name('store');
+        Route::post('/trigger-daily-briefing', [\App\Http\Controllers\TodoController::class, 'triggerDailyBriefing'])->name('trigger-daily-briefing');
+        Route::post('/notifications/{id}/read', [\App\Http\Controllers\TodoController::class, 'markNotificationRead'])->name('notifications.read');
         Route::post('/{id}/status', [\App\Http\Controllers\TodoController::class, 'updateStatus'])->name('status');
         Route::post('/{id}/toggle-checklist', [\App\Http\Controllers\TodoController::class, 'toggleChecklist'])->name('toggle-checklist');
         Route::post('/{id}/delegate', [\App\Http\Controllers\TodoController::class, 'delegate'])->name('delegate');

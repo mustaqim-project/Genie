@@ -11,7 +11,7 @@ class ErpNotification extends Model
 {
     use HasFactory, HasUuids;
 
-    protected $table = 'notifications';
+    protected $table = 'erp_notifications';
     protected $keyType = 'string';
     public $incrementing = false;
 

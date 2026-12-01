@@ -172,7 +172,7 @@ class DailyRoleTodoService
         $notificationTitle = "To-Do List Hari Ini ({$roleDisplay}) — " . $today->translatedFormat('d M Y');
         $notificationBody = $this->buildShortSummary($tasks);
 
-        if ($this->isChannelEnabled($user, 'DAILY_TODO', 'IN_APP', true)) {
+        if (Schema::hasTable('erp_notifications') && $this->isChannelEnabled($user, 'DAILY_TODO', 'IN_APP', true)) {
             ErpNotification::create([
                 'user_id' => $user->id,
                 'kind' => 'DAILY_TODO',

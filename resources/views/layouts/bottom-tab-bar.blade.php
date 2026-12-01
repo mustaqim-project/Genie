@@ -111,7 +111,7 @@
                 <span class="text-[11px] font-medium">HRM</span>
             </a>
             @endif
-            @if(!auth()->check() || auth()->user()->hasPermission('crm.view'))
+            @if(!auth()->check() || auth()->user()->hasAnyPermission(['crm.view', 'do.view', 'traffic.view', 'setting.view']))
             <a href="{{ route('vendors.index') }}" class="flex flex-col items-center gap-1.5 p-2.5 rounded-2xl bg-black/5 dark:bg-white/5 hover:bg-sky-50 dark:hover:bg-sky-950/40 transition">
                 <i data-lucide="anchor" class="w-5 h-5 text-sky-600 dark:text-sky-400"></i>
                 <span class="text-[11px] font-medium">Vendor</span>

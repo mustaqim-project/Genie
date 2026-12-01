@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ErpNotification;
 use App\Models\Todo;
 use App\Models\TodoChecklist;
 use App\Models\Shipment;
 use App\Models\User;
+use App\Services\Todo\DailyRoleTodoService;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
@@ -181,5 +183,44 @@ class TodoController extends Controller implements HasMiddleware
         $newAssignee = User::find($validated['assigned_to_user_id'])->name;
 
         return back()->with('success', "Tugas berhasil dialihkan dari {$oldAssignee} ke {$newAssignee}.");
+    }
+
+    /**
+     * Trigger manual pengiriman To-Do List Harian 07:00 WIB ke seluruh role akses.
+     */
+    public function triggerDailyBriefing(Request $request, DailyRoleTodoService $briefingService)
+    {
+        $user = auth()->user();
+        if (
+            !$user->isSuperAdmin()
+            && !$user->hasAnyRole(['R-ADM', 'R-OWN', 'R-MGR'])
+            && !$user->hasPermission('setting.manage')
+        ) {
+            abort(403, 'Anda tidak memiliki otoritas menjalankan briefing To-Do harian seluruh role.');
+        }
+
+        $result = $briefingService->dispatchForAllUsers(
+            roleFilter: $request->input('role'),
+            force: $request->boolean('force', true),
+        );
+
+        return back()->with(
+            'success',
+            "Briefing To-Do Harian dikirim ke {$result['sent']} pengguna ({$result['todos_created']} kartu To-Do, {$result['emails_sent']} email, {$result['whatsapp_sent']} WhatsApp)."
+        );
+    }
+
+    /**
+     * Tandai notifikasi bell sebagai sudah dibaca.
+     */
+    public function markNotificationRead(string $id)
+    {
+        $notif = ErpNotification::where('id', $id)
+            ->where('user_id', auth()->id())
+            ->firstOrFail();
+
+        $notif->update(['read_at' => now()]);
+
+        return back();
     }
 }
