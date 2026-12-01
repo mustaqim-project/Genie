@@ -62,7 +62,7 @@ class DailyRoleTodoService
         ?Carbon $date = null
     ): array {
         $today = ($date ?? now())->copy()->startOfDay();
-        $query = User::where('is_active', true)->with('roles');
+        $query = User::where('is_active', true)->with('roles.permissions');
 
         if ($userFilter) {
             $query->where(function ($q) use ($userFilter) {
@@ -1086,77 +1086,87 @@ class DailyRoleTodoService
     }
 
     /**
-     * R-MGR: Stage Jump requests, Discount/Expense/DO approvals, dan Shipment Hold / Free Time kritis <= H-2.
+     * Approval Operasional: Stage Jump, Diskon Penawaran, dan Eskalasi Hold / Free Time kritis sesuai permission.
+     *
+     * @param  array<int, string>  $permissionCodes
      */
-    protected function tasksForManager(Carbon $today): array
+    protected function tasksForManager(Carbon $today, array $permissionCodes = []): array
     {
         $items = [];
 
-        $jumps = ProjectJumpRequest::with('shipment')->where('status', 'PENDING')->limit(5)->get();
-        foreach ($jumps as $jmp) {
-            $items[] = [
-                'key' => 'mgr-jmp-' . $jmp->id,
-                'category' => 'Approval Stage Jump',
-                'priority' => 'URGENT',
-                'label' => "[APPROVAL LOMPAT TAHAP] {$jmp->shipment?->project_no} ({$jmp->from_stage} → {$jmp->to_stage})",
-                'url' => $this->safeRoute('core.import.jump-requests.index'),
-                'shipment_id' => $jmp->shipment_id,
-            ];
+        if ($this->hasAnyPerm($permissionCodes, ['workflow.rollback_stage', 'document.approve', 'ai.approve'])) {
+            $jumps = ProjectJumpRequest::with('shipment')->where('status', 'PENDING')->limit(5)->get();
+            foreach ($jumps as $jmp) {
+                $items[] = [
+                    'key' => 'mgr-jmp-' . $jmp->id,
+                    'category' => 'Approval Stage Jump',
+                    'priority' => 'URGENT',
+                    'label' => "[APPROVAL LOMPAT TAHAP] {$jmp->shipment?->project_no} ({$jmp->from_stage} → {$jmp->to_stage})",
+                    'url' => $this->safeRoute('core.import.jump-requests.index'),
+                    'shipment_id' => $jmp->shipment_id,
+                ];
+            }
         }
 
-        $discounts = Quotation::with('client')->where('discount_approval_status', 'PENDING_APPROVAL')->limit(4)->get();
-        foreach ($discounts as $q) {
-            $items[] = [
-                'key' => 'mgr-disc-' . $q->id,
-                'category' => 'Approval Diskon',
-                'priority' => 'HIGH',
-                'label' => "[APPROVAL DISKON QUOTATION] {$q->quotation_no} — {$q->client?->name}",
-                'url' => $this->safeRoute('crm.quotations.index'),
-                'shipment_id' => null,
-            ];
+        if ($this->hasAnyPerm($permissionCodes, ['crm.deal', 'ai.approve'])) {
+            $discounts = Quotation::with('client')->where('discount_approval_status', 'PENDING_APPROVAL')->limit(4)->get();
+            foreach ($discounts as $q) {
+                $items[] = [
+                    'key' => 'mgr-disc-' . $q->id,
+                    'category' => 'Approval Diskon',
+                    'priority' => 'HIGH',
+                    'label' => "[APPROVAL DISKON QUOTATION] {$q->quotation_no} — {$q->client?->name}",
+                    'url' => $this->safeRoute('crm.quotations.index'),
+                    'shipment_id' => null,
+                ];
+            }
         }
 
-        $criticalShipments = Shipment::withoutGlobalScopes()
-            ->whereNull('closed_at')
-            ->where(function ($q) use ($today) {
-                $q->where('status_tahap', 'TRAFFIC_HOLD')
-                  ->orWhereDate('free_time_expired_at', '<=', $today->copy()->addDays(2)->toDateString());
-            })
-            ->limit(5)
-            ->get();
+        if ($this->hasAnyPerm($permissionCodes, ['workflow.rollback_stage', 'ai.approve', 'document.approve'])) {
+            $criticalShipments = Shipment::withoutGlobalScopes()
+                ->whereNull('closed_at')
+                ->where(function ($q) use ($today) {
+                    $q->where('status_tahap', 'TRAFFIC_HOLD')
+                      ->orWhereDate('free_time_expired_at', '<=', $today->copy()->addDays(2)->toDateString());
+                })
+                ->limit(5)
+                ->get();
 
-        foreach ($criticalShipments as $shp) {
-            $items[] = [
-                'key' => 'mgr-crit-' . $shp->id,
-                'category' => 'Eskalasi Operasional',
-                'priority' => 'URGENT',
-                'label' => "[ESKALASI SLA/HOLD] {$shp->project_no} (Tahap: {$shp->status_tahap})",
-                'url' => $this->safeRoute('core.tracking.index'),
-                'shipment_id' => $shp->id,
-            ];
+            foreach ($criticalShipments as $shp) {
+                $items[] = [
+                    'key' => 'mgr-crit-' . $shp->id,
+                    'category' => 'Eskalasi Operasional',
+                    'priority' => 'URGENT',
+                    'label' => "[ESKALASI SLA/HOLD] {$shp->project_no} (Tahap: {$shp->status_tahap})",
+                    'url' => $this->safeRoute('core.tracking.index'),
+                    'shipment_id' => $shp->id,
+                ];
+            }
         }
 
         return $items;
     }
 
     /**
-     * R-DIR: Ringkasan eksekutif Direktur (SLA Pabean kritis, AR/AP jatuh tempo, Approval & Demurrage).
-     */
-    protected function tasksForDirector(Carbon $today): array
-    {
-        return $this->tasksForOwner($today);
-    }
-
-    /**
-     * Deteksi pekerjaan yang sudah melewati / mendekati deadline SLA (Pabean, Billing, DO, Traffic) sesuai role user.
+     * Deteksi pekerjaan yang melewati / mendekati deadline SLA (Pabean, Billing, DO, Traffic)
+     * murni berdasarkan permission tahap yang dimiliki user.
      *
-     * @param  array<int, string>  $roleCodes
+     * @param  array<int, string>  $permissionCodes
      * @return array<int, array<string, mixed>>
      */
-    protected function tasksForSlaDeadlines(array $roleCodes): array
+    protected function tasksForSlaDeadlines(array $permissionCodes): array
     {
         $items = [];
-        $isExecutive = count(array_intersect(['R-MGR', 'R-DIR', 'R-OWN', 'R-ADM'], $roleCodes)) > 0;
+        $stagePermissionMap = [
+            'R-DOC' => ['document.view', 'document.create', 'document.edit', 'document.verify', 'document.approve', 'document.submit', 'ceisa.submit'],
+            'R-DOC-SPV' => ['document.approve', 'document.submit', 'ceisa.submit', 'document.edit_after_ceisa'],
+            'R-FIN' => ['finance.view', 'finance.manage', 'finance.invoice', 'finance.pay', 'finance.bill'],
+            'R-DO' => ['do.view', 'do.manage', 'do.process', 'do.release'],
+            'R-TRF' => ['traffic.view', 'traffic.manage', 'traffic.process', 'traffic.behandle', 'traffic.gateout'],
+            'R-FLD' => ['traffic.behandle', 'traffic.gateout', 'traffic.view'],
+        ];
+        $isExecutiveEscalation = $this->hasAnyPerm($permissionCodes, ['workflow.rollback_stage', 'ai.approve', 'setting.manage'])
+            || ($this->hasAnyPerm($permissionCodes, ['dashboard.financial']) && $this->hasAnyPerm($permissionCodes, ['document.view', 'traffic.view', 'do.view']));
 
         $activeShipments = Shipment::withoutGlobalScopes()
             ->with('client')
@@ -1176,11 +1186,11 @@ class DailyRoleTodoService
                 continue;
             }
 
-            $roleMatches = in_array($stageRole, $roleCodes, true)
-                || ($stageRole === 'R-DOC' && in_array('R-DOC-SPV', $roleCodes, true))
-                || ($isExecutive && $slaStatus === 'late');
+            $requiredStagePerms = $stagePermissionMap[$stageRole] ?? ['document.view'];
+            $permMatches = $this->hasAnyPerm($permissionCodes, $requiredStagePerms)
+                || ($isExecutiveEscalation && $slaStatus === 'late');
 
-            if (!$roleMatches) {
+            if (!$permMatches) {
                 continue;
             }
 
@@ -1204,10 +1214,10 @@ class DailyRoleTodoService
             ];
         }
 
-        // Dokumen PIB/PEB dengan permintaan revisi atau menunggu approval SPV/Customer
+        // Dokumen PIB/PEB dengan permintaan revisi atau menunggu approval berdasarkan permission dokumen
         if (
             Schema::hasColumn('shipments', 'doc_review_status')
-            && count(array_intersect(['R-DOC', 'R-DOC-SPV', 'R-MGR', 'R-DIR'], $roleCodes)) > 0
+            && $this->hasAnyPerm($permissionCodes, ['document.view', 'document.edit', 'document.approve', 'document.submit', 'workflow.rollback_stage'])
         ) {
             $reviewQueue = Shipment::withoutGlobalScopes()
                 ->with('client')
@@ -1234,76 +1244,86 @@ class DailyRoleTodoService
     }
 
     /**
-     * R-OWN: Ringkasan eksekutif (Approval strategis, piutang overdue, hutang overdue, kontainer kritis <= H-1).
+     * Ringkasan eksekutif (Approval strategis, piutang/hutang overdue, demurrage <= H-1) sesuai permission.
+     *
+     * @param  array<int, string>  $permissionCodes
      */
-    protected function tasksForOwner(Carbon $today): array
+    protected function tasksForExecutiveSummary(Carbon $today, array $permissionCodes = []): array
     {
         $items = [];
 
-        $overdueReceivables = ClientInvoice::whereNotIn('status', ['PAID', 'VOID'])
-            ->whereDate('jatuh_tempo', '<', $today->toDateString())
-            ->count();
-        if ($overdueReceivables > 0) {
-            $totalNominal = number_format(
-                (float) ClientInvoice::whereNotIn('status', ['PAID', 'VOID'])
-                    ->whereDate('jatuh_tempo', '<', $today->toDateString())
-                    ->sum('total_tagihan_idr'),
-                0,
-                ',',
-                '.'
-            );
-            $items[] = [
-                'key' => 'own-ar-' . $today->toDateString(),
-                'category' => 'Eksekutif Piutang',
-                'priority' => 'URGENT',
-                'label' => "[MONITORING PIUTANG OVERDUE] {$overdueReceivables} invoice lewat jatuh tempo (Total Rp {$totalNominal})",
-                'url' => $this->safeRoute('finance.invoices.index'),
-                'shipment_id' => null,
-            ];
+        if ($this->hasAnyPerm($permissionCodes, ['finance.view', 'finance.invoice', 'dashboard.financial'])) {
+            $overdueReceivables = ClientInvoice::whereNotIn('status', ['PAID', 'VOID'])
+                ->whereDate('jatuh_tempo', '<', $today->toDateString())
+                ->count();
+            if ($overdueReceivables > 0) {
+                $totalNominal = number_format(
+                    (float) ClientInvoice::whereNotIn('status', ['PAID', 'VOID'])
+                        ->whereDate('jatuh_tempo', '<', $today->toDateString())
+                        ->sum('total_tagihan_idr'),
+                    0,
+                    ',',
+                    '.'
+                );
+                $items[] = [
+                    'key' => 'own-ar-' . $today->toDateString(),
+                    'category' => 'Eksekutif Piutang',
+                    'priority' => 'URGENT',
+                    'label' => "[MONITORING PIUTANG OVERDUE] {$overdueReceivables} invoice lewat jatuh tempo (Total Rp {$totalNominal})",
+                    'url' => $this->safeRoute('finance.invoices.index'),
+                    'shipment_id' => null,
+                ];
+            }
         }
 
-        $overduePayables = VendorBill::where('status', '!=', 'PAID')
-            ->whereDate('due_date', '<=', $today->toDateString())
-            ->count();
-        if ($overduePayables > 0) {
-            $items[] = [
-                'key' => 'own-ap-' . $today->toDateString(),
-                'category' => 'Eksekutif Hutang',
-                'priority' => 'HIGH',
-                'label' => "[MONITORING HUTANG JATUH TEMPO] {$overduePayables} tagihan vendor jatuh tempo / perlu persetujuan",
-                'url' => $this->safeRoute('finance.bills.index'),
-                'shipment_id' => null,
-            ];
+        if ($this->hasAnyPerm($permissionCodes, ['finance.view', 'finance.bill', 'finance.ap_approve', 'dashboard.financial'])) {
+            $overduePayables = VendorBill::where('status', '!=', 'PAID')
+                ->whereDate('due_date', '<=', $today->toDateString())
+                ->count();
+            if ($overduePayables > 0) {
+                $items[] = [
+                    'key' => 'own-ap-' . $today->toDateString(),
+                    'category' => 'Eksekutif Hutang',
+                    'priority' => 'HIGH',
+                    'label' => "[MONITORING HUTANG JATUH TEMPO] {$overduePayables} tagihan vendor jatuh tempo / perlu persetujuan",
+                    'url' => $this->safeRoute('finance.bills.index'),
+                    'shipment_id' => null,
+                ];
+            }
         }
 
-        $pendingDiscounts = Quotation::where('discount_approval_status', 'PENDING_APPROVAL')->count();
-        $pendingJumps = ProjectJumpRequest::where('status', 'PENDING')->count();
-        if ($pendingDiscounts + $pendingJumps > 0) {
-            $items[] = [
-                'key' => 'own-appr-' . $today->toDateString(),
-                'category' => 'Approval Strategis',
-                'priority' => 'HIGH',
-                'label' => "[APPROVAL PIMPINAN] {$pendingDiscounts} diskon penawaran & {$pendingJumps} stage jump menunggu keputusan",
-                'url' => $this->safeRoute('dashboard'),
-                'shipment_id' => null,
-            ];
+        if ($this->hasAnyPerm($permissionCodes, ['crm.deal', 'workflow.rollback_stage', 'ai.approve', 'setting.manage'])) {
+            $pendingDiscounts = Quotation::where('discount_approval_status', 'PENDING_APPROVAL')->count();
+            $pendingJumps = ProjectJumpRequest::where('status', 'PENDING')->count();
+            if ($pendingDiscounts + $pendingJumps > 0) {
+                $items[] = [
+                    'key' => 'own-appr-' . $today->toDateString(),
+                    'category' => 'Approval Strategis',
+                    'priority' => 'HIGH',
+                    'label' => "[APPROVAL PIMPINAN] {$pendingDiscounts} diskon penawaran & {$pendingJumps} stage jump menunggu keputusan",
+                    'url' => $this->safeRoute('dashboard'),
+                    'shipment_id' => null,
+                ];
+            }
         }
 
-        $criticalFreeTime = Shipment::withoutGlobalScopes()
-            ->whereNull('closed_at')
-            ->whereNotNull('free_time_expired_at')
-            ->whereDate('free_time_expired_at', '<=', $today->copy()->addDay()->toDateString())
-            ->where(fn ($q) => $q->whereNull('status_do')->orWhere('status_do', '!=', 'DO_RELEASED'))
-            ->count();
-        if ($criticalFreeTime > 0) {
-            $items[] = [
-                'key' => 'own-demurrage-' . $today->toDateString(),
-                'category' => 'Risiko Demurrage',
-                'priority' => 'URGENT',
-                'label' => "[RISIKO DEMURRAGE <= H-1] {$criticalFreeTime} kontainer kritis belum rilis DO pelayaran",
-                'url' => $this->safeRoute('core.do.index'),
-                'shipment_id' => null,
-            ];
+        if ($this->hasAnyPerm($permissionCodes, ['do.view', 'ai.approve', 'setting.manage'])) {
+            $criticalFreeTime = Shipment::withoutGlobalScopes()
+                ->whereNull('closed_at')
+                ->whereNotNull('free_time_expired_at')
+                ->whereDate('free_time_expired_at', '<=', $today->copy()->addDay()->toDateString())
+                ->where(fn ($q) => $q->whereNull('status_do')->orWhere('status_do', '!=', 'DO_RELEASED'))
+                ->count();
+            if ($criticalFreeTime > 0) {
+                $items[] = [
+                    'key' => 'own-demurrage-' . $today->toDateString(),
+                    'category' => 'Risiko Demurrage',
+                    'priority' => 'URGENT',
+                    'label' => "[RISIKO DEMURRAGE <= H-1] {$criticalFreeTime} kontainer kritis belum rilis DO pelayaran",
+                    'url' => $this->safeRoute('core.do.index'),
+                    'shipment_id' => null,
+                ];
+            }
         }
 
         return $items;
@@ -1367,66 +1387,79 @@ class DailyRoleTodoService
     }
 
     /**
-     * Fallback checklist rutin harian per role apabila belum ada item jatuh tempo/eskalasi spesifik hari ini.
+     * Fallback checklist rutin harian berdasarkan permission user apabila belum ada item jatuh tempo spesifik hari ini.
+     *
+     * @param  array<int, string>  $permissionCodes
+     * @return array<int, array<string, mixed>>
      */
-    protected function defaultRoutineTasksForRoles(array $roleCodes, Carbon $today): array
+    protected function defaultRoutineTasksForPermissions(array $permissionCodes, Carbon $today): array
     {
-        $map = [
-            'R-FIN' => [
-                'Periksa arus kas masuk, mutasi rekening bank, dan status pelunasan invoice jatuh tempo hari ini.',
-                'Verifikasi daftar tagihan vendor pelayaran/trucking serta kode billing MPN G3 sebelum batas waktu setor.',
+        $domainRoutines = [
+            'finance' => [
+                'perms' => ['finance.view', 'finance.manage', 'finance.invoice', 'finance.pay', 'finance.bill', 'finance.ap_approve', 'accounting.view', 'accounting.manage'],
+                'tag' => 'FINANCE',
+                'text' => 'Periksa arus kas masuk, mutasi rekening BCA/Mandiri, status invoice AR/AP jatuh tempo & billing MPN G3 hari ini.',
             ],
-            'R-FLD' => [
-                'Lakukan check-in GPS kehadiran lapangan & cek jadwal pemeriksaan fisik (behandle) TPS hari ini.',
-                'Konfirmasi kesiapan Gate Out TPS, foto segel kontainer, serta unggah bukti POD.',
+            'document' => [
+                'perms' => ['document.view', 'document.create', 'document.edit', 'document.verify', 'document.approve', 'document.submit', 'ceisa.submit'],
+                'tag' => 'PABEAN',
+                'text' => 'Verifikasi kelengkapan Invoice/PL/BL proyek baru, klasifikasi HS Code BTKI, serta draft/approval BC 2.0 & BC 3.0 sebelum CEISA 4.0.',
             ],
-            'R-TRF' => [
-                'Pantau status kedatangan kapal (ETA), penjaluran bea cukai, dan penjadwalan armada trucking.',
+            'do' => [
+                'perms' => ['do.view', 'do.manage', 'do.process', 'do.release'],
+                'tag' => 'DO',
+                'text' => 'Audit sisa Free Time kontainer aktif & konfirmasi penebusan DO pelayaran.',
             ],
-            'R-DO' => [
-                'Audit sisa Free Time kontainer aktif & kirim/konfirmasi penebusan DO pelayaran.',
+            'field' => [
+                'perms' => ['traffic.behandle', 'traffic.gateout'],
+                'tag' => 'LAPANGAN',
+                'text' => 'Lakukan absen GPS kehadiran, cek jadwal pemeriksaan fisik (behandle) TPS, Gate Out kontainer & unggah POD.',
             ],
-            'R-DOC' => [
-                'Verifikasi kelengkapan Invoice/PL/BL proyek baru serta validasi klasifikasi HS Code BTKI.',
+            'traffic' => [
+                'perms' => ['traffic.view', 'traffic.manage', 'traffic.process'],
+                'tag' => 'TRAFFIC',
+                'text' => 'Pantau kedatangan kapal (ETA), penjaluran bea cukai, dan penjadwalan armada trucking.',
             ],
-            'R-DOC-SPV' => [
-                'Review final draft BC 2.0/BC 3.0 dari tim dokumen dan pastikan tidak ada respon NPD/Reject tertunda.',
+            'hrm' => [
+                'perms' => ['hrm.view', 'hrm.manage'],
+                'tag' => 'HRD',
+                'text' => 'Periksa rekap absensi pagi karyawan, pengajuan cuti/lembur, serta reminder kontrak PKWT.',
             ],
-            'R-AM' => [
-                'Review pipeline quotation klien, follow-up hasil kunjungan lapangan, dan cek masa berlaku Surat Kuasa PPJK.',
+            'crm' => [
+                'perms' => ['crm.view', 'crm.manage', 'crm.deal'],
+                'tag' => 'CRM',
+                'text' => 'Tinjau kotak masuk WhatsApp/Omnichannel, follow-up penawaran klien & status Surat Kuasa PPJK.',
             ],
-            'R-CS' => [
-                'Balas pesan WhatsApp/Inbox Omnichannel aktif dan kirim update status kargo kepada klien prioritas.',
-            ],
-            'R-HR' => [
-                'Periksa rekap absensi pagi karyawan, pengajuan cuti/lembur, dan reminder kontrak PKWT.',
-            ],
-            'R-MGR' => [
-                'Tinjau eskalasi hold/SLA tim operasional, approval stage jump, dan performa penyelesaian tugas harian.',
-            ],
-            'R-OWN' => [
-                'Tinjau ringkasan KPI harian perusahaan, piutang/hutang jatuh tempo, dan persetujuan strategis.',
-            ],
-            'R-DIR' => [
-                'Tinjau laporan SLA pabean, posisi piutang/hutang jatuh tempo, serta persetujuan operasional.',
-            ],
-            'R-ADM' => [
-                'Periksa status integrasi gateway CEISA 4.0, antrean sinkronisasi, dan kesehatan layanan sistem.',
+            'setting' => [
+                'perms' => ['setting.view', 'setting.manage'],
+                'tag' => 'SISTEM',
+                'text' => 'Periksa status integrasi gateway CEISA 4.0, antrean sinkronisasi, dan kesehatan sistem.',
             ],
         ];
 
         $tasks = [];
-        foreach ($roleCodes as $code) {
-            foreach ($map[$code] ?? ['Periksa papan tugas (To-Do Kanban) dan agenda harian Anda.'] as $idx => $text) {
+        foreach ($domainRoutines as $domain => $cfg) {
+            if ($this->hasAnyPerm($permissionCodes, $cfg['perms'])) {
                 $tasks[] = [
-                    'key' => "routine-{$code}-{$idx}-" . $today->toDateString(),
+                    'key' => "routine-{$domain}-" . $today->toDateString(),
                     'category' => 'Rutinitas Harian',
                     'priority' => 'MEDIUM',
-                    'label' => "[RUTIN {$code}] {$text}",
+                    'label' => "[RUTIN {$cfg['tag']}] {$cfg['text']}",
                     'url' => $this->safeRoute('todos.index'),
                     'shipment_id' => null,
                 ];
             }
+        }
+
+        if (empty($tasks)) {
+            $tasks[] = [
+                'key' => 'routine-general-' . $today->toDateString(),
+                'category' => 'Rutinitas Harian',
+                'priority' => 'MEDIUM',
+                'label' => '[RUTIN HARIAN] Lakukan absensi kehadiran pada menu Absen dan periksa daftar tugas pada menu To-Do List.',
+                'url' => $this->safeRoute('todos.index'),
+                'shipment_id' => null,
+            ];
         }
 
         return $tasks;

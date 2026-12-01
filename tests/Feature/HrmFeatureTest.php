@@ -212,4 +212,44 @@ class HrmFeatureTest extends TestCase
         $showResponse->assertSee('Batch Penggajian 2026-12');
         $this->assertTrue($payrollRun->fresh()->approver()->getModel() instanceof User);
     }
+
+    public function test_hrm_locations_tab_renders_interactive_maps_and_supports_create_and_edit(): void
+    {
+        $page = $this->actingAs($this->admin)->get(route('hrm.index', ['tab' => 'locations']));
+        $page->assertStatus(200);
+        $page->assertSee('locationsOverviewMap', false);
+        $page->assertSee('locationPickerMap', false);
+        $page->assertSee('Gunakan GPS Saya', false);
+
+        $createRes = $this->actingAs($this->admin)->post(route('hrm.locations.store'), [
+            'name' => 'Depo Kontainer Cilincing',
+            'address' => 'Jl. Cakung Cilincing Raya No. 88',
+            'lat' => -6.121234,
+            'lng' => 106.941234,
+            'radius_m' => 250,
+            'is_active' => 1,
+        ]);
+        $createRes->assertRedirect(route('hrm.index', ['tab' => 'locations']));
+
+        $location = WorkLocation::where('name', 'Depo Kontainer Cilincing')->firstOrFail();
+        $this->assertEqualsWithDelta(-6.121234, (float) $location->lat, 0.0001);
+        $this->assertTrue((bool) $location->is_active);
+
+        $editRes = $this->actingAs($this->admin)->put(route('hrm.locations.update', $location->id), [
+            'name' => 'Depo Kontainer Cilincing Baru',
+            'address' => 'Kawasan Berikat Nusantara Marunda',
+            'lat' => -6.115555,
+            'lng' => 106.955555,
+            'radius_m' => 450,
+            'is_active' => 0,
+        ]);
+        $editRes->assertRedirect(route('hrm.index', ['tab' => 'locations']));
+
+        $location->refresh();
+        $this->assertSame('Depo Kontainer Cilincing Baru', $location->name);
+        $this->assertSame('Kawasan Berikat Nusantara Marunda', $location->address);
+        $this->assertEqualsWithDelta(-6.115555, (float) $location->lat, 0.0001);
+        $this->assertSame(450, (int) $location->radius_m);
+        $this->assertFalse((bool) $location->is_active);
+    }
 }

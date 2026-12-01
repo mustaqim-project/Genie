@@ -191,6 +191,17 @@ class DailyRoleTodoAutomationTest extends TestCase
             ['code' => 'R-DIR'],
             ['name' => 'Pimpinan (direktur)', 'description' => 'Direktur']
         );
+        $dirPerms = \App\Models\Permission::whereIn('code', [
+            'dashboard.financial',
+            'document.view',
+            'document.approve',
+            'finance.view',
+            'do.view',
+            'traffic.view',
+            'accounting.view',
+        ])->pluck('id')->all();
+        $dirRole->permissions()->sync($dirPerms);
+
         $dirUser = User::create([
             'name' => 'Pak Renhard Direktur',
             'email' => 'renhard.dir@agungtrans.co.id',
@@ -230,5 +241,58 @@ class DailyRoleTodoAutomationTest extends TestCase
         $finance = User::where('email', 'finance@agungtrans.co.id')->firstOrFail();
         $this->actingAs($dirUser)->get(route('todos.index'))->assertStatus(200)->assertSee('To-Do List');
         $this->actingAs($finance)->get(route('todos.index'))->assertStatus(200)->assertSee('To-Do List');
+    }
+
+    public function test_daily_todo_tasks_are_assigned_by_user_permissions_regardless_of_custom_role_code(): void
+    {
+        Mail::fake();
+
+        $customRole = \App\Models\Role::firstOrCreate(
+            ['code' => 'R-CUSTOM-PERM'],
+            ['name' => 'Custom Koordinator AR & Pabean', 'description' => 'Role kustom untuk uji permission-based To-Do']
+        );
+        $customPerms = \App\Models\Permission::whereIn('code', ['finance.invoice', 'document.approve'])
+            ->pluck('id')
+            ->all();
+        $customRole->permissions()->sync($customPerms);
+
+        $customUser = User::create([
+            'name' => 'Custom Staff Permission',
+            'email' => 'custom.perm@agungtrans.co.id',
+            'password' => \Illuminate\Support\Facades\Hash::make('atrans2018'),
+            'is_active' => true,
+        ]);
+        $customUser->roles()->sync([$customRole->id]);
+
+        $client = Client::firstOrFail();
+        $shipment = Shipment::withoutGlobalScopes()->firstOrFail();
+        $shipment->update(['status_tahap' => 'DOC_READY', 'closed_at' => null]);
+
+        ClientInvoice::create([
+            'invoice_no' => 'INV-CUSTOM-PERM-01',
+            'invoice_type' => ClientInvoice::TYPE_JASA,
+            'shipment_id' => $shipment->id,
+            'client_id' => $client->id,
+            'tanggal' => now()->subDays(10),
+            'jatuh_tempo' => now()->toDateString(),
+            'total_tagihan_idr' => 9500000,
+            'sisa_tagihan_idr' => 9500000,
+            'status' => 'UNPAID',
+        ]);
+
+        $this->artisan('todos:send-daily-briefing', ['--user' => $customUser->email, '--force' => true])
+            ->assertExitCode(0);
+
+        $customTodo = Todo::with('checklists')
+            ->where('assigned_to_user_id', $customUser->id)
+            ->where('category', 'DAILY_BRIEFING')
+            ->firstOrFail();
+
+        $texts = $customTodo->checklists->pluck('item_text')->implode(' | ');
+        // Mendapat tugas AR & Approval Pabean sesuai permission-nya, TIDAK mendapat tugas HR atau CS
+        $this->assertStringContainsString('INV-CUSTOM-PERM-01', $texts);
+        $this->assertStringContainsString('APPROVAL & KIRIM CEISA 4.0', $texts);
+        $this->assertStringNotContainsString('APPROVE CUTI/IZIN', $texts);
+        $this->assertStringNotContainsString('BALAS PESAN', $texts);
     }
 }
