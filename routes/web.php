@@ -160,6 +160,8 @@ Route::middleware('auth')->group(function () {
         Route::post('/employees', [HrmController::class, 'storeEmployee'])->name('employees.store');
         Route::get('/employees/{employee}', [HrmController::class, 'showEmployee'])->name('employees.show');
         Route::put('/employees/{employee}', [HrmController::class, 'updateEmployee'])->name('employees.update');
+        Route::post('/employees/{employee}/attendance-mode', [HrmController::class, 'updateEmployeeAttendanceMode'])->name('employees.attendance-mode');
+        Route::post('/employees/bulk-attendance-mode', [HrmController::class, 'bulkUpdateAttendanceMode'])->name('employees.bulk-attendance-mode');
         Route::delete('/employees/{employee}', [HrmController::class, 'destroyEmployee'])->name('employees.destroy');
 
         // Presensi & Geofencing GPS Wajah UU PDP

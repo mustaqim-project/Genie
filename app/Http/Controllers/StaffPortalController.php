@@ -412,7 +412,8 @@ class StaffPortalController extends Controller implements HasMiddleware
         if ($isGeofenced) {
             $statusMsg = "Presensi Masuk Berhasil! Berada di dalam radius {$targetLocation?->name} (" . round($minDistance) . "m).";
         } elseif ($isFieldWorker) {
-            $statusMsg = "Presensi Masuk Lapangan Berhasil! Mode: {$modeInfo['mode']} (GPS & Identitas Terverifikasi).";
+            $modeLabel = strtoupper((string) $employee->work_mode) === 'ANYWHERE' ? 'Bebas Lokasi (Dimana Saja)' : $modeInfo['mode'];
+            $statusMsg = "Presensi Masuk Berhasil! Mode: {$modeLabel} (GPS & Identitas Terverifikasi).";
         } else {
             $statusMsg = "Presensi Masuk Tercatat! PERINGATAN: Di luar radius geofence (" . round($minDistance) . "m).";
         }

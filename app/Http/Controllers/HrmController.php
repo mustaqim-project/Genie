@@ -238,7 +238,7 @@ class HrmController extends Controller implements HasMiddleware
             'email' => 'nullable|email|unique:users,email|max:255',
             'position' => 'required|string|max:150',
             'team' => 'required|string|max:50',
-            'work_mode' => 'nullable|in:OFFICE,FIELD,HYBRID',
+            'work_mode' => 'nullable|in:OFFICE,FIELD,HYBRID,ANYWHERE,REMOTE',
             'start_date' => 'required|date',
             'base_salary' => 'required|numeric|min:0',
             'contract_kind' => 'required|in:PKWT,PKWTT,INTERNSHIP',
@@ -318,36 +318,107 @@ class HrmController extends Controller implements HasMiddleware
     }
 
     /**
-     * Perbarui Data Pegawai.
+     * Perbarui Data Pegawai & Kebijakan Lokasi Absen.
      */
     public function updateEmployee(Request $request, Employee $employee)
     {
         $validated = $request->validate([
+            'nik' => ['nullable', 'string', 'max:50', \Illuminate\Validation\Rule::unique('employees', 'nik')->ignore($employee->id)],
             'full_name' => 'required|string|max:255',
+            'email' => [
+                'nullable',
+                'email',
+                'max:255',
+                $employee->user
+                    ? \Illuminate\Validation\Rule::unique('users', 'email')->ignore($employee->user->id)
+                    : 'unique:users,email',
+            ],
+            'phone' => 'nullable|string|max:30',
             'position' => 'required|string|max:150',
             'team' => 'required|string|max:50',
-            'work_mode' => 'nullable|in:OFFICE,FIELD,HYBRID',
+            'work_mode' => 'nullable|in:OFFICE,FIELD,HYBRID,ANYWHERE,REMOTE',
             'base_salary' => 'required|numeric|min:0',
+            'bank_name' => 'nullable|string|max:50',
+            'bank_account_number' => 'nullable|string|max:50',
+            'bank_account_holder' => 'nullable|string|max:150',
+            'tax_ptkp_status' => 'nullable|string|max:20',
+            'start_date' => 'nullable|date',
             'status' => 'required|in:ACTIVE,INACTIVE,RESIGNED,TERMINATED',
         ]);
 
+        if (empty($validated['nik'])) {
+            unset($validated['nik']);
+        }
         if (empty($validated['work_mode'])) {
             unset($validated['work_mode']);
+        }
+        if (empty($validated['start_date'])) {
+            unset($validated['start_date']);
+        }
+        $email = $validated['email'] ?? null;
+        unset($validated['email']);
+
+        foreach (['phone', 'bank_name', 'bank_account_number', 'bank_account_holder', 'tax_ptkp_status'] as $optField) {
+            if (!$request->has($optField)) {
+                unset($validated[$optField]);
+            }
         }
 
         $employee->update($validated);
 
         if ($employee->user) {
-            $employee->user->update([
+            $userPayload = [
                 'name' => $validated['full_name'],
                 'job_title' => $validated['position'],
                 'department' => $validated['team'],
                 'is_active' => $validated['status'] === 'ACTIVE',
-            ]);
+            ];
+            if ($request->has('phone')) {
+                $userPayload['phone'] = $validated['phone'];
+            }
+            if (!empty($email)) {
+                $userPayload['email'] = strtolower(trim($email));
+            }
+            $employee->user->update($userPayload);
         }
 
         return redirect()->route('hrm.index', ['tab' => 'employees'])
-            ->with('success', "Data pegawai {$employee->full_name} berhasil diperbarui.");
+            ->with('success', "Data pegawai {$employee->full_name} berhasil diperbarui ({$employee->attendance_location_label}).");
+    }
+
+    /**
+     * Ubah cepat kebijakan lokasi absen per pegawai (Lokasi Kantor vs Bebas Lokasi / Dimana Saja).
+     */
+    public function updateEmployeeAttendanceMode(Request $request, Employee $employee)
+    {
+        $validated = $request->validate([
+            'work_mode' => 'required|in:OFFICE,FIELD,HYBRID,ANYWHERE,REMOTE',
+        ]);
+
+        $employee->update(['work_mode' => $validated['work_mode']]);
+
+        return redirect()->route('hrm.index', ['tab' => 'employees'])
+            ->with('success', "Lokasi absen {$employee->full_name} diubah menjadi: {$employee->attendance_location_label}.");
+    }
+
+    /**
+     * Set massal kebijakan lokasi absen seluruh pegawai aktif (Lokasi Kantor vs Bebas Lokasi).
+     */
+    public function bulkUpdateAttendanceMode(Request $request)
+    {
+        $validated = $request->validate([
+            'work_mode' => 'required|in:OFFICE,ANYWHERE,FIELD,HYBRID',
+        ]);
+
+        $count = Employee::active()->update(['work_mode' => $validated['work_mode']]);
+        $label = match ($validated['work_mode']) {
+            'ANYWHERE', 'FIELD' => 'Bebas Lokasi (Dimana Saja)',
+            'HYBRID' => 'Fleksibel (Kantor & Dimana Saja)',
+            default => 'Lokasi Kantor (Wajib Geofence)',
+        };
+
+        return redirect()->route('hrm.index', ['tab' => 'employees'])
+            ->with('success', "Kebijakan lokasi absen {$count} pegawai aktif diperbarui menjadi: {$label}.");
     }
 
     /**

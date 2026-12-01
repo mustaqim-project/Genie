@@ -252,4 +252,78 @@ class HrmFeatureTest extends TestCase
         $this->assertSame(450, (int) $location->radius_m);
         $this->assertFalse((bool) $location->is_active);
     }
+
+    public function test_edit_employee_and_toggle_attendance_location_policy_office_vs_anywhere(): void
+    {
+        $page = $this->actingAs($this->admin)->get(route('hrm.index', ['tab' => 'employees']));
+        $page->assertStatus(200);
+        $page->assertSee('showEditEmployeeModal', false);
+        $page->assertSee('Set Semua: Bebas Lokasi', false);
+        $page->assertSee('Set Semua: Lokasi Kantor', false);
+
+        $emp = Employee::where('team', 'DOCUMENT')->firstOrFail();
+
+        // 1. Edit data pegawai + ubah kebijakan lokasi absen ke ANYWHERE (Bebas Lokasi)
+        $updateRes = $this->actingAs($this->admin)->put(route('hrm.employees.update', $emp->id), [
+            'nik' => $emp->nik,
+            'full_name' => 'Dewi Anggraini Updated',
+            'email' => $emp->user?->email,
+            'phone' => '081288899900',
+            'team' => 'DOCUMENT',
+            'position' => 'Senior Customs Specialist',
+            'work_mode' => 'ANYWHERE',
+            'base_salary' => 9250000,
+            'bank_name' => 'MANDIRI',
+            'bank_account_number' => '137000123456',
+            'tax_ptkp_status' => 'K/1',
+            'status' => 'ACTIVE',
+        ]);
+        $updateRes->assertRedirect(route('hrm.index', ['tab' => 'employees']));
+
+        $emp->refresh();
+        $this->assertSame('Dewi Anggraini Updated', $emp->full_name);
+        $this->assertSame('ANYWHERE', $emp->work_mode);
+        $this->assertTrue($emp->isFieldWorker());
+        $this->assertSame('Bebas Lokasi (Dimana Saja)', $emp->attendance_location_label);
+        $this->assertEquals(9250000.0, (float) $emp->base_salary);
+
+        // 2. Uji Clock-In di portal karyawan jauh dari kantor -> valid = true saat mode ANYWHERE
+        WorkLocation::create([
+            'name' => 'Kantor Pusat ATS',
+            'lat' => -6.2297,
+            'lng' => 106.8294,
+            'radius_m' => 150,
+            'is_active' => true,
+        ]);
+        BiometricConsent::updateOrCreate(
+            ['employee_id' => $emp->id],
+            ['consent_at' => now(), 'revoked_at' => null, 'retention_until' => now()->addYear()->toDateString()]
+        );
+
+        $this->actingAs($emp->user)->post(route('hrm.portal.clock-in'), [
+            'lat' => -7.2575, // Surabaya (jauh di luar kantor Jakarta)
+            'lng' => 112.7521,
+        ])->assertRedirect(route('hrm.portal', ['tab' => 'attendance']));
+
+        $anywhereLog = AttendanceLog::where('employee_id', $emp->id)->latest('at')->firstOrFail();
+        $this->assertTrue((bool) $anywhereLog->valid);
+        $this->assertFalse((bool) $anywhereLog->is_geofenced);
+
+        // 3. Toggle cepat ke OFFICE (Lokasi Kantor) -> isFieldWorker menjadi false
+        $this->actingAs($this->admin)->post(route('hrm.employees.attendance-mode', $emp->id), [
+            'work_mode' => 'OFFICE',
+        ])->assertRedirect(route('hrm.index', ['tab' => 'employees']));
+
+        $emp->refresh();
+        $this->assertSame('OFFICE', $emp->work_mode);
+        $this->assertFalse($emp->isFieldWorker());
+        $this->assertSame('Lokasi Kantor (Geofence)', $emp->attendance_location_label);
+
+        // 4. Bulk update ke ANYWHERE mengubah seluruh pegawai aktif
+        $this->actingAs($this->admin)->post(route('hrm.employees.bulk-attendance-mode'), [
+            'work_mode' => 'ANYWHERE',
+        ])->assertRedirect(route('hrm.index', ['tab' => 'employees']));
+
+        $this->assertSame('ANYWHERE', $emp->fresh()->work_mode);
+    }
 }

@@ -51,6 +51,44 @@
 
         // Modals
         showCreateEmployeeModal: false,
+        showEditEmployeeModal: false,
+        editEmpForm: {
+            id: '',
+            nik: '',
+            full_name: '',
+            email: '',
+            phone: '',
+            team: 'OPERATIONS',
+            position: '',
+            work_mode: 'OFFICE',
+            base_salary: 0,
+            bank_name: 'BCA',
+            bank_account_number: '',
+            bank_account_holder: '',
+            tax_ptkp_status: 'TK/0',
+            start_date: '',
+            status: 'ACTIVE',
+        },
+        openEditEmployeeModal(emp) {
+            this.editEmpForm = {
+                id: emp.id || '',
+                nik: emp.nik || '',
+                full_name: emp.full_name || '',
+                email: emp.email || '',
+                phone: emp.phone || '',
+                team: emp.team || 'OPERATIONS',
+                position: emp.position || '',
+                work_mode: emp.work_mode || 'OFFICE',
+                base_salary: emp.base_salary ?? 0,
+                bank_name: emp.bank_name || 'BCA',
+                bank_account_number: emp.bank_account_number || '',
+                bank_account_holder: emp.bank_account_holder || '',
+                tax_ptkp_status: emp.tax_ptkp_status || 'TK/0',
+                start_date: emp.start_date || '',
+                status: emp.status || 'ACTIVE',
+            };
+            this.showEditEmployeeModal = true;
+        },
         showCreateLocationModal: false,
         locationModalMode: 'create',
         locForm: {
@@ -583,8 +621,33 @@
                 </select>
             </form>
 
-            <!-- Export / Import Actions -->
-            <div class="flex items-center space-x-2 flex-wrap">
+            <!-- Export / Import / Bulk Kebijakan Lokasi Absen Actions -->
+            <div class="flex items-center space-x-2 flex-wrap gap-y-2">
+                <form method="POST" action="{{ route('hrm.employees.bulk-attendance-mode') }}" class="inline" onsubmit="return confirmSweetAlert(event, 'Ubah kebijakan absensi SELURUH pegawai aktif menjadi Bebas Lokasi (Dimana Saja)?');">
+                    @csrf
+                    <input type="hidden" name="work_mode" value="ANYWHERE">
+                    <button type="submit"
+                            class="px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold transition cursor-pointer"
+                            title="Izinkan semua pegawai aktif absen dimana saja (tanpa kunci radius kantor)">
+                        Set Semua: Bebas Lokasi
+                    </button>
+                </form>
+
+                <form method="POST" action="{{ route('hrm.employees.bulk-attendance-mode') }}" class="inline" onsubmit="return confirmSweetAlert(event, 'Ubah kebijakan absensi SELURUH pegawai aktif menjadi Lokasi Kantor (Wajib Geofence)?');">
+                    @csrf
+                    <input type="hidden" name="work_mode" value="OFFICE">
+                    <button type="submit"
+                            class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-xs font-bold transition cursor-pointer"
+                            title="Kunci semua pegawai aktif agar wajib absen di Lokasi Kantor">
+                        Set Semua: Lokasi Kantor
+                    </button>
+                </form>
+
+                <button type="button" @click="showCreateEmployeeModal = true"
+                        class="px-3.5 py-2 rounded-xl bg-[#0284c7] hover:bg-[#0071E3] text-white text-xs font-bold transition flex items-center space-x-1.5 cursor-pointer">
+                    <span>+ Tambah Pegawai</span>
+                </button>
+
                 <a href="{{ route('hrm.employees.export') }}"
                    class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition flex items-center space-x-1.5"
                    title="Export Data ke Excel/CSV">
@@ -614,6 +677,7 @@
                         <tr>
                             <th class="px-5 py-3.5">Pegawai</th>
                             <th class="px-4 py-3.5">Divisi & Jabatan</th>
+                            <th class="px-4 py-3.5">Lokasi Absen</th>
                             <th class="px-4 py-3.5">Kontrak Kerja</th>
                             <th class="px-4 py-3.5">Gaji Pokok</th>
                             <th class="px-4 py-3.5">Rekening Bank</th>
@@ -623,6 +687,26 @@
                     </thead>
                     <tbody class="divide-y divide-slate-100">
                         @forelse($employees as $emp)
+                            @php
+                                $isAnywhere = $emp->isFieldWorker();
+                                $empEditPayload = [
+                                    'id' => $emp->id,
+                                    'nik' => $emp->nik,
+                                    'full_name' => $emp->full_name,
+                                    'email' => $emp->user?->email ?? '',
+                                    'phone' => $emp->phone ?? ($emp->user?->phone ?? ''),
+                                    'team' => $emp->team ?? 'OPERATIONS',
+                                    'position' => $emp->position ?? '',
+                                    'work_mode' => strtoupper((string) ($emp->work_mode ?: ($isAnywhere ? 'FIELD' : 'OFFICE'))),
+                                    'base_salary' => (float) ($emp->base_salary ?? 0),
+                                    'bank_name' => $emp->bank_name ?: 'BCA',
+                                    'bank_account_number' => $emp->bank_account_number ?? '',
+                                    'bank_account_holder' => $emp->bank_account_holder ?? '',
+                                    'tax_ptkp_status' => $emp->tax_ptkp_status ?: 'TK/0',
+                                    'start_date' => $emp->start_date ? $emp->start_date->format('Y-m-d') : '',
+                                    'status' => $emp->status ?: 'ACTIVE',
+                                ];
+                            @endphp
                             <tr class="hover:bg-slate-50/70 transition">
                                 <td class="px-5 py-3.5">
                                     <div class="flex items-center space-x-3">
@@ -635,13 +719,25 @@
                                         </div>
                                         <div>
                                             <div class="font-bold text-slate-900">{{ $emp->full_name }}</div>
-                                            <div class="font-mono text-[10px] text-slate-400">{{ $emp->nik }}</div>
+                                            <div class="font-mono text-[10px] text-slate-400">{{ $emp->nik }} @if($emp->user?->email) &bull; {{ $emp->user->email }} @endif</div>
                                         </div>
                                     </div>
                                 </td>
                                 <td class="px-4 py-3.5">
                                     <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-800">{{ $emp->team }}</span>
                                     <div class="text-[11px] text-slate-500 mt-0.5">{{ $emp->position }}</div>
+                                </td>
+                                <td class="px-4 py-3.5">
+                                    <form method="POST" action="{{ route('hrm.employees.attendance-mode', $emp->id) }}" class="inline">
+                                        @csrf
+                                        <input type="hidden" name="work_mode" value="{{ $isAnywhere ? 'OFFICE' : 'ANYWHERE' }}">
+                                        <button type="submit"
+                                                title="Klik untuk ganti cepat antara Lokasi Kantor dan Bebas Lokasi (Dimana Saja)"
+                                                class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold border transition cursor-pointer {{ $isAnywhere ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100' : 'bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200' }}">
+                                            <span class="w-1.5 h-1.5 rounded-full {{ $isAnywhere ? 'bg-emerald-500' : 'bg-slate-500' }}"></span>
+                                            <span>{{ $emp->attendance_location_label }}</span>
+                                        </button>
+                                    </form>
                                 </td>
                                 <td class="px-4 py-3.5">
                                     <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-sky-50 text-sky-800 border border-sky-100">
@@ -669,10 +765,17 @@
                                 </td>
                                 <td class="px-4 py-3.5 text-right whitespace-nowrap sticky right-0 z-10 bg-white border-l border-slate-100 shadow-[-6px_0_12px_rgba(0,0,0,0.06)] table-freeze-right">
                                     <div class="flex items-center justify-end space-x-1.5">
+                                        <button type="button"
+                                                @click="openEditEmployeeModal({{ \Illuminate\Support\Js::from($empEditPayload) }})"
+                                                class="px-2.5 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 text-[11px] font-bold transition flex items-center gap-1 cursor-pointer"
+                                                title="Edit Data Pegawai & Lokasi Absen">
+                                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                                            <span>Edit</span>
+                                        </button>
                                         <form method="POST" action="{{ route('hrm.employees.destroy', $emp->id) }}" onsubmit="return confirmSweetAlert(event, 'Hapus/nonaktifkan pegawai ini?');">
                                             @csrf
                                             @method('DELETE')
-                                            <button type="submit" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition" title="Hapus Pegawai">
+                                            <button type="submit" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer" title="Hapus Pegawai">
                                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
                                             </button>
                                         </form>
@@ -681,7 +784,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="7" class="px-5 py-8 text-center text-slate-400">
+                                <td colspan="8" class="px-5 py-8 text-center text-slate-400">
                                     Belum ada data pegawai yang cocok dengan pencarian.
                                 </td>
                             </tr>
@@ -1615,13 +1718,23 @@
                     </div>
                 </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div>
                         <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Jenis Perjanjian Kerja</label>
                         <select name="contract_kind" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs font-bold">
                             <option value="PKWT">PKWT (Kontrak Waktu Tertentu)</option>
                             <option value="PKWTT">PKWTT (Pegawai Tetap)</option>
                             <option value="INTERNSHIP">Magang (Internship)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Kebijakan Lokasi Absen</label>
+                        <select name="work_mode" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs font-bold">
+                            <option value="">Otomatis sesuai Divisi</option>
+                            <option value="OFFICE">Lokasi Kantor (Wajib Geofence)</option>
+                            <option value="ANYWHERE">Bebas Lokasi (Dimana Saja)</option>
+                            <option value="FIELD">Lapangan (Bebas Lokasi + Tracking)</option>
+                            <option value="HYBRID">Fleksibel (Kantor &amp; Dimana Saja)</option>
                         </select>
                     </div>
                     <div>
@@ -1637,6 +1750,132 @@
                     </button>
                     <button type="submit" class="px-5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold shadow-sm shadow-sky-600/20 cursor-pointer">
                         Simpan Pegawai
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ============================================================== -->
+    <!-- MODAL: EDIT DATA PEGAWAI & KEBIJAKAN LOKASI ABSEN             -->
+    <!-- ============================================================== -->
+    <div x-show="showEditEmployeeModal" x-cloak
+         class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-sm"
+         role="dialog" aria-modal="true">
+        <div @click.away="showEditEmployeeModal = false"
+             class="bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-3xl max-w-3xl w-full p-5 sm:p-6 shadow-2xl border border-slate-200 dark:border-white/10 space-y-4 max-h-[90vh] overflow-y-auto custom-scrollbar pb-24 sm:pb-6">
+            <div class="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-white/10">
+                <div>
+                    <h3 class="text-base font-bold text-slate-900 dark:text-white">Edit Data Pegawai &amp; Lokasi Absensi</h3>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400">Perbarui identitas karyawan, rekening payroll, dan kebijakan lokasi absen (Lokasi Kantor vs Bebas Lokasi).</p>
+                </div>
+                <button type="button" @click="showEditEmployeeModal = false" class="text-slate-400 hover:text-slate-600 dark:hover:text-white p-2 cursor-pointer" aria-label="Tutup Modal Edit Pegawai">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+
+            <form method="POST" :action="'{{ url('/hrm/employees') }}/' + editEmpForm.id" class="space-y-4 text-xs">
+                @csrf
+                @method('PUT')
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">NIK (Nomor Induk Karyawan)</label>
+                        <input type="text" name="nik" x-model="editEmpForm.nik" required
+                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs font-mono">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Nama Lengkap *</label>
+                        <input type="text" name="full_name" x-model="editEmpForm.full_name" required
+                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Email Login Terhubung</label>
+                        <input type="email" name="email" x-model="editEmpForm.email" placeholder="Opsional jika punya akun"
+                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">No. HP / WhatsApp</label>
+                        <input type="text" name="phone" x-model="editEmpForm.phone" placeholder="08xxxxxxxxxx"
+                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs font-mono">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                        <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Divisi / Tim *</label>
+                        <select name="team" x-model="editEmpForm.team" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs font-bold">
+                            @foreach($teams as $t)
+                                <option value="{{ $t }}">{{ $t }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Jabatan / Posisi *</label>
+                        <input type="text" name="position" x-model="editEmpForm.position" required
+                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Status Karyawan *</label>
+                        <select name="status" x-model="editEmpForm.status" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs font-bold">
+                            <option value="ACTIVE">ACTIVE (Aktif)</option>
+                            <option value="INACTIVE">INACTIVE (Nonaktif)</option>
+                            <option value="RESIGNED">RESIGNED (Mengundurkan Diri)</option>
+                            <option value="TERMINATED">TERMINATED (PHK)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div class="sm:col-span-2">
+                        <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Kebijakan Lokasi Absen *</label>
+                        <select name="work_mode" x-model="editEmpForm.work_mode" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs font-bold">
+                            <option value="OFFICE">Lokasi Kantor (Wajib berada di Radius Geofence Kantor / TPS)</option>
+                            <option value="ANYWHERE">Bebas Lokasi (Bisa Absen Dimana Saja Tanpa Kunci Geofence)</option>
+                            <option value="FIELD">Lapangan / Luar Kantor (Bebas Lokasi + Tracking Rute)</option>
+                            <option value="HYBRID">Fleksibel Hybrid (Lokasi Kantor &amp; Bebas Lokasi)</option>
+                            <option value="REMOTE">WFH / Remote (Dimana Saja)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Tanggal Mulai Kerja</label>
+                        <input type="date" name="start_date" x-model="editEmpForm.start_date"
+                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                    <div>
+                        <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Gaji Pokok (Rp) *</label>
+                        <input type="number" name="base_salary" x-model="editEmpForm.base_salary" min="0" required
+                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs font-mono">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Bank</label>
+                        <input type="text" name="bank_name" x-model="editEmpForm.bank_name" placeholder="BCA / Mandiri"
+                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">No. Rekening</label>
+                        <input type="text" name="bank_account_number" x-model="editEmpForm.bank_account_number"
+                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs font-mono">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Status PTKP</label>
+                        <input type="text" name="tax_ptkp_status" x-model="editEmpForm.tax_ptkp_status" placeholder="TK/0, K/1"
+                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs">
+                    </div>
+                </div>
+
+                <div class="flex justify-end space-x-2 pt-3 border-t border-slate-100 dark:border-white/10">
+                    <button type="button" @click="showEditEmployeeModal = false" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-white/10 hover:bg-slate-200 text-slate-700 dark:text-slate-200 font-bold cursor-pointer">
+                        Batal
+                    </button>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-[#0284c7] hover:bg-[#0071E3] text-white font-bold shadow-sm cursor-pointer">
+                        Simpan Perubahan
                     </button>
                 </div>
             </form>

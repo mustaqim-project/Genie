@@ -278,18 +278,34 @@ class Employee extends Model
     }
 
     /**
-     * Menentukan apakah pegawai termasuk tim lapangan / mobile (Sales, Field, Traffic, DO).
+     * Menentukan apakah pegawai boleh melakukan presensi di luar radius geofence kantor
+     * (Bebas Lokasi: FIELD, HYBRID, ANYWHERE, REMOTE).
+     * Jika work_mode diset 'OFFICE', wajib berada dalam radius geofence kantor.
      */
     public function isFieldWorker(): bool
     {
-        $mode = strtoupper((string) ($this->work_mode ?? ''));
-        if (in_array($mode, ['FIELD', 'HYBRID'], true)) {
+        $mode = strtoupper(trim((string) ($this->work_mode ?? '')));
+        if (in_array($mode, ['FIELD', 'HYBRID', 'ANYWHERE', 'REMOTE'], true)) {
             return true;
         }
         if ($mode === 'OFFICE') {
-            return in_array(strtoupper((string) ($this->team ?? '')), ['FIELD', 'SALES'], true);
+            return false;
         }
 
         return in_array(strtoupper((string) ($this->team ?? '')), ['FIELD', 'SALES', 'TRAFFIC', 'DO'], true);
+    }
+
+    /**
+     * Label kebijakan lokasi absensi pegawai untuk tampilan UI.
+     */
+    public function getAttendanceLocationLabelAttribute(): string
+    {
+        return match (strtoupper(trim((string) ($this->work_mode ?? 'OFFICE')))) {
+            'ANYWHERE' => 'Bebas Lokasi (Dimana Saja)',
+            'FIELD' => 'Lapangan / Bebas Lokasi',
+            'HYBRID' => 'Fleksibel (Kantor & Dimana Saja)',
+            'REMOTE' => 'WFH / Dimana Saja',
+            default => 'Lokasi Kantor (Geofence)',
+        };
     }
 }

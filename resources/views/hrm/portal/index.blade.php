@@ -336,8 +336,17 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                     Halo, {{ $employee->full_name }}
                 </h1>
             </div>
-            <p class="text-xs text-slate-500 font-medium">
-                {{ $employee->position }} <span class="text-slate-300 mx-1">/</span> Divisi <span class="font-bold text-slate-700">{{ $employee->team }}</span> <span class="text-slate-300 mx-1">/</span> NIK: <span class="font-mono font-bold">{{ $employee->nik }}</span>
+            <p class="text-xs text-slate-500 font-medium flex flex-wrap items-center gap-1.5">
+                <span>{{ $employee->position }}</span>
+                <span class="text-slate-300">/</span>
+                <span>Divisi <span class="font-bold text-slate-700">{{ $employee->team }}</span></span>
+                <span class="text-slate-300">/</span>
+                <span>NIK: <span class="font-mono font-bold">{{ $employee->nik }}</span></span>
+                <span class="text-slate-300">/</span>
+                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold {{ $employee->isFieldWorker() ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-100 text-slate-700 border border-slate-200' }}">
+                    <span class="w-1.5 h-1.5 rounded-full {{ $employee->isFieldWorker() ? 'bg-emerald-500' : 'bg-slate-500' }}"></span>
+                    <span>Absen: {{ $employee->attendance_location_label }}</span>
+                </span>
             </p>
         </div>
 
