@@ -785,6 +785,7 @@ class DatabaseSeeder extends Seeder
         // 11. MASTER HS CODE & BTKI 2022 BEA CUKAI + REFERENSI RESMI CEISA 4.0 (F2 & CEISA 4.0)
         $this->call(Btki2022DatabaseSeeder::class);
         $this->call(CeisaReferenceSeeder::class);
+        $this->call(MasterCommercialSeeder::class);
 
         // 12. AUTO-ASSIGN PIC WORKFLOW 11 POS & SINKRONISASI SHIPMENT TRACKING UNTUK SEMUA CEISA DOCUMENT
         $workflowService = app(\App\Services\Shipment\ShipmentWorkflowService::class);
