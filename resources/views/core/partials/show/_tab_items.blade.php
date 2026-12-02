@@ -55,7 +55,7 @@
                                 <td class="p-3.5 font-mono font-bold text-[#0284c7] whitespace-nowrap">
                                     {{ $it->kode_hs }}
                                     @if($it->has_lartas)
-                                        <span class="block text-[9px] font-sans font-semibold text-amber-600 dark:text-amber-400">⚠️ Wajib Lartas</span>
+                                        <span class="inline-flex items-center gap-1 text-[9px] font-sans font-semibold text-amber-600 dark:text-amber-400 mt-0.5"><i data-lucide="alert-triangle" class="w-3 h-3 shrink-0" aria-hidden="true"></i> Wajib Lartas</span>
                                     @endif
                                 </td>
                                 <td class="p-3.5 font-medium text-slate-800 dark:text-white">

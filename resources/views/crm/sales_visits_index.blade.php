@@ -3,41 +3,46 @@
 @section('title', 'Kunjungan Sales Lapangan (Geofencing 200m)')
 
 @section('content')
-<div class="space-y-6">
+<div class="max-w-[1360px] mx-auto px-4 sm:px-6 space-y-6 pt-4 pb-28 lg:pb-12">
     <!-- Header Page -->
-    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-            <div class="flex items-center gap-2">
-                <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">CRM Lapangan</span>
-                <span class="text-xs text-slate-500 dark:text-neutral-400">Genie ERP v2.0</span>
-            </div>
-            <h1 class="text-2xl font-bold tracking-tight text-slate-900 dark:text-white mt-1">Kunjungan Sales Lapangan (Geofencing 200m)</h1>
-            <p class="text-sm text-slate-500 dark:text-neutral-400">Verifikasi lokasi nyata, foto bukti pertemuan, dan riwayat negosiasi klien importir/eksportir.</p>
-        </div>
-
-        <div>
-            <button onclick="openCheckInModal()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-semibold transition flex items-center gap-2 shadow-lg shadow-emerald-600/20">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
-                Check-in Lokasi Klien
+    <x-module-header
+        title="Kunjungan Sales Lapangan (Geofencing 200m)"
+        subtitle="Verifikasi lokasi nyata, foto bukti pertemuan, dan riwayat negosiasi klien importir/eksportir."
+        badge="CRM Lapangan"
+        badge-tone="emerald"
+        :breadcrumbs="[
+            ['label' => 'Dashboard', 'url' => route('dashboard')],
+            ['label' => 'CRM', 'url' => route('crm.index')],
+            ['label' => 'Kunjungan Sales'],
+        ]"
+    >
+        <x-slot name="actions">
+            <a href="{{ route('crm.sales-tracking.index') }}" class="btn-apple-gray">
+                <i data-lucide="radar" class="w-4 h-4"></i>
+                <span>Live Tracking</span>
+            </a>
+            <button type="button" onclick="openCheckInModal()" class="btn-apple-filled !bg-emerald-600 hover:!bg-emerald-500 cursor-pointer">
+                <i data-lucide="map-pin" class="w-4 h-4"></i>
+                <span>Check-in Lokasi Klien</span>
             </button>
-        </div>
-    </div>
+        </x-slot>
+    </x-module-header>
 
     <!-- Bento Stats -->
-    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <div class="bg-white dark:bg-neutral-900/60 border border-slate-200 dark:border-neutral-800 rounded-2xl p-4">
-            <span class="text-xs text-slate-500 dark:text-neutral-400">Total Kunjungan</span>
+    <div class="flex gap-3 overflow-x-auto snap-x snap-mandatory no-scrollbar -mx-4 px-4 pb-1 sm:mx-0 sm:px-0 sm:pb-0 sm:grid sm:grid-cols-2 md:grid-cols-4 sm:gap-4">
+        <div class="shrink-0 w-[64vw] max-w-[240px] sm:w-auto sm:max-w-none snap-start bg-white dark:bg-[#1C1C1E] border border-slate-200 dark:border-white/10 rounded-2xl p-4 shadow-xs">
+            <span class="text-xs text-slate-500 dark:text-slate-400">Total Kunjungan</span>
             <div class="text-2xl font-bold text-slate-900 dark:text-white mt-1">{{ number_format($stats['total']) }}</div>
         </div>
-        <div class="bg-white dark:bg-neutral-900/60 border border-slate-200 dark:border-neutral-800 rounded-2xl p-4">
-            <span class="text-xs text-slate-500 dark:text-neutral-400">Kunjungan Hari Ini</span>
+        <div class="shrink-0 w-[64vw] max-w-[240px] sm:w-auto sm:max-w-none snap-start bg-white dark:bg-[#1C1C1E] border border-slate-200 dark:border-white/10 rounded-2xl p-4 shadow-xs">
+            <span class="text-xs text-slate-500 dark:text-slate-400">Kunjungan Hari Ini</span>
             <div class="text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-1">{{ number_format($stats['today']) }}</div>
         </div>
-        <div class="bg-white dark:bg-neutral-900/60 border border-slate-200 dark:border-neutral-800 rounded-2xl p-4">
-            <span class="text-xs text-slate-500 dark:text-neutral-400">Di Luar Radius (>200m)</span>
+        <div class="shrink-0 w-[64vw] max-w-[240px] sm:w-auto sm:max-w-none snap-start bg-white dark:bg-[#1C1C1E] border border-slate-200 dark:border-white/10 rounded-2xl p-4 shadow-xs">
+            <span class="text-xs text-slate-500 dark:text-slate-400">Di Luar Radius (&gt;200m)</span>
             <div class="text-2xl font-bold text-amber-600 dark:text-amber-400 mt-1">{{ number_format($stats['out_of_radius']) }}</div>
         </div>
-        <div class="bg-white dark:bg-neutral-900/60 border border-slate-200 dark:border-neutral-800 rounded-2xl p-4">
+        <div class="shrink-0 w-[64vw] max-w-[240px] sm:w-auto sm:max-w-none snap-start bg-white dark:bg-[#1C1C1E] border border-slate-200 dark:border-white/10 rounded-2xl p-4 shadow-xs">
             <span class="text-xs text-slate-500 dark:text-neutral-400">Deal Closed (Closing)</span>
             <div class="text-2xl font-bold text-indigo-600 dark:text-indigo-400 mt-1">{{ number_format($stats['deal_closed']) }}</div>
         </div>
@@ -119,8 +124,9 @@
 </div>
 
 <!-- Modal Check-In Geofence -->
-<div id="modalCheckIn" class="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm hidden p-4">
-    <div class="bg-white dark:bg-neutral-900 border border-slate-200 dark:border-neutral-800 rounded-2xl max-w-md w-full p-6 shadow-2xl">
+<div id="modalCheckIn" class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center hidden p-0 sm:p-6">
+    <div onclick="document.getElementById('modalCheckIn').classList.add('hidden')" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
+    <div class="relative z-10 bg-white dark:bg-[#1C1C1E] border border-slate-200 dark:border-white/10 rounded-t-[28px] sm:rounded-[24px] w-full sm:max-w-[94vw] lg:max-w-2xl max-h-[92vh] overflow-y-auto p-6 pb-24 sm:pb-6 shadow-2xl">
         <h3 class="font-bold text-slate-900 dark:text-white text-base">Check-in Kunjungan Sales</h3>
         <p class="text-xs text-slate-500 dark:text-neutral-400 mt-1">Sistem otomatis mendeteksi GPS perangkat untuk memvalidasi batas radius 200 meter.</p>
 
@@ -165,8 +171,9 @@
 </div>
 
 <!-- Modal Check-Out Kunjungan Sales -->
-<div id="modalCheckOut" class="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm hidden p-4">
-    <div class="bg-white dark:bg-neutral-900 border border-slate-200 dark:border-neutral-800 rounded-2xl max-w-md w-full p-6 shadow-2xl">
+<div id="modalCheckOut" class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center hidden p-0 sm:p-6">
+    <div onclick="document.getElementById('modalCheckOut').classList.add('hidden')" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
+    <div class="relative z-10 bg-white dark:bg-[#1C1C1E] border border-slate-200 dark:border-white/10 rounded-t-[28px] sm:rounded-[24px] w-full sm:max-w-[94vw] lg:max-w-2xl max-h-[92vh] overflow-y-auto p-6 pb-24 sm:pb-6 shadow-2xl">
         <div class="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-neutral-800">
             <div>
                 <h3 class="font-bold text-slate-900 dark:text-white text-base">Check-out Kunjungan Sales</h3>

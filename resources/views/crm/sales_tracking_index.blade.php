@@ -30,7 +30,7 @@
 @endpush
 
 @section('content')
-<div class="max-w-[1440px] mx-auto px-4 sm:px-6 space-y-6 pt-4 pb-24 lg:pb-12"
+<div class="max-w-[1360px] mx-auto px-4 sm:px-6 space-y-6 pt-4 pb-28 lg:pb-12"
      x-data="{
         activeTab: '{{ $tab }}',
         showTargetModal: false,
@@ -58,38 +58,30 @@
      }">
 
     <!-- Toolbar Header -->
-    <header class="rounded-[16px] backdrop-blur-md bg-white/80 dark:bg-[#1C1C1E]/80 border border-black/5 dark:border-white/10 px-4 sm:px-6 py-4 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 shadow-sm">
-        <div>
-            <div class="flex items-center gap-2.5 flex-wrap">
-                <div class="w-9 h-9 rounded-[10px] bg-[#0284c7]/10 text-[#0284c7] flex items-center justify-center">
-                    <i data-lucide="radar" class="w-5 h-5"></i>
-                </div>
-                <h1 class="text-[20px] sm:text-[22px] font-bold text-slate-900 dark:text-white tracking-tight">
-                    Salesman Tracking Enterprise
-                </h1>
-                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                    Live GPS &amp; Field Intelligence
-                </span>
-            </div>
-            <p class="text-[13px] text-slate-500 dark:text-slate-400 mt-1">
-                Pelacakan lokasi salesman real-time, pemutaran rute harian, pemantauan target &amp; pencapaian, serta laporan aktivitas tim lapangan.
-            </p>
-        </div>
-
-        <div class="flex flex-wrap items-center gap-2 shrink-0">
+    <x-module-header
+        title="Salesman Tracking Enterprise"
+        subtitle="Pelacakan lokasi salesman real-time, pemutaran rute harian, pemantauan target & pencapaian, serta laporan aktivitas tim lapangan."
+        badge="Live GPS & Field"
+        badge-tone="emerald"
+        :breadcrumbs="[
+            ['label' => 'Dashboard', 'url' => route('dashboard')],
+            ['label' => 'CRM', 'url' => route('crm.index')],
+            ['label' => 'Sales Tracking'],
+        ]"
+    >
+        <x-slot name="actions">
             <button type="button" onclick="sendMyLocationPing()" id="btnPingLocation"
-                    class="px-3.5 py-2 rounded-[10px] text-[12px] font-semibold bg-emerald-600 hover:bg-emerald-500 text-white transition flex items-center gap-1.5 shadow-sm cursor-pointer active:scale-[0.98]">
-                <i data-lucide="navigation" class="w-3.5 h-3.5"></i>
+                    class="btn-apple-filled !bg-emerald-600 hover:!bg-emerald-500 cursor-pointer">
+                <i data-lucide="navigation" class="w-4 h-4"></i>
                 <span>Kirim Ping Lokasi Saya</span>
             </button>
             <a href="{{ route('crm.sales-visits.index') }}"
-               class="px-3.5 py-2 rounded-[10px] text-[12px] font-semibold bg-slate-100 dark:bg-white/10 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-white/15 transition flex items-center gap-1.5">
-                <i data-lucide="map-pin" class="w-3.5 h-3.5"></i>
+               class="btn-apple-gray">
+                <i data-lucide="map-pin" class="w-4 h-4"></i>
                 <span>Log Kunjungan</span>
             </a>
-        </div>
-    </header>
+        </x-slot>
+    </x-module-header>
 
     @if(session('success'))
     <div class="rounded-[12px] bg-emerald-500/10 border border-emerald-500/20 px-4 py-3 flex items-center gap-2.5 text-emerald-700 dark:text-emerald-300 text-[13px] font-medium">
@@ -99,34 +91,34 @@
     @endif
 
     <!-- Bento KPI Summary -->
-    <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3.5">
-        <div class="rounded-[14px] bg-white/80 dark:bg-[#1C1C1E]/80 border border-black/5 dark:border-white/10 p-4 shadow-sm">
+    <div class="flex gap-3 overflow-x-auto snap-x snap-mandatory no-scrollbar -mx-4 px-4 pb-1 sm:mx-0 sm:px-0 sm:pb-0 sm:grid sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 sm:gap-3.5">
+        <div class="shrink-0 w-[56vw] max-w-[210px] sm:w-auto sm:max-w-none snap-start rounded-[14px] bg-white/80 dark:bg-[#1C1C1E]/80 border border-black/5 dark:border-white/10 p-4 shadow-sm">
             <div class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Tim Lapangan Aktif</div>
             <div class="text-2xl font-bold text-slate-900 dark:text-white mt-1">
                 <span id="kpiActiveField">{{ $kpis['active_field'] }}</span>
                 <span class="text-xs font-normal text-slate-400">/ {{ $kpis['total_salesmen'] }}</span>
             </div>
         </div>
-        <div class="rounded-[14px] bg-white/80 dark:bg-[#1C1C1E]/80 border border-black/5 dark:border-white/10 p-4 shadow-sm">
+        <div class="shrink-0 w-[56vw] max-w-[210px] sm:w-auto sm:max-w-none snap-start rounded-[14px] bg-white/80 dark:bg-[#1C1C1E]/80 border border-black/5 dark:border-white/10 p-4 shadow-sm">
             <div class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Sedang di Klien</div>
             <div class="text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-1" id="kpiAtClient">{{ $kpis['at_client'] }}</div>
         </div>
-        <div class="rounded-[14px] bg-white/80 dark:bg-[#1C1C1E]/80 border border-black/5 dark:border-white/10 p-4 shadow-sm">
+        <div class="shrink-0 w-[56vw] max-w-[210px] sm:w-auto sm:max-w-none snap-start rounded-[14px] bg-white/80 dark:bg-[#1C1C1E]/80 border border-black/5 dark:border-white/10 p-4 shadow-sm">
             <div class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Kunjungan Hari Ini</div>
             <div class="text-2xl font-bold text-[#0284c7] mt-1">{{ number_format($kpis['visits_today']) }}</div>
         </div>
-        <div class="rounded-[14px] bg-white/80 dark:bg-[#1C1C1E]/80 border border-black/5 dark:border-white/10 p-4 shadow-sm">
+        <div class="shrink-0 w-[56vw] max-w-[210px] sm:w-auto sm:max-w-none snap-start rounded-[14px] bg-white/80 dark:bg-[#1C1C1E]/80 border border-black/5 dark:border-white/10 p-4 shadow-sm">
             <div class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Deal Closed Hari Ini</div>
             <div class="text-2xl font-bold text-indigo-600 dark:text-indigo-400 mt-1">{{ number_format($kpis['deals_today']) }}</div>
         </div>
-        <div class="rounded-[14px] bg-white/80 dark:bg-[#1C1C1E]/80 border border-black/5 dark:border-white/10 p-4 shadow-sm">
+        <div class="shrink-0 w-[56vw] max-w-[210px] sm:w-auto sm:max-w-none snap-start rounded-[14px] bg-white/80 dark:bg-[#1C1C1E]/80 border border-black/5 dark:border-white/10 p-4 shadow-sm">
             <div class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Realisasi Bulan Ini</div>
             <div class="text-lg font-bold text-slate-900 dark:text-white mt-1 truncate">
                 Rp {{ number_format($kpis['total_actual_revenue'] / 1000000, 1) }} Jt
             </div>
             <div class="text-[10px] text-slate-400">Target: Rp {{ number_format($kpis['total_target_revenue'] / 1000000, 1) }} Jt</div>
         </div>
-        <div class="rounded-[14px] bg-white/80 dark:bg-[#1C1C1E]/80 border border-black/5 dark:border-white/10 p-4 shadow-sm">
+        <div class="shrink-0 w-[56vw] max-w-[210px] sm:w-auto sm:max-w-none snap-start rounded-[14px] bg-white/80 dark:bg-[#1C1C1E]/80 border border-black/5 dark:border-white/10 p-4 shadow-sm">
             <div class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Anomali Mock GPS</div>
             <div class="text-2xl font-bold {{ $kpis['mock_alerts'] > 0 ? 'text-rose-500' : 'text-slate-400' }} mt-1">
                 {{ $kpis['mock_alerts'] }}
@@ -461,8 +453,9 @@
     </div>
 
     <!-- Modal Set Target Salesman -->
-    <div x-show="showTargetModal" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-        <div class="w-full max-w-md rounded-[18px] bg-white dark:bg-[#1C1C1E] border border-black/10 dark:border-white/10 p-6 shadow-2xl">
+    <div x-show="showTargetModal" x-cloak class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6">
+        <div @click="showTargetModal = false" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
+        <div class="relative z-10 w-full sm:max-w-[94vw] lg:max-w-2xl max-h-[92vh] overflow-y-auto rounded-t-[28px] sm:rounded-[24px] bg-white dark:bg-[#1C1C1E] border border-black/10 dark:border-white/10 p-6 pb-24 sm:pb-6 shadow-2xl">
             <h3 class="text-base font-bold text-slate-900 dark:text-white mb-4">Atur Target Bulanan Salesman</h3>
             <form method="POST" action="{{ route('crm.sales-tracking.targets.store') }}" class="space-y-3">
                 @csrf

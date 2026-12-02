@@ -286,8 +286,9 @@
                             <img src="{{ $photo->url }}" alt="{{ $photo->file_name }}" class="w-full h-full object-cover">
                         </a>
                         @else
-                        <a href="{{ $photo->url }}" target="_blank" class="px-3 py-2 rounded-lg bg-black/5 text-[#0284c7] font-semibold truncate">
-                            📄 {{ $photo->file_name }}
+                        <a href="{{ $photo->url }}" target="_blank" class="px-3 py-2 rounded-lg bg-black/5 text-[#0284c7] font-semibold truncate inline-flex items-center gap-1.5">
+                            <i data-lucide="file-text" class="w-3.5 h-3.5 shrink-0" aria-hidden="true"></i>
+                            <span class="truncate">{{ $photo->file_name }}</span>
                         </a>
                         @endif
                         <div class="text-[11px] text-slate-600 dark:text-slate-400">

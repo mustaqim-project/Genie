@@ -397,50 +397,39 @@
     <!-- ============================================================== -->
     <!-- 1. PAGE TITLE & EXECUTIVE ACTION CTA                           -->
     <!-- ============================================================== -->
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-            <div class="text-xs text-slate-500 font-medium mb-1">
-                <a href="{{ route('dashboard') }}" class="hover:underline text-slate-500">Dashboard</a>
-                <span class="text-slate-400 mx-1">/</span>
-                <span class="text-slate-800 font-semibold">HRM & Kepegawaian</span>
-            </div>
-            <div class="flex items-center space-x-2.5">
-                <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Manajemen SDM & Penggajian</h1>
-                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-sky-100 text-sky-800 border border-sky-200">
-                    Genie Hub
-                </span>
-            </div>
-            <p class="text-xs text-slate-500 mt-1">
-                Kelola profil staf forwarder/PPJK, presensi geofencing pelabuhan & wajah, persetujuan koreksi, shift kerja, dan siklus penggajian otomatis.
-            </p>
-        </div>
-
-        <div class="flex items-center space-x-2 flex-wrap gap-y-2">
+    <x-module-header
+        title="Manajemen SDM & Penggajian"
+        subtitle="Kelola profil staf forwarder/PPJK, presensi geofencing pelabuhan & wajah, persetujuan koreksi, shift kerja, dan siklus penggajian otomatis."
+        badge="Genie Hub"
+        badge-tone="sky"
+        :breadcrumbs="[
+            ['label' => 'Dashboard', 'url' => route('dashboard')],
+            ['label' => 'HRM & Kepegawaian'],
+        ]"
+    >
+        <x-slot name="actions">
             <x-contextual-email-trigger account-code="hrm" linked-module="hrm" label="Email Center HRM" />
-            <a href="{{ route('hrm.ops.index') }}"
-               class="min-h-[42px] px-4 py-2 border border-sky-200 bg-sky-50 hover:bg-sky-100 text-sky-700 rounded-xl text-xs font-bold shadow-xs transition-all flex items-center space-x-2">
+            <a href="{{ route('hrm.ops.index') }}" class="btn-apple-gray">
+                <i data-lucide="calendar-clock" class="w-4 h-4 text-sky-600 shrink-0"></i>
                 <span>PKWT H-14, Exit &amp; Cut-Off 25</span>
             </a>
-            <a href="{{ route('hrm.portal') }}" target="_blank"
-               class="min-h-[42px] px-4 py-2 border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 rounded-xl text-xs font-semibold shadow-xs transition-all flex items-center space-x-2 active:scale-95">
-                <svg class="w-4 h-4 text-sky-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
+            <a href="{{ route('hrm.portal') }}" target="_blank" class="btn-apple-gray">
+                <i data-lucide="external-link" class="w-4 h-4 text-sky-600 shrink-0"></i>
                 <span>Portal Mandiri Staf (ESS)</span>
             </a>
-
-            <button type="button" @click="showCreateEmployeeModal = true"
-                    class="min-h-[42px] px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold shadow-xs transition-all flex items-center space-x-2 active:scale-[0.98]">
-                <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+            <button type="button" @click="showCreateEmployeeModal = true" class="btn-apple-filled cursor-pointer">
+                <i data-lucide="plus" class="w-4 h-4 shrink-0"></i>
                 <span>Tambah Pegawai</span>
             </button>
-        </div>
-    </div>
+        </x-slot>
+    </x-module-header>
 
     <!-- ============================================================== -->
     <!-- 2. BENTO GRID METRICS SUMMARY (Apple HIG Architecture)          -->
     <!-- ============================================================== -->
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+    <div class="flex gap-3 overflow-x-auto snap-x snap-mandatory no-scrollbar -mx-4 px-4 pb-1 sm:mx-0 sm:px-0 sm:pb-0 sm:grid sm:grid-cols-2 lg:grid-cols-4 sm:gap-4">
         <!-- Card 1: Kehadiran Hari Ini -->
-        <div class="bg-white p-5 rounded-3xl border border-slate-200/80 shadow-xs flex flex-col justify-between space-y-3">
+        <div class="shrink-0 w-[68vw] max-w-[260px] sm:w-auto sm:max-w-none snap-start bg-white dark:bg-[#1C1C1E] p-5 rounded-3xl border border-slate-200/80 dark:border-white/10 shadow-xs flex flex-col justify-between space-y-3">
             <div class="flex items-center justify-between">
                 <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Hadir Hari Ini</span>
                 <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
@@ -646,8 +635,9 @@
                 </form>
 
                 <button type="button" @click="showCreateEmployeeModal = true"
-                        class="px-3.5 py-2 rounded-xl bg-[#0284c7] hover:bg-[#0071E3] text-white text-xs font-bold transition flex items-center space-x-1.5 cursor-pointer">
-                    <span>+ Tambah Pegawai</span>
+                        class="btn-apple-filled !h-9 !px-3.5 text-xs cursor-pointer">
+                    <i data-lucide="plus" class="w-4 h-4 shrink-0"></i>
+                    <span>Tambah Pegawai</span>
                 </button>
 
                 <a href="{{ route('hrm.employees.export') }}"
@@ -1536,10 +1526,10 @@
     <!-- MODAL: IMPORT PEGAWAI DENGAN LIVE PREVIEW                      -->
     <!-- ============================================================== -->
     <div x-show="showImportEmployeeModal" x-cloak
-         class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-sm"
+         class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6"
          role="dialog" aria-modal="true">
-        <div @click.away="showImportEmployeeModal = false"
-             class="bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-3xl max-w-4xl w-full p-5 sm:p-6 shadow-2xl border border-slate-200 dark:border-white/10 space-y-4 max-h-[90vh] flex flex-col pb-24 sm:pb-6">
+        <div @click="showImportEmployeeModal = false" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
+        <div class="relative z-10 bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-[24px] w-full sm:max-w-[94vw] lg:max-w-4xl p-5 sm:p-6 shadow-2xl border border-slate-200 dark:border-white/10 space-y-4 max-h-[92vh] flex flex-col pb-24 sm:pb-6">
             <div class="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-white/10">
                 <h3 class="text-base font-bold text-slate-900 dark:text-white">Import Data Pegawai dari Excel / CSV</h3>
                 <button type="button" @click="showImportEmployeeModal = false" class="text-slate-400 hover:text-slate-600 dark:hover:text-white p-2 cursor-pointer" aria-label="Tutup Modal Import Pegawai">
@@ -1630,10 +1620,10 @@
     <!-- MODAL: IMPORT PRESENSI MESIN                                   -->
     <!-- ============================================================== -->
     <div x-show="showImportAttendanceModal" x-cloak
-         class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-sm"
+         class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6"
          role="dialog" aria-modal="true">
-        <div @click.away="showImportAttendanceModal = false"
-             class="bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-3xl max-w-2xl w-full p-5 sm:p-6 shadow-2xl border border-slate-200 dark:border-white/10 space-y-4 pb-24 sm:pb-6">
+        <div @click="showImportAttendanceModal = false" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
+        <div class="relative z-10 bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-[24px] w-full sm:max-w-[94vw] lg:max-w-3xl max-h-[92vh] overflow-y-auto p-5 sm:p-6 shadow-2xl border border-slate-200 dark:border-white/10 space-y-4 pb-24 sm:pb-6">
             <div class="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-white/10">
                 <h3 class="text-base font-bold text-slate-900 dark:text-white">Import Log Mesin Presensi / Fingerprint</h3>
                 <button type="button" @click="showImportAttendanceModal = false" class="text-slate-400 hover:text-slate-600 dark:hover:text-white p-2 cursor-pointer" aria-label="Tutup Modal Presensi">
@@ -1666,10 +1656,10 @@
     <!-- MODAL: TAMBAH PEGAWAI BARU                                     -->
     <!-- ============================================================== -->
     <div x-show="showCreateEmployeeModal" x-cloak
-         class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-sm"
+         class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6"
          role="dialog" aria-modal="true">
-        <div @click.away="showCreateEmployeeModal = false"
-             class="bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-3xl max-w-3xl w-full p-5 sm:p-6 shadow-2xl border border-slate-200 dark:border-white/10 space-y-4 max-h-[90vh] overflow-y-auto custom-scrollbar pb-24 sm:pb-6">
+        <div @click="showCreateEmployeeModal = false" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
+        <div class="relative z-10 bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-[24px] w-full sm:max-w-[94vw] lg:max-w-4xl p-5 sm:p-6 shadow-2xl border border-slate-200 dark:border-white/10 space-y-4 max-h-[92vh] overflow-y-auto custom-scrollbar pb-24 sm:pb-6">
             <div class="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-white/10">
                 <h3 class="text-base font-bold text-slate-900 dark:text-white">Tambah Pegawai &amp; Buat Kontrak Kerja</h3>
                 <button type="button" @click="showCreateEmployeeModal = false" class="text-slate-400 hover:text-slate-600 dark:hover:text-white p-2 cursor-pointer" aria-label="Tutup Modal Pegawai">
@@ -1763,10 +1753,10 @@
     <!-- MODAL: EDIT DATA PEGAWAI & KEBIJAKAN LOKASI ABSEN             -->
     <!-- ============================================================== -->
     <div x-show="showEditEmployeeModal" x-cloak
-         class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-sm"
+         class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6"
          role="dialog" aria-modal="true">
-        <div @click.away="showEditEmployeeModal = false"
-             class="bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-3xl max-w-3xl w-full p-5 sm:p-6 shadow-2xl border border-slate-200 dark:border-white/10 space-y-4 max-h-[90vh] overflow-y-auto custom-scrollbar pb-24 sm:pb-6">
+        <div @click="showEditEmployeeModal = false" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
+        <div class="relative z-10 bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-[24px] w-full sm:max-w-[94vw] lg:max-w-4xl p-5 sm:p-6 shadow-2xl border border-slate-200 dark:border-white/10 space-y-4 max-h-[92vh] overflow-y-auto custom-scrollbar pb-24 sm:pb-6">
             <div class="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-white/10">
                 <div>
                     <h3 class="text-base font-bold text-slate-900 dark:text-white">Edit Data Pegawai &amp; Lokasi Absensi</h3>

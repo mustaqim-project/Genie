@@ -171,7 +171,7 @@ function bc20FormManager() {
                                                onchange="lookupHsRow(this, ${idx})"
                                                class="w-full px-3 py-1.5 rounded-lg border border-slate-200 dark:border-white/15 dark:bg-[#1C1C1E] dark:text-white font-mono font-bold" required>
                                         <div id="hs_badge_${idx}" class="mt-1 p-1.5 rounded-lg text-[10px] ${item.has_lartas ? 'bg-amber-50 border border-amber-200 text-amber-800' : 'bg-emerald-50 border border-emerald-200 text-emerald-800'}">
-                                            ${item.has_lartas ? '⚠️ <strong>Lartas:</strong> ' + (item.lartas_info || 'Wajib Izin') : '✓ Bebas Lartas (Non-Lartas)'}
+                                            ${item.has_lartas ? '<strong>Lartas:</strong> ' + (item.lartas_info || 'Wajib Izin') : 'Bebas Lartas (Non-Lartas)'}
                                         </div>
                                     </div>
                                     <div class="sm:col-span-2">
@@ -311,43 +311,34 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
 @endpush
 
 <div class="max-w-[1360px] mx-auto px-4 sm:px-6 space-y-6 pt-4 pb-28 lg:pb-12" x-data="bc20FormManager">
-    <!-- Breadcrumb -->
-    <x-breadcrumb :items="[
-        ['label' => 'Dashboard', 'url' => route('dashboard')],
-        ['label' => 'Tim Document', 'url' => route('core.document.index')],
-        ['label' => 'BC 2.0 (Impor)', 'url' => route('bc20.index')],
-        ['label' => 'Form Pengajuan Baru']
-    ]" />
-
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
-        <div>
-            <h1 class="text-2xl font-bold font-apple-display text-slate-900 dark:text-white tracking-tight">Formulir Pabean BC 2.0 (PIB)</h1>
-            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Pemberitahuan Impor Barang untuk Dipakai (Host-to-Host CEISA 4.0 DJBC)</p>
-        </div>
-        <div class="flex flex-wrap items-center gap-2">
-            <!-- Tombol Buka Modal Ekstraksi Cerdas (Sama seperti Tim Document) -->
-            <button type="button"
-                    onclick="document.getElementById('modal-create-bc20-page').classList.remove('hidden')"
-                    class="h-9 px-3 rounded-xl border border-sky-200 dark:border-sky-800 bg-sky-50 dark:bg-sky-950/40 hover:bg-sky-100 dark:hover:bg-sky-900/60 text-[#0284c7] text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap transition-colors shadow-2xs cursor-pointer"
-                    title="Buka Modal Ekstraksi Bundle Cerdas (Sama seperti Tim Document)">
-                <i data-lucide="sparkles" class="w-3.5 h-3.5 shrink-0"></i>
-                <span>Unggah Cerdas</span>
-            </button>
-
-            <!-- Tautan Terpadu ke Cockpit Tracking Dokumen (11 Pos Operasional) -->
+    <x-module-header
+        title="Formulir Pabean BC 2.0 (PIB)"
+        subtitle="Pemberitahuan Impor Barang untuk Dipakai (Host-to-Host CEISA 4.0 DJBC)"
+        :badge="'Aju: ' . $defaultNomorAju"
+        badge-tone="neutral"
+        :breadcrumbs="[
+            ['label' => 'Tim Document', 'url' => route('core.document.index')],
+            ['label' => 'BC 2.0 (Impor)', 'url' => route('bc20.index')],
+            ['label' => 'Form Pengajuan Baru'],
+        ]"
+    >
+        <x-slot name="actions">
             <a href="{{ route('core.tracking.index', ['mode' => 'tracking_dok']) }}"
                target="_blank"
-               class="h-9 px-3 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] hover:bg-slate-50 dark:hover:bg-white/10 text-slate-700 dark:text-slate-200 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap transition-colors shadow-2xs"
+               class="btn-apple-gray !h-9 !px-3.5 !text-xs"
                title="Buka Cockpit Tracking Dokumen (11 Pos Operasional)">
                 <i data-lucide="compass" class="w-3.5 h-3.5 shrink-0 text-[#0284c7]"></i>
                 <span>Tracking 11 Pos</span>
             </a>
-
-            <span class="h-9 px-3 rounded-xl bg-slate-100 dark:bg-white/10 border border-slate-200 dark:border-white/10 text-xs font-mono tabular-nums text-slate-700 dark:text-slate-300 inline-flex items-center whitespace-nowrap">
-                Aju: {{ $defaultNomorAju }}
-            </span>
-        </div>
-    </div>
+            <button type="button"
+                    onclick="document.getElementById('modal-create-bc20-page').classList.remove('hidden')"
+                    class="btn-apple-filled !h-9 !px-3.5 !text-xs"
+                    title="Buka Modal Ekstraksi Bundle Cerdas (Sama seperti Tim Document)">
+                <i data-lucide="sparkles" class="w-3.5 h-3.5 shrink-0"></i>
+                <span>Unggah Cerdas</span>
+            </button>
+        </x-slot>
+    </x-module-header>
 
     <!-- Skema Alur Waterfall Pabean & Tracking Dokumen Terpadu (Sinergi Create-Edit-Detail) -->
     @include('bc20.components.waterfall_stepper', [
@@ -439,7 +430,8 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                         <input type="file" id="bc20-bl-file" accept=".pdf,.png,.jpg,.jpeg,.doc,.docx" class="hidden" @change="updateFileName('bl', $event)">
                         <button type="button" onclick="document.getElementById('bc20-bl-file').click()" 
                                 class="w-full py-1.5 px-2.5 rounded-[8px] border border-[#0284c7]/30 bg-white dark:bg-[#2C2C2E] text-[#0284c7] font-semibold text-[11px] truncate flex items-center justify-center space-x-1.5 cursor-pointer">
-                            <span x-text="fileNames.bl ? '✓ ' + fileNames.bl : '📂 Pilih File B/L'">📂 Pilih File B/L</span>
+                            <i data-lucide="folder-open" class="w-3.5 h-3.5 shrink-0" aria-hidden="true"></i>
+                            <span class="truncate" x-text="fileNames.bl ? fileNames.bl : 'Pilih File B/L'">Pilih File B/L</span>
                         </button>
                     </div>
                 </div>
@@ -460,7 +452,8 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                         <input type="file" id="bc20-inv-file" accept=".pdf,.xlsx,.xls,.png,.jpg,.jpeg,.doc,.docx" class="hidden" @change="updateFileName('invoice', $event)">
                         <button type="button" onclick="document.getElementById('bc20-inv-file').click()" 
                                 class="w-full py-1.5 px-2.5 rounded-[8px] border border-[#5856D6]/30 bg-white dark:bg-[#2C2C2E] text-[#5856D6] font-semibold text-[11px] truncate flex items-center justify-center space-x-1.5 cursor-pointer">
-                            <span x-text="fileNames.invoice ? '✓ ' + fileNames.invoice : '📂 Pilih Commercial Invoice'">📂 Pilih Commercial Invoice</span>
+                            <i data-lucide="folder-open" class="w-3.5 h-3.5 shrink-0" aria-hidden="true"></i>
+                            <span class="truncate" x-text="fileNames.invoice ? fileNames.invoice : 'Pilih Commercial Invoice'">Pilih Commercial Invoice</span>
                         </button>
                     </div>
                 </div>
@@ -481,7 +474,8 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                         <input type="file" id="bc20-pl-file" accept=".pdf,.xlsx,.xls,.png,.jpg,.jpeg,.doc,.docx" class="hidden" @change="updateFileName('pl', $event)">
                         <button type="button" onclick="document.getElementById('bc20-pl-file').click()" 
                                 class="w-full py-1.5 px-2.5 rounded-[8px] border border-[#34C759]/30 bg-white dark:bg-[#2C2C2E] text-[#248A3D] dark:text-[#30D158] font-semibold text-[11px] truncate flex items-center justify-center space-x-1.5 cursor-pointer">
-                            <span x-text="fileNames.pl ? '✓ ' + fileNames.pl : '📂 Pilih Packing List'">📂 Pilih Packing List</span>
+                            <i data-lucide="folder-open" class="w-3.5 h-3.5 shrink-0" aria-hidden="true"></i>
+                            <span class="truncate" x-text="fileNames.pl ? fileNames.pl : 'Pilih Packing List'">Pilih Packing List</span>
                         </button>
                     </div>
                 </div>
@@ -1063,10 +1057,10 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                     badge.classList.remove('hidden');
                     if (data.has_lartas) {
                         badge.className = 'mt-1 p-1.5 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300 text-[10px] font-medium';
-                        badge.innerHTML = `⚠️ <strong>Lartas:</strong> ${data.lartas}`;
+                        badge.innerHTML = `<strong>Lartas:</strong> ${data.lartas}`;
                     } else {
                         badge.className = 'mt-1 p-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 text-[10px] font-medium';
-                        badge.innerHTML = `✓ Bebas Lartas (Non-Lartas)`;
+                        badge.innerHTML = `Bebas Lartas (Non-Lartas)`;
                     }
                 }
             }
@@ -1130,10 +1124,10 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                     badge.classList.remove('hidden');
                     if (item.has_lartas) {
                         badge.className = 'mt-1 p-1.5 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300 text-[10px] font-medium';
-                        badge.innerHTML = `⚠️ <strong>Lartas (${item.lartas_category || 'Wajib Izin'}):</strong> ${item.lartas_info || 'Perlu Rekomendasi/LS'}`;
+                        badge.innerHTML = `<strong>Lartas (${item.lartas_category || 'Wajib Izin'}):</strong> ${item.lartas_info || 'Perlu Rekomendasi/LS'}`;
                     } else {
                         badge.className = 'mt-1 p-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 text-[10px] font-medium';
-                        badge.innerHTML = `✓ Bebas Lartas (Non-Lartas)`;
+                        badge.innerHTML = `Bebas Lartas (Non-Lartas)`;
                     }
                 }
             } else {

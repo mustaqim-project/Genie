@@ -1,6 +1,7 @@
 <!-- Modal 4: Edit Item Manifes & Koreksi HS Code -->
-<div id="modal-edit-item" class="hidden fixed inset-0 z-50 overflow-y-auto bg-black/40 backdrop-blur-md flex items-center justify-center p-4">
-    <div class="app-modal-dialog-lg bg-white dark:bg-[#1C1C1E] rounded-3xl border border-black/10 dark:border-white/10 shadow-2xl p-6 text-xs space-y-4">
+<div id="modal-edit-item" class="hidden fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6">
+    <div onclick="document.getElementById('modal-edit-item').classList.add('hidden')" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
+    <div class="relative z-10 w-full sm:max-w-[94vw] lg:max-w-4xl max-h-[96vh] sm:max-h-[90vh] overflow-y-auto bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-[24px] border border-black/10 dark:border-white/10 shadow-2xl p-5 sm:p-6 pb-24 sm:pb-6 text-xs space-y-4">
         <div class="flex items-center justify-between pb-3 border-b border-black/[0.06] dark:border-white/[0.06]">
             <div>
                 <h3 class="text-sm font-bold text-slate-900 dark:text-white">Koreksi &amp; Sunting Rincian Barang</h3>

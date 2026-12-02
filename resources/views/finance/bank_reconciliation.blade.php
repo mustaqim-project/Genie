@@ -5,16 +5,22 @@
 @section('content')
 <div class="max-w-[1360px] mx-auto px-4 sm:px-6 space-y-6 pt-4 pb-28 lg:pb-12">
 
-    <div class="rounded-[16px] bg-white dark:bg-[#1C1C1E] p-5 border border-black/[0.06] dark:border-white/10 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-            <h1 class="text-xl font-bold text-slate-900 dark:text-white tracking-tight">Rekonsiliasi Rekening Koran BCA &amp; Mandiri</h1>
-            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Upload mutasi rekening koran format <strong>CSV atau XLSX</strong> pada range tanggal tertentu dan cocokkan otomatis/manual terhadap transaksi GENIE ERP.</p>
-        </div>
-        <a href="{{ route('finance.cash-bank.index') }}" class="btn-apple-gray">
-            <i data-lucide="arrow-left" class="w-4 h-4"></i>
-            <span>Kembali ke Kas &amp; Bank</span>
-        </a>
-    </div>
+    <x-module-header
+        title="Rekonsiliasi Rekening Koran BCA &amp; Mandiri"
+        subtitle="Upload mutasi rekening koran format CSV atau XLSX pada range tanggal tertentu dan cocokkan otomatis/manual terhadap transaksi GENIE ERP."
+        :breadcrumbs="[
+            ['label' => 'Finance', 'url' => route('finance.index')],
+            ['label' => 'Kas & Bank', 'url' => route('finance.cash-bank.index')],
+            ['label' => 'Rekonsiliasi Bank'],
+        ]"
+    >
+        <x-slot name="actions">
+            <a href="{{ route('finance.cash-bank.index') }}" class="btn-apple-gray !h-9 !px-3.5 !text-xs">
+                <i data-lucide="arrow-left" class="w-3.5 h-3.5 shrink-0"></i>
+                <span>Kembali ke Kas &amp; Bank</span>
+            </a>
+        </x-slot>
+    </x-module-header>
 
     <!-- Form Import Rekening Koran -->
     <div class="rounded-2xl bg-white dark:bg-[#1C1C1E] p-5 border border-black/[0.06] dark:border-white/10 shadow-xs">

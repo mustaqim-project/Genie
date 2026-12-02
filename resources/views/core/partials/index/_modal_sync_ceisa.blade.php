@@ -1,7 +1,8 @@
     <!-- Modal Tarik & Impor Data CEISA 4.0 (Read-Only) -->
     @can('setting.manage')
-    <div id="modal-sync-ceisa" x-data="{ tab: 'api' }" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-4">
-        <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/10 dark:border-white/10 max-w-xl w-full p-6 shadow-xl space-y-4">
+    <div id="modal-sync-ceisa" x-data="{ tab: 'api' }" class="hidden fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6">
+        <div onclick="document.getElementById('modal-sync-ceisa').classList.add('hidden')" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
+        <div class="relative z-10 w-full sm:max-w-[94vw] lg:max-w-3xl max-h-[96vh] sm:max-h-[90vh] overflow-y-auto bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-[24px] border border-black/10 dark:border-white/10 p-5 sm:p-6 pb-24 sm:pb-6 shadow-2xl space-y-4">
             <div class="flex items-center justify-between border-b border-black/5 dark:border-white/10 pb-3">
                 <div>
                     <h3 class="text-base font-bold text-black dark:text-white">Tarik &amp; Impor Data CEISA 4.0</h3>

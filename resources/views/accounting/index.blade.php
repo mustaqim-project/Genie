@@ -5,43 +5,36 @@
 @section('content')
 <div class="max-w-[1360px] mx-auto px-4 sm:px-6 space-y-6 pt-4 pb-28 lg:pb-12" x-data="{ currentTab: '{{ $activeTab }}' }">
 
-    <!-- Header & Period Filter -->
-    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
-        <div>
-            <div class="text-xs text-slate-500 dark:text-slate-400 font-medium mb-1 flex items-center gap-1.5">
-                <a href="{{ route('finance.index') }}" class="hover:underline text-slate-600 dark:text-slate-300">Finance</a>
-                <span>/</span>
-                <span class="text-slate-800 dark:text-white font-semibold">Buku Besar &amp; Laporan Keuangan</span>
-            </div>
-            <h1 class="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">Akuntansi, Laba Rugi, Neraca &amp; Job Costing</h1>
-            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                Buku Besar Double-Entry Otomatis, Laporan Laba Rugi Forwarding (PMK 71/2022), Neraca Seimbang, dan Analisis Margin per Pengiriman
-            </p>
-        </div>
-
-        <div class="flex flex-wrap items-center gap-2">
-            <!-- Filter Tanggal -->
-            <form method="GET" action="{{ route('accounting.index') }}" class="flex items-center gap-2 bg-white dark:bg-[#1C1C1E] px-3 py-1.5 min-h-[40px] rounded-xl border border-slate-200 dark:border-white/15 shadow-xs text-xs">
+    <x-module-header
+        title="Akuntansi, Laba Rugi, Neraca &amp; Job Costing"
+        subtitle="Buku Besar Double-Entry Otomatis, Laporan Laba Rugi Forwarding (PMK 71/2022), Neraca Seimbang, dan Analisis Margin per Pengiriman"
+        :breadcrumbs="[
+            ['label' => 'Dashboard', 'url' => route('dashboard')],
+            ['label' => 'Finance', 'url' => route('finance.index')],
+            ['label' => 'Buku Besar & Laporan Keuangan']
+        ]"
+    >
+        <x-slot name="actions">
+            <form method="GET" action="{{ route('accounting.index') }}" class="flex items-center gap-2 bg-black/[0.04] dark:bg-white/[0.06] px-3 py-1.5 min-h-[38px] rounded-[10px] border border-black/[0.06] dark:border-white/[0.1] text-xs w-full sm:w-auto">
                 <input type="hidden" name="tab" :value="currentTab">
-                <span class="text-slate-400 font-semibold">Periode:</span>
+                <span class="text-slate-500 dark:text-slate-400 font-semibold">Periode:</span>
                 <input type="date" name="date_from" value="{{ $dateFrom->format('Y-m-d') }}" class="bg-transparent border-0 font-medium text-slate-700 dark:text-slate-200 focus:ring-0 cursor-pointer text-xs p-0" onchange="this.form.submit()">
-                <span class="text-slate-300 dark:text-slate-600">s/d</span>
+                <span class="text-slate-400">s/d</span>
                 <input type="date" name="date_to" value="{{ $dateTo->format('Y-m-d') }}" class="bg-transparent border-0 font-medium text-slate-700 dark:text-slate-200 focus:ring-0 cursor-pointer text-xs p-0" onchange="this.form.submit()">
             </form>
 
-            <a href="{{ route('accounting.governance.index') }}" class="btn-apple-gray !h-10 inline-flex items-center gap-1.5 text-xs">
-                <i data-lucide="landmark" class="w-3.5 h-3.5 text-[#0284c7] shrink-0"></i>
+            <a href="{{ route('accounting.governance.index') }}" class="btn-apple-gray w-full sm:w-auto">
+                <i data-lucide="landmark" class="w-4 h-4 text-sky-600 dark:text-sky-400 shrink-0" aria-hidden="true"></i>
                 <span>Depresiasi &amp; Budget</span>
             </a>
 
-            <!-- Primary CTA: Export Jurnal CSV -->
             <a href="{{ route('accounting.export-ledger', ['date_from' => $dateFrom->format('Y-m-d'), 'date_to' => $dateTo->format('Y-m-d')]) }}"
-               class="btn-apple-filled !h-10 inline-flex items-center gap-1.5 text-xs">
-                <i data-lucide="download" class="w-3.5 h-3.5 shrink-0"></i>
+               class="btn-apple-filled w-full sm:w-auto">
+                <i data-lucide="download" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
                 <span>Export Jurnal CSV</span>
             </a>
-        </div>
-    </div>
+        </x-slot>
+    </x-module-header>
 
     <!-- Apple HIG Bento Grid KPI Cards (Horizontal Snap Slider Mobile + Grid Desktop) -->
     <div class="flex gap-3 overflow-x-auto snap-x snap-mandatory no-scrollbar -mx-4 px-4 pb-1 sm:grid sm:grid-cols-2 lg:grid-cols-4 sm:overflow-visible sm:mx-0 sm:px-0 sm:pb-0 sm:gap-4 mb-6">
@@ -369,8 +362,9 @@
             
             <div class="flex flex-wrap items-center gap-2">
                 <button type="button" onclick="document.getElementById('modalManualEntry').classList.remove('hidden')"
-                        class="px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs transition-colors cursor-pointer">
-                    + Buat Jurnal Manual
+                        class="btn-apple-filled">
+                    <i data-lucide="plus" class="w-3.5 h-3.5 shrink-0" aria-hidden="true"></i>
+                    <span>Buat Jurnal Manual</span>
                 </button>
 
                 <!-- Filter GL -->
@@ -785,32 +779,36 @@
 
 </div>
 
-<!-- Modal Buat Jurnal Manual Double-Entry -->
-<div id="modalManualEntry" class="hidden fixed inset-0 z-[200] overflow-y-auto bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-2xl w-full p-6 text-xs space-y-4">
-        <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+<!-- Modal Buat Jurnal Manual Double-Entry (Independent Backdrop & Adaptive Bottom Sheet) -->
+<div id="modalManualEntry" class="hidden fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6" role="dialog" aria-modal="true">
+    <div class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md" onclick="document.getElementById('modalManualEntry').classList.add('hidden')"></div>
+    <div class="relative z-10 w-full sm:max-w-[94vw] lg:max-w-4xl max-h-[96vh] sm:max-h-[92vh] rounded-t-[28px] sm:rounded-[24px] bg-white dark:bg-[#1C1C1E] border border-black/[0.08] dark:border-white/[0.12] flex flex-col overflow-hidden shadow-2xl text-xs">
+        <div class="sm:hidden w-10 h-1 rounded-full bg-black/15 dark:bg-white/20 mx-auto my-2 shrink-0"></div>
+        <div class="px-5 py-4 bg-[#F2F2F7]/50 dark:bg-white/[0.02] border-b border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between gap-4 shrink-0">
             <div>
-                <h3 class="text-sm font-bold text-slate-900">Buat Jurnal Manual (Double-Entry)</h3>
-                <p class="text-[11px] text-slate-500 mt-0.5">Total Debit dan Total Kredit wajib seimbang sebelum diposting ke Buku Besar.</p>
+                <h3 class="text-sm font-bold text-slate-900 dark:text-white mb-0">Buat Jurnal Manual (Double-Entry)</h3>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Total Debit dan Total Kredit wajib seimbang sebelum diposting ke Buku Besar.</p>
             </div>
-            <button type="button" onclick="document.getElementById('modalManualEntry').classList.add('hidden')" class="text-slate-400 hover:text-slate-700 text-lg font-bold px-2">&times;</button>
+            <button type="button" onclick="document.getElementById('modalManualEntry').classList.add('hidden')" aria-label="Tutup modal jurnal manual" class="w-8 h-8 rounded-full bg-black/[0.05] dark:bg-white/[0.08] flex items-center justify-center text-slate-500 hover:text-slate-900 dark:hover:text-white cursor-pointer">
+                <i data-lucide="x" class="w-4 h-4" aria-hidden="true"></i>
+            </button>
         </div>
 
-        <form action="{{ route('accounting.manual-entry') }}" method="POST" class="space-y-4">
+        <form action="{{ route('accounting.manual-entry') }}" method="POST" class="flex-1 overflow-y-auto p-5 pb-24 sm:pb-6 space-y-4">
             @csrf
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
-                    <label class="block font-semibold text-slate-700 mb-1">Tanggal Jurnal *</label>
-                    <input type="date" name="entry_date" required value="{{ now()->toDateString() }}" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs">
+                    <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Tanggal Jurnal *</label>
+                    <input type="date" name="entry_date" required value="{{ now()->toDateString() }}" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs">
                 </div>
                 <div class="sm:col-span-2">
-                    <label class="block font-semibold text-slate-700 mb-1">Memo / Keterangan Transaksi *</label>
-                    <input type="text" name="memo" required placeholder="Contoh: Penyesuaian beban administrasi bank bulan berjalan" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs">
+                    <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Memo / Keterangan Transaksi *</label>
+                    <input type="text" name="memo" required placeholder="Contoh: Penyesuaian beban administrasi bank bulan berjalan" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs">
                 </div>
             </div>
 
             <div class="space-y-2" id="manualEntryLinesContainer">
-                <div class="grid grid-cols-12 gap-2 font-semibold text-[11px] text-slate-500 px-1">
+                <div class="grid grid-cols-12 gap-2 font-semibold text-[11px] text-slate-500 dark:text-slate-400 px-1">
                     <div class="col-span-6">Akun COA</div>
                     <div class="col-span-3 text-right">Debit (IDR)</div>
                     <div class="col-span-3 text-right">Kredit (IDR)</div>
@@ -818,34 +816,35 @@
                 @for($lineIdx = 0; $lineIdx < 2; $lineIdx++)
                 <div class="grid grid-cols-12 gap-2 items-center manual-entry-line">
                     <div class="col-span-6">
-                        <select name="lines[{{ $lineIdx }}][account_id]" required class="w-full px-2.5 py-2 rounded-xl border border-slate-200 text-xs">
+                        <select name="lines[{{ $lineIdx }}][account_id]" required class="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs">
                             @foreach($allCoas as $c)
                                 <option value="{{ $c->id }}">{{ $c->code }} - {{ $c->name }}</option>
                             @endforeach
                         </select>
                     </div>
                     <div class="col-span-3">
-                        <input type="number" step="0.01" min="0" name="lines[{{ $lineIdx }}][debit]" value="0" oninput="updateManualEntryTotals()" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 text-right font-mono text-xs manual-debit">
+                        <input type="number" step="0.01" min="0" name="lines[{{ $lineIdx }}][debit]" value="0" oninput="updateManualEntryTotals()" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-right font-mono text-xs manual-debit">
                     </div>
                     <div class="col-span-3">
-                        <input type="number" step="0.01" min="0" name="lines[{{ $lineIdx }}][credit]" value="0" oninput="updateManualEntryTotals()" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 text-right font-mono text-xs manual-credit">
+                        <input type="number" step="0.01" min="0" name="lines[{{ $lineIdx }}][credit]" value="0" oninput="updateManualEntryTotals()" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-right font-mono text-xs manual-credit">
                     </div>
                 </div>
                 @endfor
             </div>
 
-            <div class="flex items-center justify-between pt-2 border-t border-slate-100 text-[11px]">
-                <button type="button" onclick="addManualEntryLine()" class="text-sky-600 hover:underline font-semibold cursor-pointer">
-                    + Tambah Baris Akun
+            <div class="flex items-center justify-between pt-2 border-t border-black/[0.06] dark:border-white/[0.08] text-[11px]">
+                <button type="button" onclick="addManualEntryLine()" class="inline-flex items-center gap-1 text-sky-600 dark:text-sky-400 hover:underline font-semibold cursor-pointer">
+                    <i data-lucide="plus" class="w-3.5 h-3.5 shrink-0" aria-hidden="true"></i>
+                    <span>Tambah Baris Akun</span>
                 </button>
-                <div class="font-mono font-bold text-slate-700" id="manualEntryBalanceStatus">
+                <div class="font-mono font-bold text-slate-700 dark:text-slate-200" id="manualEntryBalanceStatus">
                     Debit: Rp 0 | Kredit: Rp 0
                 </div>
             </div>
 
-            <div class="pt-3 border-t border-slate-100 flex items-center justify-end gap-2">
-                <button type="button" onclick="document.getElementById('modalManualEntry').classList.add('hidden')" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 font-semibold">Batal</button>
-                <button type="submit" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold">Posting Jurnal Manual</button>
+            <div class="pt-3 border-t border-black/[0.06] dark:border-white/[0.08] flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2">
+                <button type="button" onclick="document.getElementById('modalManualEntry').classList.add('hidden')" class="btn-apple-gray w-full sm:w-auto">Batal</button>
+                <button type="submit" class="btn-apple-filled w-full sm:w-auto">Posting Jurnal Manual</button>
             </div>
         </form>
     </div>

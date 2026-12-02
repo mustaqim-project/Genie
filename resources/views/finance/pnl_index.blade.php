@@ -3,45 +3,33 @@
 @section('title', 'Laporan PnL per Job Order - Finance & Akuntansi')
 
 @section('content')
-<div class="max-w-[1400px] mx-auto px-4 sm:px-6 space-y-6 pt-4 pb-28 lg:pb-12">
-    <!-- Header & Action -->
-    <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-5 sm:p-6 border border-black/[0.06] dark:border-white/[0.08] shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-            <nav class="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 font-medium mb-1.5" aria-label="Breadcrumb">
-                <a href="{{ route('dashboard') }}" class="hover:text-[#0284c7] transition-colors flex items-center gap-1">
-                    <i data-lucide="home" class="w-3.5 h-3.5"></i>
-                    <span>Dashboard</span>
-                </a>
-                <i data-lucide="chevron-right" class="w-3 h-3 text-slate-300 dark:text-slate-600"></i>
-                <a href="{{ route('finance.index') }}" class="hover:text-[#0284c7] transition-colors">Finance</a>
-                <i data-lucide="chevron-right" class="w-3 h-3 text-slate-300 dark:text-slate-600"></i>
-                <span class="text-slate-800 dark:text-white font-semibold">Laporan PnL per Job</span>
-            </nav>
-            <h1 class="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">Laporan Profit & Loss (PnL) per Job Order</h1>
-            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Analisis profitabilitas setiap shipment: Revenue Invoice dikurangi seluruh Beban DO, Storage, LOLO, Trucking & Behandle</p>
-        </div>
-
-        <div class="flex flex-wrap items-center gap-2">
-            <a href="{{ route('finance.pnl.export', request()->all()) }}" 
-               class="btn-apple-gray px-3.5 py-2 text-xs inline-flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400 font-semibold hover:bg-emerald-50 dark:hover:bg-emerald-950/30">
-                <i data-lucide="sheet" class="w-4 h-4"></i>
+<div class="max-w-[1360px] mx-auto px-4 sm:px-6 space-y-6 pt-4 pb-28 lg:pb-12">
+    <x-module-header
+        title="Laporan Profit &amp; Loss (PnL) per Job Order"
+        subtitle="Analisis profitabilitas setiap shipment: Revenue Invoice dikurangi seluruh Beban DO, Storage, LOLO, Trucking &amp; Behandle"
+        :breadcrumbs="[
+            ['label' => 'Finance', 'url' => route('finance.index')],
+            ['label' => 'Laporan PnL per Job'],
+        ]"
+    >
+        <x-slot name="actions">
+            <a href="{{ route('finance.pnl.export', request()->all()) }}" class="btn-apple-gray !h-9 !px-3.5 !text-xs">
+                <i data-lucide="sheet" class="w-4 h-4 text-emerald-600 shrink-0"></i>
                 <span>Export Excel (.xlsx)</span>
             </a>
-            <a href="{{ route('finance.deposits.index') }}" 
-               class="btn-apple-gray px-3.5 py-2 text-xs inline-flex items-center gap-1.5 text-[#0284c7]">
-                <i data-lucide="wallet" class="w-4 h-4"></i>
+            <a href="{{ route('finance.deposits.index') }}" class="btn-apple-gray !h-9 !px-3.5 !text-xs">
+                <i data-lucide="wallet" class="w-4 h-4 text-[#0284c7] shrink-0"></i>
                 <span>Deposit Klien</span>
             </a>
-            <a href="{{ route('finance.invoices.index') }}" 
-               class="btn-apple-filled px-3.5 py-2 text-xs inline-flex items-center gap-1.5">
-                <i data-lucide="receipt" class="w-4 h-4"></i>
+            <a href="{{ route('finance.invoices.index') }}" class="btn-apple-filled !h-9 !px-4 !text-xs">
+                <i data-lucide="receipt" class="w-4 h-4 shrink-0"></i>
                 <span>Kelola Invoice</span>
             </a>
-        </div>
-    </div>
+        </x-slot>
+    </x-module-header>
 
-    <!-- Apple HIG Bento Grid KPI Cards -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+    <!-- Apple HIG Bento Grid KPI Cards (Horizontal Snap Slider Mobile + Grid Desktop) -->
+    <div class="flex gap-3 overflow-x-auto snap-x snap-mandatory no-scrollbar -mx-4 px-4 pb-1 sm:grid sm:grid-cols-2 lg:grid-cols-5 sm:overflow-visible sm:mx-0 sm:px-0 sm:pb-0 sm:gap-4">
         <!-- Total Omzet (Termasuk Jasa + Rembes Masuk) -->
         <div class="bg-white dark:bg-[#1C1C1E] p-5 rounded-2xl border border-black/[0.06] dark:border-white/[0.08] shadow-xs">
             <div class="flex items-center justify-between mb-3">

@@ -1,14 +1,14 @@
     <!-- 5. MODAL DETEKSI & PENCOCOKAN HS CODE DENGAN PRODUK MENGGUNAKAN AI -->
     <div x-show="aiModalOpen" 
          x-cloak 
-         class="fixed inset-0 z-50 overflow-y-auto bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
-        <div @click.away="aiModalOpen = false" 
-             class="bg-white dark:bg-[#1C1C1E] rounded-3xl border border-black/10 dark:border-white/10 shadow-2xl max-w-2xl w-full p-6 text-xs space-y-4">
+         class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6">
+        <div @click="aiModalOpen = false" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
+        <div class="relative z-10 w-full sm:max-w-[94vw] lg:max-w-4xl max-h-[96vh] sm:max-h-[90vh] overflow-y-auto bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-[24px] border border-black/10 dark:border-white/10 shadow-2xl p-5 sm:p-6 pb-24 sm:pb-6 text-xs space-y-4">
             
             <div class="flex items-center justify-between pb-3 border-b border-black/[0.06] dark:border-white/[0.06]">
                 <div class="flex items-center gap-2.5">
                     <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-500 to-sky-500 text-white flex items-center justify-center font-bold shadow-xs">
-                        ✨
+                        <i data-lucide="sparkles" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
                     </div>
                     <div>
                         <h3 class="text-sm font-bold text-slate-900 dark:text-white">AI HS Code &amp; Lartas Product Detector (BTKI 2022)</h3>
@@ -103,7 +103,7 @@
                         <template x-if="result?.has_lartas">
                             <div>
                                 <span class="px-2.5 py-1 rounded-full text-[10px] font-black bg-amber-100 text-amber-800 border border-amber-300 inline-flex items-center gap-1">
-                                    <span>⚠️</span>
+                                    <i data-lucide="alert-triangle" class="w-3 h-3 shrink-0" aria-hidden="true"></i>
                                     <span>WAJIB LARTAS</span>
                                 </span>
                                 <div class="text-[10px] text-amber-700 dark:text-amber-400 font-semibold mt-1" x-text="result?.lartas"></div>
@@ -112,7 +112,7 @@
                         <template x-if="!result?.has_lartas">
                             <div>
                                 <span class="px-2.5 py-1 rounded-full text-[10px] font-black bg-emerald-100 text-emerald-800 border border-emerald-300 inline-flex items-center gap-1">
-                                    <span>✓</span>
+                                    <i data-lucide="check-circle-2" class="w-3 h-3 shrink-0" aria-hidden="true"></i>
                                     <span>BEBAS LARTAS</span>
                                 </span>
                                 <div class="text-[10px] text-emerald-700 dark:text-emerald-400 font-medium mt-1">Non-Lartas (Langsung Proses)</div>

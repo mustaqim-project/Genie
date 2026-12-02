@@ -95,7 +95,7 @@
                 <template x-if="autoRecommendLoading">
                     <div class="w-3.5 h-3.5 border-2 border-amber-600 border-t-transparent rounded-full animate-spin"></div>
                 </template>
-                <span x-text="autoRecommendLoading ? 'Menganalisis Pos Tarif...' : '✨ Rekomendasi HS Cerdas (AI / BTKI)'"></span>
+                <span x-text="autoRecommendLoading ? 'Menganalisis Pos Tarif...' : 'Rekomendasi HS Cerdas (AI / BTKI)'"></span>
             </button>
 
             <button type="button" @click="csvImportModalOpen = true"
@@ -259,20 +259,27 @@
     <!-- ============================================================== -->
     <!-- MODAL REKOMENDASI HS CODE CERDAS INTERAKTIF (AI & BTKI 2022)   -->
     <!-- ============================================================== -->
-    <div x-show="recommendModalOpen" x-cloak class="fixed inset-0 z-50 overflow-y-auto bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-        <div @click.away="recommendModalOpen = false" class="bg-white dark:bg-[#1C1C1E] rounded-3xl border border-black/10 dark:border-white/15 shadow-2xl max-w-2xl w-full p-6 space-y-4">
-            <div class="flex items-center justify-between pb-3 border-b border-black/[0.06] dark:border-white/[0.08]">
-                <div class="flex items-center gap-2">
-                    <div class="w-8 h-8 rounded-xl bg-amber-50 dark:bg-amber-950/50 text-amber-600 flex items-center justify-center">
+    <div x-show="recommendModalOpen" x-cloak class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6">
+        <div @click="recommendModalOpen = false" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
+        <div class="relative z-10 w-full sm:max-w-[94vw] lg:max-w-4xl max-h-[96vh] sm:max-h-[90vh] bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-[24px] border border-black/10 dark:border-white/15 shadow-2xl flex flex-col overflow-hidden">
+            <div class="sm:hidden pt-3 pb-1 flex justify-center shrink-0">
+                <span class="w-10 h-1.5 rounded-full bg-slate-300 dark:bg-white/20"></span>
+            </div>
+            <div class="px-5 sm:px-6 py-4 flex items-center justify-between border-b border-black/[0.06] dark:border-white/[0.08] shrink-0">
+                <div class="flex items-center gap-2 min-w-0">
+                    <div class="w-8 h-8 rounded-xl bg-amber-50 dark:bg-amber-950/50 text-amber-600 flex items-center justify-center shrink-0">
                         <i data-lucide="sparkles" class="w-4 h-4"></i>
                     </div>
-                    <div>
-                        <h4 class="font-bold text-sm text-slate-900 dark:text-white">Rekomendasi Pos Tarif (HS Code BTKI 2022)</h4>
-                        <p class="text-[11px] text-slate-500">Pencocokan Semantik AI &amp; Database Master DJBC (11.574 Pos Tarif Resmi)</p>
+                    <div class="min-w-0">
+                        <h4 class="font-bold text-sm text-slate-900 dark:text-white truncate">Rekomendasi Pos Tarif (HS Code BTKI 2022)</h4>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">Pencocokan Semantik AI &amp; Database Master DJBC (11.574 Pos Tarif Resmi)</p>
                     </div>
                 </div>
-                <button type="button" @click="recommendModalOpen = false" class="text-slate-400 hover:text-slate-800 dark:hover:text-white text-lg cursor-pointer">&times;</button>
+                <button type="button" @click="recommendModalOpen = false" aria-label="Tutup" class="w-10 h-10 rounded-xl text-slate-400 hover:text-slate-800 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10 flex items-center justify-center shrink-0 cursor-pointer">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
             </div>
+            <div class="p-5 sm:p-6 space-y-4 overflow-y-auto flex-1 pb-24 sm:pb-6">
 
             <!-- Current Item Context -->
             <div class="p-3 rounded-2xl bg-slate-50 dark:bg-white/[0.03] border border-black/[0.05] dark:border-white/[0.06] space-y-2">
@@ -367,7 +374,8 @@
             </div>
 
             <div class="flex justify-end pt-2 border-t border-black/[0.06] dark:border-white/[0.08]">
-                <button type="button" @click="recommendModalOpen = false" class="btn-apple-gray text-xs px-4 py-2">Tutup</button>
+                <button type="button" @click="recommendModalOpen = false" class="btn-apple-gray !h-10 !px-4 !text-xs">Tutup</button>
+            </div>
             </div>
         </div>
     </div>
@@ -375,12 +383,19 @@
     <!-- ============================================================== -->
     <!-- MODAL EDIT / TAMBAH BARANG MANUAL                               -->
     <!-- ============================================================== -->
-    <div x-show="barangModalOpen" x-cloak class="fixed inset-0 z-50 overflow-y-auto bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
-        <div @click.away="barangModalOpen = false" class="bg-white dark:bg-[#1C1C1E] rounded-3xl border border-black/10 dark:border-white/10 shadow-2xl max-w-3xl w-full p-6 space-y-4">
-            <div class="flex items-center justify-between pb-3 border-b border-black/[0.06] dark:border-white/[0.08]">
-                <h4 class="font-bold text-sm text-slate-900 dark:text-white" x-text="editingBarangIndex === null ? 'Tambah Item Barang Baru' : 'Edit Rincian Barang Seri #' + (editingBarangIndex + 1)"></h4>
-                <button type="button" @click="barangModalOpen = false" class="text-slate-400 hover:text-slate-800 dark:hover:text-white text-lg cursor-pointer">&times;</button>
+    <div x-show="barangModalOpen" x-cloak class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6">
+        <div @click="barangModalOpen = false" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
+        <div class="relative z-10 w-full sm:max-w-[94vw] lg:max-w-4xl max-h-[96vh] sm:max-h-[90vh] bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-[24px] border border-black/10 dark:border-white/10 shadow-2xl flex flex-col overflow-hidden">
+            <div class="sm:hidden pt-3 pb-1 flex justify-center shrink-0">
+                <span class="w-10 h-1.5 rounded-full bg-slate-300 dark:bg-white/20"></span>
             </div>
+            <div class="px-5 sm:px-6 py-4 flex items-center justify-between border-b border-black/[0.06] dark:border-white/[0.08] shrink-0">
+                <h4 class="font-bold text-sm text-slate-900 dark:text-white" x-text="editingBarangIndex === null ? 'Tambah Item Barang Baru' : 'Edit Rincian Barang Seri #' + (editingBarangIndex + 1)"></h4>
+                <button type="button" @click="barangModalOpen = false" aria-label="Tutup" class="w-10 h-10 rounded-xl text-slate-400 hover:text-slate-800 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10 flex items-center justify-center shrink-0 cursor-pointer">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <div class="p-5 sm:p-6 space-y-4 overflow-y-auto flex-1 pb-24 sm:pb-6">
 
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
                 <div>
@@ -513,9 +528,10 @@
                 </div>
             </div>
 
-            <div class="flex justify-end gap-2 pt-2">
-                <button type="button" @click="barangModalOpen = false" class="btn-apple-gray text-xs px-4 py-2">Batal</button>
-                <button type="button" @click="saveBarangModal()" class="btn-apple-filled text-xs px-5 py-2 cursor-pointer">Simpan Item Barang</button>
+            <div class="flex justify-end gap-2 pt-3 border-t border-black/[0.06] dark:border-white/[0.08]">
+                <button type="button" @click="barangModalOpen = false" class="btn-apple-gray !h-10 !px-4 !text-xs">Batal</button>
+                <button type="button" @click="saveBarangModal()" class="btn-apple-filled !h-10 !px-5 !text-xs cursor-pointer">Simpan Item Barang</button>
+            </div>
             </div>
         </div>
     </div>
@@ -523,21 +539,29 @@
     <!-- ============================================================== -->
     <!-- MODAL PASTE EXCEL / CSV MULTI-BARANG                           -->
     <!-- ============================================================== -->
-    <div x-show="csvImportModalOpen" x-cloak class="fixed inset-0 z-50 overflow-y-auto bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
-        <div @click.away="csvImportModalOpen = false" class="bg-white dark:bg-[#1C1C1E] rounded-3xl border border-black/10 dark:border-white/10 shadow-2xl max-w-2xl w-full p-6 space-y-4 text-xs">
-            <div class="flex items-center justify-between pb-3 border-b border-black/[0.06] dark:border-white/[0.08]">
-                <div>
-                    <h4 class="font-bold text-sm text-slate-900 dark:text-white">Import Massal Barang (Paste Excel / CSV)</h4>
-                    <p class="text-[11px] text-slate-500">Tempel baris dari Excel (Tab) atau CSV dengan format: <code class="font-mono">HS_CODE;URAIAN;JUMLAH;SATUAN;NETTO;FOB</code></p>
-                </div>
-                <button type="button" @click="csvImportModalOpen = false" class="text-slate-400 hover:text-slate-800 dark:hover:text-white text-lg cursor-pointer">&times;</button>
+    <div x-show="csvImportModalOpen" x-cloak class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6">
+        <div @click="csvImportModalOpen = false" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
+        <div class="relative z-10 w-full sm:max-w-[94vw] lg:max-w-3xl max-h-[96vh] sm:max-h-[90vh] bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-[24px] border border-black/10 dark:border-white/10 shadow-2xl text-xs flex flex-col overflow-hidden">
+            <div class="sm:hidden pt-3 pb-1 flex justify-center shrink-0">
+                <span class="w-10 h-1.5 rounded-full bg-slate-300 dark:bg-white/20"></span>
             </div>
+            <div class="px-5 sm:px-6 py-4 flex items-center justify-between border-b border-black/[0.06] dark:border-white/[0.08] shrink-0">
+                <div class="min-w-0">
+                    <h4 class="font-bold text-sm text-slate-900 dark:text-white truncate">Import Massal Barang (Paste Excel / CSV)</h4>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">Tempel baris dari Excel (Tab) atau CSV dengan format: <code class="font-mono">HS_CODE;URAIAN;JUMLAH;SATUAN;NETTO;FOB</code></p>
+                </div>
+                <button type="button" @click="csvImportModalOpen = false" aria-label="Tutup" class="w-10 h-10 rounded-xl text-slate-400 hover:text-slate-800 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10 flex items-center justify-center shrink-0 cursor-pointer">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <div class="p-5 sm:p-6 space-y-4 overflow-y-auto flex-1 pb-24 sm:pb-6">
             <textarea x-model="csvImportText" rows="7"
                       placeholder="38244000;PCE EARLY STRENGTH TYPE;4;TNE;4000;3460&#10;38244000;PCE WR-2 ADMIXTURE;2;TNE;2000;1680"
                       class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-[#2C2C2E] dark:text-white font-mono text-xs"></textarea>
             <div class="flex justify-end gap-2 pt-2 border-t border-black/[0.06] dark:border-white/[0.08]">
-                <button type="button" @click="csvImportModalOpen = false" class="btn-apple-gray text-xs px-4 py-2">Batal</button>
-                <button type="button" @click="importBarangCsv()" class="btn-apple-filled text-xs px-5 py-2 cursor-pointer">Proses &amp; Sinkronkan BTKI</button>
+                <button type="button" @click="csvImportModalOpen = false" class="btn-apple-gray !h-10 !px-4 !text-xs">Batal</button>
+                <button type="button" @click="importBarangCsv()" class="btn-apple-filled !h-10 !px-5 !text-xs cursor-pointer">Proses &amp; Sinkronkan BTKI</button>
+            </div>
             </div>
         </div>
     </div>

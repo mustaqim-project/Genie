@@ -6,16 +6,17 @@
 <div class="max-w-[1360px] mx-auto px-4 sm:px-6 space-y-6 pt-4 pb-28 lg:pb-12" x-data="crmClientManager()">
 
     <!-- 1. BENTO HEADER & ACTIONS -->
-    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6">
-        <div>
-            <div class="text-xs text-slate-500 dark:text-slate-400 font-medium mb-1">
-                <a href="{{ route('dashboard') }}" class="hover:underline">Dashboard</a> / <span class="text-slate-800 dark:text-white font-semibold">CRM &amp; Manajemen Klien</span>
-            </div>
-            <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">Customer Relationship Management (CRM)</h1>
-            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">Sistem hubungan klien freight forwarding: pipeline penjualan, penawaran harga (quotation), dan direktori importir/eksportir resmi.</p>
-        </div>
-
-        <div class="flex flex-wrap items-center gap-2">
+    <x-module-header
+        title="Customer Relationship Management (CRM)"
+        subtitle="Sistem hubungan klien freight forwarding: pipeline penjualan, penawaran harga (quotation), dan direktori importir/eksportir resmi."
+        badge="Pipeline & Direktori"
+        badge-tone="sky"
+        :breadcrumbs="[
+            ['label' => 'Dashboard', 'url' => route('dashboard')],
+            ['label' => 'CRM & Manajemen Klien'],
+        ]"
+    >
+        <x-slot name="actions">
             @canany(['crm.manage', 'document.create'])
             <button type="button" @click="showCreateClientModal = true"
                 class="btn-apple-filled !h-9 !px-3.5 text-xs flex items-center gap-1.5 shadow-xs cursor-pointer">
@@ -35,8 +36,8 @@
                 <i data-lucide="message-square" class="w-3.5 h-3.5 text-emerald-600 shrink-0"></i>
                 <span>Kotak Masuk</span>
             </a>
-        </div>
-    </div>
+        </x-slot>
+    </x-module-header>
 
     <!-- 2. QUICK ACCESS HUB (OMNICHANNEL DEDICATED MODULES) -->
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4 mb-6">
@@ -421,7 +422,7 @@
              x-transition:leave="transition ease-in duration-150"
              x-transition:leave-start="opacity-100 translate-y-0 sm:scale-100"
              x-transition:leave-end="opacity-0 translate-y-8 sm:translate-y-0 sm:scale-95"
-             class="relative z-10 bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-3xl border border-slate-200/90 dark:border-white/10 shadow-2xl max-w-lg w-full p-6 text-xs max-h-[90vh] overflow-y-auto">
+             class="relative z-10 bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-3xl border border-slate-200/90 dark:border-white/10 shadow-2xl w-full sm:max-w-[94vw] lg:max-w-3xl p-6 text-xs max-h-[92vh] overflow-y-auto pb-24 sm:pb-6">
             
             <div class="sm:hidden w-12 h-1.5 bg-slate-200 dark:bg-white/20 rounded-full mx-auto -mt-2 mb-4"></div>
 
@@ -517,7 +518,7 @@
     @can('crm.manage')
     <div x-show="showEditClientModal" x-cloak class="fixed inset-0 z-[205] overflow-y-auto flex items-end sm:items-center justify-center p-0 sm:p-4">
         <div class="fixed inset-0 bg-black/60 backdrop-blur-sm" @click="showEditClientModal = false"></div>
-        <div class="relative z-10 bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-3xl border border-slate-200/90 dark:border-white/10 shadow-2xl max-w-2xl w-full p-6 text-xs max-h-[90vh] overflow-y-auto space-y-4 pb-24 sm:pb-6">
+        <div class="relative z-10 bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-3xl border border-slate-200/90 dark:border-white/10 shadow-2xl w-full sm:max-w-[94vw] lg:max-w-3xl p-6 text-xs max-h-[92vh] overflow-y-auto space-y-4 pb-24 sm:pb-6">
             <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-white/10">
                 <h3 class="text-base font-bold text-slate-900 dark:text-white">Edit Profil Klien</h3>
                 <button type="button" @click="showEditClientModal = false" aria-label="Tutup modal edit klien" class="btn-apple-gray !p-1.5 rounded-full cursor-pointer"><i data-lucide="x" class="w-4 h-4"></i></button>
@@ -601,7 +602,7 @@
     <!-- 8. MODAL DETAIL & LEGALITAS KLIEN -->
     <div x-show="showDetailClientModal" x-cloak class="fixed inset-0 z-[206] overflow-y-auto flex items-end sm:items-center justify-center p-0 sm:p-4">
         <div class="fixed inset-0 bg-black/60 backdrop-blur-sm" @click="showDetailClientModal = false"></div>
-        <div class="relative z-10 bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-3xl border border-slate-200/90 dark:border-white/10 shadow-2xl max-w-2xl w-full p-6 text-xs max-h-[90vh] overflow-y-auto space-y-4 pb-24 sm:pb-6">
+        <div class="relative z-10 bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-3xl border border-slate-200/90 dark:border-white/10 shadow-2xl w-full sm:max-w-[94vw] lg:max-w-3xl p-6 text-xs max-h-[92vh] overflow-y-auto space-y-4 pb-24 sm:pb-6">
             <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-white/10">
                 <div>
                     <h3 class="text-base font-bold text-slate-900 dark:text-white" x-text="detailClient ? detailClient.name : 'Detail Klien'"></h3>

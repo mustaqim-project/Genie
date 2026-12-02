@@ -952,7 +952,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
 </script>
 @endpush
 
-<div class="max-w-[1600px] mx-auto px-4 sm:px-6 space-y-4 pt-4 pb-36 sm:pb-28" x-data="bc30WizardManager()">
+<div class="max-w-[1360px] mx-auto px-4 sm:px-6 space-y-6 pt-4 pb-36 lg:pb-28" x-data="bc30WizardManager()">
     <!-- Top Compact Header (Adopted from BC 2.0 Reference) -->
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white dark:bg-[#1C1C1E] rounded-2xl px-5 py-3.5 border border-black/[0.06] dark:border-white/[0.08] shadow-xs">
         <div class="flex flex-wrap items-center gap-3">
@@ -1290,8 +1290,8 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
         </div>
 
         <!-- Sticky Bottom Wizard Navigation Bar (Full-Width Fixed Bar - Parity with BC 2.0) -->
-        <div class="fixed bottom-0 inset-x-0 z-30 bg-white/95 dark:bg-[#1C1C1E]/95 backdrop-blur-md border-t border-black/[0.08] dark:border-white/[0.1] px-4 sm:px-8 py-3 shadow-lg">
-            <div class="max-w-[1600px] mx-auto flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div class="fixed bottom-0 inset-x-0 z-30 bg-white/95 dark:bg-[#1C1C1E]/95 backdrop-blur-md border-t border-black/[0.08] dark:border-white/[0.1] px-4 sm:px-6 py-3 shadow-lg">
+            <div class="max-w-[1360px] mx-auto flex flex-wrap items-center justify-between gap-3 text-xs">
                 <!-- Left: Stage Status & Quick Jump Dots -->
                 <div class="flex items-center gap-3">
                     <div class="flex items-center gap-2">
@@ -1375,14 +1375,19 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
     </form>
 
     <!-- Modal Form Barang Ekspor (Dilengkapi Lookup BTKI, Lartas, Dana Sawit, & Penautan Dokumen) -->
-    <div x-show="barangModalOpen" x-cloak class="fixed inset-0 z-50 overflow-y-auto bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-        <div class="bg-white dark:bg-[#1C1C1E] rounded-3xl max-w-2xl w-full p-6 border border-black/10 dark:border-white/10 shadow-2xl space-y-4">
-            <div class="flex items-center justify-between pb-3 border-b border-black/[0.06] dark:border-white/[0.08]">
+    <div x-show="barangModalOpen" x-cloak class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6">
+        <div @click="barangModalOpen = false" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
+        <div class="relative z-10 w-full sm:max-w-[94vw] lg:max-w-4xl max-h-[96vh] sm:max-h-[90vh] bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-[24px] border border-black/10 dark:border-white/10 shadow-2xl flex flex-col overflow-hidden">
+            <div class="sm:hidden pt-3 pb-1 flex justify-center shrink-0">
+                <span class="w-10 h-1.5 rounded-full bg-slate-300 dark:bg-white/20"></span>
+            </div>
+            <div class="px-5 sm:px-6 py-4 flex items-center justify-between border-b border-black/[0.06] dark:border-white/[0.08] shrink-0">
                 <h3 class="font-bold text-sm text-slate-900 dark:text-white" x-text="editingBarangIndex !== null ? 'Edit Komoditas Barang Ekspor' : 'Tambah Komoditas Barang Ekspor'"></h3>
-                <button type="button" @click="barangModalOpen = false" class="p-1 rounded-lg text-slate-400 hover:text-slate-700 cursor-pointer">
+                <button type="button" @click="barangModalOpen = false" aria-label="Tutup" class="w-10 h-10 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10 flex items-center justify-center shrink-0 cursor-pointer">
                     <i data-lucide="x" class="w-5 h-5"></i>
                 </button>
             </div>
+            <div class="p-5 sm:p-6 space-y-4 overflow-y-auto flex-1 pb-24 sm:pb-6">
 
             <div class="space-y-3 text-xs">
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -1476,32 +1481,41 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
             </div>
 
             <div class="flex items-center justify-end gap-2 pt-3 border-t border-black/[0.06] dark:border-white/[0.08]">
-                <button type="button" @click="barangModalOpen = false" class="px-4 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-slate-100 dark:bg-white/10 text-slate-700 dark:text-slate-200 font-semibold text-xs cursor-pointer">
+                <button type="button" @click="barangModalOpen = false" class="btn-apple-gray !h-10 !px-4 !text-xs">
                     Batal
                 </button>
-                <button type="button" @click="saveBarangModal()" class="px-4 py-2 rounded-xl bg-[#0284c7] hover:bg-[#0066D6] text-white font-semibold text-xs cursor-pointer">
+                <button type="button" @click="saveBarangModal()" class="btn-apple-filled !h-10 !px-5 !text-xs">
                     Simpan Barang
                 </button>
+            </div>
             </div>
         </div>
     </div>
 
     <!-- Modal Paste Excel / CSV Multi-Barang Ekspor -->
-    <div x-show="csvImportModalOpen" x-cloak class="fixed inset-0 z-50 overflow-y-auto bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
-        <div @click.away="csvImportModalOpen = false" class="bg-white dark:bg-[#1C1C1E] rounded-3xl border border-black/10 dark:border-white/10 shadow-2xl max-w-2xl w-full p-6 space-y-4 text-xs">
-            <div class="flex items-center justify-between pb-3 border-b border-black/[0.06] dark:border-white/[0.08]">
-                <div>
-                    <h4 class="font-bold text-sm text-slate-900 dark:text-white">Import Massal Barang Ekspor (Paste Excel / CSV)</h4>
-                    <p class="text-[11px] text-slate-500">Tempel baris dari Excel (Tab) atau titik koma (;) dengan format: <code>HS_CODE;URAIAN;JUMLAH;SATUAN;NETTO;FOB;TARIF_BK</code></p>
-                </div>
-                <button type="button" @click="csvImportModalOpen = false" class="text-slate-400 hover:text-slate-800 dark:hover:text-white text-lg cursor-pointer">&times;</button>
+    <div x-show="csvImportModalOpen" x-cloak class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6">
+        <div @click="csvImportModalOpen = false" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
+        <div class="relative z-10 w-full sm:max-w-[94vw] lg:max-w-3xl max-h-[96vh] sm:max-h-[90vh] bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-[24px] border border-black/10 dark:border-white/10 shadow-2xl text-xs flex flex-col overflow-hidden">
+            <div class="sm:hidden pt-3 pb-1 flex justify-center shrink-0">
+                <span class="w-10 h-1.5 rounded-full bg-slate-300 dark:bg-white/20"></span>
             </div>
+            <div class="px-5 sm:px-6 py-4 flex items-center justify-between border-b border-black/[0.06] dark:border-white/[0.08] shrink-0">
+                <div class="min-w-0">
+                    <h4 class="font-bold text-sm text-slate-900 dark:text-white truncate">Import Massal Barang Ekspor (Paste Excel / CSV)</h4>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">Tempel baris dari Excel (Tab) atau titik koma (;) dengan format: <code>HS_CODE;URAIAN;JUMLAH;SATUAN;NETTO;FOB;TARIF_BK</code></p>
+                </div>
+                <button type="button" @click="csvImportModalOpen = false" aria-label="Tutup" class="w-10 h-10 rounded-xl text-slate-400 hover:text-slate-800 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10 flex items-center justify-center shrink-0 cursor-pointer">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <div class="p-5 sm:p-6 space-y-4 overflow-y-auto flex-1 pb-24 sm:pb-6">
             <textarea x-model="csvImportText" rows="7"
                       placeholder="09012110;KOPI ARABIKA SANGRAI;1000;KGM;1000;12500;0"
                       class="w-full p-3 rounded-xl border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-[#2C2C2E] dark:text-white font-mono text-xs"></textarea>
-            <div class="flex justify-end gap-2">
-                <button type="button" @click="csvImportModalOpen = false" class="btn-apple-gray text-xs px-4 py-2">Batal</button>
-                <button type="button" @click="importCsvBarang()" class="btn-apple-filled text-xs px-5 py-2 cursor-pointer">Impor ke Daftar Barang</button>
+            <div class="flex justify-end gap-2 pt-2 border-t border-black/[0.06] dark:border-white/[0.08]">
+                <button type="button" @click="csvImportModalOpen = false" class="btn-apple-gray !h-10 !px-4 !text-xs">Batal</button>
+                <button type="button" @click="importCsvBarang()" class="btn-apple-filled !h-10 !px-5 !text-xs cursor-pointer">Impor ke Daftar Barang</button>
+            </div>
             </div>
         </div>
     </div>

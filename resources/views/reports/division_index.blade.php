@@ -4,28 +4,21 @@
 
 @section('content')
 <div class="max-w-[1360px] mx-auto px-4 sm:px-6 space-y-6 pt-4 pb-28 lg:pb-12">
-    <!-- Header & Breadcrumb -->
-    <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-5 sm:p-6 border border-black/[0.06] dark:border-white/[0.08] shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-            <nav class="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 font-medium mb-1.5" aria-label="Breadcrumb">
-                <a href="{{ route('dashboard') }}" class="hover:text-[#0284c7] transition-colors flex items-center gap-1">
-                    <i data-lucide="home" class="w-3.5 h-3.5"></i>
-                    <span>Dashboard</span>
-                </a>
-                <i data-lucide="chevron-right" class="w-3 h-3 text-slate-300 dark:text-slate-600"></i>
-                <span class="text-slate-800 dark:text-white font-semibold">Reporting per Divisi</span>
-            </nav>
-            <h1 class="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">Pusat Laporan & Ekspor Data per Divisi</h1>
-            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Ekspor operasional harian, performa layanan, utilisasi armada, dan laporan keuangan langsung ke format Excel (.xlsx)</p>
-        </div>
-
-        <div class="flex items-center gap-2">
-            <a href="{{ route('finance.pnl') }}" class="btn-apple-gray px-3.5 py-2 text-xs inline-flex items-center gap-1.5 text-[#0284c7]">
-                <i data-lucide="coins" class="w-4 h-4"></i>
+    <x-module-header
+        title="Pusat Laporan &amp; Ekspor Data per Divisi"
+        subtitle="Ekspor operasional harian, performa layanan, utilisasi armada, dan laporan keuangan langsung ke format Excel (.xlsx)"
+        :breadcrumbs="[
+            ['label' => 'Dashboard', 'url' => route('dashboard')],
+            ['label' => 'Reporting per Divisi']
+        ]"
+    >
+        <x-slot name="actions">
+            <a href="{{ route('finance.pnl') }}" class="btn-apple-gray w-full sm:w-auto">
+                <i data-lucide="coins" class="w-4 h-4 text-sky-600 dark:text-sky-400 shrink-0" aria-hidden="true"></i>
                 <span>Laporan PnL per Job</span>
             </a>
-        </div>
-    </div>
+        </x-slot>
+    </x-module-header>
 
     <!-- Filter Global Periode Tanggal -->
     <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-4 sm:p-5 border border-black/[0.06] dark:border-white/[0.08] shadow-xs">

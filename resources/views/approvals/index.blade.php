@@ -3,41 +3,42 @@
 @section('title', 'Pusat Approval Terpadu')
 
 @section('content')
-<div class="space-y-6">
-    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-            <nav class="text-xs text-slate-500 dark:text-slate-400 mb-1">
-                <a href="{{ route('dashboard') }}" class="hover:text-sky-600">Dashboard</a> / <span class="text-sky-600 font-semibold">Approval Center</span>
-            </nav>
-            <h1 class="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">Pusat Persetujuan Terpadu (Unified Approval Center)</h1>
-            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Agregasi seluruh otorisasi lintas modul (AP, Expense, Diskon Quotation, F16 Stage Jump, HRM, Payroll, Email Automation) dengan penegakan Segregation of Duties.</p>
-        </div>
+<div class="max-w-[1360px] mx-auto px-4 sm:px-6 space-y-6 pt-4 pb-28 lg:pb-12">
+    <x-module-header
+        title="Pusat Persetujuan Terpadu (Approval Center)"
+        subtitle="Agregasi seluruh otorisasi lintas modul (AP, Expense, Diskon Quotation, F16 Stage Jump, HRM, Payroll, Email Automation) dengan penegakan Segregation of Duties."
+        :breadcrumbs="[
+            ['label' => 'Dashboard', 'url' => route('dashboard')],
+            ['label' => 'Approval Center']
+        ]"
+        :badge="$stats['pending'] . ' Menunggu'"
+        badgeTone="{{ $stats['pending'] > 0 ? 'amber' : 'emerald' }}"
+    />
+
+    <div class="flex gap-3 overflow-x-auto snap-x snap-mandatory no-scrollbar -mx-4 px-4 pb-1 sm:grid sm:grid-cols-2 lg:grid-cols-4 sm:overflow-visible sm:mx-0 sm:px-0 sm:pb-0 sm:gap-4">
+        <a href="{{ route('approvals.index', ['tab' => 'pending']) }}" class="snap-start shrink-0 w-[210px] sm:w-auto p-4 rounded-[16px] bg-white dark:bg-[#1C1C1E] border {{ $tab === 'pending' ? 'border-sky-600 ring-2 ring-sky-600/20' : 'border-black/5 dark:border-white/10' }} shadow-xs">
+            <div class="text-[11px] font-semibold uppercase tracking-wider text-black/50 dark:text-white/50">Menunggu Persetujuan</div>
+            <div class="text-2xl font-bold font-mono tabular-nums text-amber-600 dark:text-amber-400 mt-1">{{ $stats['pending'] }}</div>
+        </a>
+        <a href="{{ route('approvals.index', ['tab' => 'submitted']) }}" class="snap-start shrink-0 w-[210px] sm:w-auto p-4 rounded-[16px] bg-white dark:bg-[#1C1C1E] border {{ $tab === 'submitted' ? 'border-sky-600 ring-2 ring-sky-600/20' : 'border-black/5 dark:border-white/10' }} shadow-xs">
+            <div class="text-[11px] font-semibold uppercase tracking-wider text-black/50 dark:text-white/50">Pengajuan Saya</div>
+            <div class="text-2xl font-bold font-mono tabular-nums text-sky-600 dark:text-sky-400 mt-1">{{ $stats['submitted'] }}</div>
+        </a>
+        <a href="{{ route('approvals.index', ['tab' => 'approved']) }}" class="snap-start shrink-0 w-[210px] sm:w-auto p-4 rounded-[16px] bg-white dark:bg-[#1C1C1E] border {{ $tab === 'approved' ? 'border-sky-600 ring-2 ring-sky-600/20' : 'border-black/5 dark:border-white/10' }} shadow-xs">
+            <div class="text-[11px] font-semibold uppercase tracking-wider text-black/50 dark:text-white/50">Disetujui</div>
+            <div class="text-2xl font-bold font-mono tabular-nums text-emerald-600 dark:text-emerald-400 mt-1">{{ $stats['approved'] }}</div>
+        </a>
+        <a href="{{ route('approvals.index', ['tab' => 'rejected']) }}" class="snap-start shrink-0 w-[210px] sm:w-auto p-4 rounded-[16px] bg-white dark:bg-[#1C1C1E] border {{ $tab === 'rejected' ? 'border-sky-600 ring-2 ring-sky-600/20' : 'border-black/5 dark:border-white/10' }} shadow-xs">
+            <div class="text-[11px] font-semibold uppercase tracking-wider text-black/50 dark:text-white/50">Ditolak / Revisi</div>
+            <div class="text-2xl font-bold font-mono tabular-nums text-rose-600 dark:text-rose-400 mt-1">{{ $stats['rejected'] }}</div>
+        </a>
     </div>
 
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <a href="{{ route('approvals.index', ['tab' => 'pending']) }}" class="p-4 rounded-2xl bg-white dark:bg-slate-900 border {{ $tab === 'pending' ? 'border-sky-500 ring-2 ring-sky-500/20' : 'border-slate-200 dark:border-slate-800' }}">
-            <div class="text-xs font-medium text-slate-500">Menunggu Persetujuan</div>
-            <div class="text-2xl font-bold font-mono tabular-nums text-amber-600 mt-1">{{ $stats['pending'] }}</div>
-        </a>
-        <a href="{{ route('approvals.index', ['tab' => 'submitted']) }}" class="p-4 rounded-2xl bg-white dark:bg-slate-900 border {{ $tab === 'submitted' ? 'border-sky-500 ring-2 ring-sky-500/20' : 'border-slate-200 dark:border-slate-800' }}">
-            <div class="text-xs font-medium text-slate-500">Pengajuan Saya</div>
-            <div class="text-2xl font-bold font-mono tabular-nums text-sky-600 mt-1">{{ $stats['submitted'] }}</div>
-        </a>
-        <a href="{{ route('approvals.index', ['tab' => 'approved']) }}" class="p-4 rounded-2xl bg-white dark:bg-slate-900 border {{ $tab === 'approved' ? 'border-sky-500 ring-2 ring-sky-500/20' : 'border-slate-200 dark:border-slate-800' }}">
-            <div class="text-xs font-medium text-slate-500">Disetujui</div>
-            <div class="text-2xl font-bold font-mono tabular-nums text-emerald-600 mt-1">{{ $stats['approved'] }}</div>
-        </a>
-        <a href="{{ route('approvals.index', ['tab' => 'rejected']) }}" class="p-4 rounded-2xl bg-white dark:bg-slate-900 border {{ $tab === 'rejected' ? 'border-sky-500 ring-2 ring-sky-500/20' : 'border-slate-200 dark:border-slate-800' }}">
-            <div class="text-xs font-medium text-slate-500">Ditolak / Revisi</div>
-            <div class="text-2xl font-bold font-mono tabular-nums text-rose-600 mt-1">{{ $stats['rejected'] }}</div>
-        </a>
-    </div>
-
-    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800 pb-3">
+    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-black/[0.06] dark:border-white/[0.08] pb-3">
         <div class="flex flex-wrap gap-2">
             @foreach(['pending' => 'Pending Approvals', 'submitted' => 'My Submitted', 'approved' => 'Approved', 'rejected' => 'Rejected', 'rules' => 'Approval Rules & SoD', 'history' => 'Audit History'] as $tKey => $tLabel)
                 <a href="{{ route('approvals.index', ['tab' => $tKey, 'module' => $moduleFilter]) }}"
-                   class="px-3.5 py-2 rounded-xl text-xs font-semibold transition-all {{ $tab === $tKey ? 'bg-sky-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200' }}">
+                   class="min-h-[40px] sm:min-h-[36px] inline-flex items-center px-3.5 py-2 rounded-xl text-xs font-semibold transition-all {{ $tab === $tKey ? 'bg-sky-600 text-white shadow-xs' : 'bg-black/[0.05] dark:bg-white/[0.08] text-slate-700 dark:text-slate-300 hover:bg-black/[0.08] dark:hover:bg-white/[0.12]' }}">
                     {{ $tLabel }}
                 </a>
             @endforeach
@@ -45,7 +46,7 @@
     </div>
 
     @if($tab === 'rules')
-        <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden">
+        <div class="rounded-[16px] bg-white dark:bg-[#1C1C1E] border border-black/5 dark:border-white/10 shadow-xs overflow-x-auto">
             <table class="w-full text-left text-xs">
                 <thead class="bg-slate-50 dark:bg-slate-800/60 text-slate-500 uppercase">
                     <tr>

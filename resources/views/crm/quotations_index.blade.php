@@ -10,41 +10,29 @@
          mailTarget: { id: '', no: '', client: '', email: '', previewUrl: '', sendUrl: '' } 
      }">
 
-    <!-- Breadcrumb -->
-    <x-breadcrumb :items="[
-        ['label' => 'Dashboard', 'url' => route('dashboard')],
-        ['label' => 'CRM', 'url' => route('crm.index')],
-        ['label' => 'Surat Penawaran (Quotation)']
-    ]" />
-
-    <!-- Apple HIG Module Header Bar -->
-    <div class="mb-6 rounded-[16px] bg-white dark:bg-[#1C1C1E] p-4 sm:p-5 border border-slate-200/80 dark:border-white/10 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-            <div class="flex items-center gap-2.5">
-                <h1 class="text-xl sm:text-2xl font-bold font-apple-display tracking-tight text-slate-900 dark:text-white">
-                    Surat Penawaran Harga (Quotation)
-                </h1>
-                <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sky-100 dark:bg-sky-950/50 text-[#0284c7] border border-sky-200 dark:border-sky-800">
-                    Pra-Operasional
-                </span>
-            </div>
-            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                Penawaran tarif freight, handling customs clearance PPJK, trucking inland, dan validitas masa berlaku tarif kargo
-            </p>
-        </div>
-
-        <div class="flex items-center gap-2">
+    <x-module-header
+        title="Surat Penawaran Harga (Quotation)"
+        subtitle="Penawaran tarif freight, handling customs clearance PPJK, trucking inland, dan validitas masa berlaku tarif kargo"
+        badge="Pra-Operasional"
+        badge-tone="sky"
+        :breadcrumbs="[
+            ['label' => 'Dashboard', 'url' => route('dashboard')],
+            ['label' => 'CRM', 'url' => route('crm.index')],
+            ['label' => 'Surat Penawaran (Quotation)'],
+        ]"
+    >
+        <x-slot name="actions">
             <button type="button" @click="showCreateModal = true"
-                    class="btn-apple-filled">
+                    class="btn-apple-filled cursor-pointer">
                 <i data-lucide="plus" class="w-4 h-4"></i>
                 <span>Buat Penawaran Baru</span>
             </button>
-        </div>
-    </div>
+        </x-slot>
+    </x-module-header>
 
     <!-- Apple HIG Bento 4-KPI Summary Grid -->
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-        <div class="p-4 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-slate-200/80 dark:border-white/10 shadow-xs flex items-center space-x-3.5 hover:border-slate-300 dark:hover:border-white/20 transition-all">
+    <div class="flex gap-3 overflow-x-auto snap-x snap-mandatory no-scrollbar -mx-4 px-4 pb-1 sm:mx-0 sm:px-0 sm:pb-0 sm:grid sm:grid-cols-2 lg:grid-cols-4 sm:gap-4 mb-6">
+        <div class="shrink-0 w-[68vw] max-w-[260px] sm:w-auto sm:max-w-none snap-start p-4 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-slate-200/80 dark:border-white/10 shadow-xs flex items-center space-x-3.5 hover:border-slate-300 dark:hover:border-white/20 transition-all">
             <div class="w-11 h-11 rounded-xl bg-[#0284c7]/10 text-[#0284c7] flex items-center justify-center flex-shrink-0">
                 <i data-lucide="file-text" class="w-5 h-5"></i>
             </div>
@@ -273,7 +261,7 @@
              x-transition:leave="transition ease-in duration-150"
              x-transition:leave-start="opacity-100 translate-y-0 sm:scale-100"
              x-transition:leave-end="opacity-0 translate-y-8 sm:translate-y-0 sm:scale-95"
-             class="relative z-10 bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-3xl border border-slate-200/90 dark:border-white/10 shadow-2xl max-w-md w-full p-6 text-xs">
+             class="relative z-10 bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-3xl border border-slate-200/90 dark:border-white/10 shadow-2xl w-full sm:max-w-[94vw] lg:max-w-3xl max-h-[92vh] overflow-y-auto p-6 pb-24 sm:pb-6 text-xs">
             
             <div class="sm:hidden w-12 h-1.5 bg-slate-200 dark:bg-white/20 rounded-full mx-auto -mt-2 mb-4"></div>
 
@@ -352,7 +340,7 @@
              x-transition:leave="transition ease-in duration-150"
              x-transition:leave-start="opacity-100 translate-y-0 sm:scale-100"
              x-transition:leave-end="opacity-0 translate-y-8 sm:translate-y-0 sm:scale-95"
-             class="relative z-10 bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-3xl border border-slate-200/90 dark:border-white/10 shadow-2xl max-w-lg w-full p-6 text-xs space-y-4">
+             class="relative z-10 bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-3xl border border-slate-200/90 dark:border-white/10 shadow-2xl w-full sm:max-w-[94vw] lg:max-w-3xl max-h-[92vh] overflow-y-auto p-6 pb-24 sm:pb-6 text-xs space-y-4">
             
             <div class="sm:hidden w-12 h-1.5 bg-slate-200 dark:bg-white/20 rounded-full mx-auto -mt-2 mb-3"></div>
 
@@ -430,8 +418,9 @@
 </div>
 
 <!-- Modal Konversi Quotation ke Project Shipment -->
-<div id="modalConvertToProject" class="hidden fixed inset-0 z-[200] overflow-y-auto bg-black/60 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="relative z-10 bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-3xl border border-slate-200/90 dark:border-white/10 shadow-2xl max-w-md w-full p-6 text-xs space-y-4">
+<div id="modalConvertToProject" class="hidden fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6">
+    <div onclick="document.getElementById('modalConvertToProject').classList.add('hidden')" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
+    <div class="relative z-10 bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-3xl border border-slate-200/90 dark:border-white/10 shadow-2xl w-full sm:max-w-[94vw] lg:max-w-3xl max-h-[92vh] overflow-y-auto p-6 pb-24 sm:pb-6 text-xs space-y-4">
         <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-white/10">
             <div>
                 <h3 class="text-sm font-bold text-slate-900 dark:text-white">Buka Project Shipment dari Quotation</h3>

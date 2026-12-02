@@ -74,25 +74,25 @@
                     <div class="flex items-center justify-between">
                         <span>Commercial Invoice:</span>
                         <span class="font-semibold {{ $shipment->documents->where('jenis_dokumen', 'INVOICE')->where('status', 'VERIFIED')->isNotEmpty() ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400' }}">
-                            {{ $shipment->documents->where('jenis_dokumen', 'INVOICE')->where('status', 'VERIFIED')->isNotEmpty() ? '✓ VERIFIED' : 'Belum Diverifikasi' }}
+                            {{ $shipment->documents->where('jenis_dokumen', 'INVOICE')->where('status', 'VERIFIED')->isNotEmpty() ? 'VERIFIED' : 'Belum Diverifikasi' }}
                         </span>
                     </div>
                     <div class="flex items-center justify-between">
                         <span>Packing List:</span>
                         <span class="font-semibold {{ $shipment->documents->where('jenis_dokumen', 'PACKING_LIST')->where('status', 'VERIFIED')->isNotEmpty() ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400' }}">
-                            {{ $shipment->documents->where('jenis_dokumen', 'PACKING_LIST')->where('status', 'VERIFIED')->isNotEmpty() ? '✓ VERIFIED' : 'Belum Diverifikasi' }}
+                            {{ $shipment->documents->where('jenis_dokumen', 'PACKING_LIST')->where('status', 'VERIFIED')->isNotEmpty() ? 'VERIFIED' : 'Belum Diverifikasi' }}
                         </span>
                     </div>
                     <div class="flex items-center justify-between">
                         <span>Bill of Lading (B/L):</span>
                         <span class="font-semibold {{ $shipment->documents->where('jenis_dokumen', 'BL_AWB')->where('status', 'VERIFIED')->isNotEmpty() ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400' }}">
-                            {{ $shipment->documents->where('jenis_dokumen', 'BL_AWB')->where('status', 'VERIFIED')->isNotEmpty() ? '✓ VERIFIED' : 'Belum Diverifikasi' }}
+                            {{ $shipment->documents->where('jenis_dokumen', 'BL_AWB')->where('status', 'VERIFIED')->isNotEmpty() ? 'VERIFIED' : 'Belum Diverifikasi' }}
                         </span>
                     </div>
                     <div class="pt-2 border-t border-black/[0.06] dark:border-white/[0.06] flex items-center justify-between text-[10px]">
                         <span>Kesesuaian Tiga Dokumen:</span>
                         <span class="font-semibold font-mono {{ $threeWay['is_matched'] ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400' }}">
-                            {{ $threeWay['is_matched'] ? '✓ MATCH (Sesuai)' : '⚠️ Ada Selisih' }}
+                            {{ $threeWay['is_matched'] ? 'MATCH (Sesuai)' : 'Ada Selisih' }}
                         </span>
                     </div>
                 </div>

@@ -298,9 +298,10 @@ if (!window.createProjectModalManagerRegistered) {
 </script>
 
 <!-- Modal Form Buat Dokumen Pabean (Sama dengan Core Document) -->
-<div id="{{ $modalId }}" class="hidden fixed inset-0 z-[200] overflow-y-auto bg-black/60 backdrop-blur-md flex items-center justify-center p-4"
+<div id="{{ $modalId }}" class="hidden fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6"
      x-data="createProjectModalManager({ defaultType: '{{ $defaultType }}', lockType: {{ $lockType ? 'true' : 'false' }}, defaultAfterAction: '{{ $defaultAfterAction }}', pfx: '{{ $pfx }}' })">
-    <div class="app-modal-dialog app-modal-dialog-xl rounded-[20px] bg-white dark:bg-[#1C1C1E] border border-black/10 dark:border-white/10 shadow-2xl p-6 text-[13px]">
+    <div onclick="document.getElementById('{{ $modalId }}').classList.add('hidden')" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
+    <div class="relative z-10 w-full sm:max-w-[94vw] lg:max-w-5xl max-h-[96vh] sm:max-h-[90vh] overflow-y-auto rounded-t-[28px] sm:rounded-[24px] bg-white dark:bg-[#1C1C1E] border border-black/10 dark:border-white/10 shadow-2xl p-5 sm:p-6 pb-24 sm:pb-6 text-[13px]">
         
         <!-- Header Modal & Tab Navigasi -->
         <div class="flex items-start justify-between pb-4 border-b border-black/5 dark:border-white/5 mb-4">
@@ -359,7 +360,7 @@ if (!window.createProjectModalManagerRegistered) {
                             <label class="block font-semibold text-black dark:text-white text-[12px]">Klien / Pemilik Barang (Importir/Eksportir)</label>
                             <button type="button" @click="openQuickClient()" class="text-[11px] font-semibold text-[#0284c7] hover:underline flex items-center gap-0.5 cursor-pointer">
                                 <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i>
-                                <span>+ Klien Baru</span>
+                                <span>Klien Baru</span>
                             </button>
                         </div>
                         <select name="client_id" id="{{ $pfx }}smart-client-select" x-model="detected.client_id" class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] text-black dark:text-white text-[13px] focus:outline-none focus:border-[#0284c7]">
@@ -793,7 +794,7 @@ if (!window.createProjectModalManagerRegistered) {
                             <label class="block font-semibold text-black dark:text-white text-[12px]">Pilih Klien / Pemilik Barang</label>
                             <button type="button" @click="openQuickClient()" class="text-[11px] font-semibold text-[#0284c7] hover:underline flex items-center gap-0.5 cursor-pointer">
                                 <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i>
-                                <span>+ Klien Baru</span>
+                                <span>Klien Baru</span>
                             </button>
                         </div>
                         <select name="client_id_manual" id="{{ $pfx }}manual-client-select" x-model="detected.client_id" class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-black dark:text-white text-[13px] focus:outline-none focus:border-[#0284c7]">
@@ -954,11 +955,12 @@ if (!window.createProjectModalManagerRegistered) {
 
         <!-- SUB-MODAL: QUICK ADD CLIENT / PEMILIK BARANG -->
         <div x-show="showQuickClientModal" 
-             class="fixed inset-0 z-[250] overflow-y-auto flex items-center justify-center p-4 bg-black/70 backdrop-blur-md"
+             class="fixed inset-0 z-[250] flex items-end sm:items-center justify-center p-0 sm:p-6"
              role="dialog"
              aria-modal="true"
              x-cloak>
-            <div class="relative bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/10 dark:border-white/10 shadow-2xl max-w-md w-full p-5 text-xs animate-in fade-in zoom-in-95 duration-150">
+            <div @click="showQuickClientModal = false" class="fixed inset-0 bg-black/70 backdrop-blur-md"></div>
+            <div class="relative z-10 w-full sm:max-w-[94vw] lg:max-w-lg max-h-[96vh] sm:max-h-[90vh] overflow-y-auto bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-2xl border border-black/10 dark:border-white/10 shadow-2xl p-5 pb-24 sm:pb-5 text-xs">
                 <div class="flex items-center justify-between pb-3 border-b border-black/5 dark:border-white/5 mb-3">
                     <div class="flex items-center space-x-2">
                         <div class="w-8 h-8 rounded-lg bg-[#0284c7]/10 text-[#0284c7] flex items-center justify-center">

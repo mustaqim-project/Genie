@@ -899,9 +899,9 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
     <!-- MODAL 1: AJUKAN KOREKSI PRESENSI                               -->
     <!-- ============================================================== -->
     <div x-show="showCorrectionModal" x-cloak
-         class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-sm">
-        <div @click.away="showCorrectionModal = false"
-             class="bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-3xl max-w-2xl w-full p-6 shadow-2xl border border-slate-200 dark:border-zinc-800 space-y-4 max-h-[92vh] overflow-y-auto">
+         class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6">
+        <div @click="showCorrectionModal = false" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
+        <div class="relative z-10 bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-[24px] sm:max-w-[94vw] lg:max-w-3xl w-full p-5 sm:p-6 pb-24 sm:pb-6 shadow-2xl border border-slate-200 dark:border-zinc-800 space-y-4 max-h-[96vh] sm:max-h-[90vh] overflow-y-auto">
             <div class="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-zinc-800">
                 <h3 class="text-base font-bold text-slate-900 dark:text-white">Form Pengajuan Koreksi Presensi</h3>
                 <button type="button" @click="showCorrectionModal = false" aria-label="Tutup modal koreksi presensi" class="text-slate-400 hover:text-slate-600 dark:hover:text-zinc-300 p-1 cursor-pointer">
@@ -952,9 +952,9 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
     <!-- MODAL 2: AJUKAN CUTI MANDIRI                                   -->
     <!-- ============================================================== -->
     <div x-show="showLeaveModal" x-cloak
-         class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-sm">
-        <div @click.away="showLeaveModal = false"
-             class="bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-3xl max-w-2xl w-full p-6 shadow-2xl border border-slate-200 dark:border-zinc-800 space-y-4 max-h-[92vh] overflow-y-auto">
+         class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6">
+        <div @click="showLeaveModal = false" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
+        <div class="relative z-10 bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-[24px] sm:max-w-[94vw] lg:max-w-3xl w-full p-5 sm:p-6 pb-24 sm:pb-6 shadow-2xl border border-slate-200 dark:border-zinc-800 space-y-4 max-h-[96vh] sm:max-h-[90vh] overflow-y-auto">
             <div class="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-zinc-800">
                 <div>
                     <h3 class="text-base font-bold text-slate-900 dark:text-white">Form Pengajuan Permohonan Cuti</h3>
@@ -990,8 +990,9 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                     </div>
                 </div>
 
-                <div class="p-3 rounded-xl bg-amber-50 border border-amber-200/80 text-[11px] text-amber-800 leading-relaxed">
-                    💡 <strong>Otomasi Operasional:</strong> Apabila Anda bertindak sebagai PIC pada order pengiriman aktif, sistem GENIE secara otomatis mengalihkan tugas pengawasan ke PIC cadangan selama masa cuti.
+                <div class="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200/80 dark:border-amber-700/50 text-[11px] text-amber-800 dark:text-amber-200 leading-relaxed flex items-start gap-2">
+                    <i data-lucide="lightbulb" class="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" aria-hidden="true"></i>
+                    <span><strong>Otomasi Operasional:</strong> Apabila Anda bertindak sebagai PIC pada order pengiriman aktif, sistem GENIE secara otomatis mengalihkan tugas pengawasan ke PIC cadangan selama masa cuti.</span>
                 </div>
 
                 <div class="flex justify-end space-x-2 pt-2">
@@ -1010,9 +1011,9 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
     <!-- MODAL 3: AJUKAN KASBON MANDIRI                                 -->
     <!-- ============================================================== -->
     <div x-show="showKasbonModal" x-cloak
-         class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-sm">
-        <div @click.away="showKasbonModal = false"
-             class="bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-3xl max-w-2xl w-full p-6 shadow-2xl border border-slate-200 dark:border-zinc-800 space-y-4 max-h-[92vh] overflow-y-auto">
+         class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6">
+        <div @click="showKasbonModal = false" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
+        <div class="relative z-10 bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-[24px] sm:max-w-[94vw] lg:max-w-3xl w-full p-5 sm:p-6 pb-24 sm:pb-6 shadow-2xl border border-slate-200 dark:border-zinc-800 space-y-4 max-h-[96vh] sm:max-h-[90vh] overflow-y-auto">
             <div class="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-zinc-800">
                 <div>
                     <h3 class="text-base font-bold text-slate-900 dark:text-white">Form Pengajuan Kasbon Mandiri</h3>
@@ -1059,9 +1060,9 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
     <!-- MODAL 4: REGISTRASI WAJAH BIOMETRIK UU PDP                     -->
     <!-- ============================================================== -->
     <div x-show="showFaceRegisterModal" x-cloak
-         class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-sm">
-        <div @click.away="showFaceRegisterModal = false; stopCamera()"
-             class="bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-3xl max-w-2xl w-full p-6 shadow-2xl border border-slate-200 dark:border-zinc-800 space-y-4 max-h-[92vh] overflow-y-auto">
+         class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6">
+        <div @click="showFaceRegisterModal = false; stopCamera()" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
+        <div class="relative z-10 bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-[24px] sm:max-w-[94vw] lg:max-w-3xl w-full p-5 sm:p-6 pb-24 sm:pb-6 shadow-2xl border border-slate-200 dark:border-zinc-800 space-y-4 max-h-[96vh] sm:max-h-[90vh] overflow-y-auto">
             <div class="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-zinc-800">
                 <h3 class="text-base font-bold text-slate-900 dark:text-white">Registrasi Biometrik Wajah UU PDP</h3>
                 <button type="button" @click="showFaceRegisterModal = false; stopCamera()" aria-label="Tutup modal registrasi wajah" class="text-slate-400 hover:text-slate-600 dark:hover:text-zinc-300 p-1 cursor-pointer">

@@ -5,18 +5,21 @@
 @section('content')
 <div class="max-w-[1360px] mx-auto px-4 sm:px-6 space-y-6 pt-4 pb-28 lg:pb-12">
 
-    <div class="rounded-[16px] bg-white dark:bg-[#1C1C1E] p-5 border border-black/[0.06] dark:border-white/10 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-            <h1 class="text-xl font-bold text-slate-900 dark:text-white tracking-tight">Pusat Kebijakan HRM &amp; Kepatuhan</h1>
-            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                Periode Cut-Off Tanggal {{ $cutOff['cutoff_day'] }}: <strong>{{ $cutOff['start']->format('d M Y') }} – {{ $cutOff['end']->format('d M Y') }}</strong> • Reminder PKWT H-14 • Exit Clearance • Pengajuan Gaji HRD &rarr; Finance.
-            </p>
-        </div>
-        <a href="{{ route('hrm.index') }}" class="btn-apple-gray">
-            <i data-lucide="arrow-left" class="w-4 h-4"></i>
-            <span>Kembali ke HRM Hub</span>
-        </a>
-    </div>
+    <x-module-header
+        title="Pusat Kebijakan HRM &amp; Kepatuhan"
+        :subtitle="'Periode Cut-Off Tanggal ' . $cutOff['cutoff_day'] . ': ' . $cutOff['start']->format('d M Y') . ' – ' . $cutOff['end']->format('d M Y') . ' · Reminder PKWT H-14 · Exit Clearance · Pengajuan Gaji HRD → Finance.'"
+        :breadcrumbs="[
+            ['label' => 'HRM Hub', 'url' => route('hrm.index')],
+            ['label' => 'Kebijakan & Kepatuhan'],
+        ]"
+    >
+        <x-slot name="actions">
+            <a href="{{ route('hrm.index') }}" class="btn-apple-gray !h-9 !px-3.5 !text-xs">
+                <i data-lucide="arrow-left" class="w-4 h-4 shrink-0"></i>
+                <span>Kembali ke HRM Hub</span>
+            </a>
+        </x-slot>
+    </x-module-header>
 
     <!-- 1. Reminder Kontrak PKWT H-14 -->
     <div class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/10 overflow-hidden text-xs">

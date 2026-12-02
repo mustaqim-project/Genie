@@ -4,39 +4,23 @@
 
 @section('content')
 <div class="max-w-[1360px] mx-auto px-4 sm:px-6 space-y-6 pt-4 pb-28 lg:pb-12">
-    <!-- Header & Quick Navigation -->
-    <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-5 sm:p-6 border border-black/[0.06] dark:border-white/[0.08] shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-            <nav class="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 font-medium mb-1.5" aria-label="Breadcrumb">
-                <a href="{{ route('dashboard') }}" class="hover:text-[#0284c7] transition-colors flex items-center gap-1">
-                    <i data-lucide="home" class="w-3.5 h-3.5"></i>
-                    <span>Dashboard</span>
-                </a>
-                <i data-lucide="chevron-right" class="w-3 h-3 text-slate-300 dark:text-slate-600"></i>
-                <span class="text-slate-800 dark:text-white font-semibold">Finance & Tagihan</span>
-            </nav>
-            <h1 class="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">Pusat Keuangan & Penagihan Logistik</h1>
-            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Penagihan invoice klien, hutang vendor operasional (AP), likuiditas kas & bank, serta perpajakan</p>
-        </div>
-
-        <div class="flex flex-wrap items-center gap-2">
-            <a href="{{ route('finance.invoices.index') }}"
-               class="btn-apple-filled px-3.5 py-2 text-xs inline-flex items-center gap-1.5">
-                <i data-lucide="file-text" class="w-4 h-4 shrink-0"></i>
-                <span>Daftar Invoice</span>
-            </a>
-            <a href="{{ route('finance.cash-bank.index') }}"
-               class="btn-apple-gray px-3.5 py-2 text-xs inline-flex items-center gap-1.5 text-[#0284c7]">
-                <i data-lucide="landmark" class="w-4 h-4 shrink-0"></i>
+    <x-module-header
+        title="Pusat Keuangan & Penagihan Logistik"
+        subtitle="Penagihan invoice klien, hutang vendor operasional (AP), likuiditas kas & bank, serta perpajakan"
+        :breadcrumbs="[['label' => 'Finance & Tagihan']]"
+    >
+        <x-slot name="actions">
+            <a href="{{ route('finance.cash-bank.index') }}" class="btn-apple-gray !h-9 !px-3.5 !text-xs">
+                <i data-lucide="landmark" class="w-4 h-4 text-[#0284c7] shrink-0"></i>
                 <span>Kas &amp; Bank</span>
             </a>
             <div class="relative" x-data="{ openMore: false }">
                 <button type="button"
                         @click="openMore = !openMore"
                         @click.outside="openMore = false"
-                        class="btn-apple-gray px-3 py-2 text-xs inline-flex items-center gap-1.5">
+                        class="btn-apple-gray !h-9 !px-3 !text-xs">
                     <span>Lainnya</span>
-                    <i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>
+                    <i data-lucide="chevron-down" class="w-3.5 h-3.5 shrink-0"></i>
                 </button>
                 <div x-show="openMore" x-cloak class="absolute right-0 mt-1.5 w-48 rounded-xl bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 shadow-xl z-[60] py-1 text-xs divide-y divide-black/5 dark:divide-white/10">
                     <div class="py-1">
@@ -55,8 +39,12 @@
                     </div>
                 </div>
             </div>
-        </div>
-    </div>
+            <a href="{{ route('finance.invoices.index') }}" class="btn-apple-filled !h-9 !px-4 !text-xs">
+                <i data-lucide="file-text" class="w-4 h-4 shrink-0"></i>
+                <span>Daftar Invoice</span>
+            </a>
+        </x-slot>
+    </x-module-header>
 
     <!-- Apple HIG Bento Grid KPI Cards (Horizontal Snap Slider Mobile + Grid Desktop) -->
     <div class="flex gap-3 overflow-x-auto snap-x snap-mandatory no-scrollbar -mx-4 px-4 pb-1 sm:grid sm:grid-cols-3 sm:overflow-visible sm:mx-0 sm:px-0 sm:pb-0 sm:gap-4">

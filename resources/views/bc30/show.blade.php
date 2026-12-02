@@ -74,72 +74,33 @@
     </div>
     @endif
 
-    <!-- 3. Breadcrumb & Header Toolbar Tunggal (Above the Fold - Reference BC 2.0) -->
-    <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-5 sm:p-6 border border-black/[0.06] dark:border-white/[0.08] shadow-xs">
-        <nav class="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 font-medium mb-2" aria-label="Breadcrumb">
-            <a href="{{ route('dashboard') }}" class="hover:text-[#0284c7] transition-colors flex items-center gap-1">
-                <i data-lucide="home" class="w-3.5 h-3.5"></i>
-                <span>Dashboard</span>
-            </a>
-            <i data-lucide="chevron-right" class="w-3 h-3 text-slate-300 dark:text-slate-600"></i>
-            <a href="{{ route('bc30.index') }}" class="hover:text-[#0284c7] transition-colors">BC 3.0 (Ekspor)</a>
-            <i data-lucide="chevron-right" class="w-3 h-3 text-slate-300 dark:text-slate-600"></i>
-            <span class="text-slate-800 dark:text-white font-mono font-semibold">{{ $bc30->nomor_aju }}</span>
-        </nav>
-
-        @php
-            $officialValid = (bool) ($officialSchemaValidation['valid'] ?? false);
-            $officialSchemaVersion = $officialSchemaValidation['schema_version'] ?? \App\Services\Ceisa\CeisaPayloadSerializer::BC30_SCHEMA_VERSION;
-            $officialErrors = $officialSchemaValidation['errors'] ?? [];
-        @endphp
-
-        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-5 pt-2">
-            <div>
-                <div class="flex flex-wrap items-center gap-2 mb-2">
-                    <span class="px-2.5 py-0.5 rounded-lg text-xs font-semibold bg-[#0284c7]/10 text-[#0284c7] border border-[#0284c7]/20">
-                        BC 3.0 (PEB EKSPOR)
-                    </span>
-                    <span class="inline-flex items-center px-3 py-0.5 rounded-full text-xs font-semibold {{ $bc30->status_badge_class }}">
-                        {{ $bc30->status }}
-                    </span>
-                    @if($bc30->jalur)
-                        <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold font-mono {{ $bc30->jalur === 'HIJAU' ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-200/80' : ($bc30->jalur === 'KUNING' ? 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-400 border border-amber-200/80' : 'bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-400 border border-rose-200/80') }}">
-                            Jalur {{ $bc30->jalur }}
-                        </span>
-                    @endif
-                    <span class="px-2 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-slate-100 dark:bg-white/10 text-slate-700 dark:text-slate-300 border border-slate-200/80 dark:border-white/10">
-                        v{{ $bc30->version_number ?? 1 }}
-                    </span>
-                    <span class="px-2 py-0.5 rounded-full text-[11px] font-mono font-semibold {{ $officialValid ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-200/80' : 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-400 border border-amber-200/80' }}">
-                        Schema {{ $officialSchemaVersion }}: {{ $officialValid ? 'VALID' : count($officialErrors) . ' Gap' }}
-                    </span>
-                    @if(isset($shipment))
-                        <a href="{{ route('core.document.show', $shipment->id) }}" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-mono font-semibold bg-sky-50 dark:bg-sky-950/40 text-[#0284c7] border border-sky-200/80 hover:underline" title="Buka Workspace Proyek Ekspor">
-                            <i data-lucide="package" class="w-3 h-3"></i>
-                            <span>Proyek: {{ $shipment->shipment_number ?? $shipment->project_no }}</span>
-                        </a>
-                    @endif
-                </div>
-                <h1 class="text-2xl font-bold font-mono text-slate-900 dark:text-white tracking-tight">{{ $bc30->nomor_aju }}</h1>
-                <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500 dark:text-slate-400 mt-1">
-                    <span>
-                        Kantor Pabean Muat: <strong class="text-slate-700 dark:text-slate-300">{{ $bc30->kode_kantor }}</strong> ({{ $bc30->nama_kantor }})
-                    </span>
-                    <span class="text-slate-300 dark:text-slate-600">/</span>
-                    <span class="tabular-nums">Dibuat: {{ $bc30->created_at->format('d/m/Y H:i') }}</span>
-                    @if($bc30->ceisa_header_id)
-                        <span class="text-slate-300 dark:text-slate-600">/</span>
-                        <span class="font-mono text-slate-700 dark:text-slate-300">Header ID: <strong>{{ $bc30->ceisa_header_id }}</strong></span>
-                    @endif
-                    @if($bc30->submitted_at)
-                        <span class="text-slate-300 dark:text-slate-600">/</span>
-                        <span class="tabular-nums">Terkirim: {{ $bc30->submitted_at->format('d/m/Y H:i') }}</span>
-                    @endif
-                </div>
-            </div>
-
-            <!-- Action Buttons Host-to-Host (Apple HIG Icon-Only Group) -->
-            <div class="flex flex-wrap items-center gap-1.5 justify-end">
+    <!-- 3. Breadcrumb & Module Header -->
+    @php
+        $officialValid = (bool) ($officialSchemaValidation['valid'] ?? false);
+        $officialSchemaVersion = $officialSchemaValidation['schema_version'] ?? \App\Services\Ceisa\CeisaPayloadSerializer::BC30_SCHEMA_VERSION;
+        $officialErrors = $officialSchemaValidation['errors'] ?? [];
+        $bc30Subtitle = 'Kantor Pabean Muat: ' . $bc30->kode_kantor . ' (' . $bc30->nama_kantor . ') · Dibuat: ' . $bc30->created_at->format('d/m/Y H:i')
+            . ($bc30->ceisa_header_id ? ' · Header ID: ' . $bc30->ceisa_header_id : '')
+            . ($bc30->submitted_at ? ' · Terkirim: ' . $bc30->submitted_at->format('d/m/Y H:i') : '');
+        $bc30Badge = 'BC 3.0 · ' . $bc30->status . ($bc30->jalur ? ' · Jalur ' . $bc30->jalur : '') . ' · v' . ($bc30->version_number ?? 1);
+    @endphp
+    <x-module-header
+        :title="$bc30->nomor_aju"
+        :subtitle="$bc30Subtitle"
+        :badge="$bc30Badge"
+        badge-tone="sky"
+        :breadcrumbs="[
+            ['label' => 'BC 3.0 (Ekspor)', 'url' => route('bc30.index')],
+            ['label' => $bc30->nomor_aju],
+        ]"
+    >
+        <x-slot name="actions">
+            @if(isset($shipment))
+                <a href="{{ route('core.document.show', $shipment->id) }}" class="btn-apple-gray !h-9 !px-3 !text-xs" title="Buka Workspace Proyek Ekspor">
+                    <i data-lucide="package" class="w-3.5 h-3.5 text-[#0284c7] shrink-0"></i>
+                    <span class="font-mono">{{ $shipment->shipment_number ?? $shipment->project_no }}</span>
+                </a>
+            @endif
                 <!-- Cetak Formulir PEB BC 3.0 (PDF) -->
                 <a href="{{ route('pdf.peb', ['id' => $shipment?->id ?? $bc30->id, 'download' => 1]) }}"
                    class="w-9 h-9 rounded-xl border border-rose-200 dark:border-rose-900/60 bg-rose-50/70 dark:bg-rose-950/30 hover:bg-rose-100 text-rose-600 dark:text-rose-400 inline-flex items-center justify-center transition-colors shadow-2xs cursor-pointer"
@@ -285,8 +246,7 @@
                         <i data-lucide="download" class="w-4 h-4"></i>
                     </button>
                 </form>
-            </div>
-        </div>
+        </x-slot>
 
         <!-- Diagnostic Banner saat SUBMISSION_PENDING_RETRY atau REJECT -->
         @if(!empty($errorDiagnosis) && in_array(strtoupper((string) $bc30->status), ['SUBMISSION_PENDING_RETRY', 'REJECT'], true))
@@ -364,7 +324,7 @@
             </a>
         </div>
         @endif
-    </div>
+    </x-module-header>
 
     <!-- 4. Skema Alur Waterfall Pabean & Tracking Dokumen Terpadu (Match BC 2.0) -->
     @php
@@ -601,7 +561,7 @@
                                 <td class="py-3 px-3.5 font-mono font-bold text-[#0284c7]">
                                     {{ $item['posTarif'] ?? '-' }}
                                     @if(($item['pernyataanLartas'] ?? 'T') === 'Y')
-                                        <span class="block text-[9px] text-amber-600 font-bold mt-0.5">⚠️ LARTAS</span>
+                                        <span class="inline-flex items-center gap-1 text-[9px] text-amber-600 font-bold mt-0.5"><i data-lucide="alert-triangle" class="w-3 h-3 shrink-0" aria-hidden="true"></i> LARTAS</span>
                                     @endif
                                 </td>
                                 <td class="py-3 px-3.5">
@@ -881,26 +841,31 @@
 </div>
 
 <!-- Modal Upload Berkas Pelengkap (Standard Sky-Blue Apple HIG) -->
-<div id="modal-upload-pelengkap-bc30" class="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 hidden">
-    <div class="bg-white dark:bg-[#1C1C1E] w-full max-w-lg rounded-3xl border border-black/[0.08] dark:border-white/[0.1] shadow-2xl p-5 sm:p-6 space-y-4">
-        <div class="flex items-center justify-between border-b border-black/[0.06] dark:border-white/[0.08] pb-3">
-            <div class="flex items-center gap-2.5">
-                <div class="w-9 h-9 rounded-xl bg-[#0284c7]/10 text-[#0284c7] flex items-center justify-center">
+<div id="modal-upload-pelengkap-bc30" class="hidden fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6">
+    <div onclick="document.getElementById('modal-upload-pelengkap-bc30')?.classList.add('hidden')" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
+    <div class="relative z-10 w-full sm:max-w-[94vw] lg:max-w-2xl max-h-[96vh] sm:max-h-[90vh] bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-[24px] border border-black/[0.08] dark:border-white/[0.1] shadow-2xl flex flex-col overflow-hidden">
+        <div class="sm:hidden pt-3 pb-1 flex justify-center shrink-0">
+            <span class="w-10 h-1.5 rounded-full bg-slate-300 dark:bg-white/20"></span>
+        </div>
+        <div class="px-5 sm:px-6 py-4 flex items-center justify-between border-b border-black/[0.06] dark:border-white/[0.08] shrink-0">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-9 h-9 rounded-xl bg-[#0284c7]/10 text-[#0284c7] flex items-center justify-center shrink-0">
                     <i data-lucide="upload-cloud" class="w-5 h-5"></i>
                 </div>
-                <div>
-                    <h3 class="font-bold text-sm text-slate-900 dark:text-white">Unggah Berkas Fisik Pelengkap PEB</h3>
-                    <p class="text-[11px] text-slate-500">Arsip digital ekspor &amp; kelengkapan booking shipping line</p>
+                <div class="min-w-0">
+                    <h3 class="font-bold text-sm text-slate-900 dark:text-white truncate">Unggah Berkas Fisik Pelengkap PEB</h3>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">Arsip digital ekspor &amp; kelengkapan booking shipping line</p>
                 </div>
             </div>
             <button type="button"
                     onclick="document.getElementById('modal-upload-pelengkap-bc30')?.classList.add('hidden')"
-                    class="p-1 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer">
+                    aria-label="Tutup"
+                    class="w-10 h-10 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10 flex items-center justify-center shrink-0 cursor-pointer">
                 <i data-lucide="x" class="w-5 h-5"></i>
             </button>
         </div>
 
-        <form id="form-upload-pelengkap-bc30" action="{{ route('bc30.upload-document', $bc30->id) }}" method="POST" enctype="multipart/form-data" class="space-y-3.5 text-xs">
+        <form id="form-upload-pelengkap-bc30" action="{{ route('bc30.upload-document', $bc30->id) }}" method="POST" enctype="multipart/form-data" class="p-5 sm:p-6 space-y-3.5 text-xs overflow-y-auto flex-1 pb-24 sm:pb-6">
             @csrf
             <div>
                 <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Jenis Dokumen <span class="text-rose-500">*</span></label>
@@ -936,12 +901,12 @@
             <div class="flex items-center justify-end gap-2 pt-3 border-t border-black/[0.06] dark:border-white/[0.08]">
                 <button type="button"
                         onclick="document.getElementById('modal-upload-pelengkap-bc30')?.classList.add('hidden')"
-                        class="px-4 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-slate-100 dark:bg-white/5 hover:bg-slate-200 text-slate-700 dark:text-slate-200 font-semibold cursor-pointer">
+                        class="btn-apple-gray !h-10 !px-4 !text-xs">
                     Batal
                 </button>
                 <button type="submit"
-                        class="px-4 py-2 rounded-xl bg-[#0284c7] hover:bg-[#0066D6] text-white font-semibold inline-flex items-center gap-1.5 shadow-xs cursor-pointer">
-                    <i data-lucide="check" class="w-4 h-4"></i>
+                        class="btn-apple-filled !h-10 !px-4 !text-xs">
+                    <i data-lucide="check" class="w-4 h-4 shrink-0"></i>
                     <span>Simpan &amp; Unggah</span>
                 </button>
             </div>

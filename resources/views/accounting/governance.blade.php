@@ -6,16 +6,22 @@
 <div class="max-w-[1360px] mx-auto px-4 sm:px-6 space-y-6 pt-4 pb-28 lg:pb-12"
      x-data="{ tab: 'depreciation' }">
 
-    <div class="rounded-[16px] bg-white dark:bg-[#1C1C1E] p-5 border border-black/[0.06] dark:border-white/10 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-            <h1 class="text-xl font-bold text-slate-900 dark:text-white tracking-tight">Accounting Governance — Depresiasi, Akta &amp; Annual Budget</h1>
-            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Penyusutan aset perusahaan berkala, histori Akta &amp; Pemegang Saham, dan Manajemen Annual Budget terpisah (independen).</p>
-        </div>
-        <a href="{{ route('accounting.index') }}" class="btn-apple-gray">
-            <i data-lucide="arrow-left" class="w-4 h-4"></i>
-            <span>Kembali ke Buku Besar</span>
-        </a>
-    </div>
+    <x-module-header
+        title="Accounting Governance — Depresiasi, Akta &amp; Annual Budget"
+        subtitle="Penyusutan aset perusahaan berkala, histori Akta &amp; Pemegang Saham, dan Manajemen Annual Budget terpisah."
+        :breadcrumbs="[
+            ['label' => 'Dashboard', 'url' => route('dashboard')],
+            ['label' => 'Akuntansi & GL', 'url' => route('accounting.index')],
+            ['label' => 'Governance']
+        ]"
+    >
+        <x-slot name="actions">
+            <a href="{{ route('accounting.index') }}" class="btn-apple-gray w-full sm:w-auto">
+                <i data-lucide="arrow-left" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+                <span>Kembali ke Buku Besar</span>
+            </a>
+        </x-slot>
+    </x-module-header>
 
     <div class="flex flex-wrap gap-2 text-xs font-semibold">
         <button type="button" @click="tab = 'depreciation'" :class="tab === 'depreciation' ? 'bg-[#0284c7] text-white' : 'bg-white dark:bg-[#1C1C1E] text-slate-600 dark:text-slate-300 border border-black/10'" class="px-4 py-2 rounded-xl cursor-pointer">1. Depresiasi Aset Berkala</button>

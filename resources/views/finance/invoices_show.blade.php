@@ -5,55 +5,24 @@
 @section('content')
 <div class="max-w-[1360px] mx-auto px-4 sm:px-6 space-y-6 pt-4 pb-28 lg:pb-12" x-data="{ showPayModal: false, showSendMailModal: false, showReviseModal: false, showAddItemModal: false }">
 
-    <!-- Breadcrumb -->
-    <x-breadcrumb :items="[
-        ['label' => 'Dashboard', 'url' => route('dashboard')],
-        ['label' => 'Finance', 'url' => route('finance.index')],
-        ['label' => 'Daftar Invoice', 'url' => route('finance.invoices.index')],
-        ['label' => $invoice->invoice_number ?? $invoice->invoice_no]
-    ]" />
-
-    <!-- Apple HIG Module Header Bar -->
-    <div class="mb-6 rounded-[16px] bg-white dark:bg-[#1C1C1E] p-4 sm:p-5 border border-slate-200/80 dark:border-white/10 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div class="flex items-center gap-3">
-            <a href="{{ route('finance.invoices.index') }}" 
-               class="btn-apple-gray !p-2 rounded-xl" 
-               title="Kembali ke Daftar Tagihan">
-                <i data-lucide="arrow-left" class="w-4 h-4"></i>
-            </a>
-            <div>
-                <div class="flex items-center gap-2.5 flex-wrap">
-                    <h1 class="text-xl sm:text-2xl font-bold font-apple-display tracking-tight text-slate-900 dark:text-white">
-                        {{ $invoice->invoice_number ?? $invoice->invoice_no }}
-                    </h1>
-                    <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase {{ ($invoice->invoice_type ?? 'JASA') === 'REMBES' ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300' : 'bg-sky-500/15 text-sky-700 dark:text-sky-300' }}">
-                        {{ $invoice->invoice_type ?? 'JASA' }}
-                    </span>
-                    @if(($invoice->revision_number ?? 0) > 0)
-                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-500/15 text-purple-700 dark:text-purple-300">Revisi #{{ $invoice->revision_number }}</span>
-                    @endif
-                    @if($invoice->status === 'PAID')
-                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700">
-                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-pulse"></span> LUNAS (PAID)
-                        </span>
-                    @elseif($invoice->jatuh_tempo && $invoice->jatuh_tempo->isPast())
-                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-rose-100 dark:bg-rose-950/50 text-rose-800 dark:text-rose-300 border border-rose-300 dark:border-rose-700">
-                            <span class="w-1.5 h-1.5 rounded-full bg-rose-600"></span> OVERDUE
-                        </span>
-                    @else
-                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-100 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-700">
-                            <span class="w-1.5 h-1.5 rounded-full bg-amber-600"></span> MENUNGGU PEMBAYARAN
-                        </span>
-                    @endif
-                </div>
-                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                    Tagihan resmi Freight Forwarding & Jasa PPJK Kepabeanan
-                </p>
-            </div>
-        </div>
-
-        <!-- Action Buttons -->
-        <div class="flex items-center gap-2">
+    @php
+        $invNumber = $invoice->invoice_number ?? $invoice->invoice_no;
+        $invStatusText = $invoice->status === 'PAID' ? 'LUNAS (PAID)' : (($invoice->jatuh_tempo && $invoice->jatuh_tempo->isPast()) ? 'OVERDUE' : 'MENUNGGU PEMBAYARAN');
+        $invBadge = ($invoice->invoice_type ?? 'JASA') . (($invoice->revision_number ?? 0) > 0 ? ' · Revisi #' . $invoice->revision_number : '') . ' · ' . $invStatusText;
+        $invTone = $invoice->status === 'PAID' ? 'emerald' : (($invoice->jatuh_tempo && $invoice->jatuh_tempo->isPast()) ? 'rose' : 'amber');
+    @endphp
+    <x-module-header
+        :title="$invNumber"
+        subtitle="Tagihan resmi Freight Forwarding & Jasa PPJK Kepabeanan"
+        :badge="$invBadge"
+        :badge-tone="$invTone"
+        :breadcrumbs="[
+            ['label' => 'Finance', 'url' => route('finance.index')],
+            ['label' => 'Daftar Invoice', 'url' => route('finance.invoices.index')],
+            ['label' => $invNumber],
+        ]"
+    >
+        <x-slot name="actions">
             <button type="button" @click="showSendMailModal = true"
                     class="btn-apple-gray text-purple-700 dark:text-purple-300 font-semibold inline-flex items-center gap-1.5"
                     title="Kirim Email Tagihan Resmi (Divisi Finance)">
@@ -91,13 +60,13 @@
                 </button>
                 @endcan
             @endif
-        </div>
-    </div>
+        </x-slot>
+    </x-module-header>
 
-    <!-- Bento KPI Summary Grid -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6 text-xs">
+    <!-- Bento KPI Summary Grid (Horizontal Snap Slider Mobile + Grid Desktop) -->
+    <div class="flex gap-3 overflow-x-auto snap-x snap-mandatory no-scrollbar -mx-4 px-4 pb-1 sm:grid sm:grid-cols-2 lg:grid-cols-4 sm:overflow-visible sm:mx-0 sm:px-0 sm:pb-0 sm:gap-4 text-xs">
         <!-- Total Tagihan -->
-        <div class="bg-slate-900 text-white p-5 rounded-2xl shadow-xs border border-slate-800">
+        <div class="snap-start shrink-0 w-[230px] sm:w-auto bg-slate-900 text-white p-5 rounded-2xl shadow-xs border border-slate-800">
             <span class="text-slate-400 font-bold uppercase tracking-wider block text-[10px] mb-1">Total Nilai Tagihan (Grand Total)</span>
             <span class="text-2xl font-black font-mono tabular-nums text-white">Rp {{ number_format($invoice->total_tagihan_idr, 0, ',', '.') }}</span>
             <div class="mt-2 text-[11px] text-slate-300 flex items-center gap-1.5">
@@ -557,7 +526,7 @@
              x-transition:leave="transition ease-in duration-150"
              x-transition:leave-start="opacity-100 translate-y-0 sm:scale-100"
              x-transition:leave-end="opacity-0 translate-y-8 sm:translate-y-0 sm:scale-95"
-             class="relative z-10 bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-3xl border border-slate-200/90 dark:border-white/10 shadow-2xl max-w-lg w-full p-6 text-xs space-y-4">
+             class="relative z-10 bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-[24px] border border-slate-200/90 dark:border-white/10 shadow-2xl sm:max-w-[94vw] lg:max-w-3xl max-h-[96vh] sm:max-h-[90vh] overflow-y-auto w-full p-5 sm:p-6 pb-24 sm:pb-6 text-xs space-y-4">
             
             <div class="sm:hidden w-12 h-1.5 bg-slate-200 dark:bg-white/20 rounded-full mx-auto -mt-2 mb-3"></div>
 
@@ -645,9 +614,9 @@
     </div>
 
     <!-- Modal Tambah Item Invoice (sebelum pembayaran) -->
-    <div x-show="showAddItemModal" x-cloak class="fixed inset-0 z-[210] flex items-center justify-center p-4">
-        <div class="fixed inset-0 bg-black/60 backdrop-blur-sm" @click="showAddItemModal = false"></div>
-        <div class="relative z-10 w-full max-w-md bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/10 dark:border-white/10 shadow-2xl p-5 space-y-4 text-xs">
+    <div x-show="showAddItemModal" x-cloak class="fixed inset-0 z-[210] flex items-end sm:items-center justify-center p-0 sm:p-6">
+        <div class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md" @click="showAddItemModal = false"></div>
+        <div class="relative z-10 w-full sm:max-w-[94vw] lg:max-w-2xl max-h-[96vh] sm:max-h-[90vh] overflow-y-auto bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-[24px] border border-black/10 dark:border-white/10 shadow-2xl p-5 sm:p-6 pb-24 sm:pb-6 space-y-4 text-xs">
             <div class="flex items-center justify-between pb-2 border-b border-black/5 dark:border-white/10">
                 <h3 class="text-sm font-bold text-slate-900 dark:text-white">Tambah Item Tagihan</h3>
                 <button type="button" @click="showAddItemModal = false" class="btn-apple-gray !p-1 rounded-full"><i data-lucide="x" class="w-4 h-4"></i></button>
@@ -690,9 +659,9 @@
     </div>
 
     <!-- Modal Revisi Invoice (setelah ada pembayaran) -->
-    <div x-show="showReviseModal" x-cloak class="fixed inset-0 z-[210] flex items-center justify-center p-4">
-        <div class="fixed inset-0 bg-black/60 backdrop-blur-sm" @click="showReviseModal = false"></div>
-        <div class="relative z-10 w-full max-w-md bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/10 dark:border-white/10 shadow-2xl p-5 space-y-4 text-xs">
+    <div x-show="showReviseModal" x-cloak class="fixed inset-0 z-[210] flex items-end sm:items-center justify-center p-0 sm:p-6">
+        <div class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md" @click="showReviseModal = false"></div>
+        <div class="relative z-10 w-full sm:max-w-[94vw] lg:max-w-2xl max-h-[96vh] sm:max-h-[90vh] overflow-y-auto bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-[24px] border border-black/10 dark:border-white/10 shadow-2xl p-5 sm:p-6 pb-24 sm:pb-6 space-y-4 text-xs">
             <div class="flex items-center justify-between pb-2 border-b border-black/5 dark:border-white/10">
                 <h3 class="text-sm font-bold text-slate-900 dark:text-white">Revisi Invoice (Koreksi Pasca Bayar)</h3>
                 <button type="button" @click="showReviseModal = false" class="btn-apple-gray !p-1 rounded-full"><i data-lucide="x" class="w-4 h-4"></i></button>

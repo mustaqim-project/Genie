@@ -85,72 +85,57 @@
 <div class="max-w-[1360px] mx-auto px-4 sm:px-6 space-y-6 pt-4 pb-28 lg:pb-12"
      x-data="bc30IndexPage">
 
-    <!-- 1. ZONE 1: BREADCRUMB, HEADER & EXECUTIVE KPI SNAPSHOT -->
-    <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-5 sm:p-6 border border-black/[0.06] dark:border-white/[0.08] shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div class="min-w-0">
-            <nav class="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 font-medium mb-1.5" aria-label="Breadcrumb">
-                <a href="{{ route('dashboard') }}" class="hover:text-[#0284c7] transition-colors flex items-center gap-1">
-                    <i data-lucide="home" class="w-3.5 h-3.5"></i>
-                    <span>Dashboard</span>
-                </a>
-                <i data-lucide="chevron-right" class="w-3 h-3 text-slate-300 dark:text-slate-600"></i>
-                <span class="text-slate-800 dark:text-white font-semibold truncate">Pemberitahuan Ekspor Barang (BC 3.0)</span>
-            </nav>
-            <h1 class="text-2xl font-bold text-slate-900 dark:text-white tracking-tight flex flex-wrap items-center gap-2.5">
-                <span>Dokumen Pabean Ekspor (BC 3.0 PEB)</span>
-                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-sky-50 dark:bg-sky-950/60 text-[#0284c7] border border-sky-200/80">
-                    CEISA 4.0 DJBC
-                </span>
-            </h1>
-            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Manajemen pengajuan PEB CEISA 4.0 DJBC, monitoring integrasi H2H, penjaluran ekspor, dan perizinan Lartas ekspor.</p>
-        </div>
-
-        <div class="flex items-center gap-1.5 flex-wrap justify-end shrink-0">
+    <!-- 1. ZONE 1: MODULE HEADER & EXECUTIVE KPI SNAPSHOT -->
+    <x-module-header
+        title="Dokumen Pabean Ekspor (BC 3.0 PEB)"
+        subtitle="Manajemen pengajuan PEB CEISA 4.0 DJBC, monitoring integrasi H2H, penjaluran ekspor, dan perizinan Lartas ekspor."
+        badge="CEISA 4.0 DJBC"
+        badge-tone="sky"
+        :breadcrumbs="[['label' => 'Pemberitahuan Ekspor Barang (BC 3.0)']]"
+    >
+        <x-slot name="actions">
             @can('setting.manage')
             <form action="{{ route('config.sync-all') }}" method="POST" class="inline">
                 @csrf
                 <button type="submit"
-                        class="w-9 h-9 rounded-xl border border-emerald-300 dark:border-emerald-800 bg-emerald-50/80 dark:bg-emerald-950/40 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 text-emerald-700 dark:text-emerald-400 inline-flex items-center justify-center transition-colors shadow-2xs cursor-pointer"
-                        title="Tarik Data Terbaru dari CEISA 4.0 (Tanpa Mengirim Dokumen)"
-                        aria-label="Tarik Data CEISA">
-                    <i data-lucide="download-cloud" class="w-4 h-4 shrink-0 text-emerald-600 dark:text-emerald-400"></i>
+                        class="btn-apple-gray !h-9 !px-3.5 !text-xs"
+                        title="Tarik Data Terbaru dari CEISA 4.0 (Tanpa Mengirim Dokumen)">
+                    <i data-lucide="download-cloud" class="w-3.5 h-3.5 shrink-0 text-emerald-600 dark:text-emerald-400"></i>
+                    <span>Tarik CEISA</span>
                 </button>
             </form>
             @endcan
 
-            <!-- Toggle Panel Monitor Integrasi CEISA -->
             <button type="button"
                     @click="monitorOpen = !monitorOpen"
-                    :class="monitorOpen ? 'bg-[#0284c7]/10 text-[#0284c7] border-[#0284c7]/40' : 'border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/10'"
-                    class="relative w-9 h-9 rounded-xl border inline-flex items-center justify-center transition-colors shadow-2xs cursor-pointer"
-                    title="Monitor Status Integrasi & Troubleshooting CEISA Ekspor"
-                    aria-label="Monitor Integrasi CEISA">
-                <i data-lucide="activity" class="w-4 h-4 shrink-0"></i>
+                    class="btn-apple-gray !h-9 !px-3.5 !text-xs relative"
+                    title="Monitor Status Integrasi & Troubleshooting CEISA Ekspor">
+                <i data-lucide="activity" class="w-3.5 h-3.5 shrink-0 text-[#0284c7]"></i>
+                <span>Monitor H2H</span>
                 @if(($stats['needs_attention'] ?? 0) > 0)
-                    <span class="absolute -top-1 -right-1 px-1 min-w-[16px] h-4 rounded-full text-[9px] font-mono font-bold bg-rose-500 text-white inline-flex items-center justify-center">{{ $stats['needs_attention'] }}</span>
+                    <span class="px-1.5 min-w-[18px] h-4 rounded-full text-[9px] font-mono font-bold bg-rose-500 text-white inline-flex items-center justify-center">{{ $stats['needs_attention'] }}</span>
                 @endif
             </button>
 
-            <!-- Tombol Trigger AI HS & Lartas Detector -->
             <button type="button"
                     @click="aiModalOpen = true"
-                    class="w-9 h-9 rounded-xl border border-sky-300 dark:border-sky-800 bg-sky-50/80 dark:bg-sky-950/40 hover:bg-sky-100 dark:hover:bg-sky-900/60 text-[#0284c7] inline-flex items-center justify-center transition-colors shadow-2xs cursor-pointer"
-                    title="Deteksi HS Code & Skrining Lartas AI"
-                    aria-label="Deteksi HS Code & Lartas AI">
-                <i data-lucide="sparkles" class="w-4 h-4 shrink-0 text-[#0284c7]"></i>
+                    class="btn-apple-gray !h-9 !px-3.5 !text-xs"
+                    title="Deteksi HS Code & Skrining Lartas AI">
+                <i data-lucide="sparkles" class="w-3.5 h-3.5 shrink-0 text-[#0284c7]"></i>
+                <span>Deteksi HS AI</span>
             </button>
 
             @can('document.create')
             <button type="button"
                     onclick="document.getElementById('modal-create-bc30').classList.remove('hidden')"
-                    class="btn-apple-filled !w-9 !h-9 !p-0 inline-flex items-center justify-center rounded-xl shadow-xs cursor-pointer"
-                    title="Buat Pengajuan BC 3.0 (PEB) Baru"
-                    aria-label="Buat Pengajuan BC 3.0 Baru">
-                <i data-lucide="plus" class="w-4.5 h-4.5 shrink-0"></i>
+                    class="btn-apple-filled !h-9 !px-4 !text-xs"
+                    title="Buat Pengajuan BC 3.0 (PEB) Baru">
+                <i data-lucide="plus" class="w-3.5 h-3.5 shrink-0"></i>
+                <span>Buat BC 3.0</span>
             </button>
             @endcan
-        </div>
-    </div>
+        </x-slot>
+    </x-module-header>
 
     <!-- Apple HIG Bento Grid KPI Summary (Horizontal Snap Slider Mobile + Grid Desktop) -->
     <div class="flex gap-3 overflow-x-auto snap-x snap-mandatory no-scrollbar -mx-4 px-4 pb-1 sm:grid sm:grid-cols-3 lg:grid-cols-6 sm:overflow-visible sm:mx-0 sm:px-0 sm:pb-0 sm:gap-4">
@@ -369,8 +354,8 @@
             <div class="sm:col-span-2">
                 <select name="lartas" class="w-full px-3 py-2 text-xs rounded-xl border border-black/10 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-slate-900 dark:text-white font-medium focus:outline-none focus:ring-2 focus:ring-amber-500">
                     <option value="">-- Semua Lartas --</option>
-                    <option value="yes" {{ request('lartas') === 'yes' ? 'selected' : '' }}>⚠️ Wajib Lartas</option>
-                    <option value="no" {{ request('lartas') === 'no' ? 'selected' : '' }}>✓ Bebas Lartas</option>
+                    <option value="yes" {{ request('lartas') === 'yes' ? 'selected' : '' }}>Wajib Lartas</option>
+                    <option value="no" {{ request('lartas') === 'no' ? 'selected' : '' }}>Bebas Lartas</option>
                 </select>
             </div>
 
@@ -395,12 +380,14 @@
             </a>
             <a href="{{ route('bc30.index', array_merge(request()->except('lartas'), ['lartas' => 'yes'])) }}"
                class="px-3 py-1.5 rounded-xl text-xs font-semibold transition-all inline-flex items-center gap-1.5 {{ request('lartas') === 'yes' ? 'bg-amber-500 text-white shadow-xs' : 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-400 border border-amber-200/80 hover:bg-amber-100' }}">
-                <span>⚠️ Wajib Lartas</span>
+                <i data-lucide="alert-triangle" class="w-3.5 h-3.5 shrink-0" aria-hidden="true"></i>
+                <span>Wajib Lartas</span>
                 <span class="px-1.5 py-0.2 rounded-md bg-white/30 text-[10px] font-mono font-bold">{{ $stats['lartas_products'] ?? 0 }} Produk</span>
             </a>
             <a href="{{ route('bc30.index', array_merge(request()->except('lartas'), ['lartas' => 'no'])) }}"
                class="px-3 py-1.5 rounded-xl text-xs font-semibold transition-all inline-flex items-center gap-1.5 {{ request('lartas') === 'no' ? 'bg-emerald-600 text-white shadow-xs' : 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-200/80 hover:bg-emerald-100' }}">
-                <span>✓ Bebas Lartas</span>
+                <i data-lucide="check-circle-2" class="w-3.5 h-3.5 shrink-0" aria-hidden="true"></i>
+                <span>Bebas Lartas</span>
                 <span class="px-1.5 py-0.2 rounded-md bg-white/30 text-[10px] font-mono font-bold">{{ $stats['non_lartas_docs'] ?? 0 }} Dok</span>
             </a>
         </div>
@@ -594,26 +581,29 @@
     <!-- 4. MODAL DETEKSI HS CODE EKSPOR & LARTAS AI -->
     <div x-show="aiModalOpen"
          x-cloak
-         class="fixed inset-0 z-[200] overflow-y-auto bg-black/55 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
+         class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6"
          role="dialog"
          aria-modal="true">
-        <div @click.away="aiModalOpen = false"
-             class="bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-3xl border border-black/10 dark:border-white/10 shadow-2xl max-w-3xl w-full p-5 sm:p-6 text-xs space-y-4 max-h-[92vh] overflow-y-auto pb-24 sm:pb-6">
-
-            <div class="flex items-center justify-between pb-3 border-b border-black/[0.06] dark:border-white/[0.06]">
-                <div class="flex items-center gap-2.5">
-                    <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-500 to-sky-500 text-white flex items-center justify-center font-bold shadow-xs">
+        <div @click="aiModalOpen = false" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
+        <div class="relative z-10 w-full sm:max-w-[94vw] lg:max-w-4xl max-h-[96vh] sm:max-h-[90vh] bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-[24px] border border-black/10 dark:border-white/10 shadow-2xl text-xs flex flex-col overflow-hidden">
+            <div class="sm:hidden pt-3 pb-1 flex justify-center shrink-0">
+                <span class="w-10 h-1.5 rounded-full bg-slate-300 dark:bg-white/20"></span>
+            </div>
+            <div class="px-5 sm:px-6 py-4 flex items-center justify-between border-b border-black/[0.06] dark:border-white/[0.06] shrink-0">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-500 to-sky-500 text-white flex items-center justify-center font-bold shadow-xs shrink-0">
                         <i data-lucide="sparkles" class="w-4 h-4"></i>
                     </div>
-                    <div>
-                        <h3 class="text-sm font-bold text-slate-900 dark:text-white">AI HS Code &amp; Lartas Product Detector (BTKI 2022)</h3>
-                        <p class="text-[11px] text-slate-500 dark:text-slate-400">Deteksi 8-digit pos tarif ekspor, tarif Bea Keluar (BK), dan persyaratan perizinan K/L.</p>
+                    <div class="min-w-0">
+                        <h3 class="text-sm font-bold text-slate-900 dark:text-white truncate">AI HS Code &amp; Lartas Product Detector (BTKI 2022)</h3>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">Deteksi 8-digit pos tarif ekspor, tarif Bea Keluar (BK), dan persyaratan perizinan K/L.</p>
                     </div>
                 </div>
-                <button type="button" @click="aiModalOpen = false" class="p-2 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-white cursor-pointer" aria-label="Tutup Detector AI">
+                <button type="button" @click="aiModalOpen = false" class="w-10 h-10 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10 flex items-center justify-center shrink-0 cursor-pointer" aria-label="Tutup Detector AI">
                     <i data-lucide="x" class="w-4 h-4"></i>
                 </button>
             </div>
+            <div class="p-5 sm:p-6 space-y-4 overflow-y-auto flex-1 pb-24 sm:pb-6">
 
             <div class="space-y-3">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
@@ -679,7 +669,8 @@
                         <template x-if="aiResult?.has_lartas">
                             <div>
                                 <span class="px-2.5 py-1 rounded-full text-[10px] font-black bg-amber-100 text-amber-800 border border-amber-300 inline-flex items-center gap-1">
-                                    <span>⚠️ WAJIB LARTAS EKSPOR</span>
+                                    <i data-lucide="alert-triangle" class="w-3 h-3 shrink-0" aria-hidden="true"></i>
+                                    <span>WAJIB LARTAS EKSPOR</span>
                                 </span>
                                 <div class="text-[10px] text-amber-700 dark:text-amber-400 font-semibold mt-1" x-text="aiResult?.lartas_info || aiResult?.lartas"></div>
                             </div>
@@ -687,7 +678,8 @@
                         <template x-if="!aiResult?.has_lartas">
                             <div>
                                 <span class="px-2.5 py-1 rounded-full text-[10px] font-black bg-emerald-100 text-emerald-800 border border-emerald-300 inline-flex items-center gap-1">
-                                    <span>✓ BEBAS LARTAS EKSPOR</span>
+                                    <i data-lucide="check-circle-2" class="w-3 h-3 shrink-0" aria-hidden="true"></i>
+                                    <span>BEBAS LARTAS EKSPOR</span>
                                 </span>
                             </div>
                         </template>
@@ -696,7 +688,7 @@
 
                 <div class="pt-2 flex items-center justify-end gap-2">
                     <a :href="'{{ route('bc30.create') }}?hs_code=' + encodeURIComponent((aiResult?.clean_code || aiResult?.hs_code || aiResult?.code || '').replace(/[^0-9]/g, '')) + '&uraian=' + encodeURIComponent(aiResult?.description || aiResult?.desc || aiQuery)"
-                       class="btn-apple-filled px-4 py-2 text-xs inline-flex items-center gap-1.5">
+                       class="btn-apple-filled !h-10 !px-4 !text-xs inline-flex items-center gap-1.5">
                         <span>Buat Pengajuan PEB dengan Pos Tarif Ini</span>
                         <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
                     </a>
@@ -704,9 +696,10 @@
             </div>
 
             <div class="pt-2 border-t border-black/[0.06] dark:border-white/[0.06] flex justify-end">
-                <button type="button" @click="aiModalOpen = false" class="btn-apple-gray px-4 py-2 text-xs cursor-pointer">
+                <button type="button" @click="aiModalOpen = false" class="btn-apple-gray !h-10 !px-4 !text-xs cursor-pointer">
                     Tutup
                 </button>
+            </div>
             </div>
         </div>
     </div>

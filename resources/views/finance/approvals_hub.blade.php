@@ -5,16 +5,25 @@
 @section('content')
 <div class="max-w-[1360px] mx-auto px-4 sm:px-6 space-y-6 pt-4 pb-28 lg:pb-12">
 
-    <div class="rounded-[16px] bg-white dark:bg-[#1C1C1E] p-5 border border-black/[0.06] dark:border-white/10 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-            <h1 class="text-xl font-bold text-slate-900 dark:text-white tracking-tight">Pusat Approval Keuangan &amp; Pencairan</h1>
-            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Approval Pengajuan Expense (Traffic/DO/Dokumen), Pembayaran DO (Opsi 1 &amp; 2), Verifikasi Transfer Klien, dan Rekap Gaji HRD.</p>
-        </div>
-        <div class="flex gap-2">
-            <a href="{{ route('finance.reports') }}" class="btn-apple-tinted">9 Laporan Finance</a>
-            <a href="{{ route('finance.cash-bank.index') }}" class="btn-apple-gray">Kas &amp; Bank</a>
-        </div>
-    </div>
+    <x-module-header
+        title="Pusat Approval Keuangan &amp; Pencairan"
+        subtitle="Approval Pengajuan Expense (Traffic/DO/Dokumen), Pembayaran DO (Opsi 1 &amp; 2), Verifikasi Transfer Klien, dan Rekap Gaji HRD."
+        :breadcrumbs="[
+            ['label' => 'Finance', 'url' => route('finance.index')],
+            ['label' => 'Pusat Approval Keuangan'],
+        ]"
+    >
+        <x-slot name="actions">
+            <a href="{{ route('finance.reports') }}" class="btn-apple-gray !h-9 !px-3.5 !text-xs">
+                <i data-lucide="bar-chart-3" class="w-3.5 h-3.5 text-[#0284c7] shrink-0"></i>
+                <span>9 Laporan Finance</span>
+            </a>
+            <a href="{{ route('finance.cash-bank.index') }}" class="btn-apple-gray !h-9 !px-3.5 !text-xs">
+                <i data-lucide="landmark" class="w-3.5 h-3.5 shrink-0"></i>
+                <span>Kas &amp; Bank</span>
+            </a>
+        </x-slot>
+    </x-module-header>
 
     <!-- 1. Form Pengajuan Expense Baru -->
     <div class="rounded-2xl bg-white dark:bg-[#1C1C1E] p-5 border border-black/[0.06] dark:border-white/10">

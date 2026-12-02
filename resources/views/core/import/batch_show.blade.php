@@ -5,46 +5,37 @@
 @section('content')
 <div class="max-w-[1360px] mx-auto px-4 sm:px-6 space-y-6 pt-4 pb-28 lg:pb-12">
 
-    <!-- Header Toolbar -->
-    <header class="rounded-[16px] backdrop-blur-md bg-white/75 dark:bg-[#1C1C1E]/75 border border-black/5 dark:border-white/10 px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-sm">
-        <div>
-            <div class="flex items-center gap-2.5">
-                <a href="{{ route('core.import.index') }}" class="p-1 rounded-[8px] hover:bg-black/5 dark:hover:bg-white/10 text-black/60 dark:text-white/60 transition">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18"/></svg>
-                </a>
-                <h1 class="text-[20px] sm:text-[22px] font-bold text-black dark:text-white tracking-tight">
-                    Batch: {{ $batch->batch_no }}
-                </h1>
-                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#0284c7]/10 text-[#0284c7]">
-                    {{ $documents->count() }} Dokumen Logis
-                </span>
-                @if($batch->type === 'EXPORT')
-                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#AF52DE]/15 text-[#AF52DE]">EKSPOR (BC 3.0)</span>
-                @elseif($batch->type === 'IMPORT')
-                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#0284c7]/15 text-[#0284c7]">IMPOR (BC 2.0)</span>
-                @endif
-            </div>
-            <p class="text-[13px] text-black/50 dark:text-white/50 mt-1 leading-snug">
-                Diunggah oleh {{ $batch->uploader?->name ?? 'System' }} pada {{ $batch->created_at->format('d M Y H:i') }} | Status: {{ $batch->status }}
-            </p>
-        </div>
-
-        <div class="flex items-center gap-2">
+    @php
+        $batchBadge = $documents->count() . ' Dokumen Logis' . ($batch->type === 'EXPORT' ? ' · EKSPOR (BC 3.0)' : ($batch->type === 'IMPORT' ? ' · IMPOR (BC 2.0)' : ''));
+    @endphp
+    <x-module-header
+        :title="'Batch: ' . $batch->batch_no"
+        :subtitle="'Diunggah oleh ' . ($batch->uploader?->name ?? 'System') . ' pada ' . $batch->created_at->format('d M Y H:i') . ' | Status: ' . $batch->status"
+        :badge="$batchBadge"
+        badge-tone="sky"
+        :breadcrumbs="[
+            ['label' => 'Unggah Arsip Massal', 'url' => route('core.import.index')],
+            ['label' => $batch->batch_no],
+        ]"
+    >
+        <x-slot name="actions">
             @if(auth()->user()->isSuperAdmin() || auth()->user()->hasAnyPermission(['document.create', 'document.edit', 'document.delete']))
                 <form action="{{ route('core.import.destroy', $batch->id) }}" method="POST" class="inline"
                       onsubmit="return confirmSweetAlert(event, 'Hapus draft batch {{ $batch->batch_no }} beserta seluruh aset berkas fisiknya?');">
                     @csrf
                     @method('DELETE')
-                    <button type="submit" class="px-3 py-1.5 rounded-[10px] text-[13px] font-semibold bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 transition cursor-pointer">
-                        Hapus Draft Batch &amp; File
+                    <button type="submit" class="btn-apple-gray !h-9 !px-3.5 !text-xs text-rose-600 dark:text-rose-400">
+                        <i data-lucide="trash-2" class="w-3.5 h-3.5 shrink-0"></i>
+                        <span>Hapus Draft Batch</span>
                     </button>
                 </form>
             @endif
-            <a href="{{ route('core.import.index') }}" class="px-3 py-1.5 rounded-[10px] text-[13px] font-medium bg-black/5 dark:bg-white/10 hover:bg-black/10 dark:hover:bg-white/15 text-black dark:text-white transition">
-                Daftar Batch
+            <a href="{{ route('core.import.index') }}" class="btn-apple-gray !h-9 !px-3.5 !text-xs">
+                <i data-lucide="arrow-left" class="w-3.5 h-3.5 shrink-0"></i>
+                <span>Daftar Batch</span>
             </a>
-        </div>
-    </header>
+        </x-slot>
+    </x-module-header>
 
     <!-- Daftar Dokumen Logis Hasil Ekstraksi -->
     <div class="rounded-[20px] bg-white dark:bg-[#1C1C1E] border border-black/5 dark:border-white/10 overflow-hidden shadow-sm">

@@ -5,36 +5,28 @@
 @section('content')
 <div class="max-w-[1360px] mx-auto px-4 sm:px-6 space-y-6 pt-4 pb-28 lg:pb-12">
 
-    <!-- Page Header & AI Gateway Status -->
-    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
-        <div>
-            <div class="text-xs text-slate-500 font-medium mb-1">
-                <a href="{{ route('dashboard') }}" class="hover:underline">Dashboard</a> / <span class="text-slate-800 dark:text-slate-200">AI Agent & MCP</span>
-            </div>
-            <h1 class="text-2xl font-bold text-slate-900 dark:text-white tracking-tight flex items-center gap-2">
-                <span>AI Customs Agent & MCP Gateway</span>
-                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wide bg-gradient-to-r from-indigo-500 to-sky-500 text-white shadow-xs">
-                    {{ strtoupper($aiProvider ?? 'OpenAI') }} v3.0
-                </span>
-            </h1>
-            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Pemindaian cerdas Packing List, pencocokan otomatis pos tarif HS Code BTKI 2022, audit kepatuhan Lartas Bea Cukai, serta penyusunan deklarasi PIB (BC 2.0) dan PEB (BC 3.0).</p>
-        </div>
-        <div class="flex flex-wrap items-center gap-2 shrink-0">
-            <!-- Primary CTA: Setting Provider & Gateway -->
-            <button type="button" onclick="openAiConfigModal()" class="btn-apple-filled !h-9 !px-3.5 text-xs inline-flex items-center gap-1.5 cursor-pointer">
-                <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 shrink-0"></i>
-                <span>Setting API Provider</span>
-            </button>
-            <a href="{{ route('settings.mcp') }}" class="btn-apple-gray !h-9 !px-3.5 text-xs inline-flex items-center gap-1.5">
-                <i data-lucide="cpu" class="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400 shrink-0"></i>
-                <span>MCP Hub Schema</span>
-            </a>
-            <span class="inline-flex items-center px-3 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60 text-xs font-semibold">
+    <x-module-header
+        title="AI Customs Agent & MCP Gateway"
+        subtitle="Pemindaian cerdas Packing List, pencocokan otomatis pos tarif HS Code BTKI 2022, audit kepatuhan Lartas Bea Cukai, serta penyusunan deklarasi PIB (BC 2.0) dan PEB (BC 3.0)."
+        :badge="strtoupper($aiProvider ?? 'OpenAI') . ' v3.0'"
+        badge-tone="sky"
+        :breadcrumbs="[['label' => 'AI Agent & MCP']]"
+    >
+        <x-slot name="actions">
+            <span class="inline-flex items-center px-3 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60 text-xs font-semibold whitespace-nowrap">
                 <span class="w-2 h-2 rounded-full bg-emerald-600 mr-2 animate-pulse"></span>
                 Gateway: ONLINE
             </span>
-        </div>
-    </div>
+            <a href="{{ route('settings.mcp') }}" class="btn-apple-gray !h-9 !px-3.5 text-xs">
+                <i data-lucide="cpu" class="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400 shrink-0"></i>
+                <span>MCP Hub Schema</span>
+            </a>
+            <button type="button" onclick="openAiConfigModal()" class="btn-apple-filled !h-9 !px-3.5 text-xs">
+                <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 shrink-0"></i>
+                <span>Setting API Provider</span>
+            </button>
+        </x-slot>
+    </x-module-header>
 
     <!-- Active AI Engine Banner & Model Selector Bar -->
     <div class="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 rounded-3xl p-5 text-white shadow-lg border border-indigo-900/60 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
@@ -53,24 +45,24 @@
         <div class="flex flex-col sm:flex-row sm:items-center gap-2.5 shrink-0">
             <label for="global_ai_model" class="text-xs text-indigo-200 font-semibold shrink-0">Model AI Aktif:</label>
             <select id="global_ai_model" onchange="syncSelectedModel(this.value)" class="w-full sm:w-auto max-w-full sm:max-w-xs px-3.5 py-2 rounded-xl bg-slate-800/90 border border-indigo-500/40 text-white font-mono text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-sky-400 shadow-inner truncate">
-                <optgroup label="⭐ OpenAI Codex Astra (Rekomendasi Utama)">
+                <optgroup label="OpenAI Codex Astra (Rekomendasi Utama)">
                     <option value="cx/gpt-6-astra" {{ ($defaultModel ?? '') === 'cx/gpt-6-astra' ? 'selected' : '' }}>cx/gpt-6-astra (Balanced & Cepat) [REKOMENDASI]</option>
                     <option value="cx/gpt-6-astra-xhigh" {{ ($defaultModel ?? '') === 'cx/gpt-6-astra-xhigh' ? 'selected' : '' }}>cx/gpt-6-astra-xhigh (Ultra High Precision)</option>
                 </optgroup>
-                <optgroup label="🏭 OpenAI Codex Sol (Permesinan & Manufaktur)">
+                <optgroup label="OpenAI Codex Sol (Permesinan & Manufaktur)">
                     <option value="cx/gpt-5.6-sol" {{ ($defaultModel ?? '') === 'cx/gpt-5.6-sol' ? 'selected' : '' }}>cx/gpt-5.6-sol (Stabil Industri)</option>
                     <option value="cx/gpt-5.6-sol-xhigh" {{ ($defaultModel ?? '') === 'cx/gpt-5.6-sol-xhigh' ? 'selected' : '' }}>cx/gpt-5.6-sol-xhigh (High Reasoning)</option>
                 </optgroup>
-                <optgroup label="📦 OpenAI Codex Terra & Luna (Customs & Logistics)">
+                <optgroup label="OpenAI Codex Terra & Luna (Customs & Logistics)">
                     <option value="cx/gpt-5.6-terra" {{ ($defaultModel ?? '') === 'cx/gpt-5.6-terra' ? 'selected' : '' }}>cx/gpt-5.6-terra (Customs Specialized)</option>
                     <option value="cx/gpt-5.6-luna" {{ ($defaultModel ?? '') === 'cx/gpt-5.6-luna' ? 'selected' : '' }}>cx/gpt-5.6-luna (Ringan & Cepat)</option>
                 </optgroup>
-                <optgroup label="⚡ OpenAI Codex 5.x">
+                <optgroup label="OpenAI Codex 5.x">
                     <option value="cx/gpt-5.5" {{ ($defaultModel ?? '') === 'cx/gpt-5.5' ? 'selected' : '' }}>cx/gpt-5.5</option>
                     <option value="cx/gpt-5.5-xhigh" {{ ($defaultModel ?? '') === 'cx/gpt-5.5-xhigh' ? 'selected' : '' }}>cx/gpt-5.5-xhigh</option>
                     <option value="cx/gpt-5.4" {{ ($defaultModel ?? '') === 'cx/gpt-5.4' ? 'selected' : '' }}>cx/gpt-5.4</option>
                 </optgroup>
-                <optgroup label="🌐 Google Antigravity Gemini Series">
+                <optgroup label="Google Antigravity Gemini Series">
                     <option value="ag/gemini-3.8-flash-high" {{ ($defaultModel ?? '') === 'ag/gemini-3.8-flash-high' ? 'selected' : '' }}>ag/gemini-3.8-flash-high (Multimodal High)</option>
                     <option value="ag/gemini-3.8-flash-medium" {{ ($defaultModel ?? '') === 'ag/gemini-3.8-flash-medium' ? 'selected' : '' }}>ag/gemini-3.8-flash-medium</option>
                     <option value="ag/gemini-3.8-flash-low" {{ ($defaultModel ?? '') === 'ag/gemini-3.8-flash-low' ? 'selected' : '' }}>ag/gemini-3.8-flash-low (Ultra Fast)</option>
@@ -168,26 +160,29 @@
     </div>
 
     <!-- MAIN SECTION: AI Agent & MCP Server Interactive Workbench -->
-    <div class="bg-white rounded-3xl border border-slate-200 shadow-sm p-6 mb-8 text-xs">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4 mb-6">
+    <div class="bg-white dark:bg-[#1C1C1E] rounded-3xl border border-slate-200/80 dark:border-white/10 shadow-sm p-6 mb-8 text-xs">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 dark:border-white/10 pb-4 mb-6">
             <div>
-                <h2 class="text-base font-extrabold text-slate-900 flex items-center space-x-2">
-                    <span>🔬</span>
+                <h2 class="text-base font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
+                    <i data-lucide="scan-search" class="w-4 h-4 text-sky-600 dark:text-sky-400 shrink-0" aria-hidden="true"></i>
                     <span>AI Packing List & HS Code Matcher Workbench</span>
                 </h2>
-                <p class="text-slate-500 text-xs mt-0.5">Uji coba interaktif pengunggahan berkas packing list, pencocokan pos tarif BTKI 2022 via OpenAI Engine, audit izin lartas, dan rekomendasi PIB / PEB.</p>
+                <p class="text-slate-500 dark:text-slate-400 text-xs mt-0.5">Uji coba interaktif pengunggahan berkas packing list, pencocokan pos tarif BTKI 2022 via OpenAI Engine, audit izin lartas, dan rekomendasi PIB / PEB.</p>
             </div>
 
             <!-- Tab Buttons -->
             <div class="flex flex-wrap items-center gap-1.5 p-1 bg-slate-100 dark:bg-white/[0.06] rounded-2xl">
-                <button type="button" onclick="switchWorkbenchTab('scanner')" id="tab-btn-scanner" class="px-3.5 py-1.5 rounded-xl font-bold text-xs bg-white text-slate-900 shadow-sm transition-all cursor-pointer">
-                    📄 Packing List & HS Matcher (AI)
+                <button type="button" onclick="switchWorkbenchTab('scanner')" id="tab-btn-scanner" class="px-3.5 py-2 sm:py-1.5 rounded-xl font-bold text-xs bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white shadow-sm transition-all cursor-pointer inline-flex items-center gap-1.5">
+                    <i data-lucide="file-text" class="w-3.5 h-3.5 shrink-0" aria-hidden="true"></i>
+                    <span>Packing List & HS Matcher (AI)</span>
                 </button>
-                <button type="button" onclick="switchWorkbenchTab('lookup')" id="tab-btn-lookup" class="px-3.5 py-1.5 rounded-xl font-bold text-xs text-slate-600 hover:text-slate-900 transition-all cursor-pointer">
-                    🔍 HS Code & Lartas Lookup
+                <button type="button" onclick="switchWorkbenchTab('lookup')" id="tab-btn-lookup" class="px-3.5 py-2 sm:py-1.5 rounded-xl font-bold text-xs text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-all cursor-pointer inline-flex items-center gap-1.5">
+                    <i data-lucide="search" class="w-3.5 h-3.5 shrink-0" aria-hidden="true"></i>
+                    <span>HS Code & Lartas Lookup</span>
                 </button>
-                <button type="button" onclick="switchWorkbenchTab('mcp-docs')" id="tab-btn-mcp-docs" class="px-3.5 py-1.5 rounded-xl font-bold text-xs text-slate-600 hover:text-slate-900 transition-all cursor-pointer">
-                    ⚙️ OpenAI & MCP Config
+                <button type="button" onclick="switchWorkbenchTab('mcp-docs')" id="tab-btn-mcp-docs" class="px-3.5 py-2 sm:py-1.5 rounded-xl font-bold text-xs text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-all cursor-pointer inline-flex items-center gap-1.5">
+                    <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 shrink-0" aria-hidden="true"></i>
+                    <span>OpenAI & MCP Config</span>
                 </button>
             </div>
         </div>
@@ -285,13 +280,15 @@
                 <div class="lg:col-span-7 flex flex-col justify-between">
                     <div id="workbench_result_container" class="space-y-4">
                         <!-- Placeholder State -->
-                        <div id="workbench_empty_state" class="p-12 text-center border-2 border-dashed border-slate-200 rounded-3xl text-slate-400 space-y-3 bg-slate-50/50">
-                            <span class="text-4xl block">📦</span>
-                            <div class="font-bold text-slate-700 text-sm">Hasil Pencocokan AI Packing List & HS Code Akan Tampil di Sini</div>
+                        <div id="workbench_empty_state" class="p-12 text-center border-2 border-dashed border-slate-200 dark:border-white/15 rounded-3xl text-slate-400 space-y-3 bg-slate-50/50 dark:bg-white/[0.02]">
+                            <div class="w-12 h-12 mx-auto rounded-2xl bg-slate-100 dark:bg-white/10 text-slate-500 dark:text-slate-300 flex items-center justify-center">
+                                <i data-lucide="package" class="w-6 h-6" aria-hidden="true"></i>
+                            </div>
+                            <div class="font-bold text-slate-700 dark:text-slate-200 text-sm">Hasil Pencocokan AI Packing List & HS Code Akan Tampil di Sini</div>
                             <p class="text-[11px] text-slate-400 max-w-md mx-auto">
-                                Unggah berkas dokumen packing list atau gunakan tombol <span class="font-semibold text-indigo-600 cursor-pointer" onclick="loadSampleImport()">"+ Contoh Impor"</span> di sebelah kiri, lalu klik <span class="font-semibold text-slate-800">"Jalankan Pencocokan HS Code AI"</span>.
+                                Unggah berkas dokumen packing list atau gunakan tombol <span class="font-semibold text-indigo-600 dark:text-indigo-400 cursor-pointer" onclick="loadSampleImport()">"+ Contoh Impor"</span> di sebelah kiri, lalu klik <span class="font-semibold text-slate-800 dark:text-slate-200">"Jalankan Pencocokan HS Code AI"</span>.
                             </p>
-                            <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100 text-slate-600 text-[10px] font-mono">
+                            <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-slate-300 text-[10px] font-mono">
                                 <span>Powered by OpenAI & CEISA 4.0 BTKI 2022</span>
                             </div>
                         </div>
@@ -302,7 +299,7 @@
                             <!-- Header Result & Recommendation -->
                             <div class="p-4 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs" id="result_banner_box">
                                 <div class="flex items-center space-x-3">
-                                    <span class="text-3xl" id="result_icon">📦</span>
+                                    <span class="px-2.5 py-1.5 rounded-xl bg-white/80 dark:bg-black/30 border border-black/10 dark:border-white/10 font-mono text-xs font-extrabold tracking-tight text-slate-800 dark:text-white shrink-0" id="result_icon">PIB</span>
                                     <div>
                                         <div class="flex items-center space-x-2">
                                             <span class="font-extrabold text-slate-900 text-sm" id="result_decl_title">
@@ -341,8 +338,8 @@
                             </div>
 
                             <!-- Lartas Alert if any -->
-                            <div id="result_lartas_alert" class="p-3.5 rounded-2xl bg-amber-50 border border-amber-300 text-amber-900 text-xs hidden flex items-start space-x-2.5">
-                                <span class="text-lg">⚠️</span>
+                            <div id="result_lartas_alert" class="p-3.5 rounded-2xl bg-amber-50 dark:bg-amber-950/30 border border-amber-300 dark:border-amber-700/60 text-amber-900 dark:text-amber-200 text-xs hidden flex items-start space-x-2.5">
+                                <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" aria-hidden="true"></i>
                                 <div>
                                     <strong class="font-bold">Perhatian Kepatuhan Dokumen Tambahan (Lartas):</strong>
                                     <div id="result_lartas_text" class="text-[11px] mt-0.5">Ditemukan barang yang wajib menyertakan perizinan resmi Bea Cukai.</div>
@@ -383,12 +380,14 @@
                                 <div class="text-[11px] text-slate-600">
                                     <span>Gunakan hasil pencocokan AI ini untuk langsung mengisi formulir pabean:</span>
                                 </div>
-                                <div class="flex items-center space-x-2">
-                                    <a href="{{ route('bc20.create') }}" id="btn_apply_bc20" class="px-3.5 py-1.5 rounded-xl bg-sky-700 hover:bg-sky-800 text-white font-bold text-xs transition-colors shadow-xs">
-                                        📝 Buka Formulir PIB (BC 2.0)
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <a href="{{ route('bc20.create') }}" id="btn_apply_bc20" class="btn-apple-filled !h-9 !px-3.5 !text-xs">
+                                        <i data-lucide="file-text" class="w-3.5 h-3.5 shrink-0" aria-hidden="true"></i>
+                                        <span>Buka Formulir PIB (BC 2.0)</span>
                                     </a>
-                                    <a href="{{ route('bc30.create') }}" id="btn_apply_bc30" class="px-3.5 py-1.5 rounded-xl bg-amber-700 hover:bg-amber-800 text-white font-bold text-xs transition-colors shadow-xs">
-                                        📝 Buka Formulir PEB (BC 3.0)
+                                    <a href="{{ route('bc30.create') }}" id="btn_apply_bc30" class="btn-apple-gray !h-9 !px-3.5 !text-xs">
+                                        <i data-lucide="file-text" class="w-3.5 h-3.5 text-amber-600 shrink-0" aria-hidden="true"></i>
+                                        <span>Buka Formulir PEB (BC 3.0)</span>
                                     </a>
                                 </div>
                             </div>
@@ -420,8 +419,9 @@
                     <div class="flex space-x-2">
                         <input type="text" id="lookup_query_input" placeholder="Misal: Sepatu Olahraga Sneakers, Beras Ketan Hitam, Kopi Arabika, 8504.40.90, Mesin Jahit Industri"
                                class="w-full px-3 py-2.5 rounded-xl border border-slate-200 font-mono text-xs bg-white focus:outline-none focus:ring-2 focus:ring-sky-500">
-                        <button type="button" onclick="executeHsLookup()" id="btn-lookup-hs" class="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shrink-0 cursor-pointer flex items-center space-x-1.5">
-                            <span>🔍 Cari via AI</span>
+                        <button type="button" onclick="executeHsLookup()" id="btn-lookup-hs" class="btn-apple-filled !h-10 !px-5 !text-xs shrink-0">
+                            <i data-lucide="search" class="w-3.5 h-3.5 shrink-0" aria-hidden="true"></i>
+                            <span>Cari via AI</span>
                         </button>
                     </div>
                 </div>
@@ -471,8 +471,8 @@
         <div id="tab-content-mcp-docs" class="hidden space-y-6">
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6 text-xs">
                 <div class="p-5 rounded-2xl bg-slate-900 text-white space-y-3.5">
-                    <div class="font-bold text-sm text-indigo-300 flex items-center space-x-2">
-                        <span>🤖</span>
+                    <div class="font-bold text-sm text-indigo-300 flex items-center gap-2">
+                        <i data-lucide="bot" class="w-4 h-4 text-indigo-300 shrink-0" aria-hidden="true"></i>
                         <span>Konfigurasi OpenAI Gateway & Model</span>
                     </div>
                     <p class="text-[11px] text-slate-300">Gateway OpenAI-compatible ini terhubung ke tunnel server AI berkemampuan tinggi dengan 13 varian model:</p>
@@ -501,9 +501,9 @@
                     </div>
                 </div>
 
-                <div class="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
-                    <div class="font-bold text-sm text-slate-800 flex items-center space-x-2">
-                        <span>🌐</span>
+                <div class="p-5 rounded-2xl bg-slate-50 dark:bg-white/[0.04] border border-slate-200 dark:border-white/10 space-y-3">
+                    <div class="font-bold text-sm text-slate-800 dark:text-white flex items-center gap-2">
+                        <i data-lucide="globe" class="w-4 h-4 text-sky-600 dark:text-sky-400 shrink-0" aria-hidden="true"></i>
                         <span>Endpoint Internal Web & API</span>
                     </div>
                     <div class="space-y-2 font-mono text-[11px]">
@@ -654,15 +654,15 @@ ITEMS:
             const isExport = (data.recommendation === 'PEB' || data.direction === 'EKSPORT_BC30' || data.detected_type === 'EXPORT');
             
             if (isExport) {
-                banner.className = 'p-4 rounded-2xl border bg-amber-50/80 border-amber-300 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs';
-                icon.textContent = '🚢';
+                banner.className = 'p-4 rounded-2xl border bg-amber-50/80 dark:bg-amber-950/20 border-amber-300 dark:border-amber-700/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs';
+                icon.textContent = 'PEB';
                 title.textContent = 'Rekomendasi Dokumen: Pemberitahuan Ekspor Barang (PEB BC 3.0)';
                 badge.className = 'px-2 py-0.5 rounded text-[10px] font-bold font-mono bg-amber-100 text-amber-800 border border-amber-300';
                 badge.textContent = 'EKSPORT_BC30';
                 desc.textContent = data.analysis_summary || 'Terdeteksi pengapalan Ekspor dari pelabuhan muat Indonesia.';
             } else {
-                banner.className = 'p-4 rounded-2xl border bg-sky-50/80 border-sky-300 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs';
-                icon.textContent = '📦';
+                banner.className = 'p-4 rounded-2xl border bg-sky-50/80 dark:bg-sky-950/20 border-sky-300 dark:border-sky-700/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs';
+                icon.textContent = 'PIB';
                 title.textContent = 'Rekomendasi Dokumen: Pemberitahuan Impor Barang (PIB BC 2.0)';
                 badge.className = 'px-2 py-0.5 rounded text-[10px] font-bold font-mono bg-sky-100 text-sky-800 border border-sky-300';
                 badge.textContent = 'IMPORT_BC20';
@@ -679,8 +679,8 @@ ITEMS:
                 const targetUrl = direction === 'export' ? '{{ route('bc30.create') }}' : '{{ route('bc20.create') }}';
                 const label = direction === 'export' ? 'Buat Draft PEB (BC 3.0)' : 'Buat Draft PIB (BC 2.0)';
                 actionContainer.innerHTML = `
-                    <a href="${targetUrl}" class="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-indigo-600 to-sky-600 hover:from-indigo-700 hover:to-sky-700 text-white font-bold text-xs transition-all shadow-xs shrink-0 flex items-center gap-1.5">
-                        <span>✨</span>
+                    <a href="${targetUrl}" class="btn-apple-filled !h-9 !px-3.5 !text-xs shrink-0">
+                        <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3l1.912 5.813a2 2 0 001.275 1.275L21 12l-5.813 1.912a2 2 0 00-1.275 1.275L12 21l-1.912-5.813a2 2 0 00-1.275-1.275L3 12l5.813-1.912a2 2 0 001.275-1.275L12 3z"/></svg>
                         <span>${label} &rarr;</span>
                     </a>
                 `;
@@ -723,8 +723,8 @@ ITEMS:
                     <td class="py-2.5 px-3">
                         <div class="flex items-center space-x-1.5">
                             <span class="font-mono font-bold text-sky-800 text-xs">${it.kode_hs}</span>
-                            <button type="button" onclick="navigator.clipboard.writeText('${it.kode_hs}'); window.SwalToast.fire({ icon: 'success', title: 'Kode HS disalin!' });" title="Salin Pos Tarif" class="text-slate-400 hover:text-slate-700 cursor-pointer">
-                                📋
+                            <button type="button" onclick="navigator.clipboard.writeText('${it.kode_hs}'); window.SwalToast.fire({ icon: 'success', title: 'Kode HS disalin!' });" title="Salin Pos Tarif" aria-label="Salin Pos Tarif" class="text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer p-1">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
                             </button>
                         </div>
                         <div class="text-[9px] text-slate-400 font-mono">Conf: ${(it.hs_confidence_score * 100).toFixed(0)}%</div>
@@ -838,24 +838,32 @@ ITEMS:
     }
 </script>
 
-    <!-- Modal Konfigurasi AI Provider & API Gateway (Apple HIG) -->
-    <div id="ai_config_modal" class="hidden fixed inset-0 z-[200] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in">
-        <div class="bg-white dark:bg-[#1C1C1E] rounded-3xl max-w-2xl w-full p-6 border border-black/10 dark:border-white/10 shadow-2xl space-y-5 max-h-[90vh] overflow-y-auto">
+    <!-- Modal Konfigurasi AI Provider & API Gateway (Apple HIG Adaptive Full-Size Canvas) -->
+    <div id="ai_config_modal" class="hidden fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6">
+        <div onclick="closeAiConfigModal()" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
+        <div class="relative z-10 w-full sm:max-w-[94vw] lg:max-w-4xl max-h-[96vh] sm:max-h-[90vh] bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-[24px] border border-black/10 dark:border-white/10 shadow-2xl flex flex-col overflow-hidden">
+            <!-- Mobile Sheet Drag Handle -->
+            <div class="sm:hidden pt-3 pb-1 flex justify-center shrink-0">
+                <span class="w-10 h-1.5 rounded-full bg-slate-300 dark:bg-white/20"></span>
+            </div>
             <!-- Modal Header -->
-            <div class="flex items-center justify-between pb-3 border-b border-black/[0.06] dark:border-white/[0.08]">
-                <div class="flex items-center gap-3">
-                    <div class="w-10 h-10 rounded-2xl bg-indigo-500/10 text-indigo-600 flex items-center justify-center">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+            <div class="px-5 sm:px-6 py-4 flex items-center justify-between border-b border-black/[0.06] dark:border-white/[0.08] shrink-0">
+                <div class="flex items-center gap-3 min-w-0">
+                    <div class="w-10 h-10 rounded-2xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
                     </div>
-                    <div>
-                        <h3 class="font-bold text-base text-slate-900 dark:text-white">Pengaturan API Gateway & Provider AI</h3>
-                        <p class="text-xs text-slate-500">Sesuaikan endpoint, model, dan API key untuk OpenAI, Gemini, OpenRouter, atau 9Router</p>
+                    <div class="min-w-0">
+                        <h3 class="font-bold text-base text-slate-900 dark:text-white truncate">Pengaturan API Gateway & Provider AI</h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 truncate">Sesuaikan endpoint, model, dan API key untuk OpenAI, Gemini, OpenRouter, atau 9Router</p>
                     </div>
                 </div>
-                <button type="button" onclick="closeAiConfigModal()" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 dark:hover:bg-white/10 transition-colors">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                <button type="button" onclick="closeAiConfigModal()" aria-label="Tutup" class="w-10 h-10 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10 transition-colors flex items-center justify-center shrink-0 cursor-pointer">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
                 </button>
             </div>
+
+            <!-- Scrollable Modal Body -->
+            <div class="p-5 sm:p-6 space-y-5 overflow-y-auto flex-1 pb-24 sm:pb-6">
 
             <!-- Provider Presets Selector -->
             <div>
@@ -929,21 +937,22 @@ ITEMS:
                 <div id="test_conn_result" class="hidden p-3 rounded-2xl text-xs space-y-1"></div>
 
                 <!-- Modal Actions -->
-                <div class="flex items-center justify-between pt-4 border-t border-black/[0.06] dark:border-white/[0.08]">
-                    <button type="button" onclick="testAiConnection()" id="btn_test_conn" class="px-4 py-2.5 rounded-xl border border-indigo-200 dark:border-indigo-800 text-indigo-700 dark:text-indigo-300 bg-indigo-50/70 hover:bg-indigo-100 dark:bg-indigo-950/40 font-semibold inline-flex items-center gap-1.5 cursor-pointer">
-                        <svg class="w-4 h-4 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-4 border-t border-black/[0.06] dark:border-white/[0.08]">
+                    <button type="button" onclick="testAiConnection()" id="btn_test_conn" class="btn-apple-gray !h-10 !px-4 !text-xs">
+                        <svg class="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
                         <span>Tes Koneksi API</span>
                     </button>
                     <div class="flex items-center gap-2">
-                        <button type="button" onclick="closeAiConfigModal()" class="px-4 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-slate-100 text-slate-700 dark:text-slate-300 font-semibold cursor-pointer">
+                        <button type="button" onclick="closeAiConfigModal()" class="btn-apple-gray !h-10 !px-4 !text-xs">
                             Batal
                         </button>
-                        <button type="submit" id="btn_save_cfg" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold inline-flex items-center gap-1.5 shadow-md cursor-pointer">
+                        <button type="submit" id="btn_save_cfg" class="btn-apple-filled !h-10 !px-5 !text-xs">
                             <span>Simpan Pengaturan</span>
                         </button>
                     </div>
                 </div>
             </form>
+            </div>
         </div>
     </div>
 

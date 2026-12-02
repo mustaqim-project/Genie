@@ -5,32 +5,18 @@
 @section('content')
 <div class="max-w-[1360px] mx-auto px-4 sm:px-6 space-y-6 pt-4 pb-28 lg:pb-12" x-data="{ activeTab: 'ppn_keluaran' }">
 
-    <!-- Breadcrumb -->
-    <x-breadcrumb :items="[
-        ['label' => 'Dashboard', 'url' => route('dashboard')],
-        ['label' => 'Finance', 'url' => route('finance.index')],
-        ['label' => 'Perpajakan Forwarding & PPJK']
-    ]" />
-
-    <!-- Apple HIG Module Header Bar -->
-    <div class="mb-6 rounded-[16px] bg-white dark:bg-[#1C1C1E] p-4 sm:p-5 border border-slate-200/80 dark:border-white/10 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-            <div class="flex items-center gap-2.5">
-                <h1 class="text-xl sm:text-2xl font-bold font-apple-display tracking-tight text-slate-900 dark:text-white">
-                    Kepatuhan Pajak & Rekapitulasi PPN / PPh 23
-                </h1>
-                <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sky-100 dark:bg-sky-950/50 text-sky-800 dark:text-sky-300 border border-sky-200 dark:border-sky-800">
-                    PMK 71/2022
-                </span>
-            </div>
-            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                Standar PMK No. 71/PMK.03/2022 (DPP Nilai Lain PPN Efektif 1.1%), Rekap Faktur Masukan, dan Estimasi PPh 23
-            </p>
-        </div>
-
-        <div class="flex flex-wrap items-center gap-2.5">
-            <!-- Filter Bulan / Tahun -->
-            <form method="GET" action="{{ route('finance.tax.index') }}" class="flex items-center gap-2 bg-slate-50 dark:bg-[#2C2C2E] px-3 py-2 rounded-xl border border-slate-200 dark:border-white/10 shadow-xs text-xs">
+    <x-module-header
+        title="Kepatuhan Pajak &amp; Rekapitulasi PPN / PPh 23"
+        subtitle="Standar PMK No. 71/PMK.03/2022 (DPP Nilai Lain PPN Efektif 1.1%), Rekap Faktur Masukan, dan Estimasi PPh 23"
+        badge="PMK 71/2022"
+        badge-tone="sky"
+        :breadcrumbs="[
+            ['label' => 'Finance', 'url' => route('finance.index')],
+            ['label' => 'Perpajakan Forwarding & PPJK'],
+        ]"
+    >
+        <x-slot name="actions">
+            <form method="GET" action="{{ route('finance.tax.index') }}" class="flex items-center gap-2 bg-slate-50 dark:bg-[#2C2C2E] px-3 h-9 rounded-xl border border-slate-200 dark:border-white/10 shadow-xs text-xs">
                 <select name="month" class="bg-transparent border-0 font-medium text-slate-700 dark:text-white focus:ring-0 cursor-pointer text-xs" onchange="this.form.submit()">
                     @for($m = 1; $m <= 12; $m++)
                         <option value="{{ $m }}" {{ $month == $m ? 'selected' : '' }} class="dark:bg-[#2C2C2E]">
@@ -45,15 +31,12 @@
                     @endfor
                 </select>
             </form>
-
-            <!-- Export e-Faktur CSV -->
-            <a href="{{ route('finance.tax.export', ['year' => $year, 'month' => $month]) }}" 
-               class="btn-apple-filled">
-                <i data-lucide="download" class="w-4 h-4"></i>
+            <a href="{{ route('finance.tax.export', ['year' => $year, 'month' => $month]) }}" class="btn-apple-filled !h-9 !px-4 !text-xs">
+                <i data-lucide="download" class="w-4 h-4 shrink-0"></i>
                 <span>Export e-Faktur (CSV)</span>
             </a>
-        </div>
-    </div>
+        </x-slot>
+    </x-module-header>
 
     <!-- Alert Edukasi Regulasi PMK 71/2022 -->
     <div class="mb-6 p-4 rounded-2xl bg-sky-50 dark:bg-sky-950/40 border border-sky-100 dark:border-sky-800/60 flex items-start gap-3 text-xs text-sky-900 dark:text-sky-300">

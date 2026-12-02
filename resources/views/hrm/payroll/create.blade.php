@@ -13,25 +13,21 @@
         }
      }">
 
-    <!-- Breadcrumb & Header -->
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-            <div class="text-xs text-slate-500 font-medium mb-1">
-                <a href="{{ route('hrm.index') }}" class="hover:underline text-slate-500">HRM & Kepegawaian</a>
-                <span class="text-slate-400 mx-1">/</span>
-                <span class="text-slate-800 font-semibold">Buat Draf Penggajian</span>
-            </div>
-            <h1 class="text-2xl font-bold text-slate-900 tracking-tight">Kalkulasi Batch Penggajian Baru</h1>
-            <p class="text-xs text-slate-500 mt-1">
-                Hitung gaji pokok, tunjangan operasional forwarder, insentif PPJK, potongan BPJS TK/Kes, dan cicilan kasbon.
-            </p>
-        </div>
-
-        <a href="{{ route('hrm.index', ['tab' => 'payroll']) }}"
-           class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
-            &larr; Kembali ke HRM Hub
-        </a>
-    </div>
+    <x-module-header
+        title="Kalkulasi Batch Penggajian Baru"
+        subtitle="Hitung gaji pokok, tunjangan operasional forwarder, insentif PPJK, potongan BPJS TK/Kes, dan cicilan kasbon."
+        :breadcrumbs="[
+            ['label' => 'HRM & Kepegawaian', 'url' => route('hrm.index')],
+            ['label' => 'Buat Draf Penggajian'],
+        ]"
+    >
+        <x-slot name="actions">
+            <a href="{{ route('hrm.index', ['tab' => 'payroll']) }}" class="btn-apple-gray !h-9 !px-3.5 !text-xs">
+                <i data-lucide="arrow-left" class="w-3.5 h-3.5 shrink-0"></i>
+                <span>Kembali ke HRM Hub</span>
+            </a>
+        </x-slot>
+    </x-module-header>
 
     <!-- Main Wizard Form -->
     <form method="POST" action="{{ route('hrm.payrolls.store') }}" class="space-y-6">

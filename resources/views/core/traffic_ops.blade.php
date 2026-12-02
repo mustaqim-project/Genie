@@ -6,16 +6,21 @@
 <div class="max-w-[1360px] mx-auto px-4 sm:px-6 space-y-6 pt-4 pb-28 lg:pb-12"
      x-data="{ tab: 'surat' }">
 
-    <div class="rounded-[16px] bg-white dark:bg-[#1C1C1E] p-5 border border-black/[0.06] dark:border-white/10 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-            <h1 class="text-xl font-bold text-slate-900 dark:text-white tracking-tight">Pusat Operasional Traffic Lapangan</h1>
-            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Surat Tugas Pengeluaran Barang (Laut/Udara, Tonase FCL &amp; Kubikasi LCL), Expense Traffic, Link Vendor Trucking &amp; Tugas Messenger.</p>
-        </div>
-        <a href="{{ route('core.traffic.index') }}" class="btn-apple-gray">
-            <i data-lucide="arrow-left" class="w-4 h-4"></i>
-            <span>Kembali ke Traffic Radar</span>
-        </a>
-    </div>
+    <x-module-header
+        title="Pusat Operasional Traffic Lapangan"
+        subtitle="Surat Tugas Pengeluaran Barang (Laut/Udara, Tonase FCL &amp; Kubikasi LCL), Expense Traffic, Link Vendor Trucking &amp; Tugas Messenger."
+        :breadcrumbs="[
+            ['label' => 'Tim Traffic', 'url' => route('core.traffic.index')],
+            ['label' => 'Pusat Operasional Traffic'],
+        ]"
+    >
+        <x-slot name="actions">
+            <a href="{{ route('core.traffic.index') }}" class="btn-apple-gray !h-9 !px-3.5 !text-xs">
+                <i data-lucide="arrow-left" class="w-3.5 h-3.5 shrink-0"></i>
+                <span>Kembali ke Traffic Radar</span>
+            </a>
+        </x-slot>
+    </x-module-header>
 
     <!-- Tab Bar -->
     <div class="flex flex-wrap gap-2 text-xs font-semibold">

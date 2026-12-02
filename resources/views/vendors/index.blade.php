@@ -4,44 +4,35 @@
 @section('page_title', 'Master Vendor Pelayaran & Truk')
 
 @section('content')
-<div x-data="vendorManagerApp()" class="space-y-5 pb-28 lg:pb-12">
-    <!-- 1. Header -->
-    <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] p-5 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div>
-            <div class="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                @if(auth()->user()?->hasPermission('crm.view'))
-                    <a href="{{ route('crm.index') }}" class="hover:text-sky-600 dark:hover:text-sky-400">CRM &amp; Relasi</a>
-                @else
-                    <a href="{{ route('dashboard') }}" class="hover:text-sky-600 dark:hover:text-sky-400">Operasional</a>
-                @endif
-                <span>/</span>
-                <span class="text-sky-600 dark:text-sky-400">Master Vendor</span>
-            </div>
-            <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white mt-1">
-                Master Vendor Pelayaran &amp; Pengiriman Truk
-            </h1>
-            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                Direktori terpusat mitra <strong>Vendor Pelayaran (Shipping Line &amp; DO)</strong> dan <strong>Vendor Pengiriman Truk (Ekspedisi / Trucking)</strong> lengkap dengan info armada, area layanan, rekening pembayaran, serta histori proyek.
-            </p>
-        </div>
-
-        <div class="flex flex-wrap items-center gap-2">
+<div x-data="vendorManagerApp()" class="max-w-[1360px] mx-auto px-4 sm:px-6 space-y-6 pt-4 pb-28 lg:pb-12">
+    @php
+        $vendorCrumb = auth()->user()?->hasPermission('crm.view')
+            ? ['label' => 'CRM & Relasi', 'url' => route('crm.index')]
+            : ['label' => 'Operasional', 'url' => route('dashboard')];
+    @endphp
+    <x-module-header
+        title="Master Vendor Pelayaran &amp; Pengiriman Truk"
+        subtitle="Direktori terpusat mitra Vendor Pelayaran (Shipping Line &amp; DO) dan Vendor Pengiriman Truk (Ekspedisi / Trucking) lengkap dengan info armada, area layanan, rekening pembayaran, serta histori proyek."
+        :breadcrumbs="[$vendorCrumb, ['label' => 'Master Vendor']]"
+    >
+        <x-slot name="actions">
             <a href="{{ route('vendors.export', ['vendor_type' => $vendorType, 'search' => $search]) }}"
                class="btn-apple-gray !h-9 !px-3.5 !text-xs">
-                <i data-lucide="download" class="w-3.5 h-3.5"></i> Export CSV
+                <i data-lucide="download" class="w-3.5 h-3.5 shrink-0"></i>
+                <span>Export CSV</span>
             </a>
             <button type="button" @click="openAdd('TRUCKING')"
                     class="btn-apple-gray !h-9 !px-3.5 !text-xs !text-amber-700 dark:!text-amber-300">
                 <i data-lucide="truck" class="w-3.5 h-3.5 shrink-0"></i>
-                <span>+ Vendor Truk</span>
+                <span>Vendor Truk</span>
             </button>
             <button type="button" @click="openAdd('SHIPPING_LINE')"
                     class="btn-apple-filled !h-9 !px-4 !text-xs">
                 <i data-lucide="plus" class="w-3.5 h-3.5 shrink-0"></i>
-                <span>+ Vendor Pelayaran</span>
+                <span>Vendor Pelayaran</span>
             </button>
-        </div>
-    </div>
+        </x-slot>
+    </x-module-header>
 
     <!-- Flash -->
     @if(session('success'))

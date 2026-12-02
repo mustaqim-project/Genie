@@ -5,48 +5,42 @@
 @section('content')
 <div class="max-w-[1360px] mx-auto px-4 sm:px-6 space-y-6 pt-4 pb-28 lg:pb-12">
 
-    <!-- Page Header (macOS Toolbar Style) -->
-    <header class="rounded-[16px] backdrop-blur-md bg-white/75 dark:bg-[#1C1C1E]/75 border border-black/5 dark:border-white/10 px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-sm">
-        <div>
-            <div class="flex items-center gap-2.5">
-                <h1 class="text-[20px] sm:text-[22px] font-bold text-black dark:text-white tracking-tight">
-                    Unggah Arsip Massal (ZIP) &amp; Ekstraksi OCR
-                </h1>
-                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#34C759]/10 text-[#34C759]">
-                    Arsip Batch
-                </span>
-            </div>
-            <p class="text-[13px] text-black/50 dark:text-white/50 mt-1 leading-snug">
-                Khusus unggah puluhan berkas atau file ZIP sekaligus untuk dipindai OCR di antrean latar belakang, serta persetujuan lompat tahap proyek historis. (Untuk 1 pengapalan baru, gunakan langsung menu Semua Proyek / BC 2.0 / BC 3.0).
-            </p>
-        </div>
-
-        <div class="flex items-center gap-2">
-            <a href="{{ route('core.document.index') }}" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[10px] text-[13px] font-medium bg-black/5 dark:bg-white/10 hover:bg-black/10 dark:hover:bg-white/15 text-black dark:text-white transition">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18"/></svg>
-                Kembali ke Proyek
+    <x-module-header
+        title="Unggah Arsip Massal (ZIP) &amp; Ekstraksi OCR"
+        subtitle="Khusus unggah puluhan berkas atau file ZIP sekaligus untuk dipindai OCR di antrean latar belakang, serta persetujuan lompat tahap proyek historis."
+        badge="Arsip Batch"
+        badge-tone="emerald"
+        :breadcrumbs="[
+            ['label' => 'Tim Document', 'url' => route('core.document.index')],
+            ['label' => 'Unggah Arsip Massal'],
+        ]"
+    >
+        <x-slot name="actions">
+            <a href="{{ route('core.document.index') }}" class="btn-apple-gray !h-9 !px-3.5 !text-xs">
+                <i data-lucide="arrow-left" class="w-3.5 h-3.5 shrink-0"></i>
+                <span>Kembali ke Proyek</span>
             </a>
-        </div>
-    </header>
+        </x-slot>
+    </x-module-header>
 
-    <!-- KPI Bento Grid -->
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div class="rounded-[16px] bg-white dark:bg-[#1C1C1E] border border-black/5 dark:border-white/10 p-4 shadow-sm">
+    <!-- KPI Bento Grid (Horizontal Snap Slider Mobile + Grid Desktop) -->
+    <div class="flex gap-3 overflow-x-auto snap-x snap-mandatory no-scrollbar -mx-4 px-4 pb-1 sm:grid sm:grid-cols-2 lg:grid-cols-4 sm:overflow-visible sm:mx-0 sm:px-0 sm:pb-0 sm:gap-4">
+        <div class="snap-start shrink-0 w-[220px] sm:w-auto rounded-[16px] bg-white dark:bg-[#1C1C1E] border border-black/5 dark:border-white/10 p-4 shadow-sm">
             <span class="text-[12px] font-semibold text-black/45 dark:text-white/45">Total Batch Unggahan</span>
             <p class="text-[24px] font-bold text-black dark:text-white mt-1">{{ number_format($stats['total_batches']) }}</p>
             <span class="text-[11px] text-black/40 dark:text-white/40">Sesi pemrosesan batch</span>
         </div>
-        <div class="rounded-[16px] bg-white dark:bg-[#1C1C1E] border border-black/5 dark:border-white/10 p-4 shadow-sm">
+        <div class="snap-start shrink-0 w-[220px] sm:w-auto rounded-[16px] bg-white dark:bg-[#1C1C1E] border border-black/5 dark:border-white/10 p-4 shadow-sm">
             <span class="text-[12px] font-semibold text-black/45 dark:text-white/45">Total Berkas Dipindai</span>
             <p class="text-[24px] font-bold text-[#0284c7] mt-1">{{ number_format($stats['total_files_processed']) }}</p>
             <span class="text-[11px] text-black/40 dark:text-white/40">Invoice, BL, PL, PIB, dll</span>
         </div>
-        <div class="rounded-[16px] bg-white dark:bg-[#1C1C1E] border border-black/5 dark:border-white/10 p-4 shadow-sm">
+        <div class="snap-start shrink-0 w-[220px] sm:w-auto rounded-[16px] bg-white dark:bg-[#1C1C1E] border border-black/5 dark:border-white/10 p-4 shadow-sm">
             <span class="text-[12px] font-semibold text-black/45 dark:text-white/45">Menunggu Review Staf</span>
             <p class="text-[24px] font-bold text-[#FF9500] mt-1">{{ number_format($stats['pending_review_docs']) }}</p>
             <span class="text-[11px] text-[#FF9500]">Antrean verifikasi form</span>
         </div>
-        <div class="rounded-[16px] bg-white dark:bg-[#1C1C1E] border border-black/5 dark:border-white/10 p-4 shadow-sm">
+        <div class="snap-start shrink-0 w-[220px] sm:w-auto rounded-[16px] bg-white dark:bg-[#1C1C1E] border border-black/5 dark:border-white/10 p-4 shadow-sm">
             <span class="text-[12px] font-semibold text-black/45 dark:text-white/45">Telah Diterapkan</span>
             <p class="text-[24px] font-bold text-[#34C759] mt-1">{{ number_format($stats['applied_docs']) }}</p>
             <span class="text-[11px] text-[#34C759]">Tersambung ke Proyek Aktif</span>

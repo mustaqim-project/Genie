@@ -3,42 +3,38 @@
 @section('title', 'To-Do List & Papan Delegasi Tugas')
 
 @section('content')
-<div class="space-y-6 pb-28 lg:pb-12">
-    <!-- Header Page -->
-    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-            <div class="flex items-center gap-2">
-                <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20">Manajemen Tugas</span>
-            </div>
-            <h1 class="text-2xl font-bold tracking-tight text-slate-900 dark:text-white mt-1">To-Do List &amp; Delegasi Tugas</h1>
-        </div>
-
-        <div class="flex items-center flex-wrap gap-2.5">
-            <!-- Filter View Scope -->
-            <div class="inline-flex rounded-xl bg-white dark:bg-neutral-900 border border-slate-200 dark:border-neutral-800 p-1">
-                <a href="{{ route('todos.index', ['scope' => 'my_tasks']) }}" class="px-3 py-1.5 rounded-lg text-xs font-medium transition {{ $viewScope === 'my_tasks' ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-600 dark:text-neutral-400 hover:text-slate-900 dark:hover:text-white' }}">Tugas Saya</a>
-                <a href="{{ route('todos.index', ['scope' => 'delegated']) }}" class="px-3 py-1.5 rounded-lg text-xs font-medium transition {{ $viewScope === 'delegated' ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-600 dark:text-neutral-400 hover:text-slate-900 dark:hover:text-white' }}">Didelegasikan</a>
-                <a href="{{ route('todos.index', ['scope' => 'all']) }}" class="px-3 py-1.5 rounded-lg text-xs font-medium transition {{ $viewScope === 'all' ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-600 dark:text-neutral-400 hover:text-slate-900 dark:hover:text-white' }}">Semua Divisi</a>
+<div class="max-w-[1360px] mx-auto px-4 sm:px-6 space-y-6 pt-4 pb-28 lg:pb-12">
+    <x-module-header
+        title="To-Do List &amp; Delegasi Tugas"
+        subtitle="Papan manajemen antrean tugas harian, delegasi antar staf, dan pemantauan progres pekerjaan lintas divisi."
+        badge="Manajemen Tugas"
+        badge-tone="sky"
+        :breadcrumbs="[['label' => 'To-Do List']]"
+    >
+        <x-slot name="actions">
+            <div class="inline-flex rounded-xl bg-slate-100 dark:bg-white/[0.06] border border-black/5 dark:border-white/10 p-1">
+                <a href="{{ route('todos.index', ['scope' => 'my_tasks']) }}" class="px-3 py-1.5 rounded-lg text-xs font-medium transition whitespace-nowrap {{ $viewScope === 'my_tasks' ? 'bg-white dark:bg-[#2C2C2E] text-[#0284c7] shadow-xs font-semibold' : 'text-slate-600 dark:text-neutral-400 hover:text-slate-900 dark:hover:text-white' }}">Tugas Saya</a>
+                <a href="{{ route('todos.index', ['scope' => 'delegated']) }}" class="px-3 py-1.5 rounded-lg text-xs font-medium transition whitespace-nowrap {{ $viewScope === 'delegated' ? 'bg-white dark:bg-[#2C2C2E] text-[#0284c7] shadow-xs font-semibold' : 'text-slate-600 dark:text-neutral-400 hover:text-slate-900 dark:hover:text-white' }}">Didelegasikan</a>
+                <a href="{{ route('todos.index', ['scope' => 'all']) }}" class="px-3 py-1.5 rounded-lg text-xs font-medium transition whitespace-nowrap {{ $viewScope === 'all' ? 'bg-white dark:bg-[#2C2C2E] text-[#0284c7] shadow-xs font-semibold' : 'text-slate-600 dark:text-neutral-400 hover:text-slate-900 dark:hover:text-white' }}">Semua Divisi</a>
             </div>
 
             @if(auth()->user()->hasPermission('setting.manage'))
             <form action="{{ route('todos.trigger-daily-briefing') }}" method="POST" class="inline">
                 @csrf
                 <input type="hidden" name="force" value="1">
-                <button type="submit" title="Jalankan & kirim ulang To-Do List Harian 07:00 WIB ke seluruh pengguna sekarang" class="px-3.5 py-2 bg-white dark:bg-neutral-900 hover:bg-slate-50 dark:hover:bg-neutral-800 border border-slate-200 dark:border-neutral-700 text-slate-700 dark:text-neutral-200 rounded-xl text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer">
-                    <i data-lucide="bell-ring" class="w-3.5 h-3.5 text-amber-500"></i>
+                <button type="submit" title="Jalankan & kirim ulang To-Do List Harian 07:00 WIB ke seluruh pengguna sekarang" class="btn-apple-gray !h-9 !px-3.5 !text-xs">
+                    <i data-lucide="bell-ring" class="w-3.5 h-3.5 text-amber-500 shrink-0"></i>
                     <span>Kirim Briefing 07:00</span>
                 </button>
             </form>
             @endif
 
-            <!-- Tombol Buat Tugas -->
-            <button type="button" onclick="document.getElementById('modalNewTodo').classList.remove('hidden')" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-semibold transition flex items-center gap-2 shadow-lg shadow-indigo-600/20 cursor-pointer">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
-                Buat Tugas Baru
+            <button type="button" onclick="document.getElementById('modalNewTodo').classList.remove('hidden')" class="btn-apple-filled !h-9 !px-4 !text-xs">
+                <i data-lucide="plus" class="w-3.5 h-3.5 shrink-0"></i>
+                <span>Buat Tugas Baru</span>
             </button>
-        </div>
-    </div>
+        </x-slot>
+    </x-module-header>
 
     <!-- Kanban Grid (3 Kolom Apple HIG Bento) -->
     <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -102,8 +98,9 @@
 </div>
 
 <!-- Modal Buat Tugas Baru -->
-<div id="modalNewTodo" class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center bg-black/70 backdrop-blur-sm hidden p-0 sm:p-4" role="dialog" aria-modal="true">
-    <div class="bg-white dark:bg-[#1C1C1E] border border-slate-200 dark:border-white/10 rounded-t-[28px] sm:rounded-2xl max-w-2xl w-full p-5 sm:p-6 shadow-2xl max-h-[92vh] overflow-y-auto pb-24 sm:pb-6">
+<div id="modalNewTodo" class="hidden fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6" role="dialog" aria-modal="true">
+    <div onclick="document.getElementById('modalNewTodo').classList.add('hidden')" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
+    <div class="relative z-10 w-full sm:max-w-[94vw] lg:max-w-3xl max-h-[96vh] sm:max-h-[90vh] overflow-y-auto bg-white dark:bg-[#1C1C1E] border border-slate-200 dark:border-white/10 rounded-t-[28px] sm:rounded-[24px] p-5 sm:p-6 pb-24 sm:pb-6 shadow-2xl">
         <div class="flex items-center justify-between pb-4 border-b border-slate-200 dark:border-white/10">
             <h3 class="font-bold text-slate-900 dark:text-white text-base">Buat Tugas & Delegasikan</h3>
             <button type="button" onclick="document.getElementById('modalNewTodo').classList.add('hidden')" class="w-8 h-8 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-900 dark:hover:text-white cursor-pointer" aria-label="Tutup Modal Tugas">&times;</button>
@@ -185,17 +182,23 @@
 </div>
 
 <!-- Modal Delegasi Tugas -->
-<div id="modalDelegateTodo" class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center bg-black/70 backdrop-blur-sm hidden p-0 sm:p-4" role="dialog" aria-modal="true">
-    <div class="bg-white dark:bg-[#1C1C1E] border border-slate-200 dark:border-white/10 rounded-t-[28px] sm:rounded-2xl max-w-xl w-full p-5 sm:p-6 shadow-2xl pb-24 sm:pb-6">
-        <div class="flex items-center justify-between pb-4 border-b border-slate-200 dark:border-white/10">
-            <div>
-                <h3 class="font-bold text-slate-900 dark:text-white text-base">Delegasikan Tugas ke Rekan</h3>
-                <p id="delegateTodoTitle" class="text-xs text-slate-500 dark:text-neutral-400 mt-0.5"></p>
+<div id="modalDelegateTodo" class="hidden fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6" role="dialog" aria-modal="true">
+    <div onclick="document.getElementById('modalDelegateTodo').classList.add('hidden')" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
+    <div class="relative z-10 w-full sm:max-w-[94vw] lg:max-w-2xl max-h-[96vh] sm:max-h-[90vh] bg-white dark:bg-[#1C1C1E] border border-slate-200 dark:border-white/10 rounded-t-[28px] sm:rounded-[24px] shadow-2xl flex flex-col overflow-hidden">
+        <div class="sm:hidden pt-3 pb-1 flex justify-center shrink-0">
+            <span class="w-10 h-1.5 rounded-full bg-slate-300 dark:bg-white/20"></span>
+        </div>
+        <div class="px-5 sm:px-6 py-4 flex items-center justify-between border-b border-slate-200 dark:border-white/10 shrink-0">
+            <div class="min-w-0">
+                <h3 class="font-bold text-slate-900 dark:text-white text-base truncate">Delegasikan Tugas ke Rekan</h3>
+                <p id="delegateTodoTitle" class="text-xs text-slate-500 dark:text-neutral-400 mt-0.5 truncate"></p>
             </div>
-            <button type="button" onclick="document.getElementById('modalDelegateTodo').classList.add('hidden')" class="w-8 h-8 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-900 dark:hover:text-white cursor-pointer" aria-label="Tutup Modal Delegasi">&times;</button>
+            <button type="button" onclick="document.getElementById('modalDelegateTodo').classList.add('hidden')" class="w-10 h-10 rounded-xl flex items-center justify-center text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10 shrink-0 cursor-pointer" aria-label="Tutup Modal Delegasi">
+                <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
         </div>
 
-        <form id="formDelegateTodo" action="" method="POST" class="mt-4 space-y-4">
+        <form id="formDelegateTodo" action="" method="POST" class="p-5 sm:p-6 space-y-4 overflow-y-auto flex-1 pb-24 sm:pb-6">
             @csrf
             <div>
                 <label class="block text-xs font-semibold text-slate-700 dark:text-neutral-300 mb-1">Delegasikan Kepada (PIC Baru) *</label>

@@ -4,30 +4,21 @@
 
 @section('content')
 <div class="max-w-[1360px] mx-auto px-4 sm:px-6 space-y-6 pt-4 pb-28 lg:pb-12" x-data="{ openAddModal: false }">
-    <!-- Header & Action -->
-    <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-5 sm:p-6 border border-black/[0.06] dark:border-white/[0.08] shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-            <nav class="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 font-medium mb-1.5" aria-label="Breadcrumb">
-                <a href="{{ route('dashboard') }}" class="hover:text-[#0284c7] transition-colors flex items-center gap-1">
-                    <i data-lucide="home" class="w-3.5 h-3.5"></i>
-                    <span>Dashboard</span>
-                </a>
-                <i data-lucide="chevron-right" class="w-3 h-3 text-slate-300 dark:text-slate-600"></i>
-                <a href="{{ route('core.tracking.index') }}" class="hover:text-[#0284c7] transition-colors">Core Dokumen</a>
-                <i data-lucide="chevron-right" class="w-3 h-3 text-slate-300 dark:text-slate-600"></i>
-                <span class="text-slate-800 dark:text-white font-semibold">Kamus HS Code Klien</span>
-            </nav>
-            <h1 class="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">Kamus HS Code per Klien</h1>
-            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Basis data preseden pos tarif khusus tiap importir/eksportir untuk mempercepat draft PIB/PEB saat repeat order</p>
-        </div>
-
-        <div class="flex flex-wrap items-center gap-2">
-            <button @click="openAddModal = true" class="btn-apple-filled px-4 py-2 text-xs inline-flex items-center gap-1.5">
-                <i data-lucide="plus-circle" class="w-4 h-4"></i>
+    <x-module-header
+        title="Kamus HS Code per Klien"
+        subtitle="Basis data preseden pos tarif khusus tiap importir/eksportir untuk mempercepat draft PIB/PEB saat repeat order"
+        :breadcrumbs="[
+            ['label' => 'Core Dokumen', 'url' => route('core.tracking.index')],
+            ['label' => 'Kamus HS Code Klien'],
+        ]"
+    >
+        <x-slot name="actions">
+            <button type="button" @click="openAddModal = true" class="btn-apple-filled !h-9 !px-4 !text-xs">
+                <i data-lucide="plus-circle" class="w-4 h-4 shrink-0"></i>
                 <span>Tambah Referensi Klien</span>
             </button>
-        </div>
-    </div>
+        </x-slot>
+    </x-module-header>
 
     <!-- Alert Success -->
     @if(session('success'))
@@ -164,21 +155,25 @@
     </div>
 
     <!-- Modal Tambah Referensi HS Code Klien -->
-    <div x-show="openAddModal" class="fixed inset-0 z-50 overflow-y-auto bg-black/50 backdrop-blur-xs flex items-center justify-center p-4" style="display: none;">
-        <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl max-w-xl w-full p-6 border border-black/[0.06] dark:border-white/[0.08] shadow-xl space-y-4" @click.away="openAddModal = false">
-            <div class="flex items-center justify-between border-b border-black/[0.06] dark:border-white/[0.08] pb-3">
+    <div x-show="openAddModal" x-cloak class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6">
+        <div @click="openAddModal = false" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
+        <div class="relative z-10 w-full sm:max-w-[94vw] lg:max-w-3xl max-h-[96vh] sm:max-h-[90vh] bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-[24px] border border-black/[0.06] dark:border-white/[0.08] shadow-2xl flex flex-col overflow-hidden">
+            <div class="sm:hidden pt-3 pb-1 flex justify-center shrink-0">
+                <span class="w-10 h-1.5 rounded-full bg-slate-300 dark:bg-white/20"></span>
+            </div>
+            <div class="px-5 sm:px-6 py-4 flex items-center justify-between border-b border-black/[0.06] dark:border-white/[0.08] shrink-0">
                 <div class="flex items-center gap-2">
-                    <span class="p-2 rounded-xl bg-blue-500/10 text-blue-600">
+                    <span class="p-2 rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400">
                         <i data-lucide="book-plus" class="w-4 h-4"></i>
                     </span>
                     <h3 class="text-sm font-bold text-slate-900 dark:text-white">Tambah Preseden HS Code Klien</h3>
                 </div>
-                <button @click="openAddModal = false" class="text-slate-400 hover:text-slate-600">
+                <button type="button" @click="openAddModal = false" aria-label="Tutup" class="w-10 h-10 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10 flex items-center justify-center cursor-pointer">
                     <i data-lucide="x" class="w-4 h-4"></i>
                 </button>
             </div>
 
-            <form action="{{ route('core.client-hs-codes.store') }}" method="POST" class="space-y-4">
+            <form action="{{ route('core.client-hs-codes.store') }}" method="POST" class="p-5 sm:p-6 space-y-4 overflow-y-auto flex-1 pb-24 sm:pb-6">
                 @csrf
                 <div>
                     <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Pilih Klien / Importir <span class="text-rose-500">*</span></label>

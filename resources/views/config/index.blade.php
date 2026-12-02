@@ -4,11 +4,58 @@
 
 @section('content')
 <div class="max-w-[1360px] mx-auto px-4 sm:px-6 space-y-6 pt-4 pb-28 lg:pb-12">
-    <!-- Breadcrumb -->
-    <x-breadcrumb :items="[
-        ['label' => 'Dashboard', 'url' => route('dashboard')],
-        ['label' => 'Master HS Code & Konfigurasi Gateway CEISA 4.0']
-    ]" />
+    <x-module-header
+        title="Master Pos Tarif HS Code &amp; Gateway CEISA 4.0"
+        subtitle="Sinkronisasi database Pos Tarif BTKI 2022 (PMK 26/PMK.010/2022), tarif pungutan kepabeanan, regulasi Lartas, dan konfigurasi API DJBC."
+        :breadcrumbs="[
+            ['label' => 'Dashboard', 'url' => route('dashboard')],
+            ['label' => 'Master HS Code & Konfigurasi Gateway CEISA 4.0']
+        ]"
+    >
+        <x-slot name="actions">
+            <form action="{{ route('config.sync-all') }}" method="POST" class="w-full sm:w-auto">
+                @csrf
+                <button type="submit" class="btn-apple-filled w-full sm:w-auto" title="Tarik semua dokumen pabean, kurs pajak, dan master BTKI ke Genie">
+                    <i data-lucide="download" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+                    <span>Tarik Data CEISA</span>
+                </button>
+            </form>
+
+            <form action="{{ route('config.sync-all-active') }}" method="POST" class="w-full sm:w-auto">
+                @csrf
+                <button type="submit" class="btn-apple-gray w-full sm:w-auto" title="Tarik pembaruan status pabean seluruh dokumen aktif yang belum SPPB/NPE">
+                    <i data-lucide="download-cloud" class="w-4 h-4 text-sky-600 dark:text-sky-400 shrink-0" aria-hidden="true"></i>
+                    <span>Status Dokumen Aktif</span>
+                </button>
+            </form>
+
+            <div class="relative" x-data="{ openMore: false }">
+                <button type="button"
+                        @click="openMore = !openMore"
+                        @click.outside="openMore = false"
+                        class="btn-apple-gray">
+                    <span>Lainnya</span>
+                    <i data-lucide="chevron-down" class="w-3.5 h-3.5" aria-hidden="true"></i>
+                </button>
+                <div x-show="openMore" x-cloak class="absolute right-0 mt-1.5 w-56 rounded-xl bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 shadow-xl z-[60] py-1 text-xs divide-y divide-black/5 dark:divide-white/10">
+                    <form action="{{ route('config.sync-hs-codes') }}" method="POST">
+                        @csrf
+                        <button type="submit" class="w-full flex items-center gap-2 px-3.5 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10 cursor-pointer">
+                            <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" aria-hidden="true"></i>
+                            <span>Sinkronkan Master BTKI</span>
+                        </button>
+                    </form>
+                    <form action="{{ route('config.test-auth') }}" method="POST">
+                        @csrf
+                        <button type="submit" class="w-full flex items-center gap-2 px-3.5 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10 cursor-pointer">
+                            <i data-lucide="zap" class="w-3.5 h-3.5 text-sky-600 dark:text-sky-400 shrink-0" aria-hidden="true"></i>
+                            <span>Uji Token OAuth DJBC</span>
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </x-slot>
+    </x-module-header>
 
     @if(session('hs_result'))
         @php $res = session('hs_result'); @endphp
@@ -56,64 +103,6 @@
             @endif
         </div>
     @endif
-
-    <!-- Header & Action Buttons -->
-    <div class="mb-6 rounded-[16px] bg-white dark:bg-[#1C1C1E] p-4 sm:p-5 border border-slate-200/80 dark:border-white/10 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div>
-            <h1 class="text-xl sm:text-2xl font-bold font-apple-display tracking-tight text-slate-900 dark:text-white">
-                Master Pos Tarif HS Code & Gateway CEISA 4.0
-            </h1>
-            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                Sinkronisasi database Pos Tarif BTKI 2022 (PMK 26/PMK.010/2022), tarif pungutan kepabeanan, regulasi Lartas, dan konfigurasi API DJBC
-            </p>
-        </div>
-        <div class="flex flex-wrap items-center gap-2.5">
-            <!-- Primary CTA: Tarik Semua Data CEISA -->
-            <form action="{{ route('config.sync-all') }}" method="POST">
-                @csrf
-                <button type="submit" class="btn-apple-filled !h-9 !px-4 !text-xs" title="Tarik semua dokumen pabean, kurs pajak, dan master BTKI ke Genie">
-                    <i data-lucide="download" class="w-3.5 h-3.5 shrink-0"></i>
-                    <span>Tarik Data CEISA</span>
-                </button>
-            </form>
-
-            <!-- Secondary CTA: Sinkronkan Dokumen Aktif -->
-            <form action="{{ route('config.sync-all-active') }}" method="POST">
-                @csrf
-                <button type="submit" class="btn-apple-gray !h-9 !px-3.5 !text-xs" title="Tarik pembaruan status pabean seluruh dokumen aktif yang belum SPPB/NPE">
-                    <i data-lucide="download-cloud" class="w-3.5 h-3.5 text-[#0284c7] shrink-0"></i>
-                    <span>Status Dokumen Aktif</span>
-                </button>
-            </form>
-
-            <!-- Overflow Menu: Lainnya -->
-            <div class="relative" x-data="{ openMore: false }">
-                <button type="button"
-                        @click="openMore = !openMore"
-                        @click.outside="openMore = false"
-                        class="btn-apple-gray !h-9 !px-3 !text-xs inline-flex items-center gap-1.5">
-                    <span>Lainnya</span>
-                    <i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>
-                </button>
-                <div x-show="openMore" x-cloak class="absolute right-0 mt-1.5 w-56 rounded-xl bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 shadow-xl z-[60] py-1 text-xs divide-y divide-black/5 dark:divide-white/10">
-                    <form action="{{ route('config.sync-hs-codes') }}" method="POST">
-                        @csrf
-                        <button type="submit" class="w-full flex items-center gap-2 px-3.5 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10 cursor-pointer">
-                            <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0"></i>
-                            <span>Sinkronkan Master BTKI</span>
-                        </button>
-                    </form>
-                    <form action="{{ route('config.test-auth') }}" method="POST">
-                        @csrf
-                        <button type="submit" class="w-full flex items-center gap-2 px-3.5 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10 cursor-pointer">
-                            <i data-lucide="zap" class="w-3.5 h-3.5 text-[#0284c7] shrink-0"></i>
-                            <span>Uji Token OAuth DJBC</span>
-                        </button>
-                    </form>
-                </div>
-            </div>
-        </div>
-    </div>
 
     <!-- Modul Khusus: Tarik Sinkronisasi Data CEISA ke Sistem Genie -->
     <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-5 border border-slate-200/80 dark:border-white/10 shadow-xs">

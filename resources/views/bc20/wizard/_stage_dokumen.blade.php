@@ -54,15 +54,15 @@
             <span><strong>Checklist Dokumen Wajib PIB:</strong></span>
             <span class="px-2 py-0.5 rounded-full text-[10px] font-bold"
                   :class="w.dokumen.some(d => d.kodeDokumen === '380') ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300' : 'bg-rose-100 text-rose-800 dark:bg-rose-950/50 dark:text-rose-300'">
-                <span x-text="w.dokumen.some(d => d.kodeDokumen === '380') ? '✓ 380 Invoice' : '✗ 380 Invoice'"></span>
+                <span x-text="w.dokumen.some(d => d.kodeDokumen === '380') ? '380 Invoice (Ada)' : '380 Invoice (Kurang)'"></span>
             </span>
             <span class="px-2 py-0.5 rounded-full text-[10px] font-bold"
                   :class="w.dokumen.some(d => d.kodeDokumen === '705' || d.kodeDokumen === '740') ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300' : 'bg-rose-100 text-rose-800 dark:bg-rose-950/50 dark:text-rose-300'">
-                <span x-text="w.dokumen.some(d => d.kodeDokumen === '705' || d.kodeDokumen === '740') ? '✓ 705/740 B/L-AWB' : '✗ 705/740 B/L-AWB'"></span>
+                <span x-text="w.dokumen.some(d => d.kodeDokumen === '705' || d.kodeDokumen === '740') ? '705/740 B/L-AWB (Ada)' : '705/740 B/L-AWB (Kurang)'"></span>
             </span>
             <span class="px-2 py-0.5 rounded-full text-[10px] font-bold"
                   :class="w.dokumen.some(d => d.kodeDokumen === '217') ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300' : 'bg-amber-100 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300'">
-                <span x-text="w.dokumen.some(d => d.kodeDokumen === '217') ? '✓ 217 Packing List' : '⚠ 217 Packing List'"></span>
+                <span x-text="w.dokumen.some(d => d.kodeDokumen === '217') ? '217 Packing List (Ada)' : '217 Packing List (Kurang)'"></span>
             </span>
         </div>
         <div class="flex items-center gap-2 text-[11px] font-medium text-slate-500 dark:text-slate-400">
@@ -116,7 +116,7 @@
                             <div class="space-y-0.5">
                                 <span class="inline-flex items-center gap-1 px-1.5 py-0.2 rounded text-[9px] font-semibold"
                                       :class="(doc.nomorDokumen && doc.nomorDokumen !== '-') ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300' : 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300'"
-                                      x-text="(doc.nomorDokumen && doc.nomorDokumen !== '-') ? '✓ Terisi' : '⚠ Kosong'">
+                                      x-text="(doc.nomorDokumen && doc.nomorDokumen !== '-') ? 'Terisi' : 'Kosong'">
                                 </span>
                                 <div class="font-mono font-semibold text-slate-800 dark:text-slate-200 text-xs" x-text="doc.nomorDokumen || '-'"></div>
                             </div>
@@ -127,7 +127,7 @@
                             <div class="space-y-0.5">
                                 <span class="inline-flex items-center gap-1 px-1.5 py-0.2 rounded text-[9px] font-semibold"
                                       :class="(doc.tanggalDokumen && doc.tanggalDokumen !== '-') ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300' : 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300'"
-                                      x-text="(doc.tanggalDokumen && doc.tanggalDokumen !== '-') ? '✓ Valid' : '⚠ Kosong'">
+                                      x-text="(doc.tanggalDokumen && doc.tanggalDokumen !== '-') ? 'Valid' : 'Kosong'">
                                 </span>
                                 <div class="font-mono text-slate-700 dark:text-slate-300 text-xs tabular-nums" x-text="doc.tanggalDokumen || '-'"></div>
                             </div>
@@ -206,22 +206,27 @@
     </div>
 
     <!-- Modal Form Cerdas: Tambah / Edit Dokumen Manual & Lampiran Berkas -->
-    <div x-show="docModalOpen" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
-        <div class="bg-white dark:bg-[#1C1C1E] rounded-3xl max-w-xl w-full p-6 border border-black/10 dark:border-white/10 shadow-2xl space-y-4">
-            <div class="flex items-center justify-between pb-3 border-b border-black/[0.06] dark:border-white/[0.08]">
-                <div class="flex items-center gap-2">
-                    <div class="w-7 h-7 rounded-xl bg-[#0284c7]/10 flex items-center justify-center text-[#0284c7]">
+    <div x-show="docModalOpen" x-cloak class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6">
+        <div @click="docModalOpen = false" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
+        <div class="relative z-10 w-full sm:max-w-[94vw] lg:max-w-3xl max-h-[96vh] sm:max-h-[90vh] bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-[24px] border border-black/10 dark:border-white/10 shadow-2xl flex flex-col overflow-hidden">
+            <div class="sm:hidden pt-3 pb-1 flex justify-center shrink-0">
+                <span class="w-10 h-1.5 rounded-full bg-slate-300 dark:bg-white/20"></span>
+            </div>
+            <div class="px-5 sm:px-6 py-4 flex items-center justify-between border-b border-black/[0.06] dark:border-white/[0.08] shrink-0">
+                <div class="flex items-center gap-2 min-w-0">
+                    <div class="w-7 h-7 rounded-xl bg-[#0284c7]/10 flex items-center justify-center text-[#0284c7] shrink-0">
                         <i data-lucide="file-plus" class="w-4 h-4"></i>
                     </div>
-                    <div>
-                        <h3 class="font-bold text-sm text-slate-900 dark:text-white" x-text="editingDocIndex === null ? 'Tambah Dokumen Pelengkap' : 'Edit Dokumen Seri #' + (editingDocIndex + 1)"></h3>
-                        <p class="text-[11px] text-slate-500">Standar Pengisian Dokumen Pabean CEISA 4.0</p>
+                    <div class="min-w-0">
+                        <h3 class="font-bold text-sm text-slate-900 dark:text-white truncate" x-text="editingDocIndex === null ? 'Tambah Dokumen Pelengkap' : 'Edit Dokumen Seri #' + (editingDocIndex + 1)"></h3>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">Standar Pengisian Dokumen Pabean CEISA 4.0</p>
                     </div>
                 </div>
-                <button type="button" @click="docModalOpen = false" class="p-1 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer">
+                <button type="button" @click="docModalOpen = false" aria-label="Tutup" class="w-10 h-10 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10 flex items-center justify-center shrink-0 cursor-pointer">
                     <i data-lucide="x" class="w-5 h-5"></i>
                 </button>
             </div>
+            <div class="p-5 sm:p-6 space-y-4 overflow-y-auto flex-1 pb-24 sm:pb-6">
 
             <div class="space-y-3.5 text-xs">
                 <!-- Jenis Dokumen (Pengelompokan Optgroup Standar CEISA) -->
@@ -309,24 +314,25 @@
             </div>
 
             <div class="flex items-center justify-between gap-2 pt-3 border-t border-black/[0.06] dark:border-white/[0.08]">
-                <button type="button" @click="docModalOpen = false" class="px-4 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-slate-100 hover:bg-slate-200 dark:bg-white/10 dark:hover:bg-white/15 text-slate-700 dark:text-slate-200 font-semibold text-xs transition-colors">
+                <button type="button" @click="docModalOpen = false" class="btn-apple-gray !h-10 !px-4 !text-xs">
                     Batal
                 </button>
                 <div class="flex items-center gap-2">
                     <button type="button" @click="saveDocModal(true)" :disabled="modalSaving"
                             x-show="editingDocIndex === null"
-                            class="px-3.5 py-2 rounded-xl border border-[#0284c7]/30 bg-[#0284c7]/10 hover:bg-[#0284c7]/20 text-[#0284c7] font-semibold text-xs inline-flex items-center gap-1.5 cursor-pointer shadow-xs disabled:opacity-50 transition-colors"
+                            class="btn-apple-gray !h-10 !px-3.5 !text-xs disabled:opacity-50"
                             title="Simpan dokumen ini dan tetap buka modal untuk langsung mengisi dokumen berikutnya">
-                        <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i>
+                        <i data-lucide="plus-circle" class="w-3.5 h-3.5 text-[#0284c7] shrink-0"></i>
                         <span>Simpan &amp; Tambah Lagi</span>
                     </button>
-                    <button type="button" @click="saveDocModal(false)" :disabled="modalSaving" class="px-4 py-2 rounded-xl bg-[#0284c7] hover:bg-[#0066D6] text-white font-semibold text-xs inline-flex items-center gap-1.5 cursor-pointer shadow-xs disabled:opacity-50 transition-colors">
+                    <button type="button" @click="saveDocModal(false)" :disabled="modalSaving" class="btn-apple-filled !h-10 !px-4 !text-xs disabled:opacity-50">
                         <template x-if="modalSaving">
                             <i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin"></i>
                         </template>
                         <span x-text="modalSaving ? 'Menyimpan...' : 'Simpan Baris Dokumen'"></span>
                     </button>
                 </div>
+            </div>
             </div>
         </div>
     </div>

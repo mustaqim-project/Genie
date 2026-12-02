@@ -5,36 +5,24 @@
 @section('content')
 <div class="max-w-[1360px] mx-auto px-4 sm:px-6 space-y-6 pt-4 pb-28 lg:pb-12">
 
-    <header class="rounded-[16px] backdrop-blur-md bg-white/75 dark:bg-[#1C1C1E]/75 border border-black/5 dark:border-white/10 px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-sm">
-        <div>
-            <nav class="flex items-center gap-1.5 text-[12px] text-black/50 dark:text-white/50 mb-1" aria-label="Breadcrumb">
-                <a href="{{ route('dashboard') }}" class="hover:text-[#0284c7] transition-colors">Dashboard</a>
-                <i data-lucide="chevron-right" class="w-3.5 h-3.5 opacity-40"></i>
-                <span class="text-black/70 dark:text-white/70 font-medium">Core Bisnis</span>
-                <i data-lucide="chevron-right" class="w-3.5 h-3.5 opacity-40"></i>
-                <span class="text-black dark:text-white font-semibold">Tim DO</span>
-            </nav>
-            <div class="flex items-center gap-2.5">
-                <h1 class="text-[20px] sm:text-[22px] font-bold text-black dark:text-white tracking-tight">
-                    Manajemen Delivery Order &amp; Pelayaran
-                </h1>
-                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#FF9500]/10 text-[#FF9500]">
-                    Penebusan DO, ETA &amp; Pembayaran
-                </span>
-            </div>
-            <p class="text-[13px] text-black/50 dark:text-white/50 mt-0.5 leading-snug">
-                Email DO editable + CC Finance, edit ETA, upload fleksibel + bundel 1 PDF, Surat Tugas DO &amp; SPJM, serta pengajuan pembayaran (Finance vs Client).
-            </p>
-        </div>
-
-        <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+    <x-module-header
+        title="Manajemen Delivery Order &amp; Pelayaran"
+        subtitle="Email DO editable + CC Finance, edit ETA, upload fleksibel + bundel 1 PDF, Surat Tugas DO &amp; SPJM, serta pengajuan pembayaran (Finance vs Client)."
+        badge="Penebusan DO, ETA &amp; Pembayaran"
+        badge-tone="amber"
+        :breadcrumbs="[
+            ['label' => 'Core Bisnis'],
+            ['label' => 'Tim DO'],
+        ]"
+    >
+        <x-slot name="actions">
             <x-contextual-email-trigger account-code="do" linked-module="do" linkable-type="App\Models\Shipment" label="Email Center DO" />
-            <a href="{{ route('core.document.index') }}" class="btn-apple-gray w-full sm:w-auto">
-                <i data-lucide="arrow-left" class="w-4 h-4"></i>
+            <a href="{{ route('core.document.index') }}" class="btn-apple-gray !h-9 !px-3.5 !text-xs">
+                <i data-lucide="arrow-left" class="w-3.5 h-3.5 shrink-0"></i>
                 <span>Kembali ke Dokumen</span>
             </a>
-        </div>
-    </header>
+        </x-slot>
+    </x-module-header>
 
     <div class="p-4 rounded-[14px] bg-[#FF9500]/12 border border-[#FF9500]/20 text-[13px] text-[#B25E00] dark:text-[#FF9F0A] flex items-start space-x-3 shadow-2xs backdrop-blur-md">
         <i data-lucide="alert-triangle" class="w-5 h-5 text-[#FF9500] shrink-0 mt-0.5"></i>
@@ -184,8 +172,9 @@
 </div>
 
 <!-- Modal 1: Release DO -->
-<div id="modal-release-do" class="hidden fixed inset-0 z-[200] overflow-y-auto bg-black/60 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="app-modal-dialog app-modal-dialog-md rounded-t-[20px] sm:rounded-[20px] bg-white dark:bg-[#1C1C1E] border border-black/10 dark:border-white/10 shadow-2xl p-6 text-[13px]">
+<div id="modal-release-do" class="hidden fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6">
+    <div onclick="document.getElementById('modal-release-do').classList.add('hidden')" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
+    <div class="relative z-10 w-full sm:max-w-[94vw] lg:max-w-2xl max-h-[96vh] sm:max-h-[90vh] overflow-y-auto rounded-t-[28px] sm:rounded-[24px] bg-white dark:bg-[#1C1C1E] border border-black/10 dark:border-white/10 shadow-2xl p-5 sm:p-6 pb-24 sm:pb-6 text-[13px]">
         <div class="flex items-center justify-between pb-3 border-b border-black/5 dark:border-white/5 mb-4">
             <h3 class="text-[16px] font-bold text-black dark:text-white">Konfirmasi Rilis Delivery Order (DO)</h3>
             <button type="button" onclick="document.getElementById('modal-release-do').classList.add('hidden')" class="p-1 rounded-[8px] cursor-pointer"><i data-lucide="x" class="w-5 h-5"></i></button>
@@ -213,8 +202,9 @@
 </div>
 
 <!-- Modal 2: Email DO Editable + CC Finance + ETA -->
-<div id="modal-do-email" class="hidden fixed inset-0 z-[200] overflow-y-auto bg-black/60 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="app-modal-dialog app-modal-dialog-md rounded-t-[20px] sm:rounded-[20px] bg-white dark:bg-[#1C1C1E] border border-black/10 dark:border-white/10 shadow-2xl p-6 text-[13px]">
+<div id="modal-do-email" class="hidden fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6">
+    <div onclick="document.getElementById('modal-do-email').classList.add('hidden')" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
+    <div class="relative z-10 w-full sm:max-w-[94vw] lg:max-w-3xl max-h-[96vh] sm:max-h-[90vh] overflow-y-auto rounded-t-[28px] sm:rounded-[24px] bg-white dark:bg-[#1C1C1E] border border-black/10 dark:border-white/10 shadow-2xl p-5 sm:p-6 pb-24 sm:pb-6 text-[13px]">
         <div class="flex items-center justify-between pb-3 border-b border-black/5 dark:border-white/5 mb-4">
             <h3 class="text-[16px] font-bold text-black dark:text-white">Kirim Email Permintaan DO Pelayaran</h3>
             <button type="button" onclick="document.getElementById('modal-do-email').classList.add('hidden')" class="p-1 rounded-[8px] cursor-pointer"><i data-lucide="x" class="w-5 h-5"></i></button>
@@ -252,8 +242,9 @@
 </div>
 
 <!-- Modal 3: Edit ETA -->
-<div id="modal-do-eta" class="hidden fixed inset-0 z-[200] overflow-y-auto bg-black/60 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="app-modal-dialog app-modal-dialog-md rounded-t-[20px] sm:rounded-[20px] bg-white dark:bg-[#1C1C1E] border border-black/10 dark:border-white/10 shadow-2xl p-6 text-[13px]">
+<div id="modal-do-eta" class="hidden fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6">
+    <div onclick="document.getElementById('modal-do-eta').classList.add('hidden')" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
+    <div class="relative z-10 w-full sm:max-w-[94vw] lg:max-w-2xl max-h-[96vh] sm:max-h-[90vh] overflow-y-auto rounded-t-[28px] sm:rounded-[24px] bg-white dark:bg-[#1C1C1E] border border-black/10 dark:border-white/10 shadow-2xl p-5 sm:p-6 pb-24 sm:pb-6 text-[13px]">
         <div class="flex items-center justify-between pb-3 border-b border-black/5 dark:border-white/5 mb-4">
             <h3 class="text-[16px] font-bold text-black dark:text-white">Update ETA Kedatangan (Tim DO)</h3>
             <button type="button" onclick="document.getElementById('modal-do-eta').classList.add('hidden')" class="p-1 rounded-[8px] cursor-pointer"><i data-lucide="x" class="w-5 h-5"></i></button>
@@ -277,8 +268,9 @@
 </div>
 
 <!-- Modal 4: Upload Fleksibel Dokumen DO -->
-<div id="modal-do-docs" class="hidden fixed inset-0 z-[200] overflow-y-auto bg-black/60 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="app-modal-dialog app-modal-dialog-md rounded-t-[20px] sm:rounded-[20px] bg-white dark:bg-[#1C1C1E] border border-black/10 dark:border-white/10 shadow-2xl p-6 text-[13px]">
+<div id="modal-do-docs" class="hidden fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6">
+    <div onclick="document.getElementById('modal-do-docs').classList.add('hidden')" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
+    <div class="relative z-10 w-full sm:max-w-[94vw] lg:max-w-2xl max-h-[96vh] sm:max-h-[90vh] overflow-y-auto rounded-t-[28px] sm:rounded-[24px] bg-white dark:bg-[#1C1C1E] border border-black/10 dark:border-white/10 shadow-2xl p-5 sm:p-6 pb-24 sm:pb-6 text-[13px]">
         <div class="flex items-center justify-between pb-3 border-b border-black/5 dark:border-white/5 mb-4">
             <h3 class="text-[16px] font-bold text-black dark:text-white">Upload Berkas DO Fleksibel (<span id="do_docs_proj"></span>)</h3>
             <button type="button" onclick="document.getElementById('modal-do-docs').classList.add('hidden')" class="p-1 rounded-[8px] cursor-pointer"><i data-lucide="x" class="w-5 h-5"></i></button>
@@ -305,8 +297,9 @@
 </div>
 
 <!-- Modal 5: Pengajuan Pembayaran DO (Opsi 1 Finance vs Opsi 2 Client) -->
-<div id="modal-do-payment" class="hidden fixed inset-0 z-[200] overflow-y-auto bg-black/60 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="app-modal-dialog app-modal-dialog-md rounded-t-[20px] sm:rounded-[20px] bg-white dark:bg-[#1C1C1E] border border-black/10 dark:border-white/10 shadow-2xl p-6 text-[13px]">
+<div id="modal-do-payment" class="hidden fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6">
+    <div onclick="document.getElementById('modal-do-payment').classList.add('hidden')" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
+    <div class="relative z-10 w-full sm:max-w-[94vw] lg:max-w-3xl max-h-[96vh] sm:max-h-[90vh] overflow-y-auto rounded-t-[28px] sm:rounded-[24px] bg-white dark:bg-[#1C1C1E] border border-black/10 dark:border-white/10 shadow-2xl p-5 sm:p-6 pb-24 sm:pb-6 text-[13px]">
         <div class="flex items-center justify-between pb-3 border-b border-black/5 dark:border-white/5 mb-4">
             <h3 class="text-[16px] font-bold text-black dark:text-white">Pengajuan Pembayaran DO</h3>
             <button type="button" onclick="document.getElementById('modal-do-payment').classList.add('hidden')" class="p-1 rounded-[8px] cursor-pointer"><i data-lucide="x" class="w-5 h-5"></i></button>

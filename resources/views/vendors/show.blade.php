@@ -5,45 +5,37 @@
 
 @section('content')
 @php $isTruck = ($vendor->vendor_type ?? 'SHIPPING_LINE') === 'TRUCKING'; @endphp
-<div x-data="{ showEditModal: false }" class="space-y-5">
-    <!-- Header -->
-    <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-            <div class="flex items-center gap-2 text-xs text-slate-400">
-                <a href="{{ route('vendors.index') }}" class="hover:text-sky-600 dark:hover:text-sky-400 font-semibold flex items-center gap-1">
-                    <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i> Master Vendor
-                </a>
-                <span>/</span>
-                <span class="font-mono text-slate-700 dark:text-slate-200">{{ $vendor->code }}</span>
-            </div>
-            <div class="flex flex-wrap items-center gap-2.5 mt-1.5">
-                <h1 class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white">{{ $vendor->name }}</h1>
-                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase {{ $isTruck ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300' : 'bg-sky-500/15 text-sky-700 dark:text-sky-300' }}">
-                    {{ $vendor->vendor_type_label }}
-                </span>
-                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold {{ $vendor->is_active ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : 'bg-rose-500/15 text-rose-700 dark:text-rose-300' }}">
-                    {{ $vendor->is_active ? 'Aktif' : 'Nonaktif' }}
-                </span>
-            </div>
-        </div>
-
-        <div class="flex flex-wrap items-center gap-2">
+<div x-data="{ showEditModal: false }" class="max-w-[1360px] mx-auto px-4 sm:px-6 space-y-6 pt-4 pb-28 lg:pb-12">
+    <x-module-header
+        :title="$vendor->name"
+        :subtitle="'Kode Mitra: ' . $vendor->code"
+        :badge="$vendor->vendor_type_label . ' · ' . ($vendor->is_active ? 'Aktif' : 'Nonaktif')"
+        :badge-tone="$isTruck ? 'amber' : 'sky'"
+        :breadcrumbs="[
+            ['label' => 'Master Vendor', 'url' => route('vendors.index')],
+            ['label' => $vendor->code],
+        ]"
+    >
+        <x-slot name="actions">
             @if($vendor->pic_email)
                 <a href="{{ route('email-center.index', ['account' => $isTruck ? 'traffic' : 'do', 'compose' => 1, 'to' => $vendor->pic_email, 'subject' => 'Koordinasi ' . $vendor->name]) }}"
                    class="btn-apple-gray !h-9 !px-3.5 !text-xs">
-                    <i data-lucide="mail" class="w-3.5 h-3.5 text-sky-600 dark:text-sky-400"></i> Kirim Email
+                    <i data-lucide="mail" class="w-3.5 h-3.5 text-sky-600 dark:text-sky-400 shrink-0"></i>
+                    <span>Kirim Email</span>
                 </a>
             @endif
             @if($vendor->portal_url)
                 <a href="{{ $vendor->portal_url }}" target="_blank" rel="noopener noreferrer" class="btn-apple-gray !h-9 !px-3.5 !text-xs">
-                    <i data-lucide="external-link" class="w-3.5 h-3.5"></i> Buka Portal
+                    <i data-lucide="external-link" class="w-3.5 h-3.5 shrink-0"></i>
+                    <span>Buka Portal</span>
                 </a>
             @endif
             <button type="button" @click="showEditModal = true" class="btn-apple-filled !h-9 !px-4 !text-xs">
-                <i data-lucide="edit-3" class="w-3.5 h-3.5"></i> Edit Vendor
+                <i data-lucide="edit-3" class="w-3.5 h-3.5 shrink-0"></i>
+                <span>Edit Vendor</span>
             </button>
-        </div>
-    </div>
+        </x-slot>
+    </x-module-header>
 
     @if(session('success'))
         <div class="rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/40 px-4 py-2.5 text-xs font-semibold text-emerald-800 dark:text-emerald-300">
@@ -118,9 +110,9 @@
     </div>
 
     <!-- Edit Modal -->
-    <div x-show="showEditModal" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4">
-        <div class="fixed inset-0 bg-black/60 backdrop-blur-sm" @click="showEditModal = false"></div>
-        <div class="relative w-full max-w-2xl bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/10 dark:border-white/10 shadow-2xl p-6 max-h-[90vh] overflow-y-auto space-y-4 text-xs">
+    <div x-show="showEditModal" x-cloak class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6">
+        <div class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md" @click="showEditModal = false"></div>
+        <div class="relative z-10 w-full sm:max-w-[94vw] lg:max-w-3xl bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-[24px] border border-black/10 dark:border-white/10 shadow-2xl p-5 sm:p-6 pb-24 sm:pb-6 max-h-[96vh] sm:max-h-[90vh] overflow-y-auto space-y-4 text-xs">
             <div class="flex items-center justify-between pb-3 border-b border-black/[0.06] dark:border-white/[0.08]">
                 <h3 class="text-base font-bold text-slate-900 dark:text-white">Edit Data {{ $vendor->name }}</h3>
                 <button type="button" @click="showEditModal = false" class="btn-apple-gray !p-1.5 rounded-full"><i data-lucide="x" class="w-4 h-4"></i></button>

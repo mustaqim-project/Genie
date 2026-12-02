@@ -4,33 +4,24 @@
 
 @section('content')
 <div class="max-w-[1360px] mx-auto px-4 sm:px-6 space-y-6 pt-4 pb-28 lg:pb-12">
-    <!-- Header Page -->
-    <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-5 sm:p-6 border border-black/[0.06] dark:border-white/[0.08] shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-            <nav class="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 font-medium mb-1.5" aria-label="Breadcrumb">
-                <a href="{{ route('dashboard') }}" class="hover:text-[#0284c7] transition-colors flex items-center gap-1">
-                    <i data-lucide="home" class="w-3.5 h-3.5"></i>
-                    <span>Dashboard</span>
-                </a>
-                <i data-lucide="chevron-right" class="w-3 h-3 text-slate-300 dark:text-slate-600"></i>
-                <a href="{{ route('finance.index') }}" class="hover:text-[#0284c7] transition-colors">Finance</a>
-                <i data-lucide="chevron-right" class="w-3 h-3 text-slate-300 dark:text-slate-600"></i>
-                <span class="text-slate-800 dark:text-white font-semibold">Deposit Klien</span>
-            </nav>
-            <h1 class="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">Buku Besar Deposit Klien</h1>
-            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Pemantauan saldo titipan dana talangan pabean, jaminan kontainer, dan pembayaran uang muka klien (MoM Poin 10)</p>
-        </div>
-
-        <div class="flex items-center gap-2">
-            <button type="button" onclick="document.getElementById('modal-create-deposit').classList.remove('hidden')" class="btn-apple-filled !h-9 text-xs inline-flex items-center gap-1.5 !bg-[#0284c7] hover:!bg-[#0066D6]">
-                <i data-lucide="plus-circle" class="w-4 h-4"></i>
-                <span>+ Catat Deposit Baru</span>
+    <x-module-header
+        title="Buku Besar Deposit Klien"
+        subtitle="Pemantauan saldo titipan dana talangan pabean, jaminan kontainer, dan pembayaran uang muka klien (MoM Poin 10)"
+        :breadcrumbs="[
+            ['label' => 'Finance', 'url' => route('finance.index')],
+            ['label' => 'Deposit Klien'],
+        ]"
+    >
+        <x-slot name="actions">
+            <button type="button" onclick="document.getElementById('modal-create-deposit').classList.remove('hidden')" class="btn-apple-filled !h-9 !px-4 !text-xs">
+                <i data-lucide="plus-circle" class="w-4 h-4 shrink-0"></i>
+                <span>Catat Deposit Baru</span>
             </button>
-        </div>
-    </div>
+        </x-slot>
+    </x-module-header>
 
-    <!-- Apple HIG Bento Grid KPI Cards -->
-    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+    <!-- Apple HIG Bento Grid KPI Cards (Horizontal Snap Slider Mobile + Grid Desktop) -->
+    <div class="flex gap-3 overflow-x-auto snap-x snap-mandatory no-scrollbar -mx-4 px-4 pb-1 sm:grid sm:grid-cols-3 sm:overflow-visible sm:mx-0 sm:px-0 sm:pb-0 sm:gap-4">
         <div class="bg-white dark:bg-[#1C1C1E] p-5 rounded-2xl border border-black/[0.06] dark:border-white/[0.08] shadow-xs">
             <div class="flex items-center justify-between mb-2">
                 <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Saldo Deposit Aktif</span>
@@ -155,11 +146,12 @@
 </div>
 
 <!-- Modal Catat Setoran Deposit Baru -->
-<div id="modal-create-deposit" class="hidden fixed inset-0 z-[200] overflow-y-auto bg-black/60 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="app-modal-dialog app-modal-dialog-md rounded-t-[20px] sm:rounded-[20px] bg-white dark:bg-[#1C1C1E] border border-black/10 dark:border-white/10 shadow-2xl p-6 text-[13px] max-w-lg w-full">
+<div id="modal-create-deposit" class="hidden fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6">
+    <div onclick="document.getElementById('modal-create-deposit').classList.add('hidden')" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
+    <div class="relative z-10 w-full sm:max-w-[94vw] lg:max-w-3xl max-h-[96vh] sm:max-h-[90vh] overflow-y-auto rounded-t-[28px] sm:rounded-[24px] bg-white dark:bg-[#1C1C1E] border border-black/10 dark:border-white/10 shadow-2xl p-5 sm:p-6 pb-24 sm:pb-6 text-[13px]">
         <div class="flex items-center justify-between pb-3 border-b border-black/5 dark:border-white/5 mb-4">
             <div>
-                <h3 class="text-base font-bold text-black dark:text-white">+ Catat Setoran Deposit Klien</h3>
+                <h3 class="text-base font-bold text-black dark:text-white">Catat Setoran Deposit Klien</h3>
                 <p class="text-xs text-slate-400">Penerimaan dana titipan pabean / jaminan kontainer</p>
             </div>
             <button type="button" onclick="document.getElementById('modal-create-deposit').classList.add('hidden')" class="p-1 rounded-lg text-slate-400 hover:text-black dark:hover:text-white">
@@ -218,8 +210,9 @@
 </div>
 
 <!-- Modal Potong Saldo Deposit -->
-<div id="modal-deduct-deposit" class="hidden fixed inset-0 z-[200] overflow-y-auto bg-black/60 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="app-modal-dialog app-modal-dialog-md rounded-t-[20px] sm:rounded-[20px] bg-white dark:bg-[#1C1C1E] border border-black/10 dark:border-white/10 shadow-2xl p-6 text-[13px] max-w-lg w-full">
+<div id="modal-deduct-deposit" class="hidden fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6">
+    <div onclick="document.getElementById('modal-deduct-deposit').classList.add('hidden')" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
+    <div class="relative z-10 w-full sm:max-w-[94vw] lg:max-w-2xl max-h-[96vh] sm:max-h-[90vh] overflow-y-auto rounded-t-[28px] sm:rounded-[24px] bg-white dark:bg-[#1C1C1E] border border-black/10 dark:border-white/10 shadow-2xl p-5 sm:p-6 pb-24 sm:pb-6 text-[13px]">
         <div class="flex items-center justify-between pb-3 border-b border-black/5 dark:border-white/5 mb-4">
             <div>
                 <h3 class="text-base font-bold text-black dark:text-white">Potong Saldo Deposit Klien</h3>

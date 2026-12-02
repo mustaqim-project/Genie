@@ -5,20 +5,25 @@
 @section('content')
 <div class="max-w-[1360px] mx-auto px-4 sm:px-6 space-y-6 pt-4 pb-28 lg:pb-12">
 
-    <div class="rounded-[16px] bg-white dark:bg-[#1C1C1E] p-5 border border-black/[0.06] dark:border-white/10 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-            <h1 class="text-xl font-bold text-slate-900 dark:text-white tracking-tight">Pusat 9 Laporan Keuangan Finance</h1>
-            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Cash Flow, AR + Aging, AP, Expense, Pembayaran Vendor, Pembayaran Customer, Invoice Belum Lunas, Rekonsiliasi Bank &amp; Biaya per Project.</p>
-        </div>
-        <form method="GET" action="{{ route('finance.reports') }}" class="flex flex-wrap items-center gap-2 text-xs">
-            <input type="date" name="date_from" value="{{ $dateFrom }}" class="h-9 px-3 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E]">
-            <input type="date" name="date_to" value="{{ $dateTo }}" class="h-9 px-3 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E]">
-            <button type="submit" class="btn-apple-filled !h-9 cursor-pointer">Filter</button>
-        </form>
-    </div>
+    <x-module-header
+        title="Pusat 9 Laporan Keuangan Finance"
+        subtitle="Cash Flow, AR + Aging, AP, Expense, Pembayaran Vendor, Pembayaran Customer, Invoice Belum Lunas, Rekonsiliasi Bank &amp; Biaya per Project."
+        :breadcrumbs="[
+            ['label' => 'Finance', 'url' => route('finance.index')],
+            ['label' => 'Pusat 9 Laporan'],
+        ]"
+    >
+        <x-slot name="actions">
+            <form method="GET" action="{{ route('finance.reports') }}" class="flex flex-wrap items-center gap-2 text-xs">
+                <input type="date" name="date_from" value="{{ $dateFrom }}" class="h-9 px-3 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E]">
+                <input type="date" name="date_to" value="{{ $dateTo }}" class="h-9 px-3 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E]">
+                <button type="submit" class="btn-apple-filled !h-9 !px-4 !text-xs">Filter</button>
+            </form>
+        </x-slot>
+    </x-module-header>
 
-    <!-- Ringkasan 9 Laporan KPI -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
+    <!-- Ringkasan 9 Laporan KPI (Horizontal Snap Slider Mobile + Grid Desktop) -->
+    <div class="flex gap-3 overflow-x-auto snap-x snap-mandatory no-scrollbar -mx-4 px-4 pb-1 sm:grid sm:grid-cols-2 lg:grid-cols-4 sm:overflow-visible sm:mx-0 sm:px-0 sm:pb-0 sm:gap-4 text-xs">
         <div class="p-4 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/10">
             <div class="text-slate-400 font-bold uppercase text-[10px]">1. Cash Flow (In vs Out)</div>
             <div class="text-lg font-black font-mono text-emerald-600 mt-1">+Rp {{ number_format($cashIn, 0, ',', '.') }}</div>

@@ -19,44 +19,30 @@
          }
      }">
 
-    <!-- Breadcrumb -->
-    <x-breadcrumb :items="[
-        ['label' => 'Dashboard', 'url' => route('dashboard')],
-        ['label' => 'Finance', 'url' => route('finance.index')],
-        ['label' => 'Hutang Vendor (AP)']
-    ]" />
-
-    <!-- Apple HIG Module Header Bar -->
-    <div class="mb-6 rounded-[16px] bg-white dark:bg-[#1C1C1E] p-4 sm:p-5 border border-slate-200/80 dark:border-white/10 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-            <div class="flex items-center gap-2.5">
-                <h1 class="text-xl sm:text-2xl font-bold font-apple-display tracking-tight text-slate-900 dark:text-white">
-                    Hutang Vendor (AP) & Pembayaran
-                </h1>
-                <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-100 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800">
-                    Payables
-                </span>
-            </div>
-            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                Tagihan pelayaran (THC/DO/Demurrage), subkon truk inland, depo, dan jadwal umur hutang vendor
-            </p>
-        </div>
-
-        <div class="flex items-center gap-2">
+    <x-module-header
+        title="Hutang Vendor (AP) &amp; Pembayaran"
+        subtitle="Tagihan pelayaran (THC/DO/Demurrage), subkon truk inland, depo, dan jadwal umur hutang vendor"
+        badge="Payables"
+        badge-tone="rose"
+        :breadcrumbs="[
+            ['label' => 'Finance', 'url' => route('finance.index')],
+            ['label' => 'Hutang Vendor (AP)'],
+        ]"
+    >
+        <x-slot name="actions">
             @can('finance.bill')
-            <button type="button" @click="showCreateModal = true"
-                    class="btn-apple-filled">
-                <i data-lucide="plus" class="w-4 h-4"></i>
+            <button type="button" @click="showCreateModal = true" class="btn-apple-filled !h-9 !px-4 !text-xs">
+                <i data-lucide="plus" class="w-4 h-4 shrink-0"></i>
                 <span>Catat Tagihan Vendor Baru</span>
             </button>
             @endcan
-        </div>
-    </div>
+        </x-slot>
+    </x-module-header>
 
-    <!-- Bento KPI Summary Grid -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6 text-xs">
+    <!-- Bento KPI Summary Grid (Horizontal Snap Slider Mobile + Grid Desktop) -->
+    <div class="flex gap-3 overflow-x-auto snap-x snap-mandatory no-scrollbar -mx-4 px-4 pb-1 sm:grid sm:grid-cols-2 lg:grid-cols-4 sm:overflow-visible sm:mx-0 sm:px-0 sm:pb-0 sm:gap-4 text-xs">
         <!-- Total Hutang AP -->
-        <div class="bg-white dark:bg-[#1C1C1E] p-5 rounded-2xl border border-slate-200/80 dark:border-white/10 shadow-xs">
+        <div class="snap-start shrink-0 w-[230px] sm:w-auto bg-white dark:bg-[#1C1C1E] p-5 rounded-2xl border border-slate-200/80 dark:border-white/10 shadow-xs">
             <span class="text-slate-400 dark:text-slate-500 font-bold uppercase tracking-wider block text-[10px] mb-1">Total Hutang Berjalan (AP)</span>
             <span class="text-2xl font-black font-mono tabular-nums text-rose-600 dark:text-rose-400">Rp {{ number_format($totalOpenAp, 0, ',', '.') }}</span>
             <div class="mt-2 text-[11px] text-slate-500 dark:text-slate-400">
@@ -379,7 +365,7 @@
              x-transition:leave="transition ease-in duration-150"
              x-transition:leave-start="opacity-100 translate-y-0 sm:scale-100"
              x-transition:leave-end="opacity-0 translate-y-8 sm:translate-y-0 sm:scale-95"
-             class="relative z-10 bg-white dark:bg-[#1C1C1E] w-full rounded-t-[28px] sm:rounded-3xl max-w-lg max-h-[92vh] flex flex-col overflow-hidden shadow-2xl border border-slate-200/80 dark:border-white/10 text-xs">
+             class="relative z-10 bg-white dark:bg-[#1C1C1E] w-full rounded-t-[28px] sm:rounded-[24px] sm:max-w-[94vw] lg:max-w-3xl max-h-[96vh] sm:max-h-[90vh] flex flex-col overflow-hidden shadow-2xl border border-slate-200/80 dark:border-white/10 text-xs">
             
             <div class="sm:hidden w-12 h-1.5 bg-slate-200 dark:bg-white/20 rounded-full mx-auto mt-3 mb-1"></div>
 
@@ -493,7 +479,7 @@
              x-transition:leave="transition ease-in duration-150"
              x-transition:leave-start="opacity-100 translate-y-0 sm:scale-100"
              x-transition:leave-end="opacity-0 translate-y-8 sm:translate-y-0 sm:scale-95"
-             class="relative z-10 bg-white dark:bg-[#1C1C1E] w-full rounded-t-[28px] sm:rounded-3xl max-w-md max-h-[92vh] flex flex-col overflow-hidden shadow-2xl border border-slate-200/80 dark:border-white/10 text-xs">
+             class="relative z-10 bg-white dark:bg-[#1C1C1E] w-full rounded-t-[28px] sm:rounded-[24px] sm:max-w-[94vw] lg:max-w-2xl max-h-[96vh] sm:max-h-[90vh] flex flex-col overflow-hidden shadow-2xl border border-slate-200/80 dark:border-white/10 text-xs">
             
             <div class="sm:hidden w-12 h-1.5 bg-slate-200 dark:bg-white/20 rounded-full mx-auto mt-3 mb-1"></div>
 

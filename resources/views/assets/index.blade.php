@@ -3,7 +3,7 @@
 @section('title', 'Manajemen Aset Perusahaan & Karyawan')
 
 @section('content')
-<div class="max-w-[1360px] mx-auto px-4 sm:px-6 space-y-6 pt-4 pb-24 lg:pb-12"
+<div class="max-w-[1360px] mx-auto px-4 sm:px-6 space-y-6 pt-4 pb-28 lg:pb-12"
      x-data="{
         showAddModal: false,
         showAssignModal: false,
@@ -11,25 +11,27 @@
         assignAssetName: ''
      }">
 
-    <!-- Header -->
-    <header class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-            <h1 class="text-xl font-bold text-slate-900 dark:text-white tracking-tight">Manajemen Aset Perusahaan &amp; Karyawan</h1>
-            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Pendataan bangunan, tanah, kendaraan, mesin, peralatan IT, penyusutan nilai buku, dan serah terima aset karyawan.</p>
-        </div>
-        <div class="flex items-center gap-2 shrink-0">
-            <a href="{{ route('assets.export') }}" class="min-h-[44px] px-3.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-700 dark:text-slate-200 text-xs font-semibold inline-flex items-center gap-2">
-                <i data-lucide="download" class="w-4 h-4 shrink-0"></i>
+    <x-module-header
+        title="Manajemen Aset Perusahaan &amp; Karyawan"
+        subtitle="Pendataan bangunan, tanah, kendaraan, mesin, peralatan IT, penyusutan nilai buku, dan serah terima aset karyawan."
+        :breadcrumbs="[
+            ['label' => 'Dashboard', 'url' => route('dashboard')],
+            ['label' => 'Manajemen Aset']
+        ]"
+    >
+        <x-slot name="actions">
+            <a href="{{ route('assets.export') }}" class="btn-apple-gray w-full sm:w-auto">
+                <i data-lucide="download" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
                 <span>Export CSV</span>
             </a>
             @can('hrm.manage')
-            <button type="button" @click="showAddModal = true" class="min-h-[44px] px-4 rounded-xl bg-[#0284c7] hover:bg-[#0369a1] text-white text-xs font-semibold inline-flex items-center gap-2 cursor-pointer">
-                <i data-lucide="plus" class="w-4 h-4 shrink-0"></i>
+            <button type="button" @click="showAddModal = true" class="btn-apple-filled w-full sm:w-auto">
+                <i data-lucide="plus" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
                 <span>Daftarkan Aset</span>
             </button>
             @endcan
-        </div>
-    </header>
+        </x-slot>
+    </x-module-header>
 
     @if(session('success'))
     <div class="rounded-xl bg-emerald-500/10 border border-emerald-500/20 px-4 py-3 text-xs font-medium text-emerald-700 dark:text-emerald-300">{{ session('success') }}</div>

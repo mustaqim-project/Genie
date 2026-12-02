@@ -18,8 +18,9 @@
      x-on:open-doc-preview.window="open($event.detail.url, $event.detail.title, $event.detail.isImg)"
      x-show="previewModalOpen" 
      x-cloak 
-     class="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-    <div @click.away="close()" class="bg-white dark:bg-[#1C1C1E] rounded-3xl border border-black/10 dark:border-white/15 shadow-2xl max-w-5xl w-full h-[85vh] flex flex-col overflow-hidden">
+     class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6">
+    <div @click="close()" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
+    <div class="relative z-10 bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-[24px] border border-black/10 dark:border-white/15 shadow-2xl sm:max-w-[94vw] lg:max-w-5xl w-full h-[90vh] sm:h-[85vh] flex flex-col overflow-hidden">
         <div class="px-5 py-3.5 bg-slate-50 dark:bg-white/[0.04] border-b border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between gap-3">
             <div class="flex items-center gap-2 min-w-0">
                 <i data-lucide="file-text" class="w-4 h-4 text-[#0284c7] shrink-0"></i>

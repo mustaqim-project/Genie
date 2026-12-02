@@ -4,29 +4,16 @@
 
 @section('content')
 <div class="max-w-[1360px] mx-auto px-4 sm:px-6 space-y-6 pt-4 pb-28 lg:pb-12">
-    <!-- Breadcrumb -->
-    <x-breadcrumb :items="[
-        ['label' => 'Dashboard', 'url' => route('dashboard')],
-        ['label' => 'Profil Pengguna & Keamanan']
-    ]" />
-
-    <!-- Apple HIG Module Header Bar -->
-    <div class="mb-8 rounded-[16px] bg-white dark:bg-[#1C1C1E] p-4 sm:p-5 border border-slate-200/80 dark:border-white/10 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-            <h1 class="text-xl sm:text-2xl font-bold font-apple-display tracking-tight text-slate-900 dark:text-white">
-                Profil & Keamanan Akun
-            </h1>
-            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                Kelola data profil pribadi, kata sandi, dan periksa ringkasan hak akses otorisasi Anda
-            </p>
-        </div>
-        <div class="flex items-center space-x-2">
-            <span class="px-3 py-1.5 rounded-full bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 text-xs font-bold flex items-center space-x-1.5">
-                <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                <span>Status: {{ $user->is_active ? 'Akun Aktif' : 'Nonaktif' }}</span>
-            </span>
-        </div>
-    </div>
+    <x-module-header
+        title="Profil &amp; Keamanan Akun"
+        subtitle="Kelola data profil pribadi, kata sandi, dan periksa ringkasan hak akses otorisasi Anda"
+        :breadcrumbs="[
+            ['label' => 'Dashboard', 'url' => route('dashboard')],
+            ['label' => 'Profil & Keamanan Akun']
+        ]"
+        :badge="'Status: ' . ($user->is_active ? 'Akun Aktif' : 'Nonaktif')"
+        badgeTone="{{ $user->is_active ? 'emerald' : 'rose' }}"
+    />
 
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
         <!-- Left Column: User Card & Role Summary -->

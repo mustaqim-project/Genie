@@ -3,44 +3,47 @@
 @section('title', 'Kalender Kegiatan & Agenda (Google Calendar)')
 
 @section('content')
-<div class="max-w-[1360px] mx-auto px-4 sm:px-6 space-y-6 pt-4 pb-24 lg:pb-12" x-data="{ showAddModal: false }">
+<div class="max-w-[1360px] mx-auto px-4 sm:px-6 space-y-6 pt-4 pb-28 lg:pb-12" x-data="{ showAddModal: false }">
 
-    <header class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] px-5 py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div>
-            <h1 class="text-xl font-bold text-slate-900 dark:text-white tracking-tight">Kalender Kegiatan &amp; Agenda</h1>
-            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Jadwal rapat, tenggat proyek &amp; tugas, jadwal maintenance aset, dan sinkronisasi dua arah dengan Google Calendar.</p>
-        </div>
-        <div class="flex flex-wrap items-center gap-2 shrink-0">
-            <a href="{{ route('calendar.ics') }}" class="min-h-[44px] px-3.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-700 dark:text-slate-200 text-xs font-semibold inline-flex items-center gap-2">
-                <i data-lucide="download" class="w-4 h-4 shrink-0"></i>
+    <x-module-header
+        title="Kalender Kegiatan &amp; Agenda"
+        subtitle="Jadwal rapat, tenggat proyek &amp; tugas, jadwal maintenance aset, dan sinkronisasi dua arah dengan Google Calendar."
+        :breadcrumbs="[
+            ['label' => 'Dashboard', 'url' => route('dashboard')],
+            ['label' => 'Kalender Agenda']
+        ]"
+    >
+        <x-slot name="actions">
+            <a href="{{ route('calendar.ics') }}" class="btn-apple-gray w-full sm:w-auto">
+                <i data-lucide="download" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
                 <span>Export .ICS</span>
             </a>
 
             @if($googleToken)
-                <form method="POST" action="{{ route('calendar.google.sync') }}" class="inline">
+                <form method="POST" action="{{ route('calendar.google.sync') }}" class="inline w-full sm:w-auto">
                     @csrf
-                    <button type="submit" class="min-h-[44px] px-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold inline-flex items-center gap-2 cursor-pointer">
-                        <i data-lucide="refresh-cw" class="w-4 h-4 shrink-0"></i>
-                        <span>Sinkron Google ({{ $googleToken->google_email ?? 'Terhubung' }})</span>
+                    <button type="submit" class="btn-apple-gray w-full sm:w-auto !text-emerald-700 dark:!text-emerald-300">
+                        <i data-lucide="refresh-cw" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+                        <span>Sinkron Google</span>
                     </button>
                 </form>
-                <form method="POST" action="{{ route('calendar.google.disconnect') }}" class="inline">
+                <form method="POST" action="{{ route('calendar.google.disconnect') }}" class="inline w-full sm:w-auto">
                     @csrf
-                    <button type="submit" class="min-h-[44px] px-3 rounded-xl border border-rose-200 text-rose-600 text-xs font-semibold cursor-pointer">Putuskan</button>
+                    <button type="submit" class="btn-apple-gray w-full sm:w-auto !text-rose-600 dark:!text-rose-400">Putuskan</button>
                 </form>
             @else
-                <a href="{{ route('calendar.google.connect') }}" class="min-h-[44px] px-3.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-700 dark:text-slate-200 text-xs font-semibold inline-flex items-center gap-2">
-                    <i data-lucide="calendar-check" class="w-4 h-4 text-[#0284c7] shrink-0"></i>
-                    <span>Hubungkan Google Calendar</span>
+                <a href="{{ route('calendar.google.connect') }}" class="btn-apple-gray w-full sm:w-auto">
+                    <i data-lucide="calendar-check" class="w-4 h-4 text-sky-600 dark:text-sky-400 shrink-0" aria-hidden="true"></i>
+                    <span>Hubungkan Google</span>
                 </a>
             @endif
 
-            <button type="button" @click="showAddModal = true" class="min-h-[44px] px-4 rounded-xl bg-[#0284c7] hover:bg-[#0369a1] text-white text-xs font-semibold inline-flex items-center gap-2 cursor-pointer">
-                <i data-lucide="plus" class="w-4 h-4 shrink-0"></i>
+            <button type="button" @click="showAddModal = true" class="btn-apple-filled w-full sm:w-auto">
+                <i data-lucide="plus" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
                 <span>Tambah Agenda</span>
             </button>
-        </div>
-    </header>
+        </x-slot>
+    </x-module-header>
 
     @if(session('success'))
     <div class="rounded-xl bg-emerald-500/10 border border-emerald-500/20 px-4 py-3 text-xs font-medium text-emerald-700 dark:text-emerald-300">{{ session('success') }}</div>

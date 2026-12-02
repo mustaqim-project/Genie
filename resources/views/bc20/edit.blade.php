@@ -472,7 +472,7 @@ window.bc20WizardManager = function bc20WizardManager() {
                 }
 
                 this.recalculatePungutan(false);
-                this.showToast('✨ ' + data.message);
+                this.showToast(data.message);
                 if (window.lucide) window.lucide.createIcons();
             } catch (err) {
                 this.showToast(err.message || 'Gagal membaca berkas dokumen.', 'error');
@@ -1215,7 +1215,7 @@ window.bc20WizardManager = function bc20WizardManager() {
                 item.hs_info = candidate.description || candidate.legal;
                 this.recalculatePungutan(false);
                 this.recommendModalOpen = false;
-                this.showToast('✨ Pos tarif ' + candidate.hs_code + ' (' + candidate.confidence_percent + '%) berhasil diterapkan ke barang Seri #' + item.seri + '.');
+                this.showToast('Pos tarif ' + candidate.hs_code + ' (' + candidate.confidence_percent + '%) berhasil diterapkan ke barang Seri #' + item.seri + '.');
             }
         },
         applyHsRecommendationToModal(candidate) {
@@ -1226,7 +1226,7 @@ window.bc20WizardManager = function bc20WizardManager() {
             this.barangForm.pernyataan_lartas = candidate.is_lartas ? 'LARTAS' : 'NON';
             this.barangForm.hs_info = candidate.description || candidate.legal;
             this.recommendModalOpen = false;
-            this.showToast('✨ Pos tarif ' + candidate.hs_code + ' disalin ke form barang.');
+            this.showToast('Pos tarif ' + candidate.hs_code + ' disalin ke form barang.');
         },
         async autoRecommendAllHs() {
             if (!this.w.barang || this.w.barang.length === 0) return;
@@ -1261,7 +1261,7 @@ window.bc20WizardManager = function bc20WizardManager() {
                             }
                         });
                         this.recalculatePungutan(false);
-                        this.showToast('✨ ' + updatedCount + ' item barang berhasil disinkronkan dengan rekomendasi HS Code BTKI 2022.');
+                        this.showToast(updatedCount + ' item barang berhasil disinkronkan dengan rekomendasi HS Code BTKI 2022.');
                     }
                 }
             } catch (e) {
@@ -1468,7 +1468,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
 }
 </script>
 
-<div class="max-w-[1600px] mx-auto px-4 sm:px-6 space-y-4 pt-4 pb-36 sm:pb-28" x-data="bc20WizardManager()">
+<div class="max-w-[1360px] mx-auto px-4 sm:px-6 space-y-6 pt-4 pb-36 lg:pb-28" x-data="bc20WizardManager()">
     <!-- Top Compact Header -->
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white dark:bg-[#1C1C1E] rounded-2xl px-5 py-3.5 border border-black/[0.06] dark:border-white/[0.08] shadow-xs">
         <div class="flex flex-wrap items-center gap-3">
@@ -1815,8 +1815,8 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
         </div>
 
         <!-- Sticky Bottom Wizard Navigation Bar (Optimasi User Experience) -->
-        <div class="fixed bottom-0 inset-x-0 z-30 bg-white/95 dark:bg-[#1C1C1E]/95 backdrop-blur-md border-t border-black/[0.08] dark:border-white/[0.1] px-4 sm:px-8 py-3 shadow-lg">
-            <div class="max-w-[1600px] mx-auto flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div class="fixed bottom-0 inset-x-0 z-30 bg-white/95 dark:bg-[#1C1C1E]/95 backdrop-blur-md border-t border-black/[0.08] dark:border-white/[0.1] px-4 sm:px-6 py-3 shadow-lg">
+            <div class="max-w-[1360px] mx-auto flex flex-wrap items-center justify-between gap-3 text-xs">
                 <!-- Left: Stage Status & Quick Info -->
                 <div class="flex items-center gap-3">
                     <div class="flex items-center gap-2">

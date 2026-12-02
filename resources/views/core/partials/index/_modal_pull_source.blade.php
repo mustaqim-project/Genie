@@ -1,7 +1,7 @@
     <!-- MODAL: TARIK DATA DARI SISTEM (Sales Order / Quotation / Clone Proyek) -->
-    <div id="modal-pull-system-source" class="hidden fixed inset-0 z-[200] flex items-center justify-center p-4">
-        <div class="fixed inset-0 bg-black/60 backdrop-blur-md" onclick="document.getElementById('modal-pull-system-source').classList.add('hidden')"></div>
-        <div class="relative z-10 w-full max-w-lg rounded-3xl bg-white dark:bg-[#1C1C1E] border border-black/10 dark:border-white/10 p-6 shadow-2xl space-y-4">
+    <div id="modal-pull-system-source" class="hidden fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6">
+        <div class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md" onclick="document.getElementById('modal-pull-system-source').classList.add('hidden')"></div>
+        <div class="relative z-10 w-full sm:max-w-[94vw] lg:max-w-3xl max-h-[96vh] sm:max-h-[90vh] overflow-y-auto rounded-t-[28px] sm:rounded-[24px] bg-white dark:bg-[#1C1C1E] border border-black/10 dark:border-white/10 p-5 sm:p-6 pb-24 sm:pb-6 shadow-2xl space-y-4">
             <div class="flex items-center justify-between border-b border-black/5 dark:border-white/10 pb-3">
                 <div>
                     <h3 class="text-sm font-bold text-slate-900 dark:text-white">Tarik Data dari Sistem ke Proyek Baru</h3>

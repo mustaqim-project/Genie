@@ -29,53 +29,37 @@
 @endpush
 
 @section('content')
-<div class="max-w-[1440px] mx-auto px-4 sm:px-6 space-y-6 pt-4 pb-28 lg:pb-12">
+<div class="max-w-[1360px] mx-auto px-4 sm:px-6 space-y-6 pt-4 pb-28 lg:pb-12">
 
-    <!-- 1. TOOLBAR / PAGE HEADER (macOS Sonoma Toolbar Style) -->
-    <header class="rounded-[16px] backdrop-blur-md bg-white/75 dark:bg-[#1C1C1E]/75 border border-black/5 dark:border-white/10 px-4 sm:px-6 py-4 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 shadow-sm">
-        <div>
-            <div class="flex items-center gap-2.5">
-                <div class="w-8 h-8 rounded-[10px] bg-[#0284c7]/10 text-[#0284c7] flex items-center justify-center font-bold">
-                    <i data-lucide="milestone" class="w-4 h-4"></i>
-                </div>
-                <h1 class="text-[20px] sm:text-[22px] font-bold text-black dark:text-white tracking-tight">
-                    Tracking Project & Workflow 11 Pos
-                </h1>
-                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#34C759]/10 text-[#248A3D] dark:text-[#30D158]">
-                    Real-Time Cockpit
-                </span>
-            </div>
-            <p class="text-[13px] text-black/50 dark:text-white/50 mt-1 leading-snug">
-                Monitoring visual 11 pos tahapan shipment (Dokumen hingga Invoice), status penjaluran kepabeanan, SLA waktu, dan matriks penugasan PIC staf operasional.
-            </p>
-        </div>
-
-        <!-- Action Toolbar -->
-        <div class="flex flex-wrap items-center gap-2 w-full md:w-auto shrink-0">
+    <x-module-header
+        title="Tracking Project & Workflow 11 Pos"
+        subtitle="Monitoring visual 11 pos tahapan shipment (Dokumen hingga Invoice), status penjaluran kepabeanan, SLA waktu, dan matriks penugasan PIC staf operasional."
+        badge="Real-Time Cockpit"
+        badge-tone="emerald"
+        :breadcrumbs="[['label' => 'Tracking 11 Pos']]"
+    >
+        <x-slot name="actions">
             @if($kpis['incomplete_pic_count'] > 0)
             <form action="{{ route('core.tracking.auto-assign-all') }}" method="POST" onsubmit="return confirmSweetAlert(event, 'Tugaskan PIC secara otomatis dengan beban kerja terendah untuk semua proyek yang belum lengkap?');">
                 @csrf
-                <button type="submit" 
-                        class="px-3 py-1.5 rounded-[9px] text-[12px] font-semibold bg-[#0284c7]/10 hover:bg-[#0284c7]/20 text-[#0284c7] transition-all flex items-center gap-1.5 active:scale-[0.98]">
-                    <i data-lucide="user-check" class="w-3.5 h-3.5"></i>
-                    <span>Auto-Assign PIC ({{ $kpis['incomplete_pic_count'] }} Proyek)</span>
+                <button type="submit" class="btn-apple-gray !h-9 !px-3.5 !text-xs">
+                    <i data-lucide="user-check" class="w-3.5 h-3.5 text-[#0284c7] shrink-0"></i>
+                    <span>Auto-Assign PIC ({{ $kpis['incomplete_pic_count'] }})</span>
                 </button>
             </form>
             @endif
 
-            <button type="button" onclick="document.getElementById('modal-sla-11pos').classList.remove('hidden')"
-                    class="px-3 py-1.5 rounded-[9px] text-[12px] font-semibold bg-amber-500/15 hover:bg-amber-500/25 text-amber-700 dark:text-amber-300 transition-all flex items-center gap-1.5">
-                <i data-lucide="gauge" class="w-3.5 h-3.5"></i>
+            <button type="button" onclick="document.getElementById('modal-sla-11pos').classList.remove('hidden')" class="btn-apple-gray !h-9 !px-3.5 !text-xs">
+                <i data-lucide="gauge" class="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0"></i>
                 <span>SLA 11 Pos &amp; Laporan</span>
             </button>
 
-            <a href="{{ route('core.document.index') }}" 
-               class="px-3.5 py-1.5 rounded-[9px] text-[12px] font-semibold bg-[#0284c7] text-white hover:bg-[#0062CC] transition-all flex items-center gap-1.5 shadow-[0_2px_8px_rgba(0,122,255,0.25)] active:scale-[0.98]">
-                <i data-lucide="folder-plus" class="w-3.5 h-3.5"></i>
+            <a href="{{ route('core.document.index') }}" class="btn-apple-filled !h-9 !px-4 !text-xs">
+                <i data-lucide="folder-plus" class="w-3.5 h-3.5 shrink-0"></i>
                 <span>Buka Proyek Baru</span>
             </a>
-        </div>
-    </header>
+        </x-slot>
+    </x-module-header>
 
     @if(session('success'))
     <div class="rounded-[12px] bg-[#34C759]/10 border border-[#34C759]/20 px-4 py-3 flex items-center gap-3 text-[#248A3D] dark:text-[#30D158] text-[13px] font-medium">
@@ -1036,8 +1020,9 @@
 </div>
 
 <!-- MODAL QUICK EDIT TRACKING DOK -->
-<div id="modal-tracking-edit" class="hidden fixed inset-0 z-[200] overflow-y-auto bg-black/55 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="rounded-[18px] bg-white dark:bg-[#1C1C1E] border border-black/10 dark:border-white/10 shadow-2xl max-w-lg w-full p-5 text-[12px] space-y-4">
+<div id="modal-tracking-edit" class="hidden fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6">
+    <div onclick="document.getElementById('modal-tracking-edit').classList.add('hidden')" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
+    <div class="relative z-10 w-full sm:max-w-[94vw] lg:max-w-3xl max-h-[96vh] sm:max-h-[90vh] overflow-y-auto rounded-t-[28px] sm:rounded-[24px] bg-white dark:bg-[#1C1C1E] border border-black/10 dark:border-white/10 shadow-2xl p-5 sm:p-6 pb-24 sm:pb-6 text-[12px] space-y-4">
         <div class="flex items-center justify-between pb-3 border-b border-black/5 dark:border-white/10">
             <div>
                 <h3 class="text-[15px] font-bold text-black dark:text-white">Edit Cepat Tracking Dok</h3>
@@ -1102,8 +1087,9 @@
 </div>
 
 <!-- Modal Live Tracking Pelayaran & Penerbangan (Monitoring ETA Pos 5) -->
-<div id="modal-vessel-tracking" class="hidden fixed inset-0 z-[200] overflow-y-auto bg-black/60 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="app-modal-dialog app-modal-dialog-lg rounded-t-[20px] sm:rounded-[20px] bg-white dark:bg-[#1C1C1E] border border-black/10 dark:border-white/10 shadow-2xl p-6 text-[13px] transform transition-all max-w-2xl w-full max-h-[92vh] overflow-y-auto space-y-4">
+<div id="modal-vessel-tracking" class="hidden fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6">
+    <div onclick="document.getElementById('modal-vessel-tracking').classList.add('hidden')" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
+    <div class="relative z-10 w-full sm:max-w-[94vw] lg:max-w-4xl max-h-[96vh] sm:max-h-[90vh] overflow-y-auto rounded-t-[28px] sm:rounded-[24px] bg-white dark:bg-[#1C1C1E] border border-black/10 dark:border-white/10 shadow-2xl p-5 sm:p-6 pb-24 sm:pb-6 text-[13px] space-y-4">
         
         <!-- Modal Header -->
         <div class="flex items-center justify-between pb-3 border-b border-black/5 dark:border-white/5">
@@ -1755,9 +1741,9 @@
     </script>
 
     <!-- MODAL: KONFIGURASI SLA 11 POS & LAPORAN PENCAPAIAN -->
-    <div id="modal-sla-11pos" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4">
-        <div class="fixed inset-0 bg-black/60 backdrop-blur-sm" onclick="document.getElementById('modal-sla-11pos').classList.add('hidden')"></div>
-        <div class="relative z-10 w-full max-w-4xl bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/10 dark:border-white/10 shadow-2xl p-6 max-h-[90vh] overflow-y-auto space-y-5 text-xs">
+    <div id="modal-sla-11pos" class="hidden fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6">
+        <div class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md" onclick="document.getElementById('modal-sla-11pos').classList.add('hidden')"></div>
+        <div class="relative z-10 w-full sm:max-w-[94vw] lg:max-w-5xl max-h-[96vh] sm:max-h-[90vh] overflow-y-auto bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-[24px] border border-black/10 dark:border-white/10 shadow-2xl p-5 sm:p-6 pb-24 sm:pb-6 space-y-5 text-xs">
             <div class="flex items-center justify-between pb-3 border-b border-black/5 dark:border-white/10">
                 <div>
                     <h3 class="text-base font-bold text-slate-900 dark:text-white">Konfigurasi &amp; Laporan Pencapaian SLA 11 Pos ({{ $slaServiceType ?? 'IMPORT' }})</h3>

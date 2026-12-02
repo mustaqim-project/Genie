@@ -32,49 +32,36 @@
 @section('content')
 <div class="max-w-[1360px] mx-auto px-4 sm:px-6 space-y-6 pt-4 pb-28 lg:pb-12">
 
-    <!-- 1. TOOLBAR / PAGE HEADER (macOS Sonoma Toolbar Style from Cooca Core) -->
-    <header class="rounded-[16px] backdrop-blur-md bg-white/75 dark:bg-[#1C1C1E]/75 border border-black/5 dark:border-white/10 px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-sm">
-        <div>
-            <nav class="flex items-center gap-1.5 text-[12px] text-black/50 dark:text-white/50 mb-1" aria-label="Breadcrumb">
-                <a href="{{ route('dashboard') }}" class="hover:text-[#0284c7] transition-colors">Dashboard</a>
-                <i data-lucide="chevron-right" class="w-3.5 h-3.5 opacity-40"></i>
-                <span class="text-black/70 dark:text-white/70 font-medium">Core Bisnis</span>
-                <i data-lucide="chevron-right" class="w-3.5 h-3.5 opacity-40"></i>
-                <span class="text-black dark:text-white font-semibold">Tim Traffic</span>
-            </nav>
-            <div class="flex items-center gap-2.5">
-                <h1 class="text-[20px] sm:text-[22px] font-bold text-black dark:text-white tracking-tight">
-                    Traffic, Penjaluran & Lapangan Pelabuhan
-                </h1>
-                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#34C759]/10 text-[#248A3D] dark:text-[#30D158]">
-                    Gate Out & POD
-                </span>
-            </div>
-            <p class="text-[13px] text-black/50 dark:text-white/50 mt-0.5 leading-snug">
-                Monitoring respon penjaluran CEISA (Hijau/Kuning/Merah), behandle, pengeluaran truk (Gate Out) dan POD serah terima.
-            </p>
-        </div>
-
-        <div class="flex items-center gap-2 w-full sm:w-auto flex-wrap">
+    <x-module-header
+        title="Traffic, Penjaluran & Lapangan Pelabuhan"
+        subtitle="Monitoring respon penjaluran CEISA (Hijau/Kuning/Merah), behandle, pengeluaran truk (Gate Out) dan POD serah terima."
+        badge="Gate Out & POD"
+        badge-tone="emerald"
+        :breadcrumbs="[
+            ['label' => 'Core Bisnis'],
+            ['label' => 'Tim Traffic'],
+        ]"
+    >
+        <x-slot name="actions">
             <span id="offline-behandle-queue-badge" class="hidden inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-[10px] bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 text-[11px] font-semibold">
                 <i data-lucide="cloud-off" class="w-3.5 h-3.5"></i>
                 <span>Antrean Foto Offline: <strong id="offline-behandle-queue-count" class="font-mono">0</strong></span>
             </span>
-            <button type="button" id="btn-retry-offline-behandle" onclick="window.flushOfflineBehandleQueue && window.flushOfflineBehandleQueue()" class="hidden btn-apple-gray !h-8 !px-3 !text-[11px] text-[#0284c7] font-semibold">
+            <button type="button" id="btn-retry-offline-behandle" onclick="window.flushOfflineBehandleQueue && window.flushOfflineBehandleQueue()" class="hidden btn-apple-gray !h-9 !px-3 !text-xs text-[#0284c7]">
                 <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
                 <span>Sinkronkan Antrean</span>
             </button>
             <x-contextual-email-trigger account-code="traffic" linked-module="traffic" linkable-type="App\Models\Shipment" label="Email Center Traffic" />
-            <a href="{{ route('core.traffic.ops') }}" class="btn-apple-tinted w-full sm:w-auto">
-                <i data-lucide="clipboard-list" class="w-4 h-4"></i>
-                <span>Surat Tugas, Trucking Portal &amp; Messenger</span>
-            </a>
-            <a href="{{ route('core.document.index') }}" class="btn-apple-gray w-full sm:w-auto">
-                <i data-lucide="arrow-left" class="w-4 h-4"></i>
+            <a href="{{ route('core.document.index') }}" class="btn-apple-gray !h-9 !px-3.5 !text-xs">
+                <i data-lucide="arrow-left" class="w-3.5 h-3.5 shrink-0"></i>
                 <span>Kembali ke Dokumen</span>
             </a>
-        </div>
-    </header>
+            <a href="{{ route('core.traffic.ops') }}" class="btn-apple-filled !h-9 !px-3.5 !text-xs">
+                <i data-lucide="clipboard-list" class="w-3.5 h-3.5 shrink-0"></i>
+                <span>Surat Tugas &amp; Messenger</span>
+            </a>
+        </x-slot>
+    </x-module-header>
 
     <div id="offline-behandle-error-notice" role="alert" class="hidden rounded-[14px] bg-[#FF3B30]/10 border border-[#FF3B30]/25 px-4 py-3 text-[12px] text-[#C41E17] dark:text-[#FF453A] flex items-start justify-between gap-3">
         <div class="flex items-start gap-2.5">
@@ -404,8 +391,9 @@
 </div>
 
 <!-- Modal Live Tracking Pelayaran & Penerbangan (Monitoring ETA Pos 5) -->
-<div id="modal-vessel-tracking" class="hidden fixed inset-0 z-[200] overflow-y-auto bg-black/60 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="app-modal-dialog app-modal-dialog-lg rounded-t-[20px] sm:rounded-[20px] bg-white dark:bg-[#1C1C1E] border border-black/10 dark:border-white/10 shadow-2xl p-6 text-[13px] transform transition-all max-w-2xl w-full max-h-[92vh] overflow-y-auto space-y-4">
+<div id="modal-vessel-tracking" class="hidden fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6">
+    <div onclick="document.getElementById('modal-vessel-tracking').classList.add('hidden')" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
+    <div class="relative z-10 w-full sm:max-w-[94vw] lg:max-w-4xl max-h-[96vh] sm:max-h-[90vh] overflow-y-auto rounded-t-[28px] sm:rounded-[24px] bg-white dark:bg-[#1C1C1E] border border-black/10 dark:border-white/10 shadow-2xl p-5 sm:p-6 pb-24 sm:pb-6 text-[13px] space-y-4">
         
         <!-- Modal Header -->
         <div class="flex items-center justify-between pb-3 border-b border-black/5 dark:border-white/5">
@@ -651,8 +639,9 @@
 </div>
 
 <!-- Modal Gate Out TPS & Pemilihan Vendor Trucking (Apple HIG) -->
-<div id="modal-gate-out" class="hidden fixed inset-0 z-[200] overflow-y-auto bg-black/60 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="app-modal-dialog app-modal-dialog-md rounded-t-[20px] sm:rounded-[20px] bg-white dark:bg-[#1C1C1E] border border-black/10 dark:border-white/10 shadow-2xl p-6 text-[13px] transform transition-all max-w-lg w-full">
+<div id="modal-gate-out" class="hidden fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6">
+    <div onclick="document.getElementById('modal-gate-out').classList.add('hidden')" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
+    <div class="relative z-10 w-full sm:max-w-[94vw] lg:max-w-3xl max-h-[96vh] sm:max-h-[90vh] overflow-y-auto rounded-t-[28px] sm:rounded-[24px] bg-white dark:bg-[#1C1C1E] border border-black/10 dark:border-white/10 shadow-2xl p-5 sm:p-6 pb-24 sm:pb-6 text-[13px]">
         <div class="w-12 h-1.5 bg-black/10 dark:bg-white/10 rounded-full mx-auto mb-4 sm:hidden"></div>
         <div class="flex items-center justify-between pb-3 border-b border-black/5 dark:border-white/5 mb-4">
             <div>
@@ -733,8 +722,9 @@
 </div>
 
 <!-- Modal Rekap Biaya Operasional Lapangan & Pelabuhan (DO, Storage, LOLO, Trucking) -->
-<div id="modal-cost-recap" class="hidden fixed inset-0 z-[200] overflow-y-auto bg-black/60 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="app-modal-dialog app-modal-dialog-lg rounded-t-[20px] sm:rounded-[20px] bg-white dark:bg-[#1C1C1E] border border-black/10 dark:border-white/10 shadow-2xl p-6 text-[13px] transform transition-all max-w-2xl w-full max-h-[90vh] overflow-y-auto space-y-4">
+<div id="modal-cost-recap" class="hidden fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6">
+    <div onclick="document.getElementById('modal-cost-recap').classList.add('hidden')" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
+    <div class="relative z-10 w-full sm:max-w-[94vw] lg:max-w-4xl max-h-[96vh] sm:max-h-[90vh] overflow-y-auto rounded-t-[28px] sm:rounded-[24px] bg-white dark:bg-[#1C1C1E] border border-black/10 dark:border-white/10 shadow-2xl p-5 sm:p-6 pb-24 sm:pb-6 text-[13px] space-y-4">
         <div class="flex items-center justify-between pb-3 border-b border-black/5 dark:border-white/5">
             <div>
                 <h3 class="text-[16px] font-bold text-black dark:text-white flex items-center gap-2">
@@ -775,7 +765,7 @@
         <div class="p-4 rounded-xl bg-slate-50 dark:bg-white/[0.02] border border-black/10 dark:border-white/10 space-y-3">
             <h4 class="font-bold text-xs text-black dark:text-white flex items-center gap-1.5">
                 <i data-lucide="plus-circle" class="w-4 h-4 text-[#0284c7]"></i>
-                <span>+ Catat Biaya Operasional Baru</span>
+                <span>Catat Biaya Operasional Baru</span>
             </h4>
             <form id="form-store-operation-cost" action="" method="POST" class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                 @csrf
@@ -810,8 +800,9 @@
 </div>
 
 <!-- Modal POD Delivery (Apple HIG z-[200] Standalone Modal Architecture) -->
-<div id="modal-pod" class="hidden fixed inset-0 z-[200] overflow-y-auto bg-black/60 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="app-modal-dialog app-modal-dialog-md rounded-t-[20px] sm:rounded-[20px] bg-white dark:bg-[#1C1C1E] border border-black/10 dark:border-white/10 shadow-2xl p-6 text-[13px] transform transition-all">
+<div id="modal-pod" class="hidden fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6">
+    <div onclick="document.getElementById('modal-pod').classList.add('hidden')" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
+    <div class="relative z-10 w-full sm:max-w-[94vw] lg:max-w-2xl max-h-[96vh] sm:max-h-[90vh] overflow-y-auto rounded-t-[28px] sm:rounded-[24px] bg-white dark:bg-[#1C1C1E] border border-black/10 dark:border-white/10 shadow-2xl p-5 sm:p-6 pb-24 sm:pb-6 text-[13px]">
         <div class="w-12 h-1.5 bg-black/10 dark:bg-white/10 rounded-full mx-auto mb-4 sm:hidden"></div>
         <div class="flex items-center justify-between pb-3 border-b border-black/5 dark:border-white/5 mb-4">
             <h3 class="text-[16px] font-bold text-black dark:text-white">Konfirmasi Bukti Terima (POD)</h3>

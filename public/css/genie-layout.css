@@ -845,6 +845,50 @@ h6,
     line-height: 1.22;
 }
 
+/* Enterprise Unified Button & Touch-Target Ergonomics (/ui-simplify-layout + /responsive-ui-ux) */
+.btn-apple-filled,
+.btn-apple-tinted,
+.btn-apple-gray,
+.btn-apple-plain,
+.btn-apple-danger {
+    white-space: nowrap;
+}
+
+.btn-apple-filled:focus-visible,
+.btn-apple-tinted:focus-visible,
+.btn-apple-gray:focus-visible,
+.btn-apple-plain:focus-visible,
+.btn-apple-danger:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.28);
+}
+
+@media (max-width: 639px), (pointer: coarse) {
+    .btn-apple-filled,
+    .btn-apple-tinted,
+    .btn-apple-gray,
+    .btn-apple-danger {
+        min-height: 44px;
+    }
+}
+
+.no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+    display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}
+
 /* Sidebar Collapsed-Rail Ergonomics & Smooth Width Sync */
 @media (min-width: 1024px) {
     .app-sidebar.is-collapsed nav {

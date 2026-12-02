@@ -65,47 +65,36 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
 }
 </script>
 
-<div x-data="splitScreenReview()" class="max-w-[1560px] mx-auto px-4 sm:px-6 space-y-4 pt-3 pb-20">
+<div x-data="splitScreenReview()" class="max-w-[1360px] mx-auto px-4 sm:px-6 space-y-6 pt-4 pb-28 lg:pb-12">
 
-    <!-- Header Toolbar -->
-    <header class="rounded-[14px] backdrop-blur-md bg-white/80 dark:bg-[#1C1C1E]/80 border border-black/5 dark:border-white/10 px-4 py-3 flex items-center justify-between shadow-sm">
-        <div class="flex items-center gap-3">
-            <a href="{{ route('core.import.show', $document->batch_id) }}" class="p-1 rounded-[8px] hover:bg-black/5 dark:hover:bg-white/10 text-black/60 dark:text-white/60 transition">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18"/></svg>
-            </a>
-            <div>
-                <div class="flex items-center gap-2">
-                    <h1 class="text-[16px] font-bold text-black dark:text-white">
-                        {{ $document->file?->original_name }}
-                    </h1>
-                    <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#0284c7]/10 text-[#0284c7]">
-                        {{ $document->document_type }}
-                    </span>
-                    <span class="text-[11px] text-black/45 dark:text-white/45">
-                        Batch: {{ $document->batch?->batch_no }}
-                    </span>
-                </div>
-            </div>
-        </div>
-
-        <!-- Tombol Aksi Kanan -->
-        <div class="flex items-center gap-2">
+    <x-module-header
+        :title="$document->file?->original_name ?? 'Review Layar Terbagi'"
+        :subtitle="'Batch: ' . ($document->batch?->batch_no ?? '-')"
+        :badge="$document->document_type"
+        badge-tone="sky"
+        :breadcrumbs="[
+            ['label' => 'Unggah Arsip Massal', 'url' => route('core.import.index')],
+            ['label' => $document->batch?->batch_no ?? 'Batch', 'url' => route('core.import.show', $document->batch_id)],
+            ['label' => 'Review Layar Terbagi'],
+        ]"
+    >
+        <x-slot name="actions">
             @if($document->shipment_id)
-            <button type="button" @click="showJumpModal = true" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[10px] text-[12px] font-semibold bg-[#FF9500]/10 hover:bg-[#FF9500]/20 text-[#FF9500] transition">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z"/></svg>
-                Mulai dari Tahap Operasional
+            <button type="button" @click="showJumpModal = true" class="btn-apple-gray !h-9 !px-3.5 !text-xs">
+                <i data-lucide="bar-chart-2" class="w-3.5 h-3.5 text-[#FF9500] shrink-0"></i>
+                <span>Mulai dari Tahap Operasional</span>
             </button>
             @endif
 
             <form action="{{ route('core.import.apply', $document->id) }}" method="POST">
                 @csrf
-                <button type="submit" class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-[10px] text-[12px] font-semibold bg-[#34C759] hover:bg-[#2DB34E] text-white shadow-sm transition">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5"/></svg>
-                    Terapkan ke Proyek
+                <button type="submit" class="btn-apple-filled !h-9 !px-4 !text-xs">
+                    <i data-lucide="check" class="w-3.5 h-3.5 shrink-0"></i>
+                    <span>Terapkan ke Proyek</span>
                 </button>
             </form>
-        </div>
-    </header>
+        </x-slot>
+    </x-module-header>
 
     <!-- Split-Screen Grid Layout (50% Kiri : 50% Kanan) -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
@@ -228,8 +217,9 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
 
     @if($document->shipment_id)
     <!-- WIZARD "MULAI DARI TAHAP" (ENTRY STAGE WIZARD) -->
-    <div x-show="showJumpModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm" style="display: none;">
-        <div class="w-full max-w-lg rounded-[20px] bg-white dark:bg-[#1C1C1E] border border-black/10 dark:border-white/15 p-6 shadow-2xl space-y-4">
+    <div x-show="showJumpModal" x-cloak class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6">
+        <div @click="showJumpModal = false" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
+        <div class="relative z-10 w-full sm:max-w-[94vw] lg:max-w-2xl max-h-[96vh] sm:max-h-[90vh] overflow-y-auto rounded-t-[28px] sm:rounded-[24px] bg-white dark:bg-[#1C1C1E] border border-black/10 dark:border-white/15 p-5 sm:p-6 pb-24 sm:pb-6 shadow-2xl space-y-4">
             <div class="flex items-center justify-between pb-2 border-b border-black/5 dark:border-white/10">
                 <div class="flex items-center gap-2">
                     <span class="w-7 h-7 rounded-full bg-[#FF9500]/10 text-[#FF9500] flex items-center justify-center font-bold text-[12px]">
