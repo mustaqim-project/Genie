@@ -3,14 +3,25 @@
 @section('title', 'Recycle Bin & Restore Data')
 
 @section('content')
-<div class="space-y-6">
-    <div>
-        <nav class="text-xs text-slate-500 dark:text-slate-400 mb-1">
-            <a href="{{ route('setting.index') }}" class="hover:text-sky-600">Pengaturan</a> / <span class="text-sky-600 font-semibold">Recycle Bin</span>
-        </nav>
-        <h1 class="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">Recycle Bin &amp; Pemulihan Data (Soft Delete Restore)</h1>
-        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Arsip data master &amp; draf operasional yang dihapus lembut. Transaksi kepabeanan resmi dan jurnal akuntansi tetap dipertahankan secara forensik.</p>
-    </div>
+<div class="max-w-[1360px] mx-auto px-4 sm:px-6 space-y-6 pt-4 pb-28 lg:pb-12">
+    <x-module-header
+        title="Recycle Bin & Pemulihan Data (Soft Delete Restore)"
+        subtitle="Arsip data master & draf operasional yang dihapus lembut. Transaksi kepabeanan resmi dan jurnal akuntansi tetap dipertahankan secara forensik."
+        badge="Forensic Vault"
+        badge-tone="amber"
+        :breadcrumbs="[
+            ['label' => 'Dashboard', 'url' => route('dashboard')],
+            ['label' => 'Pengaturan', 'url' => route('setting.index')],
+            ['label' => 'Recycle Bin'],
+        ]"
+    >
+        <x-slot name="actions">
+            <a href="{{ route('setting.index') }}" class="btn-apple-gray">
+                <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                <span>Kembali ke Pengaturan</span>
+            </a>
+        </x-slot>
+    </x-module-header>
 
     <div class="flex flex-wrap gap-2">
         <a href="{{ route('settings.recycle-bin.index') }}" class="px-3 py-1.5 rounded-xl text-xs font-semibold {{ $filter === 'ALL' ? 'bg-sky-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300' }}">Semua Entitas</a>

@@ -282,29 +282,28 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
     @endif
 
     <!-- Header & Status Server Bar -->
-    <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-5 sm:p-6 border border-black/[0.06] dark:border-white/[0.08] shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-            <nav class="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 font-medium mb-1.5" aria-label="Breadcrumb">
-                <a href="{{ route('dashboard') }}" class="hover:text-[#0284c7] transition-colors flex items-center gap-1">
-                    <i data-lucide="home" class="w-3.5 h-3.5"></i>
-                    <span>Dashboard</span>
-                </a>
-                <i data-lucide="chevron-right" class="w-3 h-3 text-slate-300 dark:text-slate-600"></i>
-                <span>Pengaturan Sistem</span>
-                <i data-lucide="chevron-right" class="w-3 h-3 text-slate-300 dark:text-slate-600"></i>
-                <span class="text-slate-800 dark:text-white font-semibold">Model Context Protocol (MCP)</span>
-            </nav>
-            <h1 class="text-xl font-bold text-slate-900 dark:text-white tracking-tight flex items-center gap-2.5">
-                <span>MCP Server & Customs AI Agent Hub</span>
-                <span class="px-2 py-0.5 rounded-md bg-[#0284c7]/10 text-[#0284c7] text-[10px] font-mono font-semibold uppercase tracking-wider">v2.5.0</span>
-            </h1>
-            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-2xl leading-relaxed">
-                Pusat integrasi Model Context Protocol (MCP) resmi untuk menghubungkan AI Assistant eksternal (Claude Desktop, Cursor, Antigravity, skrip Python) ke database pos tarif BTKI 2022, ekstraksi Packing List otomatis, dan gateway pabean CEISA 4.0.
-            </p>
-        </div>
+    <x-module-header
+        title="MCP Server & Customs AI Agent Hub"
+        subtitle="Pusat integrasi Model Context Protocol (MCP) resmi untuk menghubungkan AI Assistant eksternal (Claude Desktop, Cursor, Antigravity, skrip Python) ke database pos tarif BTKI 2022, ekstraksi Packing List otomatis, dan gateway pabean CEISA 4.0."
+        badge="v2.5.0 · Online"
+        badge-tone="emerald"
+        :breadcrumbs="[
+            ['label' => 'Dashboard', 'url' => route('dashboard')],
+            ['label' => 'Pengaturan Sistem', 'url' => route('setting.index')],
+            ['label' => 'Model Context Protocol (MCP)'],
+        ]"
+    >
+        <x-slot name="actions">
+            <button type="button" @click="activeTab = 'tokens'; showTokenModal = true" class="btn-apple-filled cursor-pointer">
+                <i data-lucide="plus" class="w-4 h-4 shrink-0"></i>
+                <span>Buat Token Baru</span>
+            </button>
+        </x-slot>
+    </x-module-header>
 
-        <!-- Live Server Status Pill & Metrics -->
-        <div class="flex flex-wrap items-center gap-2.5 bg-black/[0.02] dark:bg-white/[0.03] p-3 rounded-2xl border border-black/[0.06] dark:border-white/[0.06]">
+    <!-- Live Server Status Strip -->
+    <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-3.5 border border-black/[0.06] dark:border-white/[0.08] shadow-xs flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2.5">
             <div class="flex items-center gap-2">
                 <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
                 <span class="font-bold text-xs text-slate-800 dark:text-white">MCP Online</span>
@@ -372,7 +371,8 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
             <button type="button"
                     @click="activeTab = 'tokens'; showTokenModal = true"
                     class="btn-apple-filled px-4 py-2 text-xs shrink-0 cursor-pointer">
-                + Buat Token Baru
+                <i data-lucide="plus" class="w-3.5 h-3.5 shrink-0"></i>
+                <span>Buat Token Baru</span>
             </button>
         </div>
         
@@ -971,16 +971,16 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
     <!-- MODAL POPUP: BUAT KUNCI AKSES MCP BARU (Apple HIG Dialog) -->
     <div x-show="showTokenModal" 
          x-cloak
-         class="fixed inset-0 z-50 overflow-y-auto bg-black/40 backdrop-blur-md flex items-center justify-center p-4"
+         class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6"
          x-transition:enter="transition ease-out duration-200"
          x-transition:enter-start="opacity-0 scale-95"
          x-transition:enter-end="opacity-100 scale-100"
          x-transition:leave="transition ease-in duration-150"
          x-transition:leave-start="opacity-100 scale-100"
          x-transition:leave-end="opacity-0 scale-95">
+        <div @click="showTokenModal = false" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
         
-        <div class="app-modal-dialog-lg bg-white dark:bg-[#1C1C1E] rounded-3xl p-6 sm:p-7 shadow-2xl border border-black/10 dark:border-white/10 space-y-5"
-             @click.away="showTokenModal = false">
+        <div class="relative z-10 w-full sm:max-w-[94vw] lg:max-w-3xl max-h-[92vh] overflow-y-auto bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-[24px] p-6 pb-24 sm:p-7 sm:pb-7 shadow-2xl border border-black/10 dark:border-white/10 space-y-5">
             
             <div class="flex items-center justify-between pb-3 border-b border-black/[0.06] dark:border-white/[0.06]">
                 <div class="flex items-center gap-2.5">
@@ -1100,8 +1100,9 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
 
                         <!-- 1. Persetujuan & Tata Kelola (Governance) -->
                         <div class="space-y-1.5">
-                            <span class="text-[10px] font-bold uppercase tracking-wider text-purple-700 dark:text-purple-400 flex items-center gap-1">
-                                ⚖️ Persetujuan & Tata Kelola Sistem (Governance)
+                            <span class="text-[10px] font-bold uppercase tracking-wider text-purple-700 dark:text-purple-400 flex items-center gap-1.5">
+                                <i data-lucide="scale" class="w-3.5 h-3.5 shrink-0"></i>
+                                <span>Persetujuan & Tata Kelola Sistem (Governance)</span>
                             </span>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
                                 <label class="flex items-start gap-2 cursor-pointer p-1.5 rounded-lg hover:bg-black/[0.02] dark:hover:bg-white/[0.04] transition-colors">

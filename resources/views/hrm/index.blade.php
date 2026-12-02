@@ -1884,10 +1884,10 @@
     <!-- MODAL: TAMBAH / EDIT TITIK GEOFENCE LOKASI KERJA (PETA MAPS)   -->
     <!-- ============================================================== -->
     <div x-show="showCreateLocationModal" x-cloak
-         class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-sm"
+         class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6"
          role="dialog" aria-modal="true">
-        <div @click.away="showCreateLocationModal = false"
-             class="bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-3xl max-w-3xl w-full p-5 sm:p-6 shadow-2xl border border-slate-200 dark:border-white/10 space-y-4 max-h-[92vh] overflow-y-auto pb-24 sm:pb-6">
+        <div @click="showCreateLocationModal = false" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
+        <div class="relative z-10 bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-[24px] w-full sm:max-w-[94vw] lg:max-w-4xl p-5 sm:p-6 shadow-2xl border border-slate-200 dark:border-white/10 space-y-4 max-h-[92vh] overflow-y-auto pb-24 sm:pb-6">
             <div class="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-white/10">
                 <div>
                     <h3 class="text-base font-bold text-slate-900 dark:text-white"
@@ -2005,10 +2005,10 @@
     <!-- MODAL: TAMBAH MASTER SHIFT                                     -->
     <!-- ============================================================== -->
     <div x-show="showCreateShiftModal" x-cloak
-         class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-sm"
+         class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6"
          role="dialog" aria-modal="true">
-        <div @click.away="showCreateShiftModal = false"
-             class="bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-3xl max-w-2xl w-full p-5 sm:p-6 shadow-2xl border border-slate-200 dark:border-white/10 space-y-4 pb-24 sm:pb-6">
+        <div @click="showCreateShiftModal = false" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
+        <div class="relative z-10 bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-[24px] w-full sm:max-w-[94vw] lg:max-w-3xl max-h-[92vh] overflow-y-auto p-5 sm:p-6 shadow-2xl border border-slate-200 dark:border-white/10 space-y-4 pb-24 sm:pb-6">
             <div class="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-white/10">
                 <h3 class="text-base font-bold text-slate-900 dark:text-white">Tambah Master Shift Jam Kerja</h3>
                 <button type="button" @click="showCreateShiftModal = false" class="text-slate-400 hover:text-slate-600 dark:hover:text-white p-2 cursor-pointer" aria-label="Tutup Modal Shift">
@@ -2067,10 +2067,10 @@
     <!-- MODAL: PENUGASAN JADWAL KERJA STAF                             -->
     <!-- ============================================================== -->
     <div x-show="showCreateScheduleModal" x-cloak
-         class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-sm"
+         class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6"
          role="dialog" aria-modal="true">
-        <div @click.away="showCreateScheduleModal = false"
-             class="bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-3xl max-w-2xl w-full p-5 sm:p-6 shadow-2xl border border-slate-200 dark:border-white/10 space-y-4 pb-24 sm:pb-6">
+        <div @click="showCreateScheduleModal = false" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
+        <div class="relative z-10 bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-[24px] w-full sm:max-w-[94vw] lg:max-w-3xl max-h-[92vh] overflow-y-auto p-5 sm:p-6 shadow-2xl border border-slate-200 dark:border-white/10 space-y-4 pb-24 sm:pb-6">
             <div class="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-white/10">
                 <h3 class="text-base font-bold text-slate-900 dark:text-white">Tugaskan Shift ke Karyawan</h3>
                 <button type="button" @click="showCreateScheduleModal = false" class="text-slate-400 hover:text-slate-600 dark:hover:text-white p-2 cursor-pointer" aria-label="Tutup Modal Jadwal">
@@ -2120,9 +2120,10 @@
     <!-- MODAL: PREVIEW FOTO PRESENSI ZOOM                              -->
     <!-- ============================================================== -->
     <div x-show="showPhotoModal" x-cloak
-         class="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md"
+         class="fixed inset-0 z-[200] flex items-center justify-center p-4 sm:p-6"
          role="dialog" aria-modal="true">
-        <div @click.away="showPhotoModal = false" class="relative max-w-md w-full bg-slate-900 rounded-3xl p-3 border border-slate-800">
+        <div @click="showPhotoModal = false" class="fixed inset-0 bg-black/80 backdrop-blur-md"></div>
+        <div class="relative z-10 w-full sm:max-w-[94vw] lg:max-w-xl bg-slate-900 rounded-3xl p-4 border border-white/15 shadow-2xl">
             <button type="button" @click="showPhotoModal = false"
                     class="absolute -top-3 -right-3 w-8 h-8 rounded-full bg-slate-800 text-white flex items-center justify-center hover:bg-slate-700 cursor-pointer"
                     aria-label="Tutup Preview Foto">

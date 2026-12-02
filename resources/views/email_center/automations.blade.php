@@ -4,34 +4,34 @@
 @section('page_title', 'Otomasi Email Aman & Approval Gate')
 
 @section('content')
-<div x-data="{ showCreateModal: false }" class="space-y-4">
+<div x-data="{ showCreateModal: false }" class="max-w-[1360px] mx-auto px-4 sm:px-6 space-y-6 pt-4 pb-28 lg:pb-12">
     <!-- Top Header -->
-    <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-            <div class="flex items-center gap-2 text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
-                <a href="{{ route('email-center.index') }}" class="hover:text-sky-600 dark:hover:text-sky-400">Email Center</a>
-                <span>/</span>
-                <span class="text-sky-600 dark:text-sky-400">Automation Rules</span>
-            </div>
-            <h1 class="text-lg font-bold text-slate-900 dark:text-white mt-1">
-                Otomasi Email Multi-Modul (Rate-Limit, Idempotency &amp; Approval Gate)
-            </h1>
-            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                Seluruh aturan baru dan rule bawaan dimulai dalam keadaan <strong>NONAKTIF</strong> agar tidak mengirim email ke eksternal secara tidak sengaja sebelum diuji.
-            </p>
-        </div>
-        <div class="flex flex-wrap items-center gap-2">
-            <a href="{{ route('email-center.index') }}" class="btn-apple-gray !h-9 !px-3.5 !text-xs">
-                <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i> Email Center
+    <x-module-header
+        title="Otomasi Email Multi-Modul"
+        subtitle="Seluruh aturan baru dan rule bawaan dimulai dalam keadaan NONAKTIF agar tidak mengirim email ke eksternal secara tidak sengaja sebelum diuji (Rate-Limit, Idempotency & Approval Gate)."
+        badge="Guardrails"
+        badge-tone="purple"
+        :breadcrumbs="[
+            ['label' => 'Dashboard', 'url' => route('dashboard')],
+            ['label' => 'Email Center', 'url' => route('email-center.index')],
+            ['label' => 'Automation Rules'],
+        ]"
+    >
+        <x-slot name="actions">
+            <a href="{{ route('email-center.index') }}" class="btn-apple-gray">
+                <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                <span>Email Center</span>
             </a>
-            <a href="{{ route('email-center.accounts') }}" class="btn-apple-gray !h-9 !px-3.5 !text-xs">
-                <i data-lucide="server-cog" class="w-3.5 h-3.5"></i> 5 Akun Email
+            <a href="{{ route('email-center.accounts') }}" class="btn-apple-gray">
+                <i data-lucide="server-cog" class="w-4 h-4"></i>
+                <span>5 Akun Email</span>
             </a>
-            <button type="button" @click="showCreateModal = true" class="btn-apple-filled !h-9 !px-3.5 !text-xs">
-                <i data-lucide="plus" class="w-3.5 h-3.5"></i> Tambah Rule
+            <button type="button" @click="showCreateModal = true" class="btn-apple-filled cursor-pointer">
+                <i data-lucide="plus" class="w-4 h-4"></i>
+                <span>Tambah Rule</span>
             </button>
-        </div>
-    </div>
+        </x-slot>
+    </x-module-header>
 
     @if(session('success'))
         <div class="rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/40 px-4 py-2.5 text-xs font-semibold text-emerald-800 dark:text-emerald-300">
@@ -171,9 +171,9 @@
     </div>
 
     <!-- Create Rule Modal -->
-    <div x-show="showCreateModal" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4">
-        <div class="fixed inset-0 bg-black/60 backdrop-blur-sm" @click="showCreateModal = false"></div>
-        <div class="relative w-full max-w-lg bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/10 dark:border-white/10 shadow-2xl p-5 space-y-4">
+    <div x-show="showCreateModal" x-cloak class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6">
+        <div class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md" @click="showCreateModal = false"></div>
+        <div class="relative z-10 w-full sm:max-w-[94vw] lg:max-w-3xl max-h-[92vh] overflow-y-auto bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-[24px] border border-black/10 dark:border-white/10 shadow-2xl p-5 sm:p-6 pb-24 sm:pb-6 space-y-4">
             <div class="flex items-center justify-between pb-3 border-b border-black/[0.06] dark:border-white/[0.08]">
                 <h3 class="text-sm font-bold text-slate-900 dark:text-white">Tambah Rule Otomasi Email</h3>
                 <button type="button" @click="showCreateModal = false" class="btn-apple-gray !p-1.5 rounded-full">

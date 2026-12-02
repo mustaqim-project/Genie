@@ -5,21 +5,27 @@
 @section('content')
 <div class="max-w-[1360px] mx-auto px-4 sm:px-6 space-y-6 pt-4 pb-28 lg:pb-12" x-data="{ activeTab: '{{ request('tab', 'users') }}', showAddUserModal: false, showAddSocialModal: false, resetPasswordModal: false, selectedUserId: null, selectedUserName: '' }">
     <!-- Header -->
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
-        <div>
-            <div class="text-xs text-slate-500 dark:text-slate-400 font-medium mb-1">
-                <a href="{{ route('dashboard') }}" class="hover:underline">Dashboard</a> / <span class="text-slate-800 dark:text-white font-semibold">Setting &amp; Hak Akses</span>
-            </div>
-            <h1 class="text-2xl font-black text-slate-900 dark:text-white tracking-tight">Pusat Kendali Pengguna &amp; Hak Akses (RBAC)</h1>
-            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Manajemen otorisasi 12 peran resmi, kendali akun, matriks perizinan, dan konfigurasi integrasi CEISA 4.0.</p>
-        </div>
-        <div class="flex items-center space-x-3">
-            <span class="inline-flex items-center px-3 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-bold shadow-sm">
-                <span class="w-2 h-2 rounded-full bg-emerald-400 mr-2 animate-pulse"></span>
-                RBAC Core: ACTIVE
-            </span>
-        </div>
-    </div>
+    <x-module-header
+        title="Pusat Kendali Pengguna & Hak Akses (RBAC)"
+        subtitle="Manajemen otorisasi 12 peran resmi, kendali akun, matriks perizinan, dan konfigurasi integrasi CEISA 4.0."
+        badge="RBAC Core: ACTIVE"
+        badge-tone="emerald"
+        :breadcrumbs="[
+            ['label' => 'Dashboard', 'url' => route('dashboard')],
+            ['label' => 'Setting & Hak Akses'],
+        ]"
+    >
+        <x-slot name="actions">
+            <a href="{{ route('settings.roles.index') }}" class="btn-apple-gray">
+                <i data-lucide="shield" class="w-4 h-4 text-[#0284c7] shrink-0"></i>
+                <span>Kelola Peran &amp; Izin</span>
+            </a>
+            <button type="button" @click="showAddUserModal = true" class="btn-apple-filled cursor-pointer">
+                <i data-lucide="user-plus" class="w-4 h-4 shrink-0"></i>
+                <span>Tambah Pengguna</span>
+            </button>
+        </x-slot>
+    </x-module-header>
 
     <!-- Navigation Tabs -->
     <div class="flex items-center space-x-2 border-b border-slate-200 mb-8 overflow-x-auto">
@@ -410,7 +416,10 @@
                                :class="currentMode === 'sandbox' ? 'border-amber-500 bg-white shadow-xs' : 'border-slate-200 bg-slate-100/60 opacity-70 hover:opacity-100'">
                             <input type="radio" name="ceisa_mode" value="sandbox" x-model="currentMode" class="mt-0.5 text-amber-600 focus:ring-amber-500">
                             <div>
-                                <span class="font-bold text-amber-700 block">🟡 Mode Sandbox / Simulator DJBC</span>
+                                <span class="font-bold text-amber-700 flex items-center gap-1.5">
+                                    <span class="w-2.5 h-2.5 rounded-full bg-amber-500 inline-block shrink-0"></span>
+                                    <span>Mode Sandbox / Simulator DJBC</span>
+                                </span>
                                 <span class="text-[11px] text-slate-500 leading-relaxed block mt-0.5">
                                     Simulasi lokal terstandar format DJBC. Dokumen PIB/PEB diuji tanpa memotong kuota atau mengirim data transaksi sungguhan ke Bea Cukai.
                                 </span>
@@ -421,7 +430,10 @@
                                :class="currentMode === 'production' ? 'border-emerald-500 bg-white shadow-xs' : 'border-slate-200 bg-slate-100/60 opacity-70 hover:opacity-100'">
                             <input type="radio" name="ceisa_mode" value="production" x-model="currentMode" class="mt-0.5 text-emerald-600 focus:ring-emerald-500">
                             <div>
-                                <span class="font-bold text-emerald-700 block">🟢 Mode Live Production (Gateway DJBC Asli)</span>
+                                <span class="font-bold text-emerald-700 flex items-center gap-1.5">
+                                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block shrink-0"></span>
+                                    <span>Mode Live Production (Gateway DJBC Asli)</span>
+                                </span>
                                 <span class="text-[11px] text-slate-500 leading-relaxed block mt-0.5">
                                     Koneksi langsung ke server Open API Bea Cukai. Menggunakan API Key resmi dan menerbitkan respon sah (Billing MPN, SPPB, NPE).
                                 </span>
@@ -435,7 +447,10 @@
                                {{ old('ceisa_read_only', ($settings['ceisa_read_only'] ?? config('ceisa.api.read_only', true))) ? 'checked' : '' }}
                                class="mt-0.5 w-4 h-4 text-[#0284c7] rounded border-slate-300 focus:ring-[#0284c7]">
                         <div class="text-xs">
-                            <span class="font-bold text-slate-900 block">🔒 Mode Tarik Data Saja (Read-Only — Jangan Kirim Data ke CEISA)</span>
+                            <span class="font-bold text-slate-900 flex items-center gap-1.5">
+                                <i data-lucide="lock" class="w-3.5 h-3.5 text-[#0284c7] shrink-0"></i>
+                                <span>Mode Tarik Data Saja (Read-Only — Jangan Kirim Data ke CEISA)</span>
+                            </span>
                             <span class="text-[11px] text-slate-600 block mt-0.5">
                                 Jika aktif, Genie memblokir seluruh pengiriman/submit dokumen (<code class="font-mono bg-white px-1 rounded">POST /document</code>) ke server CEISA dan hanya mengizinkan penarikan data (<code class="font-mono bg-white px-1 rounded">GET /status</code>, <code class="font-mono bg-white px-1 rounded">/kurs</code>, <code class="font-mono bg-white px-1 rounded">/tarif-hs</code>).
                             </span>
@@ -1058,8 +1073,9 @@
     </div>
 
     <!-- MODAL TAMBAH PENGGUNA BARU -->
-    <div x-show="showAddUserModal" x-cloak class="fixed inset-0 z-[200] overflow-y-auto bg-slate-900/55 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4" role="dialog" aria-modal="true">
-        <div class="bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-3xl max-w-3xl w-full p-5 sm:p-8 shadow-2xl border border-slate-200 dark:border-white/10 max-h-[92vh] overflow-y-auto pb-24 sm:pb-8" @click.outside="showAddUserModal = false">
+    <div x-show="showAddUserModal" x-cloak class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6" role="dialog" aria-modal="true">
+        <div @click="showAddUserModal = false" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
+        <div class="relative z-10 bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-[24px] w-full sm:max-w-[94vw] lg:max-w-3xl p-5 sm:p-8 shadow-2xl border border-slate-200 dark:border-white/10 max-h-[92vh] overflow-y-auto pb-24 sm:pb-8">
             <div class="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-white/10 mb-6">
                 <div>
                     <h3 class="text-base font-bold text-slate-900 dark:text-white">Tambah Akun Pengguna Baru</h3>
@@ -1134,8 +1150,9 @@
     </div>
 
     <!-- MODAL HUBUNGKAN AKUN MEDIA SOSIAL -->
-    <div x-show="showAddSocialModal" x-cloak class="fixed inset-0 z-[200] overflow-y-auto bg-slate-900/55 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4" role="dialog" aria-modal="true">
-        <div class="bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-3xl max-w-2xl w-full p-5 sm:p-8 shadow-2xl border border-slate-200 dark:border-white/10 max-h-[92vh] overflow-y-auto pb-24 sm:pb-8" @click.outside="showAddSocialModal = false">
+    <div x-show="showAddSocialModal" x-cloak class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6" role="dialog" aria-modal="true">
+        <div @click="showAddSocialModal = false" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
+        <div class="relative z-10 bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-[24px] w-full sm:max-w-[94vw] lg:max-w-3xl p-5 sm:p-8 shadow-2xl border border-slate-200 dark:border-white/10 max-h-[92vh] overflow-y-auto pb-24 sm:pb-8">
             <div class="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-white/10 mb-6">
                 <div>
                     <h3 class="text-base font-bold text-slate-900 dark:text-white">Hubungkan Saluran Media Sosial</h3>

@@ -95,43 +95,33 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
     <!-- ===================================================== -->
     <!-- 1. TOOLBAR / PAGE HEADER (macOS Sonoma Toolbar Style)  -->
     <!-- ===================================================== -->
-    <header class="rounded-[16px] backdrop-blur-md bg-white/75 dark:bg-[#1C1C1E]/75 border border-black/5 dark:border-white/10 px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-sm">
-        <div>
-            <nav class="flex items-center gap-1.5 text-[12px] text-black/50 dark:text-white/50 mb-1" aria-label="Breadcrumb">
-                <a href="{{ route('dashboard') }}" class="hover:text-[#0284c7] transition-colors">Dashboard</a>
-                <i data-lucide="chevron-right" class="w-3.5 h-3.5 opacity-40"></i>
-                <span class="text-black/70 dark:text-white/70 font-medium">Pengaturan</span>
-                <i data-lucide="chevron-right" class="w-3.5 h-3.5 opacity-40"></i>
-                <span class="text-black dark:text-white font-semibold">Peran & Hak Akses (RBAC)</span>
-            </nav>
-            <div class="flex items-center gap-2.5">
-                <h1 class="text-[20px] sm:text-[22px] font-bold text-black dark:text-white tracking-tight flex items-center space-x-2">
-                    <span>Manajemen Peran & Hak Akses (RBAC)</span>
-                    <span class="px-2 py-0.5 rounded-[6px] bg-[#0284c7]/10 text-[#0284c7] text-[10px] font-mono font-bold uppercase">Multi-Tenant</span>
-                </h1>
-            </div>
-            <p class="text-[13px] text-black/50 dark:text-white/50 mt-0.5 leading-snug">
-                Kendalikan otoritas hak akses staf operasional dan klien AI pabean secara tersentralisasi dan granular.
-            </p>
-        </div>
-
-        <!-- Toolbar Actions -->
-        <div class="flex items-center gap-2.5 w-full sm:w-auto">
-            <button type="button" 
+    <x-module-header
+        title="Manajemen Peran & Hak Akses (RBAC)"
+        subtitle="Kendalikan otoritas hak akses staf operasional dan klien AI pabean secara tersentralisasi dan granular."
+        badge="Multi-Tenant"
+        badge-tone="sky"
+        :breadcrumbs="[
+            ['label' => 'Dashboard', 'url' => route('dashboard')],
+            ['label' => 'Pengaturan', 'url' => route('setting.index')],
+            ['label' => 'Peran & Hak Akses (RBAC)'],
+        ]"
+    >
+        <x-slot name="actions">
+            <button type="button"
                     @click="openCreateModal()"
-                    class="btn-apple-filled w-full sm:w-auto">
+                    class="btn-apple-filled cursor-pointer">
                 <i data-lucide="plus" class="w-4 h-4"></i>
                 <span>Buat Role Custom</span>
             </button>
-        </div>
-    </header>
+        </x-slot>
+    </x-module-header>
 
     <!-- ===================================================== -->
     <!-- 2. KPI SUMMARY (4 Flat Apple Standard Cards)          -->
     <!-- ===================================================== -->
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
+    <div class="flex gap-3 overflow-x-auto snap-x snap-mandatory no-scrollbar -mx-4 px-4 pb-1 sm:mx-0 sm:px-0 sm:pb-0 sm:grid sm:grid-cols-2 lg:grid-cols-4 sm:gap-4">
         <!-- Tile 1: Total Role -->
-        <div class="rounded-[16px] bg-white dark:bg-[#1C1C1E] border border-black/5 dark:border-white/5 p-4 flex flex-col justify-between shadow-sm">
+        <div class="shrink-0 w-[68vw] max-w-[260px] sm:w-auto sm:max-w-none snap-start rounded-[16px] bg-white dark:bg-[#1C1C1E] border border-black/5 dark:border-white/5 p-4 flex flex-col justify-between shadow-sm">
             <div class="flex items-center justify-between">
                 <span class="text-[11px] uppercase tracking-wider font-semibold text-black/45 dark:text-white/45">Total Peran (Roles)</span>
                 <div class="w-8 h-8 rounded-[10px] bg-[#0284c7]/10 text-[#0284c7] flex items-center justify-center">
@@ -453,7 +443,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                     @foreach($permissions as $module => $perms)
                     <tr class="bg-black/[0.03] dark:bg-white/[0.04] font-bold text-black dark:text-white">
                         <td colspan="{{ $roles->count() + 1 }}" class="p-2.5 text-[11px] uppercase tracking-wider text-[#0284c7]">
-                            📁 Modul: {{ $module }}
+                            <span class="inline-flex items-center gap-1.5"><i data-lucide="folder" class="w-3.5 h-3.5"></i><span>Modul: {{ $module }}</span></span>
                         </td>
                     </tr>
                     @foreach($perms as $p)
@@ -466,7 +456,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                         @php $hasPerm = $r->hasPermission($p->code); @endphp
                         <td class="p-2.5 text-center border-l border-black/5 dark:border-white/5">
                             @if($hasPerm)
-                                <span class="w-5 h-5 rounded-full bg-[#34C759]/15 text-[#248A3D] dark:text-[#30D158] inline-flex items-center justify-center font-bold text-xs" title="Diizinkan">✓</span>
+                                <span class="w-5 h-5 rounded-full bg-[#34C759]/15 text-[#248A3D] dark:text-[#30D158] inline-flex items-center justify-center font-bold text-xs" title="Diizinkan"><i data-lucide="check" class="w-3.5 h-3.5"></i></span>
                             @else
                                 <span class="text-black/20 dark:text-white/20 font-mono text-xs" title="Tidak Memiliki Akses">—</span>
                             @endif
@@ -485,10 +475,10 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
     <!-- ===================================================== -->
     <div x-show="showCreateModal" 
          x-cloak 
-         class="fixed inset-0 z-[200] overflow-y-auto bg-black/60 backdrop-blur-md flex items-center justify-center p-4"
+         class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6"
          x-transition>
-        <div class="app-modal-dialog app-modal-dialog-xl rounded-[20px] bg-white dark:bg-[#1C1C1E] border border-black/10 dark:border-white/10 shadow-2xl p-6 text-[13px] space-y-5"
-             @click.away="showCreateModal = false">
+        <div @click="showCreateModal = false" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
+        <div class="relative z-10 w-full sm:max-w-[94vw] lg:max-w-4xl max-h-[92vh] overflow-y-auto rounded-t-[28px] sm:rounded-[24px] bg-white dark:bg-[#1C1C1E] border border-black/10 dark:border-white/10 shadow-2xl p-6 pb-24 sm:pb-6 text-[13px] space-y-5">
             
             <div class="flex items-center justify-between pb-3 border-b border-black/5 dark:border-white/5">
                 <div class="flex items-center space-x-2">
@@ -564,7 +554,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                         @php $moduleIds = $perms->pluck('id')->toArray(); @endphp
                         <div class="py-2.5 px-2">
                             <div class="flex items-center justify-between mb-1.5 pb-1 border-b border-black/5 dark:border-white/5">
-                                <span class="font-bold text-[11px] text-[#0284c7] uppercase">📁 {{ $module }}</span>
+                                <span class="font-bold text-[11px] text-[#0284c7] uppercase inline-flex items-center gap-1.5"><i data-lucide="folder" class="w-3.5 h-3.5"></i><span>{{ $module }}</span></span>
                                 <button type="button" 
                                         @click="toggleCategory({{ json_encode($moduleIds) }})" 
                                         class="text-[10px] text-[#0284c7] hover:underline font-semibold cursor-pointer">
@@ -614,10 +604,10 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
     <!-- ===================================================== -->
     <div x-show="showMemberRoleModal" 
          x-cloak 
-         class="fixed inset-0 z-[200] overflow-y-auto bg-black/60 backdrop-blur-md flex items-center justify-center p-4"
+         class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6"
          x-transition>
-        <div class="app-modal-dialog app-modal-dialog-md rounded-[20px] bg-white dark:bg-[#1C1C1E] border border-black/10 dark:border-white/10 shadow-2xl p-6 text-[13px] space-y-4"
-             @click.away="showMemberRoleModal = false">
+        <div @click="showMemberRoleModal = false" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
+        <div class="relative z-10 w-full sm:max-w-[94vw] lg:max-w-2xl max-h-[92vh] overflow-y-auto rounded-t-[28px] sm:rounded-[24px] bg-white dark:bg-[#1C1C1E] border border-black/10 dark:border-white/10 shadow-2xl p-6 pb-24 sm:pb-6 text-[13px] space-y-4">
             
             <div class="flex items-center justify-between pb-3 border-b border-black/5 dark:border-white/5">
                 <div class="flex items-center space-x-2">
@@ -673,10 +663,10 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
     <!-- ===================================================== -->
     <div x-show="showAddMemberModal" 
          x-cloak 
-         class="fixed inset-0 z-[200] overflow-y-auto bg-black/60 backdrop-blur-md flex items-center justify-center p-4"
+         class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6"
          x-transition>
-        <div class="app-modal-dialog app-modal-dialog-md rounded-[20px] bg-white dark:bg-[#1C1C1E] border border-black/10 dark:border-white/10 shadow-2xl p-6 text-[13px] space-y-4"
-             @click.away="showAddMemberModal = false">
+        <div @click="showAddMemberModal = false" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
+        <div class="relative z-10 w-full sm:max-w-[94vw] lg:max-w-2xl max-h-[92vh] overflow-y-auto rounded-t-[28px] sm:rounded-[24px] bg-white dark:bg-[#1C1C1E] border border-black/10 dark:border-white/10 shadow-2xl p-6 pb-24 sm:pb-6 text-[13px] space-y-4">
             
             <div class="flex items-center justify-between pb-3 border-b border-black/5 dark:border-white/5">
                 <div class="flex items-center space-x-2">

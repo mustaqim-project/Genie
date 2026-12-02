@@ -4,31 +4,30 @@
 @section('page_title', '5 Akun Email Divisi (SMTP & IMAP)')
 
 @section('content')
-<div class="space-y-4">
+<div class="max-w-[1360px] mx-auto px-4 sm:px-6 space-y-6 pt-4 pb-28 lg:pb-12">
     <!-- Top Header -->
-    <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-            <div class="flex items-center gap-2 text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
-                <a href="{{ route('email-center.index') }}" class="hover:text-sky-600 dark:hover:text-sky-400">Email Center</a>
-                <span>/</span>
-                <span class="text-sky-600 dark:text-sky-400">Konfigurasi 5 Akun SMTP &amp; IMAP</span>
-            </div>
-            <h1 class="text-lg font-bold text-slate-900 dark:text-white mt-1">
-                Integrasi 5 Akun Email Terisolasi (Finance, Document, Traffic, HRM, DO)
-            </h1>
-            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                Setiap akun memiliki kredensial SMTP &amp; IMAP terenkripsi secara independen. Password yang sudah tersimpan tidak pernah ditampilkan kembali.
-            </p>
-        </div>
-        <div class="flex flex-wrap items-center gap-2">
-            <a href="{{ route('email-center.index') }}" class="btn-apple-gray !h-9 !px-3.5 !text-xs">
-                <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i> Kembali ke Inbox
+    <x-module-header
+        title="Integrasi 5 Akun Email Terisolasi"
+        subtitle="Finance, Document, Traffic, HRM, dan DO. Setiap akun memiliki kredensial SMTP & IMAP terenkripsi secara independen; password tersimpan tidak pernah ditampilkan kembali."
+        badge="SMTP & IMAP"
+        badge-tone="sky"
+        :breadcrumbs="[
+            ['label' => 'Dashboard', 'url' => route('dashboard')],
+            ['label' => 'Email Center', 'url' => route('email-center.index')],
+            ['label' => 'Konfigurasi 5 Akun SMTP & IMAP'],
+        ]"
+    >
+        <x-slot name="actions">
+            <a href="{{ route('email-center.index') }}" class="btn-apple-gray">
+                <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                <span>Kembali ke Inbox</span>
             </a>
-            <a href="{{ route('email-center.automations') }}" class="btn-apple-filled !h-9 !px-3.5 !text-xs">
-                <i data-lucide="workflow" class="w-3.5 h-3.5"></i> Automation Rules
+            <a href="{{ route('email-center.automations') }}" class="btn-apple-filled">
+                <i data-lucide="workflow" class="w-4 h-4"></i>
+                <span>Automation Rules</span>
             </a>
-        </div>
-    </div>
+        </x-slot>
+    </x-module-header>
 
     @if(session('success'))
         <div class="rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/40 px-4 py-2.5 text-xs font-semibold text-emerald-800 dark:text-emerald-300">

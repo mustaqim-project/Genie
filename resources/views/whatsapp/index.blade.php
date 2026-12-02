@@ -20,32 +20,26 @@
 }">
 
     <!-- 1. BENTO HEADER -->
-    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6">
-        <div class="flex items-center space-x-3.5">
-            <div class="w-12 h-12 rounded-2xl bg-emerald-600 text-white flex items-center justify-center font-bold text-xl shadow-md shadow-emerald-600/20 shrink-0">
-                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/>
-                </svg>
-            </div>
-            <div>
-                <div class="text-xs text-slate-500 dark:text-slate-400 font-medium mb-0.5">
-                    <a href="{{ route('dashboard') }}" class="hover:underline">Dashboard</a> / <span class="text-slate-800 dark:text-white font-semibold">WhatsApp Business</span>
-                </div>
-                <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">WhatsApp WABA Official Gateway</h1>
-                <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">Pusat siaran broadcast jadwal kapal, pengumuman regulasi pabean, dan template resmi Meta terverifikasi.</p>
-            </div>
-        </div>
-
-        <div class="flex flex-wrap items-center gap-2">
+    <x-module-header
+        title="WhatsApp WABA Official Gateway"
+        subtitle="Pusat siaran broadcast jadwal kapal, pengumuman regulasi pabean, dan template resmi Meta terverifikasi."
+        badge="Meta WABA"
+        badge-tone="emerald"
+        :breadcrumbs="[
+            ['label' => 'Dashboard', 'url' => route('dashboard')],
+            ['label' => 'WhatsApp Business'],
+        ]"
+    >
+        <x-slot name="actions">
             <button type="button" @click="openBroadcastModal = true"
-                class="btn-apple-filled !bg-emerald-600 hover:!bg-emerald-700 !h-9 !px-4 !text-xs inline-flex items-center gap-1.5">
-                <i data-lucide="megaphone" class="w-3.5 h-3.5 shrink-0"></i>
+                class="btn-apple-filled !bg-emerald-600 hover:!bg-emerald-700 cursor-pointer">
+                <i data-lucide="megaphone" class="w-4 h-4 shrink-0"></i>
                 <span>Kirim Siaran</span>
             </button>
 
             <a href="{{ route('inbox.index', ['channel' => 'whatsapp']) }}"
-                class="btn-apple-gray !h-9 !px-3.5 !text-xs inline-flex items-center gap-1.5">
-                <i data-lucide="message-square" class="w-3.5 h-3.5 text-emerald-600 shrink-0"></i>
+                class="btn-apple-gray">
+                <i data-lucide="message-square" class="w-4 h-4 text-emerald-600 shrink-0"></i>
                 <span>Buka Live Chat</span>
             </a>
 
@@ -53,7 +47,7 @@
                 <button type="button"
                         @click="openMore = !openMore"
                         @click.outside="openMore = false"
-                        class="btn-apple-gray !h-9 !px-3 !text-xs inline-flex items-center gap-1.5">
+                        class="btn-apple-gray cursor-pointer">
                     <span>Lainnya</span>
                     <i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>
                 </button>
@@ -70,8 +64,8 @@
                     </a>
                 </div>
             </div>
-        </div>
-    </div>
+        </x-slot>
+    </x-module-header>
 
     <!-- 2. BENTO STATS (Horizontal Snap Slider Mobile + Grid Desktop) -->
     <div class="flex gap-3 overflow-x-auto snap-x snap-mandatory no-scrollbar -mx-4 px-4 pb-1 sm:grid sm:grid-cols-2 lg:grid-cols-4 sm:overflow-visible sm:mx-0 sm:px-0 sm:pb-0 sm:gap-4 mb-6">
@@ -300,8 +294,9 @@
     </div>
 
     <!-- MODAL: UJI KIRIM PESAN -->
-    <div x-show="openTestModal" x-cloak class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/55 backdrop-blur-xs" role="dialog" aria-modal="true">
-        <div @click.away="openTestModal = false" class="bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-2xl max-w-xl w-full p-5 sm:p-6 shadow-xl border border-slate-200 dark:border-white/10 space-y-4 pb-24 sm:pb-6">
+    <div x-show="openTestModal" x-cloak class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6" role="dialog" aria-modal="true">
+        <div @click="openTestModal = false" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
+        <div class="relative z-10 bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-[24px] w-full sm:max-w-[94vw] lg:max-w-2xl max-h-[92vh] overflow-y-auto p-5 sm:p-6 shadow-2xl border border-slate-200 dark:border-white/10 space-y-4 pb-24 sm:pb-6">
             <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-white/10">
                 <h3 class="font-bold text-slate-900 dark:text-white text-sm">Uji Kirim Pesan WhatsApp Resmi</h3>
                 <button type="button" @click="openTestModal = false" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-white text-sm font-bold cursor-pointer" aria-label="Tutup Modal Uji WA">&times;</button>
@@ -330,8 +325,9 @@
     </div>
 
     <!-- MODAL: BUAT SIARAN MASSAL (2-Column Architecture with Live WA Preview) -->
-    <div x-show="openBroadcastModal" x-cloak class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-5 bg-slate-900/60 backdrop-blur-sm overflow-y-auto" role="dialog" aria-modal="true">
-        <div @click.away="openBroadcastModal = false" class="bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-3xl max-w-5xl w-full p-5 sm:p-8 shadow-2xl border border-slate-200 dark:border-white/10 space-y-6 my-0 sm:my-4 max-h-[92vh] overflow-y-auto pb-24 sm:pb-8">
+    <div x-show="openBroadcastModal" x-cloak class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6" role="dialog" aria-modal="true">
+        <div @click="openBroadcastModal = false" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
+        <div class="relative z-10 bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-3xl w-full sm:max-w-[94vw] lg:max-w-5xl p-5 sm:p-8 shadow-2xl border border-slate-200 dark:border-white/10 space-y-6 my-0 max-h-[92vh] overflow-y-auto pb-24 sm:pb-8">
             <div class="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-white/10">
                 <div class="flex items-center space-x-3">
                     <div class="w-10 h-10 rounded-2xl bg-emerald-600 text-white flex items-center justify-center font-bold shadow-xs shrink-0">
@@ -467,8 +463,9 @@
     </div>
 
     <!-- MODAL: DAFTARKAN TEMPLATE BARU -->
-    <div x-show="openTemplateModal" x-cloak class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/55 backdrop-blur-xs" role="dialog" aria-modal="true">
-        <div @click.away="openTemplateModal = false" class="bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-2xl max-w-2xl w-full p-5 sm:p-6 shadow-xl border border-slate-200 dark:border-white/10 space-y-4 pb-24 sm:pb-6">
+    <div x-show="openTemplateModal" x-cloak class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6" role="dialog" aria-modal="true">
+        <div @click="openTemplateModal = false" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
+        <div class="relative z-10 bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-[24px] w-full sm:max-w-[94vw] lg:max-w-3xl max-h-[92vh] overflow-y-auto p-5 sm:p-6 shadow-2xl border border-slate-200 dark:border-white/10 space-y-4 pb-24 sm:pb-6">
             <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-white/10">
                 <h3 class="font-bold text-slate-900 dark:text-white text-sm">Daftarkan Template Pesan Meta Baru</h3>
                 <button type="button" @click="openTemplateModal = false" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-white text-sm font-bold cursor-pointer" aria-label="Tutup Modal Template">&times;</button>

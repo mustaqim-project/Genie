@@ -402,8 +402,9 @@ window.openRollbackModalForStage = function(stageCode) {
 <!-- MODAL: LIHAT RINCIAN & RIWAYAT PROSES SEBELUMNYA        -->
 <!-- Selalu dapat diakses walau sudah Billing / Terkunci     -->
 <!-- ======================================================== -->
-<div id="modal-view-previous-process" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs hidden">
-    <div class="bg-white dark:bg-[#1C1C1E] w-full max-w-2xl rounded-2xl border border-black/10 dark:border-white/10 shadow-2xl p-6 text-xs text-slate-800 dark:text-slate-200 max-h-[90vh] flex flex-col">
+<div id="modal-view-previous-process" class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6 hidden">
+    <div onclick="document.getElementById('modal-view-previous-process')?.classList.add('hidden')" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
+    <div class="relative z-10 bg-white dark:bg-[#1C1C1E] w-full sm:max-w-[94vw] lg:max-w-3xl rounded-t-[28px] sm:rounded-[24px] border border-black/10 dark:border-white/10 shadow-2xl p-6 pb-24 sm:pb-6 text-xs text-slate-800 dark:text-slate-200 max-h-[92vh] flex flex-col">
         <div class="flex items-center justify-between pb-3 border-b border-black/10 dark:border-white/10 mb-4 shrink-0">
             <div class="flex items-center gap-2.5">
                 <div class="w-8 h-8 rounded-xl bg-[#0284c7]/10 text-[#0284c7] flex items-center justify-center shrink-0">
@@ -578,8 +579,9 @@ window.openRollbackModalForStage = function(stageCode) {
 <!-- Hanya aktif jika belum Billing                          -->
 <!-- ======================================================== -->
 @if($canRollback)
-<div id="modal-rollback-stage" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs hidden">
-    <div class="bg-white dark:bg-[#1C1C1E] w-full max-w-lg rounded-2xl border border-black/10 dark:border-white/10 shadow-2xl p-6 text-xs text-slate-800 dark:text-slate-200">
+<div id="modal-rollback-stage" class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6 hidden">
+    <div onclick="document.getElementById('modal-rollback-stage')?.classList.add('hidden')" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
+    <div class="relative z-10 bg-white dark:bg-[#1C1C1E] w-full sm:max-w-[94vw] lg:max-w-2xl max-h-[92vh] overflow-y-auto rounded-t-[28px] sm:rounded-[24px] border border-black/10 dark:border-white/10 shadow-2xl p-6 pb-24 sm:pb-6 text-xs text-slate-800 dark:text-slate-200">
         <div class="flex items-center justify-between pb-3 border-b border-black/10 dark:border-white/10 mb-4">
             <div class="flex items-center gap-2.5">
                 <div class="w-8 h-8 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
@@ -597,7 +599,7 @@ window.openRollbackModalForStage = function(stageCode) {
 
         @if($isBillingLocked)
             <div class="p-3.5 rounded-xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200/80 dark:border-rose-900/50 text-rose-800 dark:text-rose-300 text-xs mb-4">
-                <strong>🔒 Pengeditan & Rollback Terkunci:</strong>
+                <strong class="inline-flex items-center gap-1.5"><i data-lucide="lock" class="w-3.5 h-3.5 shrink-0"></i><span>Pengeditan & Rollback Terkunci:</span></strong>
                 <p class="mt-1 text-[11px]">Kode Billing Kepabeanan telah terbit. Dokumen tidak dapat dikembalikan ke tahap sebelum billing karena kewajiban pembayaran telah tercatat di CEISA DJBC. Silakan gunakan tombol <strong>"Lihat Proses Sebelumnya"</strong> untuk meninjau data pos sebelumnya secara read-only.</p>
             </div>
         @endif
@@ -671,8 +673,9 @@ window.openRollbackModalForStage = function(stageCode) {
 @endif
 
 <!-- Modal Kirim Email Draft Pabean (Divisi Dokumen) -->
-<div id="modal-send-document-draft" class="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-black/60 backdrop-blur-md hidden" role="dialog" aria-modal="true">
-    <div class="bg-white dark:bg-[#1C1C1E] w-full max-w-lg rounded-2xl border border-black/10 dark:border-white/10 shadow-2xl p-6 text-xs text-slate-800 dark:text-slate-200 space-y-4">
+<div id="modal-send-document-draft" class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6 hidden" role="dialog" aria-modal="true">
+    <div onclick="document.getElementById('modal-send-document-draft')?.classList.add('hidden')" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
+    <div class="relative z-10 bg-white dark:bg-[#1C1C1E] w-full sm:max-w-[94vw] lg:max-w-2xl max-h-[92vh] overflow-y-auto rounded-t-[28px] sm:rounded-[24px] border border-black/10 dark:border-white/10 shadow-2xl p-6 pb-24 sm:pb-6 text-xs text-slate-800 dark:text-slate-200 space-y-4">
         <div class="flex items-center justify-between pb-3 border-b border-black/10 dark:border-white/10">
             <div class="flex items-center gap-2.5">
                 <div class="w-8 h-8 rounded-xl bg-indigo-500/15 text-indigo-700 dark:text-indigo-400 flex items-center justify-center font-bold">

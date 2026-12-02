@@ -3,7 +3,7 @@
 @section('title', 'Master Template & Dokumen Resmi (Email, Surat Jalan, Klausul)')
 
 @section('content')
-<div class="max-w-[1440px] mx-auto px-4 sm:px-6 space-y-6 pt-4 pb-28 lg:pb-12"
+<div class="max-w-[1360px] mx-auto px-4 sm:px-6 space-y-6 pt-4 pb-28 lg:pb-12"
      x-data="{
          showCreateModal: false,
          showEditModal: false,
@@ -32,47 +32,29 @@
          }
      }">
 
-    <!-- Breadcrumb -->
-    <x-breadcrumb :items="[
-        ['label' => 'Dashboard', 'url' => route('dashboard')],
-        ['label' => 'Pengaturan Sistem', 'url' => route('setting.index')],
-        ['label' => 'Master Template & Dokumen']
-    ]" />
-
-    <!-- 1. HEADER BAR (macOS Sonoma Style) -->
-    <header class="rounded-[20px] bg-white/80 dark:bg-[#1C1C1E]/80 backdrop-blur-md border border-slate-200/80 dark:border-white/10 p-5 sm:p-6 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-            <div class="flex items-center gap-2.5">
-                <div class="w-10 h-10 rounded-2xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center font-bold">
-                    <i data-lucide="layout-template" class="w-5 h-5"></i>
-                </div>
-                <div>
-                    <div class="flex items-center gap-2">
-                        <h1 class="text-xl sm:text-2xl font-bold font-apple-display tracking-tight text-slate-900 dark:text-white">
-                            Master Template &amp; Dokumen Operasional
-                        </h1>
-                        <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
-                            CRUD Engine
-                        </span>
-                    </div>
-                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                        Kelola susunan teks template email 4 divisi, format 4 Surat Jalan resmi, klausul kontrak, dan syarat pembayaran secara terpusat tanpa menyentuh kode program.
-                    </p>
-                </div>
-            </div>
-        </div>
-
-        <div class="flex items-center gap-2 shrink-0">
-            <a href="{{ route('setting.index', ['tab' => 'mom_config']) }}" class="btn-apple-gray text-xs inline-flex items-center gap-1.5">
-                <i data-lucide="settings" class="w-3.5 h-3.5"></i>
+    <!-- 1. HEADER BAR (Unified Module Header) -->
+    <x-module-header
+        title="Master Template & Dokumen Operasional"
+        subtitle="Kelola susunan teks template email 4 divisi, format 4 Surat Jalan resmi, klausul kontrak, dan syarat pembayaran secara terpusat tanpa menyentuh kode program."
+        badge="CRUD Engine"
+        badge-tone="emerald"
+        :breadcrumbs="[
+            ['label' => 'Dashboard', 'url' => route('dashboard')],
+            ['label' => 'Pengaturan Sistem', 'url' => route('setting.index')],
+            ['label' => 'Master Template & Dokumen'],
+        ]"
+    >
+        <x-slot name="actions">
+            <a href="{{ route('setting.index', ['tab' => 'mom_config']) }}" class="btn-apple-gray">
+                <i data-lucide="settings" class="w-4 h-4 shrink-0"></i>
                 <span>Konfigurasi Pengirim MoM</span>
             </a>
-            <button type="button" @click="showCreateModal = true" class="btn-apple-filled !bg-indigo-600 hover:!bg-indigo-700 text-white text-xs inline-flex items-center gap-1.5 shadow-sm">
-                <i data-lucide="plus" class="w-4 h-4"></i>
+            <button type="button" @click="showCreateModal = true" class="btn-apple-filled cursor-pointer">
+                <i data-lucide="plus" class="w-4 h-4 shrink-0"></i>
                 <span>Tambah Template Baru</span>
             </button>
-        </div>
-    </header>
+        </x-slot>
+    </x-module-header>
 
     @if(session('success'))
     <div class="p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200/80 dark:border-emerald-900/50 text-emerald-800 dark:text-emerald-300 text-xs flex items-center gap-3">
@@ -89,23 +71,23 @@
     @endif
 
     <!-- 2. BENTO STATS KPI CARDS -->
-    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
-        <div class="p-4 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/5 dark:border-white/5 shadow-xs">
+    <div class="flex gap-3 overflow-x-auto snap-x snap-mandatory no-scrollbar -mx-4 px-4 pb-1 sm:mx-0 sm:px-0 sm:pb-0 sm:grid sm:grid-cols-2 sm:grid-cols-4 sm:gap-3.5">
+        <div class="shrink-0 w-[68vw] max-w-[260px] sm:w-auto sm:max-w-none snap-start p-4 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/5 dark:border-white/5 shadow-xs">
             <span class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Total Template</span>
             <div class="text-2xl font-bold font-mono text-slate-900 dark:text-white mt-1">{{ $kpis['total'] }}</div>
             <div class="text-[10px] text-slate-400 mt-0.5">Tersimpan di basis data</div>
         </div>
-        <div class="p-4 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/5 dark:border-white/5 shadow-xs">
+        <div class="shrink-0 w-[68vw] max-w-[260px] sm:w-auto sm:max-w-none snap-start p-4 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/5 dark:border-white/5 shadow-xs">
             <span class="text-[11px] font-semibold text-sky-600 dark:text-sky-400 uppercase tracking-wider">Email 4 Divisi</span>
             <div class="text-2xl font-bold font-mono text-sky-600 dark:text-sky-400 mt-1">{{ $kpis['email'] }}</div>
             <div class="text-[10px] text-slate-400 mt-0.5">Marketing, Finance, Dok, Traffic</div>
         </div>
-        <div class="p-4 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/5 dark:border-white/5 shadow-xs">
+        <div class="shrink-0 w-[68vw] max-w-[260px] sm:w-auto sm:max-w-none snap-start p-4 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/5 dark:border-white/5 shadow-xs">
             <span class="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider">Surat Jalan</span>
             <div class="text-2xl font-bold font-mono text-emerald-600 dark:text-emerald-400 mt-1">{{ $kpis['surat_jalan'] }}</div>
             <div class="text-[10px] text-slate-400 mt-0.5">FCL, LCL, Antar Pabrik, Empty</div>
         </div>
-        <div class="p-4 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/5 dark:border-white/5 shadow-xs">
+        <div class="shrink-0 w-[68vw] max-w-[260px] sm:w-auto sm:max-w-none snap-start p-4 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/5 dark:border-white/5 shadow-xs">
             <span class="text-[11px] font-semibold text-purple-600 dark:text-purple-400 uppercase tracking-wider">Klausul Syarat &amp; Terms</span>
             <div class="text-2xl font-bold font-mono text-purple-600 dark:text-purple-400 mt-1">{{ $kpis['klausul'] }}</div>
             <div class="text-[10px] text-slate-400 mt-0.5">Klausul hukum penawaran &amp; faktur</div>
@@ -328,7 +310,7 @@
     <!-- 6. MODAL CREATE TEMPLATE BARU -->
     <div x-show="showCreateModal" class="fixed inset-0 z-[200] overflow-y-auto flex items-end sm:items-center justify-center p-0 sm:p-4" role="dialog" aria-modal="true" x-cloak>
         <div class="fixed inset-0 bg-black/60 backdrop-blur-md" @click="showCreateModal = false"></div>
-        <div class="relative bg-white dark:bg-[#1C1C1E] rounded-t-[24px] sm:rounded-2xl border border-black/10 dark:border-white/10 shadow-2xl max-w-2xl w-full p-6 text-xs space-y-4 max-h-[90vh] overflow-y-auto">
+        <div class="relative z-10 bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-[24px] border border-black/10 dark:border-white/10 shadow-2xl w-full sm:max-w-[94vw] lg:max-w-3xl p-6 pb-24 sm:pb-6 text-xs space-y-4 max-h-[92vh] overflow-y-auto">
             <div class="flex items-center justify-between pb-3 border-b border-black/5 dark:border-white/5">
                 <div class="flex items-center gap-2">
                     <div class="w-8 h-8 rounded-xl bg-indigo-500/15 text-indigo-600 flex items-center justify-center font-bold">
@@ -417,7 +399,7 @@
     <!-- 7. MODAL EDIT TEMPLATE -->
     <div x-show="showEditModal" class="fixed inset-0 z-[200] overflow-y-auto flex items-end sm:items-center justify-center p-0 sm:p-4" role="dialog" aria-modal="true" x-cloak>
         <div class="fixed inset-0 bg-black/60 backdrop-blur-md" @click="showEditModal = false"></div>
-        <div class="relative bg-white dark:bg-[#1C1C1E] rounded-t-[24px] sm:rounded-2xl border border-black/10 dark:border-white/10 shadow-2xl max-w-2xl w-full p-6 text-xs space-y-4 max-h-[90vh] overflow-y-auto">
+        <div class="relative z-10 bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-[24px] border border-black/10 dark:border-white/10 shadow-2xl w-full sm:max-w-[94vw] lg:max-w-3xl p-6 pb-24 sm:pb-6 text-xs space-y-4 max-h-[92vh] overflow-y-auto">
             <div class="flex items-center justify-between pb-3 border-b border-black/5 dark:border-white/5">
                 <div class="flex items-center gap-2">
                     <div class="w-8 h-8 rounded-xl bg-sky-500/15 text-sky-600 flex items-center justify-center font-bold">
@@ -513,7 +495,7 @@
     <!-- 8. MODAL PREVIEW LIVE DENGAN SAMPLE DATA -->
     <div x-show="showPreviewModal" class="fixed inset-0 z-[200] overflow-y-auto flex items-end sm:items-center justify-center p-0 sm:p-4" role="dialog" aria-modal="true" x-cloak>
         <div class="fixed inset-0 bg-black/60 backdrop-blur-md" @click="showPreviewModal = false"></div>
-        <div class="relative bg-white dark:bg-[#1C1C1E] rounded-t-[24px] sm:rounded-2xl border border-black/10 dark:border-white/10 shadow-2xl max-w-2xl w-full p-6 text-xs space-y-4 max-h-[90vh] overflow-y-auto">
+        <div class="relative z-10 bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-[24px] border border-black/10 dark:border-white/10 shadow-2xl w-full sm:max-w-[94vw] lg:max-w-3xl p-6 pb-24 sm:pb-6 text-xs space-y-4 max-h-[92vh] overflow-y-auto">
             <div class="flex items-center justify-between pb-3 border-b border-black/5 dark:border-white/5">
                 <div class="flex items-center gap-2">
                     <div class="w-8 h-8 rounded-xl bg-purple-500/15 text-purple-600 flex items-center justify-center font-bold">

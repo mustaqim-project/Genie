@@ -113,70 +113,55 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
 <div class="max-w-[1360px] mx-auto px-4 sm:px-6 space-y-6 pt-4 pb-28 lg:pb-12" x-data="socialComposerManager()">
 
     <!-- 1. BENTO HEADER -->
-    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6">
-        <div class="flex items-center space-x-3.5">
-            <div class="w-12 h-12 rounded-2xl bg-gradient-to-tr from-blue-600 via-indigo-600 to-purple-600 text-white flex items-center justify-center font-bold text-xl shadow-md shadow-indigo-600/20 shrink-0">
-                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/>
-                </svg>
-            </div>
-            <div>
-                <div class="text-xs text-slate-500 font-medium mb-0.5">
-                    <a href="{{ route('dashboard') }}" class="hover:underline">Dashboard</a> / <span class="text-slate-800 font-semibold">Media Sosial</span>
-                </div>
-                <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Media Sosial Multi-Channel &amp; Feed Komposer</h1>
-                <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Publikasi feed terpadu: LinkedIn B2B, Instagram Business, Facebook Page, dan TikTok resmi PT Agung Trans Logistics.</p>
-            </div>
-        </div>
-
-        <div class="flex flex-wrap items-center gap-2.5">
-            <a href="{{ route('inbox.index') }}"
-                class="px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 shadow-xs flex items-center space-x-2 transition-all">
-                <svg class="w-4 h-4 text-pink-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8h2a2 2 0 012 2v6a2 2 0 01-2 2h-2v4l-4-4H9a1.994 1.994 0 01-1.414-.586m0 0L11 14h4a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2v4l.586-.586z"/>
-                </svg>
+    <x-module-header
+        title="Media Sosial Multi-Channel & Feed Komposer"
+        subtitle="Publikasi feed terpadu: LinkedIn B2B, Instagram Business, Facebook Page, dan TikTok resmi PT Agung Trans Logistics."
+        badge="Multi-Channel"
+        badge-tone="indigo"
+        :breadcrumbs="[
+            ['label' => 'Dashboard', 'url' => route('dashboard')],
+            ['label' => 'Media Sosial'],
+        ]"
+    >
+        <x-slot name="actions">
+            <a href="{{ route('inbox.index') }}" class="btn-apple-gray">
+                <i data-lucide="message-circle" class="w-4 h-4 text-pink-600 shrink-0"></i>
                 <span>Kotak Masuk Medsos</span>
             </a>
 
-            <button type="button" @click="openComposerModal = true"
-                class="px-4 py-2.5 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 hover:opacity-95 shadow-sm flex items-center space-x-2 transition-all active:scale-95">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
-                </svg>
+            <a href="{{ route('setting.index', ['tab' => 'social']) }}" class="btn-apple-gray">
+                <i data-lucide="settings" class="w-4 h-4 shrink-0"></i>
+                <span>Kelola Akun</span>
+            </a>
+
+            <button type="button" @click="openComposerModal = true" class="btn-apple-filled cursor-pointer">
+                <i data-lucide="plus" class="w-4 h-4 shrink-0"></i>
                 <span>Buat Postingan Baru</span>
             </button>
-
-            <a href="{{ route('setting.index', ['tab' => 'social']) }}"
-                class="px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 flex items-center space-x-1.5 transition-all">
-                <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
-                </svg>
-                <span>Kelola Akun &rarr;</span>
-            </a>
-        </div>
-    </div>
+        </x-slot>
+    </x-module-header>
 
     <!-- 2. BENTO STATS -->
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-        <div class="p-4 sm:p-5 rounded-3xl bg-white border border-slate-200/80 shadow-xs flex flex-col justify-between">
+    <div class="flex gap-3 overflow-x-auto snap-x snap-mandatory no-scrollbar -mx-4 px-4 pb-1 sm:mx-0 sm:px-0 sm:pb-0 sm:grid sm:grid-cols-2 lg:grid-cols-4 sm:gap-4 mb-6">
+        <div class="shrink-0 w-[68vw] max-w-[260px] sm:w-auto sm:max-w-none snap-start p-4 sm:p-5 rounded-3xl bg-white dark:bg-[#1C1C1E] border border-slate-200/80 dark:border-white/10 shadow-xs flex flex-col justify-between">
             <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Total Pengikut (Audience)</span>
-            <div class="text-2xl sm:text-3xl font-extrabold text-slate-900 tabular-nums mt-1">{{ number_format($stats['total_followers']) }}</div>
-            <div class="mt-2 text-[11px] text-slate-500">Lintas Kanal Resmi Perusahaan</div>
+            <div class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tabular-nums mt-1">{{ number_format($stats['total_followers']) }}</div>
+            <div class="mt-2 text-[11px] text-slate-500 dark:text-slate-400">Lintas Kanal Resmi Perusahaan</div>
         </div>
 
-        <div class="p-4 sm:p-5 rounded-3xl bg-white border border-slate-200/80 shadow-xs flex flex-col justify-between">
+        <div class="shrink-0 w-[68vw] max-w-[260px] sm:w-auto sm:max-w-none snap-start p-4 sm:p-5 rounded-3xl bg-white dark:bg-[#1C1C1E] border border-slate-200/80 dark:border-white/10 shadow-xs flex flex-col justify-between">
             <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Kanal Resmi Terhubung</span>
-            <div class="text-2xl sm:text-3xl font-extrabold text-blue-600 tabular-nums mt-1">{{ $stats['total_accounts'] }}</div>
-            <div class="mt-2 text-[11px] text-slate-500">LinkedIn, IG, FB, TikTok, YT</div>
+            <div class="text-2xl sm:text-3xl font-extrabold text-blue-600 dark:text-blue-400 tabular-nums mt-1">{{ $stats['total_accounts'] }}</div>
+            <div class="mt-2 text-[11px] text-slate-500 dark:text-slate-400">LinkedIn, IG, FB, TikTok, YT</div>
         </div>
 
-        <div class="p-4 sm:p-5 rounded-3xl bg-white border border-slate-200/80 shadow-xs flex flex-col justify-between">
+        <div class="shrink-0 w-[68vw] max-w-[260px] sm:w-auto sm:max-w-none snap-start p-4 sm:p-5 rounded-3xl bg-white dark:bg-[#1C1C1E] border border-slate-200/80 dark:border-white/10 shadow-xs flex flex-col justify-between">
             <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Postingan Terbit</span>
-            <div class="text-2xl sm:text-3xl font-extrabold text-emerald-600 tabular-nums mt-1">{{ $stats['published_posts'] }}</div>
-            <div class="mt-2 text-[11px] text-slate-500">Edukasi Kepabeanan &amp; Jadwal</div>
+            <div class="text-2xl sm:text-3xl font-extrabold text-emerald-600 dark:text-emerald-400 tabular-nums mt-1">{{ $stats['published_posts'] }}</div>
+            <div class="mt-2 text-[11px] text-slate-500 dark:text-slate-400">Edukasi Kepabeanan &amp; Jadwal</div>
         </div>
 
-        <div class="p-4 sm:p-5 rounded-3xl bg-white border border-slate-200/80 shadow-xs flex flex-col justify-between">
+        <div class="shrink-0 w-[68vw] max-w-[260px] sm:w-auto sm:max-w-none snap-start p-4 sm:p-5 rounded-3xl bg-white dark:bg-[#1C1C1E] border border-slate-200/80 dark:border-white/10 shadow-xs flex flex-col justify-between">
             <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Postingan Terjadwal</span>
             <div class="text-2xl sm:text-3xl font-extrabold text-purple-600 tabular-nums mt-1">{{ $stats['scheduled_posts'] }}</div>
             <div class="mt-2 text-[11px] text-slate-500">Siap Tayang Otomatis</div>
@@ -314,9 +299,9 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
     <!-- 5. UNIFIED COMPOSER MODAL SHEET (Apple HIG Bento Design XXL)   -->
     <!-- Mengadopsi Penuh posts.blade.php cooca_core (Drag & Drop, Preview) -->
     <!-- ============================================================== -->
-    <div x-show="openComposerModal" x-cloak class="fixed inset-0 z-[200] overflow-y-auto flex items-end sm:items-center justify-center p-0 sm:p-5 bg-slate-900/60 backdrop-blur-sm">
-        <div @click.away="openComposerModal = false"
-            class="relative w-full max-w-6xl rounded-t-[28px] sm:rounded-3xl bg-white dark:bg-[#1C1C1E] border border-slate-200 dark:border-zinc-800 shadow-2xl p-6 sm:p-8 space-y-6 my-0 sm:my-4 max-h-[94vh] overflow-y-auto pb-24 sm:pb-8">
+    <div x-show="openComposerModal" x-cloak class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6">
+        <div @click="openComposerModal = false" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
+        <div class="relative z-10 w-full sm:max-w-[94vw] lg:max-w-6xl rounded-t-[28px] sm:rounded-3xl bg-white dark:bg-[#1C1C1E] border border-slate-200 dark:border-zinc-800 shadow-2xl p-6 sm:p-8 space-y-6 my-0 max-h-[92vh] overflow-y-auto pb-24 sm:pb-8">
 
             <!-- Modal Header -->
             <div class="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-zinc-800">
@@ -503,8 +488,9 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                                 :class="isCaptionExceeded ? 'border-rose-400 ring-2 ring-rose-200' : 'border-slate-200'"></textarea>
 
                             <template x-if="isCaptionExceeded">
-                                <p class="text-[11px] text-rose-600 font-bold mt-1">
-                                    ⚠️ Panjang teks melebihi limit karakter untuk saluran target (<span x-text="currentPlatformLimit"></span> karakter).
+                                <p class="text-[11px] text-rose-600 font-bold mt-1 flex items-center gap-1.5">
+                                    <i data-lucide="alert-triangle" class="w-3.5 h-3.5 shrink-0"></i>
+                                    <span>Panjang teks melebihi limit karakter untuk saluran target (<span x-text="currentPlatformLimit"></span> karakter).</span>
                                 </p>
                             </template>
 
@@ -623,34 +609,34 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                                 <div class="p-2.5 bg-slate-50 border-t border-slate-100 flex items-center justify-between text-slate-500 text-[11px] font-semibold">
                                     <template x-if="previewPlatform === 'linkedin'">
                                         <div class="w-full flex items-center justify-around text-slate-500 text-[10px]">
-                                            <span>👍 Suka</span>
-                                            <span>💬 Komentar</span>
-                                            <span>🔁 Repost</span>
-                                            <span>↗️ Kirim</span>
+                                            <span class="inline-flex items-center gap-1"><i data-lucide="thumbs-up" class="w-3 h-3"></i> Suka</span>
+                                            <span class="inline-flex items-center gap-1"><i data-lucide="message-square" class="w-3 h-3"></i> Komentar</span>
+                                            <span class="inline-flex items-center gap-1"><i data-lucide="repeat-2" class="w-3 h-3"></i> Repost</span>
+                                            <span class="inline-flex items-center gap-1"><i data-lucide="send" class="w-3 h-3"></i> Kirim</span>
                                         </div>
                                     </template>
                                     <template x-if="previewPlatform === 'instagram'">
                                         <div class="w-full flex items-center justify-between px-1">
                                             <div class="flex items-center space-x-3">
-                                                <span>❤️ 34</span>
-                                                <span>💬 4</span>
-                                                <span>↗️</span>
+                                                <span class="inline-flex items-center gap-1"><i data-lucide="heart" class="w-3 h-3"></i> 34</span>
+                                                <span class="inline-flex items-center gap-1"><i data-lucide="message-circle" class="w-3 h-3"></i> 4</span>
+                                                <span class="inline-flex items-center gap-1"><i data-lucide="send" class="w-3 h-3"></i></span>
                                             </div>
-                                            <span>🔖</span>
+                                            <i data-lucide="bookmark" class="w-3 h-3"></i>
                                         </div>
                                     </template>
                                     <template x-if="previewPlatform === 'tiktok'">
                                         <div class="w-full flex items-center justify-around text-[10px] text-slate-700">
-                                            <span>❤️ 1.2K</span>
-                                            <span>💬 42</span>
-                                            <span>↗️ Bagikan</span>
+                                            <span class="inline-flex items-center gap-1"><i data-lucide="heart" class="w-3 h-3"></i> 1.2K</span>
+                                            <span class="inline-flex items-center gap-1"><i data-lucide="message-circle" class="w-3 h-3"></i> 42</span>
+                                            <span class="inline-flex items-center gap-1"><i data-lucide="share-2" class="w-3 h-3"></i> Bagikan</span>
                                         </div>
                                     </template>
                                     <template x-if="previewPlatform === 'facebook'">
                                         <div class="w-full flex items-center justify-around text-[10px]">
-                                            <span>👍 Suka</span>
-                                            <span>💬 Komentar</span>
-                                            <span>↗️ Bagikan</span>
+                                            <span class="inline-flex items-center gap-1"><i data-lucide="thumbs-up" class="w-3 h-3"></i> Suka</span>
+                                            <span class="inline-flex items-center gap-1"><i data-lucide="message-square" class="w-3 h-3"></i> Komentar</span>
+                                            <span class="inline-flex items-center gap-1"><i data-lucide="share-2" class="w-3 h-3"></i> Bagikan</span>
                                         </div>
                                     </template>
                                 </div>

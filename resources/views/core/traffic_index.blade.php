@@ -1298,8 +1298,9 @@ function openTrafficEmailModal(shipmentId, shipmentNumber, vesselName, clientEma
 </script>
 
 <!-- Modal Foto Pemeriksaan Fisik SPJM & Segel Kembali -->
-<div id="modal-inspection-photo" class="hidden fixed inset-0 z-[200] overflow-y-auto bg-black/60 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="app-modal-dialog app-modal-dialog-md rounded-t-[20px] sm:rounded-[20px] bg-white dark:bg-[#1C1C1E] border border-black/10 dark:border-white/10 shadow-2xl p-6 text-[13px]">
+<div id="modal-inspection-photo" class="hidden fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6">
+    <div onclick="document.getElementById('modal-inspection-photo').classList.add('hidden')" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
+    <div class="relative z-10 w-full sm:max-w-[94vw] lg:max-w-3xl max-h-[92vh] overflow-y-auto rounded-t-[28px] sm:rounded-[24px] bg-white dark:bg-[#1C1C1E] border border-black/10 dark:border-white/10 shadow-2xl p-6 pb-24 sm:pb-6 text-[13px]">
         <div class="flex items-center justify-between pb-3 border-b border-black/5 dark:border-white/5 mb-4">
             <div>
                 <h3 class="text-[16px] font-bold text-black dark:text-white">Upload Foto Pemeriksaan Fisik / Segel Kembali</h3>
@@ -1352,8 +1353,9 @@ function openTrafficEmailModal(shipmentId, shipmentNumber, vesselName, clientEma
 </div>
 
 <!-- Modal Kirim Email Update Posisi Kargo & ETA (Divisi Traffic) -->
-<div id="modal-send-traffic-email" class="hidden fixed inset-0 z-[200] overflow-y-auto bg-black/60 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="app-modal-dialog app-modal-dialog-md rounded-t-[20px] sm:rounded-[20px] bg-white dark:bg-[#1C1C1E] border border-black/10 dark:border-white/10 shadow-2xl p-6 text-[13px] space-y-4 max-w-lg w-full">
+<div id="modal-send-traffic-email" class="hidden fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6">
+    <div onclick="document.getElementById('modal-send-traffic-email').classList.add('hidden')" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
+    <div class="relative z-10 w-full sm:max-w-[94vw] lg:max-w-3xl max-h-[92vh] overflow-y-auto rounded-t-[28px] sm:rounded-[24px] bg-white dark:bg-[#1C1C1E] border border-black/10 dark:border-white/10 shadow-2xl p-6 pb-24 sm:pb-6 text-[13px] space-y-4">
         <div class="flex items-center justify-between pb-3 border-b border-black/5 dark:border-white/5">
             <div class="flex items-center gap-2.5">
                 <div class="w-8 h-8 rounded-xl bg-sky-500/15 text-sky-600 dark:text-sky-400 flex items-center justify-center font-bold">
@@ -1435,8 +1437,9 @@ function openTrafficEmailModal(shipmentId, shipmentNumber, vesselName, clientEma
 </div>
 
 <!-- Modal Atur Jalur Pabean (Hijau / Kuning / Merah / Hold) -->
-<div id="modalCustomsStatus" class="hidden fixed inset-0 z-[200] overflow-y-auto bg-black/60 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="app-modal-dialog app-modal-dialog-md rounded-t-[20px] sm:rounded-[20px] bg-white dark:bg-[#1C1C1E] border border-black/10 dark:border-white/10 shadow-2xl p-6 text-[13px] max-w-md w-full space-y-4">
+<div id="modalCustomsStatus" class="hidden fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6">
+    <div onclick="document.getElementById('modalCustomsStatus').classList.add('hidden')" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
+    <div class="relative z-10 w-full sm:max-w-[94vw] lg:max-w-2xl max-h-[92vh] overflow-y-auto rounded-t-[28px] sm:rounded-[24px] bg-white dark:bg-[#1C1C1E] border border-black/10 dark:border-white/10 shadow-2xl p-6 pb-24 sm:pb-6 text-[13px] space-y-4">
         <div class="flex items-center justify-between pb-3 border-b border-black/5 dark:border-white/5">
             <div>
                 <h3 class="text-[16px] font-bold text-black dark:text-white">Atur Jalur Kepabeanan</h3>

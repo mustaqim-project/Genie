@@ -26,77 +26,70 @@
     ];
 @endphp
 
-<div x-data="emailCenterApp()" x-init="init()" class="space-y-4 pb-28 lg:pb-12">
+<div x-data="emailCenterApp()" x-init="init()" class="max-w-[1360px] mx-auto px-4 sm:px-6 space-y-6 pt-4 pb-28 lg:pb-12">
     <!-- Top Header & Sub-Navigation -->
-    <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] p-4 shadow-sm">
-        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-            <div>
-                <div class="flex items-center gap-2 text-[11px] font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider">
-                    <span>Komunikasi &amp; Saluran</span>
-                    <span>/</span>
-                    <span class="text-sky-600 dark:text-sky-400">Email Center</span>
-                </div>
-                <div class="flex flex-wrap items-center gap-2.5 mt-1">
-                    <h1 class="text-lg font-bold tracking-tight text-slate-900 dark:text-white">
-                        Enterprise Email Center
-                    </h1>
-                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border {{ $divisionBadges[$activeAccount->code] ?? 'bg-slate-100 text-slate-700' }}">
-                        <i data-lucide="mail-check" class="w-3 h-3"></i>
-                        {{ $activeAccount->name }} ({{ $activeAccount->email_address }})
-                    </span>
-                </div>
-            </div>
-
-            <div class="flex flex-wrap items-center gap-2">
-                <button type="button" @click="openCompose()" class="btn-apple-filled !h-9 !px-4 !text-xs">
-                    <i data-lucide="pen-square" class="w-3.5 h-3.5 shrink-0"></i>
-                    <span>Tulis Email</span>
+    <x-module-header
+        title="Enterprise Email Center"
+        :subtitle="$activeAccount->name . ' (' . $activeAccount->email_address . ')'"
+        badge="5 Akun Terintegrasi"
+        badge-tone="sky"
+        :breadcrumbs="[
+            ['label' => 'Dashboard', 'url' => route('dashboard')],
+            ['label' => 'Komunikasi & Saluran'],
+            ['label' => 'Email Center'],
+        ]"
+    >
+        <x-slot name="actions">
+            <button type="button" @click="openCompose()" class="btn-apple-filled cursor-pointer">
+                <i data-lucide="pen-square" class="w-4 h-4 shrink-0"></i>
+                <span>Tulis Email</span>
+            </button>
+            <form action="{{ route('email-center.accounts.sync', $activeAccount->code) }}" method="POST" class="inline">
+                @csrf
+                <button type="submit" class="btn-apple-gray cursor-pointer" title="Sinkronkan Inbox IMAP untuk akun {{ $activeAccount->name }}">
+                    <i data-lucide="refresh-cw" class="w-4 h-4 shrink-0"></i>
+                    <span>Sync IMAP</span>
                 </button>
-                <form action="{{ route('email-center.accounts.sync', $activeAccount->code) }}" method="POST" class="inline">
-                    @csrf
-                    <button type="submit" class="btn-apple-gray !h-9 !px-3.5 !text-xs" title="Sinkronkan Inbox IMAP untuk akun {{ $activeAccount->name }}">
-                        <i data-lucide="refresh-cw" class="w-3.5 h-3.5 shrink-0"></i>
-                        <span>Sync IMAP</span>
-                    </button>
-                </form>
-                <div class="relative" x-data="{ openMore: false }">
-                    <button type="button"
-                            @click="openMore = !openMore"
-                            @click.outside="openMore = false"
-                            class="btn-apple-gray !h-9 !px-3 !text-xs inline-flex items-center gap-1.5">
-                        <span>Lainnya</span>
-                        @if($canManageAccounts && ($pendingApprovalCount ?? 0) > 0)
-                            <span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-500 text-white">{{ $pendingApprovalCount }}</span>
-                        @endif
-                        <i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>
-                    </button>
-                    <div x-show="openMore" x-cloak class="absolute right-0 mt-1.5 w-56 rounded-xl bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 shadow-xl z-[60] py-1 text-xs divide-y divide-black/5 dark:divide-white/10">
-                        <a href="{{ route('email-center.index', ['account' => $activeAccount->code]) }}"
+            </form>
+            <div class="relative" x-data="{ openMore: false }">
+                <button type="button"
+                        @click="openMore = !openMore"
+                        @click.outside="openMore = false"
+                        class="btn-apple-gray cursor-pointer">
+                    <span>Lainnya</span>
+                    @if($canManageAccounts && ($pendingApprovalCount ?? 0) > 0)
+                        <span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-500 text-white">{{ $pendingApprovalCount }}</span>
+                    @endif
+                    <i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>
+                </button>
+                <div x-show="openMore" x-cloak class="absolute right-0 mt-1.5 w-56 rounded-xl bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 shadow-xl z-[60] py-1 text-xs divide-y divide-black/5 dark:divide-white/10">
+                    <a href="{{ route('email-center.index', ['account' => $activeAccount->code]) }}"
+                       class="flex items-center gap-2 px-3.5 py-2 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10">
+                        <i data-lucide="inbox" class="w-3.5 h-3.5 text-[#0284c7]"></i>
+                        <span>Kotak Email</span>
+                    </a>
+                    @if($canManageAccounts)
+                        <a href="{{ route('email-center.accounts') }}"
                            class="flex items-center gap-2 px-3.5 py-2 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10">
-                            <i data-lucide="inbox" class="w-3.5 h-3.5 text-[#0284c7]"></i>
-                            <span>Kotak Email</span>
+                            <i data-lucide="server-cog" class="w-3.5 h-3.5 text-slate-500"></i>
+                            <span>5 Akun SMTP &amp; IMAP</span>
                         </a>
-                        @if($canManageAccounts)
-                            <a href="{{ route('email-center.accounts') }}"
-                               class="flex items-center gap-2 px-3.5 py-2 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10">
-                                <i data-lucide="server-cog" class="w-3.5 h-3.5 text-slate-500"></i>
-                                <span>5 Akun SMTP &amp; IMAP</span>
-                            </a>
-                            <a href="{{ route('email-center.automations') }}"
-                               class="flex items-center justify-between gap-2 px-3.5 py-2 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10">
-                                <span class="inline-flex items-center gap-2"><i data-lucide="workflow" class="w-3.5 h-3.5 text-purple-600"></i> Automation Rules</span>
-                                @if(($pendingApprovalCount ?? 0) > 0)
-                                    <span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-500 text-white">{{ $pendingApprovalCount }}</span>
-                                @endif
-                            </a>
-                        @endif
-                    </div>
+                        <a href="{{ route('email-center.automations') }}"
+                           class="flex items-center justify-between gap-2 px-3.5 py-2 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10">
+                            <span class="inline-flex items-center gap-2"><i data-lucide="workflow" class="w-3.5 h-3.5 text-purple-600"></i> Automation Rules</span>
+                            @if(($pendingApprovalCount ?? 0) > 0)
+                                <span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-500 text-white">{{ $pendingApprovalCount }}</span>
+                            @endif
+                        </a>
+                    @endif
                 </div>
             </div>
-        </div>
+        </x-slot>
+    </x-module-header>
 
-        <!-- Account Switcher (5 Isolated Accounts based on User Permissions) -->
-        <div class="mt-3 pt-3 border-t border-black/[0.06] dark:border-white/[0.08] flex flex-wrap items-center gap-2">
+    <!-- Account Switcher (5 Isolated Accounts based on User Permissions) -->
+    <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] p-3.5 shadow-sm">
+        <div class="flex flex-wrap items-center gap-2">
             <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 mr-1">Akun Divisi:</span>
             @foreach($accounts as $acc)
                 <a href="{{ route('email-center.index', ['account' => $acc->code, 'folder' => $folder]) }}"
@@ -455,9 +448,9 @@
     </div>
 
     <!-- Compose Email Modal -->
-    <div x-show="showComposeModal" x-cloak class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-4" role="dialog" aria-modal="true">
-        <div class="fixed inset-0 bg-black/60 backdrop-blur-sm" @click="showComposeModal = false"></div>
-        <div class="relative z-10 w-full max-w-4xl bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-2xl border border-black/10 dark:border-white/10 shadow-2xl p-5 sm:p-6 max-h-[92vh] overflow-y-auto space-y-4 pb-24 sm:pb-6">
+    <div x-show="showComposeModal" x-cloak class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6" role="dialog" aria-modal="true">
+        <div class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md" @click="showComposeModal = false"></div>
+        <div class="relative z-10 w-full sm:max-w-[94vw] lg:max-w-4xl bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-[24px] border border-black/10 dark:border-white/10 shadow-2xl p-5 sm:p-6 max-h-[92vh] overflow-y-auto space-y-4 pb-24 sm:pb-6">
             <div class="flex items-center justify-between pb-3 border-b border-black/[0.06] dark:border-white/[0.08]">
                 <div class="flex items-center gap-2">
                     <div class="w-8 h-8 rounded-xl bg-sky-600/15 text-sky-600 dark:text-sky-400 flex items-center justify-center">

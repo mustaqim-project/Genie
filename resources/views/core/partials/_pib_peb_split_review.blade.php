@@ -595,11 +595,11 @@ window.pibPebReviewWorkspace = function () {
     <div id="modal-review-comment"
          x-show="commentModalOpen"
          x-cloak
-         class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/55 backdrop-blur-sm"
+         class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6"
          role="dialog"
          aria-modal="true">
-        <div @click.away="commentModalOpen = false"
-             class="w-full max-w-2xl bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-3xl border border-black/10 dark:border-white/15 shadow-2xl p-5 sm:p-6 space-y-4 max-h-[90vh] overflow-y-auto">
+        <div @click="commentModalOpen = false" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
+        <div class="relative z-10 w-full sm:max-w-[94vw] lg:max-w-3xl bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-[24px] border border-black/10 dark:border-white/15 shadow-2xl p-5 sm:p-6 pb-24 sm:pb-6 space-y-4 max-h-[92vh] overflow-y-auto">
             <div class="flex items-start justify-between gap-3 pb-3 border-b border-slate-200 dark:border-white/10">
                 <div>
                     <span class="text-[10px] font-bold uppercase tracking-wider text-rose-600 dark:text-rose-400">Catatan &amp; Koreksi Draft {{ $docKind }}</span>

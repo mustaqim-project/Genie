@@ -12,34 +12,27 @@
 }">
 
     <!-- 1. BENTO HEADER -->
-    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6">
-        <div class="flex items-center space-x-3.5">
-            <div class="w-12 h-12 rounded-2xl bg-slate-900 text-white flex items-center justify-center font-bold text-xl shadow-md shadow-slate-900/10 shrink-0">
-                <svg class="w-6 h-6 text-sky-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"/>
-                </svg>
-            </div>
-            <div>
-                <div class="text-xs text-slate-500 dark:text-slate-400 font-medium mb-0.5">
-                    <a href="{{ route('dashboard') }}" class="hover:underline">Dashboard</a> / <span class="text-slate-800 dark:text-white font-semibold">Kotak Masuk Terpadu</span>
-                </div>
-                <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">Kotak Masuk Terpadu (Omnichannel Inbox)</h1>
-                <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">Satu pintu respon komunikasi: Chat pelanggan WhatsApp WABA dan pesan/komentar media sosial resmi.</p>
-            </div>
-        </div>
-
-        <div class="flex flex-wrap items-center gap-2">
-            <a href="{{ route('email-center.index') }}"
-               class="btn-apple-gray !h-9 !px-3.5 text-xs inline-flex items-center gap-1.5">
-                <i data-lucide="mail" class="w-3.5 h-3.5 text-sky-600 dark:text-sky-400 shrink-0"></i>
+    <x-module-header
+        title="Kotak Masuk Terpadu (Omnichannel Inbox)"
+        subtitle="Satu pintu respon komunikasi: chat pelanggan WhatsApp WABA dan pesan/komentar media sosial resmi."
+        badge="Live Omnichannel"
+        badge-tone="emerald"
+        :breadcrumbs="[
+            ['label' => 'Dashboard', 'url' => route('dashboard')],
+            ['label' => 'Kotak Masuk Terpadu'],
+        ]"
+    >
+        <x-slot name="actions">
+            <a href="{{ route('email-center.index') }}" class="btn-apple-gray">
+                <i data-lucide="mail" class="w-4 h-4 text-sky-600 dark:text-sky-400 shrink-0"></i>
                 <span>Buka Email Center</span>
             </a>
-            <span class="px-3 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/40 text-xs font-semibold flex items-center space-x-1.5">
-                <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                <span>Live Omnichannel</span>
-            </span>
-        </div>
-    </div>
+            <a href="{{ route('whatsapp.index') }}" class="btn-apple-filled !bg-emerald-600 hover:!bg-emerald-700">
+                <i data-lucide="megaphone" class="w-4 h-4 shrink-0"></i>
+                <span>WhatsApp Gateway</span>
+            </a>
+        </x-slot>
+    </x-module-header>
 
     <!-- 2. CHANNEL & STATUS FILTERS -->
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-2 bg-slate-200/60 dark:bg-white/[0.06] rounded-2xl mb-6">

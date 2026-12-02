@@ -91,8 +91,8 @@
                         <div class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Hasil Pencocokan Pos Tarif BTKI 2022</div>
                         <div class="flex items-center gap-2 mt-0.5">
                             <span class="font-mono font-black text-lg text-indigo-700 dark:text-indigo-400" x-text="result?.code"></span>
-                            <button type="button" @click="navigator.clipboard.writeText(result?.code); window.SwalToast && window.SwalToast.fire({ icon: 'success', title: 'Pos tarif disalin!' });" class="text-slate-400 hover:text-slate-700 text-xs cursor-pointer" title="Salin Pos Tarif">
-                                📋
+                            <button type="button" @click="navigator.clipboard.writeText(result?.code); window.SwalToast && window.SwalToast.fire({ icon: 'success', title: 'Pos tarif disalin!' });" class="text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 inline-flex items-center p-1 cursor-pointer" title="Salin Pos Tarif">
+                                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
                             </button>
                         </div>
                         <div class="font-semibold text-slate-900 dark:text-white mt-1" x-text="result?.desc"></div>

@@ -186,8 +186,9 @@
                         </form>
                         @endcan
                     @endif
-                    <div class="px-3 py-2 rounded-xl bg-sky-50 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800/50 text-[11px] text-sky-800 dark:text-sky-300 font-medium text-center">
-                        🔒 Mode Tarik Data Saja (Read-Only) aktif — Upload ke CEISA dinonaktifkan
+                    <div class="px-3 py-2 rounded-xl bg-sky-50 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800/50 text-[11px] text-sky-800 dark:text-sky-300 font-medium text-center flex items-center justify-center gap-1.5">
+                        <i data-lucide="lock" class="w-3.5 h-3.5 shrink-0"></i>
+                        <span>Mode Tarik Data Saja (Read-Only) aktif — Upload ke CEISA dinonaktifkan</span>
                     </div>
                 @elseif(!$shipment->ceisaDocument || $shipment->ceisaDocument->status === 'DRAFT')
                     @can('document.submit')

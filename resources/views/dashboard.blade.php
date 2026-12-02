@@ -5,49 +5,34 @@
 @section('content')
 <div class="max-w-[1360px] mx-auto px-4 sm:px-6 space-y-6 pt-4 pb-28 lg:pb-12" x-data="{ docFilter: 'ALL' }">
 
-    <!-- 1. TOOLBAR / PAGE HEADER (macOS Sonoma Toolbar Style from Cooca Core) -->
-    <header class="rounded-[16px] backdrop-blur-md bg-white/75 dark:bg-[#1C1C1E]/75 border border-black/5 dark:border-white/10 px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-sm">
-        <div>
-            <nav class="flex items-center gap-1.5 text-[12px] text-black/50 dark:text-white/50 mb-1" aria-label="Breadcrumb">
-                <a href="{{ route('dashboard') }}" class="hover:text-[#0284c7] transition-colors">GENIE ERP</a>
-                <i data-lucide="chevron-right" class="w-3.5 h-3.5 opacity-40"></i>
-                <span class="text-black dark:text-white font-medium">Dashboard Operasional</span>
-            </nav>
-            <div class="flex items-center gap-2.5">
-                <h1 class="text-[20px] sm:text-[22px] font-bold text-black dark:text-white tracking-tight">
-                    Sistem Operasional Kepabeanan & Logistik
-                </h1>
-                <span class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#34C759]/12 text-[#248A3D] dark:text-[#30D158] border border-[#34C759]/20">
-                    <span class="w-1.5 h-1.5 rounded-full bg-[#34C759] animate-pulse"></span>
-                    <span>CEISA 4.0 Live</span>
-                </span>
-            </div>
-            <p class="text-[13px] text-black/50 dark:text-white/50 mt-0.5 leading-snug">
-                Pusat kendali proyek pengapalan: penerimaan berkas, draf PIB/PEB, pengajuan CEISA 4.0, penebusan DO pelayaran, dan pengeluaran barang pelabuhan.
-            </p>
-        </div>
-
-        <!-- Action Buttons Toolbar -->
-        <div class="flex items-center gap-2 w-full sm:w-auto flex-wrap sm:flex-nowrap shrink-0">
-            <a href="{{ route('core.document.index') }}" 
-               class="btn-apple-filled w-full sm:w-auto">
+    <!-- 1. TOOLBAR / PAGE HEADER (Unified Module Header) -->
+    <x-module-header
+        title="Sistem Operasional Kepabeanan & Logistik"
+        subtitle="Pusat kendali proyek pengapalan: penerimaan berkas, draf PIB/PEB, pengajuan CEISA 4.0, penebusan DO pelayaran, dan pengeluaran barang pelabuhan."
+        badge="CEISA 4.0 Live"
+        badge-tone="emerald"
+        :breadcrumbs="[
+            ['label' => 'GENIE ERP', 'url' => route('dashboard')],
+            ['label' => 'Dashboard Operasional'],
+        ]"
+    >
+        <x-slot name="actions">
+            <a href="{{ route('core.document.index') }}" class="btn-apple-filled">
                 <i data-lucide="plus" class="w-4 h-4"></i>
                 <span>Proyek Pengapalan</span>
             </a>
 
-            <a href="{{ route('bc20.index') }}" 
-               class="btn-apple-gray w-full sm:w-auto">
+            <a href="{{ route('bc20.index') }}" class="btn-apple-gray">
                 <i data-lucide="file-down" class="w-4 h-4 text-[#0284c7]"></i>
                 <span>BC 2.0 (PIB)</span>
             </a>
 
-            <a href="{{ route('bc30.index') }}" 
-               class="btn-apple-gray w-full sm:w-auto">
+            <a href="{{ route('bc30.index') }}" class="btn-apple-gray">
                 <i data-lucide="file-up" class="w-4 h-4 text-[#5856D6]"></i>
                 <span>BC 3.0 (PEB)</span>
             </a>
-        </div>
-    </header>
+        </x-slot>
+    </x-module-header>
 
     <!-- 1.5 ROLE-AWARE DEPARTMENT FOCUS WIDGET (12 OFFICIAL RBAC ROLES) -->
     @if(!empty($roleDashboard))
