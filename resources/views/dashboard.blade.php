@@ -96,8 +96,7 @@
                     <i data-lucide="list-checks" class="w-4 h-4"></i>
                 </div>
                 <div>
-                    <h2 class="text-[14px] font-semibold text-black dark:text-white">To-Do List Kegiatan Hari Ini (Briefing 07:00 WIB)</h2>
-                    <p class="text-[11px] text-black/50 dark:text-white/50">Tugas operasional &amp; jatuh tempo otomatis sesuai peran <span class="font-mono font-semibold text-[#0284c7] dark:text-[#0A84FF]">{{ auth()->user()->roles->pluck('code')->implode(', ') ?: 'USER' }}</span>.</p>
+                    <h2 class="text-[14px] font-semibold text-black dark:text-white">To-Do List Kegiatan Hari Ini</h2>
                 </div>
             </div>
             <a href="{{ route('todos.index', ['scope' => 'my_tasks']) }}" class="btn-apple-gray !h-8 !px-3 !text-[11px] shrink-0">

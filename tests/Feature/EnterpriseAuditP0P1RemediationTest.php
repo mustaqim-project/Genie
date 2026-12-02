@@ -108,20 +108,26 @@ class EnterpriseAuditP0P1RemediationTest extends TestCase
 
         $ceisaSvc = app(CeisaDocumentService::class);
         config(['ceisa.api.read_only' => false]);
-        $docReviewBlocked = false;
-        try {
-            $ceisaSvc->submit($ceisaDoc, true);
-        } catch (\DomainException $e) {
-            $docReviewBlocked = true;
-        }
-        $this->assertTrue($docReviewBlocked, 'CEISA submit must throw DomainException while doc review approval is pending.');
+        $submitBlockedRes = $ceisaSvc->submit($ceisaDoc, true);
+        $this->assertFalse((bool) ($submitBlockedRes['success'] ?? true), 'CEISA submit must return success=false while doc review approval is pending.');
+        $this->assertSame(422, $submitBlockedRes['status_code'] ?? null);
 
         // 4. CEISA HTTP 200 business error validation
+        config([
+            'ceisa.api.mode' => 'sandbox',
+            'ceisa.api.read_only' => false,
+            'ceisa.api.base_url' => 'https://apisdev-gw.beacukai.go.id',
+        ]);
+        $this->mock(\App\Services\Ceisa\CeisaAuthService::class, function ($mock) {
+            $mock->shouldReceive('isMockMode')->andReturn(false);
+            $mock->shouldReceive('getAccessToken')->andReturn('fake-jwt-token');
+            $mock->shouldReceive('clearToken')->andReturnNull();
+        });
         Http::fake([
             '*' => Http::response(['status' => 'error', 'errorCode' => 'VAL-99', 'message' => 'Invalid HS Payload'], 200),
         ]);
         $clientSvc = app(CeisaClientService::class);
-        $sendRes = $clientSvc->send('POST', '/openapi/document', ['nomorAju' => $ceisaDoc->nomor_aju], $ceisaDoc);
+        $sendRes = $clientSvc->send('POST', '/openapi/document', ['nomorAju' => $ceisaDoc->nomor_aju], $ceisaDoc->nomor_aju);
         $this->assertFalse($sendRes['success']);
 
         // 5. Stage skip guard inside EnterpriseCoreService::advanceToNextStage()
@@ -169,6 +175,7 @@ class EnterpriseAuditP0P1RemediationTest extends TestCase
         // Self-approval blocked via SoD even when creator is Supervisor
         $hsSelf = ClientHsCode::create([
             'client_id' => $client->id,
+            'hs_code_id' => $hsEntry->hs_code_id,
             'uraian_barang_client' => 'Self Created Valve',
             'approval_status' => 'PENDING',
             'created_by_user_id' => $docSpv->id,
@@ -309,30 +316,48 @@ class EnterpriseAuditP0P1RemediationTest extends TestCase
         $deposit = ClientDeposit::create([
             'deposit_no' => 'DEP-P0-' . strtoupper(Str::random(4)),
             'client_id' => $otherClient->id,
-            'received_date' => now()->toDateString(),
-            'amount_idr' => 20000000,
-            'used_amount_idr' => 0,
-            'remaining_amount_idr' => 20000000,
+            'tanggal' => now()->toDateString(),
+            'nominal' => 20000000,
+            'saldo_sisa' => 20000000,
             'status' => 'ACTIVE',
         ]);
         $this->actingAs($finance)
             ->post(route('finance.deposits.deduct'), [
                 'client_deposit_id' => $deposit->id,
-                'client_invoice_id' => $invoice->id,
-                'amount_idr' => 1000000,
+                'invoice_id' => $invoice->id,
+                'nominal' => 1000000,
+                'keterangan' => 'Uji blokir potong invoice lintas klien',
             ])
             ->assertSessionHas('error');
-        $this->assertEquals(20000000.0, (float) $deposit->fresh()->remaining_amount_idr);
+        $this->assertEquals(20000000.0, (float) $deposit->fresh()->saldo_sisa);
 
-        // 4. VendorBill SoD: creator cannot self-approve
+        // 4. VendorBill AP RBAC & SoD: user with finance.ap_approve cannot self-approve own bill
+        $apRole = \App\Models\Role::create([
+            'code' => 'R-AP-MGR',
+            'name' => 'AP Approver Test',
+            'description' => 'Test non-superadmin AP approver',
+        ]);
+        $apPerm = \App\Models\Permission::where('code', 'finance.ap_approve')->firstOrFail();
+        $apRole->permissions()->attach($apPerm->id);
+        $apUser = User::create([
+            'name' => 'AP Approver Test User',
+            'email' => 'ap.test.' . strtolower(Str::random(5)) . '@agungtrans.co.id',
+            'password' => bcrypt('password123'),
+            'is_active' => true,
+        ]);
+        $apUser->roles()->attach($apRole->id);
+
         $bill = VendorBill::create([
             'vendor_type' => 'SHIPPING_LINE',
             'ref_no' => 'VB-SOD-' . strtoupper(Str::random(4)),
-            'created_by_user_id' => $finance->id,
+            'created_by_user_id' => $apUser->id,
             'amount' => 5000000,
             'status' => 'PENDING',
         ]);
         $this->actingAs($finance)
+            ->post(route('finance.bills.approve', $bill->id))
+            ->assertStatus(403);
+        $this->actingAs($apUser)
             ->post(route('finance.bills.approve', $bill->id))
             ->assertSessionHas('error');
         $this->assertSame('PENDING', $bill->fresh()->status);
@@ -351,15 +376,17 @@ class EnterpriseAuditP0P1RemediationTest extends TestCase
             'status' => 'ISSUED',
         ]);
         AccountingPeriod::create([
-            'period_key' => now()->format('Y-m'),
-            'status' => 'LOCKED',
-            'locked_at' => now(),
-            'locked_by_user_id' => $owner->id,
+            'name' => now()->format('Y-m'),
+            'start_date' => now()->startOfMonth()->toDateString(),
+            'end_date' => now()->endOfMonth()->toDateString(),
+            'is_closed' => true,
+            'closed_at' => now(),
+            'closed_by_id' => $owner->id,
         ]);
         $this->actingAs($finance)
             ->post(route('finance.invoices.revise', $invToRevise->id), [
-                'jasa_ppjk_idr' => 4500000,
-                'revise_reason' => 'Revisi nilai jasa',
+                'adjustment_amount_idr' => 500000,
+                'revision_reason' => 'Revisi nilai jasa',
             ])
             ->assertSessionHas('error');
         $this->assertSame('ISSUED', $invToRevise->fresh()->status);
@@ -370,14 +397,17 @@ class EnterpriseAuditP0P1RemediationTest extends TestCase
             'client_id' => $client->id,
             'tanggal' => now()->toDateString(),
             'valid_until' => now()->addDays(14)->toDateString(),
+            'pelabuhan_asal' => 'CNSHA',
+            'pelabuhan_tujuan' => 'IDTPP',
+            'term_of_shipment' => 'CY / CY',
             'subtotal_idr' => 10000000,
             'ppn_idr' => 110000,
             'total_idr' => 10110000,
             'rincian_biaya' => [
                 ['description' => 'Jasa Customs', 'amount_idr' => 10000000, 'discount_pct' => 15],
             ],
-            'status' => 'PENDING_APPROVAL',
-            'discount_approval_status' => 'PENDING',
+            'status' => 'DRAFT',
+            'discount_approval_status' => 'PENDING_APPROVAL',
             'created_by_user_id' => $am->id,
         ]);
         $this->actingAs($am)
@@ -473,10 +503,8 @@ class EnterpriseAuditP0P1RemediationTest extends TestCase
         $leave = LeaveRequest::create([
             'employee_id' => $emp->id,
             'kind' => 'TAHUNAN',
-            'start_date' => now()->addDays(5)->toDateString(),
-            'end_date' => now()->addDays(6)->toDateString(),
-            'days' => 2,
-            'reason' => 'Keperluan keluarga',
+            'from_date' => now()->addDays(5)->toDateString(),
+            'to_date' => now()->addDays(6)->toDateString(),
             'status' => 'PENDING',
         ]);
 
@@ -520,6 +548,7 @@ class EnterpriseAuditP0P1RemediationTest extends TestCase
             'user_id' => $admin->id,
             'name' => 'Admin MCP Test Key',
             'provider_hint' => 'claude',
+            'scope_roles' => ['*'],
             'token_hash' => hash('sha256', $token),
             'expires_at' => now()->addDays(30),
         ]);
@@ -530,28 +559,77 @@ class EnterpriseAuditP0P1RemediationTest extends TestCase
             'user_id' => $docStaff->id,
             'name' => 'Doc Staff MCP Test Key',
             'provider_hint' => 'claude',
+            'scope_roles' => ['R-DOC'],
             'token_hash' => hash('sha256', $docToken),
             'expires_at' => now()->addDays(30),
         ]);
-        $errRes = $this->withHeaders(['Authorization' => 'Bearer ' . $docToken])
+        $hrToken = 'mcp_test_hr_' . Str::random(24);
+        McpCredential::create([
+            'user_id' => $hr->id,
+            'name' => 'HR MCP Test Key',
+            'provider_hint' => 'claude',
+            'scope_roles' => ['*'],
+            'token_hash' => hash('sha256', $hrToken),
+            'expires_at' => now()->addDays(30),
+        ]);
+
+        // Unauthorized role blocked at MCP RBAC layer (403)
+        $this->withHeaders(['Authorization' => 'Bearer ' . $docToken])
             ->postJson('/api/mcp/execute', [
                 'jsonrpc' => '2.0',
                 'id' => 101,
                 'method' => 'tools/call',
                 'params' => [
-                    'name' => 'approve_action',
+                    'name' => 'mcp_approve_action',
                     'arguments' => [
-                        'entity_type' => 'vendor_bill',
-                        'entity_id' => $softBill->id,
+                        'target_type' => 'VENDOR_BILL',
+                        'target_id' => $softBill->id,
+                        'decision' => 'APPROVED',
+                    ],
+                ],
+            ])
+            ->assertStatus(403);
+
+        // Self-approval SoD failure inside MCP tool returns isError: true
+        $hrEmp = Employee::where('user_id', $hr->id)->first();
+        if (!$hrEmp) {
+            $hrEmp = Employee::create([
+                'nik' => 'NIK-HR-' . strtoupper(Str::random(4)),
+                'user_id' => $hr->id,
+                'full_name' => $hr->name,
+                'position' => 'HR Manager',
+                'team' => 'HR',
+                'start_date' => now()->subYear()->toDateString(),
+                'base_salary' => 8000000,
+                'status' => 'ACTIVE',
+            ]);
+        }
+        $selfLeave = LeaveRequest::create([
+            'employee_id' => $hrEmp->id,
+            'kind' => 'TAHUNAN',
+            'from_date' => now()->addDays(10)->toDateString(),
+            'to_date' => now()->addDays(11)->toDateString(),
+            'status' => 'PENDING',
+        ]);
+        $errRes = $this->withHeaders(['Authorization' => 'Bearer ' . $hrToken])
+            ->postJson('/api/mcp/execute', [
+                'jsonrpc' => '2.0',
+                'id' => 102,
+                'method' => 'tools/call',
+                'params' => [
+                    'name' => 'mcp_approve_action',
+                    'arguments' => [
+                        'target_type' => 'LEAVE_REQUEST',
+                        'target_id' => $selfLeave->id,
                         'decision' => 'APPROVED',
                     ],
                 ],
             ])
             ->assertStatus(200)
             ->json();
-        $this->assertTrue((bool) ($errRes['result']['isError'] ?? false), 'Unauthorized MCP tool execution must set isError: true');
+        $this->assertTrue((bool) ($errRes['result']['isError'] ?? false), 'SoD rejection in MCP tool must set isError: true');
 
-        // Idempotency-Key replay on MCP execute
+        // Idempotency-Key replay on MCP write tool (mcp_delete_record)
         $idemKey = 'IDEM-TEST-' . Str::random(8);
         $firstCall = $this->withHeaders([
             'Authorization' => 'Bearer ' . $token,
@@ -561,8 +639,12 @@ class EnterpriseAuditP0P1RemediationTest extends TestCase
             'id' => 201,
             'method' => 'tools/call',
             'params' => [
-                'name' => 'check_hs',
-                'arguments' => ['keyword' => '84713020', 'client_id' => $client->id],
+                'name' => 'mcp_delete_record',
+                'arguments' => [
+                    'entity_type' => 'VENDOR_BILL',
+                    'entity_id' => $softBill->id,
+                    'reason' => 'Duplicate entry test',
+                ],
             ],
         ])->assertStatus(200)->json();
 
@@ -574,12 +656,18 @@ class EnterpriseAuditP0P1RemediationTest extends TestCase
             'id' => 202,
             'method' => 'tools/call',
             'params' => [
-                'name' => 'check_hs',
-                'arguments' => ['keyword' => '84713020', 'client_id' => $client->id],
+                'name' => 'mcp_delete_record',
+                'arguments' => [
+                    'entity_type' => 'VENDOR_BILL',
+                    'entity_id' => $softBill->id,
+                    'reason' => 'Duplicate entry test',
+                ],
             ],
         ])->assertStatus(200)->json();
 
-        $this->assertSame($firstCall['result'] ?? null, $secondCall['result'] ?? null);
-        $this->assertTrue(McpCallLog::where('tool', 'check_hs')->exists());
+        $this->assertTrue((bool) ($secondCall['result']['idempotent_replay'] ?? false));
+        $this->assertSame($firstCall['result']['content'] ?? null, $secondCall['result']['content'] ?? null);
+        $this->assertDatabaseHas('mcp_idempotency_keys', ['idempotency_key' => $idemKey, 'tool_name' => 'mcp_delete_record']);
+        $this->assertTrue(McpCallLog::where('tool', 'mcp_delete_record')->exists());
     }
 }

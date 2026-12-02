@@ -541,7 +541,8 @@ class ClientInvoiceController extends Controller implements HasMiddleware
             'description' => 'nullable|string|max:255',
         ]);
 
-        $revInvoice = DB::transaction(function () use ($orig, $validated) {
+        try {
+            $revInvoice = DB::transaction(function () use ($orig, $validated) {
             $revDate = now()->toDateString();
             if (AccountingPeriod::isDateLocked($revDate)) {
                 throw new \DomainException("Revisi invoice ditolak: Tanggal [{$revDate}] berada pada periode akuntansi terkunci.");
@@ -645,8 +646,13 @@ class ClientInvoiceController extends Controller implements HasMiddleware
                 'adjustment_idr' => $adj,
             ]);
 
-            return $rev;
-        });
+                return $rev;
+            });
+        } catch (\DomainException $e) {
+            return $request->expectsJson()
+                ? response()->json(['message' => $e->getMessage()], 422)
+                : back()->with('error', $e->getMessage());
+        }
 
         return redirect()->route('finance.invoices.show', $revInvoice->id)
             ->with('success', "Invoice revisi {$revInvoice->invoice_no} berhasil diterbitkan.");
