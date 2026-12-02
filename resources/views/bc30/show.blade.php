@@ -247,7 +247,10 @@
                     </button>
                 </form>
         </x-slot>
+    </x-module-header>
 
+    <!-- Banner Status & Pelacakan 11 Pos Ekspor -->
+    <div class="rounded-[16px] bg-white/80 dark:bg-[#1C1C1E]/80 border border-black/5 dark:border-white/10 p-4 sm:p-5 shadow-xs space-y-4">
         <!-- Diagnostic Banner saat SUBMISSION_PENDING_RETRY atau REJECT -->
         @if(!empty($errorDiagnosis) && in_array(strtoupper((string) $bc30->status), ['SUBMISSION_PENDING_RETRY', 'REJECT'], true))
             <div class="mt-4 p-4 rounded-2xl border text-xs space-y-2 {{ strtoupper((string) $bc30->status) === 'SUBMISSION_PENDING_RETRY' ? 'bg-orange-50/90 dark:bg-orange-950/30 border-orange-300 dark:border-orange-800/60 text-orange-900 dark:text-orange-200' : 'bg-rose-50/90 dark:bg-rose-950/30 border-rose-300 dark:border-rose-800/60 text-rose-900 dark:text-rose-200' }}">
@@ -308,7 +311,7 @@
         </div>
 
         @if(isset($shipment))
-        <div class="mt-6 pt-5 border-t border-black/[0.06] dark:border-white/[0.06] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="pt-4 border-t border-black/[0.06] dark:border-white/[0.06] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div class="flex items-center gap-2">
                 <span class="px-2.5 py-1 rounded-lg bg-[#0284c7]/10 text-[#0284c7] text-xs font-bold font-mono">
                     {{ $shipment->shipment_number ?? $shipment->project_no }}
@@ -324,7 +327,7 @@
             </a>
         </div>
         @endif
-    </x-module-header>
+    </div>
 
     <!-- 4. Skema Alur Waterfall Pabean & Tracking Dokumen Terpadu (Match BC 2.0) -->
     @php

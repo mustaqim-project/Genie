@@ -24,12 +24,12 @@
             <button type="button" @click="openAdd('TRUCKING')"
                     class="btn-apple-gray !h-9 !px-3.5 !text-xs !text-amber-700 dark:!text-amber-300">
                 <i data-lucide="truck" class="w-3.5 h-3.5 shrink-0"></i>
-                <span>Vendor Truk</span>
+                <span>+ Vendor Truk</span>
             </button>
             <button type="button" @click="openAdd('SHIPPING_LINE')"
                     class="btn-apple-filled !h-9 !px-4 !text-xs">
-                <i data-lucide="plus" class="w-3.5 h-3.5 shrink-0"></i>
-                <span>Vendor Pelayaran</span>
+                <i data-lucide="ship" class="w-3.5 h-3.5 shrink-0"></i>
+                <span>+ Vendor Pelayaran</span>
             </button>
         </x-slot>
     </x-module-header>

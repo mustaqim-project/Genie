@@ -96,6 +96,16 @@ class Client extends Model
         return $this->hasMany(ClientHsCode::class)->latest('created_at');
     }
 
+    public function contacts()
+    {
+        return $this->hasMany(CrmContact::class, 'client_id')->orderByDesc('is_primary')->orderBy('name');
+    }
+
+    public function warehouses()
+    {
+        return $this->hasMany(ClientWarehouse::class, 'client_id')->orderByDesc('is_default')->orderBy('name');
+    }
+
     public function getSaldoDepositAktifAttribute(): float
     {
         return (float) $this->deposits()->where('status', 'CONFIRMED')->sum('saldo_sisa');

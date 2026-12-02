@@ -218,8 +218,8 @@ class FinanceController extends Controller implements HasMiddleware
         (clone $query)->orderBy('id')->chunk(250, function ($chunk) use (&$totalRevenue, &$totalRembes, &$totalHpp, &$totalCost) {
             foreach ($chunk as $shipment) {
                 $activeInvs = $shipment->invoices->whereNotIn('status', ['VOID', 'CANCELLED']);
-                // Pisahkan pendapatan jasa (non-rembes) vs rembes talangan agar tidak mencampur omzet dengan dana talangan
-                $revenueJasa = (float) $activeInvs->sum(fn ($inv) => (float) ($inv->biaya_pelayaran_idr + $inv->jasa_ppjk_idr + $inv->biaya_trucking_idr));
+                // Total Omzet = total tagihan invoice (termasuk Jasa, Trucking, Pelayaran, PPN & Rembes/Talangan)
+                $revenueTotal = (float) $activeInvs->sum('total_tagihan_idr');
                 $rembes = (float) $activeInvs->sum('talangan_pabean_idr');
                 $hpp = (float) $activeInvs->sum('hpp_idr');
 
@@ -228,7 +228,7 @@ class FinanceController extends Controller implements HasMiddleware
                     + (float) $shipment->expenseRequests->where('status', 'PAID')->sum('amount_idr');
                 $costVendor = (float) $shipment->vendorBills->whereIn('status', ['APPROVED', 'PARTIAL', 'PAID'])->sum('amount');
 
-                $totalRevenue += $revenueJasa;
+                $totalRevenue += $revenueTotal;
                 $totalRembes += $rembes;
                 $totalHpp += $hpp;
                 $totalCost += ($costDo + $costOps + $costVendor);
@@ -314,7 +314,7 @@ class FinanceController extends Controller implements HasMiddleware
             $query->orderBy('id')->chunk(250, function ($shipments) use ($handle) {
                 foreach ($shipments as $s) {
                     $activeInvs = $s->invoices->whereNotIn('status', ['VOID', 'CANCELLED']);
-                    $revenue = (float) $activeInvs->sum(fn ($inv) => (float) ($inv->biaya_pelayaran_idr + $inv->jasa_ppjk_idr + $inv->biaya_trucking_idr));
+                    $revenue = (float) $activeInvs->sum('total_tagihan_idr');
                     $rembes = (float) $activeInvs->sum('talangan_pabean_idr');
                     $hpp = (float) $activeInvs->sum('hpp_idr');
                     $costDo = (float) $s->doPaymentRequests->where('status', 'PAID')->sum('amount_idr');

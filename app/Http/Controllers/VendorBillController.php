@@ -405,14 +405,22 @@ class VendorBillController extends Controller implements HasMiddleware
                     'status' => $newStatus,
                 ]);
 
-                // 4. Auto-Journaling Pembayaran AP (DR Hutang Vendor, CR Kas/Bank) - gunakan vendorPayment->id agar pembayaran parsial ke-2+ tetap terjurnal
+                // 4. Auto-Journaling Pembayaran AP (DR Hutang Vendor, CR Kas/Bank)
+                // Pembayaran pertama memakai $lockedBill->id agar konsisten dengan source_id BILL_PAYMENT;
+                // cicilan ke-2+ memakai $vendorPayment->id agar tidak tertolak idempotency.
+                $billPaymentSourceId = \App\Models\JournalEntry::where('source_type', 'BILL_PAYMENT')
+                    ->where('source_id', $lockedBill->id)
+                    ->exists()
+                    ? $vendorPayment->id
+                    : $lockedBill->id;
+
                 app(\App\Services\Accounting\AccountingService::class)->recordVendorBillPayment(
                     $lockedBill,
                     $payNow,
                     $lockedAccount,
                     $request->paid_at,
                     auth()->id(),
-                    $vendorPayment->id
+                    $billPaymentSourceId
                 );
             });
         } catch (\DomainException $e) {

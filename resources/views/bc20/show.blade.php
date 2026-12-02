@@ -72,7 +72,7 @@
         $bc20Subtitle = 'Kantor Pabean: ' . $bc20->kode_kantor . ' (' . $bc20->nama_kantor . ') · Dibuat: ' . $bc20->created_at->format('d/m/Y H:i')
             . ($bc20->ceisa_header_id ? ' · Header ID: ' . $bc20->ceisa_header_id : '')
             . ($bc20->submitted_at ? ' · Dikirim: ' . $bc20->submitted_at->format('d/m/Y H:i') : '');
-        $bc20Badge = 'BC 2.0 · ' . $bc20->status . ($bc20->jalur ? ' · Jalur ' . $bc20->jalur : '') . ' · v' . ($bc20->version_number ?? 1);
+        $bc20Badge = 'BC 2.0 (PIB) · ' . $bc20->status . ($bc20->jalur ? ' · Jalur ' . $bc20->jalur : '') . ' · v' . ($bc20->version_number ?? 1);
     @endphp
     <x-module-header
         :title="$bc20->nomor_aju"
@@ -80,6 +80,7 @@
         :badge="$bc20Badge"
         badge-tone="sky"
         :breadcrumbs="[
+            ['label' => 'Semua Proyek', 'url' => route('core.document.index')],
             ['label' => 'BC 2.0 (Impor)', 'url' => route('bc20.index')],
             ['label' => $bc20->nomor_aju],
         ]"
@@ -262,86 +263,86 @@
                     </button>
                 </form>
         </x-slot>
-
-        <!-- Diagnostic Banner saat SUBMISSION_PENDING_RETRY atau REJECT -->
-        @if(!empty($errorDiagnosis) && in_array(strtoupper((string) $bc20->status), ['SUBMISSION_PENDING_RETRY', 'REJECT'], true))
-            <div class="mt-4 p-4 rounded-2xl border text-xs space-y-2 {{ strtoupper((string) $bc20->status) === 'SUBMISSION_PENDING_RETRY' ? 'bg-orange-50/90 dark:bg-orange-950/30 border-orange-300 dark:border-orange-800/60 text-orange-900 dark:text-orange-200' : 'bg-rose-50/90 dark:bg-rose-950/30 border-rose-300 dark:border-rose-800/60 text-rose-900 dark:text-rose-200' }}">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                    <div class="flex items-center gap-2 font-bold">
-                        <i data-lucide="alert-octagon" class="w-4 h-4 shrink-0"></i>
-                        <span>Diagnosis Integrasi CEISA ({{ $errorDiagnosis['category'] }}): {{ $errorDiagnosis['summary'] }}</span>
-                    </div>
-                    <span class="px-2 py-0.5 rounded font-mono text-[10px] font-bold bg-white/70 dark:bg-black/30">{{ $bc20->status }}</span>
-                </div>
-                <p class="text-[11px]"><strong>Rekomendasi Tindakan:</strong> {{ $errorDiagnosis['recommendation'] }}</p>
-            </div>
-        @endif
-
-        <!-- Pre-Flight Compliance & Schema Readiness -->
-        @php
-            $compScore = (int) ($compliance['score'] ?? 100);
-            $compErrors = $compliance['errors'] ?? [];
-            $compWarnings = $compliance['warnings'] ?? [];
-        @endphp
-        <div class="mt-4 p-3.5 rounded-2xl border text-xs space-y-2 {{ empty($compErrors) ? 'bg-emerald-50/70 dark:bg-emerald-950/25 border-emerald-200/80 dark:border-emerald-800/40 text-emerald-900 dark:text-emerald-200' : 'bg-rose-50/80 dark:bg-rose-950/30 border-rose-200/80 dark:border-rose-900/50 text-rose-900 dark:text-rose-200' }}">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-                <div class="flex items-center gap-2">
-                    <i data-lucide="{{ empty($compErrors) ? 'shield-check' : 'shield-alert' }}" class="w-4 h-4 shrink-0"></i>
-                    <span>
-                        <strong>Audit Kepatuhan CEISA 4.0 ({{ $compScore }}%):</strong>
-                        @if($bc20->is_schema_valid)
-                            Pre-Check Skema Valid — {{ $bc20->schema_validation_message }}
-                        @elseif($bc20->schema_validation_message)
-                            {{ $bc20->schema_validation_message }}
-                        @else
-                            {{ empty($compErrors) ? 'Struktur dasar dokumen siap diajukan.' : count($compErrors) . ' temuan wajib perlu dilengkapi sebelum pengiriman.' }}
-                        @endif
-                    </span>
-                </div>
-                <div class="flex flex-wrap items-center gap-1.5 shrink-0 font-mono text-[10px] font-bold">
-                    @if(!empty($compWarnings))
-                        <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300">
-                            {{ count($compWarnings) }} Peringatan
-                        </span>
-                    @endif
-                    <span class="px-2 py-0.5 rounded {{ empty($compErrors) ? 'bg-emerald-100 dark:bg-emerald-900/40 text-emerald-800 dark:text-emerald-300' : 'bg-rose-100 dark:bg-rose-900/40 text-rose-800 dark:text-rose-300' }}">
-                        {{ empty($compErrors) ? ($bc20->is_schema_valid ? 'READY TO SUBMIT' : 'COMPLIANT LOCAL') : count($compErrors) . ' BLOCKER' }}
-                    </span>
-                    <span class="px-2 py-0.5 rounded {{ $officialValid ? 'bg-sky-100 dark:bg-sky-900/50 text-sky-800 dark:text-sky-300' : 'bg-amber-100 dark:bg-amber-900/50 text-amber-800 dark:text-amber-300' }}">
-                        {{ $officialValid ? 'OFFICIAL ' . $officialSchemaVersion . ' VALID' : count($officialErrors) . ' SCHEMA GAP (' . $officialSchemaVersion . ')' }}
-                    </span>
-                </div>
-            </div>
-            @if(!empty($compErrors) || !empty($compWarnings))
-                <div class="pt-2 border-t border-black/[0.06] dark:border-white/[0.08] grid grid-cols-1 md:grid-cols-2 gap-1.5 text-[11px]">
-                    @foreach($compErrors as $err)
-                        <div class="text-rose-700 dark:text-rose-300 font-medium">&bull; [Tahap {{ $err['stage'] }}] {{ $err['message'] }}</div>
-                    @endforeach
-                    @foreach($compWarnings as $warn)
-                        <div class="text-amber-700 dark:text-amber-300">&bull; [Tahap {{ $warn['stage'] }}] {{ $warn['message'] }}</div>
-                    @endforeach
-                </div>
-            @endif
-        </div>
-
-        @if(isset($shipment))
-        <div class="mt-6 pt-5 border-t border-black/[0.06] dark:border-white/[0.06] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div class="flex items-center gap-2">
-                <span class="px-2.5 py-1 rounded-lg bg-[#0284c7]/10 text-[#0284c7] text-xs font-bold font-mono">
-                    {{ $shipment->shipment_number ?? $shipment->project_no }}
-                </span>
-                <span class="text-xs text-slate-600 dark:text-slate-300">
-                    Pelacakan Alur 11 Pos: <strong class="text-slate-900 dark:text-white">Tahap {{ $shipment->stage_index + 1 }} dari 11 Pos ({{ $shipment->stage_pipeline_current['title'] ?? 'Alur Berjalan' }})</strong>
-                </span>
-            </div>
-            <a href="{{ route('core.document.show', $shipment->id) }}" 
-               class="btn-apple-filled text-xs inline-flex items-center gap-1.5 px-3.5 py-2">
-                <span>Buka Workspace 9 Berkas & DO</span>
-                <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
-            </a>
-        </div>
-        @endif
     </x-module-header>
+
+    <!-- Diagnostic Banner saat SUBMISSION_PENDING_RETRY atau REJECT -->
+    @if(!empty($errorDiagnosis) && in_array(strtoupper((string) $bc20->status), ['SUBMISSION_PENDING_RETRY', 'REJECT'], true))
+        <div class="p-4 rounded-2xl border text-xs space-y-2 {{ strtoupper((string) $bc20->status) === 'SUBMISSION_PENDING_RETRY' ? 'bg-orange-50/90 dark:bg-orange-950/30 border-orange-300 dark:border-orange-800/60 text-orange-900 dark:text-orange-200' : 'bg-rose-50/90 dark:bg-rose-950/30 border-rose-300 dark:border-rose-800/60 text-rose-900 dark:text-rose-200' }}">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2 font-bold">
+                    <i data-lucide="alert-octagon" class="w-4 h-4 shrink-0"></i>
+                    <span>Diagnosis Integrasi CEISA ({{ $errorDiagnosis['category'] }}): {{ $errorDiagnosis['summary'] }}</span>
+                </div>
+                <span class="px-2 py-0.5 rounded font-mono text-[10px] font-bold bg-white/70 dark:bg-black/30">{{ $bc20->status }}</span>
+            </div>
+            <p class="text-[11px]"><strong>Rekomendasi Tindakan:</strong> {{ $errorDiagnosis['recommendation'] }}</p>
+        </div>
+    @endif
+
+    <!-- Pre-Flight Compliance & Schema Readiness -->
+    @php
+        $compScore = (int) ($compliance['score'] ?? 100);
+        $compErrors = $compliance['errors'] ?? [];
+        $compWarnings = $compliance['warnings'] ?? [];
+    @endphp
+    <div class="p-4 rounded-2xl border text-xs space-y-2 {{ empty($compErrors) ? 'bg-emerald-50/70 dark:bg-emerald-950/25 border-emerald-200/80 dark:border-emerald-800/40 text-emerald-900 dark:text-emerald-200' : 'bg-rose-50/80 dark:bg-rose-950/30 border-rose-200/80 dark:border-rose-900/50 text-rose-900 dark:text-rose-200' }}">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+                <i data-lucide="{{ empty($compErrors) ? 'shield-check' : 'shield-alert' }}" class="w-4 h-4 shrink-0"></i>
+                <span>
+                    <strong>Audit Kepatuhan CEISA 4.0 ({{ $compScore }}%):</strong>
+                    @if($bc20->is_schema_valid)
+                        Pre-Check Skema Valid — {{ $bc20->schema_validation_message }}
+                    @elseif($bc20->schema_validation_message)
+                        {{ $bc20->schema_validation_message }}
+                    @else
+                        {{ empty($compErrors) ? 'Struktur dasar dokumen siap diajukan.' : count($compErrors) . ' temuan wajib perlu dilengkapi sebelum pengiriman.' }}
+                    @endif
+                </span>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5 shrink-0 font-mono text-[10px] font-bold">
+                @if(!empty($compWarnings))
+                    <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300">
+                        {{ count($compWarnings) }} Peringatan
+                    </span>
+                @endif
+                <span class="px-2 py-0.5 rounded {{ empty($compErrors) ? 'bg-emerald-100 dark:bg-emerald-900/40 text-emerald-800 dark:text-emerald-300' : 'bg-rose-100 dark:bg-rose-900/40 text-rose-800 dark:text-rose-300' }}">
+                    {{ empty($compErrors) ? ($bc20->is_schema_valid ? 'READY TO SUBMIT' : 'COMPLIANT LOCAL') : count($compErrors) . ' BLOCKER' }}
+                </span>
+                <span class="px-2 py-0.5 rounded {{ $officialValid ? 'bg-sky-100 dark:bg-sky-900/50 text-sky-800 dark:text-sky-300' : 'bg-amber-100 dark:bg-amber-900/50 text-amber-800 dark:text-amber-300' }}">
+                    {{ $officialValid ? 'OFFICIAL ' . $officialSchemaVersion . ' VALID' : count($officialErrors) . ' SCHEMA GAP (' . $officialSchemaVersion . ')' }}
+                </span>
+            </div>
+        </div>
+        @if(!empty($compErrors) || !empty($compWarnings))
+            <div class="pt-2 border-t border-black/[0.06] dark:border-white/[0.08] grid grid-cols-1 md:grid-cols-2 gap-1.5 text-[11px]">
+                @foreach($compErrors as $err)
+                    <div class="text-rose-700 dark:text-rose-300 font-medium">&bull; [Tahap {{ $err['stage'] }}] {{ $err['message'] }}</div>
+                @endforeach
+                @foreach($compWarnings as $warn)
+                    <div class="text-amber-700 dark:text-amber-300">&bull; [Tahap {{ $warn['stage'] }}] {{ $warn['message'] }}</div>
+                @endforeach
+            </div>
+        @endif
+    </div>
+
+    @if(isset($shipment))
+    <div class="rounded-2xl bg-white/90 dark:bg-[#1C1C1E]/90 border border-black/[0.06] dark:border-white/[0.08] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
+        <div class="flex items-center gap-2">
+            <span class="px-2.5 py-1 rounded-lg bg-[#0284c7]/10 text-[#0284c7] text-xs font-bold font-mono">
+                {{ $shipment->shipment_number ?? $shipment->project_no }}
+            </span>
+            <span class="text-xs text-slate-600 dark:text-slate-300">
+                Pelacakan Alur 11 Pos: <strong class="text-slate-900 dark:text-white">Tahap {{ $shipment->stage_index + 1 }} dari 11 Pos ({{ $shipment->stage_pipeline_current['title'] ?? 'Alur Berjalan' }})</strong>
+            </span>
+        </div>
+        <a href="{{ route('core.document.show', $shipment->id) }}" 
+           class="btn-apple-filled text-xs inline-flex items-center gap-1.5 px-3.5 py-2">
+            <span>Buka Workspace 9 Berkas & DO</span>
+            <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+        </a>
+    </div>
+    @endif
 
     <!-- Skema Alur Waterfall Pabean & Tracking Dokumen Terpadu (Sinergi Create-Edit-Detail) -->
     @php

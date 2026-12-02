@@ -4,6 +4,7 @@ namespace App\Services\Accounting;
 
 use App\Models\AuditLog;
 use App\Models\CashBankAccount;
+use App\Models\CashBankTransaction;
 use App\Models\ChartOfAccount;
 use App\Models\ClientDeposit;
 use App\Models\ClientDepositUsage;
@@ -295,6 +296,9 @@ class AccountingService
 
         $bankCoaId = self::getCoaForCashBank($account);
         $arCoaId = self::getCoaId('1-1200');
+        if (!$bankCoaId || !$arCoaId) {
+            return null;
+        }
 
         $lines = [
             [
@@ -384,6 +388,9 @@ class AccountingService
         };
 
         $bankCoaId = self::getCoaForCashBank($account);
+        if (!$payableCoaId || !$bankCoaId) {
+            return null;
+        }
 
         $lines = [
             [
@@ -1016,5 +1023,43 @@ class AccountingService
             'invoices_journaled' => $invoicesJournaled,
             'bills_journaled' => $billsJournaled,
         ];
+    }
+
+    /**
+     * Pembalikan Jurnal (Reversal Entry) dengan membalik posisi Debit & Kredit
+     * dan menjaga idempotency agar satu jurnal tidak dibalik dua kali.
+     */
+    public function reverseEntry(
+        JournalEntry $original,
+        string $reason,
+        ?string $reverseDate = null,
+        ?string $userId = null
+    ): ?JournalEntry {
+        $original->loadMissing('lines');
+
+        $alreadyReversed = JournalEntry::where('source_type', 'REVERSAL')
+            ->where('source_id', $original->id)
+            ->exists();
+        if ($alreadyReversed) {
+            return null;
+        }
+
+        $lines = [];
+        foreach ($original->lines as $line) {
+            $lines[] = [
+                'account_id' => $line->account_id,
+                'debit' => (float) $line->credit,
+                'credit' => (float) $line->debit,
+            ];
+        }
+
+        if (empty($lines)) {
+            return null;
+        }
+
+        $date = $reverseDate ?? now()->toDateString();
+        $memo = $reason !== '' ? $reason : "Pembalikan Jurnal #{$original->id}: {$original->memo}";
+
+        return self::createBalancedEntry('REVERSAL', $original->id, $date, $memo, $lines, $userId);
     }
 }

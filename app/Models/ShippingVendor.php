@@ -52,6 +52,11 @@ class ShippingVendor extends Model
         return $this->hasMany(Shipment::class);
     }
 
+    public function rates()
+    {
+        return $this->hasMany(VendorRate::class, 'shipping_vendor_id')->orderByDesc('is_active')->orderBy('service_type');
+    }
+
     public function scopeShippingLines(Builder $query): Builder
     {
         return $query->where('vendor_type', self::TYPE_SHIPPING_LINE);

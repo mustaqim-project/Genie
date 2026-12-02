@@ -98,7 +98,7 @@
                         class="btn-apple-gray !h-9 !px-3.5 !text-xs"
                         title="Tarik data terbaru dari CEISA 4.0 (tanpa mengirim dokumen ke CEISA)">
                     <i data-lucide="download-cloud" class="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0"></i>
-                    <span>Tarik CEISA</span>
+                    <span>Tarik Data CEISA</span>
                 </button>
             </form>
             @endcan
