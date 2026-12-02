@@ -364,6 +364,14 @@ class CeisaReferenceSeeder extends Seeder
                 'DDP' => 'Delivered Duty Paid (DDP)',
             ],
             'fasilitas_tarif' => [
+                '1' => 'Dibayar',
+                '2' => 'Ditanggung Pemerintah',
+                '4' => 'Ditunda',
+                '5' => 'Tidak Dipungut',
+                '6' => 'Dibebaskan',
+                '7' => 'Sudah Dilunasi',
+            ],
+            'skema_fasilitas' => [
                 '00' => 'Tanpa Fasilitas (Tarif Umum MFN)',
                 '15' => 'KITE Pembebasan',
                 '19' => 'Skema FTA Preferensi (ATIGA/ACFTA/IJEPA)',

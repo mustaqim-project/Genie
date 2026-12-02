@@ -691,14 +691,9 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                             <div>
                                 <label class="block text-slate-600 dark:text-slate-300 font-semibold mb-1">Negara Tujuan Ekspor <span class="text-rose-500">*</span></label>
                                 <select name="buyer_negara" class="w-full px-3 py-1.5 rounded-lg border border-slate-200 dark:border-white/15 dark:bg-[#1C1C1E] dark:text-white focus:ring-2 focus:ring-[#0284c7]" required>
-                                    <option value="SG" {{ old('buyer_negara', 'SG') === 'SG' ? 'selected' : '' }}>SG - Singapura</option>
-                                    <option value="US" {{ old('buyer_negara') === 'US' ? 'selected' : '' }}>US - Amerika Serikat</option>
-                                    <option value="JP" {{ old('buyer_negara') === 'JP' ? 'selected' : '' }}>JP - Jepang</option>
-                                    <option value="CN" {{ old('buyer_negara') === 'CN' ? 'selected' : '' }}>CN - Tiongkok</option>
-                                    <option value="MY" {{ old('buyer_negara') === 'MY' ? 'selected' : '' }}>MY - Malaysia</option>
-                                    <option value="DE" {{ old('buyer_negara') === 'DE' ? 'selected' : '' }}>DE - Jerman</option>
-                                    <option value="NL" {{ old('buyer_negara') === 'NL' ? 'selected' : '' }}>NL - Belanda</option>
-                                    <option value="AU" {{ old('buyer_negara') === 'AU' ? 'selected' : '' }}>AU - Australia</option>
+                                    @foreach(($refOptions['negara'] ?? ['SG' => 'SG - Singapore']) as $nCode => $nLabel)
+                                        <option value="{{ $nCode }}" {{ old('buyer_negara', 'SG') === (string) $nCode ? 'selected' : '' }}>{{ $nLabel }}</option>
+                                    @endforeach
                                 </select>
                             </div>
                         </div>
@@ -807,10 +802,9 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                 <div>
                     <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Kode Bank DHE <span class="text-rose-500">*</span></label>
                     <select name="bank_kode" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white font-mono font-bold">
-                        <option value="BMRI" {{ old('bank_kode', 'BMRI') === 'BMRI' ? 'selected' : '' }}>BMRI - Bank Mandiri</option>
-                        <option value="BBCA" {{ old('bank_kode') === 'BBCA' ? 'selected' : '' }}>BBCA - Bank Central Asia</option>
-                        <option value="BBNI" {{ old('bank_kode') === 'BBNI' ? 'selected' : '' }}>BBNI - Bank Negara Indonesia</option>
-                        <option value="BBRI" {{ old('bank_kode') === 'BBRI' ? 'selected' : '' }}>BBRI - Bank Rakyat Indonesia</option>
+                        @foreach(($refOptions['bank_devisa'] ?? ['BMRI' => 'BMRI - Bank Mandiri']) as $bCode => $bLabel)
+                            <option value="{{ $bCode }}" {{ old('bank_kode', 'BMRI') === (string) $bCode ? 'selected' : '' }}>{{ $bLabel }}</option>
+                        @endforeach
                     </select>
                 </div>
                 <div>
@@ -844,10 +838,9 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                 <div>
                     <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Valuta Ekspor <span class="text-rose-500">*</span></label>
                     <select name="kode_valuta" id="kode_valuta" onchange="fetchKurs(this.value)" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white font-mono font-bold focus:ring-2 focus:ring-[#0284c7]">
-                        <option value="USD" {{ ($selectedShipment->kode_valuta ?? $selectedShipment->currency ?? 'USD') === 'USD' ? 'selected' : '' }}>USD (US Dollar)</option>
-                        <option value="SGD" {{ ($selectedShipment->kode_valuta ?? $selectedShipment->currency ?? '') === 'SGD' ? 'selected' : '' }}>SGD (Singapore Dollar)</option>
-                        <option value="EUR" {{ ($selectedShipment->kode_valuta ?? $selectedShipment->currency ?? '') === 'EUR' ? 'selected' : '' }}>EUR (Euro)</option>
-                        <option value="JPY" {{ ($selectedShipment->kode_valuta ?? $selectedShipment->currency ?? '') === 'JPY' ? 'selected' : '' }}>JPY (Japanese Yen)</option>
+                        @foreach(($refOptions['valuta'] ?? ['USD' => 'USD - US Dollar']) as $vCode => $vLabel)
+                            <option value="{{ $vCode }}" {{ ($selectedShipment->kode_valuta ?? $selectedShipment->currency ?? 'USD') === (string) $vCode ? 'selected' : '' }}>{{ $vLabel }}</option>
+                        @endforeach
                     </select>
                 </div>
                 <div>
@@ -1023,8 +1016,9 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                 <div>
                     <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Ukuran Petikemas</label>
                     <select name="ukuran_kontainer" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white font-mono">
-                        <option value="40" selected>40 Feet Standard / HC</option>
-                        <option value="20">20 Feet Standard</option>
+                        @foreach(($refOptions['ukuran_kontainer'] ?? ['40', '20', '45']) as $ukCode)
+                            <option value="{{ $ukCode }}" {{ old('ukuran_kontainer', '40') == $ukCode ? 'selected' : '' }}>{{ $ukCode }} Feet</option>
+                        @endforeach
                     </select>
                 </div>
                 <div>

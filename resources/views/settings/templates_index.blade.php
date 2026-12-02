@@ -542,12 +542,10 @@
                         @csrf
                         <input type="email" name="recipient_email" required placeholder="Test kirim ke email..."
                                class="input-apple !h-8 !py-1 !text-[11px] w-48">
-                        <select name="account_code" class="input-apple !h-8 !py-1 !text-[11px] w-32">
-                            <option value="finance">Akun Finance</option>
-                            <option value="document">Akun Document</option>
-                            <option value="traffic">Akun Traffic</option>
-                            <option value="hrm">Akun HRM</option>
-                            <option value="do">Akun DO</option>
+                        <select name="account_code" class="input-apple !h-8 !py-1 !text-[11px] w-40">
+                            @foreach(\App\Models\EmailAccount::where('is_active', true)->orderBy('code')->get() as $ea)
+                                <option value="{{ $ea->code }}">{{ $ea->name }} ({{ $ea->code }})</option>
+                            @endforeach
                         </select>
                         <button type="submit" class="btn-apple-filled !h-8 !px-3 !text-[11px]">
                             <i data-lucide="send" class="w-3 h-3"></i> Test Kirim Email

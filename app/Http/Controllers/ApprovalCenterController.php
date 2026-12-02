@@ -16,6 +16,7 @@ use App\Models\PayrollRun;
 use App\Models\ProjectJumpRequest;
 use App\Models\Quotation;
 use App\Models\Shipment;
+use App\Models\ShipmentEvent;
 use App\Models\VendorBill;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
@@ -99,7 +100,9 @@ class ApprovalCenterController extends Controller implements HasMiddleware
             'source_type' => 'required|string',
             'source_id' => 'required|string',
             'decision' => 'required|in:APPROVE,REJECT',
-            'reason' => 'nullable|string|max:500',
+            'reason' => 'required_if:decision,REJECT|nullable|string|max:500',
+        ], [
+            'reason.required_if' => 'Alasan penolakan wajib diisi saat melakukan REJECT.',
         ]);
 
         $user = $request->user();
@@ -108,8 +111,40 @@ class ApprovalCenterController extends Controller implements HasMiddleware
         $decision = $validated['decision'];
         $reason = trim((string) ($validated['reason'] ?? ''));
 
+        if ($decision === 'REJECT' && $reason === '') {
+            return back()->withErrors(['reason' => 'Alasan penolakan wajib diisi saat melakukan REJECT.'])
+                ->with('error', 'Alasan penolakan wajib diisi saat melakukan REJECT.');
+        }
+
         try {
-            switch ($type) {
+            $message = $this->applyDecision($user, $type, $id, $decision, $reason, $request);
+        } catch (\DomainException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        return back()->with('success', $message);
+    }
+
+    public function getUnifiedApprovalsForUser($user, ?string $module = null): Collection
+    {
+        $items = $this->collectUnifiedApprovals($user);
+        if ($module && $module !== 'ALL') {
+            return $items->where('module', strtoupper($module))->values();
+        }
+        return $items;
+    }
+
+    public function applyDecision($user, string $type, string $id, string $decision, string $reason, Request $request): string
+    {
+        $type = strtoupper(trim($type));
+        $decision = strtoupper(trim($decision));
+        $reason = trim($reason);
+
+        if ($decision === 'REJECT' && $reason === '') {
+            throw new \DomainException('Alasan penolakan wajib diisi saat melakukan REJECT.');
+        }
+
+        switch ($type) {
                 case 'VENDOR_BILL':
                     if (!$user->isSuperAdmin() && !$user->hasPermission('finance.ap_approve')) {
                         abort(403, 'Membutuhkan izin finance.ap_approve.');
@@ -167,6 +202,9 @@ class ApprovalCenterController extends Controller implements HasMiddleware
                         abort(403, 'Membutuhkan izin hrm.manage.');
                     }
                     $leave = LeaveRequest::with('employee')->findOrFail($id);
+                    if (!$user->isSuperAdmin() && $leave->employee?->user_id && (string) $leave->employee->user_id === (string) $user->id) {
+                        throw new \DomainException('Pelanggaran SoD: Pegawai dilarang menyetujui pengajuan cutinya sendiri.');
+                    }
                     if ($decision === 'APPROVE') {
                         app(HrmController::class)->approveLeave($request, $leave);
                     } else {
@@ -179,6 +217,9 @@ class ApprovalCenterController extends Controller implements HasMiddleware
                         abort(403, 'Membutuhkan izin hrm.manage.');
                     }
                     $ot = OvertimeRequest::with('employee')->findOrFail($id);
+                    if (!$user->isSuperAdmin() && $ot->employee?->user_id && (string) $ot->employee->user_id === (string) $user->id) {
+                        throw new \DomainException('Pelanggaran SoD: Pegawai dilarang menyetujui pengajuan lemburnya sendiri.');
+                    }
                     if ($decision === 'APPROVE') {
                         app(HrmController::class)->approveOvertime($ot);
                     } else {
@@ -191,6 +232,9 @@ class ApprovalCenterController extends Controller implements HasMiddleware
                         abort(403, 'Membutuhkan izin hrm.manage atau finance.ap_approve.');
                     }
                     $loan = CashAdvance::with('employee')->findOrFail($id);
+                    if (!$user->isSuperAdmin() && $loan->employee?->user_id && (string) $loan->employee->user_id === (string) $user->id) {
+                        throw new \DomainException('Pelanggaran SoD: Pegawai dilarang menyetujui kasbonnya sendiri.');
+                    }
                     if ($decision === 'APPROVE') {
                         app(HrmController::class)->approveCashAdvance($request, $loan);
                     } else {
@@ -203,6 +247,9 @@ class ApprovalCenterController extends Controller implements HasMiddleware
                         abort(403, 'Membutuhkan izin hrm.manage.');
                     }
                     $corr = AttendanceCorrection::with('employee')->findOrFail($id);
+                    if (!$user->isSuperAdmin() && $corr->employee?->user_id && (string) $corr->employee->user_id === (string) $user->id) {
+                        throw new \DomainException('Pelanggaran SoD: Pegawai dilarang menyetujui koreksi absensinya sendiri.');
+                    }
                     if ($decision === 'APPROVE') {
                         app(HrmController::class)->approveCorrection($corr);
                     } else {
@@ -218,7 +265,8 @@ class ApprovalCenterController extends Controller implements HasMiddleware
                     if ($decision === 'APPROVE') {
                         app(HrmController::class)->approvePayrollRun($run);
                     } else {
-                        return back()->with('info', 'Payroll Draft tetap dipertahankan sebagai DRAFT untuk perbaikan HR.');
+                        AuditLog::record("APPROVAL_CENTER_{$decision}", $type, $id, null, ['reason' => $reason]);
+                        return 'Payroll Draft tetap dipertahankan sebagai DRAFT untuk perbaikan HR.';
                     }
                     break;
 
@@ -237,21 +285,73 @@ class ApprovalCenterController extends Controller implements HasMiddleware
                     if (!$user->isSuperAdmin() && !$user->hasAnyPermission(['document.approve', 'document.verify'])) {
                         abort(403, 'Membutuhkan izin document.approve.');
                     }
+                    $hsItem = ClientHsCode::findOrFail($id);
+                    if (!$user->isSuperAdmin() && $hsItem->created_by_user_id && (string) $hsItem->created_by_user_id === (string) $user->id) {
+                        throw new \DomainException('Pelanggaran SoD: Pengaju Kamus HS Klien tidak boleh menyetujui pengajuannya sendiri.');
+                    }
                     if ($decision === 'APPROVE') {
                         app(ClientHsCodeController::class)->approve($request, $id);
                     } else {
-                        ClientHsCode::where('id', $id)->update(['approval_status' => 'REJECTED']);
+                        $hsItem->update(['approval_status' => 'REJECTED']);
                     }
                     break;
 
-                default:
-                    return back()->with('error', "Tipe approval '{$type}' tidak dikenali.");
-            }
-        } catch (\DomainException $e) {
-            return back()->with('error', $e->getMessage());
-        }
+                case 'DOCUMENT_REVIEW':
+                    if (!$user->isSuperAdmin() && !$user->hasAnyPermission(['document.approve', 'crm.deal'])) {
+                        abort(403, 'Membutuhkan izin document.approve atau crm.deal.');
+                    }
+                    $shipment = Shipment::findOrFail($id);
+                    if (!$user->isSuperAdmin() && $shipment->doc_review_sent_by_id && (string) $shipment->doc_review_sent_by_id === (string) $user->id) {
+                        throw new \DomainException('Pelanggaran SoD: Pengirim draft review PIB/PEB tidak boleh menyetujui draft miliknya sendiri.');
+                    }
+                    if ($decision === 'APPROVE') {
+                        app(DocumentReviewController::class)->approve($request, $id);
+                    } else {
+                        $shipment->update([
+                            'doc_review_status' => 'CHANGES_REQUESTED',
+                            'doc_review_approved_at' => null,
+                        ]);
+                        ShipmentEvent::create([
+                            'shipment_id' => $shipment->id,
+                            'process_code' => 'DOC_REVIEW_CHANGES_REQUESTED',
+                            'from_status' => $shipment->status_tahap,
+                            'to_status' => $shipment->status_tahap ?? 'PENDING',
+                            'actor_id' => $user->id,
+                            'note' => "Revisi Draft PIB/PEB diminta via Approval Center: {$reason}",
+                            'created_at' => now(),
+                        ]);
+                    }
+                    break;
 
-        return back()->with('success', "Keputusan {$decision} berhasil diproses pada Pusat Approval Terpadu.");
+                case 'DO_PAYMENT':
+                    if (!$user->isSuperAdmin() && !$user->hasAnyPermission(['finance.manage', 'finance.ap_approve'])) {
+                        abort(403, 'Membutuhkan izin finance.manage atau finance.ap_approve.');
+                    }
+                    $dp = DoPaymentRequest::findOrFail($id);
+                    if (!$user->isSuperAdmin() && $dp->requested_by_user_id && (string) $dp->requested_by_user_id === (string) $user->id) {
+                        throw new \DomainException('Pelanggaran SoD: Pembuat pengajuan pembayaran DO tidak boleh menyetujui pembayarannya sendiri.');
+                    }
+                    if (in_array($dp->status, ['APPROVED', 'PAID', 'REJECTED', 'CANCELLED'], true)) {
+                        throw new \DomainException("Pengajuan pembayaran DO {$dp->request_no} sudah berstatus {$dp->status}.");
+                    }
+                    $dp->update([
+                        'status' => $decision === 'APPROVE' ? 'APPROVED' : 'REJECTED',
+                        'approved_by_user_id' => $user->id,
+                        'approved_at' => now(),
+                        'notes' => trim(($dp->notes ? $dp->notes . "\n" : '') . ($decision === 'APPROVE' ? 'Disetujui melalui Approval Center' . ($reason ? ": {$reason}" : '') : "Ditolak melalui Approval Center: {$reason}")),
+                    ]);
+                    break;
+
+                default:
+                    throw new \DomainException("Tipe approval '{$type}' tidak dikenali.");
+            }
+
+        AuditLog::record("APPROVAL_CENTER_{$decision}", $type, $id, null, [
+            'reason' => $reason ?: null,
+            'decided_by' => $user->name,
+        ]);
+
+        return "Keputusan {$decision} berhasil diproses pada Pusat Approval Terpadu.";
     }
 
     protected function collectUnifiedApprovals($user): Collection
@@ -444,6 +544,76 @@ class ApprovalCenterController extends Controller implements HasMiddleware
                 'link' => route('email-center.automations'),
                 'created_at' => $el->created_at,
                 'can_decide' => $el->status === 'PENDING_APPROVAL' && ($user->isSuperAdmin() || $user->hasPermission('setting.manage')),
+            ]);
+        }
+
+        foreach (DoPaymentRequest::with(['shipment', 'requester'])->latest()->take(30)->get() as $dp) {
+            $bucket = in_array($dp->status, ['PENDING', 'AWAITING_CLIENT_PROOF', 'PROOF_UPLOADED'], true)
+                ? 'PENDING'
+                : ($dp->status === 'REJECTED' ? 'REJECTED' : 'APPROVED');
+            $items->push([
+                'source_type' => 'DO_PAYMENT',
+                'source_id' => $dp->id,
+                'module' => 'DO_PAYMENT',
+                'doc_no' => $dp->request_no,
+                'title' => "Pembayaran DO {$dp->vendor_name} ({$dp->payment_option})",
+                'requester_id' => $dp->requested_by_user_id,
+                'requester_name' => $dp->requester?->name ?? 'Staff DO',
+                'amount' => (float) $dp->amount_idr,
+                'status' => $dp->status,
+                'status_bucket' => $bucket,
+                'approver_role' => 'R-FIN / R-OWN',
+                'project_no' => $dp->shipment?->project_no,
+                'link' => route('finance.approvals'),
+                'created_at' => $dp->created_at,
+                'can_decide' => $bucket === 'PENDING' && ($user->isSuperAdmin() || $user->hasAnyPermission(['finance.manage', 'finance.ap_approve'])),
+            ]);
+        }
+
+        foreach (Shipment::whereNotNull('doc_review_sent_at')->with('client')->latest('doc_review_sent_at')->take(30)->get() as $sr) {
+            $revStatus = $sr->doc_review_status ?: 'PENDING';
+            $bucket = $revStatus === 'APPROVED'
+                ? 'APPROVED'
+                : (in_array($revStatus, ['CHANGES_REQUESTED', 'REJECTED'], true) ? 'REJECTED' : 'PENDING');
+            $items->push([
+                'source_type' => 'DOCUMENT_REVIEW',
+                'source_id' => $sr->id,
+                'module' => 'DOCUMENT_REVIEW',
+                'doc_no' => $sr->project_no,
+                'title' => 'Review Draft PIB/PEB (' . ($sr->client?->name ?? '-') . ')',
+                'requester_id' => $sr->doc_review_sent_by_id,
+                'requester_name' => 'Tim Dokumen',
+                'amount' => null,
+                'status' => $revStatus,
+                'status_bucket' => $bucket,
+                'approver_role' => 'R-DOC-SPV / R-MGR',
+                'project_no' => $sr->project_no,
+                'link' => route('core.document.review', $sr->id),
+                'created_at' => $sr->doc_review_sent_at ?? $sr->updated_at,
+                'can_decide' => $bucket !== 'APPROVED' && ($user->isSuperAdmin() || $user->hasAnyPermission(['document.approve', 'crm.deal'])),
+            ]);
+        }
+
+        foreach (ClientHsCode::with(['client', 'creator'])->whereNotNull('approval_status')->latest()->take(30)->get() as $hs) {
+            $bucket = $hs->approval_status === 'PENDING'
+                ? 'PENDING'
+                : ($hs->approval_status === 'REJECTED' ? 'REJECTED' : 'APPROVED');
+            $items->push([
+                'source_type' => 'CLIENT_HS_CODE',
+                'source_id' => $hs->id,
+                'module' => 'CUSTOMS_CLIENT_HS',
+                'doc_no' => $hs->client?->name ?? '-',
+                'title' => "Approval Kamus HS: {$hs->uraian_barang_client}",
+                'requester_id' => $hs->created_by_user_id,
+                'requester_name' => $hs->creator?->name ?? 'Staff Dokumen',
+                'amount' => null,
+                'status' => $hs->approval_status,
+                'status_bucket' => $bucket,
+                'approver_role' => 'R-DOC-SPV',
+                'project_no' => null,
+                'link' => route('crm.index'),
+                'created_at' => $hs->created_at,
+                'can_decide' => $hs->approval_status === 'PENDING' && ($user->isSuperAdmin() || $user->hasAnyPermission(['document.approve', 'document.verify'])),
             ]);
         }
 

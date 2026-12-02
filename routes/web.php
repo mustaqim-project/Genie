@@ -206,12 +206,21 @@ Route::middleware('auth')->group(function () {
         Route::get('/payrolls/{payrollRun}', [HrmController::class, 'showPayroll'])->name('payrolls.show');
         Route::get('/payrolls/{payrollRun}/export-excel', [HrmController::class, 'exportPayrollExcel'])->name('payrolls.export-excel');
 
-        // HRM Policy Hub (Cut-Off 25, PKWT H-14, Exit Clearance & Pengajuan Gaji Finance)
+        // HRM Policy Hub (Cut-Off 25, PKWT H-14, Exit Clearance & Pengajuan Gaji Finance + Holidays, PTKP/BPJS, Leave Balances, Contracts)
         Route::get('/ops', [\App\Http\Controllers\HrmOpsController::class, 'index'])->name('ops.index');
         Route::post('/ops/pkwt-reminder', [\App\Http\Controllers\HrmOpsController::class, 'sendPkwtReminder'])->name('ops.pkwt-reminder');
         Route::post('/ops/exit-clearances', [\App\Http\Controllers\HrmOpsController::class, 'storeExitClearance'])->name('ops.exit.store');
         Route::post('/ops/exit-clearances/{id}/clear', [\App\Http\Controllers\HrmOpsController::class, 'clearExitClearance'])->name('ops.exit.clear');
         Route::post('/ops/payrolls/{runId}/request-finance', [\App\Http\Controllers\HrmOpsController::class, 'requestPayrollToFinance'])->name('ops.payroll.request-finance');
+        Route::post('/ops/holidays', [\App\Http\Controllers\HrmOpsController::class, 'storeHoliday'])->name('ops.holidays.store');
+        Route::put('/ops/holidays/{id}', [\App\Http\Controllers\HrmOpsController::class, 'updateHoliday'])->name('ops.holidays.update');
+        Route::delete('/ops/holidays/{id}', [\App\Http\Controllers\HrmOpsController::class, 'destroyHoliday'])->name('ops.holidays.destroy');
+        Route::post('/ops/tax-parameters', [\App\Http\Controllers\HrmOpsController::class, 'updateTaxParameters'])->name('ops.tax-parameters.update');
+        Route::post('/ops/leave-balances', [\App\Http\Controllers\HrmOpsController::class, 'upsertLeaveBalance'])->name('ops.leave-balances.upsert');
+        Route::delete('/ops/leave-balances/{id}', [\App\Http\Controllers\HrmOpsController::class, 'destroyLeaveBalance'])->name('ops.leave-balances.destroy');
+        Route::post('/ops/contracts', [\App\Http\Controllers\HrmOpsController::class, 'storeContract'])->name('ops.contracts.store');
+        Route::put('/ops/contracts/{id}', [\App\Http\Controllers\HrmOpsController::class, 'updateContract'])->name('ops.contracts.update');
+        Route::delete('/ops/contracts/{id}', [\App\Http\Controllers\HrmOpsController::class, 'destroyContract'])->name('ops.contracts.destroy');
         Route::get('/payrolls/{payrollRun}/export-bank', [HrmController::class, 'exportPayrollBankCsv'])->name('payrolls.export-bank');
         Route::get('/payslips/{payslip}/print', [HrmController::class, 'printPayslip'])->name('payslips.print');
         Route::post('/payroll/generate', [HrmController::class, 'generatePayrollRun'])->name('payroll.generate');
@@ -284,6 +293,9 @@ Route::middleware('auth')->group(function () {
         Route::get('/', [\App\Http\Controllers\WhatsAppController::class, 'index'])->name('index');
         Route::post('/broadcasts', [\App\Http\Controllers\WhatsAppController::class, 'storeBroadcast'])->name('broadcasts.store');
         Route::post('/templates', [\App\Http\Controllers\WhatsAppController::class, 'storeTemplate'])->name('templates.store');
+        Route::put('/templates/{id}', [\App\Http\Controllers\WhatsAppController::class, 'updateTemplate'])->name('templates.update');
+        Route::patch('/templates/{id}/toggle', [\App\Http\Controllers\WhatsAppController::class, 'toggleTemplate'])->name('templates.toggle');
+        Route::delete('/templates/{id}', [\App\Http\Controllers\WhatsAppController::class, 'destroyTemplate'])->name('templates.destroy');
         Route::post('/test', [\App\Http\Controllers\WhatsAppController::class, 'sendTest'])->name('test');
     });
 
@@ -310,12 +322,16 @@ Route::middleware('auth')->group(function () {
         Route::get('/thread-history', [\App\Http\Controllers\EmailCenterController::class, 'threadHistory'])->name('thread-history');
 
         Route::get('/accounts', [\App\Http\Controllers\EmailCenterController::class, 'accounts'])->name('accounts');
+        Route::post('/accounts', [\App\Http\Controllers\EmailCenterController::class, 'storeAccount'])->name('accounts.store');
         Route::put('/accounts/{id}', [\App\Http\Controllers\EmailCenterController::class, 'updateAccount'])->name('accounts.update');
+        Route::delete('/accounts/{id}', [\App\Http\Controllers\EmailCenterController::class, 'destroyAccount'])->name('accounts.destroy');
         Route::post('/accounts/{id}/test-smtp', [\App\Http\Controllers\EmailCenterController::class, 'testAccountSmtp'])->name('accounts.test-smtp');
         Route::post('/accounts/{id}/test-imap', [\App\Http\Controllers\EmailCenterController::class, 'testAccountImap'])->name('accounts.test-imap');
 
         Route::get('/automations', [\App\Http\Controllers\EmailCenterController::class, 'automations'])->name('automations');
         Route::post('/automations', [\App\Http\Controllers\EmailCenterController::class, 'storeAutomation'])->name('automations.store');
+        Route::put('/automations/{id}', [\App\Http\Controllers\EmailCenterController::class, 'updateAutomation'])->name('automations.update');
+        Route::delete('/automations/{id}', [\App\Http\Controllers\EmailCenterController::class, 'destroyAutomation'])->name('automations.destroy');
         Route::post('/automations/{id}/toggle', [\App\Http\Controllers\EmailCenterController::class, 'toggleAutomation'])->name('automations.toggle');
         Route::post('/automations/{id}/toggle-approval', [\App\Http\Controllers\EmailCenterController::class, 'toggleAutomationApproval'])->name('automations.toggle-approval');
         Route::post('/automations/logs/{id}/approve', [\App\Http\Controllers\EmailCenterController::class, 'approveAutomationLog'])->name('automations.approve-log');
@@ -455,6 +471,10 @@ Route::middleware('auth')->group(function () {
 
     Route::prefix('config')->name('config.')->group(function () {
         Route::get('/', [CeisaConfigController::class, 'index'])->name('index');
+        Route::post('/references', [CeisaConfigController::class, 'storeReference'])->name('references.store');
+        Route::put('/references/{id}', [CeisaConfigController::class, 'updateReference'])->name('references.update');
+        Route::patch('/references/{id}/toggle', [CeisaConfigController::class, 'toggleReference'])->name('references.toggle');
+        Route::delete('/references/{id}', [CeisaConfigController::class, 'destroyReference'])->name('references.destroy');
         Route::post('/test-auth', [CeisaConfigController::class, 'testAuth'])->name('test-auth');
         Route::post('/sync-hs-codes', [CeisaConfigController::class, 'syncHsCodes'])->name('sync-hs-codes');
         Route::post('/test-hs', [CeisaConfigController::class, 'testHsCode'])->name('test-hs');
@@ -484,6 +504,9 @@ Route::middleware('auth')->group(function () {
         Route::get('/jump-requests', [\App\Http\Controllers\BatchImportController::class, 'jumpRequests'])->name('jump-requests.index');
         Route::post('/jump-requests/{id}/approve', [\App\Http\Controllers\BatchImportController::class, 'approveJumpRequest'])->name('jump-requests.approve');
         Route::post('/jump-requests/{id}/reject', [\App\Http\Controllers\BatchImportController::class, 'rejectJumpRequest'])->name('jump-requests.reject');
+        Route::get('/sources', [\App\Http\Controllers\BatchImportController::class, 'sourcesIndex'])->name('sources.index');
+        Route::post('/sources', [\App\Http\Controllers\BatchImportController::class, 'storeSource'])->name('sources.store');
+        Route::delete('/sources/{id}', [\App\Http\Controllers\BatchImportController::class, 'destroySource'])->name('sources.destroy');
     });
 
     // Tim Document Project Lifecycle (P01 - P19)
@@ -540,6 +563,9 @@ Route::middleware('auth')->group(function () {
     // Integrated Project Tracking Cockpit (11 Tahap Workflow & Workload Matriks + Excel Tracking Dok)
     Route::get('/core/tracking', [\App\Http\Controllers\ProjectTrackingController::class, 'index'])->name('core.tracking.index');
     Route::post('/core/tracking/sla-config', [\App\Http\Controllers\ProjectTrackingController::class, 'updateStageSla'])->name('core.tracking.sla-config');
+    Route::post('/core/tracking/prerequisites', [\App\Http\Controllers\ProjectTrackingController::class, 'storePrerequisite'])->name('core.tracking.prerequisites.store');
+    Route::put('/core/tracking/prerequisites/{id}', [\App\Http\Controllers\ProjectTrackingController::class, 'updatePrerequisite'])->name('core.tracking.prerequisites.update');
+    Route::delete('/core/tracking/prerequisites/{id}', [\App\Http\Controllers\ProjectTrackingController::class, 'destroyPrerequisite'])->name('core.tracking.prerequisites.destroy');
     Route::post('/core/tracking/auto-assign-all', [\App\Http\Controllers\ProjectTrackingController::class, 'autoAssignAll'])->name('core.tracking.auto-assign-all');
     Route::post('/core/tracking/{id}/quick-update', [\App\Http\Controllers\ProjectTrackingController::class, 'quickUpdateTrackingDok'])->name('core.tracking.quick-update');
     Route::post('/core/tracking/{id}/live-detect', [\App\Http\Controllers\TrafficWorkflowController::class, 'detectLiveArrival'])->name('core.tracking.live-detect');
@@ -715,6 +741,10 @@ Route::middleware('auth')->group(function () {
     Route::prefix('assets')->name('assets.')->group(function () {
         Route::get('/', [\App\Http\Controllers\AssetManagementController::class, 'index'])->name('index');
         Route::post('/', [\App\Http\Controllers\AssetManagementController::class, 'store'])->name('store');
+        Route::put('/{asset}', [\App\Http\Controllers\AssetManagementController::class, 'update'])->name('update');
+        Route::delete('/{asset}', [\App\Http\Controllers\AssetManagementController::class, 'destroy'])->name('destroy');
+        Route::post('/categories', [\App\Http\Controllers\AssetManagementController::class, 'storeCategory'])->name('categories.store');
+        Route::delete('/categories/{code}', [\App\Http\Controllers\AssetManagementController::class, 'destroyCategory'])->name('categories.destroy');
         Route::post('/{asset}/assign', [\App\Http\Controllers\AssetManagementController::class, 'assign'])->name('assign');
         Route::post('/{asset}/return', [\App\Http\Controllers\AssetManagementController::class, 'returnAsset'])->name('return');
         Route::get('/export', [\App\Http\Controllers\AssetManagementController::class, 'export'])->name('export');

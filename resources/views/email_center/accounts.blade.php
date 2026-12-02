@@ -4,17 +4,17 @@
 @section('page_title', '5 Akun Email Divisi (SMTP & IMAP)')
 
 @section('content')
-<div class="max-w-[1360px] mx-auto px-4 sm:px-6 space-y-6 pt-4 pb-28 lg:pb-12">
+<div class="max-w-[1360px] mx-auto px-4 sm:px-6 space-y-6 pt-4 pb-28 lg:pb-12" x-data="{ showAddAccountModal: false }">
     <!-- Top Header -->
     <x-module-header
-        title="Integrasi 5 Akun Email Terisolasi"
-        subtitle="Finance, Document, Traffic, HRM, dan DO. Setiap akun memiliki kredensial SMTP & IMAP terenkripsi secara independen; password tersimpan tidak pernah ditampilkan kembali."
+        title="Integrasi Akun Email Divisi Terisolasi"
+        subtitle="Setiap akun memiliki kredensial SMTP & IMAP terenkripsi secara independen; Anda dapat menambah akun baru untuk divisi tambahan."
         badge="SMTP & IMAP"
         badge-tone="sky"
         :breadcrumbs="[
             ['label' => 'Dashboard', 'url' => route('dashboard')],
             ['label' => 'Email Center', 'url' => route('email-center.index')],
-            ['label' => 'Konfigurasi 5 Akun SMTP & IMAP'],
+            ['label' => 'Konfigurasi Akun SMTP & IMAP'],
         ]"
     >
         <x-slot name="actions">
@@ -22,7 +22,11 @@
                 <i data-lucide="arrow-left" class="w-4 h-4"></i>
                 <span>Kembali ke Inbox</span>
             </a>
-            <a href="{{ route('email-center.automations') }}" class="btn-apple-filled">
+            <button type="button" @click="showAddAccountModal = true" class="btn-apple-filled cursor-pointer">
+                <i data-lucide="plus" class="w-4 h-4"></i>
+                <span>Tambah Akun Email</span>
+            </button>
+            <a href="{{ route('email-center.automations') }}" class="btn-apple-gray">
                 <i data-lucide="workflow" class="w-4 h-4"></i>
                 <span>Automation Rules</span>
             </a>
@@ -185,6 +189,37 @@
                 </form>
             </div>
         @endforeach
+    </div>
+
+    <!-- Modal Tambah Akun Email Baru (Dinamis) -->
+    <div x-show="showAddAccountModal" x-cloak class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6">
+        <div class="fixed inset-0 bg-black/60 backdrop-blur-md" @click="showAddAccountModal = false"></div>
+        <div class="relative z-10 w-full sm:max-w-lg bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-[24px] p-6 space-y-4 text-xs shadow-2xl">
+            <div class="flex items-center justify-between pb-2 border-b border-black/10">
+                <h3 class="text-sm font-bold text-slate-900 dark:text-white">Tambah Akun Email Divisi Baru</h3>
+                <button type="button" @click="showAddAccountModal = false" class="btn-apple-gray !p-1.5 rounded-full"><i data-lucide="x" class="w-4 h-4"></i></button>
+            </div>
+            <form action="{{ route('email-center.accounts.store') }}" method="POST" class="space-y-3">
+                @csrf
+                <div class="grid grid-cols-2 gap-2">
+                    <input type="text" name="code" required placeholder="Kode (cth: marketing) *" class="input-apple !h-9 !text-xs font-mono">
+                    <input type="text" name="required_permission" required value="crm.view" placeholder="Permission (cth: crm.view) *" class="input-apple !h-9 !text-xs font-mono">
+                </div>
+                <input type="text" name="name" required placeholder="Nama Divisi / Akun *" class="input-apple !h-9 !text-xs w-full">
+                <div class="grid grid-cols-2 gap-2">
+                    <input type="email" name="email_address" required placeholder="Email (marketing@...) *" class="input-apple !h-9 !text-xs">
+                    <input type="text" name="display_name" required placeholder="Display Name *" class="input-apple !h-9 !text-xs">
+                </div>
+                <div class="grid grid-cols-3 gap-2">
+                    <input type="text" name="smtp_host" placeholder="SMTP Host (opsional)" class="input-apple !h-9 !text-xs col-span-2">
+                    <input type="number" name="smtp_port" value="587" class="input-apple !h-9 !text-xs font-mono">
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" @click="showAddAccountModal = false" class="btn-apple-gray">Batal</button>
+                    <button type="submit" class="btn-apple-filled">Simpan Akun Baru</button>
+                </div>
+            </form>
+        </div>
     </div>
 </div>
 

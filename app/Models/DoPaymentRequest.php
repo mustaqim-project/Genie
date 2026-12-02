@@ -48,6 +48,11 @@ class DoPaymentRequest extends Model
         return $this->belongsTo(Shipment::class, 'shipment_id');
     }
 
+    public function requester()
+    {
+        return $this->belongsTo(User::class, 'requested_by_user_id');
+    }
+
     public static function generateRequestNo(): string
     {
         $prefix = 'DOP-' . date('Ym') . '-';

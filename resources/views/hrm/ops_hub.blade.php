@@ -128,5 +128,124 @@
             </div>
         </div>
     </div>
+
+    <!-- 4. Master Hari Libur Nasional & Parameter Pajak / PTKP / BPJS -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 text-xs">
+        <div class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/10 p-5 space-y-4">
+            <h2 class="text-sm font-bold text-slate-900 dark:text-white">Kalender Hari Libur Nasional &amp; Pelabuhan ({{ ($holidays ?? collect())->count() }})</h2>
+            <form action="{{ route('hrm.ops.holidays.store') }}" method="POST" class="grid grid-cols-1 sm:grid-cols-4 gap-2">
+                @csrf
+                <input type="date" name="date" required class="input-apple !h-9 !text-xs">
+                <input type="text" name="name" required placeholder="Nama Hari Libur *" class="input-apple !h-9 !text-xs sm:col-span-2">
+                <select name="kind" class="input-apple !h-9 !text-xs">
+                    <option value="NATIONAL">Nasional</option>
+                    <option value="CUTI_BERSAMA">Cuti Bersama</option>
+                    <option value="PORT_HOLIDAY">Libur Pelabuhan</option>
+                    <option value="COMPANY">Libur Perusahaan</option>
+                </select>
+                <div class="sm:col-span-4 flex items-center justify-between">
+                    <label class="inline-flex items-center gap-1.5"><input type="checkbox" name="is_port_holiday" value="1"> Pelabuhan/Bea Cukai Tutup</label>
+                    <button type="submit" class="btn-apple-filled !h-8 !px-3 !text-xs">+ Tambah Hari Libur</button>
+                </div>
+            </form>
+            <div class="divide-y divide-black/[0.05] max-h-64 overflow-y-auto">
+                @forelse($holidays ?? [] as $hd)
+                    <div class="py-2 flex items-center justify-between">
+                        <div>
+                            <span class="font-mono font-bold text-slate-900 dark:text-white">{{ $hd->date?->format('d/m/Y') }}</span> — {{ $hd->name }}
+                            <span class="ml-1 px-1.5 py-0.5 rounded bg-slate-100 text-[10px]">{{ $hd->kind }}</span>
+                        </div>
+                        <form action="{{ route('hrm.ops.holidays.destroy', $hd->id) }}" method="POST" onsubmit="return confirm('Hapus hari libur {{ $hd->name }}?');">@csrf @method('DELETE')<button type="submit" class="text-rose-600 font-bold text-[11px] hover:underline">Hapus</button></form>
+                    </div>
+                @empty
+                    <div class="py-4 text-center text-slate-400">Belum ada hari libur terdaftar.</div>
+                @endforelse
+            </div>
+        </div>
+
+        <div class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/10 p-5 space-y-4">
+            <h2 class="text-sm font-bold text-slate-900 dark:text-white">Parameter Pajak Payroll (PPh 21, PTKP &amp; Plafon BPJS)</h2>
+            <form action="{{ route('hrm.ops.tax-parameters.update') }}" method="POST" class="space-y-3">
+                @csrf
+                <div class="grid grid-cols-3 gap-2">
+                    <div>
+                        <label class="block text-[10px] font-semibold text-slate-500 mb-1">Cap BPJS Kes (Rp)</label>
+                        <input type="number" name="bpjs_kes_cap" value="{{ $taxParams['bpjs_kes_cap'] ?? 12000000 }}" required class="input-apple !h-8 !text-xs font-mono w-full">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-semibold text-slate-500 mb-1">Cap BPJS JP (Rp)</label>
+                        <input type="number" name="bpjs_jp_cap" value="{{ $taxParams['bpjs_jp_cap'] ?? 10042300 }}" required class="input-apple !h-8 !text-xs font-mono w-full">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-semibold text-slate-500 mb-1">Biaya Jabatan/Thn</label>
+                        <input type="number" name="biaya_jabatan_max_yr" value="{{ $taxParams['biaya_jabatan_max_yr'] ?? 6000000 }}" required class="input-apple !h-8 !text-xs font-mono w-full">
+                    </div>
+                </div>
+                <div class="grid grid-cols-3 gap-2">
+                    @foreach(($taxParams['ptkp_rules'] ?? []) as $ptkpCode => $ptkpVal)
+                        <div>
+                            <label class="block text-[10px] font-semibold text-slate-500 mb-1">PTKP {{ $ptkpCode }}</label>
+                            <input type="number" name="ptkp_rules[{{ $ptkpCode }}]" value="{{ (int) $ptkpVal }}" class="input-apple !h-8 !text-xs font-mono w-full">
+                        </div>
+                    @endforeach
+                </div>
+                <div class="flex justify-end"><button type="submit" class="btn-apple-filled !h-8 !px-4 !text-xs">Simpan Parameter Pajak Payroll</button></div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 5. Kuota Cuti (leave_balances) & Kontrak Kerja (employment_contracts) -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 text-xs">
+        <div class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/10 p-5 space-y-3">
+            <h2 class="text-sm font-bold text-slate-900 dark:text-white">Master Kuota Saldo Cuti Karyawan</h2>
+            <form action="{{ route('hrm.ops.leave-balances.upsert') }}" method="POST" class="grid grid-cols-4 gap-2">
+                @csrf
+                <select name="employee_id" required class="input-apple !h-8 !text-xs col-span-2">
+                    @foreach($employees as $emp)
+                        <option value="{{ $emp->id }}">{{ $emp->full_name }}</option>
+                    @endforeach
+                </select>
+                <input type="number" name="year" value="{{ date('Y') }}" required class="input-apple !h-8 !text-xs font-mono">
+                <input type="hidden" name="kind" value="ANNUAL">
+                <div class="flex gap-1">
+                    <input type="number" step="0.5" name="balance" value="12" required class="input-apple !h-8 !text-xs font-mono w-16">
+                    <button type="submit" class="btn-apple-filled !h-8 !px-2.5 !text-xs flex-1">Set</button>
+                </div>
+            </form>
+            <div class="divide-y divide-black/5 max-h-48 overflow-y-auto">
+                @foreach($leaveBalances ?? [] as $lb)
+                <div class="py-1.5 flex items-center justify-between">
+                    <span><strong>{{ $lb->employee?->full_name ?? '-' }}</strong> ({{ $lb->year }} - {{ $lb->kind }}): <strong class="font-mono">{{ $lb->balance }} hari</strong></span>
+                    <form action="{{ route('hrm.ops.leave-balances.destroy', $lb->id) }}" method="POST">@csrf @method('DELETE')<button type="submit" class="text-rose-600 text-[10px] font-bold">Hapus</button></form>
+                </div>
+                @endforeach
+            </div>
+        </div>
+
+        <div class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/10 p-5 space-y-3">
+            <h2 class="text-sm font-bold text-slate-900 dark:text-white">Manajemen Kontrak PKWT / PKWTT</h2>
+            <form action="{{ route('hrm.ops.contracts.store') }}" method="POST" class="grid grid-cols-5 gap-2">
+                @csrf
+                <select name="employee_id" required class="input-apple !h-8 !text-xs col-span-2">
+                    @foreach($employees as $emp)
+                        <option value="{{ $emp->id }}">{{ $emp->full_name }}</option>
+                    @endforeach
+                </select>
+                <select name="kind" class="input-apple !h-8 !text-xs"><option value="PKWT">PKWT</option><option value="PKWTT">PKWTT</option><option value="INTERNSHIP">Magang</option></select>
+                <input type="text" name="number" required placeholder="No Kontrak" class="input-apple !h-8 !text-xs font-mono">
+                <button type="submit" class="btn-apple-filled !h-8 !text-xs">+ Kontrak</button>
+                <input type="date" name="start_date" value="{{ now()->toDateString() }}" required class="input-apple !h-8 !text-xs col-span-2">
+                <input type="date" name="end_date" class="input-apple !h-8 !text-xs col-span-3">
+            </form>
+            <div class="divide-y divide-black/5 max-h-48 overflow-y-auto">
+                @foreach($contracts ?? [] as $ct)
+                <div class="py-1.5 flex items-center justify-between">
+                    <span><strong class="font-mono">{{ $ct->number }}</strong> ({{ $ct->kind }}) — {{ $ct->employee?->full_name ?? '-' }}</span>
+                    <form action="{{ route('hrm.ops.contracts.destroy', $ct->id) }}" method="POST">@csrf @method('DELETE')<button type="submit" class="text-rose-600 text-[10px] font-bold">Hapus</button></form>
+                </div>
+                @endforeach
+            </div>
+        </div>
+    </div>
 </div>
 @endsection

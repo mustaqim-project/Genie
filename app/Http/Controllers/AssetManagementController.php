@@ -19,7 +19,7 @@ class AssetManagementController extends Controller implements HasMiddleware
         ];
     }
 
-    public const CATEGORIES = [
+    public const DEFAULT_CATEGORIES = [
         'IT_EQUIPMENT' => 'Peralatan IT & Elektronik',
         'BUILDING' => 'Bangunan & Gudang',
         'LAND' => 'Tanah & Properti',
@@ -28,6 +28,16 @@ class AssetManagementController extends Controller implements HasMiddleware
         'FURNITURE' => 'Furnitur & Perlengkapan Kantor',
         'OTHER' => 'Aset Lainnya',
     ];
+
+    public static function categoriesMap(): array
+    {
+        $configured = \App\Models\SystemSetting::get('asset_categories');
+        if (is_array($configured) && !empty($configured)) {
+            return $configured;
+        }
+
+        return self::DEFAULT_CATEGORIES;
+    }
 
     public function index(Request $request)
     {
@@ -54,7 +64,7 @@ class AssetManagementController extends Controller implements HasMiddleware
 
         $assets = $query->orderBy('code')->paginate(15)->withQueryString();
         $employees = Employee::active()->orderBy('full_name')->get(['id', 'nik', 'full_name', 'team']);
-        $categories = self::CATEGORIES;
+        $categories = self::categoriesMap();
 
         // Ringkasan Nilai Perolehan & Nilai Buku Saat Ini
         $totalAcquisitionValue = 0.0;
@@ -96,7 +106,7 @@ class AssetManagementController extends Controller implements HasMiddleware
         $validated = $request->validate([
             'code' => 'required|string|max:60|unique:assets,code',
             'name' => 'required|string|max:255',
-            'category' => 'required|in:' . implode(',', array_keys(self::CATEGORIES)),
+            'category' => 'required|in:' . implode(',', array_keys(self::categoriesMap())),
             'ownership_scope' => 'required|in:COMPANY_FACILITY,EMPLOYEE_ASSIGNABLE',
             'serial_or_cert_no' => 'nullable|string|max:120',
             'location' => 'nullable|string|max:150',
@@ -199,5 +209,89 @@ class AssetManagementController extends Controller implements HasMiddleware
 
             fclose($handle);
         }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    public function update(Request $request, Asset $asset)
+    {
+        $validated = $request->validate([
+            'code' => 'required|string|max:60|unique:assets,code,' . $asset->id,
+            'name' => 'required|string|max:255',
+            'category' => 'required|in:' . implode(',', array_keys(self::categoriesMap())),
+            'ownership_scope' => 'required|in:COMPANY_FACILITY,EMPLOYEE_ASSIGNABLE',
+            'serial_or_cert_no' => 'nullable|string|max:120',
+            'location' => 'nullable|string|max:150',
+            'condition' => 'nullable|in:GOOD,FAIR,MAINTENANCE,DAMAGED,DISPOSED',
+            'purchase_value' => 'required|numeric|min:0',
+            'purchase_date' => 'nullable|date',
+            'useful_life_years' => 'nullable|integer|min:1|max:100',
+            'salvage_value' => 'nullable|numeric|min:0',
+            'maintenance_due_date' => 'nullable|date',
+            'insurance_expiry_date' => 'nullable|date',
+            'notes' => 'nullable|string|max:1000',
+        ]);
+
+        $asset->update($validated);
+
+        if ($request->wantsJson() || $request->ajax()) {
+            return response()->json(['status' => 'success', 'data' => $asset->fresh()]);
+        }
+
+        return back()->with('success', "Aset [{$asset->code}] {$asset->name} berhasil diperbarui.");
+    }
+
+    public function destroy(Asset $asset)
+    {
+        if ($asset->status === 'ASSIGNED' || $asset->currentAssignment()->exists()) {
+            $msg = "Aset [{$asset->code}] sedang diserahkan ke karyawan. Kembalikan terlebih dahulu sebelum dihapus.";
+            return request()->wantsJson() || request()->ajax()
+                ? response()->json(['status' => 'error', 'message' => $msg], 422)
+                : back()->with('error', $msg);
+        }
+
+        $asset->delete();
+
+        if (request()->wantsJson() || request()->ajax()) {
+            return response()->json(['status' => 'success', 'message' => 'Aset dipindahkan ke Recycle Bin.']);
+        }
+
+        return back()->with('success', "Aset [{$asset->code}] berhasil dipindahkan ke Recycle Bin.");
+    }
+
+    public function storeCategory(Request $request)
+    {
+        $validated = $request->validate([
+            'code' => 'required|string|max:40',
+            'label' => 'required|string|max:120',
+        ]);
+
+        $cats = self::categoriesMap();
+        $code = strtoupper(preg_replace('/[^A-Za-z0-9_]/', '_', trim($validated['code'])));
+        $cats[$code] = trim($validated['label']);
+        \App\Models\SystemSetting::set('asset_categories', $cats, 'hrm', 'Daftar Kategori Aset Perusahaan & Inventaris (Dinamis)');
+
+        if ($request->wantsJson() || $request->ajax()) {
+            return response()->json(['status' => 'success', 'categories' => $cats]);
+        }
+
+        return back()->with('success', "Kategori aset [{$code}] berhasil ditambahkan.");
+    }
+
+    public function destroyCategory(string $code)
+    {
+        $code = strtoupper(trim($code));
+        if (Asset::where('category', $code)->exists()) {
+            $msg = "Kategori [{$code}] masih digunakan oleh aset aktif sehingga tidak dapat dihapus.";
+            return request()->wantsJson() ? response()->json(['message' => $msg], 422) : back()->with('error', $msg);
+        }
+
+        $cats = self::categoriesMap();
+        unset($cats[$code]);
+        \App\Models\SystemSetting::set('asset_categories', $cats, 'hrm', 'Daftar Kategori Aset Perusahaan & Inventaris (Dinamis)');
+
+        if (request()->wantsJson() || request()->ajax()) {
+            return response()->json(['status' => 'success', 'categories' => $cats]);
+        }
+
+        return back()->with('success', "Kategori aset [{$code}] dihapus.");
     }
 }

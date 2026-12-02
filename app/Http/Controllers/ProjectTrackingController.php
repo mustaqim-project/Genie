@@ -234,6 +234,8 @@ class ProjectTrackingController extends Controller implements HasMiddleware
             ];
         })->values();
 
+        $stagePrerequisites = \App\Models\StagePrerequisite::orderBy('stage_number')->get();
+
         return view('core.tracking_index', compact(
             'shipments',
             'stages',
@@ -246,7 +248,8 @@ class ProjectTrackingController extends Controller implements HasMiddleware
             'shippingVendors',
             'slaConfigs',
             'slaServiceType',
-            'stageSlaReport'
+            'stageSlaReport',
+            'stagePrerequisites'
         ));
     }
 
@@ -540,5 +543,89 @@ class ProjectTrackingController extends Controller implements HasMiddleware
         }
 
         return back()->with('success', "Tracking Dok {$shipment->project_no} berhasil diperbarui.");
+    }
+
+    public function storePrerequisite(Request $request)
+    {
+        Gate::authorize('document.edit');
+
+        $validated = $request->validate([
+            'stage_code' => 'required|string|max:50|unique:stage_prerequisites,stage_code',
+            'stage_name' => 'required|string|max:100',
+            'stage_number' => 'required|integer|min:1|max:50',
+            'required_fields_csv' => 'nullable|string',
+            'required_documents_csv' => 'nullable|string',
+            'is_approval_required' => 'nullable|boolean',
+            'approver_role' => 'nullable|string|max:50',
+        ]);
+
+        $fields = array_values(array_filter(array_map('trim', explode(',', (string) ($validated['required_fields_csv'] ?? '')))));
+        $docs = array_values(array_filter(array_map('trim', explode(',', (string) ($validated['required_documents_csv'] ?? '')))));
+
+        $pre = \App\Models\StagePrerequisite::create([
+            'stage_code' => strtoupper(trim($validated['stage_code'])),
+            'stage_name' => trim($validated['stage_name']),
+            'stage_number' => (int) $validated['stage_number'],
+            'required_fields' => $fields,
+            'required_documents' => $docs,
+            'is_approval_required' => (bool) ($validated['is_approval_required'] ?? false),
+            'approver_role' => $validated['approver_role'] ?? null,
+            'is_active' => true,
+        ]);
+
+        if ($request->wantsJson() || $request->ajax()) {
+            return response()->json(['status' => 'success', 'data' => $pre]);
+        }
+
+        return back()->with('success', "Prasyarat Pos [{$pre->stage_code}] berhasil ditambahkan.");
+    }
+
+    public function updatePrerequisite(Request $request, string $id)
+    {
+        Gate::authorize('document.edit');
+
+        $pre = \App\Models\StagePrerequisite::findOrFail($id);
+        $validated = $request->validate([
+            'stage_name' => 'required|string|max:100',
+            'stage_number' => 'required|integer|min:1|max:50',
+            'required_fields_csv' => 'nullable|string',
+            'required_documents_csv' => 'nullable|string',
+            'is_approval_required' => 'nullable|boolean',
+            'approver_role' => 'nullable|string|max:50',
+            'is_active' => 'nullable|boolean',
+        ]);
+
+        $fields = array_values(array_filter(array_map('trim', explode(',', (string) ($validated['required_fields_csv'] ?? '')))));
+        $docs = array_values(array_filter(array_map('trim', explode(',', (string) ($validated['required_documents_csv'] ?? '')))));
+
+        $pre->update([
+            'stage_name' => trim($validated['stage_name']),
+            'stage_number' => (int) $validated['stage_number'],
+            'required_fields' => $fields,
+            'required_documents' => $docs,
+            'is_approval_required' => (bool) ($validated['is_approval_required'] ?? false),
+            'approver_role' => $validated['approver_role'] ?? null,
+            'is_active' => (bool) ($validated['is_active'] ?? $pre->is_active),
+        ]);
+
+        if ($request->wantsJson() || $request->ajax()) {
+            return response()->json(['status' => 'success', 'data' => $pre->fresh()]);
+        }
+
+        return back()->with('success', "Prasyarat Pos [{$pre->stage_code}] berhasil diperbarui.");
+    }
+
+    public function destroyPrerequisite(string $id)
+    {
+        Gate::authorize('document.edit');
+
+        $pre = \App\Models\StagePrerequisite::findOrFail($id);
+        $pre->delete();
+
+        if (request()->wantsJson() || request()->ajax()) {
+            return response()->json(['status' => 'success', 'message' => 'Prasyarat Pos dipindahkan ke Recycle Bin.']);
+        }
+
+        return back()->with('success', "Prasyarat Pos [{$pre->stage_code}] dipindahkan ke Recycle Bin.");
     }
 }

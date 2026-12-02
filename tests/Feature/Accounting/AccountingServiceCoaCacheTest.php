@@ -97,13 +97,13 @@ class AccountingServiceCoaCacheTest extends TestCase
 
         $pdoOne = new \PDO('sqlite::memory:');
         $pdoOne->setAttribute(\PDO::ATTR_ERRMODE, \PDO::ERRMODE_EXCEPTION);
-        $pdoOne->exec('CREATE TABLE chart_of_accounts (id TEXT PRIMARY KEY, code TEXT UNIQUE, name TEXT, type TEXT, parent_id TEXT NULL, created_at TEXT NULL, updated_at TEXT NULL)');
+        $pdoOne->exec('CREATE TABLE chart_of_accounts (id TEXT PRIMARY KEY, code TEXT UNIQUE, name TEXT, type TEXT, parent_id TEXT NULL, deleted_at TEXT NULL, created_at TEXT NULL, updated_at TEXT NULL)');
         $uuidOne = (string) Str::uuid();
         $pdoOne->prepare('INSERT INTO chart_of_accounts (id, code, name, type) VALUES (?, ?, ?, ?)')->execute([$uuidOne, '5-2100', 'Beban Gaji PDO 1', 'EXPENSE']);
 
         $pdoTwo = new \PDO('sqlite::memory:');
         $pdoTwo->setAttribute(\PDO::ATTR_ERRMODE, \PDO::ERRMODE_EXCEPTION);
-        $pdoTwo->exec('CREATE TABLE chart_of_accounts (id TEXT PRIMARY KEY, code TEXT UNIQUE, name TEXT, type TEXT, parent_id TEXT NULL, created_at TEXT NULL, updated_at TEXT NULL)');
+        $pdoTwo->exec('CREATE TABLE chart_of_accounts (id TEXT PRIMARY KEY, code TEXT UNIQUE, name TEXT, type TEXT, parent_id TEXT NULL, deleted_at TEXT NULL, created_at TEXT NULL, updated_at TEXT NULL)');
         $uuidTwo = (string) Str::uuid();
         $pdoTwo->prepare('INSERT INTO chart_of_accounts (id, code, name, type) VALUES (?, ?, ?, ?)')->execute([$uuidTwo, '5-2100', 'Beban Gaji PDO 2', 'EXPENSE']);
 

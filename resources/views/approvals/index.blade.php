@@ -43,6 +43,22 @@
                 </a>
             @endforeach
         </div>
+        <form method="GET" action="{{ route('approvals.index') }}" class="flex items-center gap-2">
+            <input type="hidden" name="tab" value="{{ $tab }}">
+            <select name="module" onchange="this.form.submit()" class="min-h-[36px] rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200">
+                <option value="ALL" @selected($moduleFilter === 'ALL')>Semua Modul</option>
+                <option value="FINANCE_AP" @selected($moduleFilter === 'FINANCE_AP')>Finance AP (Vendor Bill)</option>
+                <option value="FINANCE_EXPENSE" @selected($moduleFilter === 'FINANCE_EXPENSE')>Finance Expense</option>
+                <option value="DO_PAYMENT" @selected($moduleFilter === 'DO_PAYMENT')>DO Payment</option>
+                <option value="DOCUMENT_REVIEW" @selected($moduleFilter === 'DOCUMENT_REVIEW')>Review Draft PIB/PEB</option>
+                <option value="CUSTOMS_CLIENT_HS" @selected($moduleFilter === 'CUSTOMS_CLIENT_HS')>Kamus HS Klien</option>
+                <option value="CRM_QUOTATION" @selected($moduleFilter === 'CRM_QUOTATION')>CRM Quotation</option>
+                <option value="CUSTOMS_F16" @selected($moduleFilter === 'CUSTOMS_F16')>Customs F16 Jump</option>
+                <option value="HRM" @selected($moduleFilter === 'HRM')>HRM (Cuti/Lembur/Kasbon)</option>
+                <option value="HRM_PAYROLL" @selected($moduleFilter === 'HRM_PAYROLL')>Payroll Run</option>
+                <option value="EMAIL_AUTOMATION" @selected($moduleFilter === 'EMAIL_AUTOMATION')>Email Automation</option>
+            </select>
+        </form>
     </div>
 
     @if($tab === 'rules')
@@ -129,21 +145,24 @@
                             <div class="inline-flex items-center gap-1.5">
                                 <a href="{{ $item['link'] }}" class="px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 font-semibold">Detail</a>
                                 @if($item['can_decide'])
-                                    <form action="{{ route('approvals.decide') }}" method="POST" class="inline">
-                                        @csrf
-                                        <input type="hidden" name="source_type" value="{{ $item['source_type'] }}">
-                                        <input type="hidden" name="source_id" value="{{ $item['source_id'] }}">
-                                        <input type="hidden" name="decision" value="APPROVE">
-                                        <button type="submit" class="px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold">Approve</button>
-                                    </form>
-                                    <form action="{{ route('approvals.decide') }}" method="POST" class="inline">
-                                        @csrf
-                                        <input type="hidden" name="source_type" value="{{ $item['source_type'] }}">
-                                        <input type="hidden" name="source_id" value="{{ $item['source_id'] }}">
-                                        <input type="hidden" name="decision" value="REJECT">
-                                        <input type="hidden" name="reason" value="Ditolak melalui Pusat Approval Terpadu">
-                                        <button type="submit" class="px-2.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-semibold">Reject</button>
-                                    </form>
+                                    <div x-data="{ openReject: false }" class="inline-flex items-center gap-1.5">
+                                        <form action="{{ route('approvals.decide') }}" method="POST" class="inline">
+                                            @csrf
+                                            <input type="hidden" name="source_type" value="{{ $item['source_type'] }}">
+                                            <input type="hidden" name="source_id" value="{{ $item['source_id'] }}">
+                                            <input type="hidden" name="decision" value="APPROVE">
+                                            <button type="submit" class="px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold">Approve</button>
+                                        </form>
+                                        <button type="button" @click="openReject = !openReject" class="px-2.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-semibold">Reject</button>
+                                        <form x-show="openReject" x-cloak action="{{ route('approvals.decide') }}" method="POST" class="inline-flex items-center gap-1 ml-1">
+                                            @csrf
+                                            <input type="hidden" name="source_type" value="{{ $item['source_type'] }}">
+                                            <input type="hidden" name="source_id" value="{{ $item['source_id'] }}">
+                                            <input type="hidden" name="decision" value="REJECT">
+                                            <input type="text" name="reason" required placeholder="Alasan penolakan..." class="w-40 px-2 py-1 rounded-lg border border-rose-300 dark:border-rose-700 bg-white dark:bg-slate-800 text-[11px] text-slate-900 dark:text-white">
+                                            <button type="submit" class="px-2 py-1 rounded-lg bg-rose-700 hover:bg-rose-800 text-white text-[11px] font-semibold">Konfirmasi</button>
+                                        </form>
+                                    </div>
                                 @endif
                             </div>
                         </td>

@@ -2,12 +2,14 @@
 
 namespace App\Models;
 
+use App\Traits\Auditable;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class CrmTemplate extends Model
 {
-    use HasUuids;
+    use HasUuids, SoftDeletes, Auditable;
 
     protected $table = 'crm_templates';
 
@@ -20,9 +22,11 @@ class CrmTemplate extends Model
         'footer_text',
         'buttons',
         'meta_status',
+        'is_active',
     ];
 
     protected $casts = [
         'buttons' => 'array',
+        'is_active' => 'boolean',
     ];
 }

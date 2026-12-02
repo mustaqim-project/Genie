@@ -251,7 +251,7 @@ class DocumentTemplateController extends Controller implements HasMiddleware
         $template = DocumentTemplate::findOrFail($id);
         $validated = $request->validate([
             'recipient_email' => 'required|email',
-            'account_code' => 'required|string|in:finance,document,traffic,hrm,do',
+            'account_code' => 'required|string|exists:email_accounts,code',
         ]);
 
         $account = $accountService->findByCodeOrFail($validated['account_code']);

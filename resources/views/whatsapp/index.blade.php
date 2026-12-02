@@ -7,6 +7,7 @@
     activeTab: '{{ $currentTab }}',
     openBroadcastModal: false,
     openTemplateModal: false,
+    editWaTpl: null,
     openTestModal: false,
     broadcastTitle: '',
     broadcastCategory: 'UTILITY',
@@ -282,7 +283,10 @@
 
                     <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
                         <span>Bahasa: {{ strtoupper($tmpl->language) }}</span>
-                        <span class="text-emerald-600 font-semibold">Siap Digunakan</span>
+                        <div class="flex items-center gap-2">
+                            <button type="button" @click="editWaTpl = {{ \Illuminate\Support\Js::from(['id'=>$tmpl->id,'name'=>$tmpl->name,'category'=>$tmpl->category ?: 'UTILITY','header_text'=>$tmpl->header_text ?? '','body'=>$tmpl->body,'footer_text'=>$tmpl->footer_text ?? '']) }}" class="text-[#0284c7] font-semibold hover:underline">Edit</button>
+                            <form action="{{ route('whatsapp.templates.destroy', $tmpl->id) }}" method="POST" class="inline" onsubmit="return confirm('Hapus template WA {{ $tmpl->name }}?');">@csrf @method('DELETE')<button type="submit" class="text-rose-600 font-semibold hover:underline">Hapus</button></form>
+                        </div>
                     </div>
                 </div>
             @empty
@@ -515,6 +519,29 @@
             </form>
         </div>
     </div>
+
+    <template x-if="editWaTpl">
+        <div class="fixed inset-0 z-[201] flex items-center justify-center p-4">
+            <div class="fixed inset-0 bg-black/60 backdrop-blur-sm" @click="editWaTpl = null"></div>
+            <div class="relative z-10 w-full max-w-lg bg-white dark:bg-[#1C1C1E] rounded-2xl p-6 space-y-3 text-xs shadow-2xl">
+                <h3 class="text-sm font-bold text-slate-900 dark:text-white">Edit Template WhatsApp</h3>
+                <form :action="'/whatsapp/templates/' + editWaTpl.id" method="POST" class="space-y-3">@csrf @method('PUT')
+                    <div class="grid grid-cols-2 gap-2">
+                        <input type="text" name="name" x-model="editWaTpl.name" required class="input-apple !h-9 !text-xs font-mono">
+                        <select name="category" x-model="editWaTpl.category" class="input-apple !h-9 !text-xs">
+                            <option value="UTILITY">UTILITY</option>
+                            <option value="MARKETING">MARKETING</option>
+                            <option value="AUTHENTICATION">AUTHENTICATION</option>
+                        </select>
+                    </div>
+                    <input type="text" name="header_text" x-model="editWaTpl.header_text" placeholder="Header" class="input-apple !h-9 !text-xs w-full">
+                    <textarea name="body" rows="4" x-model="editWaTpl.body" required class="input-apple !py-1.5 !text-xs w-full"></textarea>
+                    <input type="text" name="footer_text" x-model="editWaTpl.footer_text" placeholder="Footer" class="input-apple !h-9 !text-xs w-full">
+                    <div class="flex justify-end gap-2"><button type="button" @click="editWaTpl = null" class="btn-apple-gray">Batal</button><button type="submit" class="btn-apple-filled">Simpan Template</button></div>
+                </form>
+            </div>
+        </div>
+    </template>
 
 </div>
 @endsection

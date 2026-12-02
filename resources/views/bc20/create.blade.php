@@ -645,12 +645,9 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                         <div>
                             <label class="block text-slate-600 dark:text-slate-300 font-semibold mb-1">Negara Asal Supplier *</label>
                             <select name="supplier_negara" class="w-full px-3 py-1.5 rounded-lg border border-slate-200 dark:border-white/15 dark:bg-[#1C1C1E] dark:text-white focus:ring-2 focus:ring-[#0284c7]" required>
-                                <option value="CN" selected>CN - Tiongkok (China)</option>
-                                <option value="SG">SG - Singapura</option>
-                                <option value="JP">JP - Jepang</option>
-                                <option value="KR">KR - Korea Selatan</option>
-                                <option value="US">US - Amerika Serikat</option>
-                                <option value="DE">DE - Jerman</option>
+                                @foreach(($refOptions['negara'] ?? ['CN' => 'CN - China']) as $nCode => $nLabel)
+                                    <option value="{{ $nCode }}" {{ old('supplier_negara', 'CN') === (string) $nCode ? 'selected' : '' }}>{{ $nLabel }}</option>
+                                @endforeach
                             </select>
                         </div>
                     </div>
@@ -781,12 +778,9 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                 <div>
                     <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Valuta Asing</label>
                     <select name="kode_valuta" id="kode_valuta" onchange="fetchKurs(this.value)" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white font-mono font-bold focus:ring-2 focus:ring-[#0284c7]">
-                        <option value="USD" {{ ($selectedShipment->currency ?? 'USD') === 'USD' ? 'selected' : '' }}>USD (US Dollar)</option>
-                        <option value="EUR" {{ ($selectedShipment->currency ?? '') === 'EUR' ? 'selected' : '' }}>EUR (Euro)</option>
-                        <option value="CNY" {{ ($selectedShipment->currency ?? '') === 'CNY' ? 'selected' : '' }}>CNY (Chinese Yuan)</option>
-                        <option value="JPY" {{ ($selectedShipment->currency ?? '') === 'JPY' ? 'selected' : '' }}>JPY (Japanese Yen)</option>
-                        <option value="SGD" {{ ($selectedShipment->currency ?? '') === 'SGD' ? 'selected' : '' }}>SGD (Singapore Dollar)</option>
-                        <option value="AUD" {{ ($selectedShipment->currency ?? '') === 'AUD' ? 'selected' : '' }}>AUD (Australian Dollar)</option>
+                        @foreach(($refOptions['valuta'] ?? ['USD' => 'USD - US Dollar']) as $vCode => $vLabel)
+                            <option value="{{ $vCode }}" {{ ($selectedShipment->currency ?? 'USD') === (string) $vCode ? 'selected' : '' }}>{{ $vLabel }}</option>
+                        @endforeach
                     </select>
                 </div>
                 <div>
@@ -967,9 +961,9 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                 <div>
                     <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Ukuran & Tipe *</label>
                     <select name="ukuran_kontainer" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white font-mono">
-                        <option value="40" selected>40 Feet (High Cube / Standard)</option>
-                        <option value="20">20 Feet Standard</option>
-                        <option value="45">45 Feet High Cube</option>
+                        @foreach(($refOptions['ukuran_kontainer'] ?? ['40', '20', '45']) as $ukCode)
+                            <option value="{{ $ukCode }}" {{ old('ukuran_kontainer', '40') == $ukCode ? 'selected' : '' }}>{{ $ukCode }} Feet</option>
+                        @endforeach
                     </select>
                 </div>
                 <div>

@@ -6,6 +6,9 @@
 <div class="max-w-[1360px] mx-auto px-4 sm:px-6 space-y-6 pt-4 pb-28 lg:pb-12"
      x-data="{
         showAddModal: false,
+        showCategoryModal: false,
+        showEditModal: false,
+        editAsset: { id: '', code: '', name: '', category: 'IT_EQUIPMENT', ownership_scope: 'COMPANY_FACILITY', serial_or_cert_no: '', location: '', condition: 'GOOD', purchase_value: 0, useful_life_years: 5 },
         showAssignModal: false,
         assignAssetId: '',
         assignAssetName: ''
@@ -25,6 +28,10 @@
                 <span>Export CSV</span>
             </a>
             @can('hrm.manage')
+            <button type="button" @click="showCategoryModal = true" class="btn-apple-gray w-full sm:w-auto">
+                <i data-lucide="tags" class="w-4 h-4 text-[#0284c7] shrink-0" aria-hidden="true"></i>
+                <span>Kategori Aset</span>
+            </button>
             <button type="button" @click="showAddModal = true" class="btn-apple-filled w-full sm:w-auto">
                 <i data-lucide="plus" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
                 <span>Daftarkan Aset</span>
@@ -128,8 +135,24 @@
                         </td>
                         <td class="px-4 py-3 text-right font-mono">Rp {{ number_format((float) $asset->purchase_value, 0, ',', '.') }}</td>
                         <td class="px-4 py-3 text-right font-mono font-semibold text-indigo-600 dark:text-indigo-400">Rp {{ number_format($asset->book_value, 0, ',', '.') }}</td>
-                        <td class="px-4 py-3 text-right">
+                        <td class="px-4 py-3 text-right space-x-1 whitespace-nowrap">
                             @can('hrm.manage')
+                                <button type="button"
+                                        @click="editAsset = {{ \Illuminate\Support\Js::from([
+                                            'id' => $asset->id,
+                                            'code' => $asset->code,
+                                            'name' => $asset->name,
+                                            'category' => $asset->category,
+                                            'ownership_scope' => $asset->ownership_scope,
+                                            'serial_or_cert_no' => $asset->serial_or_cert_no ?? '',
+                                            'location' => $asset->location ?? '',
+                                            'condition' => $asset->condition ?? 'GOOD',
+                                            'purchase_value' => (float) $asset->purchase_value,
+                                            'useful_life_years' => (int) ($asset->useful_life_years ?? 5),
+                                        ]) }}; showEditModal = true"
+                                        class="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-white/10 text-slate-700 dark:text-slate-200 text-[11px] font-semibold cursor-pointer">
+                                    Edit
+                                </button>
                                 @if($asset->ownership_scope === 'EMPLOYEE_ASSIGNABLE' && $asset->status !== 'ASSIGNED')
                                     <button type="button" @click="assignAssetId = '{{ $asset->id }}'; assignAssetName = '{{ addslashes($asset->name) }}'; showAssignModal = true"
                                             class="px-3 py-1.5 rounded-lg bg-[#0284c7] text-white text-[11px] font-semibold cursor-pointer">
@@ -141,6 +164,13 @@
                                         <button type="submit" class="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-white/10 text-slate-700 dark:text-slate-200 text-[11px] font-semibold cursor-pointer">
                                             Kembalikan
                                         </button>
+                                    </form>
+                                @endif
+                                @if($asset->status !== 'ASSIGNED')
+                                    <form method="POST" action="{{ route('assets.destroy', $asset->id) }}" class="inline" onsubmit="return confirm('Hapus aset {{ $asset->code }} ke Recycle Bin?');">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="px-2.5 py-1.5 rounded-lg bg-rose-50 text-rose-600 text-[11px] font-semibold cursor-pointer">Hapus</button>
                                     </form>
                                 @endif
                             @endcan
@@ -252,6 +282,64 @@
                     <button type="submit" class="min-h-[44px] px-5 rounded-xl bg-[#0284c7] text-white font-semibold cursor-pointer">Serahkan</button>
                 </div>
             </form>
+        </div>
+    </div>
+
+    <!-- Modal Edit Aset -->
+    <div x-show="showEditModal" x-cloak class="fixed inset-0 z-[201] flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="fixed inset-0 bg-black/60 backdrop-blur-md" @click="showEditModal = false"></div>
+        <div class="relative z-10 w-full max-w-2xl rounded-t-[28px] sm:rounded-3xl bg-white dark:bg-[#1C1C1E] p-6 shadow-2xl space-y-4 text-xs">
+            <div class="flex items-center justify-between pb-2 border-b border-black/10">
+                <h3 class="text-base font-bold text-slate-900 dark:text-white">Edit Master Aset</h3>
+                <button type="button" @click="showEditModal = false" class="p-1.5 rounded-lg text-slate-400">x</button>
+            </div>
+            <form method="POST" :action="'/assets/' + editAsset.id" class="grid grid-cols-2 gap-3">
+                @csrf @method('PUT')
+                <input type="text" name="code" x-model="editAsset.code" required class="input-apple !h-9 !text-xs font-mono">
+                <input type="text" name="name" x-model="editAsset.name" required class="input-apple !h-9 !text-xs">
+                <select name="category" x-model="editAsset.category" class="input-apple !h-9 !text-xs">
+                    @foreach($categories as $k => $label)
+                        <option value="{{ $k }}">{{ $label }}</option>
+                    @endforeach
+                </select>
+                <select name="ownership_scope" x-model="editAsset.ownership_scope" class="input-apple !h-9 !text-xs">
+                    <option value="COMPANY_FACILITY">Aset Perusahaan</option>
+                    <option value="EMPLOYEE_ASSIGNABLE">Inventaris Karyawan</option>
+                </select>
+                <input type="text" name="serial_or_cert_no" x-model="editAsset.serial_or_cert_no" placeholder="No Seri / Sertifikat" class="input-apple !h-9 !text-xs">
+                <input type="text" name="location" x-model="editAsset.location" placeholder="Lokasi" class="input-apple !h-9 !text-xs">
+                <input type="number" name="purchase_value" x-model="editAsset.purchase_value" min="0" required class="input-apple !h-9 !text-xs font-mono">
+                <input type="number" name="useful_life_years" x-model="editAsset.useful_life_years" min="1" max="100" class="input-apple !h-9 !text-xs font-mono">
+                <div class="col-span-2 flex justify-end gap-2 pt-2">
+                    <button type="button" @click="showEditModal = false" class="btn-apple-gray">Batal</button>
+                    <button type="submit" class="btn-apple-filled">Simpan Perubahan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Kategori Aset Dinamis -->
+    <div x-show="showCategoryModal" x-cloak class="fixed inset-0 z-[202] flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="fixed inset-0 bg-black/60 backdrop-blur-md" @click="showCategoryModal = false"></div>
+        <div class="relative z-10 w-full max-w-lg rounded-t-[28px] sm:rounded-3xl bg-white dark:bg-[#1C1C1E] p-6 shadow-2xl space-y-4 text-xs">
+            <div class="flex items-center justify-between pb-2 border-b border-black/10">
+                <h3 class="text-base font-bold text-slate-900 dark:text-white">Master Kategori Aset (Dinamis)</h3>
+                <button type="button" @click="showCategoryModal = false" class="p-1.5 rounded-lg text-slate-400">x</button>
+            </div>
+            <form method="POST" action="{{ route('assets.categories.store') }}" class="flex gap-2">
+                @csrf
+                <input type="text" name="code" required placeholder="KODE (cth: COLD_CHAIN)" class="input-apple !h-9 !text-xs font-mono w-40">
+                <input type="text" name="label" required placeholder="Label Kategori *" class="input-apple !h-9 !text-xs flex-1">
+                <button type="submit" class="btn-apple-filled !h-9 !px-3">+ Tambah</button>
+            </form>
+            <div class="divide-y divide-black/5 max-h-60 overflow-y-auto">
+                @foreach($categories as $cCode => $cLbl)
+                <div class="py-2 flex items-center justify-between">
+                    <div><span class="font-mono font-bold">{{ $cCode }}</span> — {{ $cLbl }}</div>
+                    <form method="POST" action="{{ route('assets.categories.destroy', $cCode) }}">@csrf @method('DELETE')<button type="submit" class="text-rose-600 font-bold hover:underline">Hapus</button></form>
+                </div>
+                @endforeach
+            </div>
         </div>
     </div>
 </div>

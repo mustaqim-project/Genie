@@ -158,6 +158,63 @@ class WhatsAppController extends Controller implements HasMiddleware
             ->with('success', "Template WhatsApp '{$validated['name']}' berhasil didaftarkan dan siap digunakan.");
     }
 
+    public function updateTemplate(Request $request, string $id)
+    {
+        $template = CrmTemplate::findOrFail($id);
+        $validated = $request->validate([
+            'name' => 'required|string|max:100|unique:crm_templates,name,' . $template->id,
+            'category' => 'required|string|in:UTILITY,MARKETING,AUTHENTICATION',
+            'header_text' => 'nullable|string|max:200',
+            'body' => 'required|string',
+            'footer_text' => 'nullable|string|max:200',
+            'meta_status' => 'nullable|string|in:APPROVED,PENDING,REJECTED',
+            'is_active' => 'nullable|boolean',
+        ]);
+
+        $template->update([
+            'name' => Str::slug($validated['name'], '_'),
+            'category' => $validated['category'],
+            'header_text' => $validated['header_text'] ?? null,
+            'body' => $validated['body'],
+            'footer_text' => $validated['footer_text'] ?? $template->footer_text,
+            'meta_status' => $validated['meta_status'] ?? $template->meta_status,
+            'is_active' => (bool) ($validated['is_active'] ?? $template->is_active ?? true),
+        ]);
+
+        if ($request->wantsJson() || $request->ajax()) {
+            return response()->json(['status' => 'success', 'data' => $template->fresh()]);
+        }
+
+        return redirect()->route('whatsapp.index', ['tab' => 'templates'])
+            ->with('success', "Template WhatsApp '{$template->name}' diperbarui.");
+    }
+
+    public function toggleTemplate(string $id)
+    {
+        $template = CrmTemplate::findOrFail($id);
+        $template->update(['is_active' => !($template->is_active ?? true)]);
+
+        if (request()->wantsJson() || request()->ajax()) {
+            return response()->json(['status' => 'success', 'is_active' => $template->is_active]);
+        }
+
+        return redirect()->route('whatsapp.index', ['tab' => 'templates'])
+            ->with('success', "Status template WhatsApp '{$template->name}' diperbarui.");
+    }
+
+    public function destroyTemplate(string $id)
+    {
+        $template = CrmTemplate::findOrFail($id);
+        $template->delete();
+
+        if (request()->wantsJson() || request()->ajax()) {
+            return response()->json(['status' => 'success', 'message' => 'Template WhatsApp dipindahkan ke Recycle Bin.']);
+        }
+
+        return redirect()->route('whatsapp.index', ['tab' => 'templates'])
+            ->with('success', "Template WhatsApp '{$template->name}' dipindahkan ke Recycle Bin.");
+    }
+
     /**
      * Uji Kirim Pesan Cepat WhatsApp via Meta Cloud API.
      */

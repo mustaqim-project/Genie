@@ -4,7 +4,7 @@
 @section('page_title', 'Otomasi Email Aman & Approval Gate')
 
 @section('content')
-<div x-data="{ showCreateModal: false }" class="max-w-[1360px] mx-auto px-4 sm:px-6 space-y-6 pt-4 pb-28 lg:pb-12">
+<div x-data="{ showCreateModal: false, editRule: null }" class="max-w-[1360px] mx-auto px-4 sm:px-6 space-y-6 pt-4 pb-28 lg:pb-12">
     <!-- Top Header -->
     <x-module-header
         title="Otomasi Email Multi-Modul"
@@ -94,12 +94,17 @@
                                     {{ $rule->is_active ? 'AKTIF' : 'NONAKTIF' }}
                                 </span>
                             </td>
-                            <td class="px-4 py-3 text-right">
+                            <td class="px-4 py-3 text-right whitespace-nowrap space-x-1">
+                                <button type="button" @click="editRule = {{ \Illuminate\Support\Js::from(['id'=>$rule->id,'name'=>$rule->name,'source_module'=>$rule->source_module,'trigger_event'=>$rule->trigger_event,'email_account_id'=>$rule->email_account_id,'template_id'=>$rule->template_id,'recipient_mode'=>$rule->recipient_mode,'rate_limit_per_hour'=>$rule->rate_limit_per_hour]) }}" class="btn-apple-gray !h-8 !px-2.5 !text-[11px]">Edit</button>
                                 <form action="{{ route('email-center.automations.toggle', $rule->id) }}" method="POST" class="inline">
                                     @csrf
                                     <button type="submit" class="btn-apple-gray !h-8 !px-3 !text-[11px]">
                                         {{ $rule->is_active ? 'Nonaktifkan' : 'Aktifkan' }}
                                     </button>
+                                </form>
+                                <form action="{{ route('email-center.automations.destroy', $rule->id) }}" method="POST" class="inline" onsubmit="return confirm('Hapus rule otomasi {{ addslashes($rule->name) }}?');">
+                                    @csrf @method('DELETE')
+                                    <button type="submit" class="btn-apple-gray !h-8 !px-2.5 !text-[11px] !text-rose-600">Hapus</button>
                                 </form>
                             </td>
                         </tr>
@@ -250,5 +255,32 @@
             </form>
         </div>
     </div>
+
+    <template x-if="editRule">
+        <div class="fixed inset-0 z-[201] flex items-center justify-center p-4">
+            <div class="fixed inset-0 bg-black/60 backdrop-blur-md" @click="editRule = null"></div>
+            <div class="relative z-10 w-full max-w-lg bg-white dark:bg-[#1C1C1E] rounded-2xl p-5 space-y-3 text-xs shadow-2xl">
+                <h3 class="text-sm font-bold">Edit Rule Otomasi Email</h3>
+                <form :action="'/email-center/automations/' + editRule.id" method="POST" class="space-y-3">@csrf @method('PUT')
+                    <input type="text" name="name" x-model="editRule.name" required class="input-apple !h-9 !text-xs w-full">
+                    <div class="grid grid-cols-2 gap-2">
+                        <input type="text" name="source_module" x-model="editRule.source_module" required class="input-apple !h-9 !text-xs">
+                        <input type="text" name="trigger_event" x-model="editRule.trigger_event" required class="input-apple !h-9 !text-xs">
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <select name="email_account_id" x-model="editRule.email_account_id" class="input-apple !h-9 !text-xs">
+                            @foreach($accounts as $acc)<option value="{{ $acc->id }}">{{ $acc->name }}</option>@endforeach
+                        </select>
+                        <select name="template_id" x-model="editRule.template_id" class="input-apple !h-9 !text-xs">
+                            @foreach($templates as $tpl)<option value="{{ $tpl->id }}">{{ $tpl->name }}</option>@endforeach
+                        </select>
+                    </div>
+                    <input type="hidden" name="recipient_mode" x-model="editRule.recipient_mode">
+                    <input type="number" name="rate_limit_per_hour" x-model="editRule.rate_limit_per_hour" min="1" max="500" class="input-apple !h-9 !text-xs w-full">
+                    <div class="flex justify-end gap-2"><button type="button" @click="editRule = null" class="btn-apple-gray">Batal</button><button type="submit" class="btn-apple-filled">Simpan</button></div>
+                </form>
+            </div>
+        </div>
+    </template>
 </div>
 @endsection

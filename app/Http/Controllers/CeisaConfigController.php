@@ -71,7 +71,37 @@ class CeisaConfigController extends Controller implements HasMiddleware
         $hsCodes = $hsQuery->orderBy('code')->paginate(12, ['*'], 'hs_page')->withQueryString();
         $hsStats = $this->btkiSyncService->getStats();
 
-        return view('config.index', compact('config', 'logs', 'hsCodes', 'hsStats', 'searchHs', 'lartasFilter'));
+        $kantorPabeanList = \App\Models\CeisaReference::options('kantor_pabean') ?: ($config['kantor_pabean'] ?? []);
+
+        $refCategory = trim((string) $request->get('ref_category', ''));
+        $refSearch = trim((string) $request->get('ref_search', ''));
+        $refQuery = \App\Models\CeisaReference::query();
+        if ($refCategory !== '') {
+            $refQuery->where('category', $refCategory);
+        }
+        if ($refSearch !== '') {
+            $refQuery->where(function ($q) use ($refSearch) {
+                $q->where('code', 'like', "%{$refSearch}%")
+                    ->orWhere('name', 'like', "%{$refSearch}%")
+                    ->orWhere('category', 'like', "%{$refSearch}%");
+            });
+        }
+        $ceisaReferences = $refQuery->orderBy('category')->orderBy('code')->paginate(15, ['*'], 'refs_page')->withQueryString();
+        $referenceCategories = \App\Models\CeisaReference::query()->select('category')->distinct()->orderBy('category')->pluck('category');
+
+        return view('config.index', compact(
+            'config',
+            'logs',
+            'hsCodes',
+            'hsStats',
+            'searchHs',
+            'lartasFilter',
+            'kantorPabeanList',
+            'ceisaReferences',
+            'referenceCategories',
+            'refCategory',
+            'refSearch'
+        ));
     }
 
     public function testAuth()
@@ -265,5 +295,92 @@ class CeisaConfigController extends Controller implements HasMiddleware
         $tariff = $this->hsCodeService->getTariffAndLartas($validated['test_hs']);
 
         return back()->with('hs_result', $tariff);
+    }
+
+    public function storeReference(Request $request)
+    {
+        $validated = $request->validate([
+            'category' => 'required|string|max:40',
+            'code' => 'required|string|max:20',
+            'name' => 'required|string|max:255',
+            'version' => 'nullable|string|max:30',
+        ]);
+
+        $cat = strtolower(trim($validated['category']));
+        $code = strtoupper(trim($validated['code']));
+
+        if (\App\Models\CeisaReference::where('category', $cat)->where('code', $code)->exists()) {
+            $msg = "Referensi [{$cat}] dengan kode [{$code}] sudah terdaftar.";
+            return $request->wantsJson() ? response()->json(['message' => $msg], 422) : back()->with('error', $msg);
+        }
+
+        $ref = \App\Models\CeisaReference::create([
+            'category' => $cat,
+            'code' => $code,
+            'name' => trim($validated['name']),
+            'version' => $validated['version'] ?? 'CUSTOM_USER',
+            'source' => 'MANUAL_ADMIN',
+            'is_active' => true,
+        ]);
+
+        \App\Models\AuditLog::record('CREATE_CEISA_REF', 'CeisaReference', $ref->id, null, $ref->only(['category', 'code', 'name']));
+
+        if ($request->wantsJson() || $request->ajax()) {
+            return response()->json(['status' => 'success', 'data' => $ref]);
+        }
+
+        return back()->with('success', "Referensi CEISA [{$ref->category}: {$ref->code}] berhasil ditambahkan.");
+    }
+
+    public function updateReference(Request $request, string $id)
+    {
+        $ref = \App\Models\CeisaReference::findOrFail($id);
+        $validated = $request->validate([
+            'category' => 'required|string|max:40',
+            'code' => 'required|string|max:20',
+            'name' => 'required|string|max:255',
+            'is_active' => 'nullable|boolean',
+        ]);
+
+        $old = $ref->only(['category', 'code', 'name', 'is_active']);
+        $ref->update([
+            'category' => strtolower(trim($validated['category'])),
+            'code' => strtoupper(trim($validated['code'])),
+            'name' => trim($validated['name']),
+            'is_active' => (bool) ($validated['is_active'] ?? $ref->is_active),
+        ]);
+
+        \App\Models\AuditLog::record('UPDATE_CEISA_REF', 'CeisaReference', $ref->id, $old, $ref->only(['category', 'code', 'name', 'is_active']));
+
+        if ($request->wantsJson() || $request->ajax()) {
+            return response()->json(['status' => 'success', 'data' => $ref->fresh()]);
+        }
+
+        return back()->with('success', "Referensi CEISA [{$ref->code}] berhasil diperbarui.");
+    }
+
+    public function toggleReference(string $id)
+    {
+        $ref = \App\Models\CeisaReference::findOrFail($id);
+        $ref->update(['is_active' => !$ref->is_active]);
+
+        if (request()->wantsJson() || request()->ajax()) {
+            return response()->json(['status' => 'success', 'is_active' => $ref->is_active]);
+        }
+
+        return back()->with('success', "Status referensi [{$ref->code}] diubah.");
+    }
+
+    public function destroyReference(string $id)
+    {
+        $ref = \App\Models\CeisaReference::findOrFail($id);
+        $ref->delete();
+        \App\Models\AuditLog::record('SOFT_DELETE_CEISA_REF', 'CeisaReference', $ref->id, ['category' => $ref->category, 'code' => $ref->code], ['status' => 'SOFT_DELETED']);
+
+        if (request()->wantsJson() || request()->ajax()) {
+            return response()->json(['status' => 'success', 'message' => 'Referensi CEISA dipindahkan ke Recycle Bin.']);
+        }
+
+        return back()->with('success', "Referensi [{$ref->category}: {$ref->code}] dipindahkan ke Recycle Bin.");
     }
 }

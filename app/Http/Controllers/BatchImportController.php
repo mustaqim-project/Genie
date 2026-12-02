@@ -28,8 +28,8 @@ class BatchImportController extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
-            new Middleware('permission:document.view', only: ['index', 'show', 'review', 'previewDocument', 'jumpRequests']),
-            new Middleware('permission:document.create|document.edit', only: ['store', 'updateField', 'applyToShipment', 'jumpStage', 'destroy', 'destroyDocument']),
+            new Middleware('permission:document.view', only: ['index', 'show', 'review', 'previewDocument', 'jumpRequests', 'sourcesIndex']),
+            new Middleware('permission:document.create|document.edit', only: ['store', 'updateField', 'applyToShipment', 'jumpStage', 'destroy', 'destroyDocument', 'storeSource', 'destroySource']),
             new Middleware('permission:document.approve', only: ['approveJumpRequest', 'rejectJumpRequest']),
         ];
     }
@@ -502,5 +502,41 @@ class BatchImportController extends Controller implements HasMiddleware
         return $result['batch_id']
             ? redirect()->route('core.import.show', $result['batch_id'])->with('success', $msg)
             : redirect()->route('core.import.index')->with('success', $msg);
+    }
+
+    public function sourcesIndex(Request $request)
+    {
+        $sources = \App\Models\ImportSource::with(['shipment:id,project_no', 'file:id,original_name'])
+            ->latest()
+            ->paginate(25);
+
+        return response()->json(['status' => 'success', 'data' => $sources]);
+    }
+
+    public function storeSource(Request $request)
+    {
+        $validated = $request->validate([
+            'shipment_id' => 'required|uuid|exists:shipments,id',
+            'import_file_id' => 'required|uuid|exists:import_files,id',
+            'import_field_id' => 'nullable|uuid|exists:import_fields,id',
+            'target_model' => 'required|string|max:120',
+            'target_field' => 'required|string|max:120',
+        ]);
+
+        $src = \App\Models\ImportSource::create($validated);
+
+        return $request->wantsJson() || $request->ajax()
+            ? response()->json(['status' => 'success', 'data' => $src])
+            : back()->with('success', 'Mapping sumber import berhasil ditambahkan.');
+    }
+
+    public function destroySource(string $id)
+    {
+        $src = \App\Models\ImportSource::findOrFail($id);
+        $src->delete();
+
+        return request()->wantsJson() || request()->ajax()
+            ? response()->json(['status' => 'success', 'message' => 'Mapping sumber import dipindahkan ke Recycle Bin.'])
+            : back()->with('success', 'Mapping sumber import dipindahkan ke Recycle Bin.');
     }
 }

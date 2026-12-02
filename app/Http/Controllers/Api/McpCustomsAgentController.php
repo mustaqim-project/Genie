@@ -764,6 +764,10 @@ class McpCustomsAgentController extends Controller
                 'get_all' => ['settings:read', 'settings:*', '*'],
                 default => ['settings:write', 'settings:*', '*'],
             },
+            'master_data_manage' => match (strtolower((string) ($args['action'] ?? 'list'))) {
+                'list', '' => ['master:read', 'master:*', 'settings:read', '*'],
+                default => ['master:write', 'master:*', 'settings:write', '*'],
+            },
 
             // Persetujuan / Governance Actions
             'mcp_list_pending_approvals' => ['approval:read', 'governance:approve', 'customs:approve', 'finance:approve', 'hrm:approve', '*'],
@@ -837,6 +841,10 @@ class McpCustomsAgentController extends Controller
                 default => ['dashboard.view', 'document.edit'],
             },
             'system_settings_manage' => ['setting.manage'],
+            'master_data_manage' => app(\App\Services\MasterData\DynamicMasterService::class)->requiredPermissions(
+                (string) ($args['entity'] ?? 'clients'),
+                strtolower((string) ($args['action'] ?? 'list')) === 'list' ? 'read' : 'write'
+            ),
             'mcp_list_pending_approvals' => ['document.approve', 'finance.ap_approve', 'hrm.manage', 'ai.approve'],
             'mcp_approve_action' => match (strtoupper((string) ($args['target_type'] ?? ''))) {
                 'CUSTOMS_DECLARATION' => ['document.approve', 'ceisa.submit'],

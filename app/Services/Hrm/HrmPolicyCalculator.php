@@ -4,11 +4,16 @@ namespace App\Services\Hrm;
 
 use App\Models\Employee;
 use App\Models\EmployeeSchedule;
+use App\Models\Holiday;
 use App\Models\SystemSetting;
 use Carbon\Carbon;
 
 class HrmPolicyCalculator
 {
+    public function isHolidayOrSunday(Carbon $date): bool
+    {
+        return $date->isSunday() || Holiday::isHoliday($date);
+    }
     /**
      * Hitung keterlambatan (dispensasi + kelipatan 10 menit) & insentif Sabtu (WFO only).
      * Hari kerja: Senin–Sabtu (Sabtu sampai pukul hrm_saturday_end_time, misal 12:00).

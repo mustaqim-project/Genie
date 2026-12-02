@@ -1801,6 +1801,48 @@
                     <button type="submit" class="btn-apple-filled !h-8 !px-4">Simpan Konfigurasi SLA 11 Pos</button>
                 </div>
             </form>
+
+            <!-- Manajemen Prasyarat Tahapan (stage_prerequisites) -->
+            <div class="pt-4 border-t border-black/10 dark:border-white/10 space-y-3">
+                <h4 class="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">Prasyarat &amp; Dokumen Wajib per Pos Tahapan</h4>
+                <form action="{{ route('core.tracking.prerequisites.store') }}" method="POST" class="grid grid-cols-1 sm:grid-cols-6 gap-2">
+                    @csrf
+                    <input type="text" name="stage_code" required placeholder="Kode Pos (cth: P01)" class="input-apple !h-8 !text-xs font-mono">
+                    <input type="text" name="stage_name" required placeholder="Nama Tahap *" class="input-apple !h-8 !text-xs">
+                    <input type="number" name="stage_number" required min="1" placeholder="Urutan" class="input-apple !h-8 !text-xs font-mono">
+                    <input type="text" name="required_fields_csv" placeholder="Field Wajib (koma)" class="input-apple !h-8 !text-xs">
+                    <input type="text" name="required_documents_csv" placeholder="Dokumen Wajib (koma)" class="input-apple !h-8 !text-xs">
+                    <button type="submit" class="btn-apple-filled !h-8 !text-xs">+ Tambah Prasyarat</button>
+                </form>
+                <div class="overflow-x-auto max-h-56 overflow-y-auto border border-black/5 dark:border-white/10 rounded-xl">
+                    <table class="w-full text-left text-[11px]">
+                        <thead class="bg-slate-50 dark:bg-white/[0.04] text-[10px] uppercase text-slate-500">
+                            <tr>
+                                <th class="px-3 py-2">Pos</th>
+                                <th class="px-3 py-2">Tahap</th>
+                                <th class="px-3 py-2">Field Wajib</th>
+                                <th class="px-3 py-2">Dokumen Wajib</th>
+                                <th class="px-3 py-2 text-right">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-black/5 dark:divide-white/5">
+                            @forelse($stagePrerequisites ?? [] as $sp)
+                            <tr>
+                                <td class="px-3 py-2 font-mono font-bold">{{ $sp->stage_code }}</td>
+                                <td class="px-3 py-2">{{ $sp->stage_name }}</td>
+                                <td class="px-3 py-2 font-mono text-[10px]">{{ implode(', ', $sp->required_fields ?? []) ?: '-' }}</td>
+                                <td class="px-3 py-2 font-mono text-[10px]">{{ implode(', ', $sp->required_documents ?? []) ?: '-' }}</td>
+                                <td class="px-3 py-2 text-right">
+                                    <form action="{{ route('core.tracking.prerequisites.destroy', $sp->id) }}" method="POST" class="inline-block" onsubmit="return confirm('Hapus prasyarat {{ $sp->stage_code }}?');">@csrf @method('DELETE')<button type="submit" class="text-rose-600 font-bold hover:underline">Hapus</button></form>
+                                </td>
+                            </tr>
+                            @empty
+                            <tr><td colspan="5" class="px-3 py-4 text-center text-slate-400">Belum ada prasyarat pos tercatat.</td></tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+            </div>
         </div>
     </div>
 @endsection

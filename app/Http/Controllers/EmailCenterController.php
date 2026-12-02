@@ -27,7 +27,11 @@ class EmailCenterController extends Controller implements HasMiddleware
             ),
             new Middleware(
                 'permission:setting.manage',
-                only: ['accounts', 'updateAccount', 'testAccountSmtp', 'testAccountImap', 'automations', 'storeAutomation', 'toggleAutomation', 'toggleAutomationApproval', 'approveAutomationLog', 'rejectAutomationLog']
+                only: [
+                    'accounts', 'storeAccount', 'updateAccount', 'destroyAccount', 'testAccountSmtp', 'testAccountImap',
+                    'automations', 'storeAutomation', 'updateAutomation', 'destroyAutomation', 'toggleAutomation',
+                    'toggleAutomationApproval', 'approveAutomationLog', 'rejectAutomationLog',
+                ]
             ),
         ];
     }
@@ -536,11 +540,87 @@ class EmailCenterController extends Controller implements HasMiddleware
         return view('email_center.automations', compact('rules', 'logs', 'accounts', 'templates'));
     }
 
+    public function storeAccount(Request $request)
+    {
+        $validated = $request->validate([
+            'code' => 'required|string|max:32|alpha_dash|unique:email_accounts,code',
+            'name' => 'required|string|max:120',
+            'email_address' => 'required|email|max:190',
+            'display_name' => 'required|string|max:190',
+            'required_permission' => 'required|string|max:80',
+            'reply_to' => 'nullable|email|max:190',
+            'is_custom_smtp' => 'nullable|boolean',
+            'smtp_host' => 'nullable|string|max:190',
+            'smtp_port' => 'nullable|integer|min:1|max:65535',
+            'smtp_encryption' => 'nullable|string|in:tls,ssl,none',
+            'smtp_username' => 'nullable|string|max:190',
+            'smtp_password' => 'nullable|string|max:255',
+            'is_imap_enabled' => 'nullable|boolean',
+            'imap_host' => 'nullable|string|max:190',
+            'imap_port' => 'nullable|integer|min:1|max:65535',
+            'imap_encryption' => 'nullable|string|in:ssl,tls,none',
+            'imap_username' => 'nullable|string|max:190',
+            'imap_password' => 'nullable|string|max:255',
+            'signature_html' => 'nullable|string|max:5000',
+        ]);
+
+        $account = EmailAccount::create([
+            'code' => strtolower(trim($validated['code'])),
+            'name' => trim($validated['name']),
+            'email_address' => trim($validated['email_address']),
+            'display_name' => trim($validated['display_name']),
+            'required_permission' => trim($validated['required_permission']),
+            'reply_to' => $validated['reply_to'] ?? null,
+            'is_custom_smtp' => $request->boolean('is_custom_smtp', false),
+            'smtp_host' => $validated['smtp_host'] ?? null,
+            'smtp_port' => $validated['smtp_port'] ?? 587,
+            'smtp_encryption' => $validated['smtp_encryption'] ?? 'tls',
+            'smtp_username' => $validated['smtp_username'] ?? null,
+            'smtp_password' => $validated['smtp_password'] ?? null,
+            'smtp_timeout' => 15,
+            'is_imap_enabled' => $request->boolean('is_imap_enabled', false),
+            'imap_host' => $validated['imap_host'] ?? null,
+            'imap_port' => $validated['imap_port'] ?? 993,
+            'imap_encryption' => $validated['imap_encryption'] ?? 'ssl',
+            'imap_username' => $validated['imap_username'] ?? null,
+            'imap_password' => $validated['imap_password'] ?? null,
+            'imap_inbox_folder' => 'INBOX',
+            'imap_sent_folder' => 'Sent',
+            'imap_timeout' => 15,
+            'signature_html' => $validated['signature_html'] ?? null,
+            'is_active' => true,
+            'connection_status' => !empty($validated['smtp_host']) ? 'CONFIGURED' : 'UNCONFIGURED',
+        ]);
+
+        if ($request->wantsJson() || $request->ajax()) {
+            return response()->json(['status' => 'success', 'data' => $account]);
+        }
+
+        return back()->with('success', "Akun email baru [{$account->code}] ({$account->email_address}) berhasil ditambahkan.");
+    }
+
+    public function destroyAccount(string $id)
+    {
+        $account = EmailAccount::findOrFail($id);
+        if (in_array($account->code, EmailAccount::CODES, true)) {
+            $msg = "Akun bawaan divisi [{$account->code}] tidak dapat dihapus. Anda dapat menonaktifkannya lewat tombol Aktif/Nonaktif.";
+            return request()->wantsJson() ? response()->json(['message' => $msg], 422) : back()->with('error', $msg);
+        }
+
+        $account->delete();
+
+        if (request()->wantsJson() || request()->ajax()) {
+            return response()->json(['status' => 'success', 'message' => 'Akun email dipindahkan ke Recycle Bin.']);
+        }
+
+        return back()->with('success', "Akun email [{$account->code}] dipindahkan ke Recycle Bin.");
+    }
+
     public function storeAutomation(Request $request)
     {
         $validated = $request->validate([
             'name' => 'required|string|max:190',
-            'source_module' => 'required|string|in:finance,document,traffic,hrm,do',
+            'source_module' => 'required|string|max:50',
             'trigger_event' => 'required|string|max:100',
             'email_account_id' => 'required|uuid|exists:email_accounts,id',
             'template_id' => 'required|uuid|exists:document_templates,id',
@@ -608,5 +688,51 @@ class EmailCenterController extends Controller implements HasMiddleware
         $this->automationService->rejectPendingLog($request->user(), $log, $request->input('reason'));
 
         return back()->with('success', 'Antrian pengiriman email ditolak dan dibatalkan.');
+    }
+
+    public function updateAutomation(Request $request, string $id)
+    {
+        $rule = EmailAutomationRule::findOrFail($id);
+        $validated = $request->validate([
+            'name' => 'required|string|max:190',
+            'source_module' => 'required|string|max:50',
+            'trigger_event' => 'required|string|max:100',
+            'email_account_id' => 'required|uuid|exists:email_accounts,id',
+            'template_id' => 'required|uuid|exists:document_templates,id',
+            'recipient_mode' => 'required|string|in:entity_contact,custom',
+            'custom_recipients' => 'nullable|string',
+            'rate_limit_per_hour' => 'nullable|integer|min:1|max:500',
+            'requires_approval' => 'nullable|boolean',
+        ]);
+
+        $rule->update([
+            'name' => $validated['name'],
+            'source_module' => $validated['source_module'],
+            'trigger_event' => $validated['trigger_event'],
+            'email_account_id' => $validated['email_account_id'],
+            'template_id' => $validated['template_id'],
+            'recipient_mode' => $validated['recipient_mode'],
+            'custom_recipients' => $this->centerService->normalizeEmailList($validated['custom_recipients'] ?? ''),
+            'rate_limit_per_hour' => (int) ($validated['rate_limit_per_hour'] ?? $rule->rate_limit_per_hour),
+            'requires_approval' => $request->boolean('requires_approval', $rule->requires_approval),
+        ]);
+
+        if ($request->wantsJson() || $request->ajax()) {
+            return response()->json(['status' => 'success', 'data' => $rule->fresh()]);
+        }
+
+        return back()->with('success', "Rule otomasi '{$rule->name}' diperbarui.");
+    }
+
+    public function destroyAutomation(string $id)
+    {
+        $rule = EmailAutomationRule::findOrFail($id);
+        $rule->delete();
+
+        if (request()->wantsJson() || request()->ajax()) {
+            return response()->json(['status' => 'success', 'message' => 'Rule otomasi dipindahkan ke Recycle Bin.']);
+        }
+
+        return back()->with('success', "Rule otomasi '{$rule->name}' dipindahkan ke Recycle Bin.");
     }
 }

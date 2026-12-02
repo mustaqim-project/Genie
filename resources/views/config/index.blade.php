@@ -660,8 +660,8 @@
                     <div>
                         <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Kode Kantor Pabean Default *</label>
                         <select name="company_kode_kantor" required class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white">
-                            @foreach($config['kantor_pabean'] as $kode => $nama)
-                                <option value="{{ $kode }}" {{ $config['company']['default_kode_kantor'] === $kode ? 'selected' : '' }}>
+                            @foreach($kantorPabeanList ?? $config['kantor_pabean'] as $kode => $nama)
+                                <option value="{{ $kode }}" {{ $config['company']['default_kode_kantor'] === (string) $kode ? 'selected' : '' }}>
                                     {{ $kode }} - {{ $nama }}
                                 </option>
                             @endforeach
@@ -688,6 +688,108 @@
                 </button>
             </div>
         </form>
+    </div>
+
+    <!-- Master Referensi Kepabeanan & Logistik (Zero Hardcoding) -->
+    <div id="master-ceisa-references" x-data="{ showAddRefModal: false, editRef: null }" class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-slate-200/80 dark:border-white/10 shadow-xs overflow-hidden text-xs">
+        <div class="p-5 border-b border-slate-100 dark:border-white/10 flex flex-wrap items-center justify-between gap-3">
+            <div>
+                <h2 class="text-sm font-bold text-slate-900 dark:text-white">Master Tabel Referensi CEISA 4.0 &amp; Operasional</h2>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400">Kelola Pelabuhan UN/LOCODE, KPPBC, Valuta, Negara, Kemasan, Kontainer, Incoterm, Jalur &amp; Hold Type langsung dari database</p>
+            </div>
+            @can('setting.manage')
+            <button type="button" @click="showAddRefModal = true" class="btn-apple-filled !h-9 !px-3.5 !text-xs">
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                <span>Tambah Referensi</span>
+            </button>
+            @endcan
+        </div>
+
+        <div class="p-4 border-b border-slate-100 dark:border-white/10 bg-slate-50/50 dark:bg-white/[0.02]">
+            <form method="GET" action="{{ route('config.index') }}" class="flex flex-wrap items-center gap-2">
+                <select name="ref_category" class="input-apple !h-8 !text-xs w-52" onchange="this.form.submit()">
+                    <option value="">Semua Kategori Referensi</option>
+                    @foreach($referenceCategories ?? [] as $cat)
+                        <option value="{{ $cat }}" {{ ($refCategory ?? '') === $cat ? 'selected' : '' }}>{{ strtoupper(str_replace('_', ' ', $cat)) }}</option>
+                    @endforeach
+                </select>
+                <input type="text" name="ref_search" value="{{ $refSearch ?? '' }}" placeholder="Cari kode atau uraian referensi..." class="input-apple !h-8 !text-xs flex-1 min-w-[200px]">
+                <button type="submit" class="btn-apple-gray !h-8 !px-3">Filter</button>
+            </form>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="w-full text-left">
+                <thead class="bg-slate-50 dark:bg-[#2C2C2E] text-[10px] uppercase text-slate-500 border-b border-slate-100 dark:border-white/10">
+                    <tr>
+                        <th class="px-4 py-2.5">Kategori</th>
+                        <th class="px-4 py-2.5">Kode</th>
+                        <th class="px-4 py-2.5">Nama / Deskripsi</th>
+                        <th class="px-4 py-2.5 text-center">Status</th>
+                        <th class="px-4 py-2.5 text-right">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 dark:divide-white/5">
+                    @forelse($ceisaReferences ?? [] as $ref)
+                    <tr>
+                        <td class="px-4 py-2.5 font-mono text-[11px] text-sky-600 dark:text-sky-400">{{ $ref->category }}</td>
+                        <td class="px-4 py-2.5 font-mono font-bold">{{ $ref->code }}</td>
+                        <td class="px-4 py-2.5">{{ $ref->name }}</td>
+                        <td class="px-4 py-2.5 text-center">
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold {{ $ref->is_active ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600' }}">{{ $ref->is_active ? 'AKTIF' : 'NONAKTIF' }}</span>
+                        </td>
+                        <td class="px-4 py-2.5 text-right whitespace-nowrap space-x-1">
+                            @can('setting.manage')
+                            <button type="button" @click="editRef = {{ \Illuminate\Support\Js::from(['id'=>$ref->id,'category'=>$ref->category,'code'=>$ref->code,'name'=>$ref->name]) }}" class="btn-apple-gray !py-1 !px-2 !text-[10px]">Edit</button>
+                            <form action="{{ route('config.references.toggle', $ref->id) }}" method="POST" class="inline-block">@csrf @method('PATCH')<button type="submit" class="btn-apple-gray !py-1 !px-2 !text-[10px]">{{ $ref->is_active ? 'Nonaktifkan' : 'Aktifkan' }}</button></form>
+                            <form action="{{ route('config.references.destroy', $ref->id) }}" method="POST" class="inline-block" onsubmit="return confirm('Hapus referensi {{ $ref->code }}?');">@csrf @method('DELETE')<button type="submit" class="btn-apple-gray !py-1 !px-2 !text-[10px] text-rose-600">Hapus</button></form>
+                            @endcan
+                        </td>
+                    </tr>
+                    @empty
+                    <tr><td colspan="5" class="px-4 py-6 text-center text-slate-400">Belum ada referensi CEISA ditemukan.</td></tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+        @if(isset($ceisaReferences))
+        <div class="p-4 border-t border-slate-100 dark:border-white/10">{{ $ceisaReferences->links() }}</div>
+        @endif
+
+        <!-- Modal Tambah Referensi -->
+        <div x-show="showAddRefModal" x-cloak class="fixed inset-0 z-[200] flex items-center justify-center p-4">
+            <div class="fixed inset-0 bg-black/60 backdrop-blur-sm" @click="showAddRefModal = false"></div>
+            <div class="relative z-10 w-full max-w-md bg-white dark:bg-[#1C1C1E] rounded-2xl p-5 space-y-3 shadow-2xl">
+                <h3 class="text-sm font-bold">Tambah Referensi CEISA Baru</h3>
+                <form action="{{ route('config.references.store') }}" method="POST" class="space-y-3">@csrf
+                    <input type="text" name="category" list="ceisa-ref-cat-list" required placeholder="Kategori (cth: pelabuhan / kantor_pabean) *" class="input-apple !h-9 !text-xs w-full font-mono">
+                    <datalist id="ceisa-ref-cat-list">
+                        @foreach($referenceCategories ?? [] as $cat)
+                            <option value="{{ $cat }}"></option>
+                        @endforeach
+                    </datalist>
+                    <input type="text" name="code" required placeholder="Kode Referensi *" class="input-apple !h-9 !text-xs w-full font-mono">
+                    <input type="text" name="name" required placeholder="Nama / Deskripsi *" class="input-apple !h-9 !text-xs w-full">
+                    <div class="flex justify-end gap-2"><button type="button" @click="showAddRefModal = false" class="btn-apple-gray">Batal</button><button type="submit" class="btn-apple-filled">Simpan</button></div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Modal Edit Referensi -->
+        <template x-if="editRef">
+            <div class="fixed inset-0 z-[201] flex items-center justify-center p-4">
+                <div class="fixed inset-0 bg-black/60 backdrop-blur-sm" @click="editRef = null"></div>
+                <div class="relative z-10 w-full max-w-md bg-white dark:bg-[#1C1C1E] rounded-2xl p-5 space-y-3 shadow-2xl">
+                    <h3 class="text-sm font-bold">Edit Referensi CEISA</h3>
+                    <form :action="'/config/references/' + editRef.id" method="POST" class="space-y-3">@csrf @method('PUT')
+                        <input type="text" name="category" x-model="editRef.category" required class="input-apple !h-9 !text-xs w-full font-mono">
+                        <input type="text" name="code" x-model="editRef.code" required class="input-apple !h-9 !text-xs w-full font-mono">
+                        <input type="text" name="name" x-model="editRef.name" required class="input-apple !h-9 !text-xs w-full">
+                        <div class="flex justify-end gap-2"><button type="button" @click="editRef = null" class="btn-apple-gray">Batal</button><button type="submit" class="btn-apple-filled">Perbarui</button></div>
+                    </form>
+                </div>
+            </div>
+        </template>
     </div>
 </div>
 @endsection

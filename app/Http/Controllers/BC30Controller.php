@@ -255,7 +255,8 @@ class BC30Controller extends Controller implements HasMiddleware
     public function create(Request $request)
     {
         $defaultNomorAju = DocumentBC30Service::generateNomorAju();
-        $kantorList = config('ceisa.kantor_pabean', []);
+        $kantorList = \App\Models\CeisaReference::options('kantor_pabean') ?: config('ceisa.kantor_pabean', []);
+        $refOptions = $this->buildReferenceOptions();
 
         $shipments = Shipment::with(['client', 'items'])
             ->whereIn('jenis_layanan', ['EKSPORT_BC30', 'EXPORT_BC30', 'EXPORT'])
@@ -292,7 +293,7 @@ class BC30Controller extends Controller implements HasMiddleware
         $clients = \App\Models\Client::orderBy('name')->get();
         $vendors = \App\Models\ShippingVendor::orderBy('name')->get();
 
-        return view('bc30.create', compact('defaultNomorAju', 'kantorList', 'shipments', 'selectedShipment', 'activeKurs', 'itemList', 'clients', 'vendors'));
+        return view('bc30.create', compact('defaultNomorAju', 'kantorList', 'shipments', 'selectedShipment', 'activeKurs', 'itemList', 'clients', 'vendors', 'refOptions'));
     }
 
     public function store(Request $request)
@@ -335,7 +336,8 @@ class BC30Controller extends Controller implements HasMiddleware
 
         $fob = $payload['header']['fob'];
         $fobRupiah = $payload['header']['fobRupiah'];
-        $kantorName = config('ceisa.kantor_pabean.' . $validated['kode_kantor'], 'KPU Tanjung Priok');
+        $kantorName = (\App\Models\CeisaReference::options('kantor_pabean')[$validated['kode_kantor']] ?? null)
+            ?? config('ceisa.kantor_pabean.' . $validated['kode_kantor'], 'KPU Tanjung Priok');
         $totalKemasan = (int) (collect($payload['kemasan'] ?? [])->sum('jumlahKemasan') ?: ($request->input('jumlah_kemasan') ?: 1));
         $totalKontainer = count($payload['kontainer'] ?? []);
         $totalBilling = (float) ($payload['header']['totalPungutanIdr'] ?? 0);
@@ -604,7 +606,7 @@ class BC30Controller extends Controller implements HasMiddleware
             }
         }
 
-        $kantorList = config('ceisa.kantor_pabean', []);
+        $kantorList = \App\Models\CeisaReference::options('kantor_pabean') ?: config('ceisa.kantor_pabean', []);
         $activeValuta = $bc30->kode_valuta ?? 'USD';
         $activeKurs = $this->kursService->getActiveKurs($activeValuta);
         $payload = $bc30->raw_payload ?? [];
@@ -693,7 +695,8 @@ class BC30Controller extends Controller implements HasMiddleware
         $fob = $payload['header']['fob'];
         $fobRupiah = $payload['header']['fobRupiah'];
         $kodeKantor = $validated['kode_kantor'] ?? $bc30->kode_kantor;
-        $kantorName = config('ceisa.kantor_pabean.' . $kodeKantor, $bc30->nama_kantor);
+        $kantorName = (\App\Models\CeisaReference::options('kantor_pabean')[$kodeKantor] ?? null)
+            ?? config('ceisa.kantor_pabean.' . $kodeKantor, $bc30->nama_kantor);
 
         $desc = $isDraft
             ? 'Draft dokumen pabean BC 3.0 (PEB) diperbarui oleh ' . $user->name . '.'
@@ -1434,43 +1437,36 @@ class BC30Controller extends Controller implements HasMiddleware
     protected function buildReferenceOptions(): array
     {
         return [
-            'pelabuhan' => [
+            'pelabuhan' => \App\Models\CeisaReference::labeledOptions('pelabuhan', [
                 'IDTPP' => 'IDTPP - Tanjung Priok Jakarta',
                 'IDSUB' => 'IDSUB - Tanjung Perak Surabaya',
-                'IDBLW' => 'IDBLW - Belawan Medan',
-                'IDSRG' => 'IDSRG - Tanjung Emas Semarang',
-                'IDMAK' => 'IDMAK - Soekarno Hatta Makassar',
-                'IDCGK' => 'IDCGK - Bandara Soekarno-Hatta Jakarta',
                 'USLAX' => 'USLAX - Los Angeles, United States',
                 'SGSIN' => 'SGSIN - Port of Singapore',
-                'CNSHG' => 'CNSHG - Shanghai, China',
-                'JPYOK' => 'JPYOK - Yokohama, Japan',
-                'NLRTM' => 'NLRTM - Rotterdam, Netherlands',
-            ],
-            'jenis_ekspor' => [
+            ]),
+            'jenis_ekspor' => \App\Models\CeisaReference::labeledOptions('jenis_ekspor', [
                 '1' => '1 - Ekspor Biasa',
                 '2' => '2 - Ekspor Terikat Fasilitas (KITE/KB)',
                 '3' => '3 - Ekspor Kembali (Re-Ekspor)',
                 '4' => '4 - Ekspor Komoditas Khusus',
-            ],
-            'kategori_ekspor' => [
+            ]),
+            'kategori_ekspor' => \App\Models\CeisaReference::labeledOptions('kategori_ekspor', [
                 '1' => '1 - Umum (General Cargo)',
                 '2' => '2 - Barang Curah (Bulk Cargo)',
                 '3' => '3 - Minyak & Gas (Oil & Gas)',
                 '4' => '4 - Hasil Perikanan & Pertanian',
-            ],
-            'cara_dagang' => [
+            ]),
+            'cara_dagang' => \App\Models\CeisaReference::labeledOptions('cara_dagang', [
                 '1' => '1 - Biasa / Normal',
                 '2' => '2 - Imbal Dagang (Barter/Counter Trade)',
                 '3' => '3 - Konsinyasi (Consignment)',
-            ],
-            'cara_bayar' => [
+            ]),
+            'cara_bayar' => \App\Models\CeisaReference::labeledOptions('cara_bayar', [
                 '1' => '1 - Pembayaran Kemudian (Open Account)',
                 '2' => '2 - Letter of Credit (L/C)',
                 '3' => '3 - Pembayaran Dimuka (Advance Payment)',
                 '4' => '4 - Collection / Dokumen Penagihan',
-            ],
-            'cara_angkut' => [
+            ]),
+            'cara_angkut' => \App\Models\CeisaReference::labeledOptions('cara_angkut', [
                 '1' => '1 - LAUT',
                 '2' => '2 - KERETA API',
                 '3' => '3 - DARAT',
@@ -1480,8 +1476,32 @@ class BC30Controller extends Controller implements HasMiddleware
                 '7' => '7 - INSTALASI / PIPA',
                 '8' => '8 - PERAIRAN',
                 '9' => '9 - LAINNYA',
-            ],
-            'kode_dokumen' => config('ceisa.kode_dokumen', [
+            ]),
+            'valuta' => \App\Models\CeisaReference::labeledOptions('valuta', [
+                'USD' => 'USD - United States Dollar',
+                'EUR' => 'EUR - Euro',
+                'SGD' => 'SGD - Singapore Dollar',
+                'JPY' => 'JPY - Japanese Yen',
+                'CNY' => 'CNY - Chinese Yuan',
+                'IDR' => 'IDR - Indonesian Rupiah',
+            ]),
+            'negara' => \App\Models\CeisaReference::labeledOptions('negara', [
+                'US' => 'US - United States',
+                'CN' => 'CN - China',
+                'SG' => 'SG - Singapore',
+                'JP' => 'JP - Japan',
+                'DE' => 'DE - Germany',
+                'NL' => 'NL - Netherlands',
+            ]),
+            'incoterm' => \App\Models\CeisaReference::codes('incoterm', ['FOB', 'CIF', 'CFR', 'EXW', 'FCA']),
+            'ukuran_kontainer' => \App\Models\CeisaReference::codes('ukuran_kontainer', ['20', '40', '45', '60']),
+            'bank_devisa' => \App\Models\CeisaReference::labeledOptions('bank_devisa', [
+                'BMRI' => 'BMRI - Bank Mandiri',
+                'BBCA' => 'BBCA - Bank Central Asia',
+                'BBNI' => 'BBNI - Bank Negara Indonesia',
+                'BBRI' => 'BBRI - Bank Rakyat Indonesia',
+            ]),
+            'kode_dokumen' => \App\Models\CeisaReference::options('dokumen') ?: config('ceisa.kode_dokumen', [
                 '380' => 'Commercial Invoice',
                 '217' => 'Packing List',
                 '705' => 'Bill of Lading / Booking Confirmation',

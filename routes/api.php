@@ -143,5 +143,18 @@ Route::prefix('v1/mobile')->name('api.mobile.')->group(function () {
         Route::get('/calendar', [\App\Http\Controllers\Api\Mobile\MobileOperationsController::class, 'calendarEvents'])->name('calendar.index');
         Route::post('/calendar', [\App\Http\Controllers\Api\Mobile\MobileOperationsController::class, 'storeCalendarEvent'])->name('calendar.store');
         Route::post('/calendar/google/sync', [\App\Http\Controllers\Api\Mobile\MobileOperationsController::class, 'syncGoogleCalendar'])->name('calendar.google.sync');
+
+        // Master Data Dinamis & Unified Approval Center (Paritas Web <-> Mobile API v1)
+        Route::get('/master/{type}', [\App\Http\Controllers\Api\Mobile\MobileMasterAndApprovalController::class, 'listMaster'])->name('master.index');
+        Route::post('/master/{type}', [\App\Http\Controllers\Api\Mobile\MobileMasterAndApprovalController::class, 'storeMaster'])->name('master.store');
+        Route::put('/master/{type}/{id}', [\App\Http\Controllers\Api\Mobile\MobileMasterAndApprovalController::class, 'updateMaster'])->name('master.update');
+        Route::delete('/master/{type}/{id}', [\App\Http\Controllers\Api\Mobile\MobileMasterAndApprovalController::class, 'destroyMaster'])->name('master.destroy');
+
+        Route::get('/approvals', [\App\Http\Controllers\Api\Mobile\MobileMasterAndApprovalController::class, 'pendingApprovals'])
+            ->middleware('mobile.api:approval.view|dashboard.view')
+            ->name('approvals.index');
+        Route::post('/approvals/decide', [\App\Http\Controllers\Api\Mobile\MobileMasterAndApprovalController::class, 'decideApproval'])
+            ->middleware('mobile.api:approval.manage|finance.ap_approve|finance.manage|document.approve|hrm.manage|crm.deal|setting.manage')
+            ->name('approvals.decide');
     });
 });

@@ -83,6 +83,7 @@ class McpToolRegistry
         $this->register(new ProjectAndTodoManageTool());
         $this->register(new CalendarManageTool());
         $this->register(new SystemSettingsManageTool());
+        $this->register(new MasterDataManageTool());
     }
 
     public function register(McpToolInterface $tool): void
