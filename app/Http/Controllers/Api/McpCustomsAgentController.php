@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\McpCredential;
 use App\Models\Shipment;
 use App\Services\Ceisa\CeisaHsCodeService;
+use App\Services\Security\DocumentUploadGuard;
 use App\Services\Shipment\DocumentExtractionService;
 use App\Services\Shipment\ShipmentWorkflowService;
 use Illuminate\Http\JsonResponse;
@@ -894,6 +895,16 @@ class McpCustomsAgentController extends Controller
             ], 422);
         }
 
+        // Validasi ekstensi, magic bytes, dan MIME di memori sebelum menulis berkas sementara ke disk
+        $validation = DocumentUploadGuard::validateBytes($ext, $decoded);
+        if (!$validation['ok']) {
+            return response()->json([
+                'success' => false,
+                'message' => $validation['message'],
+            ], 422);
+        }
+        $detectedMime = $validation['mime'];
+
         $tmpDir = rtrim(realpath(sys_get_temp_dir()) ?: sys_get_temp_dir(), "\\/");
         $tmpPath = $tmpDir . DIRECTORY_SEPARATOR . uniqid('mcp_pl_', true) . '_' . $safeFileName;
         if (@file_put_contents($tmpPath, $decoded) === false || !is_file($tmpPath) || !is_readable($tmpPath)) {
@@ -904,72 +915,11 @@ class McpCustomsAgentController extends Controller
             ], 422);
         }
 
-        $detectedMime = '';
-        try {
-            if (class_exists(\finfo::class)) {
-                $finfo = new \finfo(FILEINFO_MIME_TYPE);
-                $detectedMime = strtolower((string) (@$finfo->file($tmpPath) ?: ''));
-            }
-            if ($detectedMime === '') {
-                $detectedMime = strtolower((string) (@mime_content_type($tmpPath) ?: ''));
-            }
-        } catch (\Throwable) {
-            $detectedMime = '';
-        }
-
-        if ($detectedMime === '') {
+        if ($ext === 'xlsx' && !DocumentUploadGuard::isValidOoxmlFile($tmpPath)) {
             @unlink($tmpPath);
             return response()->json([
                 'success' => false,
-                'message' => "Tipe MIME file tidak dapat dideteksi untuk ekstensi '{$ext}'.",
-            ], 422);
-        }
-
-        $allowedMimesByExt = [
-            'pdf' => ['application/pdf'],
-            'jpg' => ['image/jpeg'],
-            'jpeg' => ['image/jpeg'],
-            'png' => ['image/png'],
-            'webp' => ['image/webp'],
-            'xlsx' => ['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'application/zip'],
-            'xls' => ['application/vnd.ms-excel', 'application/cdfv2', 'application/x-ole-storage'],
-            'csv' => ['text/csv', 'text/plain', 'application/csv', 'text/x-csv'],
-            'txt' => ['text/plain'],
-        ];
-
-        $allowedForExt = $allowedMimesByExt[$ext] ?? [];
-        if (!in_array($detectedMime, $allowedForExt, true)) {
-            @unlink($tmpPath);
-            return response()->json([
-                'success' => false,
-                'message' => "Tipe MIME file ({$detectedMime}) tidak sesuai dengan ekstensi '{$ext}'.",
-            ], 422);
-        }
-
-        if ($ext === 'xlsx') {
-            $isValidOoxml = false;
-            if (class_exists(\ZipArchive::class)) {
-                $zip = new \ZipArchive();
-                if ($zip->open($tmpPath) === true) {
-                    $isValidOoxml = $zip->locateName('[Content_Types].xml') !== false
-                        && ($zip->locateName('xl/workbook.xml') !== false || $zip->locateName('xl/worksheets/sheet1.xml') !== false);
-                    $zip->close();
-                }
-            }
-            if (!$isValidOoxml) {
-                @unlink($tmpPath);
-                return response()->json([
-                    'success' => false,
-                    'message' => "Konten file bukan dokumen OOXML (.xlsx) yang valid.",
-                ], 422);
-            }
-        }
-
-        if ($ext === 'xls' && !str_starts_with($decoded, "\xD0\xCF\x11\xE0\xA1\xB1\x1A\xE1")) {
-            @unlink($tmpPath);
-            return response()->json([
-                'success' => false,
-                'message' => "Konten file bukan dokumen spreadsheet OLE2 (.xls) yang valid.",
+                'message' => "Konten file bukan dokumen OOXML (.xlsx) yang valid.",
             ], 422);
         }
 

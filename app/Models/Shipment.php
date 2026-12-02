@@ -115,6 +115,7 @@ class Shipment extends Model
         'doc_review_approved_by_name',
         'doc_review_approved_at',
         'doc_review_sent_at',
+        'doc_review_sent_by_id',
         'doc_review_revision',
         'doc_review_checklist',
         'created_by_user_id',

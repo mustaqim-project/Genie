@@ -1,0 +1,568 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\AccountingPeriod;
+use App\Models\Asset;
+use App\Models\AssetAssignment;
+use App\Models\AuditLog;
+use App\Models\CashAdvance;
+use App\Models\CashBankAccount;
+use App\Models\CashBankTransaction;
+use App\Models\CeisaDocument;
+use App\Models\Client;
+use App\Models\ClientDeposit;
+use App\Models\ClientHsCode;
+use App\Models\ClientInvoice;
+use App\Models\CrmConversation;
+use App\Models\Employee;
+use App\Models\ExitClearance;
+use App\Models\ExpenseRequest;
+use App\Models\JournalEntry;
+use App\Models\LeaveBalance;
+use App\Models\LeaveRequest;
+use App\Models\McpCallLog;
+use App\Models\Quotation;
+use App\Models\Shipment;
+use App\Models\ShipmentDiscrepancy;
+use App\Models\ShipmentOperationCost;
+use App\Models\User;
+use App\Models\VendorBill;
+use App\Services\Ceisa\CeisaClientService;
+use App\Services\Ceisa\CeisaDocumentService;
+use App\Services\Shipment\EnterpriseCoreService;
+use App\Services\Shipment\ShipmentDiscrepancyService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
+use Tests\TestCase;
+
+class EnterpriseAuditP0P1RemediationTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed();
+    }
+
+    public function test_p0_security_customs_review_ceisa_and_discrepancy_controls(): void
+    {
+        // 1. /quick-login blocked in staging & production
+        $originalEnv = $this->app['env'];
+        try {
+            $this->app['env'] = 'staging';
+            $this->get('/quick-login/R-OWN')->assertStatus(403);
+
+            $this->app['env'] = 'production';
+            $this->get('/quick-login/R-ADM')->assertStatus(403);
+        } finally {
+            $this->app['env'] = $originalEnv;
+        }
+
+        $docStaff = User::where('email', 'doc.staff@agungtrans.co.id')->firstOrFail();
+        $docSpv = User::where('email', 'spv.doc@agungtrans.co.id')->firstOrFail();
+        $admin = User::where('email', 'admin@agungtrans.co.id')->firstOrFail();
+        $client = Client::firstOrFail();
+
+        $shipment = Shipment::create([
+            'project_no' => 'SHP-P0-' . strtoupper(Str::random(5)),
+            'client_id' => $client->id,
+            'type' => 'IMPORT',
+            'status_tahap' => 'P01_INTAKE',
+            'nomor_bl_awb' => 'BL-P0-001',
+            'nomor_kontainer' => 'CONT1111111',
+            'kode_valuta' => 'USD',
+            'total_bruto' => 1200,
+            'total_netto' => 1500, // Netto > Bruto discrepancy
+            'doc_review_sent_at' => now(),
+            'doc_review_sent_by_id' => $docSpv->id,
+            'doc_review_status' => 'PENDING',
+            'created_by_user_id' => $docStaff->id,
+        ]);
+
+        // 2. Document Review approval blocks R-DOC (403) & blocks self-approval by sender (SoD)
+        $this->actingAs($docStaff)
+            ->post(route('core.document.review.approve', $shipment->id))
+            ->assertStatus(403);
+
+        $this->actingAs($docSpv)
+            ->post(route('core.document.review.approve', $shipment->id))
+            ->assertSessionHas('error');
+
+        $this->assertNotEquals('APPROVED', $shipment->fresh()->doc_review_status);
+
+        // 3. CEISA submit blocked while doc review is pending approval
+        $ceisaDoc = CeisaDocument::create([
+            'shipment_id' => $shipment->id,
+            'doc_type' => 'BC20',
+            'nomor_aju' => '000020' . now()->format('YmdHis') . '000001',
+            'status' => 'READY',
+            'total_bruto' => 1000,
+            'total_netto' => 900,
+            'kode_valuta' => 'EUR',
+            'raw_payload' => ['header' => ['bruto' => 1000, 'netto' => 900, 'kodeValuta' => 'EUR']],
+        ]);
+
+        $ceisaSvc = app(CeisaDocumentService::class);
+        $this->expectException(\DomainException::class);
+        try {
+            $ceisaSvc->submit($ceisaDoc, $docStaff);
+        } finally {
+            // 4. CEISA HTTP 200 business error validation
+            Http::fake([
+                '*' => Http::response(['status' => 'error', 'errorCode' => 'VAL-99', 'message' => 'Invalid HS Payload'], 200),
+            ]);
+            $clientSvc = app(CeisaClientService::class);
+            $sendRes = $clientSvc->send('POST', '/openapi/document', ['nomorAju' => $ceisaDoc->nomor_aju], $ceisaDoc);
+            $this->assertFalse($sendRes['success']);
+
+            // 5. Stage skip guard inside EnterpriseCoreService::advanceToNextStage()
+            $this->actingAs($docStaff);
+            $coreSvc = app(EnterpriseCoreService::class);
+            $skipBlocked = false;
+            try {
+                $coreSvc->advanceToNextStage($shipment->fresh(), 'P06_CUSTOMS_CLEARANCE');
+            } catch (\DomainException $e) {
+                $skipBlocked = str_contains($e->getMessage(), 'F16');
+            }
+            $this->assertTrue($skipBlocked, 'Sequential advanceToNextStage must block stage skip.');
+
+            // 6. Discrepancy detection + resolution
+            $discRes = $this->actingAs($docStaff)
+                ->getJson(route('core.document.discrepancies', $shipment->id))
+                ->assertStatus(200)
+                ->json();
+            $this->assertGreaterThanOrEqual(2, $discRes['open_count']);
+
+            $firstDisc = ShipmentDiscrepancy::where('shipment_id', $shipment->id)->firstOrFail();
+            $this->actingAs($docSpv)
+                ->postJson(route('core.document.discrepancies.resolve', [$shipment->id, $firstDisc->id]), [
+                    'status' => 'RESOLVED',
+                    'resolution_note' => 'Verified against revised Packing List.',
+                ])
+                ->assertStatus(200);
+            $this->assertSame('RESOLVED', $firstDisc->fresh()->status);
+
+            // 7. Client HS Code governance: store PENDING -> block SoD self-approve -> supervisor approve -> suggest warnings
+            $this->actingAs($docStaff)
+                ->post(route('core.client-hs-codes.store'), [
+                    'client_id' => $client->id,
+                    'hs_code_raw' => '84713020',
+                    'uraian_barang_client' => 'Laptop Industrial Controller',
+                    'tarif_bm_persen' => 0,
+                    'tarif_ppn_persen' => 11,
+                    'tarif_pph_persen' => 2.5,
+                ])
+                ->assertRedirect();
+
+            $hsEntry = ClientHsCode::where('uraian_barang_client', 'Laptop Industrial Controller')->firstOrFail();
+            $this->assertSame('PENDING', $hsEntry->approval_status);
+
+            // Even if given docStaff try to approve own -> SoD blocks (docStaff also lacks document.approve so 403; use creator = docSpv for SoD check)
+            $hsSelf = ClientHsCode::create([
+                'client_id' => $client->id,
+                'uraian_barang_client' => 'Self Created Valve',
+                'approval_status' => 'PENDING',
+                'created_by_user_id' => $docSpv->id,
+            ]);
+            $this->actingAs($docSpv)
+                ->post(route('core.client-hs-codes.approve', $hsSelf->id))
+                ->assertSessionHas('error');
+            $this->assertSame('PENDING', $hsSelf->fresh()->approval_status);
+
+            $this->actingAs($docSpv)
+                ->post(route('core.client-hs-codes.approve', $hsEntry->id))
+                ->assertSessionHas('success');
+            $this->assertSame('APPROVED', $hsEntry->fresh()->approval_status);
+
+            $suggestions = $this->actingAs($admin)
+                ->getJson(route('core.client-hs-codes.suggest', ['client_id' => $client->id, 'q' => 'Laptop Industrial']))
+                ->assertStatus(200)
+                ->json();
+            $this->assertNotEmpty($suggestions);
+            $this->assertContains('Spesifikasi teknis belum dilengkapi', $suggestions[0]['warnings']);
+        }
+    }
+
+    public function test_p0_finance_gl_accounting_escrow_tax_and_commercial_guards(): void
+    {
+        $finance = User::where('email', 'finance@agungtrans.co.id')->firstOrFail();
+        $owner = User::where('email', 'soehartono@agungtrans.co.id')->firstOrFail();
+        $am = User::where('email', 'am@agungtrans.co.id')->firstOrFail();
+
+        $client = Client::firstOrFail();
+        $otherClient = Client::create([
+            'name' => 'PT Klien Berbeda Test',
+            'code' => 'KBT-' . strtoupper(Str::random(4)),
+            'npwp' => '012345678901234',
+            'is_active' => true,
+        ]);
+
+        $bank = CashBankAccount::firstOrFail();
+        CashBankTransaction::create([
+            'account_id' => $bank->id,
+            'trx_date' => now()->toDateString(),
+            'amount' => 250000000,
+            'description' => 'Topup Modal Operasional Test',
+        ]);
+
+        // 1. Expense payment requires APPROVED + SoD + Bank balance + posts GL + ShipmentOperationCost
+        $expense = ExpenseRequest::create([
+            'request_no' => 'EXP-P0-' . strtoupper(Str::random(4)),
+            'requester_division' => 'TRAFFIC',
+            'category' => 'TRANSPORT',
+            'description' => 'Biaya Trucking Pelabuhan Test',
+            'amount_idr' => 1500000,
+            'payee_name' => 'PT Truk Andal',
+            'status' => 'PENDING',
+            'requested_by_user_id' => $am->id,
+        ]);
+
+        // Paying PENDING expense must be blocked
+        $this->actingAs($finance)
+            ->post(route('finance.expenses.pay', $expense->id), ['account_id' => $bank->id])
+            ->assertSessionHas('error');
+
+        // Self-approve by requester blocked
+        $this->actingAs($am)
+            ->post(route('finance.expenses.approve', $expense->id));
+        $this->assertSame('PENDING', $expense->fresh()->status);
+
+        // Approve by owner, then pay by finance
+        $this->actingAs($owner)
+            ->post(route('finance.expenses.approve', $expense->id))
+            ->assertSessionHas('success');
+        $this->assertSame('APPROVED', $expense->fresh()->status);
+
+        $this->actingAs($finance)
+            ->post(route('finance.expenses.pay', $expense->id), ['account_id' => $bank->id])
+            ->assertSessionHas('success');
+        $this->assertSame('PAID', $expense->fresh()->status);
+        $this->assertDatabaseHas('journal_entries', ['source_type' => 'EXPENSE_PAYMENT', 'source_id' => $expense->id]);
+
+        // 2. Partial Invoice payments both post to GL + Void excludes from Tax report
+        $invoice = ClientInvoice::create([
+            'invoice_no' => 'INV-P0-' . strtoupper(Str::random(5)),
+            'client_id' => $client->id,
+            'tanggal' => now()->toDateString(),
+            'jatuh_tempo' => now()->addDays(14)->toDateString(),
+            'jasa_ppjk_idr' => 10000000,
+            'ppn_jasa_idr' => 110000,
+            'total_tagihan_idr' => 10110000,
+            'sisa_tagihan_idr' => 10110000,
+            'paid_amount_idr' => 0,
+            'status' => 'ISSUED',
+        ]);
+
+        $this->actingAs($finance)
+            ->post(route('finance.invoices.partial-pay', $invoice->id), [
+                'payment_date' => now()->toDateString(),
+                'amount' => 3000000,
+                'account_id' => $bank->id,
+                'notes' => 'Termin 1',
+            ])
+            ->assertSessionHas('success');
+
+        $this->actingAs($finance)
+            ->post(route('finance.invoices.partial-pay', $invoice->id), [
+                'payment_date' => now()->toDateString(),
+                'amount' => 2000000,
+                'account_id' => $bank->id,
+                'notes' => 'Termin 2',
+            ])
+            ->assertSessionHas('success');
+
+        $payTrxCount = JournalEntry::where('source_type', 'PAYMENT_IN')->count();
+        $this->assertGreaterThanOrEqual(2, $payTrxCount, 'Both 1st and 2nd partial invoice payments must post separate GL entries.');
+
+        // Unpaid invoice void test + Tax report exclusion
+        $voidTargetInv = ClientInvoice::create([
+            'invoice_no' => 'INV-VOID-' . strtoupper(Str::random(5)),
+            'client_id' => $client->id,
+            'tanggal' => now()->toDateString(),
+            'jatuh_tempo' => now()->addDays(14)->toDateString(),
+            'jasa_ppjk_idr' => 5000000,
+            'ppn_jasa_idr' => 55000,
+            'total_tagihan_idr' => 5055000,
+            'sisa_tagihan_idr' => 5055000,
+            'paid_amount_idr' => 0,
+            'status' => 'ISSUED',
+        ]);
+        $this->actingAs($finance)
+            ->post(route('finance.invoices.void', $voidTargetInv->id), ['reason' => 'Dibatalkan klien'])
+            ->assertSessionHas('success');
+        $this->assertSame('VOID', $voidTargetInv->fresh()->status);
+
+        $taxHtml = $this->actingAs($finance)
+            ->get(route('finance.tax.index'))
+            ->assertStatus(200)
+            ->getContent();
+        $this->assertStringNotContainsString($voidTargetInv->invoice_no, $taxHtml);
+
+        // 3. Cross-client Deposit deduction blocked
+        $deposit = ClientDeposit::create([
+            'deposit_no' => 'DEP-P0-' . strtoupper(Str::random(4)),
+            'client_id' => $otherClient->id,
+            'received_date' => now()->toDateString(),
+            'amount_idr' => 20000000,
+            'used_amount_idr' => 0,
+            'remaining_amount_idr' => 20000000,
+            'status' => 'ACTIVE',
+        ]);
+        $this->actingAs($finance)
+            ->post(route('finance.deposits.deduct'), [
+                'client_deposit_id' => $deposit->id,
+                'client_invoice_id' => $invoice->id,
+                'amount_idr' => 1000000,
+            ])
+            ->assertSessionHas('error');
+        $this->assertEquals(20000000.0, (float) $deposit->fresh()->remaining_amount_idr);
+
+        // 4. VendorBill SoD: creator cannot self-approve
+        $bill = VendorBill::create([
+            'vendor_type' => 'SHIPPING_LINE',
+            'ref_no' => 'VB-SOD-' . strtoupper(Str::random(4)),
+            'created_by_user_id' => $finance->id,
+            'amount' => 5000000,
+            'status' => 'PENDING',
+        ]);
+        $this->actingAs($finance)
+            ->post(route('finance.bills.approve', $bill->id))
+            ->assertSessionHas('error');
+        $this->assertSame('PENDING', $bill->fresh()->status);
+
+        // 5. Locked accounting period blocks invoice revise
+        $invToRevise = ClientInvoice::create([
+            'invoice_no' => 'INV-REV-' . strtoupper(Str::random(5)),
+            'client_id' => $client->id,
+            'tanggal' => now()->toDateString(),
+            'jatuh_tempo' => now()->addDays(14)->toDateString(),
+            'jasa_ppjk_idr' => 4000000,
+            'ppn_jasa_idr' => 44000,
+            'total_tagihan_idr' => 4044000,
+            'sisa_tagihan_idr' => 4044000,
+            'paid_amount_idr' => 0,
+            'status' => 'ISSUED',
+        ]);
+        AccountingPeriod::create([
+            'period_key' => now()->format('Y-m'),
+            'status' => 'LOCKED',
+            'locked_at' => now(),
+            'locked_by_user_id' => $owner->id,
+        ]);
+        $this->actingAs($finance)
+            ->post(route('finance.invoices.revise', $invToRevise->id), [
+                'jasa_ppjk_idr' => 4500000,
+                'revise_reason' => 'Revisi nilai jasa',
+            ])
+            ->assertSessionHas('error');
+        $this->assertSame('ISSUED', $invToRevise->fresh()->status);
+
+        // 6. Quotation >10% discount bypass closed on updateStatus('SENT') & convertToProject()
+        $quote = Quotation::create([
+            'quotation_no' => 'QT-P0-' . strtoupper(Str::random(4)),
+            'client_id' => $client->id,
+            'tanggal' => now()->toDateString(),
+            'valid_until' => now()->addDays(14)->toDateString(),
+            'subtotal_idr' => 10000000,
+            'ppn_idr' => 110000,
+            'total_idr' => 10110000,
+            'rincian_biaya' => [
+                ['description' => 'Jasa Customs', 'amount_idr' => 10000000, 'discount_pct' => 15],
+            ],
+            'status' => 'PENDING_APPROVAL',
+            'discount_approval_status' => 'PENDING',
+            'created_by_user_id' => $am->id,
+        ]);
+        $this->actingAs($am)
+            ->post(route('crm.quotations.status', $quote->id), ['status' => 'SENT'])
+            ->assertSessionHas('error');
+        $this->actingAs($am)
+            ->post(route('crm.quotations.convert-to-project', $quote->id))
+            ->assertSessionHas('error');
+
+        // 7. Inbox WABA dispatch sends outbound HTTP via MetaWabaService (no dummy)
+        Http::fake([
+            'graph.facebook.com/*' => Http::response(['messages' => [['id' => 'wamid.TEST_WABA_001']]], 200),
+        ]);
+        $conv = CrmConversation::create([
+            'id' => (string) Str::uuid(),
+            'channel' => 'WHATSAPP',
+            'contact_name' => 'Pak Budi Importir',
+            'contact_phone' => '6281234567890',
+            'status' => 'OPEN',
+        ]);
+        $this->actingAs($am)
+            ->post(route('inbox.whatsapp.send'), [
+                'conversation_id' => $conv->id,
+                'message' => 'Status PIB sudah SPPB Pak.',
+            ])
+            ->assertRedirect();
+        $this->assertDatabaseHas('crm_messages', [
+            'conversation_id' => $conv->id,
+            'direction' => 'OUTBOUND',
+            'body' => 'Status PIB sudah SPPB Pak.',
+        ]);
+    }
+
+    public function test_p1_hrm_approval_center_recycle_bin_and_mcp_governance(): void
+    {
+        $hr = User::where('email', 'hr@agungtrans.co.id')->firstOrFail();
+        $owner = User::where('email', 'soehartono@agungtrans.co.id')->firstOrFail();
+        $admin = User::where('email', 'admin@agungtrans.co.id')->firstOrFail();
+        $docStaff = User::where('email', 'doc.staff@agungtrans.co.id')->firstOrFail();
+
+        // 1. HRM tax_id_npwp persistence + Exit Clearance checks + User deactivation
+        $this->actingAs($hr)
+            ->post(route('hrm.employees.store'), [
+                'nik' => 'NIK-P1-' . strtoupper(Str::random(4)),
+                'full_name' => 'Budi Santoso Test',
+                'email' => 'budi.p1.' . strtolower(Str::random(5)) . '@agungtrans.co.id',
+                'position' => 'Staff Operasional',
+                'team' => 'DOC',
+                'start_date' => now()->subMonths(6)->toDateString(),
+                'base_salary' => 6000000,
+                'contract_kind' => 'PKWTT',
+                'tax_id_npwp' => '123456789012345',
+            ])
+            ->assertRedirect();
+
+        $emp = Employee::where('full_name', 'Budi Santoso Test')->firstOrFail();
+        $this->assertSame('123456789012345', $emp->tax_id_npwp);
+
+        $asset = Asset::create([
+            'code' => 'AST-P1-' . strtoupper(Str::random(4)),
+            'name' => 'Laptop Kerja ThinkPad',
+            'category' => 'IT_EQUIPMENT',
+            'status' => 'IN_USE',
+        ]);
+        $assignment = AssetAssignment::create([
+            'asset_id' => $asset->id,
+            'employee_id' => $emp->id,
+            'assigned_at' => now()->subDays(10),
+        ]);
+        $ec = ExitClearance::create([
+            'employee_id' => $emp->id,
+            'resignation_date' => now()->toDateString(),
+            'last_working_date' => now()->addDays(30)->toDateString(),
+            'reason' => 'RESIGNATION',
+            'status' => 'PENDING',
+        ]);
+
+        // Unreturned asset blocks clearance
+        $this->actingAs($hr)
+            ->post(route('hrm.ops.exit.clear', $ec->id))
+            ->assertSessionHas('error');
+        $this->assertSame('PENDING', $ec->fresh()->status);
+
+        // Return asset -> clearance succeeds and deactivates linked User
+        $assignment->update(['returned_at' => now()]);
+        $this->actingAs($hr)
+            ->post(route('hrm.ops.exit.clear', $ec->id))
+            ->assertSessionHas('success');
+        $this->assertSame('CLEARED', $ec->fresh()->status);
+        $this->assertFalse((bool) $emp->user->fresh()->is_active);
+
+        // 2. Unified Approval Center renders & enforces SoD
+        $leave = LeaveRequest::create([
+            'employee_id' => $emp->id,
+            'kind' => 'TAHUNAN',
+            'start_date' => now()->addDays(5)->toDateString(),
+            'end_date' => now()->addDays(6)->toDateString(),
+            'days' => 2,
+            'reason' => 'Keperluan keluarga',
+            'status' => 'PENDING',
+        ]);
+
+        $this->actingAs($owner)
+            ->get(route('approvals.index'))
+            ->assertStatus(200)
+            ->assertSee('Approval Center');
+
+        $this->actingAs($owner)
+            ->post(route('approvals.decide'), [
+                'source_type' => 'LEAVE_REQUEST',
+                'source_id' => $leave->id,
+                'decision' => 'APPROVE',
+            ])
+            ->assertSessionHas('success');
+        $this->assertSame('APPROVED', $leave->fresh()->status);
+
+        // 3. Soft Delete & Recycle Bin Restore
+        $softBill = VendorBill::create([
+            'vendor_type' => 'TRUCKING',
+            'ref_no' => 'VB-RB-' . strtoupper(Str::random(4)),
+            'created_by_user_id' => $admin->id,
+            'amount' => 1250000,
+            'status' => 'PENDING',
+        ]);
+        $softBill->delete();
+
+        $this->actingAs($admin)
+            ->get(route('settings.recycle-bin.index'))
+            ->assertStatus(200)
+            ->assertSee($softBill->ref_no);
+
+        $this->actingAs($admin)
+            ->post(route('settings.recycle-bin.restore', ['vendor_bill', $softBill->id]))
+            ->assertSessionHas('success');
+        $this->assertNull($softBill->fresh()->deleted_at);
+
+        // 4. MCP Governance: REST RBAC + Idempotency-Key + isError on failure
+        $token = $admin->createToken('mcp-test-token')->plainTextToken;
+        $client = Client::firstOrFail();
+
+        // Missing permission on docStaff for detect-hs or finance check: test REST check-hs requires document.view, and Finance tool blocks docStaff via MCP
+        $docToken = $docStaff->createToken('doc-mcp-token')->plainTextToken;
+        $errRes = $this->withHeaders(['Authorization' => 'Bearer ' . $docToken])
+            ->postJson('/api/mcp/execute', [
+                'jsonrpc' => '2.0',
+                'id' => 101,
+                'method' => 'tools/call',
+                'params' => [
+                    'name' => 'approve_action',
+                    'arguments' => [
+                        'entity_type' => 'vendor_bill',
+                        'entity_id' => $softBill->id,
+                        'decision' => 'APPROVED',
+                    ],
+                ],
+            ])
+            ->assertStatus(200)
+            ->json();
+        $this->assertTrue((bool) ($errRes['result']['isError'] ?? false), 'Unauthorized MCP tool execution must set isError: true');
+
+        // Idempotency-Key replay on MCP execute
+        $idemKey = 'IDEM-TEST-' . Str::random(8);
+        $firstCall = $this->withHeaders([
+            'Authorization' => 'Bearer ' . $token,
+            'Idempotency-Key' => $idemKey,
+        ])->postJson('/api/mcp/execute', [
+            'jsonrpc' => '2.0',
+            'id' => 201,
+            'method' => 'tools/call',
+            'params' => [
+                'name' => 'check_hs',
+                'arguments' => ['keyword' => '84713020', 'client_id' => $client->id],
+            ],
+        ])->assertStatus(200)->json();
+
+        $secondCall = $this->withHeaders([
+            'Authorization' => 'Bearer ' . $token,
+            'Idempotency-Key' => $idemKey,
+        ])->postJson('/api/mcp/execute', [
+            'jsonrpc' => '2.0',
+            'id' => 202,
+            'method' => 'tools/call',
+            'params' => [
+                'name' => 'check_hs',
+                'arguments' => ['keyword' => '84713020', 'client_id' => $client->id],
+            ],
+        ])->assertStatus(200)->json();
+
+        $this->assertSame($firstCall['result'] ?? null, $secondCall['result'] ?? null);
+        $this->assertTrue(McpCallLog::where('tool_name', 'check_hs')->exists());
+    }
+}

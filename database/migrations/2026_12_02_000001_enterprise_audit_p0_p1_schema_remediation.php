@@ -182,6 +182,13 @@ return new class extends Migration
             });
         }
 
+        // 9b. shipments.doc_review_sent_by_id for Document Review SoD enforcement
+        if (Schema::hasTable('shipments') && !Schema::hasColumn('shipments', 'doc_review_sent_by_id')) {
+            Schema::table('shipments', function (Blueprint $table) {
+                $table->uuid('doc_review_sent_by_id')->nullable()->after('doc_review_sent_at');
+            });
+        }
+
         // 10. SoftDeletes across operational/master entities for Recycle Bin & Restore
         $softDeleteTables = [
             'expense_requests',

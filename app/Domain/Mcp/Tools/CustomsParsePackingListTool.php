@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Mcp\Tools;
 
+use App\Services\Security\DocumentUploadGuard;
 use App\Services\Shipment\DocumentExtractionService;
 
 class CustomsParsePackingListTool implements McpToolInterface
@@ -74,10 +75,11 @@ class CustomsParsePackingListTool implements McpToolInterface
             $rawName = (string) ($arguments['file_name'] ?? ('upload_' . time() . '.pdf'));
             $safeFileName = preg_replace('/[^A-Za-z0-9._-]/', '_', basename($rawName));
             $ext = strtolower(pathinfo($safeFileName, PATHINFO_EXTENSION));
-            $allowedExtensions = ['pdf', 'jpg', 'jpeg', 'png', 'webp', 'xlsx', 'xls', 'csv', 'txt'];
 
-            if (!in_array($ext, $allowedExtensions, true)) {
-                return ['success' => false, 'error' => "Ekstensi file '{$ext}' tidak diizinkan."];
+            // Validasi ekstensi, magic bytes, dan MIME di memori sebelum menulis ke temp disk
+            $validation = DocumentUploadGuard::validateBytes($ext, $decoded);
+            if (!$validation['ok']) {
+                return ['success' => false, 'error' => $validation['message']];
             }
 
             $tmpDir = rtrim(realpath(sys_get_temp_dir()) ?: sys_get_temp_dir(), "\\/");
@@ -85,10 +87,14 @@ class CustomsParsePackingListTool implements McpToolInterface
             file_put_contents($tmpPath, $decoded);
 
             try {
+                if ($ext === 'xlsx' && !DocumentUploadGuard::isValidOoxmlFile($tmpPath)) {
+                    return ['success' => false, 'error' => 'Konten file bukan dokumen OOXML (.xlsx) yang valid.'];
+                }
+
                 $uploadedFile = new \Illuminate\Http\UploadedFile(
                     $tmpPath,
                     $safeFileName,
-                    @mime_content_type($tmpPath) ?: 'application/octet-stream',
+                    $validation['mime'],
                     null,
                     true
                 );

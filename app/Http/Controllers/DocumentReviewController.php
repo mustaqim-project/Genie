@@ -483,6 +483,7 @@ class DocumentReviewController extends Controller implements HasMiddleware
 
         $shipment->update([
             'doc_review_sent_at' => now(),
+            'doc_review_sent_by_id' => $request->user()?->id,
             'doc_review_status' => $shipment->isDocReviewApproved() ? 'APPROVED' : 'PENDING',
         ]);
 
