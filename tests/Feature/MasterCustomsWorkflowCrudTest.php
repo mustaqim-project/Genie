@@ -93,10 +93,7 @@ class MasterCustomsWorkflowCrudTest extends TestCase
         // BC20 & BC30 create views render cleanly with DB references
         $this->actingAs($this->admin)->get(route('bc20.create'))->assertOk();
         $this->actingAs($this->admin)->get(route('bc30.create'))->assertOk();
-    }
 
-    public function test_stage_prerequisite_crud_and_soft_delete(): void
-    {
         $res = $this->actingAs($this->admin)
             ->postJson(route('core.tracking.prerequisites.store'), [
                 'stage_code' => 'P99_AUDIT',

@@ -46,7 +46,7 @@ class MasterHrmAssetsCommsCrudTest extends TestCase
         $this->restrictedUser->roles()->sync([$fldRole->id]);
     }
 
-    public function test_asset_crud_and_dynamic_categories(): void
+    public function test_hrm_assets_and_comms_master_crud_end_to_end(): void
     {
         // Tambah kategori aset dinamis baru
         $this->actingAs($this->admin)
@@ -84,10 +84,7 @@ class MasterHrmAssetsCommsCrudTest extends TestCase
             ->deleteJson(route('assets.destroy', $asset->id))
             ->assertOk();
         $this->assertSoftDeleted('assets', ['id' => $asset->id]);
-    }
 
-    public function test_holidays_tax_params_leave_balance_and_contract_crud(): void
-    {
         $resHol = $this->actingAs($this->admin)
             ->postJson(route('hrm.ops.holidays.store'), [
                 'date' => '2026-08-17',
@@ -148,10 +145,7 @@ class MasterHrmAssetsCommsCrudTest extends TestCase
             ->assertOk();
         $this->actingAs($this->admin)->deleteJson(route('hrm.ops.contracts.destroy', $ctRes->json('data.id')))->assertOk();
         $this->assertSoftDeleted('employment_contracts', ['id' => $ctRes->json('data.id')]);
-    }
 
-    public function test_unlimited_email_account_automation_and_whatsapp_template_crud(): void
-    {
         // RBAC check
         $this->actingAs($this->restrictedUser)
             ->postJson(route('email-center.accounts.store'), [

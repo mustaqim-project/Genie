@@ -1845,4 +1845,12 @@
             </div>
         </div>
     </div>
+
+    @if(request('open') === 'sla')
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            document.getElementById('modal-sla-11pos')?.classList.remove('hidden');
+        });
+    </script>
+    @endif
 @endsection

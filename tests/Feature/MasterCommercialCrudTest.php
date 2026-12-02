@@ -43,7 +43,7 @@ class MasterCommercialCrudTest extends TestCase
         $this->fieldUser->load('roles.permissions');
     }
 
-    public function test_client_soft_delete_dependency_guard_and_recycle_bin_restore(): void
+    public function test_commercial_and_vendor_master_crud_end_to_end(): void
     {
         $client = Client::create([
             'code' => 'CLI-TEST-01',
@@ -77,15 +77,12 @@ class MasterCommercialCrudTest extends TestCase
         $this->actingAs($this->admin)
             ->deleteJson(route('crm.clients.destroy', $client->id))
             ->assertStatus(422);
-    }
 
-    public function test_crm_contact_and_client_warehouse_crud(): void
-    {
-        $client = Client::create(['code' => 'CLI-CW-01', 'name' => 'PT Gudang & Kontak', 'is_active' => true]);
+        $clientCw = Client::create(['code' => 'CLI-CW-01', 'name' => 'PT Gudang & Kontak', 'is_active' => true]);
 
         // Contact CRUD
         $resContact = $this->actingAs($this->admin)
-            ->postJson(route('crm.clients.contacts.store', $client->id), [
+            ->postJson(route('crm.clients.contacts.store', $clientCw->id), [
                 'name' => 'Budi Santoso',
                 'position' => 'Purchasing Manager',
                 'phone' => '081234567890',
@@ -114,7 +111,7 @@ class MasterCommercialCrudTest extends TestCase
 
         // Warehouse CRUD
         $resWh = $this->actingAs($this->admin)
-            ->postJson(route('crm.clients.warehouses.store', $client->id), [
+            ->postJson(route('crm.clients.warehouses.store', $clientCw->id), [
                 'code' => 'WH-CKR',
                 'name' => 'Gudang Cikarang',
                 'address' => 'Jl. Jababeka Raya Blok A1',
@@ -139,10 +136,7 @@ class MasterCommercialCrudTest extends TestCase
             ->deleteJson(route('crm.warehouses.destroy', $whId))
             ->assertOk();
         $this->assertSoftDeleted('client_warehouses', ['id' => $whId]);
-    }
 
-    public function test_vendor_rate_crud_lookup_and_rbac_enforcement(): void
-    {
         $vendor = ShippingVendor::create([
             'code' => 'VND-TRK-99',
             'vendor_type' => ShippingVendor::TYPE_TRUCKING,

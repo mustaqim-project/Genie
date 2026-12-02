@@ -106,10 +106,7 @@ class MasterFinanceAccountingCrudTest extends TestCase
             ->assertOk();
 
         $this->assertSoftDeleted('chart_of_accounts', ['id' => $idleId]);
-    }
 
-    public function test_master_cost_item_cash_bank_tax_rule_and_governance_crud(): void
-    {
         $coa = ChartOfAccount::create(['code' => '4-9100', 'name' => 'Pendapatan Jasa Audit', 'type' => 'REVENUE', 'is_active' => true]);
         $assetCoa = ChartOfAccount::create(['code' => '1-9100', 'name' => 'Bank Syariah Mandiri Uji', 'type' => 'ASSET', 'is_active' => true]);
 

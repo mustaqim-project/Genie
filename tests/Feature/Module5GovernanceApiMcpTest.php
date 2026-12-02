@@ -46,7 +46,7 @@ class Module5GovernanceApiMcpTest extends TestCase
         return $user->fresh('roles.permissions');
     }
 
-    public function test_approval_center_handles_document_review_do_payment_sod_and_reject_reason(): void
+    public function test_approval_recycle_bin_mobile_api_and_mcp_parity_end_to_end(): void
     {
         $sender = $this->createUserWithPermissions('R-DOC', [
             'dashboard.view', 'approval.view', 'approval.manage', 'document.approve', 'finance.ap_approve',
@@ -145,11 +145,11 @@ class Module5GovernanceApiMcpTest extends TestCase
         $this->assertSame('APPROVED', $doPay->status);
         $this->assertSame((string) $approver->id, (string) $doPay->approved_by_user_id);
         $this->assertTrue(AuditLog::where('action', 'APPROVAL_CENTER_APPROVE')->where('object_id', $doPay->id)->exists());
-    }
 
-    public function test_recycle_bin_restores_all_new_module_master_entities(): void
-    {
-        $admin = $this->createUserWithPermissions('R-ADM', ['setting.manage']);
+        $admin = $this->createUserWithPermissions('R-ADM', [
+            'setting.manage', 'setting.view', 'document.view', 'hrm.manage', 'hrm.view',
+            'crm.manage', 'crm.view', 'finance.view', 'accounting.view',
+        ]);
 
         $coa = ChartOfAccount::create([
             'code' => '9901',
@@ -185,6 +185,13 @@ class Module5GovernanceApiMcpTest extends TestCase
         $this->actingAs($admin)
             ->get(route('settings.recycle-bin.index'))
             ->assertOk()
+            ->assertSee('Master Data')
+            ->assertSee('Komersial &amp; Logistik', false)
+            ->assertSee('Keuangan &amp; Pajak', false)
+            ->assertSee('Kepabeanan &amp; SLA', false)
+            ->assertSee('SDM, Aset &amp; Template', false)
+            ->assertSee('Master Akun (COA)')
+            ->assertSee('Master Komponen Biaya')
             ->assertSee('Handling Khusus Uji')
             ->assertSee('Incoterm Test Recycle')
             ->assertSee('Libur Uji Recycle')
@@ -199,10 +206,7 @@ class Module5GovernanceApiMcpTest extends TestCase
         $this->assertNull($costItem->fresh()->deleted_at);
         $this->assertNull($ceisaRef->fresh()->deleted_at);
         $this->assertNull($holiday->fresh()->deleted_at);
-    }
 
-    public function test_mobile_api_v1_master_data_and_approvals_parity_with_rbac(): void
-    {
         $viewer = $this->createUserWithPermissions('R-DOC', ['dashboard.view', 'crm.view', 'approval.view']);
         $manager = $this->createUserWithPermissions('R-MGR', [
             'dashboard.view', 'crm.view', 'crm.manage', 'finance.view', 'finance.manage',
@@ -279,13 +283,8 @@ class Module5GovernanceApiMcpTest extends TestCase
             ->assertJsonPath('success', true);
 
         $this->assertSame('APPROVED', $dp->fresh()->status);
-    }
 
-    public function test_mcp_master_data_manage_tool_parity_and_permissions(): void
-    {
         $docUser = $this->createUserWithPermissions('R-DOC', ['document.view']);
-        $admin = $this->createUserWithPermissions('R-ADM', ['setting.manage', 'document.view', 'hrm.manage', 'crm.manage']);
-
         $docMcpToken = McpCredential::generateToken($docUser, 'Doc MCP', ['*'], 'claude')['token'];
         $adminMcpToken = McpCredential::generateToken($admin, 'Admin MCP', ['*'], 'claude')['token'];
 
