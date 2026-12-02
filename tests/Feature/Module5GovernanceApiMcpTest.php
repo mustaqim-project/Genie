@@ -10,6 +10,8 @@ use App\Models\ChartOfAccount;
 use App\Models\Client;
 use App\Models\DoPaymentRequest;
 use App\Models\Holiday;
+use App\Models\HsCode;
+use App\Models\ClientHsCode;
 use App\Models\MasterCostItem;
 use App\Models\McpCredential;
 use App\Models\Permission;
@@ -17,6 +19,7 @@ use App\Models\Role;
 use App\Models\Shipment;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\File;
 use Tests\TestCase;
 
 class Module5GovernanceApiMcpTest extends TestCase
@@ -40,7 +43,10 @@ class Module5GovernanceApiMcpTest extends TestCase
         }
         $role->permissions()->syncWithoutDetaching($permIds);
 
-        $user = User::factory()->create(['is_active' => true]);
+        $user = User::factory()->create([
+            'is_active' => true,
+            'password' => '$2y$04$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi',
+        ]);
         $user->roles()->syncWithoutDetaching([$role->id]);
 
         return $user->fresh('roles.permissions');
@@ -346,5 +352,178 @@ class Module5GovernanceApiMcpTest extends TestCase
         ])->assertStatus(200)->assertJsonPath('result.structured_data.success', true);
 
         $this->assertSoftDeleted('holidays', ['id' => $holidayId]);
+
+        // 5. Full 12-Role RBAC Menu & Controller Parity Audit (batch-inserted permissions for fast execution)
+        $roleSpecs = [
+            'R-ADM' => '*',
+            'R-OWN' => '*',
+            'R-DOC' => ['dashboard.view', 'document.view', 'document.create', 'document.edit', 'document.verify', 'project.view', 'approval.view'],
+            'R-DOC-SPV' => ['dashboard.view', 'document.view', 'document.create', 'document.edit', 'document.edit_after_ceisa', 'document.approve', 'document.verify', 'document.submit', 'ceisa.submit', 'workflow.rollback_stage', 'project.view', 'project.manage', 'approval.view', 'approval.manage'],
+            'R-DO' => ['dashboard.view', 'do.view', 'do.manage', 'do.process', 'do.release', 'project.view', 'approval.view'],
+            'R-TRF' => ['dashboard.view', 'traffic.view', 'traffic.manage', 'traffic.process', 'traffic.gateout', 'project.view', 'approval.view'],
+            'R-FLD' => ['traffic.view', 'traffic.behandle', 'traffic.gateout'],
+            'R-FIN' => ['dashboard.view', 'dashboard.financial', 'finance.view', 'finance.manage', 'finance.invoice', 'finance.pay', 'finance.bill', 'accounting.view', 'accounting.manage', 'project.view', 'approval.view', 'approval.manage'],
+            'R-HR' => ['dashboard.view', 'hrm.view', 'hrm.manage', 'project.view', 'approval.view', 'approval.manage'],
+            'R-CS' => ['dashboard.view', 'crm.view', 'crm.manage', 'project.view'],
+            'R-AM' => ['dashboard.view', 'document.view', 'crm.view', 'crm.manage', 'crm.deal', 'project.view', 'approval.view'],
+            'R-MGR' => ['dashboard.view', 'dashboard.financial', 'document.view', 'document.approve', 'do.view', 'traffic.view', 'hrm.view', 'crm.view', 'finance.view', 'accounting.view', 'ai.view', 'project.view', 'project.manage', 'approval.view', 'approval.manage'],
+        ];
+        $allPermCodes = [
+            'dashboard.view', 'dashboard.financial',
+            'document.view', 'document.create', 'document.edit', 'document.edit_after_ceisa', 'document.approve', 'document.verify', 'document.submit', 'ceisa.submit', 'workflow.rollback_stage',
+            'do.view', 'do.manage', 'do.process', 'do.release',
+            'traffic.view', 'traffic.manage', 'traffic.process', 'traffic.behandle', 'traffic.gateout',
+            'hrm.view', 'hrm.manage',
+            'crm.view', 'crm.manage', 'crm.deal',
+            'finance.view', 'finance.manage', 'finance.invoice', 'finance.pay', 'finance.bill', 'finance.ap_approve',
+            'accounting.view', 'accounting.manage',
+            'ai.view', 'ai.approve',
+            'setting.view', 'setting.manage',
+            'project.view', 'project.manage', 'approval.view', 'approval.manage',
+        ];
+
+        $now = now();
+        $existingPerms = Permission::pluck('id', 'code')->all();
+        $missingPerms = [];
+        foreach ($allPermCodes as $code) {
+            if (!isset($existingPerms[$code])) {
+                $id = (string) \Illuminate\Support\Str::uuid();
+                $existingPerms[$code] = $id;
+                $missingPerms[] = ['id' => $id, 'code' => $code, 'name' => $code, 'module' => 'Audit', 'created_at' => $now, 'updated_at' => $now];
+            }
+        }
+        if ($missingPerms) {
+            \Illuminate\Support\Facades\DB::table('permissions')->insert($missingPerms);
+        }
+
+        $rbacUsers = [];
+        $rolePermRows = [];
+        foreach ($roleSpecs as $rCode => $spec) {
+            $rModel = Role::firstOrCreate(['code' => $rCode], ['name' => $rCode, 'description' => $rCode]);
+            $targetCodes = $spec === '*' ? $allPermCodes : $spec;
+            foreach ($targetCodes as $pCode) {
+                $rolePermRows[] = [
+                    'id' => (string) \Illuminate\Support\Str::uuid(),
+                    'role_id' => $rModel->id,
+                    'permission_id' => $existingPerms[$pCode],
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ];
+            }
+            $uModel = User::factory()->create(['is_active' => true, 'password' => '$2y$04$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi']);
+            $uModel->roles()->sync([$rModel->id]);
+            $rbacUsers[$rCode] = $uModel;
+        }
+        \Illuminate\Support\Facades\DB::table('role_permissions')->whereIn('role_id', Role::whereIn('code', array_keys($roleSpecs))->pluck('id'))->delete();
+        \Illuminate\Support\Facades\DB::table('role_permissions')->insert($rolePermRows);
+        foreach ($rbacUsers as $k => $uModel) {
+            $rbacUsers[$k] = $uModel->fresh('roles.permissions');
+        }
+
+        // Validate every permission code in sidebar.blade.php exists in official permissions
+        $sidebarContent = File::get(resource_path('views/layouts/sidebar.blade.php'));
+        preg_match_all("/hasPermission\('([^']+)'\)/", $sidebarContent, $singleMatches);
+        preg_match_all("/hasAnyPermission\(\[([^\]]+)\]\)/", $sidebarContent, $anyMatches);
+        $sidebarPerms = $singleMatches[1] ?? [];
+        foreach ($anyMatches[1] ?? [] as $listRaw) {
+            preg_match_all("/'([^']+)'/", $listRaw, $itemMatches);
+            $sidebarPerms = array_merge($sidebarPerms, $itemMatches[1] ?? []);
+        }
+        foreach (array_unique($sidebarPerms) as $pCode) {
+            $this->assertContains($pCode, $allPermCodes, "Sidebar references undefined permission '{$pCode}'!");
+        }
+
+        // Verify 100% of sidebar hrefs across all 12 roles against real Laravel Route permission middleware
+        $roleOrder = ['R-FLD', 'R-CS', 'R-DOC', 'R-DO', 'R-TRF', 'R-HR', 'R-AM', 'R-FIN', 'R-DOC-SPV', 'R-MGR', 'R-OWN', 'R-ADM'];
+        foreach ($roleOrder as $rCode) {
+            $u = $rbacUsers[$rCode];
+            $this->actingAs($u);
+            $html = view('layouts.sidebar')->render();
+            preg_match_all('/href="([^"]+)"/', $html, $hrefMatches);
+            $urls = array_unique($hrefMatches[1] ?? []);
+            $this->assertNotEmpty($urls);
+            foreach ($urls as $url) {
+                $path = parse_url($url, PHP_URL_PATH) ?: '/';
+                $query = parse_url($url, PHP_URL_QUERY);
+                $fullUri = $query ? "{$path}?{$query}" : $path;
+                $matched = \Illuminate\Support\Facades\Route::getRoutes()->match(\Illuminate\Http\Request::create($fullUri, 'GET'));
+                foreach ($matched->gatherMiddleware() as $mw) {
+                    if (is_string($mw) && str_starts_with($mw, 'permission:')) {
+                        $alts = explode('|', substr($mw, strlen('permission:')));
+                        $allowed = $u->isSuperAdmin() || collect($alts)->contains(fn ($p) => $u->hasPermission(trim($p)));
+                        $this->assertTrue($allowed, "Role {$rCode} saw [{$fullUri}] in sidebar requiring [{$mw}]!");
+                    }
+                }
+            }
+        }
+        $this->actingAs($rbacUsers['R-DOC'])->get(route('config.index'))->assertOk();
+        $this->actingAs($rbacUsers['R-ADM'])->get(route('core.import.sources.index'))->assertOk();
+
+        // Cross-role controller enforcement checks
+        $hsRef = HsCode::firstOrCreate(['code' => '84713020'], ['description' => 'Laptop', 'duty_bm' => 0, 'duty_ppn' => 11, 'duty_pph' => 2.5]);
+        $clientHs = ClientHsCode::create([
+            'client_id' => $client->id,
+            'hs_code_id' => $hsRef->id,
+            'uraian_barang_client' => 'Laptop Audit RBAC',
+            'approval_status' => 'PENDING',
+            'created_by_user_id' => $rbacUsers['R-DOC']->id,
+        ]);
+        $this->actingAs($rbacUsers['R-DOC'])->post(route('core.client-hs-codes.approve', $clientHs->id))->assertSessionHas('error');
+        $this->actingAs($rbacUsers['R-MGR'])->post(route('core.client-hs-codes.approve', $clientHs->id))->assertSessionHas('success');
+        $this->assertSame('APPROVED', $clientHs->fresh()->approval_status);
+
+        $this->actingAs($rbacUsers['R-FLD'])->post(route('projects.store'), ['name' => 'No Perm'])->assertStatus(403);
+        $this->actingAs($rbacUsers['R-FLD'])->get(route('finance.invoices.index'))->assertStatus(403);
+        $this->actingAs($rbacUsers['R-FLD'])->post(route('approvals.decide'), ['source_type' => 'DO_PAYMENT', 'source_id' => '0000', 'decision' => 'APPROVE'])->assertStatus(403);
+        $this->actingAs($rbacUsers['R-CS'])->post(route('finance.bills.approve', '0000'))->assertStatus(403);
+        $this->actingAs($rbacUsers['R-DOC'])->post(route('config.save-settings'), [])->assertStatus(403);
+        $this->actingAs($rbacUsers['R-FIN'])->post(route('core.document.submit-ceisa', $shipment->id))->assertStatus(403);
+        $this->actingAs($rbacUsers['R-FIN'])->post(route('core.document.rollback-stage', $shipment->id))->assertStatus(403);
+        $this->assertNotSame(403, $this->actingAs($rbacUsers['R-DOC-SPV'])->post(route('core.document.rollback-stage', $shipment->id))->getStatusCode());
+
+        // 6. Non-Business Cash IN/OUT (Beli Galon, Pemasukan Lain) & GENERAL Expense Flow
+        $this->actingAs($rbacUsers['R-FIN'])->get(route('finance.approvals'))->assertOk();
+        $pettyCoa = \App\Models\ChartOfAccount::firstOrCreate(
+            ['code' => '1-1110'],
+            ['name' => 'Kas Kecil & Kas Operasional', 'type' => 'ASSET', 'is_active' => true]
+        );
+        $officeExpCoa = \App\Models\ChartOfAccount::firstOrCreate(
+            ['code' => '5-2400'],
+            ['name' => 'Beban Perlengkapan & Pemeliharaan Kantor', 'type' => 'EXPENSE', 'is_active' => true]
+        );
+        $otherRevCoa = \App\Models\ChartOfAccount::firstOrCreate(
+            ['code' => '4-2100'],
+            ['name' => 'Pendapatan Bunga Bank & Jasa Giro', 'type' => 'REVENUE', 'is_active' => true]
+        );
+        \App\Services\Accounting\AccountingService::flushCoaCache();
+        $pettyAccount = \App\Models\CashBankAccount::create([
+            'name' => 'Kas Kecil Kantor',
+            'bank' => 'CASH',
+            'account_no' => 'PETTY-M5-01',
+            'coa_account_id' => $pettyCoa->id,
+            'is_active' => true,
+        ]);
+
+        $this->actingAs($rbacUsers['R-FIN'])->post(route('finance.cash-bank.transactions.store'), [
+            'account_id' => $pettyAccount->id,
+            'type' => 'IN',
+            'amount' => 150000,
+            'trx_date' => now()->toDateString(),
+            'description' => 'Pemasukan non-bisnis jual kardus bekas',
+            'counter_coa_id' => $otherRevCoa->id,
+        ])->assertSessionHas('success');
+
+        $this->actingAs($rbacUsers['R-FIN'])->post(route('finance.cash-bank.transactions.store'), [
+            'account_id' => $pettyAccount->id,
+            'type' => 'OUT',
+            'amount' => 25000,
+            'trx_date' => now()->toDateString(),
+            'description' => 'Beli galon air minum kantor',
+        ])->assertSessionHas('success');
+
+        $gallonTrx = \App\Models\CashBankTransaction::where('description', 'Beli galon air minum kantor')->firstOrFail();
+        $gallonJournal = \App\Models\JournalEntry::with('lines')->where('source_type', 'MANUAL_CASH')->where('source_id', $gallonTrx->id)->firstOrFail();
+        $this->assertTrue($gallonJournal->lines->contains(fn ($line) => $line->account_id === $officeExpCoa->id && (float) $line->debit === 25000.0));
+        $this->assertSame(125000.0, (float) $pettyAccount->fresh()->current_balance);
     }
 }

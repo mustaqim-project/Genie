@@ -434,8 +434,20 @@
                     </div>
 
                     <div>
+                        <label for="counter_coa_id" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Akun Lawan Pembukuan (COA, Opsional)</label>
+                        <select name="counter_coa_id" id="counter_coa_id"
+                                class="w-full px-3.5 py-2.5 border border-slate-300 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white rounded-xl text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7] transition-all font-medium">
+                            <option value="">-- Otomatis (Keluar: 5-2400 Perlengkapan Kantor / Masuk: 4-2100 Pendapatan Lain) --</option>
+                            @foreach(($counterCoaAccounts ?? collect()) as $coa)
+                                <option value="{{ $coa->id }}">[{{ $coa->code }}] {{ $coa->name }} ({{ $coa->type }})</option>
+                            @endforeach
+                        </select>
+                        <p class="mt-1 text-[10px] text-slate-500 dark:text-slate-400">Untuk kebutuhan non-proyek (mis. beli galon/ATK pilih 5-2400, listrik/air 5-2300, atau pemasukan lain-lain).</p>
+                    </div>
+
+                    <div>
                         <label for="description" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Uraian / Keterangan Mutasi *</label>
-                        <input type="text" name="description" id="description" required placeholder="Contoh: Pengisian kembali kas kecil operasional"
+                        <input type="text" name="description" id="description" required placeholder="Contoh: Beli galon air kantor / Pengisian kas kecil / Pendapatan lain-lain"
                                class="w-full px-3.5 py-2.5 border border-slate-300 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white rounded-xl text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7] transition-all">
                     </div>
                 </div>

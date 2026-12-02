@@ -35,6 +35,10 @@ class CashBankController extends Controller implements HasMiddleware
             ->orderBy('name')
             ->get();
         $coaAccounts = \App\Models\ChartOfAccount::where('is_active', true)->where('type', 'ASSET')->orderBy('code')->get(['id', 'code', 'name']);
+        $counterCoaAccounts = \App\Models\ChartOfAccount::where('is_active', true)
+            ->whereIn('type', ['EXPENSE', 'REVENUE', 'EQUITY', 'LIABILITY', 'ASSET'])
+            ->orderBy('code')
+            ->get(['id', 'code', 'name', 'type']);
         $totalLiquidity = $accounts->sum(fn($acc) => $acc->current_balance);
 
         // Rekapitulasi Arus Kas Bulan Berjalan
@@ -79,6 +83,7 @@ class CashBankController extends Controller implements HasMiddleware
         return view('finance.cash_bank_index', compact(
             'accounts',
             'coaAccounts',
+            'counterCoaAccounts',
             'totalLiquidity',
             'totalInThisMonth',
             'totalOutThisMonth',
@@ -147,6 +152,7 @@ class CashBankController extends Controller implements HasMiddleware
             'trx_date' => 'required|date',
             'description' => 'required|string|max:255',
             'ref_type' => 'nullable|string|max:50',
+            'counter_coa_id' => 'nullable|uuid|exists:chart_of_accounts,id',
         ]);
 
         $amount = (float) $request->amount;
@@ -176,7 +182,8 @@ class CashBankController extends Controller implements HasMiddleware
                     $account,
                     $trx,
                     'MANUAL_CASH',
-                    auth()->id()
+                    auth()->id(),
+                    $request->input('counter_coa_id')
                 );
             });
         } catch (\DomainException $e) {

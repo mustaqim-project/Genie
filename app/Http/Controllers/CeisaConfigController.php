@@ -25,8 +25,9 @@ class CeisaConfigController extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
-            new Middleware('permission:setting.view', only: ['index']),
-            new Middleware('permission:setting.manage', except: ['index']),
+            new Middleware('permission:setting.view|setting.manage|document.view', only: ['index']),
+            new Middleware('permission:setting.manage|document.edit', only: ['storeReference', 'updateReference', 'toggleReference', 'destroyReference']),
+            new Middleware('permission:setting.manage', except: ['index', 'storeReference', 'updateReference', 'toggleReference', 'destroyReference']),
         ];
     }
 

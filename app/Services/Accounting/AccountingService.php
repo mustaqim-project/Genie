@@ -641,7 +641,9 @@ class AccountingService
             return null;
         }
 
-        $expenseCoaId = self::getCoaId('5-1400') ?? self::getCoaId('5-2100');
+        $expenseCoaId = $expense->shipment_id
+            ? (self::getCoaId('5-1400') ?? self::getCoaId('5-2100'))
+            : (self::getCoaId('5-2400') ?? self::getCoaId('5-2300') ?? self::getCoaId('5-1400') ?? self::getCoaId('5-2100'));
         $bankCoaId = self::getCoaForCashBank($account);
         if (!$expenseCoaId || !$bankCoaId) {
             return null;
@@ -733,7 +735,8 @@ class AccountingService
         CashBankAccount $account,
         CashBankTransaction $trx,
         string $trxType,
-        ?string $userId = null
+        ?string $userId = null,
+        ?string $counterCoaId = null
     ): ?JournalEntry {
         $amount = abs((float) $trx->amount);
         if ($amount <= 0) {
@@ -745,8 +748,12 @@ class AccountingService
             return null;
         }
 
+        $explicitCounterId = ($counterCoaId && ChartOfAccount::where('id', $counterCoaId)->where('is_active', true)->exists())
+            ? $counterCoaId
+            : null;
+
         if ($trxType === 'OPENING_BALANCE') {
-            $counterCoaId = self::getCoaId('3-1100');
+            $counterCoaId = $explicitCounterId ?? self::getCoaId('3-1100');
             if (!$counterCoaId) {
                 return null;
             }
@@ -755,7 +762,10 @@ class AccountingService
                 ['account_id' => $counterCoaId, 'debit' => 0, 'credit' => $amount],
             ];
         } elseif ((float) $trx->amount >= 0) {
-            $counterCoaId = self::getCoaId('4-1300') ?? self::getCoaId('4-1100');
+            $counterCoaId = $explicitCounterId
+                ?? self::getCoaId('4-2100')
+                ?? self::getCoaId('4-1300')
+                ?? self::getCoaId('4-1100');
             if (!$counterCoaId) {
                 return null;
             }
@@ -764,7 +774,11 @@ class AccountingService
                 ['account_id' => $counterCoaId, 'debit' => 0, 'credit' => $amount],
             ];
         } else {
-            $counterCoaId = self::getCoaId('5-2100') ?? self::getCoaId('5-1400');
+            $counterCoaId = $explicitCounterId
+                ?? self::getCoaId('5-2400')
+                ?? self::getCoaId('5-2300')
+                ?? self::getCoaId('5-1400')
+                ?? self::getCoaId('5-2100');
             if (!$counterCoaId) {
                 return null;
             }

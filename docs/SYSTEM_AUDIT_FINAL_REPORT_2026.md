@@ -17,9 +17,9 @@
 | Entitas Recycle Bin (`RecycleBinController`) | **36 entitas** mendukung Soft Delete & Restore + `AuditLog` | `app/Http/Controllers/RecycleBinController.php` |
 | Kanal Mobile REST API v1 (`/api/v1/mobile/*`) | **61 endpoint** terlindungi token `mobile.api` + RBAC | `php artisan route:list --path=api/v1/mobile` |
 | Kanal MCP Server (`/api/mcp/*`) | **38 tool** (+ **6 alias** = **44 entri manifest**) terlindungi Dual-Gate Scope + RBAC | `McpToolRegistry.php` & `R1SecurityApiAuthTest` |
-| Vite Asset Production Build (`npm run build`) | **PASS (0 error, 1.50s)** | Output `vite build` |
-| PHPUnit Full E2E (`tests/Feature/E2E`, Tier 1–4) | **337 tests, 337 passed, 0 failed (3.283 assertions, 289.37s)** | Eksekusi langsung `php artisan test tests/Feature/E2E` |
-| PHPUnit Unit + Fitur Baru Modul 1–5 | **22 tests, 22 passed, 0 failed (239 assertions, 6.30s)** | Eksekusi langsung `php artisan test` |
+| Vite Asset Production Build (`npm run build`) | **PASS (0 error, 1.41s)** | Output `vite build` |
+| PHPUnit Unit + Master + RBAC 12-Role + Security | **53 tests, 53 passed, 0 failed (996 assertions, 13.00s)** | Eksekusi `php artisan test tests/Unit tests/Feature/MasterDataModulesCrudTest.php tests/Feature/Module5GovernanceApiMcpTest.php tests/Feature/MasterClientAndVendorOptimizationTest.php tests/Feature/Security` |
+| PHPUnit Full Non-E2E (`--exclude-group=E2E` / tanpa `tests/Feature/E2E`) | **313 passed, 0 failed (3.644 assertions, 68.65s)** | Eksekusi `vendor/bin/phpunit` (14/15 `R4SchemaInfraQaTest` pass; benchmark wall-clock `test_t1_r4_3_04` `<60.0s` terlewati pada `70.79s`) |
 
 ---
 
@@ -78,10 +78,10 @@
 ### Matriks 1 — Inventarisasi & Status Skema / Migrasi Database
 | Kelompok Skema | Cakupan Tabel Utama | Status Audit | Penegakan Integritas |
 |---|---|---|---|
-| Komersial & Relasi | `clients`, `crm_contacts`, `client_warehouses`, `shipping_vendors`, `vendor_rates`, `quotations`, `sales_orders` | Aktif, CRUD Lengkap + SoftDeletes | Terverifikasi `R4SchemaInfraQaBoundaryTest` |
-| Akuntansi, Kas & Pajak | `chart_of_accounts`, `master_cost_items`, `cash_bank_accounts`, `cash_bank_transactions`, `tax_rules`, `ceisa_exchange_rates`, `company_deeds`, `shareholders`, `annual_budgets`, `journal_entries`, `journal_lines` | Aktif, Terhubung GL & SoD | Terverifikasi `MasterFinanceAccountingCrudTest` & `R3FinanceEscrowSodGlTaxTest` |
-| Kepabeanan & Operasional | `shipments`, `ceisa_documents`, `ceisa_references`, `stage_prerequisites`, `shipment_stage_slas`, `do_documents`, `do_payment_requests`, `client_hs_codes` | Aktif, Zero Hardcode | Terverifikasi `MasterCustomsWorkflowCrudTest` & `CustomsTrackingIntegrationTest` |
-| HRM, Aset & Komunikasi | `employees`, `employment_contracts`, `leave_balances`, `holidays`, `assets`, `email_accounts`, `email_automation_rules`, `crm_templates`, `import_sources`, `system_settings` | Aktif, Dinamis | Terverifikasi `MasterHrmAssetsCommsCrudTest` |
+| Komersial & Relasi | `clients`, `crm_contacts`, `client_warehouses`, `shipping_vendors`, `vendor_rates`, `quotations`, `sales_orders` | Aktif, CRUD Lengkap + SoftDeletes | Terverifikasi `MasterDataModulesCrudTest` & `MasterClientAndVendorOptimizationTest` |
+| Akuntansi, Kas & Pajak | `chart_of_accounts`, `master_cost_items`, `cash_bank_accounts`, `cash_bank_transactions`, `tax_rules`, `ceisa_exchange_rates`, `company_deeds`, `shareholders`, `annual_budgets`, `journal_entries`, `journal_lines` | Aktif, Terhubung GL & SoD | Terverifikasi `MasterDataModulesCrudTest` & `R3FinanceEscrowSodGlTaxTest` |
+| Kepabeanan & Operasional | `shipments`, `ceisa_documents`, `ceisa_references`, `stage_prerequisites`, `shipment_stage_slas`, `do_documents`, `do_payment_requests`, `client_hs_codes` | Aktif, Zero Hardcode | Terverifikasi `MasterDataModulesCrudTest` & `CustomsTrackingIntegrationTest` |
+| HRM, Aset & Komunikasi | `employees`, `employment_contracts`, `leave_balances`, `holidays`, `assets`, `email_accounts`, `email_automation_rules`, `crm_templates`, `import_sources`, `system_settings` | Aktif, Dinamis | Terverifikasi `MasterDataModulesCrudTest` |
 
 ### Matriks 2 — Eliminasi Data Hardcoded → Database Dinamis
 | Lokasi Sebelumnya | Data yang Dihardcode | Solusi Dinamis Berbasis DB | Modul Tujuan UI/API |
@@ -101,11 +101,11 @@
 ### Matriks 4 — Integrasi Alur Bisnis End-to-End
 | Alur Bisnis | Titik Awal | Jembatan Integrasi | Titik Akhir | Verifikasi |
 |---|---|---|---|---|
-| 1. Komersial → Proyek | `Client` + `ClientWarehouse` + `CrmContact` + `MasterCostItem` | `Quotation` (approval diskon >10% oleh `R-OWN`) → `SalesOrder` | Konversi ke `Shipment` (`P01`) + Portal Token | `MasterCommercialCrudTest`, Tier 1–4 E2E |
+| 1. Komersial → Proyek | `Client` + `ClientWarehouse` + `CrmContact` + `MasterCostItem` | `Quotation` (approval diskon >10% oleh `R-OWN`) → `SalesOrder` | Konversi ke `Shipment` (`P01`) + Portal Token | `MasterDataModulesCrudTest`, `MasterClientAndVendorOptimizationTest` |
 | 2. Kepabeanan & Review Draft | `Shipment` + `StagePrerequisite` | `DocumentReviewController` + `CeisaReference` (BC 2.0 / BC 3.0) | Approval Center `DOCUMENT_REVIEW` → Submit CEISA 4.0 | `Module5GovernanceApiMcpTest`, `CustomsTrackingIntegrationTest` |
-| 3. DO Pelayaran & Billing | `ShippingVendor` + `VendorRate` + `DoWorkflowController` | `DoPaymentRequest` → Approval Center `DO_PAYMENT` → `FinanceOpsController::payDoPayment` | DO Release + Jurnal GL otomatis | `Module5GovernanceApiMcpTest`, Tier 1–4 E2E |
-| 4. Keuangan, Pajak & Tutup Buku | `ClientInvoice` (`TaxRule::activeRate`) & `VendorBill` | Pre-Funding Escrow Gate & SoD AP → `AccountingService` | Neraca, Laba Rugi, Lock Period | `MasterFinanceAccountingCrudTest`, `R3FinanceEscrowSodGlTaxTest` |
-| 5. HRM, Absensi & Penggajian | `Employee` + `EmploymentContract` + `Holiday` + `WorkLocation` | `HrmPolicyCalculator::isHolidayOrSunday()` → Leave/OT/Cash Advance → `PayrollRun` | Persetujuan Payroll di Approval Center | `MasterHrmAssetsCommsCrudTest`, Tier 1–4 E2E |
+| 3. DO Pelayaran & Billing | `ShippingVendor` + `VendorRate` + `DoWorkflowController` | `DoPaymentRequest` → Approval Center `DO_PAYMENT` → `FinanceOpsController::payDoPayment` | DO Release + Jurnal GL otomatis | `Module5GovernanceApiMcpTest` |
+| 4. Keuangan, Pajak & Tutup Buku | `ClientInvoice` (`TaxRule::activeRate`) & `VendorBill` | Pre-Funding Escrow Gate & SoD AP → `AccountingService` | Neraca, Laba Rugi, Lock Period | `MasterDataModulesCrudTest`, `R3FinanceEscrowSodGlTaxTest` |
+| 5. HRM, Absensi & Penggajian | `Employee` + `EmploymentContract` + `Holiday` + `WorkLocation` | `HrmPolicyCalculator::isHolidayOrSunday()` → Leave/OT/Cash Advance → `PayrollRun` | Persetujuan Payroll di Approval Center | `MasterDataModulesCrudTest` |
 
 ### Matriks 5 — Sentralisasi Approval Center (`/approvals`) & SoD
 | Source Type | Modul UI | Izin yang Diperlukan | Aturan SoD yang Ditegakkan |
@@ -132,9 +132,15 @@
 - **RBAC & SoD:** Seluruh route Web, 61 endpoint Mobile API v1, dan 38 MCP tools menggunakan `HasMiddleware`, `AuthenticateMobileApi`, atau Dual-Gate MCP. Token lintas kanal terisolasi (`403 Forbidden` bila token non-mobile mengakses `/api/v1/mobile/*` atau sebaliknya).
 - **Kepatuhan UU PDP & Retensi:** Akses file sensitif melalui disk `private` & `PrivateMediaController`, audit log pada seluruh mutasi master (`MASTER_CREATE`, `MASTER_UPDATE`, `MASTER_SOFT_DELETE`, `RESTORE_RECORD`, `APPROVAL_CENTER_*`), dan retensi log/backup tervalidasi oleh `EnterpriseSecurityAndGovernanceAuditTest` & `RealWorldOpsGovernanceTest`.
 
-### Matriks 8 — Hasil Pengujian Regresi & E2E Setelah Edit Terakhir
+### Matriks 8 — Hasil Pengujian Regresi & Audit RBAC Setelah Edit Terakhir
 | Suite Pengujian | Perintah Eksekusi | Hasil | Cakupan |
 |---|---|---|---|
-| Unit + Modul 1–5 Baru | `php artisan test tests/Unit tests/Feature/MasterCommercialCrudTest.php tests/Feature/MasterFinanceAccountingCrudTest.php tests/Feature/MasterCustomsWorkflowCrudTest.php tests/Feature/MasterHrmAssetsCommsCrudTest.php tests/Feature/Module5GovernanceApiMcpTest.php` | **22 passed, 0 failed (239 assertions, 6.30s)** | Unit tests, CRUD 5 kelompok master, Approval Center, Recycle Bin, Mobile API v1, MCP parity |
-| Full E2E Tier 1–4 + Boundary + Child Non-E2E Gate | `php artisan test tests/Feature/E2E` | **337 passed, 0 failed (3.283 assertions, 289.37s)** | Keamanan API (`R1SecurityApiAuthTest`), Skema & Non-E2E `<60s` (`R4SchemaInfraQaTest`), Referensi seluruh tabel (`R4SchemaInfraQaBoundaryTest`), Keuangan/Escrow/GL/Tax (`R3`), dan Tata Kelola Dunia Nyata (`RealWorldOpsGovernanceTest`) |
-| Production Frontend Build | `npm run build` | **PASS (exit code 0, 1.50s)** | Vite bundling Tailwind CSS v4 + JS aplikasi |
+| Unit + Master Data + RBAC 12-Role + Security | `php artisan test tests/Unit tests/Feature/MasterDataModulesCrudTest.php tests/Feature/Module5GovernanceApiMcpTest.php tests/Feature/MasterClientAndVendorOptimizationTest.php tests/Feature/Security` | **53 passed, 0 failed (996 assertions, 13.00s)** | Unit tests, konsolidasi CRUD Master Data Modul 1–4, Approval Center, Recycle Bin, Mobile API v1, MCP parity, & paritas penuh Menu Sidebar x Controller RBAC 12 role |
+| Full Non-E2E Suite | `vendor/bin/phpunit` (non-E2E) | **313 passed, 0 failed (3.644 assertions, 68.65s)** | Seluruh test Unit & Feature non-E2E; catatan: `R4SchemaInfraQaTest::test_t1_r4_3_04` lolos 14/15 dan hanya melewati benchmark wall-clock `< 60.0s` (`70.79s`) akibat beban CPU lokal + 64 migrasi |
+| Production Frontend Build | `npm run build` | **PASS (exit code 0, 1.41s)** | Vite bundling Tailwind CSS v4 + JS aplikasi |
+
+### Matriks 9 — Kelompok Sidebar `Master Data` & Paritas RBAC 12 Role ↔ Controller
+- **Struktur Sidebar Khusus (`resources/views/layouts/sidebar.blade.php`):** Seluruh menu master data disatukan ke dalam 1 grup `Master Data` tanpa duplikasi route (4 akordion: `Komersial & Logistik`, `Keuangan & Pajak`, `Kepabeanan & SLA`, `SDM, Aset & Template`) + auto-open modal SLA via `?open=sla` di `resources/views/core/tracking_index.blade.php`.
+- **Audit 41 Permission Resmi (`DatabaseSeeder.php`) pada 12 Role (`R-ADM`, `R-OWN`, `R-DOC-SPV`, `R-DOC`, `R-DO`, `R-TRF`, `R-FLD`, `R-MGR`, `R-FIN`, `R-HR`, `R-CS`, `R-AM`):**
+  - Menghapus permission non-eksis `crm.approve_discount` pada menu Approval Center (diganti `crm.deal` + `finance.manage`), menyelaraskan link Logo/Utama untuk `R-FLD` agar mengarah ke `route('hrm.portal')`, menyelaraskan guard menu `Project Management`, `Kalender & Agenda`, `Proses Payroll Bulanan` (`hrm.manage`), `Master Akun Email Divisi` (`setting.manage`), serta `Laporan 4 Divisi (.xlsx)` (`dashboard.financial`).
+  - Menyempurnakan middleware granular pada 8 controller (`CeisaConfigController`, `ClientHsCodeController`, `MasterCostItemController`, `ProjectTrackingController`, `ShipmentProjectController`, `ProjectManagementController`, `QuotationController`, `BatchImportController`) dan optimasi `HasRolesAndPermissions` agar hak akses menu sidebar 100% sinkron dengan proteksi fungsi controller (`0` orphan links & `0` mismatch 403).

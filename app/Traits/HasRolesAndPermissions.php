@@ -39,7 +39,13 @@ trait HasRolesAndPermissions
      */
     public function isSuperAdmin(): bool
     {
-        return $this->hasRole(['R-ADM', 'R-OWN']);
+        foreach ($this->roles as $role) {
+            if ($role->code === 'R-ADM' || $role->code === 'R-OWN') {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -70,9 +76,11 @@ trait HasRolesAndPermissions
             return true;
         }
 
-        foreach ($permissions as $perm) {
-            if ($this->hasPermission($perm)) {
-                return true;
+        foreach ($this->roles as $role) {
+            foreach ($permissions as $perm) {
+                if ($role->hasPermission($perm)) {
+                    return true;
+                }
             }
         }
 

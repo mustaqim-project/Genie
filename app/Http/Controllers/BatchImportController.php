@@ -28,8 +28,10 @@ class BatchImportController extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
-            new Middleware('permission:document.view', only: ['index', 'show', 'review', 'previewDocument', 'jumpRequests', 'sourcesIndex']),
-            new Middleware('permission:document.create|document.edit', only: ['store', 'updateField', 'applyToShipment', 'jumpStage', 'destroy', 'destroyDocument', 'storeSource', 'destroySource']),
+            new Middleware('permission:document.view', only: ['index', 'show', 'review', 'previewDocument', 'jumpRequests']),
+            new Middleware('permission:document.view|document.edit|setting.manage', only: ['sourcesIndex']),
+            new Middleware('permission:document.create|document.edit|setting.manage', only: ['storeSource', 'destroySource']),
+            new Middleware('permission:document.create|document.edit', only: ['store', 'updateField', 'applyToShipment', 'jumpStage', 'destroy', 'destroyDocument']),
             new Middleware('permission:document.approve', only: ['approveJumpRequest', 'rejectJumpRequest']),
         ];
     }

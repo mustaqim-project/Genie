@@ -22,8 +22,12 @@ class ShipmentProjectController extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
-            new Middleware('permission:document.view', only: ['index', 'show', 'downloadDocument', 'previewDocument', 'previewItemDocument', 'systemSources', 'loadModal', 'loadShowModal']),
-            new Middleware('permission:document.create|document.edit', except: ['index', 'show', 'downloadDocument', 'previewDocument', 'previewItemDocument', 'systemSources', 'loadModal', 'loadShowModal']),
+            new Middleware('permission:document.view', only: ['index', 'show', 'downloadDocument', 'previewDocument', 'previewItemDocument', 'systemSources', 'loadModal', 'loadShowModal', 'verifyPackingList', 'discrepancies']),
+            new Middleware('permission:document.verify', only: ['verifyDocument', 'verifyAllDocuments', 'verifyItemDocument']),
+            new Middleware('permission:document.verify|document.edit', only: ['resolveDiscrepancy']),
+            new Middleware('permission:document.submit|ceisa.submit', only: ['generateAndSubmitCeisa']),
+            new Middleware('permission:workflow.rollback_stage', only: ['rollbackStage']),
+            new Middleware('permission:document.create|document.edit', except: ['index', 'show', 'downloadDocument', 'previewDocument', 'previewItemDocument', 'systemSources', 'loadModal', 'loadShowModal', 'verifyPackingList', 'discrepancies', 'verifyDocument', 'verifyAllDocuments', 'verifyItemDocument', 'resolveDiscrepancy', 'generateAndSubmitCeisa', 'rollbackStage']),
         ];
     }
     protected ShipmentWorkflowService $workflowService;

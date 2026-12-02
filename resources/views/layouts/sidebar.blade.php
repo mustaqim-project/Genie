@@ -16,6 +16,12 @@
     $subLinkBase = 'flex items-center gap-2 px-2.5 py-1.5 rounded-[8px] text-[12px] leading-snug font-medium transition-all active:scale-[0.98]';
     $subLinkActive = 'bg-[#0284c7] text-white font-semibold shadow-[0_1.5px_4px_rgba(2,132,199,0.28)]';
     $subLinkIdle = 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-black/[0.04] dark:hover:bg-white/[0.05]';
+
+    $u = auth()->user();
+    $isSuper = !$u || $u->isSuperAdmin();
+    if ($u && !$isSuper) {
+        $u->loadMissing('roles.permissions');
+    }
 @endphp
 
 <!-- Mobile Backdrop Blur Sheet -->
@@ -42,7 +48,7 @@
     <!-- 1. APPLE macOS STYLE HEADER & BRAND LOGO -->
     <div :class="sidebarCollapsed ? 'lg:h-auto lg:py-3 lg:px-0 lg:flex-col lg:gap-2 lg:justify-center' : 'h-14 px-3.5 justify-between'"
          class="flex items-center border-b border-black/[0.06] dark:border-white/[0.08] bg-white/40 dark:bg-white/[0.02] shrink-0 transition-all duration-200">
-        <a href="{{ route('dashboard') }}"
+        <a href="{{ ($isSuper || $u->hasPermission('dashboard.view')) ? route('dashboard') : route('hrm.portal') }}"
            :class="sidebarCollapsed ? 'lg:justify-center' : ''"
            class="flex items-center gap-2.5 overflow-hidden group min-w-0">
             <div class="w-8 h-8 rounded-[9px] bg-gradient-to-tr from-[#0284c7] to-[#5856D6] flex items-center justify-center text-white font-bold shadow-xs flex-shrink-0">
@@ -84,8 +90,8 @@
             <div x-show="!sidebarCollapsed" class="px-2.5 mb-1.5 text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400 dark:text-slate-500">
                 Utama
             </div>
-            @if(!auth()->check() || auth()->user()->hasPermission('dashboard.view'))
-            <a href="{{ route('dashboard') }}"
+            @if($isSuper || $u->hasPermission('dashboard.view'))
+            <a href="{{ ($isSuper || $u->hasPermission('dashboard.view')) ? route('dashboard') : route('hrm.portal') }}"
                :class="sidebarCollapsed ? 'lg:w-10 lg:h-10 lg:mx-auto lg:px-0 lg:justify-center' : 'w-full px-2.5 py-2'"
                class="{{ $navLinkBase }} {{ request()->routeIs('dashboard') ? $navLinkActive : $navLinkIdle }}"
                title="Dashboard & KPI Operasional">
@@ -127,7 +133,7 @@
             </a>
 
             <!-- MENU APPROVAL CENTER -->
-            @if(!auth()->check() || auth()->user()->hasAnyPermission(['approval.view', 'finance.ap_approve', 'document.approve', 'setting.manage', 'hrm.manage', 'crm.approve_discount']))
+            @if($isSuper || $u->hasAnyPermission(['approval.view', 'approval.manage', 'finance.ap_approve', 'finance.manage', 'document.approve', 'hrm.manage', 'crm.deal', 'setting.manage']))
             @php
                 $pendingApprovalsSidebarCount = (auth()->check() && \Illuminate\Support\Facades\Schema::hasTable('approvals'))
                     ? \App\Models\Approval::where('status', 'PENDING')->count()
@@ -161,7 +167,7 @@
             </div>
 
             <!-- MENU 1: PROYEK PENGAPALAN & DOKUMEN PABEAN (ACCORDION SUBMENU) -->
-            @if(!auth()->check() || auth()->user()->hasPermission('document.view'))
+            @if($isSuper || $u->hasPermission('document.view'))
             @php $isDocActive = request()->routeIs('core.document.*', 'bc20.*', 'bc30.*', 'core.import.index', 'core.import.jump*'); @endphp
             <div x-data="{ open: {{ $isDocActive ? 'true' : 'false' }} }" class="space-y-0.5">
                 <button type="button"
@@ -210,7 +216,7 @@
             @endif
 
             <!-- MENU TRACKING PROJECT (11 POS WORKFLOW) -->
-            @if(!auth()->check() || auth()->user()->hasPermission('document.view') || auth()->user()->hasPermission('traffic.view') || auth()->user()->hasPermission('do.view'))
+            @if($isSuper || $u->hasPermission('document.view') || $u->hasPermission('traffic.view') || $u->hasPermission('do.view'))
             <a href="{{ route('core.tracking.index') }}"
                :class="sidebarCollapsed ? 'lg:w-10 lg:h-10 lg:mx-auto lg:px-0 lg:justify-center' : 'w-full px-2.5 py-2'"
                class="{{ $navLinkBase }} {{ request()->routeIs('core.tracking.*') && request('open') !== 'sla' ? $navLinkActive : $navLinkIdle }}"
@@ -221,7 +227,7 @@
             @endif
 
             <!-- MENU 2: TIM DO (DELIVERY ORDER) -->
-            @if(!auth()->check() || auth()->user()->hasPermission('do.view'))
+            @if($isSuper || $u->hasPermission('do.view'))
             <a href="{{ route('core.do.index') }}"
                :class="sidebarCollapsed ? 'lg:w-10 lg:h-10 lg:mx-auto lg:px-0 lg:justify-center' : 'w-full px-2.5 py-2'"
                class="{{ $navLinkBase }} {{ request()->routeIs('core.do.*', 'do.*') ? $navLinkActive : $navLinkIdle }}"
@@ -232,7 +238,7 @@
             @endif
 
             <!-- MENU 3: TIM TRAFFIC & LAPANGAN -->
-            @if(!auth()->check() || auth()->user()->hasPermission('traffic.view'))
+            @if($isSuper || $u->hasPermission('traffic.view'))
             <a href="{{ route('core.traffic.index') }}"
                :class="sidebarCollapsed ? 'lg:w-10 lg:h-10 lg:mx-auto lg:px-0 lg:justify-center' : 'w-full px-2.5 py-2'"
                class="{{ $navLinkBase }} {{ request()->routeIs('core.traffic.*', 'traffic.*') ? $navLinkActive : $navLinkIdle }}"
@@ -255,7 +261,7 @@
             </div>
 
             <!-- MENU 1: KEUANGAN (FINANCE) - ACCORDION SUBMENU -->
-            @if(!auth()->check() || auth()->user()->hasPermission('finance.view'))
+            @if($isSuper || $u->hasPermission('finance.view'))
             @php $isFinActive = request()->routeIs('finance.invoices.*', 'finance.deposits.*', 'finance.pnl*', 'finance.bills.*', 'finance.approvals*'); @endphp
             <div x-data="{ open: {{ $isFinActive ? 'true' : 'false' }} }" class="space-y-0.5">
                 <button type="button"
@@ -300,12 +306,18 @@
                         <span class="w-1.5 h-1.5 rounded-full shrink-0 {{ request()->routeIs('finance.bills.*') ? 'bg-white' : 'bg-slate-300 dark:bg-slate-600' }}"></span>
                         <span class="truncate">Hutang Vendor Pelayaran</span>
                     </a>
+                    <a href="{{ route('finance.approvals') }}"
+                       class="{{ $subLinkBase }} {{ request()->routeIs('finance.approvals*') ? $subLinkActive : $subLinkIdle }}"
+                       title="Pengajuan Expense Umum / Non-Proyek, Pencairan Kas & Verifikasi Keuangan">
+                        <span class="w-1.5 h-1.5 rounded-full shrink-0 {{ request()->routeIs('finance.approvals*') ? 'bg-white' : 'bg-slate-300 dark:bg-slate-600' }}"></span>
+                        <span class="truncate">Expense &amp; Pencairan Kas</span>
+                    </a>
                 </div>
             </div>
             @endif
 
             <!-- MENU 2: AKUNTANSI & BUKU BESAR -->
-            @if(!auth()->check() || auth()->user()->hasPermission('accounting.view'))
+            @if($isSuper || $u->hasPermission('accounting.view'))
             <a href="{{ route('accounting.index') }}"
                :class="sidebarCollapsed ? 'lg:w-10 lg:h-10 lg:mx-auto lg:px-0 lg:justify-center' : 'w-full px-2.5 py-2'"
                class="{{ $navLinkBase }} {{ request()->routeIs('accounting.index', 'accounting.journals*') ? $navLinkActive : $navLinkIdle }}"
@@ -316,7 +328,7 @@
             @endif
 
             <!-- MENU 3: LAPORAN 4 DIVISI (.XLSX) -->
-            @if(!auth()->check() || auth()->user()->hasPermission('accounting.view') || auth()->user()->hasPermission('finance.view'))
+            @if($isSuper || $u->hasAnyPermission(['dashboard.financial', 'accounting.view', 'finance.view']))
             <a href="{{ route('reports.division.index') }}"
                :class="sidebarCollapsed ? 'lg:w-10 lg:h-10 lg:mx-auto lg:px-0 lg:justify-center' : 'w-full px-2.5 py-2'"
                class="{{ $navLinkBase }} {{ request()->routeIs('reports.division.*') ? $navLinkActive : $navLinkIdle }}"
@@ -327,6 +339,7 @@
             @endif
 
             <!-- MENU 4: PROJECT MANAGEMENT & TO-DO -->
+            @if($isSuper || $u->hasAnyPermission(['project.view', 'dashboard.view', 'document.view', 'hrm.view', 'crm.view']))
             <a href="{{ route('projects.index') }}"
                :class="sidebarCollapsed ? 'lg:w-10 lg:h-10 lg:mx-auto lg:px-0 lg:justify-center' : 'w-full px-2.5 py-2'"
                class="{{ $navLinkBase }} {{ request()->routeIs('projects.*') ? $navLinkActive : $navLinkIdle }}"
@@ -334,8 +347,10 @@
                 <i data-lucide="folder-kanban" class="w-4 h-4 flex-shrink-0 {{ request()->routeIs('projects.*') ? 'text-white' : 'text-slate-400 dark:text-slate-500 group-hover:text-slate-900 dark:group-hover:text-white' }}"></i>
                 <span x-show="!sidebarCollapsed" class="truncate">Project Management</span>
             </a>
+            @endif
 
             <!-- MENU 6: KALENDER KEGIATAN & AGENDA (GOOGLE CALENDAR) -->
+            @if($isSuper || $u->hasAnyPermission(['dashboard.view', 'document.view', 'hrm.view', 'crm.view']))
             <a href="{{ route('calendar.index') }}"
                :class="sidebarCollapsed ? 'lg:w-10 lg:h-10 lg:mx-auto lg:px-0 lg:justify-center' : 'w-full px-2.5 py-2'"
                class="{{ $navLinkBase }} {{ request()->routeIs('calendar.*') ? $navLinkActive : $navLinkIdle }}"
@@ -343,6 +358,7 @@
                 <i data-lucide="calendar-days" class="w-4 h-4 flex-shrink-0 {{ request()->routeIs('calendar.*') ? 'text-white' : 'text-slate-400 dark:text-slate-500 group-hover:text-slate-900 dark:group-hover:text-white' }}"></i>
                 <span x-show="!sidebarCollapsed" class="truncate">Kalender &amp; Agenda</span>
             </a>
+            @endif
         </div>
 
         <div x-show="sidebarCollapsed" x-cloak class="hidden lg:block w-7 h-px mx-auto my-2 bg-black/[0.08] dark:bg-white/[0.1]"></div>
@@ -356,7 +372,7 @@
             </div>
 
             <!-- MENU 1: CRM & RELASI BISNIS (ACCORDION SUBMENU) -->
-            @if(!auth()->check() || auth()->user()->hasPermission('crm.view'))
+            @if($isSuper || $u->hasPermission('crm.view'))
             @php $isCrmActive = request()->routeIs('crm.quotations.*', 'crm.sales-*'); @endphp
             <div x-data="{ open: {{ $isCrmActive ? 'true' : 'false' }} }" class="space-y-0.5">
                 <button type="button"
@@ -400,14 +416,13 @@
 
             <!-- MENU 2: KOMUNIKASI & OMNICHANNEL (ACCORDION SUBMENU) -->
             @php
-                $canEmailCenter = !auth()->check()
-                    || auth()->user()->hasPermission('finance.view')
-                    || auth()->user()->hasPermission('document.view')
-                    || auth()->user()->hasPermission('traffic.view')
-                    || auth()->user()->hasPermission('hrm.view')
-                    || auth()->user()->hasPermission('do.view')
-                    || auth()->user()->hasPermission('setting.manage');
-                $canCrmComm = !auth()->check() || auth()->user()->hasPermission('crm.view');
+                $canEmailCenter = $isSuper || $u->hasPermission('finance.view')
+                    || $u->hasPermission('document.view')
+                    || $u->hasPermission('traffic.view')
+                    || $u->hasPermission('hrm.view')
+                    || $u->hasPermission('do.view')
+                    || $u->hasPermission('setting.manage');
+                $canCrmComm = $isSuper || $u->hasPermission('crm.view');
             @endphp
             @if($canCrmComm || $canEmailCenter)
             @php $isCommActive = request()->routeIs('inbox.*', 'whatsapp.*', 'social-media.*', 'email-center.index', 'email-center.thread*', 'email-center.automations*'); @endphp
@@ -461,11 +476,11 @@
             @endif
 
             <!-- MENU 3: KEPEGAWAIAN (HRM) - ACCORDION SUBMENU -->
-            @if(!auth()->check() || auth()->user()->hasPermission('hrm.view'))
+            @if($isSuper || $u->hasPermission('hrm.view'))
             @php $isHrmActive = request()->routeIs('hrm.payrolls.*', 'hrm.payroll.*', 'hrm.portal*'); @endphp
             <div x-data="{ open: {{ $isHrmActive ? 'true' : 'false' }} }" class="space-y-0.5">
                 <button type="button"
-                        @click="if (sidebarCollapsed) { window.location.href = '{{ route('hrm.payrolls.create') }}'; } else { open = !open; }"
+                        @click="if (sidebarCollapsed) { window.location.href = '{{ ($isSuper || $u->hasPermission('hrm.manage')) ? route('hrm.payrolls.create') : route('hrm.portal') }}'; } else { open = !open; }"
                         :class="sidebarCollapsed ? 'lg:w-10 lg:h-10 lg:mx-auto lg:px-0 lg:justify-center {{ $isHrmActive ? 'lg:bg-[#AF52DE]/15 dark:lg:bg-[#BF5AF2]/20' : '' }}' : 'w-full px-2.5 py-2 justify-between'"
                         class="{{ $navGroupBase }} {{ $isHrmActive ? $navGroupActive : $navGroupIdle }}"
                         title="Penggajian Bulanan & Portal Mandiri Karyawan">
@@ -484,11 +499,13 @@
                 <div x-show="open && !sidebarCollapsed"
                      x-collapse
                      class="ml-3.5 pl-2.5 border-l border-black/[0.08] dark:border-white/[0.1] space-y-0.5 mt-1 mb-1">
+                    @if($isSuper || $u->hasPermission('hrm.manage'))
                     <a href="{{ route('hrm.payrolls.create') }}"
                        class="{{ $subLinkBase }} {{ request()->routeIs('hrm.payrolls.*') || request()->routeIs('hrm.payroll.*') ? $subLinkActive : $subLinkIdle }}">
                         <span class="w-1.5 h-1.5 rounded-full shrink-0 {{ request()->routeIs('hrm.payrolls.*') || request()->routeIs('hrm.payroll.*') ? 'bg-white' : 'bg-slate-300 dark:bg-slate-600' }}"></span>
                         <span class="truncate">Proses Payroll Bulanan</span>
                     </a>
+                    @endif
                     <a href="{{ route('hrm.portal') }}"
                        class="{{ $subLinkBase }} {{ request()->routeIs('hrm.portal*') ? $subLinkActive : $subLinkIdle }}">
                         <span class="w-1.5 h-1.5 rounded-full shrink-0 {{ request()->routeIs('hrm.portal*') ? 'bg-white' : 'bg-slate-300 dark:bg-slate-600' }}"></span>
@@ -503,11 +520,10 @@
         <!-- GRUP 5: MASTER DATA DINAMIS (TERPUSAT)                         -->
         <!-- ============================================================== -->
         @php
-            $u = auth()->user();
-            $canMasterCommercial = !$u || $u->hasAnyPermission(['crm.view', 'do.view', 'traffic.view', 'document.view', 'setting.view']);
-            $canMasterFinance = !$u || $u->hasAnyPermission(['accounting.view', 'finance.view', 'crm.view']);
-            $canMasterCustoms = !$u || $u->hasAnyPermission(['setting.manage', 'document.view', 'document.edit', 'do.view', 'traffic.view']);
-            $canMasterHrmComms = !$u || $u->hasAnyPermission(['hrm.view', 'setting.view', 'setting.manage', 'finance.view', 'document.view', 'crm.view']);
+            $canMasterCommercial = $isSuper || $u->hasAnyPermission(['crm.view', 'do.view', 'traffic.view', 'document.view', 'setting.view']);
+            $canMasterFinance = $isSuper || $u->hasAnyPermission(['accounting.view', 'finance.view', 'crm.view', 'setting.view', 'setting.manage']);
+            $canMasterCustoms = $isSuper || $u->hasAnyPermission(['setting.view', 'setting.manage', 'document.view', 'document.edit', 'do.view', 'traffic.view']);
+            $canMasterHrmComms = $isSuper || $u->hasAnyPermission(['hrm.view', 'setting.view', 'setting.manage']);
         @endphp
         @if($canMasterCommercial || $canMasterFinance || $canMasterCustoms || $canMasterHrmComms)
         <div x-show="sidebarCollapsed" x-cloak class="hidden lg:block w-7 h-px mx-auto my-2 bg-black/[0.08] dark:bg-white/[0.1]"></div>
@@ -522,7 +538,7 @@
             @php $isMasterComActive = request()->routeIs('crm.index', 'crm.clients.*', 'vendors.*', 'core.client-hs-codes.*'); @endphp
             <div x-data="{ open: {{ $isMasterComActive ? 'true' : 'false' }} }" class="space-y-0.5">
                 <button type="button"
-                        @click="if (sidebarCollapsed) { window.location.href = '{{ (!$u || $u->hasPermission('crm.view')) ? route('crm.index') : route('vendors.index') }}'; } else { open = !open; }"
+                        @click="if (sidebarCollapsed) { window.location.href = '{{ ($isSuper || $u->hasPermission('crm.view')) ? route('crm.index') : ($u->hasAnyPermission(['do.view', 'traffic.view', 'setting.view']) ? route('vendors.index') : route('core.client-hs-codes.index')) }}'; } else { open = !open; }"
                         :class="sidebarCollapsed ? 'lg:w-10 lg:h-10 lg:mx-auto lg:px-0 lg:justify-center {{ $isMasterComActive ? 'lg:bg-[#0284c7]/15 dark:lg:bg-[#0A84FF]/20' : '' }}' : 'w-full px-2.5 py-2 justify-between'"
                         class="{{ $navGroupBase }} {{ $isMasterComActive ? $navGroupActive : $navGroupIdle }}"
                         title="Master Klien, Gudang, Vendor Pelayaran & Truk, Kamus HS Klien">
@@ -539,21 +555,21 @@
                 <div x-show="open && !sidebarCollapsed"
                      x-collapse
                      class="ml-3.5 pl-2.5 border-l border-black/[0.08] dark:border-white/[0.1] space-y-0.5 mt-1 mb-1">
-                    @if(!$u || $u->hasPermission('crm.view'))
+                    @if($isSuper || $u->hasPermission('crm.view'))
                     <a href="{{ route('crm.index') }}"
                        class="{{ $subLinkBase }} {{ request()->routeIs('crm.index', 'crm.clients.*') ? $subLinkActive : $subLinkIdle }}">
                         <span class="w-1.5 h-1.5 rounded-full shrink-0 {{ request()->routeIs('crm.index', 'crm.clients.*') ? 'bg-white' : 'bg-slate-300 dark:bg-slate-600' }}"></span>
                         <span class="truncate">Master Klien, PIC &amp; Gudang</span>
                     </a>
                     @endif
-                    @if(!$u || $u->hasAnyPermission(['crm.view', 'do.view', 'traffic.view', 'setting.view']))
+                    @if($isSuper || $u->hasAnyPermission(['crm.view', 'do.view', 'traffic.view', 'setting.view']))
                     <a href="{{ route('vendors.index') }}"
                        class="{{ $subLinkBase }} {{ request()->routeIs('vendors.*') ? $subLinkActive : $subLinkIdle }}">
                         <span class="w-1.5 h-1.5 rounded-full shrink-0 {{ request()->routeIs('vendors.*') ? 'bg-white' : 'bg-slate-300 dark:bg-slate-600' }}"></span>
                         <span class="truncate">Vendor Pelayaran &amp; Truk</span>
                     </a>
                     @endif
-                    @if(!$u || $u->hasPermission('document.view'))
+                    @if($isSuper || $u->hasPermission('document.view'))
                     <a href="{{ route('core.client-hs-codes.index') }}"
                        class="{{ $subLinkBase }} {{ request()->routeIs('core.client-hs-codes.*') ? $subLinkActive : $subLinkIdle }}">
                         <span class="w-1.5 h-1.5 rounded-full shrink-0 {{ request()->routeIs('core.client-hs-codes.*') ? 'bg-white' : 'bg-slate-300 dark:bg-slate-600' }}"></span>
@@ -569,7 +585,7 @@
             @php $isMasterFinActive = request()->routeIs('accounting.coa.*', 'finance.cost-items.*', 'finance.cash-bank.*', 'finance.tax.*', 'accounting.governance.*'); @endphp
             <div x-data="{ open: {{ $isMasterFinActive ? 'true' : 'false' }} }" class="space-y-0.5">
                 <button type="button"
-                        @click="if (sidebarCollapsed) { window.location.href = '{{ (!$u || $u->hasPermission('accounting.view')) ? route('accounting.coa.index') : route('finance.cost-items.index') }}'; } else { open = !open; }"
+                        @click="if (sidebarCollapsed) { window.location.href = '{{ ($isSuper || $u->hasPermission('accounting.view')) ? route('accounting.coa.index') : route('finance.cost-items.index') }}'; } else { open = !open; }"
                         :class="sidebarCollapsed ? 'lg:w-10 lg:h-10 lg:mx-auto lg:px-0 lg:justify-center {{ $isMasterFinActive ? 'lg:bg-[#34C759]/15 dark:lg:bg-[#30D158]/20' : '' }}' : 'w-full px-2.5 py-2 justify-between'"
                         class="{{ $navGroupBase }} {{ $isMasterFinActive ? $navGroupActive : $navGroupIdle }}"
                         title="Master COA, Komponen Biaya, Rekening Kas/Bank, Pajak & Tata Kelola">
@@ -586,35 +602,35 @@
                 <div x-show="open && !sidebarCollapsed"
                      x-collapse
                      class="ml-3.5 pl-2.5 border-l border-black/[0.08] dark:border-white/[0.1] space-y-0.5 mt-1 mb-1">
-                    @if(!$u || $u->hasPermission('accounting.view'))
+                    @if($isSuper || $u->hasPermission('accounting.view'))
                     <a href="{{ route('accounting.coa.index') }}"
                        class="{{ $subLinkBase }} {{ request()->routeIs('accounting.coa.*') ? $subLinkActive : $subLinkIdle }}">
                         <span class="w-1.5 h-1.5 rounded-full shrink-0 {{ request()->routeIs('accounting.coa.*') ? 'bg-white' : 'bg-slate-300 dark:bg-slate-600' }}"></span>
                         <span class="truncate">Master Akun (COA)</span>
                     </a>
                     @endif
-                    @if(!$u || $u->hasAnyPermission(['finance.view', 'accounting.view', 'crm.view']))
+                    @if($isSuper || $u->hasAnyPermission(['finance.view', 'accounting.view', 'crm.view', 'setting.view', 'setting.manage']))
                     <a href="{{ route('finance.cost-items.index') }}"
                        class="{{ $subLinkBase }} {{ request()->routeIs('finance.cost-items.*') ? $subLinkActive : $subLinkIdle }}">
                         <span class="w-1.5 h-1.5 rounded-full shrink-0 {{ request()->routeIs('finance.cost-items.*') ? 'bg-white' : 'bg-slate-300 dark:bg-slate-600' }}"></span>
                         <span class="truncate">Master Komponen Biaya</span>
                     </a>
                     @endif
-                    @if(!$u || $u->hasPermission('finance.view'))
+                    @if($isSuper || $u->hasPermission('finance.view'))
                     <a href="{{ route('finance.cash-bank.index') }}"
                        class="{{ $subLinkBase }} {{ request()->routeIs('finance.cash-bank.*') ? $subLinkActive : $subLinkIdle }}">
                         <span class="w-1.5 h-1.5 rounded-full shrink-0 {{ request()->routeIs('finance.cash-bank.*') ? 'bg-white' : 'bg-slate-300 dark:bg-slate-600' }}"></span>
                         <span class="truncate">Kas &amp; Rekening Bank</span>
                     </a>
                     @endif
-                    @if(!$u || $u->hasAnyPermission(['finance.view', 'accounting.view']))
+                    @if($isSuper || $u->hasAnyPermission(['finance.view', 'accounting.view']))
                     <a href="{{ route('finance.tax.index') }}"
                        class="{{ $subLinkBase }} {{ request()->routeIs('finance.tax.*') ? $subLinkActive : $subLinkIdle }}">
                         <span class="w-1.5 h-1.5 rounded-full shrink-0 {{ request()->routeIs('finance.tax.*') ? 'bg-white' : 'bg-slate-300 dark:bg-slate-600' }}"></span>
                         <span class="truncate">Aturan Pajak &amp; Kurs CEISA</span>
                     </a>
                     @endif
-                    @if(!$u || $u->hasPermission('accounting.view'))
+                    @if($isSuper || $u->hasPermission('accounting.view'))
                     <a href="{{ route('accounting.governance.index') }}"
                        class="{{ $subLinkBase }} {{ request()->routeIs('accounting.governance.*') ? $subLinkActive : $subLinkIdle }}">
                         <span class="w-1.5 h-1.5 rounded-full shrink-0 {{ request()->routeIs('accounting.governance.*') ? 'bg-white' : 'bg-slate-300 dark:bg-slate-600' }}"></span>
@@ -630,7 +646,7 @@
             @php $isMasterCustomsActive = request()->routeIs('config.*', 'core.import.sources.*') || (request()->routeIs('core.tracking.*') && request('open') === 'sla'); @endphp
             <div x-data="{ open: {{ $isMasterCustomsActive ? 'true' : 'false' }} }" class="space-y-0.5">
                 <button type="button"
-                        @click="if (sidebarCollapsed) { window.location.href = '{{ route('config.index') }}'; } else { open = !open; }"
+                        @click="if (sidebarCollapsed) { window.location.href = '{{ ($isSuper || $u->hasAnyPermission(['setting.view', 'setting.manage', 'document.view'])) ? route('config.index') : route('core.tracking.index', ['open' => 'sla']) }}'; } else { open = !open; }"
                         :class="sidebarCollapsed ? 'lg:w-10 lg:h-10 lg:mx-auto lg:px-0 lg:justify-center {{ $isMasterCustomsActive ? 'lg:bg-[#0284c7]/15 dark:lg:bg-[#0A84FF]/20' : '' }}' : 'w-full px-2.5 py-2 justify-between'"
                         class="{{ $navGroupBase }} {{ $isMasterCustomsActive ? $navGroupActive : $navGroupIdle }}"
                         title="Referensi CEISA 4.0, KPPBC, Pelabuhan, Prasyarat & SLA">
@@ -647,21 +663,21 @@
                 <div x-show="open && !sidebarCollapsed"
                      x-collapse
                      class="ml-3.5 pl-2.5 border-l border-black/[0.08] dark:border-white/[0.1] space-y-0.5 mt-1 mb-1">
-                    @if(!$u || $u->hasAnyPermission(['setting.manage', 'document.view']))
+                    @if($isSuper || $u->hasAnyPermission(['setting.view', 'setting.manage', 'document.view']))
                     <a href="{{ route('config.index') }}"
                        class="{{ $subLinkBase }} {{ request()->routeIs('config.*') ? $subLinkActive : $subLinkIdle }}">
                         <span class="w-1.5 h-1.5 rounded-full shrink-0 {{ request()->routeIs('config.*') ? 'bg-white' : 'bg-slate-300 dark:bg-slate-600' }}"></span>
                         <span class="truncate">Referensi CEISA &amp; Gateway</span>
                     </a>
                     @endif
-                    @if(!$u || $u->hasAnyPermission(['document.view', 'do.view', 'traffic.view', 'setting.manage']))
+                    @if($isSuper || $u->hasAnyPermission(['document.view', 'do.view', 'traffic.view', 'setting.view', 'setting.manage']))
                     <a href="{{ route('core.tracking.index', ['open' => 'sla']) }}"
                        class="{{ $subLinkBase }} {{ request()->routeIs('core.tracking.*') && request('open') === 'sla' ? $subLinkActive : $subLinkIdle }}">
                         <span class="w-1.5 h-1.5 rounded-full shrink-0 {{ request()->routeIs('core.tracking.*') && request('open') === 'sla' ? 'bg-white' : 'bg-slate-300 dark:bg-slate-600' }}"></span>
                         <span class="truncate">Prasyarat &amp; SLA 11 Pos</span>
                     </a>
                     @endif
-                    @if(!$u || $u->hasAnyPermission(['setting.manage', 'document.edit']))
+                    @if($isSuper || $u->hasAnyPermission(['setting.manage', 'document.view', 'document.edit']))
                     <a href="{{ route('core.import.sources.index') }}"
                        class="{{ $subLinkBase }} {{ request()->routeIs('core.import.sources.*') ? $subLinkActive : $subLinkIdle }}">
                         <span class="w-1.5 h-1.5 rounded-full shrink-0 {{ request()->routeIs('core.import.sources.*') ? 'bg-white' : 'bg-slate-300 dark:bg-slate-600' }}"></span>
@@ -677,7 +693,7 @@
             @php $isMasterHrmActive = request()->routeIs('hrm.index', 'hrm.employees.*', 'hrm.ops.*', 'assets.*', 'email-center.accounts*', 'settings.templates.*'); @endphp
             <div x-data="{ open: {{ $isMasterHrmActive ? 'true' : 'false' }} }" class="space-y-0.5">
                 <button type="button"
-                        @click="if (sidebarCollapsed) { window.location.href = '{{ (!$u || $u->hasPermission('hrm.view')) ? route('hrm.index') : route('settings.templates.index') }}'; } else { open = !open; }"
+                        @click="if (sidebarCollapsed) { window.location.href = '{{ ($isSuper || $u->hasPermission('hrm.view')) ? route('hrm.index') : ($u->hasPermission('setting.view') ? route('settings.templates.index') : route('email-center.accounts')) }}'; } else { open = !open; }"
                         :class="sidebarCollapsed ? 'lg:w-10 lg:h-10 lg:mx-auto lg:px-0 lg:justify-center {{ $isMasterHrmActive ? 'lg:bg-[#AF52DE]/15 dark:lg:bg-[#BF5AF2]/20' : '' }}' : 'w-full px-2.5 py-2 justify-between'"
                         class="{{ $navGroupBase }} {{ $isMasterHrmActive ? $navGroupActive : $navGroupIdle }}"
                         title="Master Karyawan, Libur & PTKP, Aset, Akun Email Divisi & Template Dokumen">
@@ -694,7 +710,7 @@
                 <div x-show="open && !sidebarCollapsed"
                      x-collapse
                      class="ml-3.5 pl-2.5 border-l border-black/[0.08] dark:border-white/[0.1] space-y-0.5 mt-1 mb-1">
-                    @if(!$u || $u->hasPermission('hrm.view'))
+                    @if($isSuper || $u->hasPermission('hrm.view'))
                     <a href="{{ route('hrm.index') }}"
                        class="{{ $subLinkBase }} {{ request()->routeIs('hrm.index', 'hrm.employees.*') ? $subLinkActive : $subLinkIdle }}">
                         <span class="w-1.5 h-1.5 rounded-full shrink-0 {{ request()->routeIs('hrm.index', 'hrm.employees.*') ? 'bg-white' : 'bg-slate-300 dark:bg-slate-600' }}"></span>
@@ -711,14 +727,14 @@
                         <span class="truncate">Master Aset &amp; Kategori</span>
                     </a>
                     @endif
-                    @if(!$u || $u->hasAnyPermission(['setting.manage', 'finance.view', 'document.view', 'crm.view', 'hrm.view']))
+                    @if($isSuper || $u->hasPermission('setting.manage'))
                     <a href="{{ route('email-center.accounts') }}"
                        class="{{ $subLinkBase }} {{ request()->routeIs('email-center.accounts*') ? $subLinkActive : $subLinkIdle }}">
                         <span class="w-1.5 h-1.5 rounded-full shrink-0 {{ request()->routeIs('email-center.accounts*') ? 'bg-white' : 'bg-slate-300 dark:bg-slate-600' }}"></span>
                         <span class="truncate">Master Akun Email Divisi</span>
                     </a>
                     @endif
-                    @if(!$u || $u->hasPermission('setting.view'))
+                    @if($isSuper || $u->hasPermission('setting.view'))
                     <a href="{{ route('settings.templates.index') }}"
                        class="{{ $subLinkBase }} {{ request()->routeIs('settings.templates*') ? $subLinkActive : $subLinkIdle }}">
                         <span class="w-1.5 h-1.5 rounded-full shrink-0 {{ request()->routeIs('settings.templates*') ? 'bg-white' : 'bg-slate-300 dark:bg-slate-600' }}"></span>
@@ -734,7 +750,7 @@
         <!-- ============================================================== -->
         <!-- GRUP 6: TATA KELOLA & TEKNOLOGI                                -->
         <!-- ============================================================== -->
-        @if(!auth()->check() || auth()->user()->hasPermission('setting.view') || auth()->user()->hasPermission('setting.manage') || auth()->user()->hasPermission('ai.view'))
+        @if($isSuper || $u->hasPermission('setting.view') || $u->hasPermission('setting.manage') || $u->hasPermission('ai.view'))
         <div x-show="sidebarCollapsed" x-cloak class="hidden lg:block w-7 h-px mx-auto my-2 bg-black/[0.08] dark:bg-white/[0.1]"></div>
 
         <div :class="sidebarCollapsed ? 'lg:space-y-1' : 'space-y-0.5'">
@@ -765,7 +781,7 @@
                 <div x-show="open && !sidebarCollapsed"
                      x-collapse
                      class="ml-3.5 pl-2.5 border-l border-black/[0.08] dark:border-white/[0.1] space-y-0.5 mt-1 mb-1">
-                    @if(!auth()->check() || auth()->user()->hasPermission('setting.view'))
+                    @if($isSuper || $u->hasPermission('setting.view'))
                     <a href="{{ route('setting.index', ['tab' => 'feature_modules']) }}"
                        class="{{ $subLinkBase }} {{ request()->routeIs('setting.index') && request('tab') === 'feature_modules' ? $subLinkActive : $subLinkIdle }}">
                         <span class="w-1.5 h-1.5 rounded-full shrink-0 {{ request()->routeIs('setting.index') && request('tab') === 'feature_modules' ? 'bg-white' : 'bg-slate-300 dark:bg-slate-600' }}"></span>
@@ -778,7 +794,7 @@
                     </a>
                     @endif
 
-                    @if(!auth()->check() || auth()->user()->hasPermission('setting.manage') || auth()->user()->hasPermission('setting.view'))
+                    @if($isSuper || $u->hasPermission('setting.manage') || $u->hasPermission('setting.view'))
                     <a href="{{ route('settings.roles.index') }}"
                        class="{{ $subLinkBase }} {{ request()->routeIs('settings.roles*') ? $subLinkActive : $subLinkIdle }}">
                         <span class="w-1.5 h-1.5 rounded-full shrink-0 {{ request()->routeIs('settings.roles*') ? 'bg-white' : 'bg-slate-300 dark:bg-slate-600' }}"></span>
@@ -786,7 +802,7 @@
                     </a>
                     @endif
 
-                    @if(!auth()->check() || auth()->user()->hasPermission('setting.manage'))
+                    @if($isSuper || $u->hasPermission('setting.manage'))
                     <a href="{{ route('settings.recycle-bin.index') }}"
                        class="{{ $subLinkBase }} {{ request()->routeIs('settings.recycle-bin*') ? $subLinkActive : $subLinkIdle }}">
                         <span class="w-1.5 h-1.5 rounded-full shrink-0 {{ request()->routeIs('settings.recycle-bin*') ? 'bg-white' : 'bg-slate-300 dark:bg-slate-600' }}"></span>
@@ -794,7 +810,7 @@
                     </a>
                     @endif
 
-                    @if(!auth()->check() || auth()->user()->hasPermission('ai.view') || auth()->user()->hasPermission('setting.view'))
+                    @if($isSuper || $u->hasPermission('ai.view') || $u->hasPermission('setting.view'))
                     <a href="{{ route('settings.mcp') }}"
                        class="{{ $subLinkBase }} {{ request()->routeIs('settings.mcp*') || request()->routeIs('mcp.*') ? $subLinkActive : $subLinkIdle }}">
                         <span class="w-1.5 h-1.5 rounded-full shrink-0 {{ request()->routeIs('settings.mcp*') || request()->routeIs('mcp.*') ? 'bg-white' : 'bg-slate-300 dark:bg-slate-600' }}"></span>
@@ -802,7 +818,7 @@
                     </a>
                     @endif
 
-                    @if(!auth()->check() || auth()->user()->hasPermission('ai.view'))
+                    @if($isSuper || $u->hasPermission('ai.view'))
                     <a href="{{ route('ai.index') }}"
                        class="{{ $subLinkBase }} {{ request()->routeIs('ai.*') ? $subLinkActive : $subLinkIdle }}">
                         <span class="w-1.5 h-1.5 rounded-full shrink-0 {{ request()->routeIs('ai.*') ? 'bg-white' : 'bg-slate-300 dark:bg-slate-600' }}"></span>

@@ -22,7 +22,8 @@ class QuotationController extends Controller implements HasMiddleware
     {
         return [
             new Middleware('permission:crm.view', only: ['index', 'show']),
-            new Middleware('permission:crm.manage', except: ['index', 'show']),
+            new Middleware('permission:crm.manage|crm.deal|approval.manage', only: ['approveDiscount']),
+            new Middleware('permission:crm.manage', except: ['index', 'show', 'approveDiscount']),
         ];
     }
     protected ShipmentWorkflowService $workflowService;

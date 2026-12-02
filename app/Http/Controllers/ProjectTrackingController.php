@@ -22,9 +22,10 @@ class ProjectTrackingController extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
-            new Middleware('permission:document.view|traffic.view|do.view|dashboard.view', only: ['index', 'show']),
+            new Middleware('permission:document.view|traffic.view|do.view|dashboard.view|setting.view|setting.manage', only: ['index', 'show']),
             new Middleware('permission:document.edit|document.approve|traffic.manage|do.manage|workflow.rollback_stage', only: ['assignAutoPic', 'autoAssignAll']),
-            new Middleware('permission:document.edit|traffic.manage|do.manage|workflow.rollback_stage', except: ['index', 'show', 'assignAutoPic', 'autoAssignAll']),
+            new Middleware('permission:document.edit|traffic.manage|do.manage|workflow.rollback_stage|setting.manage', only: ['updateStageSla', 'storePrerequisite', 'updatePrerequisite', 'destroyPrerequisite']),
+            new Middleware('permission:document.edit|traffic.manage|do.manage|workflow.rollback_stage', except: ['index', 'show', 'assignAutoPic', 'autoAssignAll', 'updateStageSla', 'storePrerequisite', 'updatePrerequisite', 'destroyPrerequisite']),
         ];
     }
     protected ShipmentWorkflowService $workflowService;

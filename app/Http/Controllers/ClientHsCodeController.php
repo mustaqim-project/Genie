@@ -15,7 +15,8 @@ class ClientHsCodeController extends Controller implements HasMiddleware
     {
         return [
             new Middleware('permission:document.view', only: ['index', 'suggest']),
-            new Middleware('permission:document.edit', except: ['index', 'suggest']),
+            new Middleware('permission:document.approve|document.verify', only: ['approve']),
+            new Middleware('permission:document.edit', except: ['index', 'suggest', 'approve']),
         ];
     }
 
