@@ -442,6 +442,17 @@ class Module5GovernanceApiMcpTest extends TestCase
             preg_match_all('/href="([^"]+)"/', $html, $hrefMatches);
             $urls = array_unique($hrefMatches[1] ?? []);
             $this->assertNotEmpty($urls);
+
+            if ($rCode === 'R-ADM') {
+                foreach (['General', 'Dokumen', 'DO', 'Traffic', 'Finance', 'Accounting', 'HRM', 'CRM', 'Master Data', 'Setting'] as $groupTitle) {
+                    $this->assertStringContainsString($groupTitle, $html);
+                }
+                preg_match('/<nav\b[^>]*>.*?<\/nav>/s', $html, $navMatch);
+                preg_match_all('/href="([^"]+)"/', $navMatch[0] ?? '', $navHrefs);
+                $navUrlList = $navHrefs[1] ?? [];
+                $this->assertSame(count(array_unique($navUrlList)), count($navUrlList), 'Duplicate href found in sidebar nav!');
+            }
+
             foreach ($urls as $url) {
                 $path = parse_url($url, PHP_URL_PATH) ?: '/';
                 $query = parse_url($url, PHP_URL_QUERY);
