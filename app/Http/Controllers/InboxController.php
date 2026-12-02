@@ -64,8 +64,8 @@ class InboxController extends Controller implements HasMiddleware
             'message' => 'required|string',
         ]);
 
-        $conv = CrmConversation::findOrFail($validated['conversation_id']);
-        $phone = trim((string) ($conv->contact_phone ?? ''));
+        $conv = CrmConversation::with('contact')->findOrFail($validated['conversation_id']);
+        $phone = trim((string) ($conv->contact?->phone ?? $conv->contact?->handle ?? ''));
 
         $wabaRes = ['success' => false, 'message' => 'Nomor telepon kontak tidak tersedia.'];
         if ($phone !== '') {

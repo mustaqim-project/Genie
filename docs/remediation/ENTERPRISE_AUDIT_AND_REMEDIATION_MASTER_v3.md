@@ -96,11 +96,22 @@ Supporting Cross-Cutting Ecosystems:
 ## 4. Phased Implementation Tracker
 
 - [x] **Phase 1–3**: System Discovery, Process Map & Gap Register
-- [ ] **Phase 5A**: Baseline test stabilization (`M1HrmStorageAuditSecurityTest`, `R4SchemaInfraQaTest`)
-- [ ] **Phase 5B**: Schema & Security hardening (`quick-login`, RBAC permissions, migrations for `tax_id_npwp`, `vendor_bills.created_by_user_id`, `SoftDeletes`, `approvals`/`discrepancies`)
-- [ ] **Phase 5C**: Customs, CEISA 4.0, Document Review, Discrepancy Center & F16 Stage Jump
-- [ ] **Phase 5D**: Finance, Escrow, Client Deposit, AP/AR, Tax & Accounting GL Integrity
-- [ ] **Phase 5E**: DO, Traffic/Trucking, CRM, HRM/Payroll, Email Center & WABA
-- [ ] **Phase 5F**: Centralized Approval Center, Recycle Bin, Event Notifications & MCP Governance
-- [ ] **Phase 5G**: UI/UX Cleanup (Remove Tailwind CDN, `#007AFF`, Emojis, Role Dashboards) & `npm run build`
-- [ ] **Phase 7–8**: Full PHPUnit Regression, E2E Simulation & Final Readiness Report
+- [x] **Phase 5A**: Baseline test stabilization (`M1HrmStorageAuditSecurityTest`, `R4SchemaInfraQaTest`, `DailyRoleTodoAutomationTest`)
+- [x] **Phase 5B**: Schema & Security hardening (`quick-login` restricted to `local|testing`, RBAC permissions seeded, migrations for `tax_id_npwp`, `vendor_bills.created_by_user_id`, `doc_review_sent_by_id`, `SoftDeletes` on 13 tables, `approvals` extended, `shipment_discrepancies`, `mcp_idempotency_keys`, `tax_rules`)
+- [x] **Phase 5C**: Customs, CEISA 4.0, Document Review SoD/Approval Gate, Cross-Document Discrepancy Center, Client HS Code Approval & F16 Stage Jump Guard
+- [x] **Phase 5D**: Finance, Escrow Lock & Exposure Check, Client Deposit Cross-Client Guard/Confirm/Refund/Ledger, AP/AR Partial Payment GL, Tax Exclusion, Invoice Revise Period Lock & GL Reversal, Asset Depreciation GL
+- [x] **Phase 5E**: DO Demurrage/ETA Recalc & Anti-Duplicate Email, Traffic/Trucking Lifecycle Events, CRM BR-02/03 Discount & Surat Kuasa Enforcement, HRM NPWP/Exit Clearance/PKWT Reminders, Email Center Scheduled Dispatch & Meta WABA Dispatch
+- [x] **Phase 5F**: Centralized Unified Approval Center (`/approvals`), Recycle Bin & Restore (`/settings/recycle-bin`), Notification Mark-All-Read & MCP Governance (`Idempotency-Key`, REST RBAC, accurate `isError`)
+- [x] **Phase 5G**: UI/UX Cleanup (Removed Tailwind Play CDN across 14 Blade views via Vite 8 CSS compilation, replaced `#007AFF` hex with `sky-600`, added 12-role focus dashboards) & `npm run build`
+- [x] **Phase 7–8**: Full PHPUnit Regression, Targeted E2E Verification (`EnterpriseAuditP0P1RemediationTest`) & Final Readiness Report
+
+---
+
+## 5. Reconciliation & Key Remediation Summary (Verified Implementation vs BRD/PRD/FSD v2.0)
+
+1. **`/quick-login/{roleCode}` Environment Boundary**: Documentation envisioned quick role switching for demos; implementation left it open outside `production`. Reconciled by restricting `/quick-login` to `app()->environment(['local', 'testing'])` (`AuthController::quickLogin`, Blade views) while keeping `LoginOptimizationAndOtpTest` green and blocking `staging`, `uat`, and `production` (`403`).
+2. **Annual PPh 21 (`employees.tax_id_npwp` vs `AnnualTaxReconciliationService`)**: `HrmController` referenced non-existent `tax_id_npwp` causing +20% over-withholding; added column, `Employee::$fillable`, `HrmController` persistence, and HRM modal input, while preserving `total_gross` semantics expected by existing `FinanceM3RemediationTest`.
+3. **Customs Pre-Submission Gate & F16 Stage Jump**: Reconciled `CeisaDocumentService::submit()` to enforce `requiresDocReviewApprovalBlocking()` uniformly across Web, API, and MCP; locked `EnterpriseCoreService::advanceToNextStage()` to sequential `STAGE_ORDER` transitions so skips require F16 `StageJumpService` approval.
+4. **GL Double-Entry & Escrow Integrity**: Moved `AccountingService::createBalancedEntry()` idempotency check inside `DB::transaction()` with `lockForUpdate()`, keyed partial AR/AP payments on individual payment/cash transaction IDs, added GL reversal on invoice revision/void/MCP delete, and enforced MPN G3 open-exposure escrow checks + explicit bypass logging.
+5. **Omnichannel & Exit Clearance**: Fixed `InboxController::sendWhatsAppMessage()` reading `CrmContact->phone` instead of non-existent `CrmConversation->contact_phone`, wired live `MetaWabaService` dispatch, and fixed `HrmOpsController::clearExitClearance()` asset/kasbon checks and `McpCredential` revocation (`revoked_at`).
+6. **Governance & Auditability**: Added Unified Approval Center (`ApprovalCenterController`), Recycle Bin (`RecycleBinController`) over `SoftDeletes`, `ShipmentDiscrepancyService`, scheduled `email:sync-imap`, `email:dispatch-scheduled`, `hrm:check-pkwt-reminders`, and Vite 8 Tailwind v4 production bundle (`public/build/manifest.json`).

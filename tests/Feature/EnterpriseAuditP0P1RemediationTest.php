@@ -14,6 +14,7 @@ use App\Models\Client;
 use App\Models\ClientDeposit;
 use App\Models\ClientHsCode;
 use App\Models\ClientInvoice;
+use App\Models\CrmContact;
 use App\Models\CrmConversation;
 use App\Models\Employee;
 use App\Models\ExitClearance;
@@ -418,14 +419,35 @@ class EnterpriseAuditP0P1RemediationTest extends TestCase
             ->assertSessionHas('error');
 
         // 7. Inbox WABA dispatch sends outbound HTTP via MetaWabaService (no dummy)
+        config([
+            'services.meta.token' => 'test-meta-waba-token',
+            'services.meta.phone_number_id' => '999888777',
+        ]);
         Http::fake([
             'graph.facebook.com/*' => Http::response(['messages' => [['id' => 'wamid.TEST_WABA_001']]], 200),
         ]);
+        $channelId = \Illuminate\Support\Facades\DB::table('crm_channels')->where('kind', 'WHATSAPP')->value('id');
+        if (!$channelId) {
+            $channelId = (string) Str::uuid();
+            \Illuminate\Support\Facades\DB::table('crm_channels')->insert([
+                'id' => $channelId,
+                'kind' => 'WHATSAPP',
+                'label' => 'WhatsApp Business',
+                'status' => 'ACTIVE',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        }
+        $contact = CrmContact::create([
+            'client_id' => $client->id,
+            'name' => 'Pak Budi Importir',
+            'phone' => '6281234567890',
+            'handle' => '6281234567890',
+            'opt_in' => true,
+        ]);
         $conv = CrmConversation::create([
-            'id' => (string) Str::uuid(),
-            'channel' => 'WHATSAPP',
-            'contact_name' => 'Pak Budi Importir',
-            'contact_phone' => '6281234567890',
+            'contact_id' => $contact->id,
+            'channel_id' => $channelId,
             'status' => 'OPEN',
         ]);
         $this->actingAs($am)
@@ -433,7 +455,9 @@ class EnterpriseAuditP0P1RemediationTest extends TestCase
                 'conversation_id' => $conv->id,
                 'message' => 'Status PIB sudah SPPB Pak.',
             ])
-            ->assertRedirect();
+            ->assertRedirect()
+            ->assertSessionHas('success');
+        Http::assertSent(fn ($req) => str_contains($req->url(), 'graph.facebook.com') && str_contains($req->body(), 'Status PIB sudah SPPB Pak.'));
         $this->assertDatabaseHas('crm_messages', [
             'conversation_id' => $conv->id,
             'direction' => 'OUTBOUND',

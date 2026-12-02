@@ -9,10 +9,8 @@
         <div>
             <div class="flex items-center gap-2">
                 <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20">Manajemen Tugas</span>
-                <span class="text-xs text-slate-500 dark:text-neutral-400">Auto-Briefing 07:00 WIB sesuai Permission</span>
             </div>
             <h1 class="text-2xl font-bold tracking-tight text-slate-900 dark:text-white mt-1">To-Do List &amp; Delegasi Tugas</h1>
-            <p class="text-sm text-slate-500 dark:text-neutral-400">Tugas otomatis harian jam 07:00 pagi sesuai permission akses Anda (AR/AP, Deadline SLA Pabean, DO, Traffic &amp; HR) serta papan delegasi kerja.</p>
         </div>
 
         <div class="flex items-center flex-wrap gap-2.5">
