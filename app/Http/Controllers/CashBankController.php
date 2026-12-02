@@ -30,7 +30,11 @@ class CashBankController extends Controller implements HasMiddleware
     {
         Gate::authorize('finance.view');
 
-        $accounts = CashBankAccount::withSum('transactions as transactions_sum', 'amount')->get();
+        $accounts = CashBankAccount::with('coaAccount:id,code,name')
+            ->withSum('transactions as transactions_sum', 'amount')
+            ->orderBy('name')
+            ->get();
+        $coaAccounts = \App\Models\ChartOfAccount::where('is_active', true)->where('type', 'ASSET')->orderBy('code')->get(['id', 'code', 'name']);
         $totalLiquidity = $accounts->sum(fn($acc) => $acc->current_balance);
 
         // Rekapitulasi Arus Kas Bulan Berjalan
@@ -74,6 +78,7 @@ class CashBankController extends Controller implements HasMiddleware
 
         return view('finance.cash_bank_index', compact(
             'accounts',
+            'coaAccounts',
             'totalLiquidity',
             'totalInThisMonth',
             'totalOutThisMonth',
@@ -93,6 +98,7 @@ class CashBankController extends Controller implements HasMiddleware
             'name' => 'required|string|max:100',
             'bank' => 'required|string|max:100',
             'account_no' => 'required|string|max:50|unique:cash_bank_accounts,account_no',
+            'coa_account_id' => 'nullable|uuid|exists:chart_of_accounts,id',
             'initial_balance' => 'nullable|numeric|min:0',
         ]);
 
@@ -100,6 +106,8 @@ class CashBankController extends Controller implements HasMiddleware
             'name' => $request->name,
             'bank' => $request->bank,
             'account_no' => $request->account_no,
+            'coa_account_id' => $request->coa_account_id,
+            'is_active' => true,
         ]);
 
         if ($request->filled('initial_balance') && (float) $request->initial_balance > 0) {
@@ -283,5 +291,81 @@ class CashBankController extends Controller implements HasMiddleware
 
         $status = $trx->reconciled ? 'Telah Direkonsiliasi' : 'Dibatalkan Rekonsiliasi';
         return back()->with('success', "Status transaksi mutasi berhasil diubah: {$status}.");
+    }
+
+    /**
+     * Perbarui Master Rekening Kas / Bank
+     */
+    public function updateAccount(Request $request, string $id)
+    {
+        Gate::authorize('finance.manage');
+
+        $account = CashBankAccount::findOrFail($id);
+        $validated = $request->validate([
+            'name' => 'required|string|max:100',
+            'bank' => 'required|string|max:100',
+            'account_no' => 'required|string|max:50|unique:cash_bank_accounts,account_no,' . $account->id,
+            'coa_account_id' => 'nullable|uuid|exists:chart_of_accounts,id',
+            'is_active' => 'nullable|boolean',
+        ]);
+
+        $old = $account->only(['name', 'bank', 'account_no', 'coa_account_id', 'is_active']);
+        $account->update([
+            'name' => $validated['name'],
+            'bank' => $validated['bank'],
+            'account_no' => $validated['account_no'],
+            'coa_account_id' => $validated['coa_account_id'] ?? null,
+            'is_active' => (bool) ($validated['is_active'] ?? $account->is_active),
+        ]);
+
+        \App\Models\AuditLog::record('UPDATE_CASH_BANK_ACCOUNT', 'CashBankAccount', $account->id, $old, $account->only(['name', 'bank', 'account_no', 'coa_account_id', 'is_active']));
+
+        if ($request->wantsJson() || $request->ajax()) {
+            return response()->json(['status' => 'success', 'data' => $account->fresh()]);
+        }
+
+        return back()->with('success', "Rekening {$account->name} berhasil diperbarui.");
+    }
+
+    /**
+     * Aktif / Nonaktifkan Rekening Kas & Bank
+     */
+    public function toggleAccount(string $id)
+    {
+        Gate::authorize('finance.manage');
+
+        $account = CashBankAccount::findOrFail($id);
+        $account->update(['is_active' => !$account->is_active]);
+
+        if (request()->wantsJson() || request()->ajax()) {
+            return response()->json(['status' => 'success', 'is_active' => $account->is_active]);
+        }
+
+        return back()->with('success', "Status rekening {$account->name} diperbarui.");
+    }
+
+    /**
+     * Soft Delete Rekening Kas/Bank (diblokir jika memiliki riwayat mutasi/pembayaran)
+     */
+    public function destroyAccount(Request $request, string $id)
+    {
+        Gate::authorize('finance.manage');
+
+        $account = CashBankAccount::withCount(['transactions', 'vendorPayments'])->findOrFail($id);
+        if ($account->transactions_count > 0 || $account->vendor_payments_count > 0) {
+            $msg = "Rekening {$account->name} tidak dapat dihapus karena sudah memiliki {$account->transactions_count} mutasi kas. Nonaktifkan rekening jika sudah tidak digunakan.";
+            return $request->wantsJson() || $request->ajax()
+                ? response()->json(['status' => 'error', 'message' => $msg], 422)
+                : back()->with('error', $msg);
+        }
+
+        $account->delete();
+        \App\Models\AuditLog::record('SOFT_DELETE_CASH_BANK_ACCOUNT', 'CashBankAccount', $account->id, ['name' => $account->name, 'account_no' => $account->account_no], ['status' => 'SOFT_DELETED']);
+
+        if ($request->wantsJson() || $request->ajax()) {
+            return response()->json(['status' => 'success', 'message' => "Rekening {$account->name} dipindahkan ke Recycle Bin."]);
+        }
+
+        return back()->with('success', "Rekening {$account->name} dipindahkan ke Recycle Bin.");
     }
 }

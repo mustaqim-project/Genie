@@ -4,7 +4,7 @@
 
 @section('content')
 <div class="max-w-[1360px] mx-auto px-4 sm:px-6 space-y-6 pt-4 pb-28 lg:pb-12"
-     x-data="{ tab: 'depreciation' }">
+     x-data="{ tab: 'depreciation', editDeed: null, editSh: null, editBg: null }">
 
     <x-module-header
         title="Accounting Governance — Depresiasi, Akta &amp; Annual Budget"
@@ -82,9 +82,15 @@
             </form>
             <div class="divide-y divide-black/[0.05]">
                 @forelse($deeds as $d)
-                    <div class="py-2.5">
-                        <div class="font-bold">{{ $d->deed_number }} — {{ $d->deed_title }}</div>
-                        <div class="text-[11px] text-slate-500">Notaris: {{ $d->notary_name }} • {{ $d->deed_date?->format('d/m/Y') }} • Modal Disetor: Rp {{ number_format((float) $d->paid_up_capital_idr, 0, ',', '.') }}</div>
+                    <div class="py-2.5 flex items-center justify-between gap-2">
+                        <div>
+                            <div class="font-bold">{{ $d->deed_number }} — {{ $d->deed_title }}</div>
+                            <div class="text-[11px] text-slate-500">Notaris: {{ $d->notary_name }} • {{ $d->deed_date?->format('d/m/Y') }} • Modal Disetor: Rp {{ number_format((float) $d->paid_up_capital_idr, 0, ',', '.') }}</div>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <button type="button" @click="editDeed = {{ \Illuminate\Support\Js::from(['id'=>$d->id,'deed_number'=>$d->deed_number,'deed_title'=>$d->deed_title,'deed_date'=>$d->deed_date?->format('Y-m-d'),'notary_name'=>$d->notary_name,'authorized_capital_idr'=>(float)$d->authorized_capital_idr,'paid_up_capital_idr'=>(float)$d->paid_up_capital_idr]) }}" class="text-[10px] font-bold text-[#0284c7] hover:underline">Edit</button>
+                            <form action="{{ route('accounting.governance.deeds.destroy', $d->id) }}" method="POST" onsubmit="return confirm('Hapus akta {{ $d->deed_number }}?');">@csrf @method('DELETE')<button type="submit" class="text-[10px] font-bold text-rose-600 hover:underline">Hapus</button></form>
+                        </div>
                     </div>
                 @empty
                     <div class="py-4 text-slate-400 text-center">Belum ada akta tersimpan.</div>
@@ -111,9 +117,15 @@
                             <strong>{{ $sh->shareholder_name }}</strong> ({{ $sh->role_title }}) • <strong class="text-[#0284c7]">{{ $sh->ownership_pct }}%</strong>
                             <div class="text-[11px] text-slate-500">{{ number_format($sh->share_count) }} lbr • Modal: Rp {{ number_format((float) $sh->total_capital_idr, 0, ',', '.') }} • {{ $sh->is_active ? 'Aktif' : 'Histori Nonaktif' }}</div>
                         </div>
-                        <form action="{{ route('accounting.governance.shareholders.toggle', $sh->id) }}" method="POST">@csrf
-                            <button type="submit" class="text-[10px] font-bold text-slate-500 hover:underline cursor-pointer">{{ $sh->is_active ? 'Arsipkan' : 'Aktifkan' }}</button>
-                        </form>
+                        <div class="flex items-center gap-2">
+                            <button type="button" @click="editSh = {{ \Illuminate\Support\Js::from(['id'=>$sh->id,'shareholder_name'=>$sh->shareholder_name,'role_title'=>$sh->role_title,'share_count'=>(int)$sh->share_count,'nominal_per_share_idr'=>(float)$sh->nominal_per_share_idr,'ownership_pct'=>(float)$sh->ownership_pct,'effective_date'=>$sh->effective_date?->format('Y-m-d')]) }}" class="text-[10px] font-bold text-[#0284c7] hover:underline">Edit</button>
+                            <form action="{{ route('accounting.governance.shareholders.toggle', $sh->id) }}" method="POST">@csrf
+                                <button type="submit" class="text-[10px] font-bold text-slate-500 hover:underline cursor-pointer">{{ $sh->is_active ? 'Arsipkan' : 'Aktifkan' }}</button>
+                            </form>
+                            <form action="{{ route('accounting.governance.shareholders.destroy', $sh->id) }}" method="POST" onsubmit="return confirm('Hapus pemegang saham {{ $sh->shareholder_name }}?');">@csrf @method('DELETE')
+                                <button type="submit" class="text-[10px] font-bold text-rose-600 hover:underline cursor-pointer">Hapus</button>
+                            </form>
+                        </div>
                     </div>
                 @empty
                     <div class="py-4 text-slate-400 text-center">Belum ada data pemegang saham.</div>
@@ -149,12 +161,14 @@
                             <td class="p-3 text-right font-mono tabular-nums">Rp {{ number_format((float) $bg->planned_amount_idr, 0, ',', '.') }}</td>
                             <td class="p-3 text-right font-mono tabular-nums">Rp {{ number_format((float) $bg->realized_amount_idr, 0, ',', '.') }}</td>
                             <td class="p-3 text-right font-mono font-bold {{ $bg->utilization_pct > 100 ? 'text-rose-600' : 'text-emerald-600' }}">{{ $bg->utilization_pct }}%</td>
-                            <td class="p-3 text-right">
+                            <td class="p-3 text-right space-x-1 whitespace-nowrap">
                                 <form action="{{ route('accounting.governance.budgets.realization', $bg->id) }}" method="POST" class="inline-flex items-center gap-1">
                                     @csrf
                                     <input type="number" step="1" name="realized_amount_idr" value="{{ (int) $bg->realized_amount_idr }}" class="w-28 h-7 px-2 rounded border text-[11px] font-mono">
                                     <button type="submit" class="px-2 py-1 rounded bg-[#0284c7] text-white text-[10px] font-bold cursor-pointer">Simpan</button>
                                 </form>
+                                <button type="button" @click="editBg = {{ \Illuminate\Support\Js::from(['id'=>$bg->id,'budget_year'=>(int)$bg->budget_year,'division'=>$bg->division,'cost_center_name'=>$bg->cost_center_name,'planned_amount_idr'=>(float)$bg->planned_amount_idr,'realized_amount_idr'=>(float)$bg->realized_amount_idr,'status'=>$bg->status]) }}" class="px-2 py-1 rounded bg-slate-100 text-slate-700 text-[10px] font-bold">Edit</button>
+                                <form action="{{ route('accounting.governance.budgets.destroy', $bg->id) }}" method="POST" class="inline-block" onsubmit="return confirm('Hapus budget {{ $bg->cost_center_name }}?');">@csrf @method('DELETE')<button type="submit" class="px-2 py-1 rounded bg-rose-50 text-rose-600 text-[10px] font-bold">Hapus</button></form>
                             </td>
                         </tr>
                     @empty
@@ -164,5 +178,59 @@
             </table>
         </div>
     </div>
+
+    <!-- Modals Edit Akta / Pemegang Saham / Budget -->
+    <template x-if="editDeed">
+        <div class="fixed inset-0 z-[200] flex items-center justify-center p-4">
+            <div class="fixed inset-0 bg-black/60 backdrop-blur-sm" @click="editDeed = null"></div>
+            <div class="relative z-10 w-full max-w-lg bg-white dark:bg-[#1C1C1E] rounded-2xl p-5 space-y-3 text-xs shadow-2xl">
+                <h3 class="text-sm font-bold">Edit Akta Perusahaan</h3>
+                <form :action="'/accounting/governance/deeds/' + editDeed.id" method="POST" class="grid grid-cols-2 gap-3">@csrf @method('PUT')
+                    <input type="text" name="deed_number" x-model="editDeed.deed_number" required class="h-9 px-3 rounded-xl border">
+                    <input type="text" name="deed_title" x-model="editDeed.deed_title" required class="h-9 px-3 rounded-xl border">
+                    <input type="date" name="deed_date" x-model="editDeed.deed_date" required class="h-9 px-3 rounded-xl border">
+                    <input type="text" name="notary_name" x-model="editDeed.notary_name" required class="h-9 px-3 rounded-xl border">
+                    <input type="number" name="authorized_capital_idr" x-model="editDeed.authorized_capital_idr" class="h-9 px-3 rounded-xl border">
+                    <input type="number" name="paid_up_capital_idr" x-model="editDeed.paid_up_capital_idr" class="h-9 px-3 rounded-xl border">
+                    <div class="col-span-2 flex justify-end gap-2"><button type="button" @click="editDeed = null" class="btn-apple-gray">Batal</button><button type="submit" class="btn-apple-filled">Simpan</button></div>
+                </form>
+            </div>
+        </div>
+    </template>
+
+    <template x-if="editSh">
+        <div class="fixed inset-0 z-[200] flex items-center justify-center p-4">
+            <div class="fixed inset-0 bg-black/60 backdrop-blur-sm" @click="editSh = null"></div>
+            <div class="relative z-10 w-full max-w-lg bg-white dark:bg-[#1C1C1E] rounded-2xl p-5 space-y-3 text-xs shadow-2xl">
+                <h3 class="text-sm font-bold">Edit Pemegang Saham</h3>
+                <form :action="'/accounting/governance/shareholders/' + editSh.id" method="POST" class="grid grid-cols-2 gap-3">@csrf @method('PUT')
+                    <input type="text" name="shareholder_name" x-model="editSh.shareholder_name" required class="h-9 px-3 rounded-xl border">
+                    <input type="text" name="role_title" x-model="editSh.role_title" class="h-9 px-3 rounded-xl border">
+                    <input type="number" name="share_count" x-model="editSh.share_count" required class="h-9 px-3 rounded-xl border">
+                    <input type="number" name="nominal_per_share_idr" x-model="editSh.nominal_per_share_idr" required class="h-9 px-3 rounded-xl border">
+                    <input type="number" step="0.01" name="ownership_pct" x-model="editSh.ownership_pct" required class="h-9 px-3 rounded-xl border">
+                    <input type="date" name="effective_date" x-model="editSh.effective_date" required class="h-9 px-3 rounded-xl border">
+                    <div class="col-span-2 flex justify-end gap-2"><button type="button" @click="editSh = null" class="btn-apple-gray">Batal</button><button type="submit" class="btn-apple-filled">Simpan</button></div>
+                </form>
+            </div>
+        </div>
+    </template>
+
+    <template x-if="editBg">
+        <div class="fixed inset-0 z-[200] flex items-center justify-center p-4">
+            <div class="fixed inset-0 bg-black/60 backdrop-blur-sm" @click="editBg = null"></div>
+            <div class="relative z-10 w-full max-w-lg bg-white dark:bg-[#1C1C1E] rounded-2xl p-5 space-y-3 text-xs shadow-2xl">
+                <h3 class="text-sm font-bold">Edit Annual Budget</h3>
+                <form :action="'/accounting/governance/budgets/' + editBg.id" method="POST" class="grid grid-cols-2 gap-3">@csrf @method('PUT')
+                    <input type="number" name="budget_year" x-model="editBg.budget_year" required class="h-9 px-3 rounded-xl border">
+                    <input type="text" name="division" x-model="editBg.division" required class="h-9 px-3 rounded-xl border">
+                    <input type="text" name="cost_center_name" x-model="editBg.cost_center_name" required class="col-span-2 h-9 px-3 rounded-xl border">
+                    <input type="number" name="planned_amount_idr" x-model="editBg.planned_amount_idr" required class="h-9 px-3 rounded-xl border">
+                    <input type="number" name="realized_amount_idr" x-model="editBg.realized_amount_idr" class="h-9 px-3 rounded-xl border">
+                    <div class="col-span-2 flex justify-end gap-2"><button type="button" @click="editBg = null" class="btn-apple-gray">Batal</button><button type="submit" class="btn-apple-filled">Simpan</button></div>
+                </form>
+            </div>
+        </div>
+    </template>
 </div>
 @endsection

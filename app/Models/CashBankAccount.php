@@ -6,10 +6,11 @@ use App\Traits\Auditable;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class CashBankAccount extends Model
 {
-    use HasFactory, HasUuids, Auditable;
+    use HasFactory, HasUuids, SoftDeletes, Auditable;
 
     protected $table = 'cash_bank_accounts';
     protected $keyType = 'string';
@@ -20,7 +21,18 @@ class CashBankAccount extends Model
         'bank',
         'account_no',
         'currency_id',
+        'coa_account_id',
+        'is_active',
     ];
+
+    protected $casts = [
+        'is_active' => 'boolean',
+    ];
+
+    public function coaAccount()
+    {
+        return $this->belongsTo(ChartOfAccount::class, 'coa_account_id');
+    }
 
     public function transactions()
     {

@@ -49,6 +49,12 @@ class QuotationController extends Controller implements HasMiddleware
         $clients = Client::select(['id', 'name', 'code', 'surat_kuasa_expired_at', 'is_active'])
             ->orderBy('name')
             ->get();
+        $ports = \App\Models\CeisaReference::options('pelabuhan');
+        $vendorRates = \App\Models\VendorRate::with('vendor:id,name,vendor_type')
+            ->activeValid()
+            ->orderBy('service_type')
+            ->get();
+        $masterCostItems = \App\Models\MasterCostItem::where('is_active', true)->orderBy('category')->orderBy('name')->get();
 
         $quoAgg = Quotation::selectRaw("
             COUNT(*) as total,
@@ -66,7 +72,7 @@ class QuotationController extends Controller implements HasMiddleware
             'pending_approval' => (int) ($quoAgg->pending_approval ?? 0),
         ];
 
-        return view('crm.quotations_index', compact('quotations', 'clients', 'stats'));
+        return view('crm.quotations_index', compact('quotations', 'clients', 'stats', 'ports', 'vendorRates', 'masterCostItems'));
     }
 
     /**
@@ -131,7 +137,7 @@ class QuotationController extends Controller implements HasMiddleware
                 $subtotal = (float) ($validated['total_estimate'] ?? 0);
             }
 
-            $ppnRatePct = (float) \App\Models\SystemSetting::get('finance_ppn_jasa_rate_pct', 1.1);
+            $ppnRatePct = \App\Models\TaxRule::activeRate('PPN_JASA', null, (float) \App\Models\SystemSetting::get('finance_ppn_jasa_rate_pct', 1.1));
             $ppn = round($subtotal * ($ppnRatePct / 100), 2); // PPN Jasa PMK 71/2022
             $total = $subtotal + $ppn;
 
@@ -432,5 +438,136 @@ class QuotationController extends Controller implements HasMiddleware
 
         return redirect()->route('finance.invoices.show', $invoice->id)
             ->with('success', "Invoice {$invoice->invoice_no} berhasil diterbitkan dari Penawaran {$quotation->quotation_no}.");
+    }
+
+    /**
+     * Perbarui Penawaran Harga (hanya sebelum ACCEPTED/SO/Invoice).
+     */
+    public function update(Request $request, string $id)
+    {
+        Gate::authorize('crm.deal');
+
+        $quotation = Quotation::with('lines')->findOrFail($id);
+        if (
+            $quotation->status === 'ACCEPTED'
+            || SalesOrder::where('quotation_id', $quotation->id)->exists()
+            || \App\Models\ClientInvoice::where('quotation_id', $quotation->id)->where('status', '!=', 'VOID')->exists()
+        ) {
+            return back()->with('error', "Penawaran {$quotation->quotation_no} sudah ACCEPTED atau terkonversi ke SO/Invoice sehingga tidak boleh diubah.");
+        }
+
+        $validated = $request->validate([
+            'origin_port' => 'required|string|max:100',
+            'destination_port' => 'required|string|max:100',
+            'valid_until' => 'nullable|date',
+            'terms' => 'nullable|string',
+            'total_estimate' => 'nullable|numeric|min:0',
+            'lines' => 'nullable|array',
+            'lines.*.description' => 'required_with:lines|string',
+            'lines.*.quantity' => 'required_with:lines|numeric|min:0.01',
+            'lines.*.unit' => 'required_with:lines|string',
+            'lines.*.unit_price_idr' => 'required_with:lines|numeric|min:0',
+            'lines.*.discount_percent' => 'nullable|numeric|min:0|max:100',
+        ]);
+
+        DB::transaction(function () use ($quotation, $validated) {
+            $maxDiscPct = (float) \App\Models\SystemSetting::get('crm_max_discount_without_approval_pct', 10.0);
+            $hasDiscountExceeded = false;
+            $subtotal = 0;
+
+            if (!empty($validated['lines'])) {
+                foreach ($validated['lines'] as $l) {
+                    $qty = (float) $l['quantity'];
+                    $price = (float) $l['unit_price_idr'];
+                    $discPct = (float) ($l['discount_percent'] ?? 0);
+                    if ($discPct > $maxDiscPct) {
+                        $hasDiscountExceeded = true;
+                    }
+                    $lineSub = $qty * $price;
+                    $discAmt = $lineSub * ($discPct / 100);
+                    $subtotal += ($lineSub - $discAmt);
+                }
+            } else {
+                $subtotal = (float) ($validated['total_estimate'] ?? $quotation->subtotal_idr);
+            }
+
+            $ppnRatePct = \App\Models\TaxRule::activeRate('PPN_JASA', null, (float) \App\Models\SystemSetting::get('finance_ppn_jasa_rate_pct', 1.1));
+            $ppn = round($subtotal * ($ppnRatePct / 100), 2);
+            $total = $subtotal + $ppn;
+
+            $quotation->update([
+                'pelabuhan_asal' => $validated['origin_port'],
+                'pelabuhan_tujuan' => $validated['destination_port'],
+                'valid_until' => $validated['valid_until'] ?? $quotation->valid_until,
+                'syarat_ketentuan' => $validated['terms'] ?? $quotation->syarat_ketentuan,
+                'rincian_biaya' => $validated['lines'] ?? $quotation->rincian_biaya,
+                'subtotal_idr' => $subtotal,
+                'ppn_idr' => $ppn,
+                'total_idr' => $total,
+                'status' => $hasDiscountExceeded ? 'DRAFT' : $quotation->status,
+                'discount_approval_status' => $hasDiscountExceeded ? 'PENDING_APPROVAL' : 'NOT_REQUIRED',
+            ]);
+
+            if (!empty($validated['lines'])) {
+                $quotation->lines()->delete();
+                foreach ($validated['lines'] as $l) {
+                    $qty = (float) $l['quantity'];
+                    $price = (float) $l['unit_price_idr'];
+                    $discPct = (float) ($l['discount_percent'] ?? 0);
+                    $lineSub = $qty * $price;
+                    $discAmt = $lineSub * ($discPct / 100);
+                    QuotationLine::create([
+                        'quotation_id' => $quotation->id,
+                        'service_code' => $l['service_code'] ?? 'SRV',
+                        'description' => $l['description'],
+                        'quantity' => $qty,
+                        'unit' => $l['unit'] ?? 'SHIPMENT',
+                        'unit_price_idr' => $price,
+                        'discount_percent' => $discPct,
+                        'discount_amount_idr' => $discAmt,
+                        'subtotal_idr' => $lineSub - $discAmt,
+                    ]);
+                }
+            }
+
+            \App\Models\AuditLog::record(
+                'UPDATE_QUOTATION',
+                'Quotation',
+                $quotation->id,
+                null,
+                ['quotation_no' => $quotation->quotation_no, 'subtotal_idr' => $subtotal]
+            );
+        });
+
+        return back()->with('success', "Penawaran {$quotation->quotation_no} berhasil diperbarui.");
+    }
+
+    /**
+     * Soft Delete Penawaran Harga (hanya yang belum terkonversi ke SO/Invoice).
+     */
+    public function destroy(string $id)
+    {
+        Gate::authorize('crm.deal');
+
+        $quotation = Quotation::findOrFail($id);
+        if (
+            SalesOrder::where('quotation_id', $quotation->id)->exists()
+            || \App\Models\ClientInvoice::where('quotation_id', $quotation->id)->where('status', '!=', 'VOID')->exists()
+        ) {
+            return back()->with('error', "Penawaran {$quotation->quotation_no} sudah terikat dengan SO atau Invoice sehingga tidak dapat dihapus.");
+        }
+
+        DB::transaction(function () use ($quotation) {
+            $quotation->delete();
+            \App\Models\AuditLog::record(
+                'SOFT_DELETE_QUOTATION',
+                'Quotation',
+                $quotation->id,
+                ['quotation_no' => $quotation->quotation_no],
+                ['status' => 'SOFT_DELETED']
+            );
+        });
+
+        return back()->with('success', "Penawaran {$quotation->quotation_no} dipindahkan ke Recycle Bin.");
     }
 }

@@ -2,7 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AuditLog;
+use App\Models\CeisaExchangeRate;
 use App\Models\ClientInvoice;
+use App\Models\TaxRule;
 use App\Models\VendorBill;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -18,8 +21,8 @@ class TaxController extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
-            new Middleware('permission:finance.view|accounting.view', only: ['index', 'show']),
-            new Middleware('permission:finance.manage|accounting.manage', except: ['index', 'show']),
+            new Middleware('permission:finance.view|accounting.view', only: ['index', 'show', 'exportEfaktur']),
+            new Middleware('permission:finance.manage|accounting.manage', except: ['index', 'show', 'exportEfaktur']),
         ];
     }
     /**
@@ -106,6 +109,9 @@ class TaxController extends Controller implements HasMiddleware
             ],
         ];
 
+        $taxRules = TaxRule::orderBy('tax_type')->orderByDesc('effective_from')->get();
+        $exchangeRates = CeisaExchangeRate::orderByDesc('tanggal_mulai')->orderBy('kode_valuta')->take(100)->get();
+
         return view('finance.tax_index', compact(
             'year',
             'month',
@@ -119,7 +125,9 @@ class TaxController extends Controller implements HasMiddleware
             'totalPpnMasukan',
             'totalPph23Withheld',
             'netPpnPayable',
-            'taxCalendar'
+            'taxCalendar',
+            'taxRules',
+            'exchangeRates'
         ));
     }
 
@@ -186,5 +194,176 @@ class TaxController extends Controller implements HasMiddleware
         };
 
         return response()->stream($callback, 200, $headers);
+    }
+
+    public function storeRule(Request $request)
+    {
+        Gate::authorize('finance.manage');
+
+        $validated = $request->validate([
+            'tax_type' => 'required|string|max:40',
+            'rate_pct' => 'required|numeric|min:0|max:100',
+            'tax_base_description' => 'required|string|max:200',
+            'effective_from' => 'required|date',
+            'effective_until' => 'nullable|date|after_or_equal:effective_from',
+            'regulatory_reference' => 'required|string|max:150',
+            'calculation_method' => 'nullable|string|max:60',
+        ]);
+
+        $rule = TaxRule::create([
+            'tax_type' => strtoupper(trim($validated['tax_type'])),
+            'rate_pct' => $validated['rate_pct'],
+            'tax_base_description' => $validated['tax_base_description'],
+            'effective_from' => $validated['effective_from'],
+            'effective_until' => $validated['effective_until'] ?? null,
+            'regulatory_reference' => $validated['regulatory_reference'],
+            'calculation_method' => $validated['calculation_method'] ?? 'PERCENTAGE_OF_BASE',
+            'is_active' => true,
+        ]);
+
+        AuditLog::record('CREATE_TAX_RULE', 'TaxRule', $rule->id, null, $rule->only(['tax_type', 'rate_pct', 'effective_from']));
+
+        if ($request->wantsJson() || $request->ajax()) {
+            return response()->json(['status' => 'success', 'data' => $rule]);
+        }
+
+        return back()->with('success', "Aturan pajak [{$rule->tax_type}] {$rule->rate_pct}% berhasil ditambahkan.");
+    }
+
+    public function updateRule(Request $request, string $id)
+    {
+        Gate::authorize('finance.manage');
+
+        $rule = TaxRule::findOrFail($id);
+        $validated = $request->validate([
+            'tax_type' => 'required|string|max:40',
+            'rate_pct' => 'required|numeric|min:0|max:100',
+            'tax_base_description' => 'required|string|max:200',
+            'effective_from' => 'required|date',
+            'effective_until' => 'nullable|date|after_or_equal:effective_from',
+            'regulatory_reference' => 'required|string|max:150',
+            'calculation_method' => 'nullable|string|max:60',
+            'is_active' => 'nullable|boolean',
+        ]);
+
+        $old = $rule->only(['tax_type', 'rate_pct', 'is_active']);
+        $rule->update([
+            'tax_type' => strtoupper(trim($validated['tax_type'])),
+            'rate_pct' => $validated['rate_pct'],
+            'tax_base_description' => $validated['tax_base_description'],
+            'effective_from' => $validated['effective_from'],
+            'effective_until' => $validated['effective_until'] ?? null,
+            'regulatory_reference' => $validated['regulatory_reference'],
+            'calculation_method' => $validated['calculation_method'] ?? $rule->calculation_method,
+            'is_active' => (bool) ($validated['is_active'] ?? $rule->is_active),
+        ]);
+
+        AuditLog::record('UPDATE_TAX_RULE', 'TaxRule', $rule->id, $old, $rule->only(['tax_type', 'rate_pct', 'is_active']));
+
+        if ($request->wantsJson() || $request->ajax()) {
+            return response()->json(['status' => 'success', 'data' => $rule->fresh()]);
+        }
+
+        return back()->with('success', "Aturan pajak [{$rule->tax_type}] berhasil diperbarui.");
+    }
+
+    public function toggleRule(string $id)
+    {
+        Gate::authorize('finance.manage');
+
+        $rule = TaxRule::findOrFail($id);
+        $rule->update(['is_active' => !$rule->is_active]);
+
+        if (request()->wantsJson() || request()->ajax()) {
+            return response()->json(['status' => 'success', 'is_active' => $rule->is_active]);
+        }
+
+        return back()->with('success', "Status aturan pajak [{$rule->tax_type}] diperbarui.");
+    }
+
+    public function destroyRule(string $id)
+    {
+        Gate::authorize('finance.manage');
+
+        $rule = TaxRule::findOrFail($id);
+        $rule->delete();
+        AuditLog::record('SOFT_DELETE_TAX_RULE', 'TaxRule', $rule->id, ['tax_type' => $rule->tax_type], ['status' => 'SOFT_DELETED']);
+
+        if (request()->wantsJson() || request()->ajax()) {
+            return response()->json(['status' => 'success', 'message' => 'Aturan pajak dipindahkan ke Recycle Bin.']);
+        }
+
+        return back()->with('success', "Aturan pajak [{$rule->tax_type}] dipindahkan ke Recycle Bin.");
+    }
+
+    public function storeExchangeRate(Request $request)
+    {
+        Gate::authorize('finance.manage');
+
+        $validated = $request->validate([
+            'kode_valuta' => 'required|string|max:10',
+            'nilai_kurs' => 'required|numeric|min:0.0001',
+            'tanggal_mulai' => 'required|date',
+            'tanggal_selesai' => 'required|date|after_or_equal:tanggal_mulai',
+            'nomor_kmk' => 'nullable|string|max:100',
+            'sumber' => 'nullable|string|max:50',
+        ]);
+
+        $rate = CeisaExchangeRate::create([
+            'kode_valuta' => strtoupper(trim($validated['kode_valuta'])),
+            'nilai_kurs' => $validated['nilai_kurs'],
+            'tanggal_mulai' => $validated['tanggal_mulai'],
+            'tanggal_selesai' => $validated['tanggal_selesai'],
+            'nomor_kmk' => $validated['nomor_kmk'] ?? null,
+            'sumber' => $validated['sumber'] ?? 'MANUAL_FINANCE',
+        ]);
+
+        if ($request->wantsJson() || $request->ajax()) {
+            return response()->json(['status' => 'success', 'data' => $rate]);
+        }
+
+        return back()->with('success', "Kurs pajak [{$rate->kode_valuta}] Rp " . number_format((float) $rate->nilai_kurs, 2, ',', '.') . " berhasil ditambahkan.");
+    }
+
+    public function updateExchangeRate(Request $request, string $id)
+    {
+        Gate::authorize('finance.manage');
+
+        $rate = CeisaExchangeRate::findOrFail($id);
+        $validated = $request->validate([
+            'kode_valuta' => 'required|string|max:10',
+            'nilai_kurs' => 'required|numeric|min:0.0001',
+            'tanggal_mulai' => 'required|date',
+            'tanggal_selesai' => 'required|date|after_or_equal:tanggal_mulai',
+            'nomor_kmk' => 'nullable|string|max:100',
+        ]);
+
+        $rate->update([
+            'kode_valuta' => strtoupper(trim($validated['kode_valuta'])),
+            'nilai_kurs' => $validated['nilai_kurs'],
+            'tanggal_mulai' => $validated['tanggal_mulai'],
+            'tanggal_selesai' => $validated['tanggal_selesai'],
+            'nomor_kmk' => $validated['nomor_kmk'] ?? $rate->nomor_kmk,
+        ]);
+
+        if ($request->wantsJson() || $request->ajax()) {
+            return response()->json(['status' => 'success', 'data' => $rate->fresh()]);
+        }
+
+        return back()->with('success', "Kurs pajak [{$rate->kode_valuta}] berhasil diperbarui.");
+    }
+
+    public function destroyExchangeRate(string $id)
+    {
+        Gate::authorize('finance.manage');
+
+        $rate = CeisaExchangeRate::findOrFail($id);
+        $rate->delete();
+
+        if (request()->wantsJson() || request()->ajax()) {
+            return response()->json(['status' => 'success', 'message' => 'Kurs pajak dipindahkan ke Recycle Bin.']);
+        }
+
+        return back()->with('success', "Kurs pajak [{$rate->kode_valuta}] dipindahkan ke Recycle Bin.");
     }
 }

@@ -8,7 +8,9 @@
          activeTab: 'mutasi', 
          showTrxModal: false, 
          showTransferModal: false, 
-         showAccountModal: false 
+         showAccountModal: false,
+         showEditAccountModal: false,
+         editAcc: { id: '', name: '', bank: '', account_no: '', coa_account_id: '' }
      }">
 
     <x-module-header
@@ -295,8 +297,10 @@
                             <th class="py-3 px-4">Nama Rekening</th>
                             <th class="py-3 px-4">Nama Bank / Institusi</th>
                             <th class="py-3 px-4">Nomor Rekening</th>
+                            <th class="py-3 px-4">Akun COA</th>
                             <th class="py-3 px-4 text-right">Saldo Saat Ini (IDR)</th>
                             <th class="py-3 px-4 text-center">Status</th>
+                            <th class="py-3 px-4 text-right">Aksi</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100 dark:divide-white/5">
@@ -311,13 +315,31 @@
                                 <td class="py-3 px-4 font-mono text-slate-800 dark:text-slate-200 tabular-nums">
                                     {{ $acc->account_no }}
                                 </td>
+                                <td class="py-3 px-4 font-mono text-[11px] text-slate-500">
+                                    {{ $acc->coaAccount ? $acc->coaAccount->code . ' — ' . $acc->coaAccount->name : '-' }}
+                                </td>
                                 <td class="py-3 px-4 text-right font-mono font-bold text-slate-900 dark:text-white tabular-nums">
                                     Rp {{ number_format($acc->current_balance, 0, ',', '.') }}
                                 </td>
                                 <td class="py-3 px-4 text-center">
-                                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
-                                        Aktif
+                                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold {{ ($acc->is_active ?? true) ? 'bg-emerald-100 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800' : 'bg-slate-200 text-slate-600' }}">
+                                        {{ ($acc->is_active ?? true) ? 'Aktif' : 'Nonaktif' }}
                                     </span>
+                                </td>
+                                <td class="py-3 px-4 text-right whitespace-nowrap space-x-1">
+                                    @can('finance.manage')
+                                    <button type="button"
+                                            @click="editAcc = {{ \Illuminate\Support\Js::from(['id'=>$acc->id,'name'=>$acc->name,'bank'=>$acc->bank,'account_no'=>$acc->account_no,'coa_account_id'=>$acc->coa_account_id ?? '']) }}; showEditAccountModal = true"
+                                            class="btn-apple-gray !py-1 !px-2 !text-[10px]">Edit</button>
+                                    <form action="{{ route('finance.cash-bank.accounts.toggle', $acc->id) }}" method="POST" class="inline-block">
+                                        @csrf @method('PATCH')
+                                        <button type="submit" class="btn-apple-gray !py-1 !px-2 !text-[10px]">{{ ($acc->is_active ?? true) ? 'Nonaktifkan' : 'Aktifkan' }}</button>
+                                    </form>
+                                    <form action="{{ route('finance.cash-bank.accounts.destroy', $acc->id) }}" method="POST" class="inline-block" onsubmit="return confirm('Hapus rekening {{ $acc->name }}?');">
+                                        @csrf @method('DELETE')
+                                        <button type="submit" class="btn-apple-gray !py-1 !px-2 !text-[10px] text-rose-600">Hapus</button>
+                                    </form>
+                                    @endcan
                                 </td>
                             </tr>
                         @endforeach
@@ -604,6 +626,16 @@
                     </div>
 
                     <div>
+                        <label for="coa_account_id" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Akun COA Terkait (Opsional)</label>
+                        <select name="coa_account_id" id="coa_account_id" class="w-full px-3.5 py-2.5 border border-slate-300 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white rounded-xl text-xs">
+                            <option value="">-- Mapping Otomatis / Pilih Akun COA --</option>
+                            @foreach($coaAccounts ?? [] as $coa)
+                                <option value="{{ $coa->id }}">{{ $coa->code }} — {{ $coa->name }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    <div>
                         <label for="initial_balance" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Saldo Awal Pembukaan (IDR)</label>
                         <input type="number" name="initial_balance" id="initial_balance" min="0" step="0.01" placeholder="0"
                                class="w-full px-3.5 py-2.5 border border-slate-300 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white rounded-xl text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7] transition-all font-mono">
@@ -621,6 +653,34 @@
                         <i data-lucide="check" class="w-4 h-4"></i>
                         <span>Buka Rekening</span>
                     </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL 4: EDIT MASTER REKENING KAS / BANK -->
+    <div x-show="showEditAccountModal" x-cloak class="fixed inset-0 z-[201] flex items-end sm:items-center justify-center p-0 sm:p-6">
+        <div class="fixed inset-0 bg-black/60 backdrop-blur-md" @click="showEditAccountModal = false"></div>
+        <div class="relative z-10 w-full sm:max-w-lg bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-[24px] p-6 space-y-4 text-xs shadow-2xl">
+            <div class="flex items-center justify-between pb-2 border-b border-black/[0.06] dark:border-white/[0.08]">
+                <h3 class="text-sm font-bold text-slate-900 dark:text-white">Edit Rekening Kas / Bank</h3>
+                <button type="button" @click="showEditAccountModal = false" class="btn-apple-gray !p-1.5 rounded-full"><i data-lucide="x" class="w-4 h-4"></i></button>
+            </div>
+            <form :action="'/finance/cash-bank/accounts/' + editAcc.id" method="POST" class="space-y-3">
+                @csrf
+                @method('PUT')
+                <input type="text" name="name" x-model="editAcc.name" required placeholder="Nama Rekening *" class="input-apple !h-9 !text-xs w-full">
+                <input type="text" name="bank" x-model="editAcc.bank" required placeholder="Nama Bank *" class="input-apple !h-9 !text-xs w-full">
+                <input type="text" name="account_no" x-model="editAcc.account_no" required placeholder="Nomor Rekening *" class="input-apple !h-9 !text-xs w-full font-mono">
+                <select name="coa_account_id" x-model="editAcc.coa_account_id" class="input-apple !h-9 !text-xs w-full">
+                    <option value="">-- Mapping Akun COA --</option>
+                    @foreach($coaAccounts ?? [] as $coa)
+                        <option value="{{ $coa->id }}">{{ $coa->code }} — {{ $coa->name }}</option>
+                    @endforeach
+                </select>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" @click="showEditAccountModal = false" class="btn-apple-gray">Batal</button>
+                    <button type="submit" class="btn-apple-filled">Simpan Perubahan</button>
                 </div>
             </form>
         </div>

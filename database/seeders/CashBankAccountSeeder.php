@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\CashBankAccount;
 use App\Models\CashBankTransaction;
+use App\Models\ChartOfAccount;
 use Illuminate\Database\Seeder;
 
 class CashBankAccountSeeder extends Seeder
@@ -14,11 +15,13 @@ class CashBankAccountSeeder extends Seeder
      */
     public function run(): void
     {
+        $coaMap = ChartOfAccount::pluck('id', 'code');
         $accountsData = [
             [
                 'name' => 'Bank Central Asia (BCA) Operasional',
                 'bank' => 'Bank Central Asia (BCA)',
                 'account_no' => '084-3928172',
+                'coa_code' => '1-1130',
                 'initial_balance' => 450000000.00,
                 'memo' => 'Saldo awal modal kerja rekening operasional & penagihan klien BCA',
             ],
@@ -26,6 +29,7 @@ class CashBankAccountSeeder extends Seeder
                 'name' => 'Bank Mandiri Khusus Pabean (MPN G3)',
                 'bank' => 'Bank Mandiri',
                 'account_no' => '120-00-1928374-1',
+                'coa_code' => '1-1120',
                 'initial_balance' => 380000000.00,
                 'memo' => 'Saldo awal kuota talangan billing pabean MPN G3 Bea Cukai',
             ],
@@ -33,6 +37,7 @@ class CashBankAccountSeeder extends Seeder
                 'name' => 'Kas Kecil Kantor Tanjung Priok',
                 'bank' => 'Kas Fisik Tunai',
                 'account_no' => 'KAS-PRIOK-01',
+                'coa_code' => '1-1110',
                 'initial_balance' => 20000000.00,
                 'memo' => 'Saldo awal kas kecil operasional lapangan & administrasi Priok',
             ],
@@ -44,6 +49,8 @@ class CashBankAccountSeeder extends Seeder
                 [
                     'name' => $data['name'],
                     'bank' => $data['bank'],
+                    'coa_account_id' => $coaMap[$data['coa_code']] ?? null,
+                    'is_active' => true,
                 ]
             );
 

@@ -6,6 +6,8 @@
 <div class="max-w-[1360px] mx-auto px-4 sm:px-6 space-y-6 pt-4 pb-28 lg:pb-12" 
      x-data="{ 
          showCreateModal: false, 
+         showEditModal: false,
+         editQuo: { id: '', origin_port: '', destination_port: '', total_estimate: 0, valid_until: '', terms: '' },
          showSendMailModal: false, 
          mailTarget: { id: '', no: '', client: '', email: '', previewUrl: '', sendUrl: '' } 
      }">
@@ -214,6 +216,25 @@
                                         </button>
                                     </form>
                                 @endif
+                                @if($quo->status !== 'ACCEPTED')
+                                    <button type="button"
+                                            @click="editQuo = {{ \Illuminate\Support\Js::from([
+                                                'id' => $quo->id,
+                                                'origin_port' => $quo->pelabuhan_asal ?? '',
+                                                'destination_port' => $quo->pelabuhan_tujuan ?? '',
+                                                'total_estimate' => (float) ($quo->subtotal_idr ?? 0),
+                                                'valid_until' => $quo->valid_until ? \Carbon\Carbon::parse($quo->valid_until)->format('Y-m-d') : '',
+                                                'terms' => $quo->syarat_ketentuan ?? '',
+                                            ]) }}; showEditModal = true"
+                                            class="btn-apple-gray !py-1 !px-2.5 !text-[11px]">
+                                        Edit
+                                    </button>
+                                    <form action="{{ route('crm.quotations.destroy', $quo->id) }}" method="POST" class="inline-block" onsubmit="return confirm('Hapus penawaran {{ $quo->quotation_no }} ke Recycle Bin?');">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="btn-apple-gray !py-1 !px-2.5 !text-[11px] text-rose-600">Hapus</button>
+                                    </form>
+                                @endif
                             </td>
                         </tr>
                     @empty
@@ -290,13 +311,18 @@
                 <div class="grid grid-cols-2 gap-3">
                     <div>
                         <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Pelabuhan Asal <span class="text-rose-500">*</span></label>
-                        <input type="text" name="origin_port" required value="Shanghai (CNSHA)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white focus:ring-2 focus:ring-[#0284c7] focus:outline-none">
+                        <input type="text" name="origin_port" list="quo-ports-list" required placeholder="Cari pelabuhan asal..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white focus:ring-2 focus:ring-[#0284c7] focus:outline-none">
                     </div>
                     <div>
                         <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Pelabuhan Tujuan <span class="text-rose-500">*</span></label>
-                        <input type="text" name="destination_port" required value="Tanjung Priok (IDTPP)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white focus:ring-2 focus:ring-[#0284c7] focus:outline-none">
+                        <input type="text" name="destination_port" list="quo-ports-list" required placeholder="Cari pelabuhan tujuan..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white focus:ring-2 focus:ring-[#0284c7] focus:outline-none">
                     </div>
                 </div>
+                <datalist id="quo-ports-list">
+                    @foreach($ports ?? [] as $portCode => $portLabel)
+                        <option value="{{ $portLabel }} ({{ $portCode }})"></option>
+                    @endforeach
+                </datalist>
 
                 <div>
                     <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Estimasi Total Penawaran (IDR) <span class="text-rose-500">*</span></label>
@@ -410,6 +436,49 @@
                         <i data-lucide="send" class="w-3.5 h-3.5"></i>
                         <span>Kirim Email Penawaran Sekarang</span>
                     </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Edit Quotation -->
+    <div x-show="showEditModal" x-cloak class="fixed inset-0 z-[201] flex items-end sm:items-center justify-center p-0 sm:p-6">
+        <div class="fixed inset-0 bg-black/60 backdrop-blur-md" @click="showEditModal = false"></div>
+        <div class="relative z-10 w-full sm:max-w-xl bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-3xl p-6 space-y-4 text-xs shadow-2xl">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-white/10">
+                <h3 class="text-sm font-bold text-slate-900 dark:text-white">Edit Surat Penawaran Harga</h3>
+                <button type="button" @click="showEditModal = false" class="btn-apple-gray !p-2 rounded-full"><i data-lucide="x" class="w-4 h-4"></i></button>
+            </div>
+            <form :action="'/crm/quotations/' + editQuo.id" method="POST" class="space-y-3">
+                @csrf
+                @method('PUT')
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-semibold mb-1">Pelabuhan Asal *</label>
+                        <input type="text" name="origin_port" list="quo-ports-list" x-model="editQuo.origin_port" required class="input-apple !h-9 !text-xs w-full">
+                    </div>
+                    <div>
+                        <label class="block font-semibold mb-1">Pelabuhan Tujuan *</label>
+                        <input type="text" name="destination_port" list="quo-ports-list" x-model="editQuo.destination_port" required class="input-apple !h-9 !text-xs w-full">
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-semibold mb-1">Estimasi Total (IDR) *</label>
+                        <input type="number" name="total_estimate" x-model="editQuo.total_estimate" min="0" required class="input-apple !h-9 !text-xs w-full font-mono">
+                    </div>
+                    <div>
+                        <label class="block font-semibold mb-1">Berlaku Sampai</label>
+                        <input type="date" name="valid_until" x-model="editQuo.valid_until" class="input-apple !h-9 !text-xs w-full">
+                    </div>
+                </div>
+                <div>
+                    <label class="block font-semibold mb-1">Syarat & Ketentuan</label>
+                    <textarea name="terms" rows="2" x-model="editQuo.terms" class="input-apple !py-1.5 !text-xs w-full"></textarea>
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" @click="showEditModal = false" class="btn-apple-gray">Batal</button>
+                    <button type="submit" class="btn-apple-filled">Simpan Perubahan</button>
                 </div>
             </form>
         </div>

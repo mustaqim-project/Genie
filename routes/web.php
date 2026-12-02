@@ -247,13 +247,25 @@ Route::middleware('auth')->group(function () {
         Route::patch('/clients/{id}/toggle-status', [CrmController::class, 'toggleClientStatus'])->name('clients.toggle-status');
         Route::post('/clients/{id}/upload-legal', [CrmController::class, 'uploadClientLegal'])->name('clients.upload-legal');
         Route::get('/clients/{id}/legal/{filename}', [CrmController::class, 'downloadClientLegal'])->name('clients.legal-download');
+        Route::delete('/clients/{id}', [CrmController::class, 'destroyClient'])->name('clients.destroy');
+        Route::post('/clients/{clientId}/contacts', [CrmController::class, 'storeContact'])->name('clients.contacts.store');
+        Route::put('/contacts/{contactId}', [CrmController::class, 'updateContact'])->name('contacts.update');
+        Route::delete('/contacts/{contactId}', [CrmController::class, 'destroyContact'])->name('contacts.destroy');
+        Route::post('/clients/{clientId}/warehouses', [CrmController::class, 'storeWarehouse'])->name('clients.warehouses.store');
+        Route::put('/warehouses/{warehouseId}', [CrmController::class, 'updateWarehouse'])->name('warehouses.update');
+        Route::delete('/warehouses/{warehouseId}', [CrmController::class, 'destroyWarehouse'])->name('warehouses.destroy');
     });
 
     // 4.0 Master Vendor (Vendor Pelayaran / Shipping Lines & Vendor Pengiriman Truk)
     Route::prefix('vendors')->name('vendors.')->group(function () {
         Route::get('/', [\App\Http\Controllers\VendorController::class, 'index'])->name('index');
         Route::get('/export', [\App\Http\Controllers\VendorController::class, 'export'])->name('export');
+        Route::get('/rates/lookup', [\App\Http\Controllers\VendorController::class, 'lookupRates'])->name('rates.lookup');
         Route::post('/', [\App\Http\Controllers\VendorController::class, 'store'])->name('store');
+        Route::post('/{vendorId}/rates', [\App\Http\Controllers\VendorController::class, 'storeRate'])->name('rates.store');
+        Route::put('/rates/{rateId}', [\App\Http\Controllers\VendorController::class, 'updateRate'])->name('rates.update');
+        Route::patch('/rates/{rateId}/toggle', [\App\Http\Controllers\VendorController::class, 'toggleRate'])->name('rates.toggle');
+        Route::delete('/rates/{rateId}', [\App\Http\Controllers\VendorController::class, 'destroyRate'])->name('rates.destroy');
         Route::get('/{id}', [\App\Http\Controllers\VendorController::class, 'show'])->name('show');
         Route::put('/{id}', [\App\Http\Controllers\VendorController::class, 'update'])->name('update');
         Route::patch('/{id}/toggle-status', [\App\Http\Controllers\VendorController::class, 'toggleStatus'])->name('toggle-status');
@@ -350,10 +362,25 @@ Route::middleware('auth')->group(function () {
         Route::get('/governance', [\App\Http\Controllers\AccountingGovernanceController::class, 'index'])->name('governance.index');
         Route::post('/governance/depreciate', [\App\Http\Controllers\AccountingGovernanceController::class, 'runDepreciation'])->name('governance.depreciate');
         Route::post('/governance/deeds', [\App\Http\Controllers\AccountingGovernanceController::class, 'storeDeed'])->name('governance.deeds.store');
+        Route::put('/governance/deeds/{id}', [\App\Http\Controllers\AccountingGovernanceController::class, 'updateDeed'])->name('governance.deeds.update');
+        Route::delete('/governance/deeds/{id}', [\App\Http\Controllers\AccountingGovernanceController::class, 'destroyDeed'])->name('governance.deeds.destroy');
         Route::post('/governance/shareholders', [\App\Http\Controllers\AccountingGovernanceController::class, 'storeShareholder'])->name('governance.shareholders.store');
+        Route::put('/governance/shareholders/{id}', [\App\Http\Controllers\AccountingGovernanceController::class, 'updateShareholder'])->name('governance.shareholders.update');
         Route::post('/governance/shareholders/{id}/toggle', [\App\Http\Controllers\AccountingGovernanceController::class, 'toggleShareholder'])->name('governance.shareholders.toggle');
+        Route::delete('/governance/shareholders/{id}', [\App\Http\Controllers\AccountingGovernanceController::class, 'destroyShareholder'])->name('governance.shareholders.destroy');
         Route::post('/governance/budgets', [\App\Http\Controllers\AccountingGovernanceController::class, 'storeBudget'])->name('governance.budgets.store');
+        Route::put('/governance/budgets/{id}', [\App\Http\Controllers\AccountingGovernanceController::class, 'updateBudget'])->name('governance.budgets.update');
         Route::post('/governance/budgets/{id}/realization', [\App\Http\Controllers\AccountingGovernanceController::class, 'updateBudgetRealization'])->name('governance.budgets.realization');
+        Route::delete('/governance/budgets/{id}', [\App\Http\Controllers\AccountingGovernanceController::class, 'destroyBudget'])->name('governance.budgets.destroy');
+
+        // Master Bagan Akun (Chart of Accounts CRUD)
+        Route::prefix('coa')->name('coa.')->group(function () {
+            Route::get('/', [AccountingController::class, 'coaIndex'])->name('index');
+            Route::post('/', [AccountingController::class, 'storeCoa'])->name('store');
+            Route::put('/{id}', [AccountingController::class, 'updateCoa'])->name('update');
+            Route::patch('/{id}/toggle', [AccountingController::class, 'toggleCoa'])->name('toggle');
+            Route::delete('/{id}', [AccountingController::class, 'destroyCoa'])->name('destroy');
+        });
     });
 
     // 7. AI Agent & MCP Integration Hub
@@ -587,6 +614,9 @@ Route::middleware('auth')->group(function () {
     Route::prefix('finance/cash-bank')->name('finance.cash-bank.')->group(function () {
         Route::get('/', [\App\Http\Controllers\CashBankController::class, 'index'])->name('index');
         Route::post('/accounts', [\App\Http\Controllers\CashBankController::class, 'storeAccount'])->name('accounts.store');
+        Route::put('/accounts/{id}', [\App\Http\Controllers\CashBankController::class, 'updateAccount'])->name('accounts.update');
+        Route::patch('/accounts/{id}/toggle', [\App\Http\Controllers\CashBankController::class, 'toggleAccount'])->name('accounts.toggle');
+        Route::delete('/accounts/{id}', [\App\Http\Controllers\CashBankController::class, 'destroyAccount'])->name('accounts.destroy');
         Route::post('/transactions', [\App\Http\Controllers\CashBankController::class, 'storeTransaction'])->name('transactions.store');
         Route::post('/transfer', [\App\Http\Controllers\CashBankController::class, 'transfer'])->name('transfer');
         Route::post('/transactions/{id}/reconcile', [\App\Http\Controllers\CashBankController::class, 'reconcile'])->name('transactions.reconcile');
@@ -607,16 +637,35 @@ Route::middleware('auth')->group(function () {
     Route::post('/finance/payroll-runs/{id}/recap-paid', [\App\Http\Controllers\FinanceOpsController::class, 'markPayrollRecapPaid'])->name('finance.payroll-runs.recap-paid');
     Route::get('/finance/reports', [\App\Http\Controllers\FinanceOpsController::class, 'reports'])->name('finance.reports');
 
-    // Finance Tax (Perpajakan PPN 1.1% PMK 71/2022 & PPh 23)
+    // Master Komponen Biaya (Cost Items Catalog)
+    Route::prefix('finance/cost-items')->name('finance.cost-items.')->group(function () {
+        Route::get('/', [\App\Http\Controllers\MasterCostItemController::class, 'index'])->name('index');
+        Route::get('/lookup', [\App\Http\Controllers\MasterCostItemController::class, 'lookup'])->name('lookup');
+        Route::post('/', [\App\Http\Controllers\MasterCostItemController::class, 'store'])->name('store');
+        Route::put('/{id}', [\App\Http\Controllers\MasterCostItemController::class, 'update'])->name('update');
+        Route::patch('/{id}/toggle', [\App\Http\Controllers\MasterCostItemController::class, 'toggle'])->name('toggle');
+        Route::delete('/{id}', [\App\Http\Controllers\MasterCostItemController::class, 'destroy'])->name('destroy');
+    });
+
+    // Finance Tax (Perpajakan PPN 1.1% PMK 71/2022 & PPh 23 + Master Tax Rules & Kurs KMK)
     Route::prefix('finance/tax')->name('finance.tax.')->group(function () {
         Route::get('/', [\App\Http\Controllers\TaxController::class, 'index'])->name('index');
         Route::get('/export-efaktur', [\App\Http\Controllers\TaxController::class, 'exportEfaktur'])->name('export');
+        Route::post('/rules', [\App\Http\Controllers\TaxController::class, 'storeRule'])->name('rules.store');
+        Route::put('/rules/{id}', [\App\Http\Controllers\TaxController::class, 'updateRule'])->name('rules.update');
+        Route::patch('/rules/{id}/toggle', [\App\Http\Controllers\TaxController::class, 'toggleRule'])->name('rules.toggle');
+        Route::delete('/rules/{id}', [\App\Http\Controllers\TaxController::class, 'destroyRule'])->name('rules.destroy');
+        Route::post('/exchange-rates', [\App\Http\Controllers\TaxController::class, 'storeExchangeRate'])->name('exchange-rates.store');
+        Route::put('/exchange-rates/{id}', [\App\Http\Controllers\TaxController::class, 'updateExchangeRate'])->name('exchange-rates.update');
+        Route::delete('/exchange-rates/{id}', [\App\Http\Controllers\TaxController::class, 'destroyExchangeRate'])->name('exchange-rates.destroy');
     });
 
     // CRM Quotations (Penawaran Harga)
     Route::prefix('crm/quotations')->name('crm.quotations.')->group(function () {
         Route::get('/', [\App\Http\Controllers\QuotationController::class, 'index'])->name('index');
         Route::post('/store', [\App\Http\Controllers\QuotationController::class, 'store'])->name('store');
+        Route::put('/{id}', [\App\Http\Controllers\QuotationController::class, 'update'])->name('update');
+        Route::delete('/{id}', [\App\Http\Controllers\QuotationController::class, 'destroy'])->name('destroy');
         Route::post('/{id}/status', [\App\Http\Controllers\QuotationController::class, 'updateStatus'])->name('status');
         Route::post('/{id}/approve-discount', [\App\Http\Controllers\QuotationController::class, 'approveDiscount'])->name('approve-discount');
         Route::post('/{id}/convert-to-so', [\App\Http\Controllers\QuotationController::class, 'convertToSalesOrder'])->name('convert-to-so');

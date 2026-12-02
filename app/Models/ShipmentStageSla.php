@@ -6,11 +6,12 @@ use App\Traits\Auditable;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Schema;
 
 class ShipmentStageSla extends Model
 {
-    use HasFactory, HasUuids, Auditable;
+    use HasFactory, HasUuids, SoftDeletes, Auditable;
 
     protected $table = 'shipment_stage_slas';
     protected $keyType = 'string';

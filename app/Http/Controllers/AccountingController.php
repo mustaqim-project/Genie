@@ -18,8 +18,8 @@ class AccountingController extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
-            new Middleware('permission:accounting.view', only: ['index', 'exportLedger', 'exportTrialBalance']),
-            new Middleware('permission:accounting.manage', except: ['index', 'exportLedger', 'exportTrialBalance']),
+            new Middleware('permission:accounting.view', only: ['index', 'exportLedger', 'exportTrialBalance', 'coaIndex']),
+            new Middleware('permission:accounting.manage', except: ['index', 'exportLedger', 'exportTrialBalance', 'coaIndex']),
         ];
     }
 
@@ -625,5 +625,144 @@ class AccountingController extends Controller implements HasMiddleware
     {
         $res = app(AccountingService::class)->syncHistoricalTransactions();
         return back()->with('success', "Sinkronisasi GL selesai: {$res['invoices_journaled']} jurnal invoice, {$res['bills_journaled']} jurnal vendor bill.");
+    }
+
+    /**
+     * Halaman Master Bagan Akun (Chart of Accounts - Full CRUD)
+     */
+    public function coaIndex(Request $request)
+    {
+        $query = ChartOfAccount::with('parent')
+            ->withCount(['journalLines', 'children', 'masterCostItems']);
+
+        if ($request->filled('type')) {
+            $query->where('type', strtoupper(trim((string) $request->type)));
+        }
+        if ($request->filled('search')) {
+            $s = trim((string) $request->search);
+            $query->where(function ($q) use ($s) {
+                $q->where('code', 'like', "%{$s}%")
+                    ->orWhere('name', 'like', "%{$s}%");
+            });
+        }
+
+        $accounts = $query->orderBy('code')->get();
+        $parentOptions = ChartOfAccount::orderBy('code')->get(['id', 'code', 'name', 'type']);
+
+        if ($request->wantsJson() || $request->ajax()) {
+            return response()->json(['status' => 'success', 'data' => $accounts]);
+        }
+
+        return view('accounting.coa_index', compact('accounts', 'parentOptions'));
+    }
+
+    /**
+     * Tambah Akun COA Baru
+     */
+    public function storeCoa(Request $request)
+    {
+        $validated = $request->validate([
+            'code' => 'required|string|max:30|unique:chart_of_accounts,code',
+            'name' => 'required|string|max:160',
+            'type' => 'required|in:ASSET,LIABILITY,EQUITY,REVENUE,EXPENSE',
+            'parent_id' => 'nullable|uuid|exists:chart_of_accounts,id',
+            'description' => 'nullable|string|max:255',
+        ]);
+
+        $coa = ChartOfAccount::create([
+            'code' => trim($validated['code']),
+            'name' => trim($validated['name']),
+            'type' => strtoupper($validated['type']),
+            'parent_id' => $validated['parent_id'] ?? null,
+            'description' => $validated['description'] ?? null,
+            'is_active' => true,
+        ]);
+
+        \App\Models\AuditLog::record('CREATE_COA', 'ChartOfAccount', $coa->id, null, $coa->only(['code', 'name', 'type']));
+
+        if ($request->wantsJson() || $request->ajax()) {
+            return response()->json(['status' => 'success', 'data' => $coa]);
+        }
+
+        return back()->with('success', "Akun COA [{$coa->code}] {$coa->name} berhasil ditambahkan.");
+    }
+
+    /**
+     * Perbarui Akun COA
+     */
+    public function updateCoa(Request $request, string $id)
+    {
+        $coa = ChartOfAccount::findOrFail($id);
+        $validated = $request->validate([
+            'code' => 'required|string|max:30|unique:chart_of_accounts,code,' . $coa->id,
+            'name' => 'required|string|max:160',
+            'type' => 'required|in:ASSET,LIABILITY,EQUITY,REVENUE,EXPENSE',
+            'parent_id' => 'nullable|uuid|exists:chart_of_accounts,id',
+            'description' => 'nullable|string|max:255',
+            'is_active' => 'nullable|boolean',
+        ]);
+
+        if (!empty($validated['parent_id']) && $validated['parent_id'] === $coa->id) {
+            return $request->wantsJson()
+                ? response()->json(['message' => 'Akun induk tidak boleh menunjuk ke dirinya sendiri.'], 422)
+                : back()->with('error', 'Akun induk tidak boleh menunjuk ke dirinya sendiri.');
+        }
+
+        $old = $coa->only(['code', 'name', 'type', 'parent_id', 'is_active']);
+        $coa->update([
+            'code' => trim($validated['code']),
+            'name' => trim($validated['name']),
+            'type' => strtoupper($validated['type']),
+            'parent_id' => $validated['parent_id'] ?? null,
+            'description' => $validated['description'] ?? null,
+            'is_active' => (bool) ($validated['is_active'] ?? $coa->is_active),
+        ]);
+
+        \App\Models\AuditLog::record('UPDATE_COA', 'ChartOfAccount', $coa->id, $old, $coa->only(['code', 'name', 'type', 'parent_id', 'is_active']));
+
+        if ($request->wantsJson() || $request->ajax()) {
+            return response()->json(['status' => 'success', 'data' => $coa->fresh()]);
+        }
+
+        return back()->with('success', "Akun COA [{$coa->code}] berhasil diperbarui.");
+    }
+
+    /**
+     * Aktif / Nonaktifkan Akun COA
+     */
+    public function toggleCoa(string $id)
+    {
+        $coa = ChartOfAccount::findOrFail($id);
+        $coa->update(['is_active' => !$coa->is_active]);
+
+        if (request()->wantsJson() || request()->ajax()) {
+            return response()->json(['status' => 'success', 'is_active' => $coa->is_active]);
+        }
+
+        return back()->with('success', "Status akun COA [{$coa->code}] diubah.");
+    }
+
+    /**
+     * Soft Delete Akun COA (diblokir jika sudah ada JournalLine atau Sub-Akun)
+     */
+    public function destroyCoa(Request $request, string $id)
+    {
+        $coa = ChartOfAccount::withCount(['journalLines', 'children'])->findOrFail($id);
+
+        if (!$coa->canBeDeleted()) {
+            $msg = "Akun COA [{$coa->code}] {$coa->name} tidak dapat dihapus karena telah memiliki {$coa->journal_lines_count} baris jurnal atau {$coa->children_count} sub-akun. Nonaktifkan akun jika sudah tidak dipakai.";
+            return $request->wantsJson() || $request->ajax()
+                ? response()->json(['status' => 'error', 'message' => $msg], 422)
+                : back()->with('error', $msg);
+        }
+
+        $coa->delete();
+        \App\Models\AuditLog::record('SOFT_DELETE_COA', 'ChartOfAccount', $coa->id, ['code' => $coa->code, 'name' => $coa->name], ['status' => 'SOFT_DELETED']);
+
+        if ($request->wantsJson() || $request->ajax()) {
+            return response()->json(['status' => 'success', 'message' => "Akun COA [{$coa->code}] dipindahkan ke Recycle Bin."]);
+        }
+
+        return back()->with('success', "Akun COA [{$coa->code}] berhasil dipindahkan ke Recycle Bin.");
     }
 }

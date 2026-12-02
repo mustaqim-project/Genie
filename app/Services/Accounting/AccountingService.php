@@ -105,6 +105,10 @@ class AccountingService
             return self::getCoaId('1-1130'); // Default BCA
         }
 
+        if (!empty($account->coa_account_id)) {
+            return $account->coa_account_id;
+        }
+
         $bankLower = strtolower($account->bank . ' ' . $account->name);
         if (str_contains($bankLower, 'mandiri')) {
             return self::getCoaId('1-1120');

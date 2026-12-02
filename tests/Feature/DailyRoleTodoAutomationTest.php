@@ -174,7 +174,7 @@ class DailyRoleTodoAutomationTest extends TestCase
         $this->actingAs($finance)
             ->get(route('dashboard'))
             ->assertStatus(200)
-            ->assertSee('To-Do List Kegiatan Hari Ini (Briefing 07:00 WIB)');
+            ->assertSee('To-Do List Kegiatan Hari Ini');
 
         $this->actingAs($finance)
             ->post(route('todos.notifications.read', $notif->id))

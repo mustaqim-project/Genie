@@ -65,16 +65,21 @@ class ClientInvoiceController extends Controller implements HasMiddleware
             'rembes_amount' => ClientInvoice::where('invoice_type', 'REMBES')->sum('total_tagihan_idr'),
         ];
 
+        $fallbackPpn = (float) \App\Models\SystemSetting::get('finance_ppn_jasa_rate_pct', 1.1);
+        $fallbackPph23 = (float) \App\Models\SystemSetting::get('finance_pph23_rate_pct', 2.0);
+        $fallbackPphFinal = (float) \App\Models\SystemSetting::get('finance_pph_final_rate_pct', 0.5);
+
         $taxConfig = [
-            'ppn_jasa_pct' => (float) \App\Models\SystemSetting::get('finance_ppn_jasa_rate_pct', 1.1),
-            'pph23_pct' => (float) \App\Models\SystemSetting::get('finance_pph23_rate_pct', 2.0),
-            'pph_final_pct' => (float) \App\Models\SystemSetting::get('finance_pph_final_rate_pct', 0.5),
+            'ppn_jasa_pct' => \App\Models\TaxRule::activeRate('PPN_JASA', null, $fallbackPpn),
+            'pph23_pct' => \App\Models\TaxRule::activeRate('PPH_23', null, $fallbackPph23),
+            'pph_final_pct' => \App\Models\TaxRule::activeRate('PPH_FINAL', null, $fallbackPphFinal),
         ];
 
         $clients = Client::where('is_active', true)->orderBy('name')->get();
         $shipments = Shipment::whereNull('closed_at')->latest()->take(50)->get();
+        $masterCostItems = \App\Models\MasterCostItem::where('is_active', true)->orderBy('category')->orderBy('name')->get();
 
-        return view('finance.invoices_index', compact('invoices', 'stats', 'clients', 'shipments', 'taxConfig'));
+        return view('finance.invoices_index', compact('invoices', 'stats', 'clients', 'shipments', 'taxConfig', 'masterCostItems'));
     }
 
     /**
@@ -118,11 +123,12 @@ class ClientInvoiceController extends Controller implements HasMiddleware
                     : back()->withInput()->with('error', $msg);
             }
         }
-        $ppnRatePct = (float) \App\Models\SystemSetting::get('finance_ppn_jasa_rate_pct', 1.1);
+        $invDate = $validated['tanggal'] ?? now()->toDateString();
+        $ppnRatePct = \App\Models\TaxRule::activeRate('PPN_JASA', $invDate, (float) \App\Models\SystemSetting::get('finance_ppn_jasa_rate_pct', 1.1));
         $pphType = $validated['pph_type'] ?? 'NONE';
         $pphRatePct = match ($pphType) {
-            'PPH_23' => (float) \App\Models\SystemSetting::get('finance_pph23_rate_pct', 2.0),
-            'PPH_FINAL' => (float) \App\Models\SystemSetting::get('finance_pph_final_rate_pct', 0.5),
+            'PPH_23' => \App\Models\TaxRule::activeRate('PPH_23', $invDate, (float) \App\Models\SystemSetting::get('finance_pph23_rate_pct', 2.0)),
+            'PPH_FINAL' => \App\Models\TaxRule::activeRate('PPH_FINAL', $invDate, (float) \App\Models\SystemSetting::get('finance_pph_final_rate_pct', 0.5)),
             default => 0.0,
         };
 

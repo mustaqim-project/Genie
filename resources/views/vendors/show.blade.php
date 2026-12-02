@@ -5,7 +5,7 @@
 
 @section('content')
 @php $isTruck = ($vendor->vendor_type ?? 'SHIPPING_LINE') === 'TRUCKING'; @endphp
-<div x-data="{ showEditModal: false }" class="max-w-[1360px] mx-auto px-4 sm:px-6 space-y-6 pt-4 pb-28 lg:pb-12">
+<div x-data="{ showEditModal: false, showAddRateModal: false, showEditRateModal: false, editRate: { id: '', rate_code: '', service_type: 'TRUCKING', route_origin: '', route_destination: '', container_size: '', unit: 'CONTAINER', currency: 'IDR', rate_amount: 0, valid_from: '', valid_to: '', notes: '' } }" class="max-w-[1360px] mx-auto px-4 sm:px-6 space-y-6 pt-4 pb-28 lg:pb-12">
     <x-module-header
         :title="$vendor->name"
         :subtitle="'Kode Mitra: ' . $vendor->code"
@@ -106,6 +106,168 @@
                     @endforelse
                 </tbody>
             </table>
+        </div>
+    </div>
+
+    <!-- Master Tarif Vendor (vendor_rates) -->
+    <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] overflow-hidden shadow-xs">
+        <div class="px-5 py-4 border-b border-black/[0.05] dark:border-white/[0.06] flex items-center justify-between">
+            <div>
+                <h2 class="text-sm font-bold text-slate-900 dark:text-white">Daftar Tarif Layanan Vendor</h2>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400">Referensi tarif kontrak untuk Quotation, Penebusan DO, dan Surat Jalan Trucking</p>
+            </div>
+            @canany(['do.manage', 'setting.manage', 'crm.manage', 'traffic.process'])
+            <button type="button" @click="showAddRateModal = true" class="btn-apple-filled !h-8 !px-3 !text-xs">
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                <span>Tambah Tarif</span>
+            </button>
+            @endcanany
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+                <thead class="bg-slate-50 dark:bg-white/[0.03] text-[10px] uppercase tracking-wider text-slate-500">
+                    <tr>
+                        <th class="px-4 py-3">Kode & Layanan</th>
+                        <th class="px-4 py-3">Rute Asal &rarr; Tujuan</th>
+                        <th class="px-4 py-3">Ukuran / Satuan</th>
+                        <th class="px-4 py-3 text-right">Tarif</th>
+                        <th class="px-4 py-3">Masa Berlaku</th>
+                        <th class="px-4 py-3 text-center">Status</th>
+                        <th class="px-4 py-3 text-right">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
+                    @forelse($vendorRates ?? [] as $rate)
+                    <tr>
+                        <td class="px-4 py-3">
+                            <span class="font-mono font-bold text-slate-900 dark:text-white">{{ $rate->rate_code }}</span>
+                            <div class="text-[10px] text-slate-500">{{ $rate->service_type }}</div>
+                        </td>
+                        <td class="px-4 py-3">{{ $rate->route_origin ?: '-' }} &rarr; {{ $rate->route_destination ?: '-' }}</td>
+                        <td class="px-4 py-3 font-mono">{{ $rate->container_size ?: '-' }} / {{ $rate->unit }}</td>
+                        <td class="px-4 py-3 text-right font-mono font-bold tabular-nums">{{ $rate->currency }} {{ number_format($rate->rate_amount, 0, ',', '.') }}</td>
+                        <td class="px-4 py-3 font-mono text-[11px]">{{ $rate->valid_from ? $rate->valid_from->format('d/m/Y') : '-' }} s/d {{ $rate->valid_to ? $rate->valid_to->format('d/m/Y') : '-' }}</td>
+                        <td class="px-4 py-3 text-center">
+                            <span class="inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold {{ $rate->is_active ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600' }}">{{ $rate->is_active ? 'AKTIF' : 'NONAKTIF' }}</span>
+                        </td>
+                        <td class="px-4 py-3 text-right whitespace-nowrap space-x-1">
+                            <button type="button"
+                                    @click="editRate = {{ \Illuminate\Support\Js::from([
+                                        'id' => $rate->id,
+                                        'rate_code' => $rate->rate_code,
+                                        'service_type' => $rate->service_type,
+                                        'route_origin' => $rate->route_origin,
+                                        'route_destination' => $rate->route_destination,
+                                        'container_size' => $rate->container_size,
+                                        'unit' => $rate->unit,
+                                        'currency' => $rate->currency,
+                                        'rate_amount' => $rate->rate_amount,
+                                        'valid_from' => $rate->valid_from?->format('Y-m-d') ?? '',
+                                        'valid_to' => $rate->valid_to?->format('Y-m-d') ?? '',
+                                        'notes' => $rate->notes ?? '',
+                                    ]) }}; showEditRateModal = true"
+                                    class="btn-apple-gray !py-1 !px-2 !text-[10px]">Edit</button>
+                            <form action="{{ route('vendors.rates.toggle', $rate->id) }}" method="POST" class="inline-block">
+                                @csrf
+                                @method('PATCH')
+                                <button type="submit" class="btn-apple-gray !py-1 !px-2 !text-[10px]">{{ $rate->is_active ? 'Nonaktifkan' : 'Aktifkan' }}</button>
+                            </form>
+                            <form action="{{ route('vendors.rates.destroy', $rate->id) }}" method="POST" class="inline-block" onsubmit="return confirm('Hapus tarif {{ $rate->rate_code }}?');">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit" class="btn-apple-gray !py-1 !px-2 !text-[10px] text-rose-600">Hapus</button>
+                            </form>
+                        </td>
+                    </tr>
+                    @empty
+                    <tr>
+                        <td colspan="7" class="px-4 py-8 text-center text-slate-400">Belum ada tarif layanan terdaftar untuk vendor ini.</td>
+                    </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Datalist Master Pelabuhan dari DB (Zero Hardcoding) -->
+    <datalist id="vendor-ports-list">
+        @foreach($ports ?? [] as $portCode => $portLabel)
+            <option value="{{ $portCode }}">{{ $portLabel }}</option>
+        @endforeach
+    </datalist>
+
+    <!-- Add Rate Modal -->
+    <div x-show="showAddRateModal" x-cloak class="fixed inset-0 z-[205] flex items-end sm:items-center justify-center p-0 sm:p-6">
+        <div class="fixed inset-0 bg-black/60 backdrop-blur-md" @click="showAddRateModal = false"></div>
+        <div class="relative z-10 w-full sm:max-w-xl bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-[24px] p-5 sm:p-6 space-y-4 text-xs shadow-2xl">
+            <div class="flex items-center justify-between pb-2 border-b border-black/[0.06] dark:border-white/[0.08]">
+                <h3 class="text-sm font-bold text-slate-900 dark:text-white">Tambah Tarif Vendor: {{ $vendor->name }}</h3>
+                <button type="button" @click="showAddRateModal = false" class="btn-apple-gray !p-1.5 rounded-full"><i data-lucide="x" class="w-4 h-4"></i></button>
+            </div>
+            <form action="{{ route('vendors.rates.store', $vendor->id) }}" method="POST" class="space-y-3">
+                @csrf
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    <input type="text" name="rate_code" placeholder="Kode Tarif (opsional)" class="input-apple !h-9 !text-xs font-mono">
+                    <input type="text" name="service_type" required value="{{ $isTruck ? 'TRUCKING' : 'DO_FEE' }}" placeholder="Jenis Layanan (TRUCKING, DO_FEE, THC)" class="input-apple !h-9 !text-xs">
+                    <input type="text" name="container_size" placeholder="Ukuran (20FT/40HC/FUSO)" class="input-apple !h-9 !text-xs">
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <input type="text" name="route_origin" list="vendor-ports-list" placeholder="Asal (Cari kode/kota)" class="input-apple !h-9 !text-xs">
+                    <input type="text" name="route_destination" list="vendor-ports-list" placeholder="Tujuan (Cari kode/kota)" class="input-apple !h-9 !text-xs">
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    <input type="text" name="unit" required value="CONTAINER" placeholder="Satuan (CONTAINER/DOC/TRIP)" class="input-apple !h-9 !text-xs">
+                    <input type="text" name="currency" required value="IDR" class="input-apple !h-9 !text-xs font-mono">
+                    <input type="number" name="rate_amount" required min="0" step="0.01" placeholder="Nominal Tarif *" class="input-apple !h-9 !text-xs font-mono">
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <input type="date" name="valid_from" class="input-apple !h-9 !text-xs">
+                    <input type="date" name="valid_to" class="input-apple !h-9 !text-xs">
+                </div>
+                <textarea name="notes" rows="2" placeholder="Catatan tarif..." class="input-apple !py-1.5 !text-xs w-full"></textarea>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" @click="showAddRateModal = false" class="btn-apple-gray !h-9 !px-4 !text-xs">Batal</button>
+                    <button type="submit" class="btn-apple-filled !h-9 !px-4 !text-xs">Simpan Tarif</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Edit Rate Modal -->
+    <div x-show="showEditRateModal" x-cloak class="fixed inset-0 z-[206] flex items-end sm:items-center justify-center p-0 sm:p-6">
+        <div class="fixed inset-0 bg-black/60 backdrop-blur-md" @click="showEditRateModal = false"></div>
+        <div class="relative z-10 w-full sm:max-w-xl bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-[24px] p-5 sm:p-6 space-y-4 text-xs shadow-2xl">
+            <div class="flex items-center justify-between pb-2 border-b border-black/[0.06] dark:border-white/[0.08]">
+                <h3 class="text-sm font-bold text-slate-900 dark:text-white">Edit Tarif Vendor</h3>
+                <button type="button" @click="showEditRateModal = false" class="btn-apple-gray !p-1.5 rounded-full"><i data-lucide="x" class="w-4 h-4"></i></button>
+            </div>
+            <form :action="'/vendors/rates/' + editRate.id" method="POST" class="space-y-3">
+                @csrf
+                @method('PUT')
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    <input type="text" name="rate_code" x-model="editRate.rate_code" class="input-apple !h-9 !text-xs font-mono">
+                    <input type="text" name="service_type" required x-model="editRate.service_type" class="input-apple !h-9 !text-xs">
+                    <input type="text" name="container_size" x-model="editRate.container_size" class="input-apple !h-9 !text-xs">
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <input type="text" name="route_origin" list="vendor-ports-list" x-model="editRate.route_origin" class="input-apple !h-9 !text-xs">
+                    <input type="text" name="route_destination" list="vendor-ports-list" x-model="editRate.route_destination" class="input-apple !h-9 !text-xs">
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    <input type="text" name="unit" required x-model="editRate.unit" class="input-apple !h-9 !text-xs">
+                    <input type="text" name="currency" required x-model="editRate.currency" class="input-apple !h-9 !text-xs font-mono">
+                    <input type="number" name="rate_amount" required min="0" step="0.01" x-model="editRate.rate_amount" class="input-apple !h-9 !text-xs font-mono">
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <input type="date" name="valid_from" x-model="editRate.valid_from" class="input-apple !h-9 !text-xs">
+                    <input type="date" name="valid_to" x-model="editRate.valid_to" class="input-apple !h-9 !text-xs">
+                </div>
+                <textarea name="notes" rows="2" x-model="editRate.notes" class="input-apple !py-1.5 !text-xs w-full"></textarea>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" @click="showEditRateModal = false" class="btn-apple-gray !h-9 !px-4 !text-xs">Batal</button>
+                    <button type="submit" class="btn-apple-filled !h-9 !px-4 !text-xs">Perbarui Tarif</button>
+                </div>
+            </form>
         </div>
     </div>
 

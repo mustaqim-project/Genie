@@ -239,4 +239,94 @@ class AccountingGovernanceController extends Controller implements HasMiddleware
 
         return back()->with('success', "Realisasi Annual Budget [{$budget->cost_center_name}] diperbarui.");
     }
+
+    public function updateDeed(Request $request, string $id)
+    {
+        $deed = CompanyDeed::findOrFail($id);
+        $validated = $request->validate([
+            'deed_number' => 'required|string|max:80',
+            'deed_title' => 'required|string|max:200',
+            'deed_date' => 'required|date',
+            'notary_name' => 'required|string|max:160',
+            'notary_city' => 'nullable|string|max:100',
+            'sk_kemenkumham_no' => 'nullable|string|max:120',
+            'authorized_capital_idr' => 'nullable|numeric|min:0',
+            'paid_up_capital_idr' => 'nullable|numeric|min:0',
+            'summary' => 'nullable|string|max:2000',
+        ]);
+
+        $deed->update($validated);
+
+        return back()->with('success', "Akta [{$deed->deed_number}] berhasil diperbarui.");
+    }
+
+    public function destroyDeed(string $id)
+    {
+        $deed = CompanyDeed::findOrFail($id);
+        $deed->delete();
+
+        return back()->with('success', "Akta [{$deed->deed_number}] dipindahkan ke Recycle Bin.");
+    }
+
+    public function updateShareholder(Request $request, string $id)
+    {
+        $sh = Shareholder::findOrFail($id);
+        $validated = $request->validate([
+            'shareholder_name' => 'required|string|max:160',
+            'identity_no' => 'nullable|string|max:80',
+            'role_title' => 'nullable|string|max:100',
+            'share_count' => 'required|integer|min:0',
+            'nominal_per_share_idr' => 'required|numeric|min:0',
+            'ownership_pct' => 'required|numeric|min:0|max:100',
+            'effective_date' => 'required|date',
+            'notes' => 'nullable|string|max:500',
+        ]);
+
+        $validated['total_capital_idr'] = (float) $validated['share_count'] * (float) $validated['nominal_per_share_idr'];
+        $sh->update($validated);
+
+        return back()->with('success', "Pemegang saham [{$sh->shareholder_name}] berhasil diperbarui.");
+    }
+
+    public function destroyShareholder(string $id)
+    {
+        $sh = Shareholder::findOrFail($id);
+        $sh->delete();
+
+        return back()->with('success', "Pemegang saham [{$sh->shareholder_name}] dipindahkan ke Recycle Bin.");
+    }
+
+    public function updateBudget(Request $request, string $id)
+    {
+        $budget = AnnualBudget::findOrFail($id);
+        $validated = $request->validate([
+            'budget_year' => 'required|integer|min:2020|max:2100',
+            'division' => 'required|string|max:80',
+            'cost_center_name' => 'required|string|max:160',
+            'planned_amount_idr' => 'required|numeric|min:0',
+            'realized_amount_idr' => 'nullable|numeric|min:0',
+            'status' => 'nullable|string|in:ACTIVE,CLOSED,ARCHIVED',
+            'notes' => 'nullable|string|max:500',
+        ]);
+
+        $budget->update([
+            'budget_year' => (int) $validated['budget_year'],
+            'division' => $validated['division'],
+            'cost_center_name' => $validated['cost_center_name'],
+            'planned_amount_idr' => (float) $validated['planned_amount_idr'],
+            'realized_amount_idr' => (float) ($validated['realized_amount_idr'] ?? $budget->realized_amount_idr),
+            'status' => $validated['status'] ?? $budget->status,
+            'notes' => $validated['notes'] ?? null,
+        ]);
+
+        return back()->with('success', "Annual Budget [{$budget->cost_center_name}] berhasil diperbarui.");
+    }
+
+    public function destroyBudget(string $id)
+    {
+        $budget = AnnualBudget::findOrFail($id);
+        $budget->delete();
+
+        return back()->with('success', "Annual Budget [{$budget->cost_center_name}] dipindahkan ke Recycle Bin.");
+    }
 }

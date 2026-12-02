@@ -23,6 +23,16 @@
                 <input type="date" name="date_to" value="{{ $dateTo->format('Y-m-d') }}" class="bg-transparent border-0 font-medium text-slate-700 dark:text-slate-200 focus:ring-0 cursor-pointer text-xs p-0" onchange="this.form.submit()">
             </form>
 
+            <a href="{{ route('accounting.coa.index') }}" class="btn-apple-gray w-full sm:w-auto">
+                <i data-lucide="book-open" class="w-4 h-4 text-sky-600 dark:text-sky-400 shrink-0" aria-hidden="true"></i>
+                <span>Bagan Akun (COA)</span>
+            </a>
+
+            <a href="{{ route('finance.cost-items.index') }}" class="btn-apple-gray w-full sm:w-auto">
+                <i data-lucide="layers" class="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" aria-hidden="true"></i>
+                <span>Komponen Biaya</span>
+            </a>
+
             <a href="{{ route('accounting.governance.index') }}" class="btn-apple-gray w-full sm:w-auto">
                 <i data-lucide="landmark" class="w-4 h-4 text-sky-600 dark:text-sky-400 shrink-0" aria-hidden="true"></i>
                 <span>Depresiasi &amp; Budget</span>

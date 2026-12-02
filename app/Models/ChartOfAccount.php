@@ -7,10 +7,11 @@ use App\Traits\Auditable;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class ChartOfAccount extends Model
 {
-    use HasFactory, HasUuids, Auditable;
+    use HasFactory, HasUuids, SoftDeletes, Auditable;
 
     protected $table = 'chart_of_accounts';
     protected $keyType = 'string';
@@ -21,11 +22,24 @@ class ChartOfAccount extends Model
         'name',
         'type', // ASSET, LIABILITY, EQUITY, REVENUE, EXPENSE
         'parent_id',
+        'is_active',
+        'description',
+    ];
+
+    protected $casts = [
+        'is_active' => 'boolean',
     ];
 
     protected static function booted(): void
     {
         $flush = static fn () => AccountingService::flushCoaCache();
+
+        static::creating(function (self $coa): void {
+            $trashed = static::onlyTrashed()->where('code', $coa->code)->first();
+            if ($trashed && !$trashed->journalLines()->exists()) {
+                $trashed->forceDelete();
+            }
+        });
 
         static::saved($flush);
         static::deleted($flush);
@@ -81,5 +95,15 @@ class ChartOfAccount extends Model
             'EXPENSE' => 'Beban / Biaya HPP',
             default => $this->type,
         };
+    }
+
+    public function masterCostItems()
+    {
+        return $this->hasMany(MasterCostItem::class, 'account_id');
+    }
+
+    public function canBeDeleted(): bool
+    {
+        return !$this->journalLines()->exists() && !$this->children()->exists();
     }
 }

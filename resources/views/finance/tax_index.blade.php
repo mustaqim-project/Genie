@@ -3,7 +3,7 @@
 @section('title', 'Perpajakan Forwarding & PPJK - PPN 1.1% & PPh 23')
 
 @section('content')
-<div class="max-w-[1360px] mx-auto px-4 sm:px-6 space-y-6 pt-4 pb-28 lg:pb-12" x-data="{ activeTab: 'ppn_keluaran' }">
+<div class="max-w-[1360px] mx-auto px-4 sm:px-6 space-y-6 pt-4 pb-28 lg:pb-12" x-data="{ activeTab: 'ppn_keluaran', editTaxRule: null, editExRate: null }">
 
     <x-module-header
         title="Kepatuhan Pajak &amp; Rekapitulasi PPN / PPh 23"
@@ -156,7 +156,7 @@
     </div>
 
     <!-- Navigation Tabs (Segmented Control Anti-Slop) -->
-    <div class="inline-flex p-1 rounded-xl bg-slate-200/70 dark:bg-white/10 mb-6 text-xs font-semibold">
+    <div class="inline-flex flex-wrap p-1 rounded-xl bg-slate-200/70 dark:bg-white/10 mb-6 text-xs font-semibold gap-1">
         <button type="button" @click="activeTab = 'ppn_keluaran'"
                 :class="activeTab === 'ppn_keluaran' ? 'bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'"
                 class="py-2 px-4 rounded-lg transition-all font-bold">
@@ -166,6 +166,16 @@
                 :class="activeTab === 'ppn_masukan' ? 'bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'"
                 class="py-2 px-4 rounded-lg transition-all font-bold">
             Faktur Masukan (Vendor AP) ({{ $vendorBills->count() }})
+        </button>
+        <button type="button" @click="activeTab = 'tax_rules'"
+                :class="activeTab === 'tax_rules' ? 'bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'"
+                class="py-2 px-4 rounded-lg transition-all font-bold">
+            Master Tarif Pajak ({{ ($taxRules ?? collect())->count() }})
+        </button>
+        <button type="button" @click="activeTab = 'exchange_rates'"
+                :class="activeTab === 'exchange_rates' ? 'bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'"
+                class="py-2 px-4 rounded-lg transition-all font-bold">
+            Kurs Pajak KMK ({{ ($exchangeRates ?? collect())->count() }})
         </button>
     </div>
 
@@ -320,6 +330,159 @@
             </table>
         </div>
     </div>
+
+    <!-- TAB 3: Master Tarif Pajak (tax_rules CRUD) -->
+    <div x-show="activeTab === 'tax_rules'" x-cloak class="space-y-4">
+        @canany(['finance.manage', 'accounting.manage'])
+        <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-slate-200/80 dark:border-white/10 p-5 text-xs">
+            <h3 class="font-bold text-slate-900 dark:text-white mb-3">Tambah Aturan Tarif Pajak Baru</h3>
+            <form action="{{ route('finance.tax.rules.store') }}" method="POST" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5 items-end">
+                @csrf
+                <input type="text" name="tax_type" required placeholder="Kode Pajak (PPN_JASA/PPH_23) *" class="input-apple !h-9 !text-xs font-mono">
+                <input type="number" step="0.0001" min="0" name="rate_pct" required placeholder="Tarif (%) *" class="input-apple !h-9 !text-xs font-mono">
+                <input type="text" name="tax_base_description" required placeholder="Dasar Pengenaan Pajak *" class="input-apple !h-9 !text-xs lg:col-span-2">
+                <input type="date" name="effective_from" value="{{ now()->toDateString() }}" required class="input-apple !h-9 !text-xs">
+                <input type="text" name="regulatory_reference" required placeholder="Dasar Regulasi (PMK/UU) *" class="input-apple !h-9 !text-xs">
+                <div class="lg:col-span-6 flex justify-end">
+                    <button type="submit" class="btn-apple-filled !h-9 !px-4 !text-xs">+ Tambah Aturan Pajak</button>
+                </div>
+            </form>
+        </div>
+        @endcanany
+
+        <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-slate-200/80 dark:border-white/10 overflow-hidden text-xs">
+            <table class="w-full text-left">
+                <thead class="bg-slate-50 dark:bg-[#2C2C2E] text-[10px] uppercase text-slate-500">
+                    <tr>
+                        <th class="py-3 px-4">Jenis Pajak</th>
+                        <th class="py-3 px-4 text-right">Tarif (%)</th>
+                        <th class="py-3 px-4">Deskripsi DPP & Regulasi</th>
+                        <th class="py-3 px-4">Berlaku</th>
+                        <th class="py-3 px-4 text-center">Status</th>
+                        <th class="py-3 px-4 text-right">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 dark:divide-white/5">
+                    @forelse($taxRules ?? [] as $tr)
+                    <tr>
+                        <td class="py-3 px-4 font-mono font-bold">{{ $tr->tax_type }}</td>
+                        <td class="py-3 px-4 text-right font-mono font-bold text-[#0284c7]">{{ number_format((float)$tr->rate_pct, 2) }}%</td>
+                        <td class="py-3 px-4">
+                            <div class="font-medium">{{ $tr->tax_base_description }}</div>
+                            <div class="text-[10px] text-slate-400">{{ $tr->regulatory_reference }}</div>
+                        </td>
+                        <td class="py-3 px-4 font-mono text-[11px]">{{ $tr->effective_from?->format('d/m/Y') }} s/d {{ $tr->effective_until?->format('d/m/Y') ?? 'Seterusnya' }}</td>
+                        <td class="py-3 px-4 text-center">
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold {{ $tr->is_active ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600' }}">{{ $tr->is_active ? 'AKTIF' : 'NONAKTIF' }}</span>
+                        </td>
+                        <td class="py-3 px-4 text-right whitespace-nowrap space-x-1">
+                            @canany(['finance.manage', 'accounting.manage'])
+                            <button type="button" @click="editTaxRule = {{ \Illuminate\Support\Js::from(['id'=>$tr->id,'tax_type'=>$tr->tax_type,'rate_pct'=>(float)$tr->rate_pct,'tax_base_description'=>$tr->tax_base_description,'effective_from'=>$tr->effective_from?->format('Y-m-d'),'effective_until'=>$tr->effective_until?->format('Y-m-d') ?? '','regulatory_reference'=>$tr->regulatory_reference]) }}" class="btn-apple-gray !py-1 !px-2 !text-[10px]">Edit</button>
+                            <form action="{{ route('finance.tax.rules.toggle', $tr->id) }}" method="POST" class="inline-block">@csrf @method('PATCH')<button type="submit" class="btn-apple-gray !py-1 !px-2 !text-[10px]">{{ $tr->is_active ? 'Nonaktifkan' : 'Aktifkan' }}</button></form>
+                            <form action="{{ route('finance.tax.rules.destroy', $tr->id) }}" method="POST" class="inline-block" onsubmit="return confirm('Hapus aturan pajak {{ $tr->tax_type }}?');">@csrf @method('DELETE')<button type="submit" class="btn-apple-gray !py-1 !px-2 !text-[10px] text-rose-600">Hapus</button></form>
+                            @endcanany
+                        </td>
+                    </tr>
+                    @empty
+                    <tr><td colspan="6" class="py-8 text-center text-slate-400">Belum ada aturan tarif pajak.</td></tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- TAB 4: Kurs Pajak KMK (ceisa_exchange_rates CRUD) -->
+    <div x-show="activeTab === 'exchange_rates'" x-cloak class="space-y-4">
+        @canany(['finance.manage', 'accounting.manage'])
+        <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-slate-200/80 dark:border-white/10 p-5 text-xs">
+            <h3 class="font-bold text-slate-900 dark:text-white mb-3">Input / Koreksi Kurs Pajak KMK Manual</h3>
+            <form action="{{ route('finance.tax.exchange-rates.store') }}" method="POST" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5 items-end">
+                @csrf
+                <input type="text" name="kode_valuta" required placeholder="Valuta (USD/SGD/EUR) *" class="input-apple !h-9 !text-xs font-mono">
+                <input type="number" step="0.0001" min="1" name="nilai_kurs" required placeholder="Nilai Kurs (IDR) *" class="input-apple !h-9 !text-xs font-mono">
+                <input type="date" name="tanggal_mulai" value="{{ now()->startOfWeek()->toDateString() }}" required class="input-apple !h-9 !text-xs">
+                <input type="date" name="tanggal_selesai" value="{{ now()->endOfWeek()->toDateString() }}" required class="input-apple !h-9 !text-xs">
+                <input type="text" name="nomor_kmk" placeholder="Nomor KMK" class="input-apple !h-9 !text-xs font-mono">
+                <button type="submit" class="btn-apple-filled !h-9 !px-4 !text-xs">+ Simpan Kurs</button>
+            </form>
+        </div>
+        @endcanany
+
+        <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-slate-200/80 dark:border-white/10 overflow-hidden text-xs">
+            <table class="w-full text-left">
+                <thead class="bg-slate-50 dark:bg-[#2C2C2E] text-[10px] uppercase text-slate-500">
+                    <tr>
+                        <th class="py-3 px-4">Valuta</th>
+                        <th class="py-3 px-4 text-right">Nilai Kurs (IDR)</th>
+                        <th class="py-3 px-4">Periode Berlaku</th>
+                        <th class="py-3 px-4">No. KMK / Sumber</th>
+                        <th class="py-3 px-4 text-right">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 dark:divide-white/5">
+                    @forelse($exchangeRates ?? [] as $er)
+                    <tr>
+                        <td class="py-3 px-4 font-mono font-bold">{{ $er->kode_valuta }}</td>
+                        <td class="py-3 px-4 text-right font-mono font-bold tabular-nums">Rp {{ number_format((float)$er->nilai_kurs, 2, ',', '.') }}</td>
+                        <td class="py-3 px-4 font-mono text-[11px]">{{ $er->tanggal_mulai?->format('d/m/Y') }} s/d {{ $er->tanggal_selesai?->format('d/m/Y') }}</td>
+                        <td class="py-3 px-4 text-[11px]">{{ $er->nomor_kmk ?: '-' }} ({{ $er->sumber ?? 'CEISA' }})</td>
+                        <td class="py-3 px-4 text-right whitespace-nowrap space-x-1">
+                            @canany(['finance.manage', 'accounting.manage'])
+                            <button type="button" @click="editExRate = {{ \Illuminate\Support\Js::from(['id'=>$er->id,'kode_valuta'=>$er->kode_valuta,'nilai_kurs'=>(float)$er->nilai_kurs,'tanggal_mulai'=>$er->tanggal_mulai?->format('Y-m-d'),'tanggal_selesai'=>$er->tanggal_selesai?->format('Y-m-d'),'nomor_kmk'=>$er->nomor_kmk ?? '']) }}" class="btn-apple-gray !py-1 !px-2 !text-[10px]">Edit</button>
+                            <form action="{{ route('finance.tax.exchange-rates.destroy', $er->id) }}" method="POST" class="inline-block" onsubmit="return confirm('Hapus kurs {{ $er->kode_valuta }}?');">@csrf @method('DELETE')<button type="submit" class="btn-apple-gray !py-1 !px-2 !text-[10px] text-rose-600">Hapus</button></form>
+                            @endcanany
+                        </td>
+                    </tr>
+                    @empty
+                    <tr><td colspan="5" class="py-8 text-center text-slate-400">Belum ada data kurs pajak KMK tersimpan.</td></tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <template x-if="editTaxRule">
+        <div class="fixed inset-0 z-[200] flex items-center justify-center p-4">
+            <div class="fixed inset-0 bg-black/60 backdrop-blur-sm" @click="editTaxRule = null"></div>
+            <div class="relative z-10 w-full max-w-lg bg-white dark:bg-[#1C1C1E] rounded-2xl p-5 space-y-3 text-xs shadow-2xl">
+                <h3 class="text-sm font-bold">Edit Aturan Tarif Pajak</h3>
+                <form :action="'/finance/tax/rules/' + editTaxRule.id" method="POST" class="space-y-3">@csrf @method('PUT')
+                    <div class="grid grid-cols-2 gap-2">
+                        <input type="text" name="tax_type" x-model="editTaxRule.tax_type" required class="input-apple !h-9 !text-xs font-mono">
+                        <input type="number" step="0.0001" name="rate_pct" x-model="editTaxRule.rate_pct" required class="input-apple !h-9 !text-xs font-mono">
+                    </div>
+                    <input type="text" name="tax_base_description" x-model="editTaxRule.tax_base_description" required class="input-apple !h-9 !text-xs w-full">
+                    <div class="grid grid-cols-2 gap-2">
+                        <input type="date" name="effective_from" x-model="editTaxRule.effective_from" required class="input-apple !h-9 !text-xs">
+                        <input type="date" name="effective_until" x-model="editTaxRule.effective_until" class="input-apple !h-9 !text-xs">
+                    </div>
+                    <input type="text" name="regulatory_reference" x-model="editTaxRule.regulatory_reference" required class="input-apple !h-9 !text-xs w-full">
+                    <div class="flex justify-end gap-2"><button type="button" @click="editTaxRule = null" class="btn-apple-gray">Batal</button><button type="submit" class="btn-apple-filled">Simpan</button></div>
+                </form>
+            </div>
+        </div>
+    </template>
+
+    <template x-if="editExRate">
+        <div class="fixed inset-0 z-[200] flex items-center justify-center p-4">
+            <div class="fixed inset-0 bg-black/60 backdrop-blur-sm" @click="editExRate = null"></div>
+            <div class="relative z-10 w-full max-w-lg bg-white dark:bg-[#1C1C1E] rounded-2xl p-5 space-y-3 text-xs shadow-2xl">
+                <h3 class="text-sm font-bold">Edit Kurs Pajak KMK</h3>
+                <form :action="'/finance/tax/exchange-rates/' + editExRate.id" method="POST" class="space-y-3">@csrf @method('PUT')
+                    <div class="grid grid-cols-2 gap-2">
+                        <input type="text" name="kode_valuta" x-model="editExRate.kode_valuta" required class="input-apple !h-9 !text-xs font-mono">
+                        <input type="number" step="0.0001" name="nilai_kurs" x-model="editExRate.nilai_kurs" required class="input-apple !h-9 !text-xs font-mono">
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <input type="date" name="tanggal_mulai" x-model="editExRate.tanggal_mulai" required class="input-apple !h-9 !text-xs">
+                        <input type="date" name="tanggal_selesai" x-model="editExRate.tanggal_selesai" required class="input-apple !h-9 !text-xs">
+                    </div>
+                    <input type="text" name="nomor_kmk" x-model="editExRate.nomor_kmk" class="input-apple !h-9 !text-xs w-full font-mono">
+                    <div class="flex justify-end gap-2"><button type="button" @click="editExRate = null" class="btn-apple-gray">Batal</button><button type="submit" class="btn-apple-filled">Simpan</button></div>
+                </form>
+            </div>
+        </div>
+    </template>
 
 </div>
 @endsection

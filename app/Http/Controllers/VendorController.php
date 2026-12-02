@@ -2,11 +2,15 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AuditLog;
+use App\Models\CeisaReference;
 use App\Models\Shipment;
 use App\Models\ShippingVendor;
+use App\Models\VendorRate;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Support\Facades\DB;
 
 class VendorController extends Controller implements HasMiddleware
 {
@@ -16,8 +20,8 @@ class VendorController extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
-            new Middleware('permission:do.view|setting.view|crm.view|traffic.view', only: ['index', 'show', 'export']),
-            new Middleware('permission:do.manage|setting.manage|crm.manage|traffic.process', only: ['store', 'update', 'destroy', 'toggleStatus']),
+            new Middleware('permission:do.view|setting.view|crm.view|traffic.view', only: ['index', 'show', 'export', 'lookupRates']),
+            new Middleware('permission:do.manage|setting.manage|crm.manage|traffic.process', except: ['index', 'show', 'export', 'lookupRates']),
         ];
     }
 
@@ -189,23 +193,29 @@ class VendorController extends Controller implements HasMiddleware
      */
     public function show(string $id)
     {
-        $vendor = ShippingVendor::with(['shipments' => function ($q) {
-            $q->latest()->take(10);
-        }])->withCount('shipments')->findOrFail($id);
+        $vendor = ShippingVendor::with([
+            'shipments' => function ($q) {
+                $q->latest()->take(10);
+            },
+            'rates',
+        ])->withCount(['shipments', 'rates'])->findOrFail($id);
 
         $truckingShipments = $vendor->isTrucking()
             ? Shipment::where('trucking_vendor_name', 'like', "%{$vendor->name}%")->latest()->take(10)->get()
             : collect();
+        $vendorRates = $vendor->rates;
+        $ports = CeisaReference::options('pelabuhan');
 
         if (request()->wantsJson() || request()->ajax()) {
             return response()->json([
                 'status' => 'success',
                 'data' => $vendor,
                 'trucking_shipments' => $truckingShipments,
+                'rates' => $vendorRates,
             ]);
         }
 
-        return view('vendors.show', compact('vendor', 'truckingShipments'));
+        return view('vendors.show', compact('vendor', 'truckingShipments', 'vendorRates', 'ports'));
     }
 
     /**
@@ -285,20 +295,185 @@ class VendorController extends Controller implements HasMiddleware
     }
 
     /**
-     * Hapus vendor (soft delete).
+     * Hapus vendor (soft delete) dengan proteksi shipment aktif.
      */
     public function destroy(string $id)
     {
         $vendor = ShippingVendor::findOrFail($id);
-        $vendor->delete();
+
+        $activeCount = $vendor->shipments()->whereNull('closed_at')->count();
+        if ($activeCount > 0) {
+            $err = "Vendor {$vendor->name} tidak dapat dihapus karena masih tertaut pada {$activeCount} shipment aktif. Nonaktifkan statusnya jika tidak digunakan lagi.";
+            if (request()->wantsJson() || request()->ajax()) {
+                return response()->json(['status' => 'error', 'message' => $err], 422);
+            }
+            return back()->with('error', $err);
+        }
+
+        DB::transaction(function () use ($vendor) {
+            $vendor->delete();
+            AuditLog::record(
+                'SOFT_DELETE_VENDOR',
+                'ShippingVendor',
+                $vendor->id,
+                ['name' => $vendor->name, 'code' => $vendor->code],
+                ['status' => 'SOFT_DELETED']
+            );
+        });
 
         if (request()->wantsJson() || request()->ajax()) {
             return response()->json([
                 'status' => 'success',
-                'message' => "Vendor {$vendor->name} berhasil dihapus dari sistem.",
+                'message' => "Vendor {$vendor->name} berhasil dipindahkan ke Recycle Bin.",
             ]);
         }
 
-        return back()->with('success', "Vendor {$vendor->name} berhasil dihapus.");
+        return back()->with('success', "Vendor {$vendor->name} berhasil dipindahkan ke Recycle Bin.");
+    }
+
+    /**
+     * Lookup tarif vendor aktif untuk quotation/DO/traffic autocomplete.
+     */
+    public function lookupRates(Request $request)
+    {
+        $query = VendorRate::with('vendor:id,name,code,vendor_type')
+            ->activeValid();
+
+        if ($request->filled('shipping_vendor_id')) {
+            $query->where('shipping_vendor_id', $request->shipping_vendor_id);
+        }
+        if ($request->filled('service_type')) {
+            $query->where('service_type', strtoupper(trim((string) $request->service_type)));
+        }
+        if ($request->filled('q')) {
+            $q = trim((string) $request->q);
+            $query->where(function ($sub) use ($q) {
+                $sub->where('rate_code', 'like', "%{$q}%")
+                    ->orWhere('route_origin', 'like', "%{$q}%")
+                    ->orWhere('route_destination', 'like', "%{$q}%")
+                    ->orWhere('service_type', 'like', "%{$q}%");
+            });
+        }
+
+        return response()->json([
+            'status' => 'success',
+            'data' => $query->orderBy('service_type')->limit(50)->get(),
+        ]);
+    }
+
+    /**
+     * Tambah Tarif Vendor (vendor_rates).
+     */
+    public function storeRate(Request $request, string $vendorId)
+    {
+        $vendor = ShippingVendor::findOrFail($vendorId);
+        $validated = $request->validate([
+            'rate_code' => 'nullable|string|max:40',
+            'service_type' => 'required|string|max:60',
+            'route_origin' => 'nullable|string|max:120',
+            'route_destination' => 'nullable|string|max:120',
+            'container_size' => 'nullable|string|max:30',
+            'unit' => 'required|string|max:30',
+            'currency' => 'required|string|max:10',
+            'rate_amount' => 'required|numeric|min:0',
+            'valid_from' => 'nullable|date',
+            'valid_to' => 'nullable|date|after_or_equal:valid_from',
+            'notes' => 'nullable|string',
+        ]);
+
+        $rate = VendorRate::create([
+            'shipping_vendor_id' => $vendor->id,
+            'rate_code' => $validated['rate_code'] ?? strtoupper(substr($validated['service_type'], 0, 3) . '-' . rand(100, 999)),
+            'service_type' => strtoupper(trim($validated['service_type'])),
+            'route_origin' => $validated['route_origin'] ?? null,
+            'route_destination' => $validated['route_destination'] ?? null,
+            'container_size' => $validated['container_size'] ?? null,
+            'unit' => strtoupper(trim($validated['unit'])),
+            'currency' => strtoupper(trim($validated['currency'])),
+            'rate_amount' => $validated['rate_amount'],
+            'valid_from' => $validated['valid_from'] ?? null,
+            'valid_to' => $validated['valid_to'] ?? null,
+            'is_active' => true,
+            'notes' => $validated['notes'] ?? null,
+        ]);
+
+        if ($request->wantsJson() || $request->ajax()) {
+            return response()->json(['status' => 'success', 'message' => 'Tarif vendor berhasil ditambahkan.', 'data' => $rate]);
+        }
+
+        return back()->with('success', "Tarif {$rate->service_type} untuk {$vendor->name} berhasil ditambahkan.");
+    }
+
+    /**
+     * Perbarui Tarif Vendor.
+     */
+    public function updateRate(Request $request, string $rateId)
+    {
+        $rate = VendorRate::findOrFail($rateId);
+        $validated = $request->validate([
+            'rate_code' => 'nullable|string|max:40',
+            'service_type' => 'required|string|max:60',
+            'route_origin' => 'nullable|string|max:120',
+            'route_destination' => 'nullable|string|max:120',
+            'container_size' => 'nullable|string|max:30',
+            'unit' => 'required|string|max:30',
+            'currency' => 'required|string|max:10',
+            'rate_amount' => 'required|numeric|min:0',
+            'valid_from' => 'nullable|date',
+            'valid_to' => 'nullable|date|after_or_equal:valid_from',
+            'is_active' => 'nullable|boolean',
+            'notes' => 'nullable|string',
+        ]);
+
+        $rate->update([
+            'rate_code' => $validated['rate_code'] ?? $rate->rate_code,
+            'service_type' => strtoupper(trim($validated['service_type'])),
+            'route_origin' => $validated['route_origin'] ?? null,
+            'route_destination' => $validated['route_destination'] ?? null,
+            'container_size' => $validated['container_size'] ?? null,
+            'unit' => strtoupper(trim($validated['unit'])),
+            'currency' => strtoupper(trim($validated['currency'])),
+            'rate_amount' => $validated['rate_amount'],
+            'valid_from' => $validated['valid_from'] ?? null,
+            'valid_to' => $validated['valid_to'] ?? null,
+            'is_active' => (bool) ($validated['is_active'] ?? $rate->is_active),
+            'notes' => $validated['notes'] ?? null,
+        ]);
+
+        if ($request->wantsJson() || $request->ajax()) {
+            return response()->json(['status' => 'success', 'message' => 'Tarif vendor diperbarui.', 'data' => $rate->fresh()]);
+        }
+
+        return back()->with('success', "Tarif {$rate->rate_code} berhasil diperbarui.");
+    }
+
+    /**
+     * Aktif/Nonaktifkan Tarif Vendor.
+     */
+    public function toggleRate(string $rateId)
+    {
+        $rate = VendorRate::findOrFail($rateId);
+        $rate->update(['is_active' => !$rate->is_active]);
+
+        if (request()->wantsJson() || request()->ajax()) {
+            return response()->json(['status' => 'success', 'is_active' => $rate->is_active]);
+        }
+
+        return back()->with('success', "Status tarif {$rate->rate_code} diperbarui.");
+    }
+
+    /**
+     * Soft Delete Tarif Vendor.
+     */
+    public function destroyRate(string $rateId)
+    {
+        $rate = VendorRate::findOrFail($rateId);
+        $rate->delete();
+
+        if (request()->wantsJson() || request()->ajax()) {
+            return response()->json(['status' => 'success', 'message' => 'Tarif vendor dipindahkan ke Recycle Bin.']);
+        }
+
+        return back()->with('success', "Tarif {$rate->rate_code} berhasil dihapus.");
     }
 }

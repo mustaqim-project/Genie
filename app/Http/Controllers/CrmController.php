@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\AuditLog;
 use App\Models\CeisaDocument;
 use App\Models\Client;
+use App\Models\ClientWarehouse;
 use App\Models\CrmContact;
 use App\Models\CrmConversation;
 use App\Models\CrmMessage;
@@ -222,7 +223,8 @@ class CrmController extends Controller implements HasMiddleware
      */
     public function showClient(string $id)
     {
-        $client = Client::withCount(['shipments', 'quotations', 'invoices'])
+        $client = Client::with(['contacts', 'warehouses'])
+            ->withCount(['shipments', 'quotations', 'invoices', 'contacts', 'warehouses'])
             ->withSum(['invoices as clv_idr' => fn ($q) => $q->where('status', '!=', 'VOID')], 'total_tagihan_idr')
             ->findOrFail($id);
 
@@ -244,6 +246,8 @@ class CrmController extends Controller implements HasMiddleware
                     'saldo_deposit_aktif' => $client->saldo_deposit_aktif,
                     'surat_kuasa_remaining_days' => $client->suratKuasaRemainingDays(),
                     'legal_files' => $legalFiles,
+                    'contacts' => $client->contacts,
+                    'warehouses' => $client->warehouses,
                 ]),
             ]);
         }
@@ -438,5 +442,263 @@ class CrmController extends Controller implements HasMiddleware
 
             fclose($handle);
         }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    /**
+     * Soft Delete Master Klien dengan proteksi relasi aktif.
+     */
+    public function destroyClient(Request $request, string $id)
+    {
+        $client = Client::findOrFail($id);
+
+        $activeShipments = $client->shipments()->whereNull('closed_at')->count();
+        $unpaidInvoices = $client->invoices()->whereNotIn('status', ['PAID', 'VOID'])->count();
+        if ($activeShipments > 0 || $unpaidInvoices > 0) {
+            $err = "Klien [{$client->name}] tidak dapat dihapus karena masih memiliki {$activeShipments} shipment aktif dan {$unpaidInvoices} invoice belum lunas. Gunakan status Nonaktif jika ingin menghentikan transaksi baru.";
+            if ($request->wantsJson() || $request->ajax()) {
+                return response()->json(['status' => 'error', 'message' => $err], 422);
+            }
+            return back()->with('error', $err);
+        }
+
+        $reason = trim((string) $request->input('reason', ''));
+        DB::transaction(function () use ($client, $reason) {
+            $client->delete();
+            AuditLog::record(
+                'SOFT_DELETE_CLIENT',
+                'Client',
+                $client->id,
+                ['name' => $client->name, 'code' => $client->code],
+                ['reason' => $reason !== '' ? $reason : 'Soft delete master klien']
+            );
+        });
+
+        if ($request->wantsJson() || $request->ajax()) {
+            return response()->json(['status' => 'success', 'message' => "Klien {$client->name} dipindahkan ke Recycle Bin."]);
+        }
+
+        return back()->with('success', "Klien {$client->name} berhasil dipindahkan ke Recycle Bin.");
+    }
+
+    /**
+     * Tambah PIC Kontak Klien (crm_contacts).
+     */
+    public function storeContact(Request $request, string $clientId)
+    {
+        $client = Client::findOrFail($clientId);
+        $validated = $request->validate([
+            'name' => 'required|string|max:120',
+            'phone' => 'nullable|string|max:40',
+            'email' => 'nullable|email|max:150',
+            'position' => 'nullable|string|max:100',
+            'handle' => 'nullable|string|max:80',
+            'is_primary' => 'nullable|boolean',
+            'opt_in' => 'nullable|boolean',
+        ]);
+
+        $contact = DB::transaction(function () use ($client, $validated) {
+            $isPrimary = (bool) ($validated['is_primary'] ?? false);
+            if ($isPrimary) {
+                CrmContact::where('client_id', $client->id)->update(['is_primary' => false]);
+            }
+
+            return CrmContact::create([
+                'client_id' => $client->id,
+                'name' => trim($validated['name']),
+                'phone' => $validated['phone'] ?? null,
+                'email' => $validated['email'] ?? null,
+                'position' => $validated['position'] ?? null,
+                'handle' => $validated['handle'] ?? null,
+                'is_primary' => $isPrimary,
+                'opt_in' => (bool) ($validated['opt_in'] ?? true),
+                'is_active' => true,
+            ]);
+        });
+
+        if ($request->wantsJson() || $request->ajax()) {
+            return response()->json(['status' => 'success', 'message' => 'Kontak PIC berhasil ditambahkan.', 'data' => $contact]);
+        }
+
+        return back()->with('success', "Kontak PIC {$contact->name} berhasil ditambahkan.");
+    }
+
+    /**
+     * Perbarui PIC Kontak Klien.
+     */
+    public function updateContact(Request $request, string $contactId)
+    {
+        $contact = CrmContact::findOrFail($contactId);
+        $validated = $request->validate([
+            'name' => 'required|string|max:120',
+            'phone' => 'nullable|string|max:40',
+            'email' => 'nullable|email|max:150',
+            'position' => 'nullable|string|max:100',
+            'handle' => 'nullable|string|max:80',
+            'is_primary' => 'nullable|boolean',
+            'is_active' => 'nullable|boolean',
+            'opt_in' => 'nullable|boolean',
+        ]);
+
+        DB::transaction(function () use ($contact, $validated) {
+            $isPrimary = (bool) ($validated['is_primary'] ?? false);
+            if ($isPrimary && $contact->client_id) {
+                CrmContact::where('client_id', $contact->client_id)->where('id', '!=', $contact->id)->update(['is_primary' => false]);
+            }
+
+            $contact->update([
+                'name' => trim($validated['name']),
+                'phone' => $validated['phone'] ?? null,
+                'email' => $validated['email'] ?? null,
+                'position' => $validated['position'] ?? null,
+                'handle' => $validated['handle'] ?? null,
+                'is_primary' => $isPrimary,
+                'is_active' => (bool) ($validated['is_active'] ?? $contact->is_active),
+                'opt_in' => (bool) ($validated['opt_in'] ?? $contact->opt_in),
+            ]);
+        });
+
+        if ($request->wantsJson() || $request->ajax()) {
+            return response()->json(['status' => 'success', 'message' => 'Kontak PIC diperbarui.', 'data' => $contact->fresh()]);
+        }
+
+        return back()->with('success', "Kontak PIC {$contact->name} berhasil diperbarui.");
+    }
+
+    /**
+     * Soft Delete PIC Kontak Klien.
+     */
+    public function destroyContact(Request $request, string $contactId)
+    {
+        $contact = CrmContact::findOrFail($contactId);
+        $contact->delete();
+
+        if ($request->wantsJson() || $request->ajax()) {
+            return response()->json(['status' => 'success', 'message' => 'Kontak PIC dipindahkan ke Recycle Bin.']);
+        }
+
+        return back()->with('success', "Kontak PIC {$contact->name} berhasil dihapus.");
+    }
+
+    /**
+     * Tambah Gudang / Alamat Bongkar Klien (client_warehouses).
+     */
+    public function storeWarehouse(Request $request, string $clientId)
+    {
+        $client = Client::findOrFail($clientId);
+        $validated = $request->validate([
+            'code' => 'nullable|string|max:40',
+            'name' => 'required|string|max:150',
+            'address' => 'required|string',
+            'city' => 'nullable|string|max:100',
+            'province' => 'nullable|string|max:100',
+            'postal_code' => 'nullable|string|max:20',
+            'pic_name' => 'nullable|string|max:120',
+            'pic_phone' => 'nullable|string|max:40',
+            'latitude' => 'nullable|numeric|between:-90,90',
+            'longitude' => 'nullable|numeric|between:-180,180',
+            'geofence_radius_m' => 'nullable|integer|min:10|max:5000',
+            'is_default' => 'nullable|boolean',
+            'notes' => 'nullable|string',
+        ]);
+
+        $warehouse = DB::transaction(function () use ($client, $validated) {
+            $isDefault = (bool) ($validated['is_default'] ?? false);
+            if ($isDefault) {
+                ClientWarehouse::where('client_id', $client->id)->update(['is_default' => false]);
+            }
+
+            return ClientWarehouse::create([
+                'client_id' => $client->id,
+                'code' => $validated['code'] ?? ('WH-' . strtoupper(Str::random(4))),
+                'name' => trim($validated['name']),
+                'address' => trim($validated['address']),
+                'city' => $validated['city'] ?? null,
+                'province' => $validated['province'] ?? null,
+                'postal_code' => $validated['postal_code'] ?? null,
+                'pic_name' => $validated['pic_name'] ?? null,
+                'pic_phone' => $validated['pic_phone'] ?? null,
+                'latitude' => $validated['latitude'] ?? null,
+                'longitude' => $validated['longitude'] ?? null,
+                'geofence_radius_m' => $validated['geofence_radius_m'] ?? 150,
+                'is_default' => $isDefault,
+                'is_active' => true,
+                'notes' => $validated['notes'] ?? null,
+            ]);
+        });
+
+        if ($request->wantsJson() || $request->ajax()) {
+            return response()->json(['status' => 'success', 'message' => 'Gudang klien berhasil ditambahkan.', 'data' => $warehouse]);
+        }
+
+        return back()->with('success', "Gudang {$warehouse->name} berhasil ditambahkan.");
+    }
+
+    /**
+     * Perbarui Gudang / Alamat Bongkar Klien.
+     */
+    public function updateWarehouse(Request $request, string $warehouseId)
+    {
+        $warehouse = ClientWarehouse::findOrFail($warehouseId);
+        $validated = $request->validate([
+            'code' => 'nullable|string|max:40',
+            'name' => 'required|string|max:150',
+            'address' => 'required|string',
+            'city' => 'nullable|string|max:100',
+            'province' => 'nullable|string|max:100',
+            'postal_code' => 'nullable|string|max:20',
+            'pic_name' => 'nullable|string|max:120',
+            'pic_phone' => 'nullable|string|max:40',
+            'latitude' => 'nullable|numeric|between:-90,90',
+            'longitude' => 'nullable|numeric|between:-180,180',
+            'geofence_radius_m' => 'nullable|integer|min:10|max:5000',
+            'is_default' => 'nullable|boolean',
+            'is_active' => 'nullable|boolean',
+            'notes' => 'nullable|string',
+        ]);
+
+        DB::transaction(function () use ($warehouse, $validated) {
+            $isDefault = (bool) ($validated['is_default'] ?? false);
+            if ($isDefault) {
+                ClientWarehouse::where('client_id', $warehouse->client_id)->where('id', '!=', $warehouse->id)->update(['is_default' => false]);
+            }
+
+            $warehouse->update([
+                'code' => $validated['code'] ?? $warehouse->code,
+                'name' => trim($validated['name']),
+                'address' => trim($validated['address']),
+                'city' => $validated['city'] ?? null,
+                'province' => $validated['province'] ?? null,
+                'postal_code' => $validated['postal_code'] ?? null,
+                'pic_name' => $validated['pic_name'] ?? null,
+                'pic_phone' => $validated['pic_phone'] ?? null,
+                'latitude' => $validated['latitude'] ?? null,
+                'longitude' => $validated['longitude'] ?? null,
+                'geofence_radius_m' => $validated['geofence_radius_m'] ?? $warehouse->geofence_radius_m,
+                'is_default' => $isDefault,
+                'is_active' => (bool) ($validated['is_active'] ?? $warehouse->is_active),
+                'notes' => $validated['notes'] ?? null,
+            ]);
+        });
+
+        if ($request->wantsJson() || $request->ajax()) {
+            return response()->json(['status' => 'success', 'message' => 'Gudang klien diperbarui.', 'data' => $warehouse->fresh()]);
+        }
+
+        return back()->with('success', "Gudang {$warehouse->name} berhasil diperbarui.");
+    }
+
+    /**
+     * Soft Delete Gudang Klien.
+     */
+    public function destroyWarehouse(Request $request, string $warehouseId)
+    {
+        $warehouse = ClientWarehouse::findOrFail($warehouseId);
+        $warehouse->delete();
+
+        if ($request->wantsJson() || $request->ajax()) {
+            return response()->json(['status' => 'success', 'message' => 'Gudang klien dipindahkan ke Recycle Bin.']);
+        }
+
+        return back()->with('success', "Gudang {$warehouse->name} berhasil dihapus.");
     }
 }

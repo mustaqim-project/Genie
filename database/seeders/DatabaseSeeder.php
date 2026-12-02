@@ -780,6 +780,7 @@ class DatabaseSeeder extends Seeder
         // 10. FINANCE & ACCOUNTING SEEDERS (F7)
         $this->call(ChartOfAccountSeeder::class);
         $this->call(CashBankAccountSeeder::class);
+        $this->call(MasterFinanceTaxSeeder::class);
         $this->call(VendorBillSeeder::class);
 
         // 11. MASTER HS CODE & BTKI 2022 BEA CUKAI + REFERENSI RESMI CEISA 4.0 (F2 & CEISA 4.0)

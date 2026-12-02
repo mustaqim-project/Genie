@@ -330,6 +330,14 @@
                                                     <span>{{ $client->is_active ? 'Nonaktifkan Klien' : 'Aktifkan Klien' }}</span>
                                                 </button>
                                             </form>
+                                            <form action="{{ route('crm.clients.destroy', $client->id) }}" method="POST" onsubmit="return confirm('Pindahkan klien {{ addslashes($client->name) }} ke Recycle Bin?');">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button type="submit" class="w-full flex items-center gap-2 px-3 py-2 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 cursor-pointer">
+                                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                                    <span>Hapus ke Recycle Bin</span>
+                                                </button>
+                                            </form>
                                         </div>
                                         @endcan
                                     </div>
@@ -660,6 +668,74 @@
                             <button type="submit" class="btn-apple-filled !h-8 !px-3 !text-xs">Upload</button>
                         </div>
                     </form>
+
+                    <!-- Daftar PIC Kontak Klien (crm_contacts) -->
+                    <div class="rounded-xl border border-black/[0.06] dark:border-white/[0.08] p-3.5 space-y-2.5">
+                        <div class="flex items-center justify-between">
+                            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">Kontak PIC Klien (<span x-text="(detailClient.contacts || []).length"></span>)</span>
+                        </div>
+                        <template x-if="!(detailClient.contacts || []).length">
+                            <div class="text-[11px] text-slate-400 italic">Belum ada PIC tambahan terdaftar.</div>
+                        </template>
+                        <div class="space-y-1.5" x-show="(detailClient.contacts || []).length > 0">
+                            <template x-for="ct in (detailClient.contacts || [])" :key="ct.id">
+                                <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-lg bg-slate-50 dark:bg-white/[0.03] text-xs">
+                                    <div>
+                                        <span class="font-semibold text-slate-900 dark:text-white" x-text="ct.name"></span>
+                                        <span x-show="ct.is_primary" class="ml-1 px-1.5 py-0.5 rounded bg-sky-100 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 text-[9px] font-bold">UTAMA</span>
+                                        <div class="text-[10px] text-slate-500" x-text="[ct.position, ct.phone, ct.email].filter(Boolean).join(' • ') || '-'"></div>
+                                    </div>
+                                    <form :action="'/crm/contacts/' + ct.id" method="POST" onsubmit="return confirm('Hapus PIC ini?');">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="btn-apple-gray !py-1 !px-2 !text-[10px] text-rose-600">Hapus</button>
+                                    </form>
+                                </div>
+                            </template>
+                        </div>
+                        <form :action="'/crm/clients/' + detailClient.id + '/contacts'" method="POST" class="grid grid-cols-1 sm:grid-cols-5 gap-2 pt-2 border-t border-black/[0.05] dark:border-white/[0.06]">
+                            @csrf
+                            <input type="text" name="name" required placeholder="Nama PIC *" class="input-apple !h-8 !text-xs">
+                            <input type="text" name="position" placeholder="Jabatan" class="input-apple !h-8 !text-xs">
+                            <input type="text" name="phone" placeholder="No. WA/Telp" class="input-apple !h-8 !text-xs">
+                            <input type="email" name="email" placeholder="Email" class="input-apple !h-8 !text-xs">
+                            <button type="submit" class="btn-apple-filled !h-8 !text-xs">+ Tambah PIC</button>
+                        </form>
+                    </div>
+
+                    <!-- Daftar Gudang / Alamat Bongkar Muat (client_warehouses) -->
+                    <div class="rounded-xl border border-black/[0.06] dark:border-white/[0.08] p-3.5 space-y-2.5">
+                        <div class="flex items-center justify-between">
+                            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">Gudang & Alamat Kirim (<span x-text="(detailClient.warehouses || []).length"></span>)</span>
+                        </div>
+                        <template x-if="!(detailClient.warehouses || []).length">
+                            <div class="text-[11px] text-slate-400 italic">Belum ada gudang/alamat bongkar terdaftar.</div>
+                        </template>
+                        <div class="space-y-1.5" x-show="(detailClient.warehouses || []).length > 0">
+                            <template x-for="wh in (detailClient.warehouses || [])" :key="wh.id">
+                                <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-lg bg-slate-50 dark:bg-white/[0.03] text-xs">
+                                    <div>
+                                        <span class="font-mono text-[10px] text-slate-400 mr-1" x-text="wh.code"></span>
+                                        <span class="font-semibold text-slate-900 dark:text-white" x-text="wh.name"></span>
+                                        <span x-show="wh.is_default" class="ml-1 px-1.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 text-[9px] font-bold">DEFAULT</span>
+                                        <div class="text-[10px] text-slate-500" x-text="[wh.address, wh.city].filter(Boolean).join(', ')"></div>
+                                    </div>
+                                    <form :action="'/crm/warehouses/' + wh.id" method="POST" onsubmit="return confirm('Hapus gudang ini?');">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="btn-apple-gray !py-1 !px-2 !text-[10px] text-rose-600">Hapus</button>
+                                    </form>
+                                </div>
+                            </template>
+                        </div>
+                        <form :action="'/crm/clients/' + detailClient.id + '/warehouses'" method="POST" class="grid grid-cols-1 sm:grid-cols-5 gap-2 pt-2 border-t border-black/[0.05] dark:border-white/[0.06]">
+                            @csrf
+                            <input type="text" name="name" required placeholder="Nama Gudang *" class="input-apple !h-8 !text-xs">
+                            <input type="text" name="address" required placeholder="Alamat Lengkap *" class="input-apple !h-8 !text-xs sm:col-span-2">
+                            <input type="text" name="city" placeholder="Kota" class="input-apple !h-8 !text-xs">
+                            <button type="submit" class="btn-apple-filled !h-8 !text-xs">+ Tambah Gudang</button>
+                        </form>
+                    </div>
                     @endcan
                 </div>
             </template>

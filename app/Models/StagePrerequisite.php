@@ -6,10 +6,11 @@ use App\Traits\Auditable;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class StagePrerequisite extends Model
 {
-    use HasFactory, HasUuids, Auditable;
+    use HasFactory, HasUuids, SoftDeletes, Auditable;
 
     protected $table = 'stage_prerequisites';
     protected $keyType = 'string';
@@ -23,6 +24,7 @@ class StagePrerequisite extends Model
         'required_documents',
         'is_approval_required',
         'approver_role',
+        'is_active',
     ];
 
     protected $casts = [
@@ -30,5 +32,6 @@ class StagePrerequisite extends Model
         'required_fields' => 'array',
         'required_documents' => 'array',
         'is_approval_required' => 'boolean',
+        'is_active' => 'boolean',
     ];
 }
