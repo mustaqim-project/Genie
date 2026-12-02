@@ -43,11 +43,12 @@ class BankReconciliationService
                 'uploaded_by_user_id' => $userId,
             ]);
 
-            // Ambil kandidat transaksi sistem pada range +- 3 hari
-            $trxQuery = CashBankTransaction::whereBetween('trx_date', [
-                $from->copy()->subDays(3)->toDateString(),
-                $to->copy()->addDays(3)->toDateString(),
-            ]);
+            // Ambil kandidat transaksi sistem yang belum direkonsiliasi pada range +- 3 hari
+            $trxQuery = CashBankTransaction::where('reconciled', false)
+                ->whereBetween('trx_date', [
+                    $from->copy()->subDays(3)->toDateString(),
+                    $to->copy()->addDays(3)->toDateString(),
+                ]);
             if ($accountId) {
                 $trxQuery->where('account_id', $accountId);
             } elseif (in_array($bankCode, ['BCA', 'MANDIRI'], true)) {
@@ -295,13 +296,23 @@ class BankReconciliationService
     public function manualMatch(BankStatementLine $line, CashBankTransaction $trx): void
     {
         DB::transaction(function () use ($line, $trx) {
-            $line->update([
+            $lockedLine = BankStatementLine::lockForUpdate()->findOrFail($line->id);
+            $lockedTrx = CashBankTransaction::lockForUpdate()->findOrFail($trx->id);
+
+            if ($lockedTrx->reconciled && $lockedLine->matched_trx_id !== $lockedTrx->id) {
+                throw new \DomainException('Transaksi kas/bank ini sudah direkonsiliasi pada baris mutasi lain.');
+            }
+            if ($lockedLine->matched_trx_id && $lockedLine->matched_trx_id !== $lockedTrx->id) {
+                CashBankTransaction::where('id', $lockedLine->matched_trx_id)->update(['reconciled' => false]);
+            }
+
+            $lockedLine->update([
                 'match_status' => 'MANUAL_MATCHED',
-                'matched_trx_id' => $trx->id,
-                'matched_ref_label' => trim(($trx->ref_type ?? 'MANUAL') . ': ' . ($trx->description ?? '')),
+                'matched_trx_id' => $lockedTrx->id,
+                'matched_ref_label' => trim(($lockedTrx->ref_type ?? 'MANUAL') . ': ' . ($lockedTrx->description ?? '')),
             ]);
-            $trx->update(['reconciled' => true]);
-            $this->refreshBatchCounts($line->batch_id);
+            $lockedTrx->update(['reconciled' => true]);
+            $this->refreshBatchCounts($lockedLine->batch_id);
         });
     }
 

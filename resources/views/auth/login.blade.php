@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Masuk ke Genie - ERP Import-Export</title>
-    <script src="https://cdn.tailwindcss.com"></script>
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -822,8 +822,8 @@
                     </button>
                 </form>
 
-                <!-- Demo Persona Picker (HANYA DITAMPILKAN DI LINGKUNGAN TESTING / DEV, TIDAK UNTUK PRODUCTION) -->
-                @if(!app()->isProduction())
+                <!-- Demo Persona Picker (HANYA DITAMPILKAN DI LINGKUNGAN LOCAL / TESTING) -->
+                @if(app()->environment(['local', 'testing']) && \Illuminate\Support\Facades\Route::has('quick-login'))
                 <details class="mt-6 pt-5 border-t border-slate-800/80 group" open>
                     <summary class="cursor-pointer text-xs font-semibold text-slate-400 hover:text-slate-200 transition-colors list-none flex items-center justify-between">
                         <span class="flex items-center gap-2">

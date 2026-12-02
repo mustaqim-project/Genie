@@ -133,7 +133,7 @@ class McpCustomsAgentController extends Controller
      *
      * @param array<int, string> $requiredScopes
      */
-    protected function requireMcpAuth(Request $request, array $requiredScopes = []): McpCredential|JsonResponse
+    protected function requireMcpAuth(Request $request, array $requiredScopes = [], array $requiredPermissions = []): McpCredential|JsonResponse
     {
         $auth = $this->authenticateMcpToken($request);
 
@@ -155,7 +155,38 @@ class McpCustomsAgentController extends Controller
             ], 403);
         }
 
+        if (!empty($requiredPermissions) && $auth->user && !$auth->user->isSuperAdmin() && !$auth->user->hasRole(['R-OWN', 'R-ADM'])) {
+            if (!$auth->user->hasAnyPermission($requiredPermissions)) {
+                return response()->json([
+                    'error' => 'Forbidden: Akun pemilik token MCP tidak memiliki izin RBAC yang diperlukan (' . implode(', ', $requiredPermissions) . ').',
+                    'status' => 403,
+                ], 403);
+            }
+        }
+
         return $auth;
+    }
+
+    protected function recordRestMcpLog(McpCredential $auth, string $tool, array $args, string $status = 'SUCCESS'): void
+    {
+        try {
+            \App\Models\McpCallLog::create([
+                'credential_id' => $auth->id,
+                'tool' => $tool,
+                'args' => $args,
+                'result_status' => $status,
+                'provider' => $auth->provider_hint ?? 'rest-mcp',
+                'created_at' => now(),
+            ]);
+            if (!in_array($tool, ['check_hs_code'], true)) {
+                \App\Models\AuditLog::record("MCP_REST_{$tool}", 'McpCredential', $auth->id, null, [
+                    'tool' => $tool,
+                    'status' => $status,
+                ], $auth->user_id);
+            }
+        } catch (\Throwable $e) {
+            Log::warning('Gagal mencatat REST MCP log: ' . $e->getMessage());
+        }
     }
 
     /**
@@ -312,6 +343,30 @@ class McpCustomsAgentController extends Controller
                 }
             }
 
+            $idempotencyKey = trim((string) ($request->header('Idempotency-Key') ?: ($argsArray['idempotency_key'] ?? '')));
+            $isWriteTool = !preg_match('/^(get_|list_|read_|search_|check_|verify_)/i', (string) $toolName);
+            if ($isWriteTool && $idempotencyKey !== '' && \Illuminate\Support\Facades\Schema::hasTable('mcp_idempotency_keys')) {
+                $cachedKey = \Illuminate\Support\Facades\DB::table('mcp_idempotency_keys')
+                    ->where('idempotency_key', $idempotencyKey)
+                    ->where('tool_name', (string) $toolName)
+                    ->first();
+                if ($cachedKey) {
+                    $cachedResult = json_decode((string) $cachedKey->response_json, true) ?? [];
+                    return response()->json([
+                        'jsonrpc' => '2.0',
+                        'id' => $id,
+                        'result' => [
+                            'content' => [
+                                ['type' => 'text', 'text' => json_encode($cachedResult, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)],
+                            ],
+                            'structured_data' => $cachedResult,
+                            'idempotent_replay' => true,
+                            'isError' => isset($cachedResult['error']) || (($cachedResult['success'] ?? true) === false),
+                        ],
+                    ]);
+                }
+            }
+
             try {
                 $tool = $this->toolRegistry->getTool($toolName);
                 $toolResult = $tool->execute(is_array($args) ? $args : []);
@@ -332,16 +387,42 @@ class McpCustomsAgentController extends Controller
                 ];
             }
 
+            $hasToolError = isset($toolResult['error']) || (($toolResult['success'] ?? true) === false);
+
+            if ($isWriteTool && !$hasToolError && $idempotencyKey !== '' && \Illuminate\Support\Facades\Schema::hasTable('mcp_idempotency_keys')) {
+                try {
+                    \Illuminate\Support\Facades\DB::table('mcp_idempotency_keys')->insert([
+                        'id' => (string) \Illuminate\Support\Str::uuid(),
+                        'idempotency_key' => $idempotencyKey,
+                        'tool_name' => (string) $toolName,
+                        'actor_user_id' => $owner?->id,
+                        'response_json' => json_encode($toolResult, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+                        'created_at' => now(),
+                    ]);
+                } catch (\Throwable) {
+                }
+            }
+
             // Catat log audit pemanggilan tool ke database
             try {
                 \App\Models\McpCallLog::create([
                     'credential_id' => ($auth instanceof \App\Models\McpCredential) ? $auth->id : null,
                     'tool' => (string) $toolName,
                     'args' => is_array($args) ? $args : [],
-                    'result_status' => isset($toolResult['error']) ? 'ERROR' : 'SUCCESS',
+                    'result_status' => $hasToolError ? 'ERROR' : 'SUCCESS',
                     'provider' => ($auth instanceof \App\Models\McpCredential) ? $auth->provider_hint : 'internal-web',
                     'created_at' => now(),
                 ]);
+                if ($isWriteTool) {
+                    \App\Models\AuditLog::record(
+                        "MCP_EXECUTE_{$toolName}",
+                        'McpCredential',
+                        ($auth instanceof \App\Models\McpCredential) ? $auth->id : null,
+                        null,
+                        ['tool' => $toolName, 'status' => $hasToolError ? 'ERROR' : 'SUCCESS'],
+                        $owner?->id
+                    );
+                }
             } catch (\Throwable $e) {
                 Log::warning('Gagal mencatat MCP call log: ' . $e->getMessage());
             }
@@ -358,7 +439,7 @@ class McpCustomsAgentController extends Controller
                         ],
                     ],
                     'structured_data' => $toolResult,
-                    'isError' => false,
+                    'isError' => $hasToolError,
                 ],
             ]);
         }
@@ -378,10 +459,11 @@ class McpCustomsAgentController extends Controller
      */
     public function parsePackingList(Request $request): JsonResponse
     {
-        $auth = $this->requireMcpAuth($request, ['customs:create', 'customs:write', 'customs:*', '*']);
+        $auth = $this->requireMcpAuth($request, ['customs:create', 'customs:write', 'customs:*', '*'], ['document.create', 'document.edit']);
         if ($auth instanceof JsonResponse) {
             return $auth;
         }
+        $this->recordRestMcpLog($auth, 'parse_packing_list', ['direction' => $request->input('direction', 'IMPORT_BC20')]);
 
         $rawText = $request->input('raw_text');
         $direction = $request->input('direction', 'IMPORT_BC20');
@@ -439,10 +521,11 @@ class McpCustomsAgentController extends Controller
      */
     public function checkHs(Request $request): JsonResponse
     {
-        $auth = $this->requireMcpAuth($request, ['customs:read', 'customs:*', '*']);
+        $auth = $this->requireMcpAuth($request, ['customs:read', 'customs:*', '*'], ['document.view']);
         if ($auth instanceof JsonResponse) {
             return $auth;
         }
+        $this->recordRestMcpLog($auth, 'check_hs_code', ['query' => $request->input('query') ?? $request->input('hs_code') ?? $request->input('text')]);
 
         $query = $request->input('query') ?? $request->input('hs_code') ?? $request->input('text');
         $direction = $request->input('direction');
@@ -483,10 +566,11 @@ class McpCustomsAgentController extends Controller
      */
     public function detectShipmentCustoms(string $id, Request $request): JsonResponse
     {
-        $auth = $this->requireMcpAuth($request, ['customs:create', 'customs:write', 'customs:*', '*']);
+        $auth = $this->requireMcpAuth($request, ['customs:create', 'customs:write', 'customs:*', '*'], ['document.create', 'document.edit']);
         if ($auth instanceof JsonResponse) {
             return $auth;
         }
+        $this->recordRestMcpLog($auth, 'detect_shipment_customs', ['shipment_id' => $id]);
 
         if ($request->hasFile('file')) {
             $validator = Validator::make($request->all(), [
@@ -566,10 +650,11 @@ class McpCustomsAgentController extends Controller
      */
     public function generateDeclaration(string $id, Request $request): JsonResponse
     {
-        $auth = $this->requireMcpAuth($request, ['customs:create', 'customs:write', 'customs:*', '*']);
+        $auth = $this->requireMcpAuth($request, ['customs:create', 'customs:write', 'customs:*', '*'], ['document.create', 'document.edit']);
         if ($auth instanceof JsonResponse) {
             return $auth;
         }
+        $this->recordRestMcpLog($auth, 'generate_customs_declaration', ['shipment_id' => $id]);
 
         $shipment = Shipment::with(['documents', 'items', 'client', 'vendor'])
             ->where('id', $id)

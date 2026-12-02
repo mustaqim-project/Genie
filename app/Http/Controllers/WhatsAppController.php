@@ -62,10 +62,19 @@ class WhatsAppController extends Controller implements HasMiddleware
             'category' => 'required|string|in:MARKETING,UTILITY,ANNOUNCEMENT',
             'message' => 'required|string',
             'target_type' => 'required|string|in:all,importers,exporters,custom',
+            'client_ids' => 'nullable|array',
+            'client_ids.*' => 'uuid|exists:clients,id',
             'media_url' => 'nullable|url',
         ]);
 
         $query = Client::where('is_active', true)->whereNotNull('phone')->where('phone', '!=', '');
+        if ($validated['target_type'] === 'importers') {
+            $query->whereHas('shipments', fn ($sq) => $sq->whereIn('jenis_layanan', ['IMPORT_BC20', 'IMPORT', 'IMPOR']));
+        } elseif ($validated['target_type'] === 'exporters') {
+            $query->whereHas('shipments', fn ($sq) => $sq->whereIn('jenis_layanan', ['EKSPORT_BC30', 'EXPORT', 'EKSPOR']));
+        } elseif ($validated['target_type'] === 'custom' && !empty($validated['client_ids'])) {
+            $query->whereIn('id', $validated['client_ids']);
+        }
         $totalRecipients = (clone $query)->count();
         $sentCount = 0;
         $failedCount = 0;

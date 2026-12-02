@@ -28,10 +28,10 @@ class CrmController extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
-            new Middleware('permission:crm.view', only: ['index', 'exportClients']),
+            new Middleware('permission:crm.view', only: ['index', 'exportClients', 'showClient']),
             new Middleware('permission:crm.view|crm.manage', only: ['downloadClientLegal']),
             new Middleware('permission:crm.manage|document.create', only: ['storeClient']),
-            new Middleware('permission:crm.manage', except: ['index', 'exportClients', 'storeClient', 'downloadClientLegal']),
+            new Middleware('permission:crm.manage', except: ['index', 'exportClients', 'showClient', 'storeClient', 'downloadClientLegal']),
         ];
     }
 

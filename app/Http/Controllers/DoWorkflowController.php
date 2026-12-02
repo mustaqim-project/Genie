@@ -77,9 +77,11 @@ class DoWorkflowController extends Controller implements HasMiddleware
      */
     public function sendVendorEmail(string $id, Request $request, EmailCenterService $emailCenter)
     {
-        Gate::authorize('do.process');
+        if (!\Illuminate\Support\Facades\Gate::any(['do.process', 'do.manage'])) {
+            abort(403, 'Anda tidak memiliki hak akses untuk mengirim email DO.');
+        }
 
-        $shipment = Shipment::with('shippingVendor')->findOrFail($id);
+        $shipment = Shipment::with(['shippingVendor', 'client', 'documents'])->findOrFail($id);
 
         $validated = $request->validate([
             'recipient_email' => 'nullable|email|max:160',
@@ -121,23 +123,38 @@ class DoWorkflowController extends Controller implements HasMiddleware
             $ccList[] = $validated['cc_email'];
         }
 
-        $emailLog = $this->workflowService->sendVendorEmailForDo($shipment, $validated['notes'] ?? null);
-
-        // Record in Email Center with CC Finance if account exists
+        // Kirim tepat 1 email resmi via Email Center (jika akun DO aktif & recipient tersedia), fallback ke workflowService hanya jika tidak ada EmailAccount DO
         $doAccount = EmailAccount::where('code', 'do')->where('is_active', true)->first();
         if ($doAccount && !empty($recipient)) {
+            $subject = "Permintaan Rilis Delivery Order (DO) — B/L {$shipment->nomor_bl_awb} — " . ($shipment->client?->name ?? 'Klien');
+            $bodyHtml = '<p>Yth. ' . e($shipment->shippingVendor?->name ?? 'Agen Pelayaran') . ',</p>'
+                . '<p>Mohon proses rilis Delivery Order (DO) untuk pengapalan berikut:</p>'
+                . '<ul><li><strong>No. B/L:</strong> ' . e($shipment->nomor_bl_awb ?? '-') . '</li>'
+                . '<li><strong>Kapal / Voyage:</strong> ' . e($shipment->vessel_name ?? '-') . '</li>'
+                . '<li><strong>ETA:</strong> ' . e($shipment->eta_date?->format('d/m/Y') ?? '-') . '</li>'
+                . '<li><strong>Importir:</strong> ' . e($shipment->client?->name ?? '-') . '</li></ul>'
+                . (!empty($validated['notes']) ? '<p><strong>Catatan:</strong> ' . nl2br(e($validated['notes'])) . '</p>' : '');
+
             try {
                 $emailCenter->compose($request->user(), $doAccount, [
                     'to' => [$recipient],
                     'cc' => array_values(array_unique($ccList)),
-                    'subject' => $emailLog['subject'] ?? ("Permintaan Rilis DO — B/L {$shipment->nomor_bl_awb}"),
-                    'body_html' => nl2br(e((string) ($emailLog['body'] ?? ''))) . (!empty($validated['notes']) ? '<p><strong>Catatan:</strong> ' . e($validated['notes']) . '</p>' : ''),
+                    'subject' => $subject,
+                    'body_html' => $bodyHtml,
                     'shipment_id' => $shipment->id,
                     'append_signature' => true,
                 ]);
+                $shipment->update([
+                    'status_do' => 'DO_REQUESTED',
+                    'status_tahap' => 'DO_PROCESSING',
+                    'do_requested_at' => now(),
+                ]);
             } catch (\Throwable $e) {
                 Log::warning('DO Email Center compose fallback: ' . $e->getMessage());
+                $this->workflowService->sendVendorEmailForDo($shipment, $validated['notes'] ?? null, $recipient);
             }
+        } else {
+            $this->workflowService->sendVendorEmailForDo($shipment, $validated['notes'] ?? null, $recipient);
         }
 
         $ccNote = !empty($ccList) ? ' (CC Finance: ' . implode(', ', $ccList) . ')' : '';
@@ -146,11 +163,13 @@ class DoWorkflowController extends Controller implements HasMiddleware
     }
 
     /**
-     * Edit ETA Kapal langsung oleh Tim DO.
+     * Edit ETA Kapal langsung oleh Tim DO (sekalian recalculate Free Time Demurrage).
      */
     public function updateEta(string $id, Request $request)
     {
-        Gate::authorize('do.process');
+        if (!\Illuminate\Support\Facades\Gate::any(['do.process', 'do.manage'])) {
+            abort(403, 'Anda tidak memiliki hak akses untuk memperbarui ETA.');
+        }
 
         $validated = $request->validate([
             'eta_date' => 'required|date',
@@ -158,7 +177,23 @@ class DoWorkflowController extends Controller implements HasMiddleware
         ]);
 
         $shipment = Shipment::findOrFail($id);
-        $shipment->update(['eta_date' => $validated['eta_date']]);
+        $oldEta = $shipment->eta_date;
+        $newEta = \Carbon\Carbon::parse($validated['eta_date']);
+        $updates = ['eta_date' => $newEta];
+
+        if ($shipment->free_time_expired_at && $oldEta) {
+            $freeDaysOffset = $oldEta->diffInDays($shipment->free_time_expired_at, false);
+            $newFreeTime = $newEta->copy()->addDays($freeDaysOffset);
+            $updates['free_time_expired_at'] = $newFreeTime;
+            $updates['is_demurrage_warning'] = now()->diffInDays($newFreeTime, false) <= 3;
+        } elseif (!$shipment->free_time_expired_at) {
+            $defaultFreeDays = (int) (\App\Models\SystemSetting::get('demurrage_threshold_config', [])['default_free_time_days'] ?? 5);
+            $newFreeTime = $newEta->copy()->addDays($defaultFreeDays);
+            $updates['free_time_expired_at'] = $newFreeTime;
+            $updates['is_demurrage_warning'] = now()->diffInDays($newFreeTime, false) <= 3;
+        }
+
+        $shipment->update($updates);
 
         ShipmentEvent::create([
             'shipment_id' => $shipment->id,
@@ -166,7 +201,9 @@ class DoWorkflowController extends Controller implements HasMiddleware
             'from_status' => $shipment->status_tahap,
             'to_status' => $shipment->status_tahap ?? 'DO_PROCESSING',
             'actor_id' => $request->user()?->id,
-            'note' => 'ETA diperbarui ke ' . $shipment->eta_date?->format('d/m/Y H:i') . (!empty($validated['notes']) ? " — {$validated['notes']}" : ''),
+            'note' => 'ETA diperbarui ke ' . $shipment->eta_date?->format('d/m/Y H:i')
+                . ($shipment->free_time_expired_at ? ' (Free Time s/d ' . $shipment->free_time_expired_at->format('d/m/Y') . ')' : '')
+                . (!empty($validated['notes']) ? " — {$validated['notes']}" : ''),
             'created_at' => now(),
         ]);
 
@@ -346,6 +383,14 @@ class DoWorkflowController extends Controller implements HasMiddleware
         ]);
 
         $shipment = Shipment::findOrFail($id);
+
+        $unpaidDoReq = DoPaymentRequest::where('shipment_id', $shipment->id)
+            ->whereIn('status', ['PENDING', 'AWAITING_CLIENT_PROOF', 'PROOF_UPLOADED'])
+            ->first();
+        if ($unpaidDoReq) {
+            return back()->with('error', "Rilis DO ditolak: Pengajuan pembayaran DO ({$unpaidDoReq->request_no}) masih berstatus {$unpaidDoReq->status} dan belum diverifikasi lunas.");
+        }
+
         $doFilePath = null;
 
         if ($request->hasFile('do_file')) {

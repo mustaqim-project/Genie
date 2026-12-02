@@ -57,7 +57,7 @@ class InboxController extends Controller implements HasMiddleware
     /**
      * Balas Pesan Chat WhatsApp.
      */
-    public function sendWhatsAppMessage(Request $request)
+    public function sendWhatsAppMessage(Request $request, \App\Services\Crm\MetaWabaService $wabaService)
     {
         $validated = $request->validate([
             'conversation_id' => 'required|uuid|exists:crm_conversations,id',
@@ -65,6 +65,12 @@ class InboxController extends Controller implements HasMiddleware
         ]);
 
         $conv = CrmConversation::findOrFail($validated['conversation_id']);
+        $phone = trim((string) ($conv->contact_phone ?? ''));
+
+        $wabaRes = ['success' => false, 'message' => 'Nomor telepon kontak tidak tersedia.'];
+        if ($phone !== '') {
+            $wabaRes = $wabaService->sendTextMessage($phone, $validated['message']);
+        }
 
         CrmMessage::create([
             'id' => (string) Str::uuid(),
@@ -78,8 +84,13 @@ class InboxController extends Controller implements HasMiddleware
 
         $conv->update(['last_message_at' => now()]);
 
+        if (!($wabaRes['success'] ?? false)) {
+            return redirect()->route('inbox.index', ['channel' => 'whatsapp'])
+                ->with('warning', 'Pesan disimpan ke log percakapan, namun pengiriman Meta WABA gagal/simulasi: ' . ($wabaRes['message'] ?? 'Periksa token WABA.'));
+        }
+
         return redirect()->route('inbox.index', ['channel' => 'whatsapp'])
-            ->with('success', 'Balasan WhatsApp resmi berhasil terkirim ke klien.');
+            ->with('success', 'Balasan WhatsApp resmi berhasil terkirim ke klien via Meta Cloud WABA.');
     }
 
     /**

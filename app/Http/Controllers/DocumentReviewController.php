@@ -31,7 +31,7 @@ class DocumentReviewController extends Controller implements HasMiddleware
                 'sendReviewEmail',
                 'importPackingListExcel',
             ]),
-            new Middleware('permission:document.approve|document.verify|workflow.rollback_stage', only: ['approve']),
+            new Middleware('permission:document.approve|workflow.rollback_stage', only: ['approve']),
         ];
     }
 
@@ -370,6 +370,14 @@ class DocumentReviewController extends Controller implements HasMiddleware
     {
         $shipment = Shipment::findOrFail($id);
         $user = $request->user();
+
+        if (
+            !$user->isSuperAdmin()
+            && $shipment->doc_review_sent_by_id
+            && (string) $shipment->doc_review_sent_by_id === (string) $user->id
+        ) {
+            return back()->with('error', 'Pelanggaran Segregation of Duties (SoD): Pengirim draft review tidak diizinkan menyetujui draft PIB/PEB sendiri.');
+        }
 
         $shipment->update([
             'doc_review_status' => 'APPROVED',

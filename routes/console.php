@@ -29,6 +29,13 @@ Schedule::command('backup:archive-10yr')->dailyAt('01:00')->withoutOverlapping()
 // Jadwal Rutin: Pemeriksaan kesehatan sistem, antrean & rotasi token MCP tiap jam
 Schedule::command('ops:health-check --alert')->hourly()->withoutOverlapping()->timezone(config('app.timezone', 'Asia/Jakarta'));
 
+// Jadwal Rutin: Pengingat kontrak PKWT pegawai H-14 (Setiap hari jam 08:00 WIB)
+Schedule::command('hrm:check-pkwt-reminders')->dailyAt('08:00')->withoutOverlapping()->timezone(config('app.timezone', 'Asia/Jakarta'));
+
+// Jadwal Rutin: Sinkronisasi IMAP & pengiriman email terjadwal Enterprise Email Center
+Schedule::command('email:sync-imap')->everyFifteenMinutes()->withoutOverlapping()->timezone(config('app.timezone', 'Asia/Jakarta'));
+Schedule::command('email:dispatch-scheduled')->everyFiveMinutes()->withoutOverlapping()->timezone(config('app.timezone', 'Asia/Jakarta'));
+
 // Alias untuk audit dan CLI check
 Artisan::command('demurrage:check-alerts {--dry-run?}', function () {
     return $this->call('shipment:check-demurrage', array_filter(['--dry-run' => $this->option('dry-run')]));

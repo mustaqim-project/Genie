@@ -149,6 +149,18 @@ class CeisaClientService
             $responseData = $response->json() ?? ['raw' => $response->body()];
             $isSuccess = $response->successful();
 
+            // Validasi status bisnis CEISA meskipun HTTP 200 OK
+            if ($isSuccess && is_array($responseData)) {
+                $bizStatus = strtoupper((string) ($responseData['status'] ?? $responseData['kodeStatus'] ?? ''));
+                if (
+                    ($responseData['success'] ?? null) === false
+                    || in_array($bizStatus, ['ERROR', 'FAILED', 'FAIL', 'REJECT', 'REJECTED', 'INVALID'], true)
+                    || (!empty($responseData['error']) && !in_array($bizStatus, ['OK', 'SUCCESS', 'BERHASIL', 'SUBMITTED', 'TERKIRIM'], true))
+                ) {
+                    $isSuccess = false;
+                }
+            }
+
             $this->logRequest($nomorAju, $endpoint, $method, $statusCode, $headers, $payload, $responseData, $duration, $isSuccess, $correlationId);
 
             return [
@@ -295,6 +307,18 @@ class CeisaClientService
             $statusCode = $response->status();
             $responseData = $response->json() ?? ['raw' => $response->body()];
             $isSuccess = $response->successful();
+
+            // Validasi status bisnis CEISA meskipun HTTP 200 OK
+            if ($isSuccess && is_array($responseData)) {
+                $bizStatus = strtoupper((string) ($responseData['status'] ?? $responseData['kodeStatus'] ?? ''));
+                if (
+                    ($responseData['success'] ?? null) === false
+                    || in_array($bizStatus, ['ERROR', 'FAILED', 'FAIL', 'REJECT', 'REJECTED', 'INVALID'], true)
+                    || (!empty($responseData['error']) && !in_array($bizStatus, ['OK', 'SUCCESS', 'BERHASIL', 'SUBMITTED', 'TERKIRIM'], true))
+                ) {
+                    $isSuccess = false;
+                }
+            }
 
             $this->logRequest($nomorAju, $endpoint, 'POST', $statusCode, $headers, $paramJson, $responseData, $duration, $isSuccess, $correlationId);
 

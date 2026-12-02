@@ -81,6 +81,27 @@ class MobileHrmAndFinanceController extends Controller
         $modeInfo = $trackingService->resolveFieldAttendanceMode($employee, (float) $validated['lat'], (float) $validated['lng'], $isGeofenced);
         $isMock = (bool) ($validated['is_mock_location'] ?? false);
 
+        // Verifikasi Biometrik Wajah (Fail-Closed jika template terdaftar)
+        $faceScore = null;
+        $faceVerified = true;
+        if ($request->filled('face_descriptor') || $request->filled('face_photo')) {
+            $verification = app(\App\Services\Hrm\FaceVerificationService::class)->verify(
+                $employee,
+                $request->input('face_descriptor'),
+                $request->input('face_photo')
+            );
+            $faceScore = $verification['score'];
+            $faceVerified = $verification['verified'];
+        } elseif ($employee->hasFaceRegistered()) {
+            $faceScore = 0.0;
+            $faceVerified = false;
+        }
+
+        $workLocationMode = strtoupper((string) $request->input('work_location_mode', $employee->work_mode === 'REMOTE' ? 'WFH' : 'WFO'));
+        $policyMetrics = $validated['kind'] === 'CLOCK_IN'
+            ? app(\App\Services\Hrm\HrmPolicyCalculator::class)->evaluateClockInRules($employee, now(), $workLocationMode)
+            : ['work_location_mode' => $workLocationMode, 'late_minutes' => 0, 'late_fine_idr' => 0, 'is_saturday_incentive' => false, 'saturday_incentive_idr' => 0];
+
         $log = AttendanceLog::create([
             'employee_id' => $employee->id,
             'kind' => $validated['kind'],
@@ -88,9 +109,15 @@ class MobileHrmAndFinanceController extends Controller
             'lat' => $validated['lat'],
             'lng' => $validated['lng'],
             'location_id' => $matchedLocation?->id,
-            'valid' => ($isGeofenced || $isFieldWorker) && !$isMock,
+            'face_match' => $faceScore,
+            'valid' => ($isGeofenced || $isFieldWorker) && $faceVerified && !$isMock,
             'is_geofenced' => $isGeofenced,
             'attendance_mode' => $modeInfo['mode'],
+            'work_location_mode' => $policyMetrics['work_location_mode'],
+            'late_minutes' => $policyMetrics['late_minutes'],
+            'late_fine_idr' => $policyMetrics['late_fine_idr'],
+            'is_saturday_incentive' => $policyMetrics['is_saturday_incentive'],
+            'saturday_incentive_idr' => $policyMetrics['saturday_incentive_idr'],
             'accuracy_m' => $validated['accuracy_m'] ?? null,
             'is_mock_location' => $isMock,
             'distance_m' => is_null($minDistance) ? null : (int) round($minDistance),

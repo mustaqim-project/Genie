@@ -66,6 +66,14 @@ Route::middleware('auth')->group(function () {
     Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::put('/profile/password', [ProfileController::class, 'updatePassword'])->name('profile.password');
 
+    // 0.5 Pusat Approval Terpadu (Enterprise Unified Approval Center)
+    Route::get('/approvals', [\App\Http\Controllers\ApprovalCenterController::class, 'index'])->name('approvals.index');
+    Route::post('/approvals/decide', [\App\Http\Controllers\ApprovalCenterController::class, 'decide'])->name('approvals.decide');
+
+    // 0.6 Recycle Bin & Soft Delete Restore (Admin / Owner)
+    Route::get('/settings/recycle-bin', [\App\Http\Controllers\RecycleBinController::class, 'index'])->name('settings.recycle-bin.index');
+    Route::post('/settings/recycle-bin/{entity}/{id}/restore', [\App\Http\Controllers\RecycleBinController::class, 'restore'])->name('settings.recycle-bin.restore');
+
     // 1. Dashboard
     Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
 
@@ -320,6 +328,9 @@ Route::middleware('auth')->group(function () {
             Route::get('/', [\App\Http\Controllers\ClientDepositController::class, 'index'])->name('index');
             Route::post('/', [\App\Http\Controllers\ClientDepositController::class, 'store'])->name('store');
             Route::post('/deduct', [\App\Http\Controllers\ClientDepositController::class, 'deduct'])->name('deduct');
+            Route::post('/{id}/confirm', [\App\Http\Controllers\ClientDepositController::class, 'confirm'])->name('confirm');
+            Route::post('/{id}/refund', [\App\Http\Controllers\ClientDepositController::class, 'refund'])->name('refund');
+            Route::get('/client/{clientId}/ledger', [\App\Http\Controllers\ClientDepositController::class, 'ledger'])->name('ledger');
             Route::get('/{id}/proof', [\App\Http\Controllers\ClientDepositController::class, 'downloadProof'])->name('proof');
         });
     });
@@ -333,6 +344,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/reverse/{id}', [AccountingController::class, 'reverseEntry'])->name('reverse');
         Route::post('/close-period', [AccountingController::class, 'closePeriod'])->name('close-period');
         Route::post('/reopen-period/{id}', [AccountingController::class, 'reopenPeriod'])->name('reopen-period');
+        Route::post('/sync-historical', [AccountingController::class, 'syncHistorical'])->name('sync-historical');
 
         // Depresiasi Aset Berkala, Akta/Shareholder & Annual Budget Independen
         Route::get('/governance', [\App\Http\Controllers\AccountingGovernanceController::class, 'index'])->name('governance.index');
@@ -488,6 +500,8 @@ Route::middleware('auth')->group(function () {
         Route::post('/{id}/submit-ceisa', [\App\Http\Controllers\ShipmentProjectController::class, 'generateAndSubmitCeisa'])->name('submit-ceisa');
         Route::post('/{id}/generate-portal', [\App\Http\Controllers\ClientPortalController::class, 'generateToken'])->name('generate-portal');
         Route::post('/{id}/rollback-stage', [\App\Http\Controllers\ShipmentProjectController::class, 'rollbackStage'])->name('rollback-stage');
+        Route::get('/{id}/discrepancies', [\App\Http\Controllers\ShipmentProjectController::class, 'discrepancies'])->name('discrepancies');
+        Route::post('/{id}/discrepancies/{discId}/resolve', [\App\Http\Controllers\ShipmentProjectController::class, 'resolveDiscrepancy'])->name('discrepancies.resolve');
         
         // Penugasan & Workflow PIC Per Pos (11 Tahap)
         Route::post('/{id}/assign-auto-pic', [\App\Http\Controllers\ProjectTrackingController::class, 'assignAutoPic'])->name('assign-auto-pic');
@@ -507,6 +521,8 @@ Route::middleware('auth')->group(function () {
     Route::prefix('core/client-hs-codes')->name('core.client-hs-codes.')->group(function () {
         Route::get('/', [\App\Http\Controllers\ClientHsCodeController::class, 'index'])->name('index');
         Route::post('/', [\App\Http\Controllers\ClientHsCodeController::class, 'store'])->name('store');
+        Route::put('/{id}', [\App\Http\Controllers\ClientHsCodeController::class, 'update'])->name('update');
+        Route::post('/{id}/approve', [\App\Http\Controllers\ClientHsCodeController::class, 'approve'])->name('approve');
         Route::delete('/{id}', [\App\Http\Controllers\ClientHsCodeController::class, 'destroy'])->name('destroy');
         Route::get('/suggest', [\App\Http\Controllers\ClientHsCodeController::class, 'suggest'])->name('suggest');
     });
@@ -552,6 +568,8 @@ Route::middleware('auth')->group(function () {
         Route::put('/{id}/items/{lineId}', [\App\Http\Controllers\ClientInvoiceController::class, 'updateItem'])->name('items.update');
         Route::delete('/{id}/items/{lineId}', [\App\Http\Controllers\ClientInvoiceController::class, 'deleteItem'])->name('items.destroy');
         Route::post('/{id}/revise', [\App\Http\Controllers\ClientInvoiceController::class, 'revise'])->name('revise');
+        Route::post('/{id}/note', [\App\Http\Controllers\ClientInvoiceController::class, 'issueNote'])->name('note');
+        Route::post('/{id}/void', [\App\Http\Controllers\ClientInvoiceController::class, 'voidInvoice'])->name('void');
         Route::post('/{id}/partial-pay', [\App\Http\Controllers\ClientInvoiceController::class, 'recordPayment'])->name('partial-pay');
         Route::post('/{id}/pay', [\App\Http\Controllers\ClientInvoiceController::class, 'markAsPaid'])->name('pay');
     });
@@ -561,6 +579,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/', [\App\Http\Controllers\VendorBillController::class, 'index'])->name('index');
         Route::post('/store', [\App\Http\Controllers\VendorBillController::class, 'store'])->name('store');
         Route::post('/{id}/approve', [\App\Http\Controllers\VendorBillController::class, 'approve'])->name('approve');
+        Route::post('/{id}/reject', [\App\Http\Controllers\VendorBillController::class, 'reject'])->name('reject');
         Route::post('/{id}/pay', [\App\Http\Controllers\VendorBillController::class, 'pay'])->name('pay');
     });
 
@@ -634,6 +653,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/', [\App\Http\Controllers\TodoController::class, 'index'])->name('index');
         Route::post('/store', [\App\Http\Controllers\TodoController::class, 'store'])->name('store');
         Route::post('/trigger-daily-briefing', [\App\Http\Controllers\TodoController::class, 'triggerDailyBriefing'])->name('trigger-daily-briefing');
+        Route::post('/notifications/read-all', [\App\Http\Controllers\TodoController::class, 'markAllNotificationsRead'])->name('notifications.read-all');
         Route::post('/notifications/{id}/read', [\App\Http\Controllers\TodoController::class, 'markNotificationRead'])->name('notifications.read');
         Route::post('/{id}/status', [\App\Http\Controllers\TodoController::class, 'updateStatus'])->name('status');
         Route::post('/{id}/toggle-checklist', [\App\Http\Controllers\TodoController::class, 'toggleChecklist'])->name('toggle-checklist');

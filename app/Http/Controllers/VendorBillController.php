@@ -67,10 +67,11 @@ class VendorBillController extends Controller implements HasMiddleware
 
         $bills = $query->latest('due_date')->paginate(10);
 
-        // Perhitungan KPI Bento
-        $allBills = VendorBill::all();
-        $totalOpenAp = $allBills->where('status', '!=', 'PAID')->sum('amount');
-        $dueIn7Days = $allBills->where('status', '!=', 'PAID')->filter(function ($b) {
+        // Perhitungan KPI Bento (gunakan remaining_amount & kecualikan REJECTED)
+        $allBills = VendorBill::with('payments')->get();
+        $openBills = $allBills->whereNotIn('status', ['PAID', 'REJECTED']);
+        $totalOpenAp = $openBills->sum(fn ($b) => $b->remaining_amount);
+        $dueIn7Days = $openBills->filter(function ($b) {
             return $b->due_date && Carbon::parse($b->due_date)->diffInDays(now(), false) <= 0 
                 && Carbon::parse($b->due_date)->diffInDays(now(), false) >= -7;
         })->count();
@@ -81,7 +82,7 @@ class VendorBillController extends Controller implements HasMiddleware
 
         // Perhitungan AP Aging Schedule (Umur Hutang per Tipe Vendor)
         $agingSchedule = [];
-        $unpaidBills = VendorBill::where('status', '!=', 'PAID')->get();
+        $unpaidBills = VendorBill::with('payments')->whereNotIn('status', ['PAID', 'REJECTED'])->get();
         $types = ['SHIPPING_LINE', 'TRUCKING', 'TPS', 'CUSTOMS'];
 
         foreach ($types as $type) {
@@ -92,18 +93,21 @@ class VendorBillController extends Controller implements HasMiddleware
             $cOver90 = 0;
 
             foreach ($typeBills as $tb) {
+                $rem = $tb->remaining_amount;
+                if ($rem <= 0) {
+                    continue;
+                }
                 $days = $tb->due_date ? Carbon::parse($tb->due_date)->diffInDays(now(), false) : 0;
-                // Jika due_date lewat (hari overdue positif)
                 $overdueDays = max(0, $days);
-                
+
                 if ($overdueDays <= 30) {
-                    $c0_30 += (float) $tb->amount;
+                    $c0_30 += $rem;
                 } elseif ($overdueDays <= 60) {
-                    $c31_60 += (float) $tb->amount;
+                    $c31_60 += $rem;
                 } elseif ($overdueDays <= 90) {
-                    $c61_90 += (float) $tb->amount;
+                    $c61_90 += $rem;
                 } else {
-                    $cOver90 += (float) $tb->amount;
+                    $cOver90 += $rem;
                 }
             }
 
@@ -159,19 +163,34 @@ class VendorBillController extends Controller implements HasMiddleware
             'invoice_file' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:10240',
         ]);
 
+        $dupQuery = VendorBill::where('vendor_type', $request->vendor_type)
+            ->where('ref_no', trim((string) $request->ref_no))
+            ->where('status', '!=', 'REJECTED');
+        if ($request->filled('shipment_id')) {
+            $dupQuery->where('shipment_id', $request->shipment_id);
+        }
+        if ($dupQuery->exists()) {
+            $msg = "Duplikasi Tagihan Vendor: Nomor referensi {$request->ref_no} ({$request->vendor_type}) sudah tercatat di sistem.";
+            return $request->expectsJson()
+                ? response()->json(['message' => $msg], 422)
+                : back()->withInput()->with('error', $msg);
+        }
+
         $invoiceFilePath = $request->hasFile('invoice_file')
             ? $request->file('invoice_file')->store('vendor_bill_invoices', 'private')
             : null;
 
         $amount = (float) $request->amount;
-        $needsApproval = $amount > self::APPROVAL_THRESHOLD;
+        $threshold = (float) \App\Models\SystemSetting::get('finance_vendor_bill_approval_limit_idr', self::APPROVAL_THRESHOLD);
+        $needsApproval = $amount > $threshold;
         $status = $needsApproval ? 'PENDING' : 'APPROVED';
         $approvedById = $needsApproval ? null : auth()->id();
 
         $bill = VendorBill::create([
             'vendor_type' => $request->vendor_type,
             'shipment_id' => $request->shipment_id,
-            'ref_no' => $request->ref_no,
+            'created_by_user_id' => auth()->id(),
+            'ref_no' => trim((string) $request->ref_no),
             'invoice_file_path' => $invoiceFilePath,
             'amount' => $amount,
             'paid_amount_idr' => 0,
@@ -184,10 +203,15 @@ class VendorBillController extends Controller implements HasMiddleware
             Approval::create([
                 'object_type' => VendorBill::class,
                 'object_id' => $bill->id,
+                'module' => 'FINANCE_AP',
+                'requester_id' => auth()->id(),
+                'shipment_id' => $bill->shipment_id,
+                'amount' => $amount,
+                'priority' => $amount > 50000000 ? 'HIGH' : 'NORMAL',
                 'step' => 1,
                 'approver_role' => 'R-OWN',
                 'status' => 'PENDING',
-                'reason' => 'Tagihan melebihi limit Rp 10.000.000 (limitAP prototipe)',
+                'reason' => 'Tagihan melebihi limit otorisasi AP Rp ' . number_format($threshold, 0, ',', '.'),
             ]);
 
             return back()->with('success', "Tagihan vendor {$bill->ref_no} sebesar Rp " . number_format($amount, 0, ',', '.') . " berhasil diajukan dan membutuhkan persetujuan Pimpinan (R-OWN).");
@@ -218,6 +242,11 @@ class VendorBillController extends Controller implements HasMiddleware
 
                 if ($bill->status !== 'PENDING') {
                     throw new \DomainException('Tagihan ini tidak dalam status menunggu persetujuan.');
+                }
+
+                $approver = auth()->user();
+                if ($approver && !$approver->isSuperAdmin() && $bill->created_by_user_id && (string) $bill->created_by_user_id === (string) $approver->id) {
+                    throw new \DomainException('Pelanggaran Segregation of Duties (SoD): Pembuat tagihan vendor tidak diizinkan menyetujui tagihannya sendiri.');
                 }
 
                 $bill->update([
@@ -337,14 +366,20 @@ class VendorBillController extends Controller implements HasMiddleware
                     throw new \DomainException("Tagihan vendor berstatus {$lockedBill->status} tidak dapat dicairkan.");
                 }
 
+                $lockedAccount = CashBankAccount::lockForUpdate()->findOrFail($account->id);
+                $currentBal = (float) $lockedAccount->transactions()->sum('amount');
+                if ($currentBal < $amount) {
+                    throw new \DomainException("Saldo rekening [{$lockedAccount->name}] tidak mencukupi (Tersedia: Rp " . number_format($currentBal, 2) . ').');
+                }
+
                 $bill = $lockedBill;
                 $alreadyPaid = (float) $lockedBill->payments()->sum('amount');
                 $payNow = min(max(0.0, (float) $lockedBill->amount - $alreadyPaid), $amount);
 
                 // 1. Catat VendorPayment (Partial / Full + Proof)
-                VendorPayment::create([
+                $vendorPayment = VendorPayment::create([
                     'bill_id' => $lockedBill->id,
-                    'account_id' => $account->id,
+                    'account_id' => $lockedAccount->id,
                     'amount' => $payNow,
                     'paid_at' => $request->paid_at,
                     'proof_file_path' => $proofPath,
@@ -353,11 +388,11 @@ class VendorBillController extends Controller implements HasMiddleware
 
                 // 2. Potong Saldo Kas & Bank Otomatis (Mutasi Keluar)
                 CashBankTransaction::create([
-                    'account_id' => $account->id,
+                    'account_id' => $lockedAccount->id,
                     'trx_date' => $request->paid_at,
                     'amount' => -1 * abs($payNow),
                     'description' => "Pembayaran {$lockedBill->vendor_type_label} Ref: {$lockedBill->ref_no}" . ($request->payment_ref ? " (Transfer: {$request->payment_ref})" : ''),
-                    'reconciled' => true,
+                    'reconciled' => false,
                     'ref_type' => 'VENDOR_BILL',
                     'ref_id' => $lockedBill->id,
                 ]);
@@ -370,20 +405,15 @@ class VendorBillController extends Controller implements HasMiddleware
                     'status' => $newStatus,
                 ]);
 
-                // 4. Auto-Journaling Pembayaran AP (DR Hutang Vendor, CR Kas/Bank)
-                try {
-                    app(\App\Services\Accounting\AccountingService::class)->recordVendorBillPayment(
-                        $lockedBill,
-                        $payNow,
-                        $account,
-                        $request->paid_at,
-                        auth()->id()
-                    );
-                } catch (\DomainException $e) {
-                    throw $e;
-                } catch (\Throwable $e) {
-                    \Illuminate\Support\Facades\Log::warning("Gagal auto-journal vendor bill payment: " . $e->getMessage());
-                }
+                // 4. Auto-Journaling Pembayaran AP (DR Hutang Vendor, CR Kas/Bank) - gunakan vendorPayment->id agar pembayaran parsial ke-2+ tetap terjurnal
+                app(\App\Services\Accounting\AccountingService::class)->recordVendorBillPayment(
+                    $lockedBill,
+                    $payNow,
+                    $lockedAccount,
+                    $request->paid_at,
+                    auth()->id(),
+                    $vendorPayment->id
+                );
             });
         } catch (\DomainException $e) {
             return $request->expectsJson()
@@ -396,5 +426,49 @@ class VendorBillController extends Controller implements HasMiddleware
         return $request->expectsJson()
             ? response()->json(['message' => $msg, 'status' => $bill->status], 200)
             : back()->with('success', $msg);
+    }
+
+    /**
+     * Penolakan Tagihan Vendor (AP Rejection dengan alasan resmi)
+     * Hak Akses: finance.ap_approve
+     */
+    public function reject(string $id, Request $request)
+    {
+        Gate::authorize('finance.ap_approve');
+
+        $validated = $request->validate([
+            'reason' => 'required|string|max:500',
+        ]);
+
+        try {
+            DB::transaction(function () use ($id, $validated) {
+                $bill = VendorBill::lockForUpdate()->findOrFail($id);
+                if (!in_array($bill->status, ['PENDING', 'APPROVED'], true) || (float) $bill->paid_amount > 0) {
+                    throw new \DomainException("Tagihan vendor berstatus {$bill->status} tidak dapat ditolak.");
+                }
+
+                $bill->update([
+                    'status' => 'REJECTED',
+                    'rejected_reason' => $validated['reason'],
+                    'rejected_by_id' => auth()->id(),
+                    'rejected_at' => now(),
+                ]);
+
+                Approval::where('object_type', VendorBill::class)
+                    ->where('object_id', $bill->id)
+                    ->update([
+                        'status' => 'REJECTED',
+                        'decided_by_id' => auth()->id(),
+                        'decided_at' => now(),
+                        'decision_notes' => $validated['reason'],
+                    ]);
+            });
+        } catch (\DomainException $e) {
+            return $request->expectsJson()
+                ? response()->json(['message' => $e->getMessage()], 422)
+                : back()->with('error', $e->getMessage());
+        }
+
+        return back()->with('success', 'Tagihan vendor berhasil ditolak dan dicatat pada audit log.');
     }
 }

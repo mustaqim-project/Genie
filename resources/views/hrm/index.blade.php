@@ -66,6 +66,7 @@
             bank_account_number: '',
             bank_account_holder: '',
             tax_ptkp_status: 'TK/0',
+            tax_id_npwp: '',
             start_date: '',
             status: 'ACTIVE',
         },
@@ -84,6 +85,7 @@
                 bank_account_number: emp.bank_account_number || '',
                 bank_account_holder: emp.bank_account_holder || '',
                 tax_ptkp_status: emp.tax_ptkp_status || 'TK/0',
+                tax_id_npwp: emp.tax_id_npwp || '',
                 start_date: emp.start_date || '',
                 status: emp.status || 'ACTIVE',
             };
@@ -703,6 +705,7 @@
                                     'bank_account_number' => $emp->bank_account_number ?? '',
                                     'bank_account_holder' => $emp->bank_account_holder ?? '',
                                     'tax_ptkp_status' => $emp->tax_ptkp_status ?: 'TK/0',
+                                    'tax_id_npwp' => $emp->tax_id_npwp ?? '',
                                     'start_date' => $emp->start_date ? $emp->start_date->format('Y-m-d') : '',
                                     'status' => $emp->status ?: 'ACTIVE',
                                 ];
@@ -1867,6 +1870,11 @@
                         <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Status PTKP</label>
                         <input type="text" name="tax_ptkp_status" x-model="editEmpForm.tax_ptkp_status" placeholder="TK/0, K/1"
                                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">NPWP</label>
+                        <input type="text" name="tax_id_npwp" x-model="editEmpForm.tax_id_npwp" placeholder="15/16 digit NPWP / NIK"
+                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs font-mono">
                     </div>
                 </div>
 

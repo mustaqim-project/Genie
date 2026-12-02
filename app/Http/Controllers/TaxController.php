@@ -36,8 +36,9 @@ class TaxController extends Controller implements HasMiddleware
         $startDate = Carbon::createFromDate($year, $month, 1)->startOfMonth();
         $endDate = Carbon::createFromDate($year, $month, 1)->endOfMonth();
 
-        // 1. Rekap PPN Keluaran (PMK 71/PMK.03/2022 - Efektif 1.1% DPP Nilai Lain)
+        // 1. Rekap PPN Keluaran (PMK 71/PMK.03/2022 - Efektif DPP Nilai Lain, kecualikan VOID/CANCELLED)
         $invoicesQuery = ClientInvoice::with(['client', 'shipment.ceisaDocument'])
+            ->whereNotIn('status', ['VOID', 'CANCELLED'])
             ->whereBetween('tanggal', [$startDate, $endDate]);
 
         $invoices = $invoicesQuery->latest('tanggal')->get();
@@ -46,23 +47,23 @@ class TaxController extends Controller implements HasMiddleware
         $totalPpnKeluaran = $invoices->sum(fn($i) => (float) $i->ppn_jasa_idr);
         $totalReimbursableCustoms = $invoices->sum(fn($i) => (float) $i->talangan_pabean_idr);
 
-        // 2. Rekap PPN Masukan (Vendor AP - Tarif Normal 11%)
-        // Asumsi faktur masukan dari pelayaran resmi (DO fee) dan depo TPS dengan PPN 11%
+        // 2. Rekap PPN Masukan (Vendor AP terverifikasi/approved, kecualikan PENDING/REJECTED)
         $vendorBills = VendorBill::with('shipment')
+            ->whereIn('status', ['APPROVED', 'PARTIAL', 'PAID'])
             ->whereBetween('created_at', [$startDate, $endDate])
             ->get();
 
         $totalVendorSpend = $vendorBills->sum(fn($b) => (float) $b->amount);
         
-        // Estimasi PPN Masukan dari vendor resmi pelayaran & TPS (11/111 dari nilai atau 11% DPP)
+        // Estimasi PPN Masukan dari vendor resmi pelayaran & TPS menggunakan TaxRule / SystemSetting
+        $vatNormalRate = \App\Models\TaxRule::activeRate('PPN_MASUKAN_UMUM', $endDate->toDateString(), (float) \App\Models\SystemSetting::get('finance_ppn_umum_rate_pct', 11.0));
         $vatEligibleBills = $vendorBills->whereIn('vendor_type', ['SHIPPING_LINE', 'TPS']);
-        $totalPpnMasukan = $vatEligibleBills->sum(function ($b) {
-            // Jika tagihan sudah termasuk PPN 11%, nilai PPN = amount * (11 / 111)
-            return round((float) $b->amount * (11 / 111), 2);
+        $totalPpnMasukan = $vatEligibleBills->sum(function ($b) use ($vatNormalRate) {
+            return round((float) $b->amount * ($vatNormalRate / (100.0 + $vatNormalRate)), 2);
         });
 
-        // 3. Estimasi Pemotongan PPh Pasal 23 berdasarkan tarif terkonfigurasi di Setting
-        $pph23Rate = (float) \App\Models\SystemSetting::get('finance_pph23_rate_pct', 2.0);
+        // 3. Estimasi Pemotongan PPh Pasal 23 berdasarkan TaxRule / SystemSetting
+        $pph23Rate = \App\Models\TaxRule::activeRate('PPH_23', $endDate->toDateString(), (float) \App\Models\SystemSetting::get('finance_pph23_rate_pct', 2.0));
         $totalPph23Withheld = round($totalDppJasa * ($pph23Rate / 100), 2);
 
         // 4. Net PPN Terutang (Kurang / Lebih Bayar)
@@ -136,6 +137,7 @@ class TaxController extends Controller implements HasMiddleware
         $endDate = Carbon::createFromDate($year, $month, 1)->endOfMonth();
 
         $invoices = ClientInvoice::with(['client', 'shipment.ceisaDocument'])
+            ->whereNotIn('status', ['VOID', 'CANCELLED'])
             ->whereBetween('tanggal', [$startDate, $endDate])
             ->latest('tanggal')
             ->get();

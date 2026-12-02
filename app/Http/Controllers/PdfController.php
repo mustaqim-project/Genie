@@ -23,7 +23,7 @@ class PdfController extends Controller implements HasMiddleware
             new Middleware('permission:document.view|finance.view|finance.pay', only: ['billingMpn']),
             new Middleware('permission:finance.view|finance.invoice', only: ['invoice']),
             new Middleware('permission:crm.view', only: ['quotation']),
-            new Middleware('permission:hrm.view|finance.view', only: ['form1721A1']),
+            new Middleware('permission:do.view|do.manage|document.view', only: ['doRequest', 'suratTugasDo', 'suratTugasSpjm']),
             new Middleware('permission:traffic.view|traffic.process|traffic.manage|document.view', only: ['suratJalan']),
         ];
     }

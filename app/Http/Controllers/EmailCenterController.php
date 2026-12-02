@@ -27,7 +27,7 @@ class EmailCenterController extends Controller implements HasMiddleware
             ),
             new Middleware(
                 'permission:setting.manage',
-                only: ['accounts', 'updateAccount', 'testAccountSmtp', 'testAccountImap', 'automations', 'storeAutomation', 'updateAutomation', 'toggleAutomation', 'toggleAutomationApproval', 'approveAutomationLog', 'rejectAutomationLog', 'dryRunAutomation']
+                only: ['accounts', 'updateAccount', 'testAccountSmtp', 'testAccountImap', 'automations', 'storeAutomation', 'toggleAutomation', 'toggleAutomationApproval', 'approveAutomationLog', 'rejectAutomationLog']
             ),
         ];
     }
@@ -274,7 +274,7 @@ class EmailCenterController extends Controller implements HasMiddleware
         $account = $draft->account()->firstOrFail();
         $this->accountService->authorizeAccount($request->user(), $account);
 
-        $draft->forceDelete();
+        $draft->delete();
 
         return redirect()->route('email-center.index', ['account' => $account->code, 'folder' => 'drafts'])
             ->with('success', 'Draft email berhasil dihapus.');

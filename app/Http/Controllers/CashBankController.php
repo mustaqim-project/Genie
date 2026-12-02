@@ -103,14 +103,22 @@ class CashBankController extends Controller implements HasMiddleware
         ]);
 
         if ($request->filled('initial_balance') && (float) $request->initial_balance > 0) {
-            CashBankTransaction::create([
-                'account_id' => $account->id,
-                'trx_date' => now(),
-                'amount' => (float) $request->initial_balance,
-                'description' => 'Saldo awal pembukaan rekening ' . $account->name,
-                'reconciled' => true,
-                'ref_type' => 'OPENING_BALANCE',
-            ]);
+            DB::transaction(function () use ($account, $request) {
+                $trx = CashBankTransaction::create([
+                    'account_id' => $account->id,
+                    'trx_date' => now()->toDateString(),
+                    'amount' => (float) $request->initial_balance,
+                    'description' => 'Saldo awal pembukaan rekening ' . $account->name,
+                    'reconciled' => true,
+                    'ref_type' => 'OPENING_BALANCE',
+                ]);
+                app(\App\Services\Accounting\AccountingService::class)->recordCashBankManualMutation(
+                    $account,
+                    $trx,
+                    'OPENING_BALANCE',
+                    auth()->id()
+                );
+            });
         }
 
         return back()->with('success', "Rekening {$account->name} ({$account->account_no}) berhasil ditambahkan.");
@@ -147,7 +155,7 @@ class CashBankController extends Controller implements HasMiddleware
                     throw new \DomainException("Saldo rekening ({$account->name}) tidak mencukupi untuk pengeluaran Rp " . number_format($amount, 0, ',', '.') . '.');
                 }
 
-                CashBankTransaction::create([
+                $trx = CashBankTransaction::create([
                     'account_id' => $account->id,
                     'trx_date' => $request->trx_date,
                     'amount' => $finalAmount,
@@ -155,6 +163,13 @@ class CashBankController extends Controller implements HasMiddleware
                     'reconciled' => false,
                     'ref_type' => $request->ref_type ?? 'MANUAL_CASH',
                 ]);
+
+                app(\App\Services\Accounting\AccountingService::class)->recordCashBankManualMutation(
+                    $account,
+                    $trx,
+                    'MANUAL_CASH',
+                    auth()->id()
+                );
             });
         } catch (\DomainException $e) {
             return back()->with('error', $e->getMessage());

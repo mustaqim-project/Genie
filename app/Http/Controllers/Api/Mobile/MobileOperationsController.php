@@ -437,7 +437,7 @@ class MobileOperationsController extends Controller
         $user = $request->user();
         if (!empty($validated['project_id'])) {
             $project = \App\Models\Project::findOrFail($validated['project_id']);
-            if (!$user->isSuperAdmin() && !$user->hasPermission('project.manage') && !$user->hasPermission('document.view') && $project->owner_user_id !== $user->id) {
+            if (!$user->isSuperAdmin() && !$user->hasPermission('project.manage') && !$user->hasPermission('document.view') && $project->manager_user_id !== $user->id && $project->created_by !== $user->id) {
                 return response()->json(['success' => false, 'message' => 'Forbidden: Anda tidak memiliki akses ke proyek tersebut.'], 403);
             }
         }
@@ -562,7 +562,7 @@ class MobileOperationsController extends Controller
         return response()->json(['success' => true, 'data' => $shipments]);
     }
 
-    public function releaseDo(string $id, Request $request): JsonResponse
+    public function releaseDo(string $id, Request $request, \App\Services\Shipment\ShipmentWorkflowService $workflowService): JsonResponse
     {
         $validated = $request->validate([
             'nomor_do' => 'required|string|max:100',
@@ -570,11 +570,19 @@ class MobileOperationsController extends Controller
         ]);
 
         $shipment = Shipment::findOrFail($id);
-        $shipment->update([
-            'status_do' => 'RELEASED',
-            'nomor_do' => $validated['nomor_do'],
+        $unpaidDoReq = \App\Models\DoPaymentRequest::where('shipment_id', $shipment->id)
+            ->whereIn('status', ['PENDING', 'AWAITING_CLIENT_PROOF', 'PROOF_UPLOADED'])
+            ->first();
+        if ($unpaidDoReq) {
+            return response()->json([
+                'success' => false,
+                'message' => "Rilis DO ditolak: Pengajuan pembayaran DO ({$unpaidDoReq->request_no}) masih berstatus {$unpaidDoReq->status}.",
+            ], 422);
+        }
+
+        $workflowService->releaseDo($shipment, [
+            'do_number' => $validated['nomor_do'],
             'do_expired_at' => $validated['do_expired_at'] ?? now()->addDays(5)->toDateString(),
-            'status_tahap' => 'DO_RELEASED',
         ]);
 
         return response()->json(['success' => true, 'data' => $shipment->fresh()]);
@@ -590,18 +598,46 @@ class MobileOperationsController extends Controller
         return response()->json(['success' => true, 'data' => $shipments]);
     }
 
-    public function trafficGateOut(string $id, Request $request): JsonResponse
+    public function trafficGateOut(string $id, Request $request, \App\Services\Shipment\ShipmentWorkflowService $workflowService): JsonResponse
     {
         $validated = $request->validate([
             'status_tahap' => 'nullable|in:TRAFFIC_GATE_OUT,GATE_OUT,DELIVERED_POD,DELIVERED',
+            'truck_plate_number' => 'nullable|string|max:40',
+            'driver_name' => 'nullable|string|max:120',
             'catatan' => 'nullable|string|max:500',
         ]);
 
         $shipment = Shipment::findOrFail($id);
-        $shipment->update([
-            'status_tahap' => $validated['status_tahap'] ?? 'GATE_OUT',
-            'catatan' => $validated['catatan'] ?? $shipment->catatan,
-        ]);
+        if (!$shipment->do_is_released) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Gate Out ditolak: Delivery Order (DO) belum dirilis resmi.',
+            ], 422);
+        }
+
+        $targetStage = $validated['status_tahap'] ?? 'GATE_OUT';
+        if (in_array($targetStage, ['DELIVERED_POD', 'DELIVERED'], true)) {
+            $shipment->update([
+                'status_tahap' => $targetStage,
+                'pod_signed_at' => $shipment->pod_signed_at ?? now(),
+                'catatan' => $validated['catatan'] ?? $shipment->catatan,
+            ]);
+            \App\Models\ShipmentEvent::create([
+                'shipment_id' => $shipment->id,
+                'process_code' => 'MOBILE_POD_DELIVERED',
+                'from_status' => $shipment->status_tahap,
+                'to_status' => $targetStage,
+                'actor_id' => $request->user()->id,
+                'note' => 'Konfirmasi POD melalui Mobile API.',
+                'created_at' => now(),
+            ]);
+        } else {
+            $workflowService->gateOut($shipment, [
+                'truck_plate_number' => $validated['truck_plate_number'] ?? $shipment->truck_plate_number,
+                'driver_name' => $validated['driver_name'] ?? $shipment->driver_name,
+                'notes' => $validated['catatan'] ?? null,
+            ]);
+        }
 
         return response()->json(['success' => true, 'data' => $shipment->fresh()]);
     }

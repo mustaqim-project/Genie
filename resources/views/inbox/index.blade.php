@@ -31,7 +31,7 @@
         <div class="flex flex-wrap items-center gap-2">
             <a href="{{ route('email-center.index') }}"
                class="btn-apple-gray !h-9 !px-3.5 text-xs inline-flex items-center gap-1.5">
-                <i data-lucide="mail" class="w-3.5 h-3.5 text-[#007AFF] shrink-0"></i>
+                <i data-lucide="mail" class="w-3.5 h-3.5 text-sky-600 dark:text-sky-400 shrink-0"></i>
                 <span>Buka Email Center</span>
             </a>
             <span class="px-3 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/40 text-xs font-semibold flex items-center space-x-1.5">

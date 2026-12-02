@@ -10,7 +10,7 @@ use App\Models\DoPaymentRequest;
 use App\Models\ExpenseRequest;
 use App\Models\PayrollRun;
 use App\Models\Shipment;
-use App\Models\ShipmentCostItem;
+use App\Models\ShipmentOperationCost;
 use App\Models\VendorBill;
 use App\Models\VendorPayment;
 use Illuminate\Http\Request;
@@ -104,12 +104,28 @@ class FinanceOpsController extends Controller implements HasMiddleware
 
     public function approveExpense(string $id, Request $request)
     {
-        $exp = ExpenseRequest::findOrFail($id);
-        $exp->update([
-            'status' => 'APPROVED',
-            'approved_by_user_id' => $request->user()?->id,
-            'approved_at' => now(),
-        ]);
+        $user = $request->user();
+        try {
+            $exp = DB::transaction(function () use ($id, $user) {
+                $exp = ExpenseRequest::lockForUpdate()->findOrFail($id);
+                if ($exp->status !== 'PENDING') {
+                    throw new \DomainException("Expense {$exp->request_no} tidak dalam status PENDING (status saat ini: {$exp->status}).");
+                }
+                if (!$user?->isSuperAdmin() && $exp->requested_by_user_id && (string) $exp->requested_by_user_id === (string) $user?->id) {
+                    throw new \DomainException('Pelanggaran Segregation of Duties (SoD): Pengaju expense tidak boleh menyetujui pengajuannya sendiri.');
+                }
+
+                $exp->update([
+                    'status' => 'APPROVED',
+                    'approved_by_user_id' => $user?->id,
+                    'approved_at' => now(),
+                ]);
+
+                return $exp;
+            });
+        } catch (\DomainException $e) {
+            return back()->with('error', $e->getMessage());
+        }
 
         return back()->with('success', "Expense {$exp->request_no} disetujui dan siap dicairkan.");
     }
@@ -122,49 +138,79 @@ class FinanceOpsController extends Controller implements HasMiddleware
             'proof_file' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:10240',
         ]);
 
-        $exp = ExpenseRequest::findOrFail($id);
-        $account = CashBankAccount::findOrFail($validated['account_id']);
         $paidDate = $validated['paid_date'] ?? now()->toDateString();
+        if (\App\Models\AccountingPeriod::isDateLocked($paidDate)) {
+            return back()->with('error', "Pencairan ditolak: Tanggal [{$paidDate}] berada pada periode akuntansi terkunci.");
+        }
+
         $proofPath = $request->hasFile('proof_file')
             ? $request->file('proof_file')->store('expense_payment_proofs', 'private')
             : null;
 
-        DB::transaction(function () use ($exp, $account, $paidDate, $proofPath, $request) {
-            CashBankTransaction::create([
-                'account_id' => $account->id,
-                'trx_date' => $paidDate,
-                'amount' => -1 * abs((float) $exp->amount_idr),
-                'description' => "Pencairan Expense {$exp->request_no} ({$exp->category}): {$exp->description}",
-                'reconciled' => true,
-                'ref_type' => 'EXPENSE_REQUEST',
-                'ref_id' => $exp->id,
-            ]);
+        try {
+            $result = DB::transaction(function () use ($id, $validated, $paidDate, $proofPath, $request) {
+                $exp = ExpenseRequest::lockForUpdate()->findOrFail($id);
+                if ($exp->status !== 'APPROVED') {
+                    throw new \DomainException("Expense {$exp->request_no} harus berstatus APPROVED sebelum dicairkan (status saat ini: {$exp->status}).");
+                }
 
-            if ($exp->shipment_id) {
-                ShipmentCostItem::create([
-                    'shipment_id' => $exp->shipment_id,
-                    'category' => strtoupper($exp->category),
-                    'description' => $exp->description,
-                    'amount' => (float) $exp->amount_idr,
-                    'paid_at' => $paidDate,
+                $account = CashBankAccount::lockForUpdate()->findOrFail($validated['account_id']);
+                $amount = (float) $exp->amount_idr;
+                $balance = (float) $account->transactions()->sum('amount');
+                if ($balance < $amount) {
+                    throw new \DomainException("Saldo rekening [{$account->name}] tidak mencukupi (Tersedia: Rp " . number_format($balance, 0, ',', '.') . ").");
+                }
+
+                CashBankTransaction::create([
+                    'account_id' => $account->id,
+                    'trx_date' => $paidDate,
+                    'amount' => -1 * abs($amount),
+                    'description' => "Pencairan Expense {$exp->request_no} ({$exp->category}): {$exp->description}",
+                    'reconciled' => false,
+                    'ref_type' => 'EXPENSE_REQUEST',
+                    'ref_id' => $exp->id,
                 ]);
-            }
 
-            $exp->update([
-                'status' => 'PAID',
-                'approved_by_user_id' => $exp->approved_by_user_id ?? $request->user()?->id,
-                'approved_at' => $exp->approved_at ?? now(),
-                'paid_at' => now(),
-                'payment_proof_path' => $proofPath ?? $exp->payment_proof_path,
-            ]);
-        });
+                if ($exp->shipment_id) {
+                    ShipmentOperationCost::create([
+                        'shipment_id' => $exp->shipment_id,
+                        'cost_category' => strtoupper($exp->category),
+                        'vendor_name' => $exp->payee_name,
+                        'amount' => $amount,
+                        'status' => 'PAID',
+                        'notes' => "Expense {$exp->request_no}: {$exp->description}",
+                    ]);
+                }
 
+                $exp->update([
+                    'status' => 'PAID',
+                    'paid_at' => now(),
+                    'payment_proof_path' => $proofPath ?? $exp->payment_proof_path,
+                ]);
+
+                app(\App\Services\Accounting\AccountingService::class)->recordExpensePaid(
+                    $exp,
+                    $account,
+                    $paidDate,
+                    $request->user()?->id
+                );
+
+                return [$exp, $account];
+            });
+        } catch (\DomainException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        [$exp, $account] = $result;
         return back()->with('success', "Expense {$exp->request_no} telah dibayar dari rekening {$account->name}.");
     }
 
     public function rejectExpense(string $id, Request $request)
     {
         $exp = ExpenseRequest::findOrFail($id);
+        if (!in_array($exp->status, ['PENDING', 'APPROVED'], true)) {
+            return back()->with('error', "Expense {$exp->request_no} berstatus {$exp->status} dan tidak dapat ditolak.");
+        }
         $exp->update([
             'status' => 'REJECTED',
             'rejection_reason' => $request->input('reason', 'Ditolak oleh Finance'),
@@ -177,35 +223,70 @@ class FinanceOpsController extends Controller implements HasMiddleware
     {
         $validated = $request->validate([
             'account_id' => 'nullable|uuid|exists:cash_bank_accounts,id',
+            'paid_date' => 'nullable|date',
             'proof_file' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:10240',
         ]);
 
-        $dp = DoPaymentRequest::findOrFail($id);
-        $proofPath = $request->hasFile('proof_file')
-            ? $request->file('proof_file')->store('do_payment_proofs', 'private')
-            : $dp->proof_file_path;
+        $paidDate = $validated['paid_date'] ?? now()->toDateString();
+        if (\App\Models\AccountingPeriod::isDateLocked($paidDate)) {
+            return back()->with('error', "Pembayaran DO ditolak: Tanggal [{$paidDate}] berada pada periode akuntansi terkunci.");
+        }
 
-        DB::transaction(function () use ($dp, $validated, $proofPath, $request) {
-            if ($dp->payment_option === DoPaymentRequest::OPTION_FINANCE_PAY && !empty($validated['account_id'])) {
-                CashBankTransaction::create([
-                    'account_id' => $validated['account_id'],
-                    'trx_date' => now()->toDateString(),
-                    'amount' => -1 * abs((float) $dp->amount_idr),
-                    'description' => "Pembayaran DO {$dp->request_no} ({$dp->vendor_name})",
-                    'reconciled' => true,
-                    'ref_type' => 'DO_PAYMENT',
-                    'ref_id' => $dp->id,
+        $user = $request->user();
+
+        try {
+            $dp = DB::transaction(function () use ($id, $validated, $paidDate, $request, $user) {
+                $dp = DoPaymentRequest::lockForUpdate()->findOrFail($id);
+                if (in_array($dp->status, ['PAID', 'REJECTED', 'CANCELLED'], true)) {
+                    throw new \DomainException("Pengajuan DO {$dp->request_no} sudah berstatus {$dp->status}.");
+                }
+                if (!$user?->isSuperAdmin() && $dp->requested_by_user_id && (string) $dp->requested_by_user_id === (string) $user?->id) {
+                    throw new \DomainException('Pelanggaran SoD: Pembuat pengajuan pembayaran DO tidak boleh menyetujui pembayarannya sendiri.');
+                }
+
+                $proofPath = $request->hasFile('proof_file')
+                    ? $request->file('proof_file')->store('do_payment_proofs', 'private')
+                    : $dp->proof_file_path;
+
+                if ($dp->payment_option === DoPaymentRequest::OPTION_FINANCE_PAY && !empty($validated['account_id'])) {
+                    $account = CashBankAccount::lockForUpdate()->findOrFail($validated['account_id']);
+                    $amount = (float) $dp->amount_idr;
+                    $balance = (float) $account->transactions()->sum('amount');
+                    if ($balance < $amount) {
+                        throw new \DomainException("Saldo rekening [{$account->name}] tidak mencukupi untuk pembayaran DO.");
+                    }
+
+                    CashBankTransaction::create([
+                        'account_id' => $account->id,
+                        'trx_date' => $paidDate,
+                        'amount' => -1 * abs($amount),
+                        'description' => "Pembayaran DO {$dp->request_no} ({$dp->vendor_name})",
+                        'reconciled' => false,
+                        'ref_type' => 'DO_PAYMENT',
+                        'ref_id' => $dp->id,
+                    ]);
+
+                    app(\App\Services\Accounting\AccountingService::class)->recordDoPayment(
+                        $dp,
+                        $account,
+                        $paidDate,
+                        $user?->id
+                    );
+                }
+
+                $dp->update([
+                    'status' => 'PAID',
+                    'proof_file_path' => $proofPath,
+                    'approved_by_user_id' => $user?->id,
+                    'approved_at' => now(),
+                    'paid_at' => now(),
                 ]);
-            }
 
-            $dp->update([
-                'status' => 'PAID',
-                'proof_file_path' => $proofPath,
-                'approved_by_user_id' => $request->user()?->id,
-                'approved_at' => now(),
-                'paid_at' => now(),
-            ]);
-        });
+                return $dp;
+            });
+        } catch (\DomainException $e) {
+            return back()->with('error', $e->getMessage());
+        }
 
         return back()->with('success', "Pengajuan DO {$dp->request_no} disetujui & ditandai PAID.");
     }
@@ -213,20 +294,33 @@ class FinanceOpsController extends Controller implements HasMiddleware
     public function markPayrollRecapPaid(string $id, Request $request)
     {
         $run = PayrollRun::findOrFail($id);
+        if ($run->status !== 'APPROVED') {
+            return back()->with('error', "Payroll Run {$run->period} harus berstatus APPROVED sebelum dicairkan (status saat ini: {$run->status}).");
+        }
+
         $proofPath = $request->hasFile('proof_file')
             ? $request->file('proof_file')->store('payroll_proofs', 'private')
             : null;
 
-        $updates = ['status' => 'DISBURSED'];
-        if (\Illuminate\Support\Facades\Schema::hasColumn('payroll_runs', 'paid_recap_at')) {
-            $updates['paid_recap_at'] = now();
-        }
-        if ($proofPath && \Illuminate\Support\Facades\Schema::hasColumn('payroll_runs', 'disbursed_proof_path')) {
-            $updates['disbursed_proof_path'] = $proofPath;
-        }
-        $run->update($updates);
+        DB::transaction(function () use ($run, $proofPath) {
+            $lockedRun = PayrollRun::lockForUpdate()->findOrFail($run->id);
+            if ($lockedRun->status !== 'APPROVED') {
+                throw new \DomainException("Payroll Run {$lockedRun->period} tidak dalam status APPROVED.");
+            }
 
-        return back()->with('success', "Payroll Run {$run->period} ditandai REKAP SUDAH DIBAYAR.");
+            $updates = ['status' => 'DISBURSED'];
+            if (\Illuminate\Support\Facades\Schema::hasColumn('payroll_runs', 'paid_recap_at')) {
+                $updates['paid_recap_at'] = now();
+            }
+            if ($proofPath && \Illuminate\Support\Facades\Schema::hasColumn('payroll_runs', 'disbursed_proof_path')) {
+                $updates['disbursed_proof_path'] = $proofPath;
+            }
+            $lockedRun->update($updates);
+
+            app(\App\Services\Accounting\AccountingService::class)->recordPayrollDisbursement($lockedRun);
+        });
+
+        return back()->with('success', "Payroll Run {$run->period} ditandai DISBURSED & dijurnal ke Buku Besar.");
     }
 
     /**

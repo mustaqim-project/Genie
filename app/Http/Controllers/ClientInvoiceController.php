@@ -542,38 +542,58 @@ class ClientInvoiceController extends Controller implements HasMiddleware
         ]);
 
         $revInvoice = DB::transaction(function () use ($orig, $validated) {
+            $revDate = now()->toDateString();
+            if (AccountingPeriod::isDateLocked($revDate)) {
+                throw new \DomainException("Revisi invoice ditolak: Tanggal [{$revDate}] berada pada periode akuntansi terkunci.");
+            }
+            if (in_array($orig->status, ['VOID', 'CANCELLED'], true)) {
+                throw new \DomainException("Invoice {$orig->invoice_no} sudah berstatus {$orig->status} dan tidak dapat direvisi.");
+            }
+
             $nextRev = (int) ($orig->revision_number ?? 0) + 1;
             $baseNo = preg_replace('/-REV\d+$/', '', (string) $orig->invoice_no);
             $revNo = $baseNo . '-REV' . $nextRev;
             $adj = (float) ($validated['adjustment_amount_idr'] ?? 0);
-            $newTotal = max(0, (float) $orig->total_tagihan_idr + $adj);
             $alreadyPaid = (float) ($orig->paid_amount_idr ?? 0) + (float) ($orig->deposit_deducted_idr ?? 0);
-            $newRemaining = max(0, $newTotal - $alreadyPaid);
+
+            // Reverse original INVOICE GL journal if it exists
+            $origJournal = \App\Models\JournalEntry::where('source_type', 'INVOICE')
+                ->where('source_id', $orig->id)
+                ->first();
+            if ($origJournal) {
+                app(AccountingService::class)->reverseEntry(
+                    $origJournal,
+                    "Pembatalan jurnal karena Revisi Invoice {$orig->invoice_no} -> {$revNo}",
+                    $revDate,
+                    auth()->id()
+                );
+            }
 
             $rev = ClientInvoice::create([
                 'invoice_no' => $revNo,
                 'invoice_type' => $orig->invoice_type ?? ClientInvoice::TYPE_JASA,
+                'note_type' => $orig->note_type ?? 'INVOICE',
                 'shipment_id' => $orig->shipment_id,
                 'quotation_id' => $orig->quotation_id,
                 'client_id' => $orig->client_id,
-                'tanggal' => now()->toDateString(),
+                'tanggal' => $revDate,
                 'jatuh_tempo' => $orig->jatuh_tempo ?? now()->addDays(14)->toDateString(),
                 'talangan_pabean_idr' => $orig->talangan_pabean_idr,
                 'biaya_pelayaran_idr' => $orig->biaya_pelayaran_idr,
                 'jasa_ppjk_idr' => $orig->jasa_ppjk_idr,
                 'biaya_trucking_idr' => $orig->biaya_trucking_idr,
-                'subtotal_idr' => (float) $orig->subtotal_idr + $adj,
+                'subtotal_idr' => $orig->subtotal_idr,
                 'hpp_idr' => $orig->hpp_idr,
                 'ppn_jasa_idr' => $orig->ppn_jasa_idr,
-                'ppn_rate_pct' => $orig->ppn_rate_pct ?? 1.1,
+                'ppn_rate_pct' => $orig->ppn_rate_pct ?? (float) \App\Models\SystemSetting::get('finance_ppn_jasa_rate_pct', 1.1),
                 'pph_type' => $orig->pph_type,
                 'pph_rate_pct' => $orig->pph_rate_pct ?? 0,
                 'pph_amount_idr' => $orig->pph_amount_idr ?? 0,
-                'total_tagihan_idr' => $newTotal,
+                'total_tagihan_idr' => $orig->total_tagihan_idr,
                 'deposit_deducted_idr' => $orig->deposit_deducted_idr,
                 'paid_amount_idr' => $orig->paid_amount_idr,
-                'sisa_tagihan_idr' => $newRemaining,
-                'status' => $newRemaining <= 0 ? 'PAID' : ($alreadyPaid > 0 ? 'PARTIALLY_PAID' : 'UNPAID'),
+                'sisa_tagihan_idr' => $orig->sisa_tagihan_idr,
+                'status' => $orig->status,
                 'revision_number' => $nextRev,
                 'parent_invoice_id' => $orig->id,
                 'revision_reason' => $validated['revision_reason'],
@@ -605,7 +625,19 @@ class ClientInvoiceController extends Controller implements HasMiddleware
                 ]);
             }
 
+            $this->recalculateInvoiceTotals($rev->fresh('lines'));
+            $rev->refresh();
+            $newRemaining = max(0.0, (float) $rev->total_tagihan_idr - $alreadyPaid);
+            $rev->update([
+                'sisa_tagihan_idr' => $newRemaining,
+                'status' => $newRemaining <= 0.01 ? 'PAID' : ($alreadyPaid > 0 ? 'PARTIALLY_PAID' : 'UNPAID'),
+            ]);
+
             $orig->update(['status' => 'VOID', 'sisa_tagihan_idr' => 0]);
+
+            if ((float) $rev->total_tagihan_idr > 0) {
+                app(AccountingService::class)->recordClientInvoiceIssued($rev, auth()->id());
+            }
 
             \App\Models\AuditLog::record('INVOICE_REVISED', 'ClientInvoice', $rev->id, ['orig_no' => $orig->invoice_no], [
                 'rev_no' => $revNo,
@@ -672,8 +704,9 @@ class ClientInvoiceController extends Controller implements HasMiddleware
                 'catatan_pembayaran' => $locked->catatan_pembayaran ? ($locked->catatan_pembayaran . ' | ' . $noteLine) : $noteLine,
             ]);
 
+            $cashTrx = null;
             if ($account) {
-                CashBankTransaction::create([
+                $cashTrx = CashBankTransaction::create([
                     'account_id' => $account->id,
                     'trx_date' => $validated['payment_date'],
                     'amount' => abs($payAmt),
@@ -684,11 +717,22 @@ class ClientInvoiceController extends Controller implements HasMiddleware
                 ]);
             }
 
+            if ($newStatus === 'PAID' && $locked->shipment) {
+                $locked->shipment->update(['closed_at' => now()]);
+            }
+
             $accSvc = app(AccountingService::class);
             if ((float) $locked->total_tagihan_idr > 0) {
                 $accSvc->recordClientInvoiceIssued($locked, auth()->id());
             }
-            $accSvc->recordClientInvoicePayment($locked, $payAmt, $account, $validated['payment_date'], auth()->id());
+            $accSvc->recordClientInvoicePayment(
+                $locked,
+                $payAmt,
+                $account,
+                $validated['payment_date'],
+                auth()->id(),
+                $cashTrx?->id ?? ('INV_PAY_' . $locked->id . '_' . uniqid())
+            );
         });
 
         return back()->with('success', 'Pembayaran sebesar Rp ' . number_format($payAmt, 0, ',', '.') . ' berhasil dicatat.');
@@ -721,5 +765,138 @@ class ClientInvoiceController extends Controller implements HasMiddleware
             'total_tagihan_idr' => $total,
             'sisa_tagihan_idr' => max(0, $total - (float) ($invoice->deposit_deducted_idr ?? 0) - (float) ($invoice->paid_amount_idr ?? 0)),
         ]);
+
+        // Sinkronkan GL jika invoice belum memiliki pembayaran dan belum dikunci periode
+        if ($invoice->isEditableBeforePayment() && !AccountingPeriod::isDateLocked($invoice->tanggal?->format('Y-m-d') ?? now()->toDateString())) {
+            $existingGl = \App\Models\JournalEntry::where('source_type', 'INVOICE')->where('source_id', $invoice->id)->first();
+            if ($existingGl) {
+                foreach ($existingGl->lines as $glLine) {
+                    $glLine->delete();
+                }
+                $existingGl->delete();
+            }
+            if ($total > 0 && !in_array($invoice->status, ['VOID', 'CANCELLED'], true)) {
+                app(AccountingService::class)->recordClientInvoiceIssued($invoice->fresh(), auth()->id());
+            }
+        }
+    }
+
+    /**
+     * Terbitkan Credit Note / Debit Note terkait Invoice yang sudah terbit
+     */
+    public function issueNote(Request $request, string $id)
+    {
+        Gate::authorize('finance.invoice');
+
+        $validated = $request->validate([
+            'note_type' => 'required|in:CREDIT_NOTE,DEBIT_NOTE',
+            'amount_idr' => 'required|numeric|min:1',
+            'reason' => 'required|string|max:500',
+        ]);
+
+        $orig = ClientInvoice::findOrFail($id);
+        if (in_array($orig->status, ['VOID', 'CANCELLED'], true)) {
+            return back()->with('error', "Tidak dapat menerbitkan Nota pada invoice berstatus {$orig->status}.");
+        }
+        if (AccountingPeriod::isDateLocked(now()->toDateString())) {
+            return back()->with('error', 'Penerbitan Credit/Debit Note ditolak: Periode akuntansi hari ini telah DIKUNCI.');
+        }
+
+        $note = DB::transaction(function () use ($orig, $validated) {
+            $prefix = $validated['note_type'] === 'CREDIT_NOTE' ? 'CN-' : 'DN-';
+            $amt = (float) $validated['amount_idr'];
+            $ppnRate = $orig->isRembes() ? 0.0 : (float) \App\Models\SystemSetting::get('finance_ppn_jasa_rate_pct', 1.1);
+            $ppn = round($amt * ($ppnRate / 100), 2);
+            $total = $amt + $ppn;
+
+            $note = ClientInvoice::create([
+                'invoice_no' => $prefix . date('Ym') . '-' . strtoupper(substr(uniqid(), -5)),
+                'invoice_type' => $orig->invoice_type ?? ClientInvoice::TYPE_JASA,
+                'note_type' => $validated['note_type'],
+                'parent_invoice_id' => $orig->id,
+                'shipment_id' => $orig->shipment_id,
+                'client_id' => $orig->client_id,
+                'tanggal' => now()->toDateString(),
+                'jatuh_tempo' => now()->addDays(14)->toDateString(),
+                'jasa_ppjk_idr' => $amt,
+                'subtotal_idr' => $amt,
+                'ppn_rate_pct' => $ppnRate,
+                'ppn_jasa_idr' => $ppn,
+                'total_tagihan_idr' => $total,
+                'sisa_tagihan_idr' => $validated['note_type'] === 'CREDIT_NOTE' ? 0 : $total,
+                'status' => $validated['note_type'] === 'CREDIT_NOTE' ? 'PAID' : 'UNPAID',
+                'revision_reason' => $validated['reason'],
+                'created_by_user_id' => auth()->id(),
+            ]);
+
+            if ($validated['note_type'] === 'DEBIT_NOTE') {
+                app(AccountingService::class)->recordClientInvoiceIssued($note, auth()->id());
+            } else {
+                $arCoa = AccountingService::getCoaId('1-1200');
+                $revCoa = AccountingService::getCoaId('4-1100');
+                $ppnCoa = AccountingService::getCoaId('2-1600');
+                $lines = [
+                    ['account_id' => $revCoa, 'debit' => $amt, 'credit' => 0],
+                    ['account_id' => $arCoa, 'debit' => 0, 'credit' => $total],
+                ];
+                if ($ppn > 0 && $ppnCoa) {
+                    $lines[] = ['account_id' => $ppnCoa, 'debit' => $ppn, 'credit' => 0];
+                }
+                AccountingService::createBalancedEntry(
+                    'CREDIT_NOTE',
+                    $note->id,
+                    now()->toDateString(),
+                    "Credit Note {$note->invoice_no} atas {$orig->invoice_no}: {$validated['reason']}",
+                    $lines,
+                    auth()->id()
+                );
+
+                // Kurangi sisa tagihan invoice induk jika masih ada
+                $newSisa = max(0.0, (float) $orig->sisa_tagihan_idr - $total);
+                $orig->update([
+                    'sisa_tagihan_idr' => $newSisa,
+                    'status' => $newSisa <= 0.01 ? 'PAID' : $orig->status,
+                ]);
+            }
+
+            return $note;
+        });
+
+        return redirect()->route('finance.invoices.show', $note->id)
+            ->with('success', "{$validated['note_type']} {$note->invoice_no} berhasil diterbitkan.");
+    }
+
+    /**
+     * Pembatalan (Void) Invoice dengan Reversal Jurnal GL
+     */
+    public function voidInvoice(Request $request, string $id)
+    {
+        Gate::authorize('finance.invoice');
+
+        $validated = $request->validate([
+            'reason' => 'required|string|max:500',
+        ]);
+
+        $invoice = ClientInvoice::findOrFail($id);
+        if ($invoice->hasAnyPayment()) {
+            return back()->with('error', 'Invoice yang sudah menerima pembayaran tidak dapat di-VOID langsung. Gunakan mekanisme Revisi atau Credit Note.');
+        }
+        if (AccountingPeriod::isDateLocked(now()->toDateString())) {
+            return back()->with('error', 'Pembatalan invoice ditolak: Periode akuntansi saat ini telah DIKUNCI.');
+        }
+
+        DB::transaction(function () use ($invoice, $validated) {
+            $entry = \App\Models\JournalEntry::where('source_type', 'INVOICE')->where('source_id', $invoice->id)->first();
+            if ($entry) {
+                app(AccountingService::class)->reverseEntry($entry, 'VOID Invoice: ' . $validated['reason'], now()->toDateString(), auth()->id());
+            }
+            $invoice->update([
+                'status' => 'VOID',
+                'sisa_tagihan_idr' => 0,
+                'revision_reason' => $validated['reason'],
+            ]);
+        });
+
+        return back()->with('success', "Invoice {$invoice->invoice_no} berhasil dibatalkan (VOID) dan jurnal pembalik diterbitkan.");
     }
 }

@@ -120,8 +120,21 @@ class CeisaDocumentService
                 ];
             }
 
+            $linkedShipment = $document->shipment ?? \App\Models\Shipment::where('ceisa_document_id', $document->id)->first();
+            if ($linkedShipment && $linkedShipment->requiresDocReviewApprovalBlocking()) {
+                return [
+                    'status_code' => 422,
+                    'success' => false,
+                    'message' => 'Pengajuan CEISA diblokir: Draft PIB/PEB harus disetujui (Approve) oleh Customer atau SPV/Manager terlebih dahulu.',
+                    'data' => [
+                        'status' => 'blocked',
+                        'message' => 'Menunggu persetujuan review dokumen (Client/SPV).',
+                    ],
+                ];
+            }
+
             if (empty($document->raw_payload)) {
-                $shipment = $document->shipment ?? \App\Models\Shipment::where('ceisa_document_id', $document->id)->first();
+                $shipment = $linkedShipment;
                 if ($shipment) {
                     app(\App\Services\Ceisa\CeisaHsCodeService::class)->generatePibOrPebFromPackingList($shipment);
                     $document->refresh();

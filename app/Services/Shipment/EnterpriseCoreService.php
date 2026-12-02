@@ -293,21 +293,33 @@ class EnterpriseCoreService
     }
 
     /**
-     * Lanjutkan proyek ke tahap berikutnya secara fleksibel dengan validasi mitigasi risiko.
+     * Lanjutkan proyek ke tahap berikutnya secara berurutan (F16 Stage Jump wajib melalui StageJumpService).
      */
     public function advanceToNextStage(Shipment $shipment, ?string $targetStage = null, ?string $overrideReason = null): Shipment
     {
         $currentStage = $shipment->status_tahap ?? 'P01_INTAKE';
-        $nextStage = $targetStage ?: (self::STAGE_ORDER[$currentStage] ?? null);
+        $expectedNextStage = self::STAGE_ORDER[$currentStage] ?? null;
+        $nextStage = $targetStage ?: $expectedNextStage;
 
         if (!$nextStage || !array_key_exists($nextStage, self::STAGE_LABELS)) {
             throw new \DomainException("Proyek sudah berada di tahap akhir atau tahap tujuan [{$nextStage}] tidak valid.");
         }
 
+        // Cegah bypass F16 Stage Jump: advanceStage tidak boleh melompati tahap berurutan
+        if ($targetStage && $expectedNextStage && $targetStage !== $expectedNextStage) {
+            throw new \DomainException(
+                "Lompat tahap langsung ke [{$targetStage}] ditolak. Gunakan pengajuan F16 Stage Jump yang memerlukan persetujuan Supervisor (R-DOC-SPV)."
+            );
+        }
+
         $risk = $this->assessShipmentRisk($shipment);
-        if (!$risk['can_proceed'] && empty(trim((string) $overrideReason))) {
-            $blockers = collect($risk['gates'])->where('severity', 'CRITICAL')->pluck('detail')->implode(' | ');
-            throw new \DomainException("Mitigasi Risiko Memblokir Transisi: {$blockers}");
+        if (!$risk['can_proceed']) {
+            $user = auth()->user();
+            $canOverride = $user && ($user->isSuperAdmin() || $user->hasAnyPermission(['document.approve', 'workflow.rollback_stage']));
+            if (empty(trim((string) $overrideReason)) || !$canOverride) {
+                $blockers = collect($risk['gates'])->where('severity', 'CRITICAL')->pluck('detail')->implode(' | ');
+                throw new \DomainException("Mitigasi Risiko Memblokir Transisi: {$blockers}");
+            }
         }
 
         $oldStage = $currentStage;

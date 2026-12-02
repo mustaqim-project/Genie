@@ -93,11 +93,12 @@ class QuotationController extends Controller implements HasMiddleware
             'total_estimate' => 'nullable|numeric|min:0',
         ]);
 
-        // BR-03: Validasi Klien aktif & Surat Kuasa PPJK berlaku >= 30 hari kalender
+        // BR-03: Validasi Klien aktif & Surat Kuasa PPJK berlaku >= min_days (default 30 hari kalender)
+        $minSkDays = (int) \App\Models\SystemSetting::get('crm_surat_kuasa_min_days', 30);
         $client = Client::find($validated['client_id']);
-        if (!$client || !$client->hasValidSuratKuasa(30)) {
+        if (!$client || !$client->hasValidSuratKuasa($minSkDays)) {
             $errMsg = $client
-                ? $client->suratKuasaFailureReason(30)
+                ? $client->suratKuasaFailureReason($minSkDays)
                 : 'Klien tidak ditemukan.';
             if ($request->expectsJson()) {
                 return response()->json(['status' => 'error', 'success' => false, 'message' => $errMsg], 422);
@@ -106,9 +107,9 @@ class QuotationController extends Controller implements HasMiddleware
         }
 
         $quotation = DB::transaction(function () use ($validated) {
-            $nextNum = Quotation::count() + 1;
-            $quotationNumber = 'QUO-' . date('Ym') . '-' . str_pad($nextNum, 4, '0', STR_PAD_LEFT);
+            $quotationNumber = Quotation::generateQuotationNo();
 
+            $maxDiscPct = (float) \App\Models\SystemSetting::get('crm_max_discount_without_approval_pct', 10.0);
             $hasDiscountExceeded = false;
             $subtotal = 0;
             $totalDiscount = 0;
@@ -118,7 +119,7 @@ class QuotationController extends Controller implements HasMiddleware
                     $qty = (float) $l['quantity'];
                     $price = (float) $l['unit_price_idr'];
                     $discPct = (float) ($l['discount_percent'] ?? 0);
-                    if ($discPct > 10.0) {
+                    if ($discPct > $maxDiscPct) {
                         $hasDiscountExceeded = true;
                     }
                     $lineSub = $qty * $price;
@@ -130,7 +131,8 @@ class QuotationController extends Controller implements HasMiddleware
                 $subtotal = (float) ($validated['total_estimate'] ?? 0);
             }
 
-            $ppn = round($subtotal * 0.011, 2); // PPN 1.1% (PMK 71/2022)
+            $ppnRatePct = (float) \App\Models\SystemSetting::get('finance_ppn_jasa_rate_pct', 1.1);
+            $ppn = round($subtotal * ($ppnRatePct / 100), 2); // PPN Jasa PMK 71/2022
             $total = $subtotal + $ppn;
 
             $status = $hasDiscountExceeded ? 'DRAFT' : 'SENT';
@@ -206,6 +208,9 @@ class QuotationController extends Controller implements HasMiddleware
         ]);
 
         $quotation = Quotation::findOrFail($id);
+        if (!$user->isSuperAdmin() && $quotation->created_by_user_id && (string) $quotation->created_by_user_id === (string) $user->id) {
+            return back()->with('error', 'Pelanggaran SoD: Pembuat penawaran tidak diizinkan menyetujui diskon penawarannya sendiri.');
+        }
         if ($validated['action'] === 'APPROVE') {
             $quotation->update([
                 'discount_approval_status' => 'APPROVED',
@@ -237,7 +242,18 @@ class QuotationController extends Controller implements HasMiddleware
         $quotation = Quotation::with('client')->findOrFail($id);
 
         if ($quotation->discount_approval_status === 'PENDING_APPROVAL') {
-            return back()->with('error', 'Penawaran ini belum disetujui Pimpinan karena memuat diskon > 10%.');
+            return back()->with('error', 'Penawaran ini belum disetujui Pimpinan karena memuat diskon > batas otorisasi (BR-02).');
+        }
+        if (in_array($quotation->status, ['REJECTED', 'EXPIRED'], true)) {
+            return back()->with('error', "Penawaran berstatus {$quotation->status} tidak dapat dikonversi menjadi Sales Order.");
+        }
+        $minSkDays = (int) \App\Models\SystemSetting::get('crm_surat_kuasa_min_days', 30);
+        if (!$quotation->client || !$quotation->client->hasValidSuratKuasa($minSkDays)) {
+            $errMsg = $quotation->client ? $quotation->client->suratKuasaFailureReason($minSkDays) : 'Surat Kuasa klien tidak valid (BR-03).';
+            return back()->with('error', $errMsg);
+        }
+        if (SalesOrder::where('quotation_id', $quotation->id)->exists()) {
+            return back()->with('info', "Sales Order untuk penawaran {$quotation->quotation_no} sudah pernah diterbitkan.");
         }
 
         $so = DB::transaction(function () use ($quotation) {
@@ -272,6 +288,12 @@ class QuotationController extends Controller implements HasMiddleware
         ]);
 
         $quotation = Quotation::findOrFail($id);
+        if (
+            in_array($request->status, ['SENT', 'ACCEPTED'], true)
+            && in_array($quotation->discount_approval_status, ['PENDING_APPROVAL', 'REJECTED'], true)
+        ) {
+            return back()->with('error', "Status penawaran tidak dapat diubah ke {$request->status} sebelum diskon khusus disetujui oleh Pimpinan (BR-02).");
+        }
         $quotation->update(['status' => $request->status]);
 
         return back()->with('success', "Status penawaran diperbarui menjadi {$request->status}.");
@@ -286,12 +308,19 @@ class QuotationController extends Controller implements HasMiddleware
         Gate::authorize('crm.deal');
 
         $quotation = Quotation::with('client')->findOrFail($id);
+        if (in_array($quotation->discount_approval_status, ['PENDING_APPROVAL', 'REJECTED'], true)) {
+            $errMsg = 'Penawaran belum memperoleh persetujuan diskon Pimpinan (BR-02) sehingga tidak dapat dikonversi menjadi Project Shipment.';
+            return $request->expectsJson()
+                ? response()->json(['status' => 'error', 'success' => false, 'message' => $errMsg], 422)
+                : back()->with('error', $errMsg);
+        }
         $client = $quotation->client;
 
-        // BR-03: Validasi Klien aktif & Surat Kuasa PPJK berlaku >= 30 hari kalender
-        if (!$client || !$client->hasValidSuratKuasa(30)) {
+        // BR-03: Validasi Klien aktif & Surat Kuasa PPJK berlaku >= min_days
+        $minSkDays = (int) \App\Models\SystemSetting::get('crm_surat_kuasa_min_days', 30);
+        if (!$client || !$client->hasValidSuratKuasa($minSkDays)) {
             $errMsg = $client
-                ? $client->suratKuasaFailureReason(30)
+                ? $client->suratKuasaFailureReason($minSkDays)
                 : 'Surat kuasa PPJK klien belum terdaftar. Lengkapi surat kuasa di data Klien sebelum membuat project.';
             if ($request->expectsJson()) {
                 return response()->json(['status' => 'error', 'success' => false, 'message' => $errMsg], 422);

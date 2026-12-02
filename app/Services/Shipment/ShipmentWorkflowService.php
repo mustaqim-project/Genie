@@ -1232,13 +1232,15 @@ class ShipmentWorkflowService
 
             $subtotal = $talanganPabean + $biayaPelayaran + $jasaPpjk + $trucking;
 
-            // PMK No. 71/PMK.03/2022: PPN 1.1% dikenakan hanya atas jasa forwarding & kepabeanan (bukan talangan pabean)
+            // PMK No. 71/PMK.03/2022: PPN Jasa Pengurusan Transportasi dari SystemSetting / TaxRule
             $dppJasa = $biayaPelayaran + $jasaPpjk + $trucking;
-            $ppnJasa = round($dppJasa * 0.011, 2);
+            $ppnRatePct = (float) \App\Models\SystemSetting::get('finance_ppn_jasa_rate_pct', 1.1);
+            $ppnJasa = round($dppJasa * ($ppnRatePct / 100), 2);
             $total = $subtotal + $ppnJasa;
 
             $invoice = ClientInvoice::create([
                 'invoice_no' => ClientInvoice::generateInvoiceNo(),
+                'invoice_type' => $dppJasa > 0 && $talanganPabean > 0 ? ClientInvoice::TYPE_GABUNGAN : ($dppJasa > 0 ? ClientInvoice::TYPE_JASA : ClientInvoice::TYPE_REMBES),
                 'shipment_id' => $shipment->id,
                 'quotation_id' => $quotationId,
                 'client_id' => $shipment->client_id,
@@ -1250,6 +1252,7 @@ class ShipmentWorkflowService
                 'biaya_trucking_idr' => $trucking,
                 'subtotal_idr' => $subtotal,
                 'ppn_jasa_idr' => $ppnJasa,
+                'ppn_rate_pct' => $ppnRatePct,
                 'total_tagihan_idr' => $total,
                 'deposit_deducted_idr' => 0,
                 'sisa_tagihan_idr' => $total,

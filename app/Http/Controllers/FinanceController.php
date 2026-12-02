@@ -98,6 +98,9 @@ class FinanceController extends Controller implements HasMiddleware
                     return;
                 }
 
+                $bypassRequested = (bool) ($validated['bypass_escrow'] ?? false);
+                $effectiveBypassReason = $bypassRequested ? trim((string) ($validated['bypass_reason'] ?? '')) : null;
+
                 app(AccountingService::class)->recordCustomsBillingPayment(
                     $lockedShipment,
                     $amount,
@@ -105,16 +108,17 @@ class FinanceController extends Controller implements HasMiddleware
                     $paidDate,
                     auth()->id(),
                     false,
-                    $validated['bypass_reason'] ?? null
+                    $effectiveBypassReason ?: null
                 );
 
                 if ($account) {
+                    $lockedAccount = CashBankAccount::lockForUpdate()->find($account->id);
                     CashBankTransaction::create([
-                        'account_id' => $account->id,
+                        'account_id' => ($lockedAccount ?? $account)->id,
                         'trx_date' => $paidDate,
                         'amount' => -1 * abs($amount),
                         'description' => 'Pembayaran Billing Bea Cukai MPN G3' . ($lockedCeisa?->kode_billing ? " ({$lockedCeisa->kode_billing})" : " ({$lockedShipment->project_no})"),
-                        'reconciled' => true,
+                        'reconciled' => false,
                         'ref_type' => 'CUSTOMS_BILLING',
                         'ref_id' => $lockedShipment->id,
                     ]);
@@ -213,25 +217,25 @@ class FinanceController extends Controller implements HasMiddleware
 
         (clone $query)->orderBy('id')->chunk(250, function ($chunk) use (&$totalRevenue, &$totalRembes, &$totalHpp, &$totalCost) {
             foreach ($chunk as $shipment) {
-                $activeInvs = $shipment->invoices->where('status', '!=', 'VOID');
-                $revenue = (float) $activeInvs->sum('total_tagihan_idr');
-                $rembes = (float) $activeInvs->where('invoice_type', 'REMBES')->sum('total_tagihan_idr');
+                $activeInvs = $shipment->invoices->whereNotIn('status', ['VOID', 'CANCELLED']);
+                // Pisahkan pendapatan jasa (non-rembes) vs rembes talangan agar tidak mencampur omzet dengan dana talangan
+                $revenueJasa = (float) $activeInvs->sum(fn ($inv) => (float) ($inv->biaya_pelayaran_idr + $inv->jasa_ppjk_idr + $inv->biaya_trucking_idr));
+                $rembes = (float) $activeInvs->sum('talangan_pabean_idr');
                 $hpp = (float) $activeInvs->sum('hpp_idr');
 
-                $costDo = (float) ($shipment->biaya_tebus_do_idr ?? 0)
-                    + (float) $shipment->doPaymentRequests->where('status', 'PAID')->sum('amount_idr');
-                $costOps = (float) $shipment->operationCosts->sum('amount')
+                $costDo = (float) $shipment->doPaymentRequests->where('status', 'PAID')->sum('amount_idr');
+                $costOps = (float) $shipment->operationCosts->where('cost_category', '!=', 'REFUND')->sum('amount')
                     + (float) $shipment->expenseRequests->where('status', 'PAID')->sum('amount_idr');
                 $costVendor = (float) $shipment->vendorBills->whereIn('status', ['APPROVED', 'PARTIAL', 'PAID'])->sum('amount');
 
-                $totalRevenue += $revenue;
+                $totalRevenue += $revenueJasa;
                 $totalRembes += $rembes;
                 $totalHpp += $hpp;
                 $totalCost += ($costDo + $costOps + $costVendor);
             }
         });
 
-        $totalGrossProfit = $totalRevenue - $totalHpp - $totalCost;
+        $totalGrossProfit = $totalRevenue - $totalCost;
         $totalNetProfit = $totalGrossProfit;
         $avgMarginPct = $totalRevenue > 0 ? round(($totalGrossProfit / $totalRevenue) * 100, 1) : 0;
 
@@ -309,16 +313,15 @@ class FinanceController extends Controller implements HasMiddleware
 
             $query->orderBy('id')->chunk(250, function ($shipments) use ($handle) {
                 foreach ($shipments as $s) {
-                    $activeInvs = $s->invoices->where('status', '!=', 'VOID');
-                    $revenue = (float) $activeInvs->sum('total_tagihan_idr');
-                    $rembes = (float) $activeInvs->where('invoice_type', 'REMBES')->sum('total_tagihan_idr');
+                    $activeInvs = $s->invoices->whereNotIn('status', ['VOID', 'CANCELLED']);
+                    $revenue = (float) $activeInvs->sum(fn ($inv) => (float) ($inv->biaya_pelayaran_idr + $inv->jasa_ppjk_idr + $inv->biaya_trucking_idr));
+                    $rembes = (float) $activeInvs->sum('talangan_pabean_idr');
                     $hpp = (float) $activeInvs->sum('hpp_idr');
-                    $costDo = (float) ($s->biaya_tebus_do_idr ?? 0)
-                        + (float) $s->doPaymentRequests->where('status', 'PAID')->sum('amount_idr');
-                    $costOps = (float) $s->operationCosts->sum('amount')
+                    $costDo = (float) $s->doPaymentRequests->where('status', 'PAID')->sum('amount_idr');
+                    $costOps = (float) $s->operationCosts->where('cost_category', '!=', 'REFUND')->sum('amount')
                         + (float) $s->expenseRequests->where('status', 'PAID')->sum('amount_idr');
                     $costVendor = (float) $s->vendorBills->whereIn('status', ['APPROVED', 'PARTIAL', 'PAID'])->sum('amount');
-                    $costTotal = $hpp + $costDo + $costOps + $costVendor;
+                    $costTotal = $costDo + $costOps + $costVendor;
                     $grossProfit = $revenue - $costTotal;
                     $marginPct = $revenue > 0 ? round(($grossProfit / $revenue) * 100, 1) : 0;
 

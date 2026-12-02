@@ -452,9 +452,9 @@ class AuthController extends Controller
      */
     public function quickLogin(string $roleCode)
     {
-        // Blokir akses akun demo di lingkungan produksi
-        if (app()->isProduction()) {
-            abort(403, 'Akses cepat akun demo dinonaktifkan pada lingkungan produksi demi keamanan.');
+        // Blokir akses akun demo selain lingkungan local/testing
+        if (!app()->environment(['local', 'testing'])) {
+            abort(403, 'Akses cepat akun demo hanya diizinkan pada lingkungan local/testing demi keamanan.');
         }
 
         $role = Role::where('code', $roleCode)->first();

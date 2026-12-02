@@ -150,7 +150,7 @@ class DailyRoleTodoAutomationTest extends TestCase
         Mail::fake();
 
         Artisan::call('schedule:list');
-        $scheduleOutput = Artisan::output();
+        $scheduleOutput = preg_replace('/\s+/', ' ', (string) Artisan::output());
         $this->assertStringContainsString('todos:send-daily-briefing', $scheduleOutput);
         $this->assertStringContainsString('0 7 * * *', $scheduleOutput);
 

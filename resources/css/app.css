@@ -1,9 +1,53 @@
 @import 'tailwindcss';
 
+@custom-variant dark (&:where(.dark, .dark *));
+
+@source '../views/**/*.blade.php';
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
 
 @theme {
-    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
-        'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Plus Jakarta Sans", Inter, "Instrument Sans", system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-mono: "JetBrains Mono", "SF Mono", Menlo, Monaco, monospace;
+
+    --color-apple-blue: #0284c7;
+    --color-apple-blue-dark: #0A84FF;
+    --color-apple-green: #34C759;
+    --color-apple-green-dark: #30D158;
+    --color-apple-orange: #FF9500;
+    --color-apple-orange-dark: #FF9F0A;
+    --color-apple-red: #FF3B30;
+    --color-apple-red-dark: #FF453A;
+    --color-apple-purple: #AF52DE;
+    --color-apple-purple-dark: #BF5AF2;
+    --color-apple-teal: #30B0C7;
+    --color-apple-teal-dark: #40C8E0;
+    --color-apple-indigo: #5856D6;
+    --color-apple-indigo-dark: #5E5CE6;
+    --color-apple-yellow: #FFCC00;
+    --color-apple-yellow-dark: #FFD60A;
+    --color-apple-gray: #8E8E93;
+    --color-apple-gray2: #AEAEB2;
+    --color-apple-gray3: #C7C7CC;
+    --color-apple-gray4: #D1D1D6;
+    --color-apple-gray5: #E5E5EA;
+    --color-apple-gray6: #F2F2F7;
+
+    --color-brand-50: #f0f7ff;
+    --color-brand-100: #e0effe;
+    --color-brand-200: #bae0fd;
+    --color-brand-300: #7cc5fb;
+    --color-brand-400: #36a6f7;
+    --color-brand-500: #0284c7;
+    --color-brand-600: #0071E3;
+    --color-brand-700: #0056b3;
+    --color-brand-800: #00448f;
+    --color-brand-900: #00336d;
+    --color-brand-950: #001e44;
+
+    --radius-squircle-sm: var(--r-sm, 8px);
+    --radius-squircle-md: var(--r-md, 10px);
+    --radius-squircle-lg: var(--r-lg, 14px);
+    --radius-squircle-xl: var(--r-xl, 16px);
+    --radius-squircle-2xl: var(--r-2xl, 20px);
 }

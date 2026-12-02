@@ -1,0 +1,158 @@
+@extends('layouts.app')
+
+@section('title', 'Pusat Approval Terpadu')
+
+@section('content')
+<div class="space-y-6">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+            <nav class="text-xs text-slate-500 dark:text-slate-400 mb-1">
+                <a href="{{ route('dashboard') }}" class="hover:text-sky-600">Dashboard</a> / <span class="text-sky-600 font-semibold">Approval Center</span>
+            </nav>
+            <h1 class="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">Pusat Persetujuan Terpadu (Unified Approval Center)</h1>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Agregasi seluruh otorisasi lintas modul (AP, Expense, Diskon Quotation, F16 Stage Jump, HRM, Payroll, Email Automation) dengan penegakan Segregation of Duties.</p>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <a href="{{ route('approvals.index', ['tab' => 'pending']) }}" class="p-4 rounded-2xl bg-white dark:bg-slate-900 border {{ $tab === 'pending' ? 'border-sky-500 ring-2 ring-sky-500/20' : 'border-slate-200 dark:border-slate-800' }}">
+            <div class="text-xs font-medium text-slate-500">Menunggu Persetujuan</div>
+            <div class="text-2xl font-bold font-mono tabular-nums text-amber-600 mt-1">{{ $stats['pending'] }}</div>
+        </a>
+        <a href="{{ route('approvals.index', ['tab' => 'submitted']) }}" class="p-4 rounded-2xl bg-white dark:bg-slate-900 border {{ $tab === 'submitted' ? 'border-sky-500 ring-2 ring-sky-500/20' : 'border-slate-200 dark:border-slate-800' }}">
+            <div class="text-xs font-medium text-slate-500">Pengajuan Saya</div>
+            <div class="text-2xl font-bold font-mono tabular-nums text-sky-600 mt-1">{{ $stats['submitted'] }}</div>
+        </a>
+        <a href="{{ route('approvals.index', ['tab' => 'approved']) }}" class="p-4 rounded-2xl bg-white dark:bg-slate-900 border {{ $tab === 'approved' ? 'border-sky-500 ring-2 ring-sky-500/20' : 'border-slate-200 dark:border-slate-800' }}">
+            <div class="text-xs font-medium text-slate-500">Disetujui</div>
+            <div class="text-2xl font-bold font-mono tabular-nums text-emerald-600 mt-1">{{ $stats['approved'] }}</div>
+        </a>
+        <a href="{{ route('approvals.index', ['tab' => 'rejected']) }}" class="p-4 rounded-2xl bg-white dark:bg-slate-900 border {{ $tab === 'rejected' ? 'border-sky-500 ring-2 ring-sky-500/20' : 'border-slate-200 dark:border-slate-800' }}">
+            <div class="text-xs font-medium text-slate-500">Ditolak / Revisi</div>
+            <div class="text-2xl font-bold font-mono tabular-nums text-rose-600 mt-1">{{ $stats['rejected'] }}</div>
+        </a>
+    </div>
+
+    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800 pb-3">
+        <div class="flex flex-wrap gap-2">
+            @foreach(['pending' => 'Pending Approvals', 'submitted' => 'My Submitted', 'approved' => 'Approved', 'rejected' => 'Rejected', 'rules' => 'Approval Rules & SoD', 'history' => 'Audit History'] as $tKey => $tLabel)
+                <a href="{{ route('approvals.index', ['tab' => $tKey, 'module' => $moduleFilter]) }}"
+                   class="px-3.5 py-2 rounded-xl text-xs font-semibold transition-all {{ $tab === $tKey ? 'bg-sky-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200' }}">
+                    {{ $tLabel }}
+                </a>
+            @endforeach
+        </div>
+    </div>
+
+    @if($tab === 'rules')
+        <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden">
+            <table class="w-full text-left text-xs">
+                <thead class="bg-slate-50 dark:bg-slate-800/60 text-slate-500 uppercase">
+                    <tr>
+                        <th class="px-4 py-3">Modul</th>
+                        <th class="px-4 py-3">Aturan / Ambang Batas</th>
+                        <th class="px-4 py-3">Approver Berwenang</th>
+                        <th class="px-4 py-3">Kontrol SoD</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                    @foreach($approvalRules as $rule)
+                    <tr>
+                        <td class="px-4 py-3 font-semibold text-slate-900 dark:text-white">{{ $rule['module'] }}</td>
+                        <td class="px-4 py-3 text-slate-700 dark:text-slate-300">{{ $rule['trigger'] }}</td>
+                        <td class="px-4 py-3 font-mono text-sky-600">{{ $rule['approver'] }}</td>
+                        <td class="px-4 py-3 text-slate-600 dark:text-slate-400">{{ $rule['sod'] }}</td>
+                    </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
+    @elseif($tab === 'history')
+        <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden">
+            <table class="w-full text-left text-xs">
+                <thead class="bg-slate-50 dark:bg-slate-800/60 text-slate-500 uppercase">
+                    <tr>
+                        <th class="px-4 py-3">Waktu</th>
+                        <th class="px-4 py-3">Aktor</th>
+                        <th class="px-4 py-3">Aksi</th>
+                        <th class="px-4 py-3">Entitas</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                    @forelse($historyLogs as $log)
+                    <tr>
+                        <td class="px-4 py-3 font-mono tabular-nums text-slate-500">{{ $log->created_at?->format('d/m/Y H:i') }}</td>
+                        <td class="px-4 py-3 font-semibold">{{ $log->actor?->name ?? 'SYSTEM' }}</td>
+                        <td class="px-4 py-3"><span class="px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 font-mono text-[11px]">{{ $log->action }}</span></td>
+                        <td class="px-4 py-3 font-mono text-[11px]">{{ class_basename((string) $log->object_type) }} #{{ $log->object_id }}</td>
+                    </tr>
+                    @empty
+                    <tr><td colspan="4" class="px-4 py-8 text-center text-slate-400">Belum ada riwayat keputusan approval.</td></tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    @else
+        <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-x-auto">
+            <table class="w-full text-left text-xs">
+                <thead class="bg-slate-50 dark:bg-slate-800/60 text-slate-500 uppercase">
+                    <tr>
+                        <th class="px-4 py-3">No. Dokumen</th>
+                        <th class="px-4 py-3">Modul &amp; Konteks</th>
+                        <th class="px-4 py-3">Pemohon</th>
+                        <th class="px-4 py-3 text-right">Nominal</th>
+                        <th class="px-4 py-3">Approver</th>
+                        <th class="px-4 py-3">Status</th>
+                        <th class="px-4 py-3 text-right">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                    @forelse($activeItems as $item)
+                    <tr class="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
+                        <td class="px-4 py-3 font-mono tabular-nums font-semibold text-sky-600">{{ $item['doc_no'] }}</td>
+                        <td class="px-4 py-3">
+                            <div class="font-semibold text-slate-900 dark:text-white">{{ $item['title'] }}</div>
+                            <div class="text-[11px] text-slate-500">{{ $item['module'] }} @if($item['project_no']) &bull; Proyek {{ $item['project_no'] }} @endif</div>
+                        </td>
+                        <td class="px-4 py-3">{{ $item['requester_name'] }}</td>
+                        <td class="px-4 py-3 text-right font-mono tabular-nums">
+                            {{ $item['amount'] !== null ? 'Rp ' . number_format($item['amount'], 0, ',', '.') : '-' }}
+                        </td>
+                        <td class="px-4 py-3 font-mono text-[11px]">{{ $item['approver_role'] }}</td>
+                        <td class="px-4 py-3">
+                            <span class="px-2 py-0.5 rounded-lg text-[10px] font-bold uppercase {{ $item['status_bucket'] === 'PENDING' ? 'bg-amber-100 text-amber-800' : ($item['status_bucket'] === 'REJECTED' ? 'bg-rose-100 text-rose-800' : 'bg-emerald-100 text-emerald-800') }}">
+                                {{ $item['status'] }}
+                            </span>
+                        </td>
+                        <td class="px-4 py-3 text-right whitespace-nowrap">
+                            <div class="inline-flex items-center gap-1.5">
+                                <a href="{{ $item['link'] }}" class="px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 font-semibold">Detail</a>
+                                @if($item['can_decide'])
+                                    <form action="{{ route('approvals.decide') }}" method="POST" class="inline">
+                                        @csrf
+                                        <input type="hidden" name="source_type" value="{{ $item['source_type'] }}">
+                                        <input type="hidden" name="source_id" value="{{ $item['source_id'] }}">
+                                        <input type="hidden" name="decision" value="APPROVE">
+                                        <button type="submit" class="px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold">Approve</button>
+                                    </form>
+                                    <form action="{{ route('approvals.decide') }}" method="POST" class="inline">
+                                        @csrf
+                                        <input type="hidden" name="source_type" value="{{ $item['source_type'] }}">
+                                        <input type="hidden" name="source_id" value="{{ $item['source_id'] }}">
+                                        <input type="hidden" name="decision" value="REJECT">
+                                        <input type="hidden" name="reason" value="Ditolak melalui Pusat Approval Terpadu">
+                                        <button type="submit" class="px-2.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-semibold">Reject</button>
+                                    </form>
+                                @endif
+                            </div>
+                        </td>
+                    </tr>
+                    @empty
+                    <tr><td colspan="7" class="px-4 py-8 text-center text-slate-400">Tidak ada item persetujuan pada tab ini.</td></tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    @endif
+</div>
+@endsection

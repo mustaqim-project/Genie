@@ -49,6 +49,45 @@
         </div>
     </header>
 
+    <!-- 1.5 ROLE-AWARE DEPARTMENT FOCUS WIDGET (12 OFFICIAL RBAC ROLES) -->
+    @if(!empty($roleDashboard))
+    <section class="rounded-[16px] bg-white dark:bg-[#1C1C1E] border border-black/5 dark:border-white/10 p-4 sm:p-5 shadow-sm">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-black/5 dark:border-white/5">
+            <div class="flex items-center gap-2.5">
+                <span class="px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-sky-600/12 text-sky-600 dark:text-sky-400">
+                    {{ $roleDashboard['badge'] }}
+                </span>
+                <div>
+                    <h2 class="text-[14px] font-semibold text-black dark:text-white">{{ $roleDashboard['title'] }}</h2>
+                    <p class="text-[11px] text-black/50 dark:text-white/50">{{ $roleDashboard['subtitle'] }}</p>
+                </div>
+            </div>
+            <a href="{{ route('approvals.index') }}" class="btn-apple-gray !h-8 !px-3 !text-[11px] shrink-0">
+                <i data-lucide="shield-check" class="w-3.5 h-3.5 text-sky-600 dark:text-sky-400"></i>
+                <span>Approval Center</span>
+            </a>
+        </div>
+        <div class="mt-3 grid grid-cols-2 lg:grid-cols-4 gap-3">
+            @foreach($roleDashboard['cards'] as $card)
+                @php
+                    $toneText = match ($card['tone'] ?? 'sky') {
+                        'rose' => 'text-rose-600 dark:text-rose-400',
+                        'amber' => 'text-amber-600 dark:text-amber-400',
+                        'emerald' => 'text-emerald-600 dark:text-emerald-400',
+                        'indigo' => 'text-indigo-600 dark:text-indigo-400',
+                        default => 'text-sky-600 dark:text-sky-400',
+                    };
+                @endphp
+                <a href="{{ $card['route'] }}" class="group p-3.5 rounded-[12px] bg-black/[0.02] dark:bg-white/[0.03] border border-black/5 dark:border-white/10 hover:border-sky-600/40 dark:hover:border-sky-400/40 transition-colors">
+                    <div class="text-[11px] font-semibold uppercase tracking-wider text-black/50 dark:text-white/50">{{ $card['label'] }}</div>
+                    <div class="text-[22px] font-bold font-mono tabular-nums mt-1 {{ $toneText }}">{{ $card['value'] }}</div>
+                    <div class="text-[11px] text-black/45 dark:text-white/45 mt-0.5 truncate">{{ $card['sub'] }}</div>
+                </a>
+            @endforeach
+        </div>
+    </section>
+    @endif
+
     <!-- 2.5 DAILY ROLE TO-DO BRIEFING (OTOMATIS JAM 07:00 WIB SESUAI ROLE) -->
     <section class="rounded-[16px] bg-white dark:bg-[#1C1C1E] border border-black/5 dark:border-white/10 p-4 sm:p-5 shadow-sm">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-black/5 dark:border-white/5">

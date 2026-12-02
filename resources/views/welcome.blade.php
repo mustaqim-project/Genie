@@ -5,20 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>GENIE ERP — Platform SaaS Kepabeanan & Smart Logistics Indonesia</title>
 
-    <!-- Tailwind CSS CDN -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['"Plus Jakarta Sans"', '-apple-system', 'BlinkMacSystemFont', 'Inter', 'sans-serif'],
-                        mono: ['"JetBrains Mono"', 'Menlo', 'monospace'],
-                    }
-                }
-            }
-        }
-    </script>
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
 
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -55,9 +42,11 @@
                     <a href="{{ route('login') }}" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700/80 text-xs font-semibold transition-all">
                         Login Karyawan
                     </a>
+                    @if(app()->environment(['local', 'testing']) && \Illuminate\Support\Facades\Route::has('quick-login'))
                     <a href="{{ route('quick-login', 'R-ADM') }}" class="px-4 py-2 rounded-xl bg-white text-slate-950 text-xs font-bold shadow-xs transition-all active:scale-95 hover:bg-slate-100">
                         Demo Admin (1-Klik) &rarr;
                     </a>
+                    @endif
                 @endauth
             </div>
         </div>
@@ -83,9 +72,11 @@
                 <a href="{{ route('login') }}" class="px-6 py-3 rounded-xl bg-white hover:bg-slate-100 text-slate-950 font-bold text-xs shadow-xs transition-all active:scale-95">
                     Buka Admin Panel ERP &rarr;
                 </a>
+                @if(app()->environment(['local', 'testing']) && \Illuminate\Support\Facades\Route::has('quick-login'))
                 <a href="{{ route('quick-login', 'R-ADM') }}" class="px-6 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700/80 font-semibold text-xs transition-all active:scale-95">
                     Simulasi 12 Peran (RBAC)
                 </a>
+                @endif
             </div>
         </div>
 

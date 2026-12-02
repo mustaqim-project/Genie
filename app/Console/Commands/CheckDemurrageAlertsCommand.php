@@ -43,11 +43,13 @@ class CheckDemurrageAlertsCommand extends Command
 
         $this->info('Menjalankan audit sisa Free Time kontainer pelabuhan...');
 
-        // Ambil seluruh pengapalan aktif lintas tenant/PIC (abaikan client_access global scope pada job sistem)
+        // Ambil seluruh pengapalan aktif lintas tenant/PIC (baik yang menunggu rilis DO via free_time_expired_at maupun DO_RELEASED menunggu Gate Out via do_expired_at)
         $activeShipments = Shipment::withoutGlobalScopes()
-            ->whereNotNull('free_time_expired_at')
+            ->where(function ($q) {
+                $q->whereNotNull('free_time_expired_at')
+                    ->orWhereNotNull('do_expired_at');
+            })
             ->whereNotIn('status_tahap', [
-                'DO_RELEASED',
                 'GATE_OUT',
                 'TRAFFIC_GATE_OUT',
                 'DELIVERED',
@@ -55,12 +57,15 @@ class CheckDemurrageAlertsCommand extends Command
                 'INVOICED_P19',
                 'COMPLETED',
             ])
-            ->where(function ($q) {
-                $q->whereNull('status_do')
-                    ->orWhere('status_do', '!=', 'DO_RELEASED');
-            })
-            ->with(['client', 'vendor'])
-            ->get();
+            ->with(['client', 'vendor', 'pics.user'])
+            ->get()
+            ->filter(function ($s) {
+                // Jika DO sudah rilis, hanya pantau jika ada do_expired_at
+                if (($s->status_do === 'DO_RELEASED' || $s->status_tahap === 'DO_RELEASED') && !$s->do_expired_at) {
+                    return false;
+                }
+                return true;
+            });
 
         $warnCount = 0;
         $criticalCount = 0;
@@ -76,7 +81,15 @@ class CheckDemurrageAlertsCommand extends Command
         $todayStr = now()->toDateString();
 
         foreach ($activeShipments as $shipment) {
-            $daysLeft = (int) now()->diffInDays($shipment->free_time_expired_at, false);
+            $targetExpiry = ($shipment->status_do === 'DO_RELEASED' || $shipment->status_tahap === 'DO_RELEASED')
+                ? ($shipment->do_expired_at ?? $shipment->free_time_expired_at)
+                : ($shipment->free_time_expired_at ?? $shipment->do_expired_at);
+
+            if (!$targetExpiry) {
+                continue;
+            }
+
+            $daysLeft = (int) now()->diffInDays($targetExpiry, false);
 
             if ($daysLeft <= $maxAlertDay) {
                 $urgency = $daysLeft <= 1 ? 'CRITICAL' : ($daysLeft <= 2 ? 'HIGH' : 'MEDIUM');
@@ -84,7 +97,7 @@ class CheckDemurrageAlertsCommand extends Command
                     ? 'KEDALUWARSA (' . abs($daysLeft) . ' hari lalu)'
                     : "Sisa {$daysLeft} hari";
 
-                $this->warn("Shipment [{$shipment->project_no}] BL: {$shipment->nomor_bl_awb} - {$statusText} (Batas: {$shipment->free_time_expired_at->format('d/m/Y')})");
+                $this->warn("Shipment [{$shipment->project_no}] BL: {$shipment->nomor_bl_awb} - {$statusText} (Batas: {$targetExpiry->format('d/m/Y')})");
 
                 if ($isDryRun) {
                     if ($daysLeft <= 1) {
@@ -107,27 +120,30 @@ class CheckDemurrageAlertsCommand extends Command
                     continue;
                 }
 
-                // 1. Buat To-Do eskalasi ke Tim DO & Operasional (priority enum: LOW, MEDIUM, HIGH, URGENT)
-                if ($opsManager) {
+                // 1. Buat To-Do eskalasi ke PIC DO shipment & Ops Manager (priority enum: LOW, MEDIUM, HIGH, URGENT)
+                $doPicUser = $shipment->pics?->firstWhere('process_code', 'do')?->user;
+                $assigneeUser = $doPicUser ?? $opsManager;
+                if ($assigneeUser) {
                     Todo::firstOrCreate(
                         [
                             'shipment_id' => $shipment->id,
-                            'assigned_to_user_id' => $opsManager->id,
+                            'assigned_to_user_id' => $assigneeUser->id,
                             'category' => 'DO_OPERATIONS',
                         ],
                         [
                             'title' => "ALERT DEMURRAGE: {$shipment->project_no} / {$shipment->nomor_kontainer} ({$statusText})",
-                            'description' => "Kontainer {$shipment->nomor_kontainer} (BL: {$shipment->nomor_bl_awb}) mendekati batas Free Time ({$shipment->free_time_expired_at->format('d/m/Y')}). Segera selesaikan penebusan DO dan penarikan armada trucking.",
-                            'due_date' => $shipment->free_time_expired_at->toDateString(),
+                            'description' => "Kontainer {$shipment->nomor_kontainer} (BL: {$shipment->nomor_bl_awb}) mendekati batas Free Time / DO ({$targetExpiry->format('d/m/Y')}). Segera selesaikan penebusan DO dan penarikan armada trucking.",
+                            'due_date' => $targetExpiry->toDateString(),
                             'priority' => $urgency === 'CRITICAL' ? 'URGENT' : 'HIGH',
                             'status' => 'TODO',
-                            'created_by_user_id' => $opsManager->id,
+                            'created_by_user_id' => $assigneeUser->id,
                         ]
                     );
                 }
 
-                // 2. Kirim Email Eskalasi ke Manager/DO & Klien
+                // 2. Kirim Email Eskalasi ke PIC DO, Manager/DO & Klien
                 $emailRecipients = collect([
+                    $doPicUser?->email,
                     $opsManager?->email,
                     $shipment->client?->email,
                 ])->filter(fn ($e) => is_string($e) && filter_var($e, FILTER_VALIDATE_EMAIL))
@@ -144,7 +160,7 @@ class CheckDemurrageAlertsCommand extends Command
                 }
 
                 // 3. Kirim WhatsApp Alert via MetaWabaService & rekam CrmConversation / CrmMessage OUTBOUND
-                $rawPhone = $shipment->client?->phone ?: $opsManager?->phone;
+                $rawPhone = $shipment->client?->phone ?: ($doPicUser?->phone ?: $opsManager?->phone);
                 if (is_string($rawPhone) && trim($rawPhone) !== '') {
                     $normalizedPhone = preg_replace('/[^0-9]/', '', $rawPhone);
                     if (str_starts_with($normalizedPhone, '08')) {
@@ -156,7 +172,7 @@ class CheckDemurrageAlertsCommand extends Command
                             . "Proyek: {$shipment->project_no}\n"
                             . "B/L: {$shipment->nomor_bl_awb}\n"
                             . "Kontainer: {$shipment->nomor_kontainer}\n"
-                            . "Status Free Time: {$statusText} (Batas: {$shipment->free_time_expired_at->format('d/m/Y')})\n"
+                            . "Status Free Time: {$statusText} (Batas: {$targetExpiry->format('d/m/Y')})\n"
                             . "Mohon segera tindak lanjuti penebusan DO & Gate-Out TPS.";
 
                         $waResult = app(MetaWabaService::class)->sendTextMessage($normalizedPhone, $waMessage);

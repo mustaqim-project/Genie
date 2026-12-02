@@ -49,7 +49,9 @@ class BankReconciliationController extends Controller implements HasMiddleware
 
     public function import(Request $request, BankReconciliationService $reconService)
     {
-        Gate::authorize('finance.manage');
+        if (!Gate::any(['finance.manage', 'finance.pay'])) {
+            abort(403, 'Akses ditolak: Anda memerlukan izin finance.manage atau finance.pay.');
+        }
 
         $validated = $request->validate([
             'bank_code' => 'required|in:BCA,MANDIRI',

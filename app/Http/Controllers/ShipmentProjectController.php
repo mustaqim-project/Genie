@@ -1457,4 +1457,59 @@ class ShipmentProjectController extends Controller implements HasMiddleware
 
         return back()->with('success', "Alur shipment {$shipment->project_no} berhasil dikembalikan ke {$allowedStages[$targetStage]}. Anda kini dapat melakukan pengeditan atau verifikasi ulang data pada tahap ini.");
     }
+
+    /**
+     * Document Discrepancy Center: Scan & tampilkan selisih data antar dokumen BL/Invoice/PL/PIB-PEB
+     * Hak Akses: document.view
+     */
+    public function discrepancies(string $id, \App\Services\Shipment\ShipmentDiscrepancyService $discrepancyService)
+    {
+        Gate::authorize('document.view');
+
+        $shipment = Shipment::findOrFail($id);
+        $discrepancies = $discrepancyService->scanAndPersist($shipment);
+
+        if (request()->wantsJson()) {
+            return response()->json([
+                'success' => true,
+                'shipment_id' => $shipment->id,
+                'open_count' => $discrepancies->where('status', 'OPEN')->count(),
+                'discrepancies' => $discrepancies,
+            ]);
+        }
+
+        return back()->with('discrepancies_scanned', $discrepancies->count());
+    }
+
+    /**
+     * Tandai selisih dokumen sebagai RESOLVED atau IGNORED dengan catatan PIC verifikasi
+     * Hak Akses: document.verify | document.edit
+     */
+    public function resolveDiscrepancy(string $id, string $discId, Request $request)
+    {
+        if (!Gate::any(['document.verify', 'document.edit'])) {
+            abort(403, 'Anda tidak memiliki izin untuk menyelesaikan discrepancy dokumen.');
+        }
+
+        $validated = $request->validate([
+            'status' => 'required|in:RESOLVED,IGNORED',
+            'resolution_note' => 'required|string|max:500',
+        ]);
+
+        $shipment = Shipment::findOrFail($id);
+        $disc = \App\Models\ShipmentDiscrepancy::where('shipment_id', $shipment->id)->findOrFail($discId);
+
+        $disc->update([
+            'status' => $validated['status'],
+            'resolved_by_id' => auth()->id(),
+            'resolved_at' => now(),
+            'resolution_note' => $validated['resolution_note'],
+        ]);
+
+        if ($request->wantsJson()) {
+            return response()->json(['success' => true, 'discrepancy' => $disc->fresh()]);
+        }
+
+        return back()->with('success', "Discrepancy [{$disc->field_label}] berhasil ditandai {$validated['status']}.");
+    }
 }

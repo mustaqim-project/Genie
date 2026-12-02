@@ -9,9 +9,9 @@
     <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
             <div class="flex items-center gap-2 text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
-                <a href="{{ route('email-center.index') }}" class="hover:text-[#007AFF]">Email Center</a>
+                <a href="{{ route('email-center.index') }}" class="hover:text-sky-600 dark:hover:text-sky-400">Email Center</a>
                 <span>/</span>
-                <span class="text-[#007AFF] dark:text-[#0A84FF]">Konfigurasi 5 Akun SMTP &amp; IMAP</span>
+                <span class="text-sky-600 dark:text-sky-400">Konfigurasi 5 Akun SMTP &amp; IMAP</span>
             </div>
             <h1 class="text-lg font-bold text-slate-900 dark:text-white mt-1">
                 Integrasi 5 Akun Email Terisolasi (Finance, Document, Traffic, HRM, DO)
@@ -48,7 +48,7 @@
                 <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-black/[0.06] dark:border-white/[0.08]">
                     <div>
                         <div class="flex items-center gap-2">
-                            <span class="px-2 py-0.5 rounded-lg text-[10px] font-bold uppercase bg-[#007AFF]/12 text-[#007AFF]">
+                            <span class="px-2 py-0.5 rounded-lg text-[10px] font-bold uppercase bg-sky-600/12 text-sky-600 dark:text-sky-400">
                                 {{ $account->code }}
                             </span>
                             <h2 class="text-sm font-bold text-slate-900 dark:text-white">{{ $account->name }}</h2>

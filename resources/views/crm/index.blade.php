@@ -309,7 +309,7 @@
                                             @if($client->email)
                                                 <a href="{{ route('email-center.index', ['account' => 'document', 'compose' => 1, 'to' => $client->email, 'subject' => 'Korespondensi ' . $client->name]) }}"
                                                    class="flex items-center gap-2 px-3 py-2 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10">
-                                                    <i data-lucide="mail" class="w-3.5 h-3.5 text-[#007AFF]"></i>
+                                                    <i data-lucide="mail" class="w-3.5 h-3.5 text-sky-600 dark:text-sky-400"></i>
                                                     <span>Kirim Email</span>
                                                 </a>
                                             @endif
@@ -636,7 +636,7 @@
                         </template>
                         <div class="flex flex-wrap gap-2">
                             <template x-for="f in (detailClient.legal_files || [])" :key="f.filename">
-                                <a :href="f.download_url" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-white/10 text-slate-700 dark:text-slate-200 hover:text-[#007AFF] font-mono text-[11px]">
+                                <a :href="f.download_url" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-white/10 text-slate-700 dark:text-slate-200 hover:text-sky-600 dark:hover:text-sky-400 font-mono text-[11px]">
                                     <i data-lucide="file-down" class="w-3.5 h-3.5"></i>
                                     <span x-text="f.filename"></span>
                                 </a>

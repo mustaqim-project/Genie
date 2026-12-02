@@ -50,57 +50,74 @@ class AccountingGovernanceController extends Controller implements HasMiddleware
         ]);
 
         $periodYm = $validated['period_ym'];
+        $entryDate = \Carbon\Carbon::createFromFormat('Y-m', $periodYm)->endOfMonth()->toDateString();
+        if (\App\Models\AccountingPeriod::isDateLocked($entryDate)) {
+            return back()->with('error', "Penyusutan ditolak: Periode akuntansi {$periodYm} telah DIKUNCI.");
+        }
+
         $assets = Asset::where('category', '!=', 'LAND')
             ->where('purchase_value', '>', 0)
             ->get();
 
         $posted = 0;
-        foreach ($assets as $asset) {
-            if (AssetDepreciationLog::where('asset_id', $asset->id)->where('period_ym', $periodYm)->exists()) {
-                continue;
+        DB::transaction(function () use ($assets, $periodYm, $entryDate, $request, &$posted) {
+            foreach ($assets as $asset) {
+                if (AssetDepreciationLog::where('asset_id', $asset->id)->where('period_ym', $periodYm)->exists()) {
+                    continue;
+                }
+
+                $cost = (float) $asset->purchase_value;
+                $salvage = (float) ($asset->salvage_value ?? 0);
+                $lifeYears = max(1, (int) ($asset->useful_life_years ?? 5));
+                $totalMonths = $lifeYears * 12;
+                $priorAccum = (float) AssetDepreciationLog::where('asset_id', $asset->id)->sum('depreciation_amount_idr');
+                $bookBefore = max($salvage, $cost - $priorAccum);
+
+                if ($bookBefore <= $salvage) {
+                    continue;
+                }
+
+                $method = strtoupper((string) ($asset->depreciation_method ?? 'STRAIGHT_LINE'));
+                if ($method === 'DECLINING_BALANCE') {
+                    $monthlyRate = (2.0 / $lifeYears) / 12.0;
+                    $monthlyDep = round($bookBefore * $monthlyRate, 2);
+                } else {
+                    $monthlyDep = round(max(0, ($cost - $salvage) / $totalMonths), 2);
+                }
+
+                $monthlyDep = min($monthlyDep, max(0.0, $bookBefore - $salvage));
+                if ($monthlyDep <= 0) {
+                    continue;
+                }
+
+                $newAccum = $priorAccum + $monthlyDep;
+                $bookAfter = max($salvage, $cost - $newAccum);
+
+                $log = AssetDepreciationLog::create([
+                    'asset_id' => $asset->id,
+                    'period_ym' => $periodYm,
+                    'method' => $method,
+                    'depreciation_amount_idr' => $monthlyDep,
+                    'accumulated_depreciation_idr' => $newAccum,
+                    'book_value_after_idr' => $bookAfter,
+                    'created_by_user_id' => $request->user()?->id,
+                ]);
+
+                $journal = app(\App\Services\Accounting\AccountingService::class)->recordAssetDepreciation(
+                    $log,
+                    $asset,
+                    $entryDate,
+                    $request->user()?->id
+                );
+                if ($journal) {
+                    $log->update(['journal_entry_id' => $journal->id]);
+                }
+
+                $posted++;
             }
+        });
 
-            $cost = (float) $asset->purchase_value;
-            $salvage = (float) ($asset->salvage_value ?? 0);
-            $lifeYears = max(1, (int) ($asset->useful_life_years ?? 5));
-            $totalMonths = $lifeYears * 12;
-            $priorAccum = (float) AssetDepreciationLog::where('asset_id', $asset->id)->sum('depreciation_amount_idr');
-            $bookBefore = max($salvage, $cost - $priorAccum);
-
-            if ($bookBefore <= $salvage) {
-                continue;
-            }
-
-            $method = strtoupper((string) ($asset->depreciation_method ?? 'STRAIGHT_LINE'));
-            if ($method === 'DECLINING_BALANCE') {
-                // Double-declining monthly rate
-                $monthlyRate = (2.0 / $lifeYears) / 12.0;
-                $monthlyDep = round($bookBefore * $monthlyRate, 2);
-            } else {
-                $monthlyDep = round(max(0, ($cost - $salvage) / $totalMonths), 2);
-            }
-
-            $monthlyDep = min($monthlyDep, max(0.0, $bookBefore - $salvage));
-            if ($monthlyDep <= 0) {
-                continue;
-            }
-
-            $newAccum = $priorAccum + $monthlyDep;
-            $bookAfter = max($salvage, $cost - $newAccum);
-
-            AssetDepreciationLog::create([
-                'asset_id' => $asset->id,
-                'period_ym' => $periodYm,
-                'method' => $method,
-                'depreciation_amount_idr' => $monthlyDep,
-                'accumulated_depreciation_idr' => $newAccum,
-                'book_value_after_idr' => $bookAfter,
-                'created_by_user_id' => $request->user()?->id,
-            ]);
-            $posted++;
-        }
-
-        return back()->with('success', "Penyusutan berkala periode {$periodYm} selesai dijalankan untuk {$posted} aset perusahaan.");
+        return back()->with('success', "Penyusutan berkala periode {$periodYm} selesai dijalankan & dijurnal untuk {$posted} aset perusahaan.");
     }
 
     public function storeDeed(Request $request)

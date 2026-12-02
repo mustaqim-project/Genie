@@ -121,7 +121,7 @@ Route::prefix('v1/mobile')->name('api.mobile.')->group(function () {
             Route::get('/finance/invoices', [\App\Http\Controllers\Api\Mobile\MobileHrmAndFinanceController::class, 'invoices'])->name('finance.invoices');
             Route::get('/finance/bills', [\App\Http\Controllers\Api\Mobile\MobileHrmAndFinanceController::class, 'bills'])->name('finance.bills');
         });
-        Route::middleware(['mobile.api:finance.approve'])->group(function () {
+        Route::middleware(['mobile.api:finance.ap_approve|finance.manage'])->group(function () {
             Route::post('/finance/bills/{id}/approve', [\App\Http\Controllers\Api\Mobile\MobileHrmAndFinanceController::class, 'approveBill'])->name('finance.bills.approve');
         });
         Route::middleware(['mobile.api:accounting.view'])->group(function () {

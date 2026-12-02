@@ -34,7 +34,7 @@
                 <div class="flex items-center gap-2 text-[11px] font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider">
                     <span>Komunikasi &amp; Saluran</span>
                     <span>/</span>
-                    <span class="text-[#007AFF] dark:text-[#0A84FF]">Email Center</span>
+                    <span class="text-sky-600 dark:text-sky-400">Email Center</span>
                 </div>
                 <div class="flex flex-wrap items-center gap-2.5 mt-1">
                     <h1 class="text-lg font-bold tracking-tight text-slate-900 dark:text-white">
@@ -100,7 +100,7 @@
             <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 mr-1">Akun Divisi:</span>
             @foreach($accounts as $acc)
                 <a href="{{ route('email-center.index', ['account' => $acc->code, 'folder' => $folder]) }}"
-                   class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all border {{ $acc->id === $activeAccount->id ? 'bg-[#007AFF] text-white border-[#007AFF] shadow-sm' : 'bg-slate-50 dark:bg-white/[0.04] text-slate-700 dark:text-slate-200 border-black/[0.06] dark:border-white/[0.08] hover:bg-slate-100 dark:hover:bg-white/[0.08]' }}">
+                   class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all border {{ $acc->id === $activeAccount->id ? 'bg-sky-600 text-white border-sky-600 shadow-sm' : 'bg-slate-50 dark:bg-white/[0.04] text-slate-700 dark:text-slate-200 border-black/[0.06] dark:border-white/[0.08] hover:bg-slate-100 dark:hover:bg-white/[0.08]' }}">
                     <span class="uppercase text-[10px] font-bold px-1.5 py-0.5 rounded {{ $acc->id === $activeAccount->id ? 'bg-white/20 text-white' : 'bg-black/5 dark:bg-white/10 text-slate-600 dark:text-slate-300' }}">
                         {{ $acc->code }}
                     </span>
@@ -134,7 +134,7 @@
             @foreach($folders as $key => $meta)
                 @php $cnt = $folderCounts[$key] ?? 0; @endphp
                 <a href="{{ route('email-center.index', ['account' => $activeAccount->code, 'folder' => $key, 'search' => $search]) }}"
-                   class="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl text-xs font-semibold transition-all {{ $folder === $key ? 'bg-[#007AFF] text-white shadow-sm' : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/[0.06]' }}">
+                   class="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl text-xs font-semibold transition-all {{ $folder === $key ? 'bg-sky-600 text-white shadow-sm' : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/[0.06]' }}">
                     <span class="flex items-center gap-2 min-w-0">
                         <i data-lucide="{{ $meta['icon'] }}" class="w-3.5 h-3.5 shrink-0"></i>
                         <span class="truncate">{{ $meta['label'] }}</span>
@@ -186,11 +186,11 @@
                             : ('Ke: ' . ($recipientsPreview ?: '-'));
                     @endphp
                     <a href="{{ route('email-center.index', ['account' => $activeAccount->code, 'folder' => $folder, 'search' => $search, 'message' => $msg->id]) }}"
-                       class="block p-3.5 transition-colors {{ $isSelected ? 'bg-blue-50/80 dark:bg-[#0A84FF]/15 border-l-4 border-[#007AFF]' : 'hover:bg-slate-50 dark:hover:bg-white/[0.03]' }}">
+                       class="block p-3.5 transition-colors {{ $isSelected ? 'bg-blue-50/80 dark:bg-sky-500/15 border-l-4 border-sky-600' : 'hover:bg-slate-50 dark:hover:bg-white/[0.03]' }}">
                         <div class="flex items-start justify-between gap-2">
                             <div class="flex items-center gap-1.5 min-w-0">
                                 @if(!$msg->is_read)
-                                    <span class="w-2 h-2 rounded-full bg-[#007AFF] shrink-0"></span>
+                                    <span class="w-2 h-2 rounded-full bg-sky-600 shrink-0"></span>
                                 @endif
                                 <span class="text-xs {{ !$msg->is_read ? 'font-bold text-slate-900 dark:text-white' : 'font-semibold text-slate-700 dark:text-slate-200' }} truncate">
                                     {{ $partyLabel }}
@@ -380,8 +380,8 @@
                                 <div class="mt-3 pt-2 border-t border-black/[0.05] dark:border-white/[0.06] flex flex-wrap gap-2">
                                     @foreach($tMsg->attachments as $att)
                                         <a href="{{ route('email-center.attachments.download', $att->id) }}"
-                                           class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white dark:bg-white/[0.06] border border-black/[0.08] dark:border-white/[0.1] text-[11px] font-medium text-slate-700 dark:text-slate-200 hover:border-[#007AFF]">
-                                            <i data-lucide="paperclip" class="w-3 h-3 text-[#007AFF]"></i>
+                                           class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white dark:bg-white/[0.06] border border-black/[0.08] dark:border-white/[0.1] text-[11px] font-medium text-slate-700 dark:text-slate-200 hover:border-sky-600 dark:hover:border-sky-400">
+                                            <i data-lucide="paperclip" class="w-3 h-3 text-sky-600 dark:text-sky-400"></i>
                                             <span class="truncate max-w-[160px]">{{ $att->filename }}</span>
                                             <span class="text-[10px] text-slate-400">({{ number_format(($att->size_bytes ?? 0) / 1024, 1) }} KB)</span>
                                         </a>
@@ -399,7 +399,7 @@
                         @csrf
                         <div class="flex flex-wrap items-center justify-between gap-2">
                             <span class="text-xs font-bold text-slate-800 dark:text-white flex items-center gap-1.5">
-                                <i data-lucide="reply" class="w-3.5 h-3.5 text-[#007AFF]"></i> Balas / Teruskan Thread
+                                <i data-lucide="reply" class="w-3.5 h-3.5 text-sky-600 dark:text-sky-400"></i> Balas / Teruskan Thread
                             </span>
                             <div class="flex items-center gap-1.5">
                                 <label class="text-[11px] font-semibold text-slate-500">Mode:</label>
@@ -417,7 +417,7 @@
                         </div>
 
                         <div class="flex items-center justify-between text-[11px]">
-                            <button type="button" @click="showReplyRecipients = !showReplyRecipients" class="text-[#007AFF] hover:underline font-semibold">
+                            <button type="button" @click="showReplyRecipients = !showReplyRecipients" class="text-sky-600 dark:text-sky-400 hover:underline font-semibold">
                                 + Ubah Penerima / CC
                             </button>
                             <label x-show="replyMode === 'forward'" class="inline-flex items-center gap-1.5 text-slate-600 dark:text-slate-300">
@@ -460,7 +460,7 @@
         <div class="relative z-10 w-full max-w-4xl bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-2xl border border-black/10 dark:border-white/10 shadow-2xl p-5 sm:p-6 max-h-[92vh] overflow-y-auto space-y-4 pb-24 sm:pb-6">
             <div class="flex items-center justify-between pb-3 border-b border-black/[0.06] dark:border-white/[0.08]">
                 <div class="flex items-center gap-2">
-                    <div class="w-8 h-8 rounded-xl bg-[#007AFF]/15 text-[#007AFF] flex items-center justify-center">
+                    <div class="w-8 h-8 rounded-xl bg-sky-600/15 text-sky-600 dark:text-sky-400 flex items-center justify-center">
                         <i data-lucide="mail-plus" class="w-4 h-4"></i>
                     </div>
                     <div>

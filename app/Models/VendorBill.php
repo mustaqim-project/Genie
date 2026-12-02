@@ -6,10 +6,11 @@ use App\Traits\Auditable;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class VendorBill extends Model
 {
-    use HasFactory, HasUuids, Auditable;
+    use HasFactory, HasUuids, Auditable, SoftDeletes;
 
     protected $table = 'vendor_bills';
     protected $keyType = 'string';
@@ -18,19 +19,35 @@ class VendorBill extends Model
     protected $fillable = [
         'vendor_type', // SHIPPING_LINE, TRUCKING, TPS, CUSTOMS
         'shipment_id',
+        'created_by_user_id',
         'ref_no',
         'invoice_file_path',
         'amount',
         'paid_amount_idr',
         'due_date',
-        'status', // PENDING, APPROVED, PARTIAL, PAID
+        'status', // PENDING, APPROVED, PARTIAL, PAID, REJECTED
         'approved_by_id',
+        'rejected_reason',
+        'rejected_by_id',
+        'rejected_at',
     ];
 
     protected $casts = [
         'amount' => 'decimal:2',
+        'paid_amount_idr' => 'decimal:2',
         'due_date' => 'date',
+        'rejected_at' => 'datetime',
     ];
+
+    public function createdBy()
+    {
+        return $this->belongsTo(User::class, 'created_by_user_id');
+    }
+
+    public function rejectedBy()
+    {
+        return $this->belongsTo(User::class, 'rejected_by_id');
+    }
 
     public function shipment()
     {

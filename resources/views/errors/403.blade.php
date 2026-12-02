@@ -4,22 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>403 Akses Dibatasi — GENIE ERP</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            darkMode: 'class',
-            theme: {
-                extend: {
-                    colors: {
-                        apple: {
-                            blue: '#0284c7',
-                            gray: '#8E8E93',
-                        }
-                    }
-                }
-            }
-        }
-    </script>
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
@@ -109,7 +94,7 @@
                 </div>
             </div>
 
-            @if(!app()->isProduction() && \Illuminate\Support\Facades\Route::has('quick-login'))
+            @if(app()->environment(['local', 'testing']) && \Illuminate\Support\Facades\Route::has('quick-login'))
             <!-- Quick Switcher Demo (Jika Ingin Coba Sebagai Role Lain — Non-Produksi) -->
             <div class="mb-6 p-4 rounded-2xl bg-sky-50 dark:bg-sky-950/30 border border-sky-200/60 dark:border-sky-800/40 text-left">
                 <div class="text-[11px] font-bold text-sky-800 dark:text-sky-300 mb-2 flex items-center space-x-1.5">

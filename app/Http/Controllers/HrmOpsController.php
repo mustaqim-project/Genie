@@ -98,30 +98,58 @@ class HrmOpsController extends Controller implements HasMiddleware
 
     public function clearExitClearance(string $id, Request $request)
     {
-        $ec = ExitClearance::findOrFail($id);
-        $ec->update([
-            'checklist_json' => [
-                'asset_returned' => true,
-                'access_revoked' => true,
-                'handover_completed' => true,
-                'finance_settled' => true,
-            ],
-            'status' => 'CLEARED',
-            'cleared_by_user_id' => $request->user()?->id,
-            'cleared_at' => now(),
-        ]);
+        $ec = ExitClearance::with('employee')->findOrFail($id);
+        $emp = $ec->employee;
 
-        Employee::where('id', $ec->employee_id)->update(['status' => 'RESIGNED']);
+        // Verifikasi fisik sebelum Exit Clearance disahkan
+        $unreturnedAssets = \App\Models\AssetAssignment::where('employee_id', $ec->employee_id)
+            ->whereNull('returned_at')
+            ->count();
+        if ($unreturnedAssets > 0) {
+            return back()->with('error', "Exit Clearance ditolak: Pegawai masih memegang {$unreturnedAssets} aset inventaris yang belum dikembalikan.");
+        }
 
-        return back()->with('success', 'Exit Clearance selesai (CLEARED) dan status kepegawaian dinonaktifkan.');
+        $activeCashAdvance = \App\Models\CashAdvance::where('employee_id', $ec->employee_id)
+            ->whereIn('status', ['ACTIVE', 'PENDING_APPROVAL'])
+            ->where('balance', '>', 0)
+            ->sum('balance');
+        if ($activeCashAdvance > 0) {
+            return back()->with('error', 'Exit Clearance ditolak: Masih terdapat sisa kasbon belum lunas sebesar Rp ' . number_format((float) $activeCashAdvance, 0, ',', '.') . '.');
+        }
+
+        \Illuminate\Support\Facades\DB::transaction(function () use ($ec, $emp, $request) {
+            $ec->update([
+                'checklist_json' => [
+                    'asset_returned' => true,
+                    'access_revoked' => true,
+                    'handover_completed' => true,
+                    'finance_settled' => true,
+                ],
+                'status' => 'CLEARED',
+                'cleared_by_user_id' => $request->user()?->id,
+                'cleared_at' => now(),
+            ]);
+
+            Employee::where('id', $ec->employee_id)->update(['status' => 'RESIGNED']);
+
+            if ($emp?->user_id) {
+                \App\Models\User::where('id', $emp->user_id)->update(['is_active' => false]);
+                \App\Models\McpCredential::where('user_id', $emp->user_id)->update(['is_active' => false]);
+            }
+        });
+
+        return back()->with('success', 'Exit Clearance selesai (CLEARED): aset terverifikasi kembali, akses akun & token MCP dicabut.');
     }
 
     public function requestPayrollToFinance(string $runId)
     {
         $run = PayrollRun::findOrFail($runId);
+        if (!in_array($run->status, ['APPROVED', 'DISBURSED'], true)) {
+            return back()->with('error', "Payroll periode {$run->period} harus disetujui (APPROVED) terlebih dahulu sebelum diteruskan ke pencairan Finance.");
+        }
+
         $run->update([
             'requested_to_finance_at' => now(),
-            'status' => $run->status === 'DRAFT' ? 'APPROVED' : $run->status,
         ]);
 
         return back()->with('success', "Pengajuan Penggajian periode {$run->period} telah diteruskan HRD ke Finance (Pusat Approval).");

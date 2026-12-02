@@ -125,11 +125,64 @@ class ClientHsCodeController extends Controller implements HasMiddleware
             'tarif_ppn_persen' => $validated['tarif_ppn_persen'] ?? 11,
             'tarif_pph_persen' => $validated['tarif_pph_persen'] ?? 2.5,
             'catatan_lartas' => $validated['catatan_lartas'] ?? null,
+            'approval_status' => 'PENDING',
             'created_by_user_id' => auth()->id(),
         ]);
 
         return redirect()->route('core.client-hs-codes.index')
-            ->with('success', 'Referensi HS Code berhasil ditambahkan ke kamus klien!');
+            ->with('success', 'Referensi HS Code berhasil ditambahkan ke kamus klien (menunggu verifikasi Supervisor).');
+    }
+
+    /**
+     * Perbarui entri kamus HS Code klien
+     */
+    public function update(Request $request, string $id)
+    {
+        $record = ClientHsCode::findOrFail($id);
+        $validated = $request->validate([
+            'uraian_barang_client' => 'required|string|max:500',
+            'spesifikasi_teknis' => 'nullable|string|max:500',
+            'negara_asal_default' => 'nullable|string|max:10',
+            'tarif_bm_persen' => 'nullable|numeric|min:0|max:100',
+            'tarif_ppn_persen' => 'nullable|numeric|min:0|max:100',
+            'tarif_pph_persen' => 'nullable|numeric|min:0|max:100',
+            'catatan_lartas' => 'nullable|string|max:500',
+            'effective_from' => 'nullable|date',
+            'effective_until' => 'nullable|date|after_or_equal:effective_from',
+        ]);
+
+        $record->update(array_merge($validated, [
+            'approval_status' => 'PENDING',
+            'approved_by_id' => null,
+            'approved_at' => null,
+        ]));
+
+        return redirect()->route('core.client-hs-codes.index')
+            ->with('success', 'Referensi HS Code klien diperbarui dan diajukan ulang untuk persetujuan Supervisor.');
+    }
+
+    /**
+     * Supervisor approval untuk Kamus HS Code klien (SoD enforced)
+     */
+    public function approve(Request $request, string $id)
+    {
+        $user = auth()->user();
+        if (!$user->isSuperAdmin() && !$user->hasAnyPermission(['document.approve', 'document.verify'])) {
+            abort(403, 'Akses ditolak: Hanya Supervisor Dokumen yang berwenang menyetujui Kamus HS Code.');
+        }
+
+        $record = ClientHsCode::findOrFail($id);
+        if (!$user->isSuperAdmin() && $record->created_by_user_id && (string) $record->created_by_user_id === (string) $user->id) {
+            return back()->with('error', 'Pelanggaran SoD: Pembuat mapping HS Code tidak diizinkan menyetujui entri sendiri.');
+        }
+
+        $record->update([
+            'approval_status' => 'APPROVED',
+            'approved_by_id' => $user->id,
+            'approved_at' => now(),
+        ]);
+
+        return back()->with('success', 'Mapping HS Code klien resmi disetujui untuk digunakan pada PIB/PEB.');
     }
 
     /**
@@ -169,6 +222,17 @@ class ClientHsCodeController extends Controller implements HasMiddleware
         }
 
         $results = $query->take(10)->get()->map(function ($item) {
+            $warnings = [];
+            if (($item->approval_status ?? 'APPROVED') !== 'APPROVED') {
+                $warnings[] = 'Belum disetujui Supervisor';
+            }
+            if ($item->effective_until && $item->effective_until->isPast()) {
+                $warnings[] = 'Periode efektif HS mapping telah kedaluwarsa';
+            }
+            if (empty($item->spesifikasi_teknis)) {
+                $warnings[] = 'Spesifikasi teknis belum dilengkapi';
+            }
+
             return [
                 'id' => $item->id,
                 'hs_code' => $item->hsCode ? $item->hsCode->code : '-',
@@ -179,6 +243,8 @@ class ClientHsCodeController extends Controller implements HasMiddleware
                 'ppn' => (float) ($item->tarif_ppn_persen ?? ($item->hsCode->duty_ppn ?? 11)),
                 'pph' => (float) ($item->tarif_pph_persen ?? ($item->hsCode->duty_pph ?? 2.5)),
                 'lartas' => $item->catatan_lartas,
+                'approval_status' => $item->approval_status ?? 'APPROVED',
+                'warnings' => $warnings,
             ];
         });
 

@@ -24,10 +24,10 @@ class TrafficWorkflowController extends Controller implements HasMiddleware
         return [
             new Middleware('permission:traffic.view', only: ['index', 'show']),
             new Middleware('permission:traffic.view|traffic.behandle|traffic.process|traffic.manage|document.view', only: ['showInspectionPhoto']),
-            new Middleware('permission:traffic.behandle|traffic.process|traffic.manage', only: ['recordInspection', 'uploadInspectionPhotos', 'behandle']),
+            new Middleware('permission:traffic.behandle|traffic.process|traffic.manage', only: ['uploadInspectionPhotos']),
             new Middleware('permission:traffic.process|traffic.manage', only: ['updateCustomsStatus', 'updateCustomsResponses', 'updateTracking', 'detectLiveArrival', 'storeOperationCost', 'deliverPod', 'deleteInspectionPhoto']),
             new Middleware('permission:traffic.gateout|traffic.manage', only: ['gateOut']),
-            new Middleware('permission:traffic.manage', except: ['index', 'show', 'showInspectionPhoto', 'recordInspection', 'uploadInspectionPhotos', 'behandle', 'updateCustomsStatus', 'updateCustomsResponses', 'updateTracking', 'detectLiveArrival', 'storeOperationCost', 'deliverPod', 'deleteInspectionPhoto', 'gateOut']),
+            new Middleware('permission:traffic.manage', except: ['index', 'show', 'showInspectionPhoto', 'uploadInspectionPhotos', 'updateCustomsStatus', 'updateCustomsResponses', 'updateTracking', 'detectLiveArrival', 'storeOperationCost', 'deliverPod', 'deleteInspectionPhoto', 'gateOut']),
         ];
     }
     protected ShipmentWorkflowService $workflowService;

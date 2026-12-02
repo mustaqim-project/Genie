@@ -22,6 +22,8 @@ class ClientDeposit extends Model
         'tanggal',
         'nominal',
         'saldo_sisa',
+        'refunded_amount_idr',
+        'adjusted_amount_idr',
         'metode_pembayaran',
         'bank_name',
         'rekening_tujuan',
@@ -30,12 +32,17 @@ class ClientDeposit extends Model
         'status',
         'catatan',
         'created_by_user_id',
+        'confirmed_by_id',
+        'confirmed_at',
     ];
 
     protected $casts = [
         'tanggal' => 'date',
         'nominal' => 'decimal:2',
         'saldo_sisa' => 'decimal:2',
+        'refunded_amount_idr' => 'decimal:2',
+        'adjusted_amount_idr' => 'decimal:2',
+        'confirmed_at' => 'datetime',
     ];
 
     public function client(): BelongsTo

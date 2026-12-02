@@ -173,8 +173,8 @@
                                 </td>
                                 <td class="py-3.5 px-4 text-right">
                                     <div class="flex items-center justify-end space-x-2">
-                                        <!-- Quick Login Link for Simulation -->
-                                        @if($u->roles->isNotEmpty() && $u->is_active)
+                                        <!-- Quick Login Link for Simulation (Local/Testing Only) -->
+                                        @if(app()->environment(['local', 'testing']) && \Illuminate\Support\Facades\Route::has('quick-login') && $u->roles->isNotEmpty() && $u->is_active)
                                             <a href="{{ route('quick-login', $u->roles->first()->code) }}" title="Login sebagai user ini" class="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors">
                                                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1" />
@@ -183,7 +183,7 @@
                                         @endif
 
                                         <!-- Toggle Status -->
-                                        @if($u->id !== auth()->id() && $u->id !== 1)
+                                        @if($u->id !== auth()->id())
                                             <form action="{{ route('setting.users.toggle-status', $u->id) }}" method="POST" class="inline">
                                                 @csrf
                                                 <button type="submit" title="{{ $u->is_active ? 'Nonaktifkan Akun' : 'Aktifkan Akun' }}" class="p-1.5 rounded-lg border {{ $u->is_active ? 'border-amber-200 text-amber-700 hover:bg-amber-50' : 'border-emerald-200 text-emerald-700 hover:bg-emerald-50' }} transition-colors">

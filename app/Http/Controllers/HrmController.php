@@ -243,6 +243,8 @@ class HrmController extends Controller implements HasMiddleware
             'base_salary' => 'required|numeric|min:0',
             'contract_kind' => 'required|in:PKWT,PKWTT,INTERNSHIP',
             'contract_end_date' => 'nullable|date|after:start_date',
+            'tax_ptkp_status' => 'nullable|string|max:20',
+            'tax_id_npwp' => 'nullable|string|max:30',
         ]);
 
         DB::transaction(function () use ($validated, $request) {
@@ -270,6 +272,8 @@ class HrmController extends Controller implements HasMiddleware
                 'start_date' => $validated['start_date'],
                 'status' => 'ACTIVE',
                 'base_salary' => $validated['base_salary'],
+                'tax_ptkp_status' => $validated['tax_ptkp_status'] ?? 'TK/0',
+                'tax_id_npwp' => $validated['tax_id_npwp'] ?? null,
             ]);
 
             if ($user) {
@@ -342,6 +346,7 @@ class HrmController extends Controller implements HasMiddleware
             'bank_account_number' => 'nullable|string|max:50',
             'bank_account_holder' => 'nullable|string|max:150',
             'tax_ptkp_status' => 'nullable|string|max:20',
+            'tax_id_npwp' => 'nullable|string|max:30',
             'start_date' => 'nullable|date',
             'status' => 'required|in:ACTIVE,INACTIVE,RESIGNED,TERMINATED',
         ]);
@@ -358,7 +363,7 @@ class HrmController extends Controller implements HasMiddleware
         $email = $validated['email'] ?? null;
         unset($validated['email']);
 
-        foreach (['phone', 'bank_name', 'bank_account_number', 'bank_account_holder', 'tax_ptkp_status'] as $optField) {
+        foreach (['phone', 'bank_name', 'bank_account_number', 'bank_account_holder', 'tax_ptkp_status', 'tax_id_npwp'] as $optField) {
             if (!$request->has($optField)) {
                 unset($validated[$optField]);
             }
@@ -636,6 +641,12 @@ class HrmController extends Controller implements HasMiddleware
         }
 
         $employee = $leaveRequest->employee;
+        $actor = auth()->user();
+        if ($actor && !$actor->isSuperAdmin() && $employee?->user_id && (string) $employee->user_id === (string) $actor->id) {
+            return $request->expectsJson()
+                ? response()->json(['success' => false, 'message' => 'Pelanggaran SoD: Karyawan tidak boleh menyetujui cutinya sendiri.'], 403)
+                : back()->with('error', 'Pelanggaran SoD: Karyawan tidak boleh menyetujui cutinya sendiri.');
+        }
         $reassignedCount = 0;
 
         try {
@@ -710,6 +721,10 @@ class HrmController extends Controller implements HasMiddleware
      */
     public function rejectLeave(Request $request, LeaveRequest $leaveRequest)
     {
+        if (!$leaveRequest->isPending()) {
+            return back()->with('error', 'Hanya permohonan cuti berstatus PENDING yang dapat ditolak.');
+        }
+
         $leaveRequest->update([
             'status' => 'REJECTED',
             'approver_id' => auth()->id(),
@@ -758,6 +773,14 @@ class HrmController extends Controller implements HasMiddleware
      */
     public function approveOvertime(OvertimeRequest $overtimeRequest)
     {
+        if ($overtimeRequest->status !== 'PENDING') {
+            return back()->with('error', "Lembur sudah berstatus {$overtimeRequest->status}.");
+        }
+        $actor = auth()->user();
+        if ($actor && !$actor->isSuperAdmin() && $overtimeRequest->employee?->user_id && (string) $overtimeRequest->employee->user_id === (string) $actor->id) {
+            return back()->with('error', 'Pelanggaran SoD: Karyawan tidak boleh menyetujui lemburnya sendiri.');
+        }
+
         $overtimeRequest->update([
             'status' => 'APPROVED',
             'approver_id' => auth()->id(),
@@ -772,6 +795,10 @@ class HrmController extends Controller implements HasMiddleware
      */
     public function rejectOvertime(OvertimeRequest $overtimeRequest)
     {
+        if ($overtimeRequest->status !== 'PENDING') {
+            return back()->with('error', "Lembur sudah berstatus {$overtimeRequest->status}.");
+        }
+
         $overtimeRequest->update([
             'status' => 'REJECTED',
             'approver_id' => auth()->id(),
@@ -969,6 +996,11 @@ class HrmController extends Controller implements HasMiddleware
      */
     public function approvePayrollRun(PayrollRun $payrollRun)
     {
+        if ($payrollRun->status !== 'DRAFT') {
+            return redirect()->route('hrm.index', ['tab' => 'payroll'])
+                ->with('error', "Payroll periode {$payrollRun->period} berstatus {$payrollRun->status} dan tidak dapat di-approve ulang.");
+        }
+
         $payrollRun->update([
             'status' => 'APPROVED',
             'approved_by_id' => auth()->id(),
@@ -984,11 +1016,16 @@ class HrmController extends Controller implements HasMiddleware
     public function disbursePayrollRun(PayrollRun $payrollRun)
     {
         $alreadyDisbursed = false;
+        $notApproved = false;
 
-        DB::transaction(function () use ($payrollRun, &$alreadyDisbursed) {
+        DB::transaction(function () use ($payrollRun, &$alreadyDisbursed, &$notApproved) {
             $lockedRun = PayrollRun::with('payslips')->lockForUpdate()->findOrFail($payrollRun->id);
             if ($lockedRun->status === 'DISBURSED') {
                 $alreadyDisbursed = true;
+                return;
+            }
+            if ($lockedRun->status !== 'APPROVED') {
+                $notApproved = true;
                 return;
             }
 
@@ -1008,6 +1045,11 @@ class HrmController extends Controller implements HasMiddleware
             // 2. Terbitkan Jurnal Akuntansi Penggajian Lengkap (Debit Beban Gaji & BPJS, Kredit Kas/Bank & Hutang Pajak)
             app(AccountingService::class)->recordPayrollDisbursement($lockedRun);
         });
+
+        if ($notApproved) {
+            return redirect()->route('hrm.index', ['tab' => 'payroll'])
+                ->with('error', "Payroll periode {$payrollRun->period} harus berstatus APPROVED sebelum dicairkan.");
+        }
 
         if ($alreadyDisbursed) {
             return redirect()->route('hrm.index', ['tab' => 'payroll'])
@@ -1059,16 +1101,25 @@ class HrmController extends Controller implements HasMiddleware
             'assigned_at' => 'required|date',
         ]);
 
-        DB::transaction(function () use ($asset, $validated) {
-            AssetAssignment::create([
-                'asset_id' => $asset->id,
-                'employee_id' => $validated['employee_id'],
-                'assigned_at' => $validated['assigned_at'],
-                'returned_at' => null,
-            ]);
+        try {
+            DB::transaction(function () use ($asset, $validated) {
+                $lockedAsset = Asset::lockForUpdate()->findOrFail($asset->id);
+                if ($lockedAsset->status === 'ASSIGNED' || AssetAssignment::where('asset_id', $lockedAsset->id)->whereNull('returned_at')->exists()) {
+                    throw new \DomainException("Aset {$lockedAsset->code} masih berstatus ASSIGNED kepada pegawai lain dan belum dikembalikan.");
+                }
 
-            $asset->update(['status' => 'ASSIGNED']);
-        });
+                AssetAssignment::create([
+                    'asset_id' => $lockedAsset->id,
+                    'employee_id' => $validated['employee_id'],
+                    'assigned_at' => $validated['assigned_at'],
+                    'returned_at' => null,
+                ]);
+
+                $lockedAsset->update(['status' => 'ASSIGNED']);
+            });
+        } catch (\DomainException $e) {
+            return redirect()->route('hrm.index', ['tab' => 'assets'])->with('error', $e->getMessage());
+        }
 
         return redirect()->route('hrm.index', ['tab' => 'assets'])
             ->with('success', "Aset {$asset->code} berhasil diserahterimakan.");
@@ -1612,33 +1663,46 @@ class HrmController extends Controller implements HasMiddleware
      */
     public function approveCorrection(AttendanceCorrection $correction)
     {
-        DB::transaction(function () use ($correction) {
-            $correction->update([
-                'status' => 'APPROVED',
-                'approver_id' => auth()->id(),
-            ]);
+        $actor = auth()->user();
+        if ($actor && !$actor->isSuperAdmin() && $correction->employee?->user_id && (string) $correction->employee->user_id === (string) $actor->id) {
+            return back()->with('error', 'Pelanggaran SoD: Karyawan tidak boleh menyetujui koreksi presensinya sendiri.');
+        }
 
-            // Jika ada proposed clock in, buat/update attendance log
-            if ($correction->proposed_clock_in) {
-                AttendanceLog::create([
-                    'employee_id' => $correction->employee_id,
-                    'kind' => 'CLOCK_IN',
-                    'at' => Carbon::parse($correction->correction_date->toDateString() . ' ' . $correction->proposed_clock_in),
-                    'valid' => true,
-                    'notes' => 'Koreksi Presensi Disetujui HR: ' . $correction->reason,
-                ]);
-            }
+        try {
+            DB::transaction(function () use ($correction) {
+                $locked = AttendanceCorrection::lockForUpdate()->findOrFail($correction->id);
+                if ($locked->status !== 'PENDING') {
+                    throw new \DomainException("Koreksi presensi ini sudah berstatus {$locked->status}.");
+                }
 
-            if ($correction->proposed_clock_out) {
-                AttendanceLog::create([
-                    'employee_id' => $correction->employee_id,
-                    'kind' => 'CLOCK_OUT',
-                    'at' => Carbon::parse($correction->correction_date->toDateString() . ' ' . $correction->proposed_clock_out),
-                    'valid' => true,
-                    'notes' => 'Koreksi Presensi Disetujui HR: ' . $correction->reason,
+                $locked->update([
+                    'status' => 'APPROVED',
+                    'approver_id' => auth()->id(),
                 ]);
-            }
-        });
+
+                if ($locked->proposed_clock_in) {
+                    AttendanceLog::create([
+                        'employee_id' => $locked->employee_id,
+                        'kind' => 'CLOCK_IN',
+                        'at' => Carbon::parse($locked->correction_date->toDateString() . ' ' . $locked->proposed_clock_in),
+                        'valid' => true,
+                        'notes' => 'Koreksi Presensi Disetujui HR: ' . $locked->reason,
+                    ]);
+                }
+
+                if ($locked->proposed_clock_out) {
+                    AttendanceLog::create([
+                        'employee_id' => $locked->employee_id,
+                        'kind' => 'CLOCK_OUT',
+                        'at' => Carbon::parse($locked->correction_date->toDateString() . ' ' . $locked->proposed_clock_out),
+                        'valid' => true,
+                        'notes' => 'Koreksi Presensi Disetujui HR: ' . $locked->reason,
+                    ]);
+                }
+            });
+        } catch (\DomainException $e) {
+            return back()->with('error', $e->getMessage());
+        }
 
         return redirect()->route('hrm.index', ['tab' => 'corrections'])
             ->with('success', "Pengajuan koreksi presensi {$correction->employee->full_name} berhasil disetujui.");
@@ -1649,6 +1713,10 @@ class HrmController extends Controller implements HasMiddleware
      */
     public function rejectCorrection(AttendanceCorrection $correction, Request $request)
     {
+        if ($correction->status !== 'PENDING') {
+            return back()->with('error', "Koreksi presensi ini sudah berstatus {$correction->status}.");
+        }
+
         $correction->update([
             'status' => 'REJECTED',
             'approver_id' => auth()->id(),
@@ -1769,6 +1837,14 @@ class HrmController extends Controller implements HasMiddleware
                 return response()->json(['success' => false, 'message' => $msg], 422);
             }
             return back()->with('error', $msg);
+        }
+
+        $actor = auth()->user();
+        if ($actor && !$actor->isSuperAdmin() && $loan->employee?->user_id && (string) $loan->employee->user_id === (string) $actor->id) {
+            $msg = 'Pelanggaran SoD: Pemohon kasbon tidak boleh menyetujui kasbonnya sendiri.';
+            return $request->expectsJson()
+                ? response()->json(['success' => false, 'message' => $msg], 403)
+                : back()->with('error', $msg);
         }
 
         $loan->update(['status' => 'ACTIVE']);

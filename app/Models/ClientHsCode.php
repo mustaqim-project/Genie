@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Traits\Auditable;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -10,7 +11,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class ClientHsCode extends Model
 {
-    use HasFactory, HasUuids, SoftDeletes;
+    use HasFactory, HasUuids, SoftDeletes, Auditable;
 
     protected $table = 'client_hs_codes';
 
@@ -24,6 +25,11 @@ class ClientHsCode extends Model
         'tarif_ppn_persen',
         'tarif_pph_persen',
         'catatan_lartas',
+        'approval_status',
+        'approved_by_id',
+        'approved_at',
+        'effective_from',
+        'effective_until',
         'created_by_user_id',
     ];
 
@@ -31,6 +37,9 @@ class ClientHsCode extends Model
         'tarif_bm_persen' => 'decimal:2',
         'tarif_ppn_persen' => 'decimal:2',
         'tarif_pph_persen' => 'decimal:2',
+        'approved_at' => 'datetime',
+        'effective_from' => 'date',
+        'effective_until' => 'date',
     ];
 
     public function client(): BelongsTo

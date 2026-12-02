@@ -10,7 +10,7 @@
     <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
             <div class="flex items-center gap-2 text-xs text-slate-400">
-                <a href="{{ route('vendors.index') }}" class="hover:text-[#007AFF] font-semibold flex items-center gap-1">
+                <a href="{{ route('vendors.index') }}" class="hover:text-sky-600 dark:hover:text-sky-400 font-semibold flex items-center gap-1">
                     <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i> Master Vendor
                 </a>
                 <span>/</span>
@@ -31,7 +31,7 @@
             @if($vendor->pic_email)
                 <a href="{{ route('email-center.index', ['account' => $isTruck ? 'traffic' : 'do', 'compose' => 1, 'to' => $vendor->pic_email, 'subject' => 'Koordinasi ' . $vendor->name]) }}"
                    class="btn-apple-gray !h-9 !px-3.5 !text-xs">
-                    <i data-lucide="mail" class="w-3.5 h-3.5 text-[#007AFF]"></i> Kirim Email
+                    <i data-lucide="mail" class="w-3.5 h-3.5 text-sky-600 dark:text-sky-400"></i> Kirim Email
                 </a>
             @endif
             @if($vendor->portal_url)
@@ -56,7 +56,7 @@
         <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] p-5 space-y-3 text-xs">
             <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 pb-2 border-b border-black/[0.05] dark:border-white/[0.08]">Kontak PIC &amp; Legal</div>
             <div><span class="text-slate-400 block">Nama PIC</span><strong class="text-slate-900 dark:text-white">{{ $vendor->pic_name ?? '-' }}</strong></div>
-            <div><span class="text-slate-400 block">Email Resmi</span><span class="text-[#007AFF]">{{ $vendor->pic_email ?? '-' }}</span></div>
+            <div><span class="text-slate-400 block">Email Resmi</span><span class="text-sky-600 dark:text-sky-400">{{ $vendor->pic_email ?? '-' }}</span></div>
             <div><span class="text-slate-400 block">Telepon / WhatsApp</span><span class="text-slate-800 dark:text-slate-200">{{ $vendor->pic_phone ?? '-' }}</span></div>
             <div><span class="text-slate-400 block">NPWP</span><span class="font-mono text-slate-800 dark:text-slate-200">{{ $vendor->npwp ?? '-' }}</span></div>
             <div><span class="text-slate-400 block">Alamat Kantor / Pool</span><span class="text-slate-600 dark:text-slate-300">{{ $vendor->address ?? '-' }}</span></div>
@@ -76,7 +76,7 @@
             <div><span class="text-slate-400 block">Atas Nama</span><span class="text-slate-800 dark:text-slate-200">{{ $vendor->bank_account_name ?? '-' }}</span></div>
             <div class="pt-2 border-t border-black/[0.05] dark:border-white/[0.08]">
                 <span class="text-slate-400 block">Total Shipment Terhubung</span>
-                <span class="text-lg font-bold font-mono text-[#007AFF]">{{ $vendor->shipments_count + ($truckingShipments->count() ?? 0) }} Proyek</span>
+                <span class="text-lg font-bold font-mono text-sky-600 dark:text-sky-400">{{ $vendor->shipments_count + ($truckingShipments->count() ?? 0) }} Proyek</span>
             </div>
         </div>
     </div>
@@ -100,7 +100,7 @@
                     @php $allJobs = $vendor->shipments->merge($truckingShipments ?? collect())->unique('id')->take(10); @endphp
                     @forelse($allJobs as $shp)
                         <tr>
-                            <td class="px-5 py-3 font-mono font-bold text-[#007AFF]">
+                            <td class="px-5 py-3 font-mono font-bold text-sky-600 dark:text-sky-400">
                                 <a href="{{ route('core.document.show', $shp->id) }}" class="hover:underline">{{ $shp->project_no }}</a>
                             </td>
                             <td class="px-5 py-3 font-mono">{{ $shp->nomor_bl_awb ?: '-' }}</td>

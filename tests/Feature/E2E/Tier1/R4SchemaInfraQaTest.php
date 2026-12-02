@@ -509,7 +509,7 @@ class R4SchemaInfraQaTest extends E2ETestCase
         $this->assertSame(0, $exitCode);
         $events = json_decode($scheduleOutput, true);
         $this->assertIsArray($events);
-        $this->assertCount(6, $events, 'All 6 scheduled commands must be registered.');
+        $this->assertGreaterThanOrEqual(10, count($events), 'All scheduled ERP commands must be registered.');
 
         $commands = [];
         foreach ($events as $event) {
@@ -525,6 +525,9 @@ class R4SchemaInfraQaTest extends E2ETestCase
         $this->assertStringContainsString('backup:archive-10yr', $allCommands);
         $this->assertStringContainsString('shipment:check-demurrage', $allCommands);
         $this->assertStringContainsString('ops:health-check', $allCommands);
+        $this->assertStringContainsString('hrm:check-pkwt-reminders', $allCommands);
+        $this->assertStringContainsString('email:sync-imap', $allCommands);
+        $this->assertStringContainsString('email:dispatch-scheduled', $allCommands);
     }
 
     /**

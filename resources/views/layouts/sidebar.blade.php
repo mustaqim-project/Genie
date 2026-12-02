@@ -125,6 +125,29 @@
                     </span>
                 @endif
             </a>
+
+            <!-- MENU APPROVAL CENTER -->
+            @if(!auth()->check() || auth()->user()->hasAnyPermission(['approval.view', 'finance.ap_approve', 'document.approve', 'setting.manage', 'hrm.manage', 'crm.approve_discount']))
+            @php
+                $pendingApprovalsSidebarCount = (auth()->check() && \Illuminate\Support\Facades\Schema::hasTable('approvals'))
+                    ? \App\Models\Approval::where('status', 'PENDING')->count()
+                    : 0;
+            @endphp
+            <a href="{{ route('approvals.index') }}"
+               :class="sidebarCollapsed ? 'lg:w-10 lg:h-10 lg:mx-auto lg:px-0 lg:justify-center' : 'w-full px-2.5 py-2 justify-between'"
+               class="{{ $navLinkBase }} {{ request()->routeIs('approvals.*') ? $navLinkActive : $navLinkIdle }}"
+               title="Pusat Persetujuan Terpadu (Unified Approval Center)">
+                <div :class="sidebarCollapsed ? 'lg:flex-none lg:justify-center' : 'min-w-0 flex-1 mr-1.5'" class="flex items-center gap-2.5">
+                    <i data-lucide="shield-check" class="w-4 h-4 flex-shrink-0 {{ request()->routeIs('approvals.*') ? 'text-white' : 'text-slate-400 dark:text-slate-500 group-hover:text-slate-900 dark:group-hover:text-white' }}"></i>
+                    <span x-show="!sidebarCollapsed" class="truncate">Approval Center</span>
+                </div>
+                @if($pendingApprovalsSidebarCount > 0)
+                    <span x-show="!sidebarCollapsed" class="px-1.5 py-0.5 rounded-full text-[10px] font-bold tabular-nums {{ request()->routeIs('approvals.*') ? 'bg-white/20 text-white' : 'bg-amber-500/15 text-amber-700 dark:text-amber-300' }}">
+                        {{ $pendingApprovalsSidebarCount > 99 ? '99+' : $pendingApprovalsSidebarCount }}
+                    </span>
+                @endif
+            </a>
+            @endif
         </div>
 
         <div x-show="sidebarCollapsed" x-cloak class="hidden lg:block w-7 h-px mx-auto my-2 bg-black/[0.08] dark:bg-white/[0.1]"></div>
@@ -581,6 +604,14 @@
                        class="{{ $subLinkBase }} {{ request()->routeIs('settings.roles*') ? $subLinkActive : $subLinkIdle }}">
                         <span class="w-1.5 h-1.5 rounded-full shrink-0 {{ request()->routeIs('settings.roles*') ? 'bg-white' : 'bg-slate-300 dark:bg-slate-600' }}"></span>
                         <span class="truncate">Master Peran &amp; Akses (RBAC)</span>
+                    </a>
+                    @endif
+
+                    @if(!auth()->check() || auth()->user()->hasPermission('setting.manage'))
+                    <a href="{{ route('settings.recycle-bin.index') }}"
+                       class="{{ $subLinkBase }} {{ request()->routeIs('settings.recycle-bin*') ? $subLinkActive : $subLinkIdle }}">
+                        <span class="w-1.5 h-1.5 rounded-full shrink-0 {{ request()->routeIs('settings.recycle-bin*') ? 'bg-white' : 'bg-slate-300 dark:bg-slate-600' }}"></span>
+                        <span class="truncate">Recycle Bin &amp; Pemulihan</span>
                     </a>
                     @endif
 

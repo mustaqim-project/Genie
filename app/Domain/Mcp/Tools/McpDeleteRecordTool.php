@@ -76,7 +76,7 @@ class McpDeleteRecordTool implements McpToolInterface
                 if (!$shipment) {
                     return ['success' => false, 'error' => "Shipment '{$id}' tidak ditemukan."];
                 }
-                if (in_array($shipment->status_tahap, ['SPPB_APPROVED', 'CLOSED', 'GATE_OUT'], true)) {
+                if (in_array($shipment->status_tahap, ['SPPB_APPROVED', 'SPPB_RELEASED', 'TRAFFIC_SPPB', 'DELIVERED_POD', 'INVOICED_P19', 'COMPLETED', 'CLOSED', 'GATE_OUT'], true)) {
                     return ['success' => false, 'error' => "Shipment '{$shipment->project_no}' sudah memiliki status {$shipment->status_tahap} dan tidak boleh dihapus."];
                 }
                 $no = $shipment->project_no;
@@ -95,11 +95,20 @@ class McpDeleteRecordTool implements McpToolInterface
                 if (!$invoice) {
                     return ['success' => false, 'error' => "Invoice '{$id}' tidak ditemukan."];
                 }
-                if ($invoice->status === 'PAID') {
-                    return ['success' => false, 'error' => "Invoice '{$invoice->invoice_no}' sudah lunas (PAID) dan tidak dapat dihapus."];
+                if ($invoice->status === 'PAID' || $invoice->hasAnyPayment()) {
+                    return ['success' => false, 'error' => "Invoice '{$invoice->invoice_no}' sudah memiliki pembayaran dan tidak dapat dihapus."];
+                }
+                if (\App\Models\AccountingPeriod::isDateLocked(now()->toDateString())) {
+                    return ['success' => false, 'error' => 'Penghapusan invoice ditolak: Periode akuntansi hari ini telah DIKUNCI.'];
                 }
                 $no = $invoice->invoice_no;
-                $invoice->delete();
+                \Illuminate\Support\Facades\DB::transaction(function () use ($invoice, $reason, $actor) {
+                    $gl = \App\Models\JournalEntry::where('source_type', 'INVOICE')->where('source_id', $invoice->id)->first();
+                    if ($gl) {
+                        app(\App\Services\Accounting\AccountingService::class)->reverseEntry($gl, "Hapus Invoice via MCP: {$reason}", now()->toDateString(), $actor->id);
+                    }
+                    $invoice->delete();
+                });
                 return [
                     'success' => true,
                     'message' => "Invoice '{$no}' berhasil dibatalkan dan dihapus.",
@@ -114,11 +123,20 @@ class McpDeleteRecordTool implements McpToolInterface
                 if (!$bill) {
                     return ['success' => false, 'error' => "Tagihan vendor '{$id}' tidak ditemukan."];
                 }
-                if ($bill->status === 'PAID') {
-                    return ['success' => false, 'error' => "Tagihan vendor '{$bill->ref_no}' sudah berstatus PAID dan tidak dapat dihapus."];
+                if (in_array($bill->status, ['PAID', 'PARTIAL'], true)) {
+                    return ['success' => false, 'error' => "Tagihan vendor '{$bill->ref_no}' sudah berstatus {$bill->status} dan tidak dapat dihapus."];
+                }
+                if (\App\Models\AccountingPeriod::isDateLocked(now()->toDateString())) {
+                    return ['success' => false, 'error' => 'Penghapusan tagihan vendor ditolak: Periode akuntansi hari ini telah DIKUNCI.'];
                 }
                 $no = $bill->ref_no;
-                $bill->delete();
+                \Illuminate\Support\Facades\DB::transaction(function () use ($bill, $reason, $actor) {
+                    $gl = \App\Models\JournalEntry::where('source_type', 'VENDOR_BILL')->where('source_id', $bill->id)->first();
+                    if ($gl) {
+                        app(\App\Services\Accounting\AccountingService::class)->reverseEntry($gl, "Hapus Tagihan Vendor via MCP: {$reason}", now()->toDateString(), $actor->id);
+                    }
+                    $bill->delete();
+                });
                 return [
                     'success' => true,
                     'message' => "Tagihan vendor '{$no}' berhasil dihapus.",

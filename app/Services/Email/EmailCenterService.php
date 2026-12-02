@@ -298,6 +298,25 @@ class EmailCenterService
         return $draft->fresh('attachments');
     }
 
+    public function dispatchScheduledMessage(EmailMessage $msg): EmailMessage
+    {
+        $account = $msg->account()->firstOrFail();
+        if ($msg->status !== 'QUEUED') {
+            return $msg;
+        }
+
+        $msg->update([
+            'folder' => 'sent',
+            'status' => 'SENT',
+            'sent_at' => now(),
+            'message_id' => $msg->message_id ?: $this->generateMessageId($account->email_address),
+        ]);
+
+        $this->dispatchViaAccountSmtp($account, $msg->fresh('attachments'));
+
+        return $msg->fresh('attachments');
+    }
+
     public function cancelScheduled(User $user, EmailMessage $msg): EmailMessage
     {
         $account = $msg->account()->firstOrFail();

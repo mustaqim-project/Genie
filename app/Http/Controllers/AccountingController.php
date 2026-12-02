@@ -28,9 +28,6 @@ class AccountingController extends Controller implements HasMiddleware
      */
     public function index(Request $request)
     {
-        // Pastikan transaksi historis tersinkron ke jurnal umum
-        app(AccountingService::class)->syncHistoricalTransactions();
-
         $activeTab = $request->query('tab', 'pnl'); // pnl, balance_sheet, trial_balance, aging, gl, job_costing
 
         $dateFrom = $request->filled('date_from') ? Carbon::parse($request->date_from)->startOfDay() : now()->startOfYear();
@@ -48,8 +45,7 @@ class AccountingController extends Controller implements HasMiddleware
             ->get()
             ->map(function ($acc) use ($periodAggs) {
                 $agg = $periodAggs->get($acc->id);
-                $total = (float) ($agg->total_credit ?? 0) - (float) ($agg->total_debit ?? 0);
-                $acc->total_amount = max(0, $total);
+                $acc->total_amount = (float) ($agg->total_credit ?? 0) - (float) ($agg->total_debit ?? 0);
                 return $acc;
             });
 
@@ -62,8 +58,7 @@ class AccountingController extends Controller implements HasMiddleware
             ->get()
             ->map(function ($acc) use ($periodAggs) {
                 $agg = $periodAggs->get($acc->id);
-                $total = (float) ($agg->total_debit ?? 0) - (float) ($agg->total_credit ?? 0);
-                $acc->total_amount = max(0, $total);
+                $acc->total_amount = (float) ($agg->total_debit ?? 0) - (float) ($agg->total_credit ?? 0);
                 return $acc;
             });
 
@@ -78,8 +73,7 @@ class AccountingController extends Controller implements HasMiddleware
             ->get()
             ->map(function ($acc) use ($periodAggs) {
                 $agg = $periodAggs->get($acc->id);
-                $total = (float) ($agg->total_debit ?? 0) - (float) ($agg->total_credit ?? 0);
-                $acc->total_amount = max(0, $total);
+                $acc->total_amount = (float) ($agg->total_debit ?? 0) - (float) ($agg->total_credit ?? 0);
                 return $acc;
             });
 
@@ -88,7 +82,7 @@ class AccountingController extends Controller implements HasMiddleware
         $netMarginPct = $totalRevenue > 0 ? round(($netOperatingProfit / $totalRevenue) * 100, 1) : 0;
 
         // =========================================================================
-        // 2. NERACA KEUANGAN (BALANCE SHEET) - SINGLE QUERY AGG
+        // 2. NERACA KEUANGAN (BALANCE SHEET) - CUMULATIVE CONSISTENCY
         // =========================================================================
         $assetAccounts = ChartOfAccount::where('type', 'ASSET')
             ->whereNotNull('parent_id')
@@ -124,9 +118,20 @@ class AccountingController extends Controller implements HasMiddleware
 
         $capitalPaid = $equityAccounts->where('code', '3-1100')->first()?->total_amount ?? 0.00;
         $retainedEarnings = $equityAccounts->where('code', '3-2100')->first()?->total_amount ?? 0.00;
-        $currentEarnings = $netOperatingProfit; // Laba Berjalan dialokasikan ke Ekuitas
+        $otherEquity = $equityAccounts->whereNotIn('code', ['3-1100', '3-2100'])->sum('total_amount');
 
-        $totalEquity = $capitalPaid + $retainedEarnings + $currentEarnings;
+        // Hitung laba berjalan kumulatif dari seluruh akun REVENUE - EXPENSE agar Neraca selalu konsisten dengan Aset & Kewajiban kumulatif
+        $cumRev = ChartOfAccount::where('type', 'REVENUE')->get()->sum(function ($acc) use ($cumulativeAggs) {
+            $agg = $cumulativeAggs->get($acc->id);
+            return (float) ($agg->total_credit ?? 0) - (float) ($agg->total_debit ?? 0);
+        });
+        $cumExp = ChartOfAccount::where('type', 'EXPENSE')->get()->sum(function ($acc) use ($cumulativeAggs) {
+            $agg = $cumulativeAggs->get($acc->id);
+            return (float) ($agg->total_debit ?? 0) - (float) ($agg->total_credit ?? 0);
+        });
+        $currentEarnings = $cumRev - $cumExp;
+
+        $totalEquity = $capitalPaid + $retainedEarnings + $otherEquity + $currentEarnings;
         $balanceDifference = abs($totalAssets - ($totalLiabilities + $totalEquity));
         $isBalanceSheetBalanced = $balanceDifference < 1.00;
 
@@ -601,7 +606,9 @@ class AccountingController extends Controller implements HasMiddleware
                 ->get();
 
             foreach ($closingEntries as $ce) {
-                $ce->lines()->delete();
+                foreach ($ce->lines as $line) {
+                    $line->delete();
+                }
                 $ce->delete();
             }
         });
@@ -609,5 +616,14 @@ class AccountingController extends Controller implements HasMiddleware
         \App\Models\AuditLog::record('REOPEN_ACCOUNTING_PERIOD', 'AccountingPeriod', $period->id, ['is_closed' => true], ['is_closed' => false]);
 
         return back()->with('success', "Periode akuntansi {$period->name} berhasil DIBUKA KEMBALI. Transaksi kini dapat diposting ulang.");
+    }
+
+    /**
+     * Sinkronisasi manual transaksi lampau ke General Ledger (bukan side-effect GET index)
+     */
+    public function syncHistorical()
+    {
+        $res = app(AccountingService::class)->syncHistoricalTransactions();
+        return back()->with('success', "Sinkronisasi GL selesai: {$res['invoices_journaled']} jurnal invoice, {$res['bills_journaled']} jurnal vendor bill.");
     }
 }

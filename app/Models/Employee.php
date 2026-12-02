@@ -41,6 +41,7 @@ class Employee extends Model
         'bpjs_tk_number',
         'bpjs_kes_number',
         'tax_ptkp_status',
+        'tax_id_npwp',
         'face_data',
         'photo_url',
         'phone',

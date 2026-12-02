@@ -10,12 +10,12 @@
         <div>
             <div class="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
                 @if(auth()->user()?->hasPermission('crm.view'))
-                    <a href="{{ route('crm.index') }}" class="hover:text-[#007AFF]">CRM &amp; Relasi</a>
+                    <a href="{{ route('crm.index') }}" class="hover:text-sky-600 dark:hover:text-sky-400">CRM &amp; Relasi</a>
                 @else
-                    <a href="{{ route('dashboard') }}" class="hover:text-[#007AFF]">Operasional</a>
+                    <a href="{{ route('dashboard') }}" class="hover:text-sky-600 dark:hover:text-sky-400">Operasional</a>
                 @endif
                 <span>/</span>
-                <span class="text-[#007AFF] dark:text-[#0A84FF]">Master Vendor</span>
+                <span class="text-sky-600 dark:text-sky-400">Master Vendor</span>
             </div>
             <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white mt-1">
                 Master Vendor Pelayaran &amp; Pengiriman Truk
@@ -83,7 +83,7 @@
     <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] p-3.5 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div class="flex flex-wrap items-center gap-1.5">
             <a href="{{ route('vendors.index', array_filter(['search' => $search, 'status' => $statusFilter])) }}"
-               class="px-3 py-1.5 rounded-xl text-xs font-semibold transition-all {{ empty($vendorType) ? 'bg-[#007AFF] text-white shadow-xs' : 'bg-slate-100 dark:bg-white/[0.06] text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-white/[0.1]' }}">
+               class="px-3 py-1.5 rounded-xl text-xs font-semibold transition-all {{ empty($vendorType) ? 'bg-sky-600 text-white shadow-xs' : 'bg-slate-100 dark:bg-white/[0.06] text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-white/[0.1]' }}">
                 Semua ({{ $stats['total'] ?? 0 }})
             </a>
             <a href="{{ route('vendors.index', array_filter(['vendor_type' => 'SHIPPING_LINE', 'search' => $search, 'status' => $statusFilter])) }}"
@@ -138,7 +138,7 @@
                                     <span class="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase {{ $isTruck ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300' : 'bg-sky-500/15 text-sky-700 dark:text-sky-300' }}">
                                         {{ $isTruck ? 'Truk' : 'Pelayaran' }}
                                     </span>
-                                    <a href="{{ route('vendors.show', $vendor->id) }}" class="font-bold text-slate-900 dark:text-white hover:text-[#007AFF] transition-colors">
+                                    <a href="{{ route('vendors.show', $vendor->id) }}" class="font-bold text-slate-900 dark:text-white hover:text-sky-600 dark:hover:text-sky-400 transition-colors">
                                         {{ $vendor->name }}
                                     </a>
                                 </div>
@@ -201,7 +201,7 @@
                                             @if($vendor->pic_email)
                                                 <a href="{{ route('email-center.index', ['account' => $isTruck ? 'traffic' : 'do', 'compose' => 1, 'to' => $vendor->pic_email, 'subject' => 'Koordinasi Operasional ' . $vendor->name]) }}"
                                                    class="flex items-center gap-2 px-3 py-2 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10">
-                                                    <i data-lucide="mail" class="w-3.5 h-3.5 text-[#007AFF]"></i>
+                                                    <i data-lucide="mail" class="w-3.5 h-3.5 text-sky-600 dark:text-sky-400"></i>
                                                     <span>Kirim Email</span>
                                                 </a>
                                             @endif

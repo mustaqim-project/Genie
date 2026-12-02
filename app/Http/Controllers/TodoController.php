@@ -221,4 +221,13 @@ class TodoController extends Controller implements HasMiddleware
 
         return back();
     }
+
+    public function markAllNotificationsRead()
+    {
+        ErpNotification::where('user_id', auth()->id())
+            ->whereNull('read_at')
+            ->update(['read_at' => now()]);
+
+        return back()->with('success', 'Seluruh notifikasi ditandai telah dibaca.');
+    }
 }

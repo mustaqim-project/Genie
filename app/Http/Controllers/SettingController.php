@@ -94,7 +94,7 @@ class SettingController extends Controller implements HasMiddleware
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'email' => 'required|email|unique:users,email',
-            'password' => 'required|string|min:6',
+            'password' => 'required|string|min:8',
             'role_id' => 'required|exists:roles,id',
             'phone' => 'nullable|string|max:20',
             'job_title' => 'nullable|string|max:100',
@@ -172,7 +172,7 @@ class SettingController extends Controller implements HasMiddleware
     public function resetUserPassword(Request $request, User $user)
     {
         $request->validate([
-            'password' => 'required|string|min:6',
+            'password' => 'required|string|min:8',
         ]);
 
         $user->update([

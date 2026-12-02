@@ -9,9 +9,9 @@
     <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
             <div class="flex items-center gap-2 text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
-                <a href="{{ route('email-center.index') }}" class="hover:text-[#007AFF]">Email Center</a>
+                <a href="{{ route('email-center.index') }}" class="hover:text-sky-600 dark:hover:text-sky-400">Email Center</a>
                 <span>/</span>
-                <span class="text-[#007AFF] dark:text-[#0A84FF]">Automation Rules</span>
+                <span class="text-sky-600 dark:text-sky-400">Automation Rules</span>
             </div>
             <h1 class="text-lg font-bold text-slate-900 dark:text-white mt-1">
                 Otomasi Email Multi-Modul (Rate-Limit, Idempotency &amp; Approval Gate)

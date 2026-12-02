@@ -58,6 +58,11 @@ class FinanceRecordCashMutationTool implements McpToolInterface
         $amount = ($type === 'OUT') ? -$rawAmount : $rawAmount;
         $description = trim((string) ($arguments['description'] ?? 'Mutasi Kas/Bank'));
 
+        $trxDate = now()->toDateString();
+        if (\App\Models\AccountingPeriod::isDateLocked($trxDate)) {
+            return ['success' => false, 'error' => "Mutasi kas ditolak: Tanggal [{$trxDate}] berada pada periode akuntansi yang telah DIKUNCI."];
+        }
+
         $account = null;
         if (!empty($arguments['account_name'])) {
             $name = trim($arguments['account_name']);
@@ -71,20 +76,37 @@ class FinanceRecordCashMutationTool implements McpToolInterface
         }
 
         if (!$account) {
-            $account = CashBankAccount::create([
-                'name' => 'BCA Operasional Utama',
-                'bank' => 'BCA',
-                'account_no' => '521-098-2811',
-            ]);
+            return ['success' => false, 'error' => 'Belum ada rekening Kas/Bank terdaftar. Silakan buat rekening terlebih dahulu melalui menu Finance > Kas & Bank.'];
         }
 
-        $trx = CashBankTransaction::create([
-            'account_id' => $account->id,
-            'trx_date' => now(),
-            'amount' => $amount,
-            'description' => $description,
-            'reconciled' => true,
-        ]);
+        try {
+            $trx = \Illuminate\Support\Facades\DB::transaction(function () use ($account, $type, $rawAmount, $amount, $trxDate, $description) {
+                $lockedAcc = CashBankAccount::lockForUpdate()->findOrFail($account->id);
+                if ($type === 'OUT' && (float) $lockedAcc->transactions()->sum('amount') < $rawAmount) {
+                    throw new \DomainException("Saldo rekening [{$lockedAcc->name}] tidak mencukupi untuk pengeluaran Rp " . number_format($rawAmount, 0, ',', '.') . '.');
+                }
+
+                $trx = CashBankTransaction::create([
+                    'account_id' => $lockedAcc->id,
+                    'trx_date' => $trxDate,
+                    'amount' => $amount,
+                    'description' => $description,
+                    'reconciled' => false,
+                    'ref_type' => 'MANUAL_CASH_MCP',
+                ]);
+
+                app(\App\Services\Accounting\AccountingService::class)->recordCashBankManualMutation(
+                    $lockedAcc,
+                    $trx,
+                    'MANUAL_CASH',
+                    auth()->id()
+                );
+
+                return $trx;
+            });
+        } catch (\DomainException $e) {
+            return ['success' => false, 'error' => $e->getMessage()];
+        }
 
         return [
             'success' => true,

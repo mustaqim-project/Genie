@@ -131,6 +131,12 @@ class McpApproveActionTool implements McpToolInterface
                     return ['success' => false, 'error' => "Tagihan vendor '{$targetId}' tidak ditemukan."];
                 }
 
+                if (!$actor->isSuperAdmin() && $bill->created_by_user_id && (string) $bill->created_by_user_id === (string) $actor->id) {
+                    throw new \Illuminate\Auth\Access\AuthorizationException(
+                        'Pelanggaran Segregation of Duties (SoD): Pembuat tagihan vendor tidak diizinkan menyetujui tagihannya sendiri via MCP.'
+                    );
+                }
+
                 if ($bill->status !== 'PENDING') {
                     return [
                         'success' => false,

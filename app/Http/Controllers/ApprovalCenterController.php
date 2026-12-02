@@ -1,0 +1,452 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Approval;
+use App\Models\AttendanceCorrection;
+use App\Models\AuditLog;
+use App\Models\CashAdvance;
+use App\Models\ClientHsCode;
+use App\Models\DoPaymentRequest;
+use App\Models\EmailAutomationLog;
+use App\Models\ExpenseRequest;
+use App\Models\LeaveRequest;
+use App\Models\OvertimeRequest;
+use App\Models\PayrollRun;
+use App\Models\ProjectJumpRequest;
+use App\Models\Quotation;
+use App\Models\Shipment;
+use App\Models\VendorBill;
+use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+
+class ApprovalCenterController extends Controller implements HasMiddleware
+{
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:approval.view|dashboard.view', only: ['index']),
+            new Middleware('permission:approval.manage|finance.ap_approve|finance.manage|document.approve|hrm.manage|crm.deal|setting.manage', only: ['decide']),
+        ];
+    }
+
+    public function index(Request $request)
+    {
+        $user = $request->user();
+        $tab = $request->query('tab', 'pending');
+        $moduleFilter = $request->query('module', 'ALL');
+
+        $allItems = $this->collectUnifiedApprovals($user);
+
+        $pendingItems = $allItems->where('status_bucket', 'PENDING');
+        $submittedItems = $allItems->filter(fn ($i) => $i['requester_id'] && (string) $i['requester_id'] === (string) $user->id);
+        $approvedItems = $allItems->where('status_bucket', 'APPROVED');
+        $rejectedItems = $allItems->where('status_bucket', 'REJECTED');
+
+        $activeItems = match ($tab) {
+            'submitted' => $submittedItems,
+            'approved' => $approvedItems,
+            'rejected' => $rejectedItems,
+            default => $pendingItems,
+        };
+
+        if ($moduleFilter !== 'ALL') {
+            $activeItems = $activeItems->where('module', $moduleFilter);
+        }
+
+        $stats = [
+            'pending' => $pendingItems->count(),
+            'submitted' => $submittedItems->count(),
+            'approved' => $approvedItems->count(),
+            'rejected' => $rejectedItems->count(),
+        ];
+
+        $approvalRules = [
+            ['module' => 'Finance AP', 'trigger' => 'Vendor Bill > Rp 10.000.000', 'approver' => 'R-OWN (Pimpinan)', 'sod' => 'Pembuat tidak boleh approve sendiri (BR-01)'],
+            ['module' => 'CRM Quotation', 'trigger' => 'Diskon > 10%', 'approver' => 'R-OWN (Pimpinan)', 'sod' => 'Sales / AM pembuat tidak boleh approve sendiri (BR-02)'],
+            ['module' => 'Customs / F16', 'trigger' => 'Lompat Tahap Proyek (Stage Jump)', 'approver' => 'R-DOC-SPV / R-OWN', 'sod' => 'Pengaju jump tidak boleh approve sendiri (F16)'],
+            ['module' => 'Document Review', 'trigger' => 'Approval Draft PIB/PEB', 'approver' => 'Customer / R-DOC-SPV / R-MGR', 'sod' => 'Staf pengirim review tidak boleh approve sendiri'],
+            ['module' => 'Finance Expense', 'trigger' => 'Pengajuan Biaya Operasional', 'approver' => 'R-FIN / R-OWN', 'sod' => 'Requester tidak boleh approve/cairkan sendiri'],
+            ['module' => 'DO Payment', 'trigger' => 'Permohonan Pembayaran DO Pelayaran', 'approver' => 'R-FIN', 'sod' => 'Pemohon DO tidak boleh bayar sendiri'],
+            ['module' => 'HRM Leave/OT/Kasbon', 'trigger' => 'Cuti, Lembur, Kasbon, Koreksi Absen', 'approver' => 'R-HR / R-MGR / R-OWN', 'sod' => 'Pegawai bersangkutan dilarang self-approve'],
+            ['module' => 'Payroll Run', 'trigger' => 'Persetujuan Run Gaji sebelum Disburse', 'approver' => 'R-OWN / R-HR', 'sod' => 'Wajib status APPROVED sebelum DISBURSED'],
+            ['module' => 'Email Automation', 'trigger' => 'Rule dengan requires_approval = true', 'approver' => 'R-ADM / R-OWN / Manager', 'sod' => 'Tidak boleh terkirim sebelum disetujui'],
+        ];
+
+        $historyLogs = AuditLog::with('actor')
+            ->where('action', 'like', '%APPROV%')
+            ->orWhere('action', 'like', '%REJECT%')
+            ->latest('created_at')
+            ->limit(30)
+            ->get();
+
+        return view('approvals.index', compact(
+            'tab',
+            'moduleFilter',
+            'activeItems',
+            'stats',
+            'approvalRules',
+            'historyLogs'
+        ));
+    }
+
+    public function decide(Request $request)
+    {
+        $validated = $request->validate([
+            'source_type' => 'required|string',
+            'source_id' => 'required|string',
+            'decision' => 'required|in:APPROVE,REJECT',
+            'reason' => 'nullable|string|max:500',
+        ]);
+
+        $user = $request->user();
+        $type = strtoupper($validated['source_type']);
+        $id = $validated['source_id'];
+        $decision = $validated['decision'];
+        $reason = trim((string) ($validated['reason'] ?? ''));
+
+        try {
+            switch ($type) {
+                case 'VENDOR_BILL':
+                    if (!$user->isSuperAdmin() && !$user->hasPermission('finance.ap_approve')) {
+                        abort(403, 'Membutuhkan izin finance.ap_approve.');
+                    }
+                    $bill = VendorBill::findOrFail($id);
+                    if (!$user->isSuperAdmin() && $bill->created_by_user_id && (string) $bill->created_by_user_id === (string) $user->id) {
+                        throw new \DomainException('Pelanggaran SoD: Pembuat tagihan vendor tidak boleh menyetujui tagihannya sendiri.');
+                    }
+                    if ($decision === 'APPROVE') {
+                        app(VendorBillController::class)->approve($id, $request);
+                    } else {
+                        $request->merge(['reason' => $reason ?: 'Ditolak melalui Approval Center']);
+                        app(VendorBillController::class)->reject($id, $request);
+                    }
+                    break;
+
+                case 'EXPENSE_REQUEST':
+                    if (!$user->isSuperAdmin() && !$user->hasAnyPermission(['finance.manage', 'finance.ap_approve'])) {
+                        abort(403, 'Membutuhkan izin finance.manage atau finance.ap_approve.');
+                    }
+                    $exp = ExpenseRequest::findOrFail($id);
+                    if (!$user->isSuperAdmin() && $exp->requested_by_user_id && (string) $exp->requested_by_user_id === (string) $user->id) {
+                        throw new \DomainException('Pelanggaran SoD: Pengaju expense tidak boleh menyetujui sendiri.');
+                    }
+                    if ($decision === 'APPROVE') {
+                        app(FinanceOpsController::class)->approveExpense($id, $request);
+                    } else {
+                        $request->merge(['reason' => $reason ?: 'Ditolak melalui Approval Center']);
+                        app(FinanceOpsController::class)->rejectExpense($id, $request);
+                    }
+                    break;
+
+                case 'QUOTATION_DISCOUNT':
+                    if (!$user->isSuperAdmin() && !$user->hasRole(['R-OWN', 'R-ADM'])) {
+                        abort(403, 'Hanya Pimpinan (R-OWN) yang berwenang menyetujui diskon > 10%.');
+                    }
+                    $request->merge(['action' => $decision, 'notes' => $reason ?: 'Diproses melalui Approval Center']);
+                    app(QuotationController::class)->approveDiscount($id, $request);
+                    break;
+
+                case 'JUMP_REQUEST':
+                    if (!$user->isSuperAdmin() && !$user->hasPermission('document.approve')) {
+                        abort(403, 'Membutuhkan izin document.approve.');
+                    }
+                    if ($decision === 'APPROVE') {
+                        app(BatchImportController::class)->approveJumpRequest($id, $request);
+                    } else {
+                        $request->merge(['reason' => $reason ?: 'Ditolak melalui Approval Center']);
+                        app(BatchImportController::class)->rejectJumpRequest($id, $request);
+                    }
+                    break;
+
+                case 'LEAVE_REQUEST':
+                    if (!$user->isSuperAdmin() && !$user->hasPermission('hrm.manage')) {
+                        abort(403, 'Membutuhkan izin hrm.manage.');
+                    }
+                    $leave = LeaveRequest::with('employee')->findOrFail($id);
+                    if ($decision === 'APPROVE') {
+                        app(HrmController::class)->approveLeave($request, $leave);
+                    } else {
+                        app(HrmController::class)->rejectLeave($request, $leave);
+                    }
+                    break;
+
+                case 'OVERTIME_REQUEST':
+                    if (!$user->isSuperAdmin() && !$user->hasPermission('hrm.manage')) {
+                        abort(403, 'Membutuhkan izin hrm.manage.');
+                    }
+                    $ot = OvertimeRequest::with('employee')->findOrFail($id);
+                    if ($decision === 'APPROVE') {
+                        app(HrmController::class)->approveOvertime($ot);
+                    } else {
+                        app(HrmController::class)->rejectOvertime($ot);
+                    }
+                    break;
+
+                case 'CASH_ADVANCE':
+                    if (!$user->isSuperAdmin() && !$user->hasAnyPermission(['hrm.manage', 'finance.ap_approve'])) {
+                        abort(403, 'Membutuhkan izin hrm.manage atau finance.ap_approve.');
+                    }
+                    $loan = CashAdvance::with('employee')->findOrFail($id);
+                    if ($decision === 'APPROVE') {
+                        app(HrmController::class)->approveCashAdvance($request, $loan);
+                    } else {
+                        app(HrmController::class)->rejectCashAdvance($request, $loan);
+                    }
+                    break;
+
+                case 'ATTENDANCE_CORRECTION':
+                    if (!$user->isSuperAdmin() && !$user->hasPermission('hrm.manage')) {
+                        abort(403, 'Membutuhkan izin hrm.manage.');
+                    }
+                    $corr = AttendanceCorrection::with('employee')->findOrFail($id);
+                    if ($decision === 'APPROVE') {
+                        app(HrmController::class)->approveCorrection($corr);
+                    } else {
+                        app(HrmController::class)->rejectCorrection($corr, $request);
+                    }
+                    break;
+
+                case 'PAYROLL_RUN':
+                    if (!$user->isSuperAdmin() && !$user->hasAnyPermission(['hrm.manage', 'finance.ap_approve'])) {
+                        abort(403, 'Membutuhkan izin hrm.manage atau finance.ap_approve.');
+                    }
+                    $run = PayrollRun::findOrFail($id);
+                    if ($decision === 'APPROVE') {
+                        app(HrmController::class)->approvePayrollRun($run);
+                    } else {
+                        return back()->with('info', 'Payroll Draft tetap dipertahankan sebagai DRAFT untuk perbaikan HR.');
+                    }
+                    break;
+
+                case 'EMAIL_AUTOMATION':
+                    if (!$user->isSuperAdmin() && !$user->hasPermission('setting.manage')) {
+                        abort(403, 'Membutuhkan izin setting.manage.');
+                    }
+                    if ($decision === 'APPROVE') {
+                        app(EmailCenterController::class)->approveAutomationLog($request, $id);
+                    } else {
+                        app(EmailCenterController::class)->rejectAutomationLog($request, $id);
+                    }
+                    break;
+
+                case 'CLIENT_HS_CODE':
+                    if (!$user->isSuperAdmin() && !$user->hasAnyPermission(['document.approve', 'document.verify'])) {
+                        abort(403, 'Membutuhkan izin document.approve.');
+                    }
+                    if ($decision === 'APPROVE') {
+                        app(ClientHsCodeController::class)->approve($request, $id);
+                    } else {
+                        ClientHsCode::where('id', $id)->update(['approval_status' => 'REJECTED']);
+                    }
+                    break;
+
+                default:
+                    return back()->with('error', "Tipe approval '{$type}' tidak dikenali.");
+            }
+        } catch (\DomainException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        return back()->with('success', "Keputusan {$decision} berhasil diproses pada Pusat Approval Terpadu.");
+    }
+
+    protected function collectUnifiedApprovals($user): Collection
+    {
+        $items = collect();
+
+        foreach (VendorBill::with(['shipment', 'createdBy'])->latest()->take(50)->get() as $b) {
+            $bucket = $b->status === 'PENDING' ? 'PENDING' : ($b->status === 'REJECTED' ? 'REJECTED' : 'APPROVED');
+            $items->push([
+                'source_type' => 'VENDOR_BILL',
+                'source_id' => $b->id,
+                'module' => 'FINANCE_AP',
+                'doc_no' => $b->ref_no,
+                'title' => "Vendor Bill ({$b->vendor_type_label})",
+                'requester_id' => $b->created_by_user_id,
+                'requester_name' => $b->createdBy?->name ?? 'Finance Staff',
+                'amount' => (float) $b->amount,
+                'status' => $b->status,
+                'status_bucket' => $bucket,
+                'approver_role' => 'R-OWN',
+                'project_no' => $b->shipment?->project_no,
+                'link' => route('finance.bills.index'),
+                'created_at' => $b->created_at,
+                'can_decide' => $b->status === 'PENDING' && ($user->isSuperAdmin() || $user->hasPermission('finance.ap_approve')),
+            ]);
+        }
+
+        foreach (ExpenseRequest::with(['shipment', 'requester'])->latest()->take(50)->get() as $e) {
+            $bucket = $e->status === 'PENDING' ? 'PENDING' : ($e->status === 'REJECTED' ? 'REJECTED' : 'APPROVED');
+            $items->push([
+                'source_type' => 'EXPENSE_REQUEST',
+                'source_id' => $e->id,
+                'module' => 'FINANCE_EXPENSE',
+                'doc_no' => $e->request_no,
+                'title' => "{$e->category}: {$e->description}",
+                'requester_id' => $e->requested_by_user_id,
+                'requester_name' => $e->requester?->name ?? $e->requester_division,
+                'amount' => (float) $e->amount_idr,
+                'status' => $e->status,
+                'status_bucket' => $bucket,
+                'approver_role' => 'R-FIN / R-OWN',
+                'project_no' => $e->shipment?->project_no,
+                'link' => route('finance.approvals'),
+                'created_at' => $e->created_at,
+                'can_decide' => $e->status === 'PENDING' && ($user->isSuperAdmin() || $user->hasAnyPermission(['finance.manage', 'finance.ap_approve'])),
+            ]);
+        }
+
+        foreach (Quotation::with('client')->where('discount_approval_status', '!=', 'NOT_REQUIRED')->latest()->take(40)->get() as $q) {
+            $bucket = $q->discount_approval_status === 'PENDING_APPROVAL' ? 'PENDING' : ($q->discount_approval_status === 'REJECTED' ? 'REJECTED' : 'APPROVED');
+            $items->push([
+                'source_type' => 'QUOTATION_DISCOUNT',
+                'source_id' => $q->id,
+                'module' => 'CRM_QUOTATION',
+                'doc_no' => $q->quotation_no,
+                'title' => 'Approval Diskon Penawaran > 10% (' . ($q->client?->name ?? '-') . ')',
+                'requester_id' => $q->created_by_user_id,
+                'requester_name' => 'Account Manager',
+                'amount' => (float) $q->total_idr,
+                'status' => $q->discount_approval_status,
+                'status_bucket' => $bucket,
+                'approver_role' => 'R-OWN',
+                'project_no' => null,
+                'link' => route('crm.quotations.index'),
+                'created_at' => $q->created_at,
+                'can_decide' => $q->discount_approval_status === 'PENDING_APPROVAL' && ($user->isSuperAdmin() || $user->hasRole(['R-OWN', 'R-ADM'])),
+            ]);
+        }
+
+        foreach (ProjectJumpRequest::with(['shipment', 'requester'])->latest()->take(40)->get() as $j) {
+            $bucket = $j->status === 'PENDING' ? 'PENDING' : ($j->status === 'REJECTED' ? 'REJECTED' : 'APPROVED');
+            $items->push([
+                'source_type' => 'JUMP_REQUEST',
+                'source_id' => $j->id,
+                'module' => 'CUSTOMS_F16',
+                'doc_no' => $j->shipment?->project_no ?? $j->id,
+                'title' => "F16 Stage Jump: {$j->from_stage} -> {$j->to_stage}",
+                'requester_id' => $j->requested_by_id,
+                'requester_name' => $j->requester?->name ?? 'Staff Dokumen',
+                'amount' => null,
+                'status' => $j->status,
+                'status_bucket' => $bucket,
+                'approver_role' => 'R-DOC-SPV',
+                'project_no' => $j->shipment?->project_no,
+                'link' => route('core.import.jump-requests.index'),
+                'created_at' => $j->created_at,
+                'can_decide' => $j->status === 'PENDING' && ($user->isSuperAdmin() || $user->hasPermission('document.approve')),
+            ]);
+        }
+
+        foreach (LeaveRequest::with('employee')->latest('created_at')->take(30)->get() as $l) {
+            $bucket = $l->status === 'PENDING' ? 'PENDING' : ($l->status === 'REJECTED' ? 'REJECTED' : 'APPROVED');
+            $items->push([
+                'source_type' => 'LEAVE_REQUEST',
+                'source_id' => $l->id,
+                'module' => 'HRM',
+                'doc_no' => $l->employee?->nik ?? '-',
+                'title' => "Cuti {$l->kind} ({$l->employee?->full_name})",
+                'requester_id' => $l->employee?->user_id,
+                'requester_name' => $l->employee?->full_name ?? '-',
+                'amount' => null,
+                'status' => $l->status,
+                'status_bucket' => $bucket,
+                'approver_role' => 'R-HR',
+                'project_no' => null,
+                'link' => route('hrm.index', ['tab' => 'leaves']),
+                'created_at' => $l->created_at,
+                'can_decide' => $l->status === 'PENDING' && ($user->isSuperAdmin() || $user->hasPermission('hrm.manage')),
+            ]);
+        }
+
+        foreach (OvertimeRequest::with('employee')->latest('created_at')->take(30)->get() as $o) {
+            $bucket = $o->status === 'PENDING' ? 'PENDING' : ($o->status === 'REJECTED' ? 'REJECTED' : 'APPROVED');
+            $items->push([
+                'source_type' => 'OVERTIME_REQUEST',
+                'source_id' => $o->id,
+                'module' => 'HRM',
+                'doc_no' => $o->employee?->nik ?? '-',
+                'title' => "Lembur {$o->hours} jam ({$o->employee?->full_name})",
+                'requester_id' => $o->employee?->user_id,
+                'requester_name' => $o->employee?->full_name ?? '-',
+                'amount' => (float) ($o->computed_incentive_idr ?? 0) + (float) ($o->computed_meal_idr ?? 0),
+                'status' => $o->status,
+                'status_bucket' => $bucket,
+                'approver_role' => 'R-HR',
+                'project_no' => null,
+                'link' => route('hrm.index', ['tab' => 'overtime']),
+                'created_at' => $o->created_at,
+                'can_decide' => $o->status === 'PENDING' && ($user->isSuperAdmin() || $user->hasPermission('hrm.manage')),
+            ]);
+        }
+
+        foreach (CashAdvance::with('employee')->latest('created_at')->take(30)->get() as $ca) {
+            $bucket = $ca->status === 'PENDING_APPROVAL' ? 'PENDING' : ($ca->status === 'REJECTED' ? 'REJECTED' : 'APPROVED');
+            $items->push([
+                'source_type' => 'CASH_ADVANCE',
+                'source_id' => $ca->id,
+                'module' => 'HRM',
+                'doc_no' => $ca->employee?->nik ?? '-',
+                'title' => "Kasbon Pegawai ({$ca->employee?->full_name})",
+                'requester_id' => $ca->employee?->user_id,
+                'requester_name' => $ca->employee?->full_name ?? '-',
+                'amount' => (float) $ca->amount,
+                'status' => $ca->status,
+                'status_bucket' => $bucket,
+                'approver_role' => 'R-HR / R-FIN',
+                'project_no' => null,
+                'link' => route('hrm.index', ['tab' => 'loans']),
+                'created_at' => $ca->created_at,
+                'can_decide' => $ca->status === 'PENDING_APPROVAL' && ($user->isSuperAdmin() || $user->hasAnyPermission(['hrm.manage', 'finance.ap_approve'])),
+            ]);
+        }
+
+        foreach (PayrollRun::latest('period')->take(12)->get() as $pr) {
+            $bucket = $pr->status === 'DRAFT' ? 'PENDING' : 'APPROVED';
+            $items->push([
+                'source_type' => 'PAYROLL_RUN',
+                'source_id' => $pr->id,
+                'module' => 'HRM_PAYROLL',
+                'doc_no' => $pr->period,
+                'title' => "Approval Payroll Run {$pr->period}",
+                'requester_id' => null,
+                'requester_name' => 'HR Payroll',
+                'amount' => null,
+                'status' => $pr->status,
+                'status_bucket' => $bucket,
+                'approver_role' => 'R-OWN / R-HR',
+                'project_no' => null,
+                'link' => route('hrm.index', ['tab' => 'payroll']),
+                'created_at' => $pr->created_at,
+                'can_decide' => $pr->status === 'DRAFT' && ($user->isSuperAdmin() || $user->hasAnyPermission(['hrm.manage', 'finance.ap_approve'])),
+            ]);
+        }
+
+        foreach (EmailAutomationLog::with('rule')->latest('created_at')->take(30)->get() as $el) {
+            $bucket = $el->status === 'PENDING_APPROVAL' ? 'PENDING' : ($el->status === 'REJECTED' ? 'REJECTED' : 'APPROVED');
+            $items->push([
+                'source_type' => 'EMAIL_AUTOMATION',
+                'source_id' => $el->id,
+                'module' => 'EMAIL_AUTOMATION',
+                'doc_no' => $el->rule?->event_key ?? 'AUTO-MAIL',
+                'title' => "Otomasi Email: {$el->subject} -> {$el->recipient_email}",
+                'requester_id' => null,
+                'requester_name' => 'Automation Engine',
+                'amount' => null,
+                'status' => $el->status,
+                'status_bucket' => $bucket,
+                'approver_role' => 'R-ADM / R-OWN',
+                'project_no' => null,
+                'link' => route('email-center.automations'),
+                'created_at' => $el->created_at,
+                'can_decide' => $el->status === 'PENDING_APPROVAL' && ($user->isSuperAdmin() || $user->hasPermission('setting.manage')),
+            ]);
+        }
+
+        return $items->sortByDesc('created_at')->values();
+    }
+}

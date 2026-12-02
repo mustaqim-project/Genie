@@ -180,9 +180,11 @@ class M1HrmStorageAuditSecurityTest extends TestCase
             'lat' => -6.2297,
             'lng' => 106.8294,
             'face_match' => 1.0,
+            'notes' => 'SEC04_SPOOFED_FACE_MATCH_ONLY',
         ])->assertRedirect();
 
         $hrLog = AttendanceLog::where('employee_id', $this->docEmployee->id)
+            ->where('notes', 'SEC04_SPOOFED_FACE_MATCH_ONLY')
             ->latest('created_at')
             ->firstOrFail();
 

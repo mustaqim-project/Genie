@@ -71,8 +71,8 @@
                 </span>
                 @endif
 
-                <!-- Quick Role Switcher (Non-Production / Sandbox Demo Only) -->
-                @if(!app()->isProduction() && \Illuminate\Support\Facades\Route::has('quick-login'))
+                <!-- Quick Role Switcher (Local / Testing Only) -->
+                @if(app()->environment(['local', 'testing']) && \Illuminate\Support\Facades\Route::has('quick-login'))
                 <div class="relative" x-data="{ openRole: false }">
                     <button @click="openRole = !openRole" 
                             type="button"
@@ -172,9 +172,19 @@
                          x-transition:leave-start="transform opacity-100 scale-100"
                          x-transition:leave-end="transform opacity-0 scale-95"
                          class="absolute right-0 mt-2 w-80 rounded-[12px] bg-white/95 dark:bg-[#1C1C1E]/95 backdrop-blur-2xl border border-black/10 dark:border-white/10 shadow-xl py-1.5 z-50 text-[12px]">
-                        <div class="px-3 py-2 border-b border-black/5 dark:border-white/5 flex items-center justify-between">
+                        <div class="px-3 py-2 border-b border-black/5 dark:border-white/5 flex items-center justify-between gap-2">
                             <span class="font-semibold text-black dark:text-white text-[11px]">Pemberitahuan &amp; To-Do Harian</span>
-                            <span class="text-[10px] px-1.5 py-0.5 rounded-full bg-[#0284c7]/10 text-[#0284c7] dark:text-[#0A84FF] font-medium font-mono">{{ $unreadNotifCount }} Baru</span>
+                            <div class="flex items-center gap-1.5">
+                                @if($unreadNotifCount > 0)
+                                    <form action="{{ route('todos.notifications.read-all') }}" method="POST" class="inline">
+                                        @csrf
+                                        <button type="submit" class="text-[10px] font-semibold text-slate-500 hover:text-sky-600 dark:text-slate-400 dark:hover:text-sky-400 cursor-pointer">
+                                            Tandai Semua
+                                        </button>
+                                    </form>
+                                @endif
+                                <span class="text-[10px] px-1.5 py-0.5 rounded-full bg-[#0284c7]/10 text-[#0284c7] dark:text-[#0A84FF] font-medium font-mono">{{ $unreadNotifCount }} Baru</span>
+                            </div>
                         </div>
                         <div class="divide-y divide-black/5 dark:divide-white/5 max-h-72 overflow-y-auto">
                             @forelse($erpNotifications as $notif)

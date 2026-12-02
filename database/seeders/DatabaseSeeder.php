@@ -101,6 +101,12 @@ class DatabaseSeeder extends Seeder
             // Setting
             ['code' => 'setting.view', 'name' => 'Melihat Pengaturan Sistem', 'module' => 'Setting'],
             ['code' => 'setting.manage', 'name' => 'Mengelola Pengguna & Hak Akses RBAC', 'module' => 'Setting'],
+
+            // Project & Approval Center
+            ['code' => 'project.view', 'name' => 'Melihat Proyek & Tugas Operasional', 'module' => 'Proyek & Tugas'],
+            ['code' => 'project.manage', 'name' => 'Mengelola Proyek & Delegasi Tugas', 'module' => 'Proyek & Tugas'],
+            ['code' => 'approval.view', 'name' => 'Melihat Pusat Persetujuan Terpadu', 'module' => 'Approval Center'],
+            ['code' => 'approval.manage', 'name' => 'Memproses & Delegasi Persetujuan Terpadu', 'module' => 'Approval Center'],
         ];
 
         $permissions = [];
@@ -121,6 +127,8 @@ class DatabaseSeeder extends Seeder
             $permissions['document.create']->id,
             $permissions['document.edit']->id,
             $permissions['document.verify']->id,
+            $permissions['project.view']->id,
+            $permissions['approval.view']->id,
         ]);
         $roles['R-DOC-SPV']->permissions()->sync([
             $permissions['dashboard.view']->id,
@@ -133,6 +141,10 @@ class DatabaseSeeder extends Seeder
             $permissions['document.submit']->id,
             $permissions['ceisa.submit']->id,
             $permissions['workflow.rollback_stage']->id,
+            $permissions['project.view']->id,
+            $permissions['project.manage']->id,
+            $permissions['approval.view']->id,
+            $permissions['approval.manage']->id,
         ]);
 
         // R-DO
@@ -142,6 +154,8 @@ class DatabaseSeeder extends Seeder
             $permissions['do.manage']->id,
             $permissions['do.process']->id,
             $permissions['do.release']->id,
+            $permissions['project.view']->id,
+            $permissions['approval.view']->id,
         ]);
 
         // R-TRF & R-FLD
@@ -151,6 +165,8 @@ class DatabaseSeeder extends Seeder
             $permissions['traffic.manage']->id,
             $permissions['traffic.process']->id,
             $permissions['traffic.gateout']->id,
+            $permissions['project.view']->id,
+            $permissions['approval.view']->id,
         ]);
         $roles['R-FLD']->permissions()->sync([
             $permissions['traffic.view']->id,
@@ -169,6 +185,9 @@ class DatabaseSeeder extends Seeder
             $permissions['finance.bill']->id,
             $permissions['accounting.view']->id,
             $permissions['accounting.manage']->id,
+            $permissions['project.view']->id,
+            $permissions['approval.view']->id,
+            $permissions['approval.manage']->id,
         ]);
 
         // R-HR
@@ -176,6 +195,9 @@ class DatabaseSeeder extends Seeder
             $permissions['dashboard.view']->id,
             $permissions['hrm.view']->id,
             $permissions['hrm.manage']->id,
+            $permissions['project.view']->id,
+            $permissions['approval.view']->id,
+            $permissions['approval.manage']->id,
         ]);
 
         // R-CS & R-AM
@@ -183,6 +205,7 @@ class DatabaseSeeder extends Seeder
             $permissions['dashboard.view']->id,
             $permissions['crm.view']->id,
             $permissions['crm.manage']->id,
+            $permissions['project.view']->id,
         ]);
         $roles['R-AM']->permissions()->sync([
             $permissions['dashboard.view']->id,
@@ -190,6 +213,8 @@ class DatabaseSeeder extends Seeder
             $permissions['crm.view']->id,
             $permissions['crm.manage']->id,
             $permissions['crm.deal']->id,
+            $permissions['project.view']->id,
+            $permissions['approval.view']->id,
         ]);
 
         if (isset($roles['R-MGR'])) {
@@ -205,6 +230,10 @@ class DatabaseSeeder extends Seeder
                 $permissions['finance.view']->id,
                 $permissions['accounting.view']->id,
                 $permissions['ai.view']->id,
+                $permissions['project.view']->id,
+                $permissions['project.manage']->id,
+                $permissions['approval.view']->id,
+                $permissions['approval.manage']->id,
             ]);
         }
 
