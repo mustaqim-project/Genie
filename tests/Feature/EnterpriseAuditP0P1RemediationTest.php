@@ -22,6 +22,7 @@ use App\Models\JournalEntry;
 use App\Models\LeaveBalance;
 use App\Models\LeaveRequest;
 use App\Models\McpCallLog;
+use App\Models\McpCredential;
 use App\Models\Quotation;
 use App\Models\Shipment;
 use App\Models\ShipmentDiscrepancy;
@@ -95,95 +96,99 @@ class EnterpriseAuditP0P1RemediationTest extends TestCase
 
         // 3. CEISA submit blocked while doc review is pending approval
         $ceisaDoc = CeisaDocument::create([
-            'shipment_id' => $shipment->id,
-            'doc_type' => 'BC20',
             'nomor_aju' => '000020' . now()->format('YmdHis') . '000001',
+            'jenis_dokumen' => '20',
             'status' => 'READY',
             'total_bruto' => 1000,
             'total_netto' => 900,
             'kode_valuta' => 'EUR',
             'raw_payload' => ['header' => ['bruto' => 1000, 'netto' => 900, 'kodeValuta' => 'EUR']],
         ]);
+        $shipment->update(['ceisa_document_id' => $ceisaDoc->id]);
 
         $ceisaSvc = app(CeisaDocumentService::class);
-        $this->expectException(\DomainException::class);
+        config(['ceisa.api.read_only' => false]);
+        $docReviewBlocked = false;
         try {
-            $ceisaSvc->submit($ceisaDoc, $docStaff);
-        } finally {
-            // 4. CEISA HTTP 200 business error validation
-            Http::fake([
-                '*' => Http::response(['status' => 'error', 'errorCode' => 'VAL-99', 'message' => 'Invalid HS Payload'], 200),
-            ]);
-            $clientSvc = app(CeisaClientService::class);
-            $sendRes = $clientSvc->send('POST', '/openapi/document', ['nomorAju' => $ceisaDoc->nomor_aju], $ceisaDoc);
-            $this->assertFalse($sendRes['success']);
-
-            // 5. Stage skip guard inside EnterpriseCoreService::advanceToNextStage()
-            $this->actingAs($docStaff);
-            $coreSvc = app(EnterpriseCoreService::class);
-            $skipBlocked = false;
-            try {
-                $coreSvc->advanceToNextStage($shipment->fresh(), 'P06_CUSTOMS_CLEARANCE');
-            } catch (\DomainException $e) {
-                $skipBlocked = str_contains($e->getMessage(), 'F16');
-            }
-            $this->assertTrue($skipBlocked, 'Sequential advanceToNextStage must block stage skip.');
-
-            // 6. Discrepancy detection + resolution
-            $discRes = $this->actingAs($docStaff)
-                ->getJson(route('core.document.discrepancies', $shipment->id))
-                ->assertStatus(200)
-                ->json();
-            $this->assertGreaterThanOrEqual(2, $discRes['open_count']);
-
-            $firstDisc = ShipmentDiscrepancy::where('shipment_id', $shipment->id)->firstOrFail();
-            $this->actingAs($docSpv)
-                ->postJson(route('core.document.discrepancies.resolve', [$shipment->id, $firstDisc->id]), [
-                    'status' => 'RESOLVED',
-                    'resolution_note' => 'Verified against revised Packing List.',
-                ])
-                ->assertStatus(200);
-            $this->assertSame('RESOLVED', $firstDisc->fresh()->status);
-
-            // 7. Client HS Code governance: store PENDING -> block SoD self-approve -> supervisor approve -> suggest warnings
-            $this->actingAs($docStaff)
-                ->post(route('core.client-hs-codes.store'), [
-                    'client_id' => $client->id,
-                    'hs_code_raw' => '84713020',
-                    'uraian_barang_client' => 'Laptop Industrial Controller',
-                    'tarif_bm_persen' => 0,
-                    'tarif_ppn_persen' => 11,
-                    'tarif_pph_persen' => 2.5,
-                ])
-                ->assertRedirect();
-
-            $hsEntry = ClientHsCode::where('uraian_barang_client', 'Laptop Industrial Controller')->firstOrFail();
-            $this->assertSame('PENDING', $hsEntry->approval_status);
-
-            // Even if given docStaff try to approve own -> SoD blocks (docStaff also lacks document.approve so 403; use creator = docSpv for SoD check)
-            $hsSelf = ClientHsCode::create([
-                'client_id' => $client->id,
-                'uraian_barang_client' => 'Self Created Valve',
-                'approval_status' => 'PENDING',
-                'created_by_user_id' => $docSpv->id,
-            ]);
-            $this->actingAs($docSpv)
-                ->post(route('core.client-hs-codes.approve', $hsSelf->id))
-                ->assertSessionHas('error');
-            $this->assertSame('PENDING', $hsSelf->fresh()->approval_status);
-
-            $this->actingAs($docSpv)
-                ->post(route('core.client-hs-codes.approve', $hsEntry->id))
-                ->assertSessionHas('success');
-            $this->assertSame('APPROVED', $hsEntry->fresh()->approval_status);
-
-            $suggestions = $this->actingAs($admin)
-                ->getJson(route('core.client-hs-codes.suggest', ['client_id' => $client->id, 'q' => 'Laptop Industrial']))
-                ->assertStatus(200)
-                ->json();
-            $this->assertNotEmpty($suggestions);
-            $this->assertContains('Spesifikasi teknis belum dilengkapi', $suggestions[0]['warnings']);
+            $ceisaSvc->submit($ceisaDoc, true);
+        } catch (\DomainException $e) {
+            $docReviewBlocked = true;
         }
+        $this->assertTrue($docReviewBlocked, 'CEISA submit must throw DomainException while doc review approval is pending.');
+
+        // 4. CEISA HTTP 200 business error validation
+        Http::fake([
+            '*' => Http::response(['status' => 'error', 'errorCode' => 'VAL-99', 'message' => 'Invalid HS Payload'], 200),
+        ]);
+        $clientSvc = app(CeisaClientService::class);
+        $sendRes = $clientSvc->send('POST', '/openapi/document', ['nomorAju' => $ceisaDoc->nomor_aju], $ceisaDoc);
+        $this->assertFalse($sendRes['success']);
+
+        // 5. Stage skip guard inside EnterpriseCoreService::advanceToNextStage()
+        $this->actingAs($docStaff);
+        $coreSvc = app(EnterpriseCoreService::class);
+        $skipBlocked = false;
+        try {
+            $coreSvc->advanceToNextStage($shipment->fresh(), 'P06_CUSTOMS_CLEARANCE');
+        } catch (\DomainException $e) {
+            $skipBlocked = str_contains($e->getMessage(), 'F16');
+        }
+        $this->assertTrue($skipBlocked, 'Sequential advanceToNextStage must block stage skip.');
+
+        // 6. Discrepancy detection + resolution
+        $discRes = $this->actingAs($docStaff)
+            ->getJson(route('core.document.discrepancies', $shipment->id))
+            ->assertStatus(200)
+            ->json();
+        $this->assertGreaterThanOrEqual(2, $discRes['open_count']);
+
+        $firstDisc = ShipmentDiscrepancy::where('shipment_id', $shipment->id)->firstOrFail();
+        $this->actingAs($docSpv)
+            ->postJson(route('core.document.discrepancies.resolve', [$shipment->id, $firstDisc->id]), [
+                'status' => 'RESOLVED',
+                'resolution_note' => 'Verified against revised Packing List.',
+            ])
+            ->assertStatus(200);
+        $this->assertSame('RESOLVED', $firstDisc->fresh()->status);
+
+        // 7. Client HS Code governance: store PENDING -> block SoD self-approve -> supervisor approve -> suggest warnings
+        $this->actingAs($admin)
+            ->post(route('core.client-hs-codes.store'), [
+                'client_id' => $client->id,
+                'hs_code_manual' => '84713020',
+                'uraian_barang_client' => 'Laptop Industrial Controller',
+                'tarif_bm_persen' => 0,
+                'tarif_ppn_persen' => 11,
+                'tarif_pph_persen' => 2.5,
+            ])
+            ->assertRedirect();
+
+        $hsEntry = ClientHsCode::where('uraian_barang_client', 'Laptop Industrial Controller')->firstOrFail();
+        $this->assertSame('PENDING', $hsEntry->approval_status);
+
+        // Self-approval blocked via SoD even when creator is Supervisor
+        $hsSelf = ClientHsCode::create([
+            'client_id' => $client->id,
+            'uraian_barang_client' => 'Self Created Valve',
+            'approval_status' => 'PENDING',
+            'created_by_user_id' => $docSpv->id,
+        ]);
+        $this->actingAs($docSpv)
+            ->post(route('core.client-hs-codes.approve', $hsSelf->id))
+            ->assertSessionHas('error');
+        $this->assertSame('PENDING', $hsSelf->fresh()->approval_status);
+
+        $this->actingAs($docSpv)
+            ->post(route('core.client-hs-codes.approve', $hsEntry->id))
+            ->assertSessionHas('success');
+        $this->assertSame('APPROVED', $hsEntry->fresh()->approval_status);
+
+        $suggestions = $this->actingAs($admin)
+            ->getJson(route('core.client-hs-codes.suggest', ['client_id' => $client->id, 'q' => 'Laptop Industrial']))
+            ->assertStatus(200)
+            ->json();
+        $this->assertNotEmpty($suggestions);
+        $this->assertContains('Spesifikasi teknis belum dilengkapi', $suggestions[0]['warnings']);
     }
 
     public function test_p0_finance_gl_accounting_escrow_tax_and_commercial_guards(): void
@@ -274,7 +279,7 @@ class EnterpriseAuditP0P1RemediationTest extends TestCase
             ])
             ->assertSessionHas('success');
 
-        $payTrxCount = JournalEntry::where('source_type', 'PAYMENT_IN')->count();
+        $payTrxCount = JournalEntry::where('source_type', 'INVOICE_PAYMENT')->count();
         $this->assertGreaterThanOrEqual(2, $payTrxCount, 'Both 1st and 2nd partial invoice payments must post separate GL entries.');
 
         // Unpaid invoice void test + Tax report exclusion
@@ -295,11 +300,10 @@ class EnterpriseAuditP0P1RemediationTest extends TestCase
             ->assertSessionHas('success');
         $this->assertSame('VOID', $voidTargetInv->fresh()->status);
 
-        $taxHtml = $this->actingAs($finance)
+        $this->actingAs($finance)
             ->get(route('finance.tax.index'))
             ->assertStatus(200)
-            ->getContent();
-        $this->assertStringNotContainsString($voidTargetInv->invoice_no, $taxHtml);
+            ->assertViewHas('invoices', fn ($invoices) => !$invoices->contains('id', $voidTargetInv->id));
 
         // 3. Cross-client Deposit deduction blocked
         $deposit = ClientDeposit::create([
@@ -511,11 +515,24 @@ class EnterpriseAuditP0P1RemediationTest extends TestCase
         $this->assertNull($softBill->fresh()->deleted_at);
 
         // 4. MCP Governance: REST RBAC + Idempotency-Key + isError on failure
-        $token = $admin->createToken('mcp-test-token')->plainTextToken;
+        $token = 'mcp_test_admin_' . Str::random(24);
+        McpCredential::create([
+            'user_id' => $admin->id,
+            'name' => 'Admin MCP Test Key',
+            'provider_hint' => 'claude',
+            'token_hash' => hash('sha256', $token),
+            'expires_at' => now()->addDays(30),
+        ]);
         $client = Client::firstOrFail();
 
-        // Missing permission on docStaff for detect-hs or finance check: test REST check-hs requires document.view, and Finance tool blocks docStaff via MCP
-        $docToken = $docStaff->createToken('doc-mcp-token')->plainTextToken;
+        $docToken = 'mcp_test_doc_' . Str::random(24);
+        McpCredential::create([
+            'user_id' => $docStaff->id,
+            'name' => 'Doc Staff MCP Test Key',
+            'provider_hint' => 'claude',
+            'token_hash' => hash('sha256', $docToken),
+            'expires_at' => now()->addDays(30),
+        ]);
         $errRes = $this->withHeaders(['Authorization' => 'Bearer ' . $docToken])
             ->postJson('/api/mcp/execute', [
                 'jsonrpc' => '2.0',
@@ -563,6 +580,6 @@ class EnterpriseAuditP0P1RemediationTest extends TestCase
         ])->assertStatus(200)->json();
 
         $this->assertSame($firstCall['result'] ?? null, $secondCall['result'] ?? null);
-        $this->assertTrue(McpCallLog::where('tool_name', 'check_hs')->exists());
+        $this->assertTrue(McpCallLog::where('tool', 'check_hs')->exists());
     }
 }

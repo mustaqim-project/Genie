@@ -6,6 +6,7 @@ use App\Models\Client;
 use App\Models\ShippingVendor;
 use App\Services\Ceisa\CeisaHsCodeService;
 use App\Services\Ceisa\CeisaKursService;
+use App\Services\Security\DocumentUploadGuard;
 use Carbon\Carbon;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Str;
@@ -1245,6 +1246,10 @@ class DocumentExtractionService
                                     throw new \InvalidArgumentException("Zip Security Error: Arsip ZIP bersarang tidak diizinkan ({$entryName}).");
                                 }
 
+                                if (!array_key_exists($subExt, DocumentUploadGuard::ALLOWED_BUNDLE_EXTRACT_MIMES)) {
+                                    continue;
+                                }
+
                                 $validIndices[] = ['index' => $i, 'name' => $baseName, 'ext' => $subExt];
                             }
 
@@ -1258,13 +1263,37 @@ class DocumentExtractionService
                             @mkdir($tmpDir, 0750, true);
                             $tempDirs[] = $tmpDir;
 
+                            $blockedExtractMimes = [
+                                'text/x-php',
+                                'application/x-httpd-php',
+                                'application/x-php',
+                                'text/html',
+                                'image/svg+xml',
+                                'application/x-dosexec',
+                                'application/x-executable',
+                                'application/javascript',
+                                'text/javascript',
+                            ];
+
                             foreach ($validIndices as $item) {
                                 $bytes = $zip->getFromIndex($item['index']);
-                                if ($bytes === false) {
+                                if ($bytes === false || $bytes === '') {
                                     continue;
                                 }
                                 $subName = $item['name'];
                                 $subExt = $item['ext'];
+
+                                $inMemMime = DocumentUploadGuard::detectMimeFromBytes($bytes);
+                                if ($inMemMime !== '' && in_array($inMemMime, $blockedExtractMimes, true)) {
+                                    continue;
+                                }
+                                if (in_array($subExt, ['pdf', 'jpg', 'jpeg', 'png', 'webp', 'bmp', 'xlsx', 'xls'], true)) {
+                                    $validation = DocumentUploadGuard::validateBytes($subExt, $bytes, DocumentUploadGuard::ALLOWED_BUNDLE_EXTRACT_MIMES);
+                                    if (!$validation['ok']) {
+                                        continue;
+                                    }
+                                }
+
                                 $safeDiskName = $item['index'] . '_' . preg_replace('/[^A-Za-z0-9._-]/', '_', $subName);
                                 $extractedPath = $tmpDir . DIRECTORY_SEPARATOR . $safeDiskName;
                                 @file_put_contents($extractedPath, $bytes);

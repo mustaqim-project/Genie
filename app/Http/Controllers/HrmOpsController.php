@@ -134,7 +134,9 @@ class HrmOpsController extends Controller implements HasMiddleware
 
             if ($emp?->user_id) {
                 \App\Models\User::where('id', $emp->user_id)->update(['is_active' => false]);
-                \App\Models\McpCredential::where('user_id', $emp->user_id)->update(['is_active' => false]);
+                \App\Models\McpCredential::where('user_id', $emp->user_id)
+                    ->whereNull('revoked_at')
+                    ->update(['revoked_at' => now()]);
             }
         });
 

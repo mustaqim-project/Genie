@@ -21,6 +21,7 @@ use App\Models\SystemSetting;
 use App\Services\Ceisa\CeisaDocumentService;
 use App\Services\Ceisa\DocumentBC20Service;
 use App\Services\Ceisa\DocumentBC30Service;
+use App\Services\Security\DocumentUploadGuard;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -294,78 +295,56 @@ class ShipmentWorkflowService
 
         $tmpDir = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'genie_attach_' . uniqid('', true);
         @mkdir($tmpDir, 0755, true);
-        $zip->extractTo($tmpDir);
-        $zip->close();
-
-        $allowedMimesByExt = [
-            'pdf' => ['application/pdf'],
-            'jpg' => ['image/jpeg'],
-            'jpeg' => ['image/jpeg'],
-            'png' => ['image/png'],
-            'webp' => ['image/webp'],
-            'xlsx' => ['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'application/zip'],
-            'xls' => ['application/vnd.ms-excel', 'application/cdfv2', 'application/x-ole-storage'],
-            'csv' => ['text/csv', 'text/plain', 'application/csv', 'text/x-csv'],
-            'txt' => ['text/plain'],
-        ];
-
-        $resolvedTmpBase = realpath($tmpDir);
-        $finfo = class_exists(\finfo::class) ? new \finfo(FILEINFO_MIME_TYPE) : null;
 
         try {
-            $it = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($tmpDir, \FilesystemIterator::SKIP_DOTS));
-            foreach ($it as $entry) {
-                if (!$entry->isFile() || $entry->isLink()) {
+            $resolvedTmpBase = realpath($tmpDir);
+            for ($i = 0; $i < $zip->numFiles; $i++) {
+                $entryName = (string) $zip->getNameIndex($i);
+                $norm = str_replace('\\', '/', $entryName);
+
+                if ($norm === '' || str_ends_with($norm, '/') || str_starts_with($norm, '__MACOSX/')) {
+                    continue;
+                }
+                if (str_contains($norm, '..') || str_starts_with($norm, '/') || preg_match('/^[A-Za-z]:/', $norm)) {
                     continue;
                 }
 
-                $name = $entry->getFilename();
-                $ext = strtolower($entry->getExtension());
-                if (str_starts_with($name, '.') || !array_key_exists($ext, $allowedMimesByExt)) {
+                $name = basename($norm);
+                $ext = strtolower(pathinfo($name, PATHINFO_EXTENSION));
+                if ($name === '' || str_starts_with($name, '.') || !array_key_exists($ext, DocumentUploadGuard::ALLOWED_DOCUMENT_MIMES)) {
                     continue;
                 }
 
-                $entryPath = $entry->getPathname();
+                $bytes = $zip->getFromIndex($i);
+                if (!is_string($bytes) || $bytes === '') {
+                    continue;
+                }
+
+                // Validasi MIME & magic bytes di memori sebelum menyentuh disk/temp
+                $validation = DocumentUploadGuard::validateBytes($ext, $bytes);
+                if (!$validation['ok']) {
+                    continue;
+                }
+
+                $safeDiskName = $i . '_' . preg_replace('/[^A-Za-z0-9._-]/', '_', $name);
+                $entryPath = $tmpDir . DIRECTORY_SEPARATOR . $safeDiskName;
+                if (@file_put_contents($entryPath, $bytes) === false) {
+                    @unlink($entryPath);
+                    continue;
+                }
+
                 $resolvedEntry = realpath($entryPath);
                 if (!$resolvedTmpBase || !$resolvedEntry || !str_starts_with($resolvedEntry, $resolvedTmpBase . DIRECTORY_SEPARATOR) || !is_readable($resolvedEntry)) {
+                    @unlink($entryPath);
                     continue;
                 }
 
-                $detectedMime = '';
-                try {
-                    if ($finfo !== null) {
-                        $detectedMime = strtolower((string) (@$finfo->file($resolvedEntry) ?: ''));
-                    }
-                    if ($detectedMime === '') {
-                        $detectedMime = strtolower((string) (@mime_content_type($resolvedEntry) ?: ''));
-                    }
-                } catch (\Throwable) {
-                    $detectedMime = '';
-                }
-
-                if ($detectedMime === '' || !in_array($detectedMime, $allowedMimesByExt[$ext], true)) {
+                if ($ext === 'xlsx' && !DocumentUploadGuard::isValidOoxmlFile($resolvedEntry)) {
+                    @unlink($resolvedEntry);
                     continue;
                 }
 
-                if ($ext === 'xlsx') {
-                    $isValidOoxml = false;
-                    $xlsxZip = new \ZipArchive();
-                    if ($xlsxZip->open($resolvedEntry) === true) {
-                        $isValidOoxml = $xlsxZip->locateName('[Content_Types].xml') !== false
-                            && ($xlsxZip->locateName('xl/workbook.xml') !== false || $xlsxZip->locateName('xl/worksheets/sheet1.xml') !== false);
-                        $xlsxZip->close();
-                    }
-                    if (!$isValidOoxml) {
-                        continue;
-                    }
-                }
-
-                if ($ext === 'xls') {
-                    $header = (string) @file_get_contents($resolvedEntry, false, null, 0, 8);
-                    if ($header !== "\xD0\xCF\x11\xE0\xA1\xB1\x1A\xE1") {
-                        continue;
-                    }
-                }
+                $detectedMime = $validation['mime'];
 
                 $text = $this->extractionService->extractTextFromFile($resolvedEntry);
                 $detected = $this->extractionService->classifyBundleFile($name, $text);
@@ -382,6 +361,7 @@ class ShipmentWorkflowService
                 $this->uploadDocument($shipment, $targetSlot, $uploadedProxy, "Diekstrak otomatis dari bundle ZIP ({$zipFile->getClientOriginalName()}).");
             }
         } finally {
+            $zip->close();
             if (is_dir($tmpDir)) {
                 $cleanIt = new \RecursiveIteratorIterator(
                     new \RecursiveDirectoryIterator($tmpDir, \FilesystemIterator::SKIP_DOTS),
