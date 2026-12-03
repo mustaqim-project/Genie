@@ -550,83 +550,195 @@ class CeisaDocumentService
      *
      * @return array{files: array<int, \Illuminate\Http\UploadedFile>, temp_dir: string|null}
      */
-    public static function extractSafeBundleZip(\Illuminate\Http\UploadedFile $zipFile, string $dirPrefix = 'genie_wiz_'): array
-    {
-        if (!class_exists(\ZipArchive::class)) {
-            return ['files' => [], 'temp_dir' => null];
-        }
-
-        $zip = new \ZipArchive();
-        if ($zip->open($zipFile->getRealPath()) !== true) {
+    /**
+     * Pembaca entri ZIP yang kompatibel di semua runtime PHP (ZipArchive atau Pure-PHP Central Directory / gzinflate fallback).
+     * Menerapkan proteksi Zip-Slip, kedalaman subdirektori (maks 2 tingkat), nested ZIP, ukuran total & rasio kompresi.
+     *
+     * @return array<int, array{name:string,norm:string,base_name:string,ext:string,is_dir:bool,size:int,bytes:string}>
+     */
+    public static function readZipEntriesSafe(
+        string $zipPath,
+        int $maxEntries = 500,
+        int $maxUncompressed = 2147483648,
+        float $maxRatio = 100.0
+    ): array {
+        if (!@is_file($zipPath) || (@filesize($zipPath) ?: 0) < 22) {
             throw new \InvalidArgumentException('File arsip ZIP tidak valid atau rusak.');
         }
 
+        $compressedSize = max(1, (int) @filesize($zipPath));
+        $entriesMeta = [];
+
+        if (class_exists(\ZipArchive::class)) {
+            $zip = new \ZipArchive();
+            if ($zip->open($zipPath) !== true) {
+                throw new \InvalidArgumentException('File arsip ZIP tidak valid atau rusak.');
+            }
+            if ($zip->numFiles > $maxEntries) {
+                $numFiles = $zip->numFiles;
+                $zip->close();
+                throw new \InvalidArgumentException("Zip Bomb Terdeteksi: Jumlah entri ({$numFiles}) melebihi batas aman {$maxEntries} berkas.");
+            }
+            try {
+                for ($i = 0; $i < $zip->numFiles; $i++) {
+                    $stat = $zip->statIndex($i);
+                    $name = (string) ($stat['name'] ?? '');
+                    $norm = str_replace('\\', '/', $name);
+                    if (str_contains($norm, '..') || str_contains($norm, "\0") || str_starts_with($norm, '/') || preg_match('/^[A-Za-z]:/', $norm) === 1) {
+                        throw new \InvalidArgumentException("Zip Security Error: Path traversal tidak diizinkan ({$name}).");
+                    }
+                    $parts = array_values(array_filter(explode('/', rtrim($norm, '/')), fn ($p) => $p !== ''));
+                    $isDir = str_ends_with($norm, '/');
+                    if (($isDir && count($parts) > 2) || (!$isDir && count($parts) > 3)) {
+                        throw new \InvalidArgumentException("Zip Security Error: Kedalaman subdirektori melebihi batas maksimal 2 tingkat ({$name}).");
+                    }
+                    $baseName = basename($norm);
+                    $ext = strtolower(pathinfo($baseName, PATHINFO_EXTENSION));
+                    if (!$isDir && $ext === 'zip') {
+                        throw new \InvalidArgumentException("Zip Security Error: Arsip ZIP bersarang tidak diizinkan ({$name}).");
+                    }
+                    $entriesMeta[] = [
+                        'index' => $i,
+                        'name' => $name,
+                        'norm' => $norm,
+                        'base_name' => $baseName,
+                        'ext' => $ext,
+                        'is_dir' => $isDir,
+                        'size' => (int) ($stat['size'] ?? 0),
+                        'bytes' => $isDir ? '' : (string) ($zip->getFromIndex($i) ?: ''),
+                    ];
+                }
+            } finally {
+                $zip->close();
+            }
+        } else {
+            // Pure-PHP ZIP Central Directory + Local Header fallback (ketika ekstensi php_zip/ZipArchive tidak aktif)
+            $data = (string) @file_get_contents($zipPath, false, null, 0, 64 * 1024 * 1024);
+            $len = strlen($data);
+            $eocdPos = strrpos($data, "PK\x05\x06");
+            if ($eocdPos === false || ($eocdPos + 22) > $len) {
+                throw new \InvalidArgumentException('File arsip ZIP tidak valid atau rusak.');
+            }
+            $eocd = unpack('vtotalEntries/VcdSize/VcdOffset', substr($data, $eocdPos + 10, 12));
+            $totalEntries = (int) ($eocd['totalEntries'] ?? 0);
+            if ($totalEntries > $maxEntries) {
+                throw new \InvalidArgumentException("Zip Bomb Terdeteksi: Jumlah entri ({$totalEntries}) melebihi batas aman {$maxEntries} berkas.");
+            }
+            $cdPos = (int) ($eocd['cdOffset'] ?? 0);
+            $cdEnd = min($len, $cdPos + (int) ($eocd['cdSize'] ?? 0));
+            $ptr = $cdPos;
+            $idx = 0;
+
+            while ($ptr + 46 <= $cdEnd && substr($data, $ptr, 4) === "PK\x01\x02" && $idx < $totalEntries) {
+                $cd = unpack('vmethod/Vcrc/VcompSize/VuncompSize/vnameLen/vextraLen/vcommentLen', substr($data, $ptr + 10, 16) . substr($data, $ptr + 28, 6));
+                $cdHdr = unpack('vmethod', substr($data, $ptr + 10, 2));
+                $cdSizes = unpack('VcompSize/VuncompSize/vnameLen/vextraLen/vcommentLen', substr($data, $ptr + 20, 14));
+                $lhOffset = (int) unpack('Voff', substr($data, $ptr + 42, 4))['off'];
+
+                $nameLen = (int) $cdSizes['nameLen'];
+                $extraLen = (int) $cdSizes['extraLen'];
+                $commentLen = (int) $cdSizes['commentLen'];
+                $compSize = (int) $cdSizes['compSize'];
+                $uncompSize = (int) $cdSizes['uncompSize'];
+                $method = (int) $cdHdr['method'];
+
+                $name = substr($data, $ptr + 46, $nameLen);
+                $ptr += 46 + $nameLen + $extraLen + $commentLen;
+                $idx++;
+
+                $norm = str_replace('\\', '/', $name);
+                if (str_contains($norm, '..') || str_contains($norm, "\0") || str_starts_with($norm, '/') || preg_match('/^[A-Za-z]:/', $norm) === 1) {
+                    throw new \InvalidArgumentException("Zip Security Error: Path traversal tidak diizinkan ({$name}).");
+                }
+                $parts = array_values(array_filter(explode('/', rtrim($norm, '/')), fn ($p) => $p !== ''));
+                $isDir = str_ends_with($norm, '/');
+                if (($isDir && count($parts) > 2) || (!$isDir && count($parts) > 3)) {
+                    throw new \InvalidArgumentException("Zip Security Error: Kedalaman subdirektori melebihi batas maksimal 2 tingkat ({$name}).");
+                }
+                $baseName = basename($norm);
+                $ext = strtolower(pathinfo($baseName, PATHINFO_EXTENSION));
+                if (!$isDir && $ext === 'zip') {
+                    throw new \InvalidArgumentException("Zip Security Error: Arsip ZIP bersarang tidak diizinkan ({$name}).");
+                }
+
+                $entryBytes = '';
+                if (!$isDir && $lhOffset >= 0 && ($lhOffset + 30) <= $len && substr($data, $lhOffset, 4) === "PK\x03\x04") {
+                    $lh = unpack('vnameLen/vextraLen', substr($data, $lhOffset + 26, 4));
+                    $payloadStart = $lhOffset + 30 + (int) $lh['nameLen'] + (int) $lh['extraLen'];
+                    if ($payloadStart + $compSize <= $len && $compSize > 0) {
+                        $rawComp = substr($data, $payloadStart, $compSize);
+                        if ($method === 0) {
+                            $entryBytes = $rawComp;
+                        } elseif ($method === 8) {
+                            $inflated = @gzinflate($rawComp);
+                            if ($inflated !== false) {
+                                $entryBytes = $inflated;
+                            }
+                        }
+                    }
+                }
+
+                $entriesMeta[] = [
+                    'index' => $idx - 1,
+                    'name' => $name,
+                    'norm' => $norm,
+                    'base_name' => $baseName,
+                    'ext' => $ext,
+                    'is_dir' => $isDir,
+                    'size' => $uncompSize > 0 ? $uncompSize : strlen($entryBytes),
+                    'bytes' => $entryBytes,
+                ];
+            }
+        }
+
+        $totalUncompressed = array_sum(array_column($entriesMeta, 'size'));
+        $compressionRatio = $compressedSize > 0 ? ($totalUncompressed / $compressedSize) : 0;
+        if ($totalUncompressed > $maxUncompressed || $compressionRatio > $maxRatio) {
+            throw new \InvalidArgumentException("Zip Bomb Terdeteksi: Rasio kompresi ({$compressionRatio}:1) atau ukuran melebihi batas aman.");
+        }
+
+        return $entriesMeta;
+    }
+
+    /**
+     * Ekstrak berkas dokumen pabean dari arsip ZIP wizard dengan proteksi penuh Zip-Slip & Zip-Bomb.
+     *
+     * @return array{files: array<int, \Illuminate\Http\UploadedFile>, temp_dir: string|null}
+     */
+    public static function extractSafeBundleZip(\Illuminate\Http\UploadedFile $zipFile, string $dirPrefix = 'genie_wiz_'): array
+    {
+        $entries = self::readZipEntriesSafe($zipFile->getRealPath(), 50);
+
         $tmpDir = sys_get_temp_dir() . DIRECTORY_SEPARATOR . $dirPrefix . uniqid('', true);
         if (!@mkdir($tmpDir, 0755, true) && !is_dir($tmpDir)) {
-            $zip->close();
             throw new \RuntimeException('Gagal membuat direktori sementara ekstraksi ZIP.');
         }
 
         $allowedExts = ['pdf', 'jpg', 'jpeg', 'png', 'webp', 'xlsx', 'xls', 'csv', 'txt'];
-        $maxFiles = min((int) $zip->numFiles, 50);
         $maxBytes = 15 * 1024 * 1024;
         $totalBytes = 0;
         $extractedFiles = [];
 
         try {
-            for ($i = 0; $i < $maxFiles; $i++) {
-                $entryName = (string) $zip->getNameIndex($i);
-                if ($entryName === '' || str_ends_with($entryName, '/')) {
+            foreach ($entries as $i => $entry) {
+                if ($entry['is_dir'] || str_contains($entry['norm'], '__MACOSX/')) {
                     continue;
                 }
-
-                // Tolak keras segala pola Zip Slip / Path Traversal / Null byte / Absolute path
-                if (
-                    str_contains($entryName, '..')
-                    || str_contains($entryName, "\0")
-                    || str_starts_with($entryName, '/')
-                    || str_starts_with($entryName, '\\')
-                    || preg_match('/^[A-Za-z]:/', $entryName) === 1
-                ) {
-                    throw new \InvalidArgumentException("Entry ZIP ditolak karena indikasi path traversal (Zip Slip): {$entryName}");
-                }
-
-                $normalized = str_replace('\\', '/', $entryName);
-                if (str_contains($normalized, '__MACOSX/')) {
+                $baseName = $entry['base_name'];
+                if ($baseName === '' || str_starts_with($baseName, '._') || str_starts_with($baseName, '.')) {
                     continue;
                 }
-
-                $baseName = basename($normalized);
-                if ($baseName === '' || str_starts_with($baseName, '._')) {
-                    continue;
-                }
-
-                $entryExt = strtolower(pathinfo($baseName, PATHINFO_EXTENSION));
-
+                $entryExt = $entry['ext'];
                 if (!in_array($entryExt, $allowedExts, true)) {
                     continue;
                 }
-
-                $stream = $zip->getStream($entryName);
-                if ($stream === false) {
+                $entryBytes = $entry['bytes'];
+                if ($entryBytes === '') {
                     continue;
                 }
-
-                $entryBytes = '';
-                try {
-                    while (!feof($stream)) {
-                        $chunk = fread($stream, 65536);
-                        if ($chunk === false) {
-                            break;
-                        }
-                        $totalBytes += strlen($chunk);
-                        if ($totalBytes > $maxBytes) {
-                            throw new \InvalidArgumentException('Total ukuran ekstraksi arsip ZIP melebihi batas 15 MB.');
-                        }
-                        $entryBytes .= $chunk;
-                    }
-                } finally {
-                    fclose($stream);
+                $totalBytes += strlen($entryBytes);
+                if ($totalBytes > $maxBytes) {
+                    throw new \InvalidArgumentException('Total ukuran ekstraksi arsip ZIP melebihi batas 15 MB.');
                 }
 
                 $guardCheck = \App\Services\Security\DocumentUploadGuard::validateBytes(
@@ -653,18 +765,15 @@ class CeisaDocumentService
                 );
             }
         } catch (\Throwable $e) {
-            // Bersihkan direktori sementara jika ekstraksi gagal atau dibatalkan
             foreach (glob($tmpDir . DIRECTORY_SEPARATOR . '*') ?: [] as $leftover) {
                 if (is_file($leftover)) {
                     @unlink($leftover);
                 }
             }
             @rmdir($tmpDir);
-            $zip->close();
             throw $e;
         }
 
-        $zip->close();
         return ['files' => $extractedFiles, 'temp_dir' => $tmpDir];
     }
 }

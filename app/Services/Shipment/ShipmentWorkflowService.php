@@ -246,7 +246,7 @@ class ShipmentWorkflowService
                         $origName = $f->getClientOriginalName();
                         $ext = strtolower($f->getClientOriginalExtension());
 
-                        if ($ext === 'zip' && class_exists(\ZipArchive::class)) {
+                        if ($ext === 'zip') {
                             $this->attachZipBundleDocuments($shipment, $f, $userClassifications, $docCodeMap);
                             continue;
                         }
@@ -291,8 +291,14 @@ class ShipmentWorkflowService
      */
     protected function attachZipBundleDocuments(Shipment $shipment, \Illuminate\Http\UploadedFile $zipFile, array $userClassifications, array $docCodeMap): void
     {
-        $zip = new \ZipArchive();
-        if ($zip->open($zipFile->getRealPath()) !== true) {
+        try {
+            $entries = CeisaDocumentService::readZipEntriesSafe((string) $zipFile->getRealPath());
+        } catch (\Throwable $e) {
+            $this->uploadDocument($shipment, 'ETC', $zipFile, 'Bundle ZIP diunggah sebagai arsip.');
+            return;
+        }
+
+        if ($entries === []) {
             $this->uploadDocument($shipment, 'ETC', $zipFile, 'Bundle ZIP diunggah sebagai arsip.');
             return;
         }
@@ -302,24 +308,24 @@ class ShipmentWorkflowService
 
         try {
             $resolvedTmpBase = realpath($tmpDir);
-            for ($i = 0; $i < $zip->numFiles; $i++) {
-                $entryName = (string) $zip->getNameIndex($i);
-                $norm = str_replace('\\', '/', $entryName);
+            foreach ($entries as $entry) {
+                $norm = (string) ($entry['norm'] ?? '');
+                $isDir = (bool) ($entry['is_dir'] ?? false);
 
-                if ($norm === '' || str_ends_with($norm, '/') || str_starts_with($norm, '__MACOSX/')) {
+                if ($norm === '' || $isDir || str_starts_with($norm, '__MACOSX/')) {
                     continue;
                 }
                 if (str_contains($norm, '..') || str_starts_with($norm, '/') || preg_match('/^[A-Za-z]:/', $norm)) {
                     continue;
                 }
 
-                $name = basename($norm);
-                $ext = strtolower(pathinfo($name, PATHINFO_EXTENSION));
+                $name = (string) ($entry['base_name'] ?? basename($norm));
+                $ext = (string) ($entry['ext'] ?? strtolower(pathinfo($name, PATHINFO_EXTENSION)));
                 if ($name === '' || str_starts_with($name, '.') || !array_key_exists($ext, DocumentUploadGuard::ALLOWED_DOCUMENT_MIMES)) {
                     continue;
                 }
 
-                $bytes = $zip->getFromIndex($i);
+                $bytes = $entry['bytes'] ?? '';
                 if (!is_string($bytes) || $bytes === '') {
                     continue;
                 }
@@ -329,6 +335,8 @@ class ShipmentWorkflowService
                 if (!$validation['ok']) {
                     continue;
                 }
+
+                $i = (int) ($entry['index'] ?? 0);
 
                 $safeDiskName = $i . '_' . preg_replace('/[^A-Za-z0-9._-]/', '_', $name);
                 $entryPath = $tmpDir . DIRECTORY_SEPARATOR . $safeDiskName;
@@ -365,7 +373,6 @@ class ShipmentWorkflowService
                 $this->uploadDocument($shipment, $targetSlot, $uploadedProxy, "Diekstrak otomatis dari bundle ZIP ({$zipFile->getClientOriginalName()}).");
             }
         } finally {
-            $zip->close();
             if (is_dir($tmpDir)) {
                 $cleanIt = new \RecursiveIteratorIterator(
                     new \RecursiveDirectoryIterator($tmpDir, \FilesystemIterator::SKIP_DOTS),
@@ -482,16 +489,22 @@ class ShipmentWorkflowService
      */
     public function uploadDocument(Shipment $shipment, string $jenisDokumen, $file, ?string $catatan = null): ShipmentDocument
     {
-        $existingDoc = ShipmentDocument::where('shipment_id', $shipment->id)
+        $hasUploadedFile = ShipmentDocument::where('shipment_id', $shipment->id)
+            ->where('jenis_dokumen', $jenisDokumen)
+            ->whereNotNull('file_path')
+            ->exists();
+        $latestVersion = (int) (ShipmentDocument::where('shipment_id', $shipment->id)
+            ->where('jenis_dokumen', $jenisDokumen)
+            ->max('version') ?? 0);
+
+        // Nonaktifkan seluruh entri aktif sebelumnya di slot yang sama (termasuk placeholder MISSING)
+        // agar re-upload / resync hanya membaca berkas versi terbaru.
+        ShipmentDocument::where('shipment_id', $shipment->id)
             ->where('jenis_dokumen', $jenisDokumen)
             ->where('is_current', true)
-            ->first();
+            ->update(['is_current' => false]);
 
-        $newVersion = 1;
-        if ($existingDoc && $existingDoc->file_path) {
-            $newVersion = ($existingDoc->version ?? 1) + 1;
-            $existingDoc->update(['is_current' => false]);
-        }
+        $newVersion = $hasUploadedFile ? max(2, $latestVersion + 1) : 1;
 
         $doc = new ShipmentDocument([
             'shipment_id' => $shipment->id,

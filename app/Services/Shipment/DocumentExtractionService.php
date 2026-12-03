@@ -817,20 +817,83 @@ class DocumentExtractionService
     protected function extractOperatorsFromPdfContentStream(string $streamText): string
     {
         $out = '';
-        if (preg_match_all('/\((.*?)\)\s*Tj/s', $streamText, $subMatches)) {
-            $tokens = array_map(fn ($s) => $this->unescapePdfLiteralString($s), $subMatches[1]);
-            $out .= implode(' ', $tokens) . "\n";
-        }
-        if (preg_match_all('/\[(.*?)\]\s*TJ/s', $streamText, $tjMatches)) {
-            foreach ($tjMatches[1] as $arrContent) {
-                if (preg_match_all('/\((.*?)\)/s', $arrContent, $lit)) {
-                    $joined = implode('', array_map(fn ($s) => $this->unescapePdfLiteralString($s), $lit[1]));
-                    if (trim($joined) !== '') {
-                        $out .= $joined . "\n";
+        $len = strlen($streamText);
+        $i = 0;
+
+        $readLiteralString = static function (string $s, int &$idx, int $max): string {
+            $depth = 0;
+            $buf = '';
+            while ($idx < $max) {
+                $ch = $s[$idx++];
+                if ($ch === '\\') {
+                    if ($idx < $max) {
+                        $buf .= '\\' . $s[$idx++];
                     }
+                    continue;
+                }
+                if ($ch === '(') {
+                    $depth++;
+                    if ($depth > 1) {
+                        $buf .= '(';
+                    }
+                    continue;
+                }
+                if ($ch === ')') {
+                    $depth--;
+                    if ($depth <= 0) {
+                        break;
+                    }
+                    $buf .= ')';
+                    continue;
+                }
+                if ($depth > 0) {
+                    $buf .= $ch;
                 }
             }
+            return $buf;
+        };
+
+        $lineTokens = [];
+        while ($i < $len) {
+            $ch = $streamText[$i];
+            if ($ch === '(') {
+                $lit = $readLiteralString($streamText, $i, $len);
+                $decoded = $this->unescapePdfLiteralString($lit);
+                // Cek operator setelah string literal ('Tj' atau '\'')
+                $after = ltrim(substr($streamText, $i, 6));
+                if (str_starts_with($after, 'Tj') || str_starts_with($after, "'")) {
+                    if (trim($decoded) !== '') {
+                        $lineTokens[] = $decoded;
+                    }
+                    $out .= $decoded . "\n";
+                }
+                continue;
+            }
+            if ($ch === '[') {
+                $i++;
+                $parts = [];
+                while ($i < $len && $streamText[$i] !== ']') {
+                    if ($streamText[$i] === '(') {
+                        $parts[] = $this->unescapePdfLiteralString($readLiteralString($streamText, $i, $len));
+                        continue;
+                    }
+                    $i++;
+                }
+                if ($i < $len && $streamText[$i] === ']') {
+                    $i++;
+                    $after = ltrim(substr($streamText, $i, 6));
+                    if (str_starts_with($after, 'TJ')) {
+                        $joined = implode('', $parts);
+                        if (trim($joined) !== '') {
+                            $out .= $joined . "\n";
+                        }
+                    }
+                }
+                continue;
+            }
+            $i++;
         }
+
         return $out;
     }
 
@@ -2670,7 +2733,7 @@ PS1;
             $merk = strtoupper(trim($nmM[1])) === 'NO MARK' ? 'N/M' : strtoupper(trim($nmM[1]));
         }
 
-        if (preg_match('/(?:GROSS\s*WEIGHT|G\.?W\.?|T\.?G\.?W\.?|BERAT\s+KOTOR|BRUTO|毛重|総重量|총중량|BRUTTOGEWICHT|POIDS\s+BRUT|PESO\s+BRUTO)[\s:：#\-]+([0-9][0-9\.,]{0,18})/iu', $text, $matches)) {
+        if (preg_match('/(?:GROSS\s*WEIGHT|G\.?W\.?|T\.?G\.?W\.?|BERAT\s+KOTOR|BRUTO|毛重|総重量|총중량|BRUTTOGEWICHT|POIDS\s+BRUT|PESO\s+BRUTO)[\s:：#\-]+([0-9][0-9\.,]{0,18})(?!\s*(?:CBM|M3|M³|CU\.?M)\b)/iu', $text, $matches)) {
             $brutoVal = $this->parseLocalizedNumber($matches[1]);
             if ($brutoVal > 0) {
                 $bruto = $brutoVal;
@@ -3314,148 +3377,91 @@ PS1;
                 $ext = strtolower(pathinfo($origName, PATHINFO_EXTENSION));
                 $mime = $file instanceof UploadedFile ? (string) ($file->getClientMimeType() ?: 'application/octet-stream') : (is_string($file) && file_exists($file) ? (string) (@mime_content_type($file) ?: 'application/octet-stream') : 'application/octet-stream');
 
-                // Jika arsip ZIP, validasi keamanan Zip Bomb terlebih dahulu sebelum mengekstrak
-                if ($ext === 'zip' && class_exists(\ZipArchive::class)) {
+                // Jika arsip ZIP, validasi keamanan Zip Bomb & ekstrak (dengan Pure-PHP fallback bila ZipArchive tidak aktif)
+                if ($ext === 'zip') {
                     $zipPath = $file instanceof UploadedFile ? $file->getRealPath() : (string) $file;
                     if ($zipPath && file_exists($zipPath)) {
-                        $zip = new \ZipArchive();
-                        if ($zip->open($zipPath) === true) {
-                            // Security Check 1: Entry count limit (max 500 entries)
-                            if ($zip->numFiles > 500) {
-                                $zip->close();
-                                throw new \InvalidArgumentException("Zip Bomb Terdeteksi: Jumlah entri ({$zip->numFiles}) melebihi batas aman 500 berkas.");
+                        $zipEntries = \App\Services\Ceisa\CeisaDocumentService::readZipEntriesSafe($zipPath);
+                        $tmpDir = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'genie_bundle_' . uniqid('', true);
+                        @mkdir($tmpDir, 0750, true);
+                        $tempDirs[] = $tmpDir;
+
+                        $blockedExtractMimes = [
+                            'text/x-php',
+                            'application/x-httpd-php',
+                            'application/x-php',
+                            'text/html',
+                            'image/svg+xml',
+                            'application/x-dosexec',
+                            'application/x-executable',
+                            'application/javascript',
+                            'text/javascript',
+                        ];
+
+                        foreach ($zipEntries as $entryItem) {
+                            if ($entryItem['is_dir']) {
+                                continue;
                             }
-
-                            // Security Check 2: Path traversal, nesting depth > 2, nested ZIP, max 2GB, max 100:1 ratio
-                            $totalUncompressed = 0;
-                            $compressedSize = filesize($zipPath) ?: 1;
-                            $maxUncompressed = 2 * 1024 * 1024 * 1024; // 2GB
-                            $validIndices = [];
-
-                            for ($i = 0; $i < $zip->numFiles; $i++) {
-                                $stat = $zip->statIndex($i);
-                                $entryName = (string) ($stat['name'] ?? '');
-                                $norm = str_replace('\\', '/', $entryName);
-
-                                if (str_contains($norm, '..') || str_starts_with($norm, '/') || preg_match('/^[A-Za-z]:/', $norm)) {
-                                    $zip->close();
-                                    throw new \InvalidArgumentException("Zip Security Error: Path traversal tidak diizinkan ({$entryName}).");
-                                }
-
-                                $trimmedNorm = rtrim($norm, '/');
-                                $parts = array_values(array_filter(explode('/', $trimmedNorm), fn($p) => $p !== ''));
-                                $isDir = str_ends_with($norm, '/');
-
-                                if (($isDir && count($parts) > 2) || (!$isDir && count($parts) > 3)) {
-                                    $zip->close();
-                                    throw new \InvalidArgumentException("Zip Security Error: Kedalaman subdirektori melebihi batas maksimal 2 tingkat ({$entryName}).");
-                                }
-
-                                if ($stat && isset($stat['size'])) {
-                                    $totalUncompressed += (int) $stat['size'];
-                                }
-
-                                if ($isDir) {
+                            $norm = $entryItem['norm'];
+                            $baseName = $entryItem['base_name'];
+                            if (str_starts_with($norm, '__MACOSX/') || str_starts_with($baseName, '._') || str_starts_with($baseName, '.')) {
+                                continue;
+                            }
+                            $subExt = $entryItem['ext'];
+                            if (!array_key_exists($subExt, DocumentUploadGuard::ALLOWED_BUNDLE_EXTRACT_MIMES)) {
+                                continue;
+                            }
+                            $bytes = $entryItem['bytes'];
+                            if ($bytes === '') {
+                                continue;
+                            }
+                            $subName = $baseName;
+                            $inMemMime = DocumentUploadGuard::detectMimeFromBytes($bytes);
+                            if ($inMemMime !== '' && in_array($inMemMime, $blockedExtractMimes, true)) {
+                                continue;
+                            }
+                            if (in_array($subExt, ['pdf', 'jpg', 'jpeg', 'png', 'webp', 'bmp', 'xlsx', 'xls'], true)) {
+                                $validation = DocumentUploadGuard::validateBytes($subExt, $bytes, DocumentUploadGuard::ALLOWED_BUNDLE_EXTRACT_MIMES);
+                                if (!$validation['ok']) {
                                     continue;
                                 }
-
-                                $baseName = basename($norm);
-                                if (str_starts_with($norm, '__MACOSX/') || str_starts_with($baseName, '._') || str_starts_with($baseName, '.')) {
-                                    continue;
-                                }
-
-                                $subExt = strtolower(pathinfo($baseName, PATHINFO_EXTENSION));
-                                if ($subExt === 'zip') {
-                                    $zip->close();
-                                    throw new \InvalidArgumentException("Zip Security Error: Arsip ZIP bersarang tidak diizinkan ({$entryName}).");
-                                }
-
-                                if (!array_key_exists($subExt, DocumentUploadGuard::ALLOWED_BUNDLE_EXTRACT_MIMES)) {
-                                    continue;
-                                }
-
-                                $validIndices[] = ['index' => $i, 'name' => $baseName, 'ext' => $subExt];
                             }
 
-                            $compressionRatio = $compressedSize > 0 ? ($totalUncompressed / $compressedSize) : 0;
-                            if ($totalUncompressed > $maxUncompressed || $compressionRatio > 100) {
-                                $zip->close();
-                                throw new \InvalidArgumentException("Zip Bomb Terdeteksi: Rasio kompresi ({$compressionRatio}:1) atau ukuran (> 2GB) melebihi batas aman.");
+                            $safeDiskName = $entryItem['index'] . '_' . preg_replace('/[^A-Za-z0-9._-]/', '_', $subName);
+                            $extractedPath = $tmpDir . DIRECTORY_SEPARATOR . $safeDiskName;
+                            @file_put_contents($extractedPath, $bytes);
+
+                            $extractedRes = $this->extractTextAndPages($extractedPath);
+                            $text = $extractedRes['text'];
+                            $subMime = (string) (@mime_content_type($extractedPath) ?: 'application/octet-stream');
+                            $classified = $this->classifyBundleFile($subName, $text, $key);
+                            $isEmptyText = !empty($extractedRes['is_empty_text']);
+                            $isImg = in_array($subExt, ['jpg', 'jpeg', 'png', 'webp', 'bmp'], true) || $isEmptyText;
+                            if ($isEmptyText || (in_array($subExt, ['jpg', 'jpeg', 'png', 'webp', 'bmp'], true) && empty($extractedRes['ocr_used']))) {
+                                $hasImageOnly = true;
                             }
-
-                            $tmpDir = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'genie_bundle_' . uniqid('', true);
-                            @mkdir($tmpDir, 0750, true);
-                            $tempDirs[] = $tmpDir;
-
-                            $blockedExtractMimes = [
-                                'text/x-php',
-                                'application/x-httpd-php',
-                                'application/x-php',
-                                'text/html',
-                                'image/svg+xml',
-                                'application/x-dosexec',
-                                'application/x-executable',
-                                'application/javascript',
-                                'text/javascript',
+                            $fileNames[] = $subName;
+                            $combinedText .= "\n--- FILE: {$subName} ({$classified['doc_type']}) ---\n" . $text;
+                            $filesData[] = [
+                                'filename' => $subName,
+                                'name' => $subName,
+                                'mime_type' => $subMime,
+                                'doc_type' => $classified['doc_type'],
+                                'text' => $text,
+                                'pages' => $extractedRes['pages'],
+                                'ocr_used' => !empty($extractedRes['ocr_used']),
+                                'image_data_url' => in_array($subExt, ['jpg', 'jpeg', 'png', 'webp', 'bmp'], true) ? $this->buildImageDataUrl($subMime, $bytes) : null,
                             ];
-
-                            foreach ($validIndices as $item) {
-                                $bytes = $zip->getFromIndex($item['index']);
-                                if ($bytes === false || $bytes === '') {
-                                    continue;
-                                }
-                                $subName = $item['name'];
-                                $subExt = $item['ext'];
-
-                                $inMemMime = DocumentUploadGuard::detectMimeFromBytes($bytes);
-                                if ($inMemMime !== '' && in_array($inMemMime, $blockedExtractMimes, true)) {
-                                    continue;
-                                }
-                                if (in_array($subExt, ['pdf', 'jpg', 'jpeg', 'png', 'webp', 'bmp', 'xlsx', 'xls'], true)) {
-                                    $validation = DocumentUploadGuard::validateBytes($subExt, $bytes, DocumentUploadGuard::ALLOWED_BUNDLE_EXTRACT_MIMES);
-                                    if (!$validation['ok']) {
-                                        continue;
-                                    }
-                                }
-
-                                $safeDiskName = $item['index'] . '_' . preg_replace('/[^A-Za-z0-9._-]/', '_', $subName);
-                                $extractedPath = $tmpDir . DIRECTORY_SEPARATOR . $safeDiskName;
-                                @file_put_contents($extractedPath, $bytes);
-
-                                $extractedRes = $this->extractTextAndPages($extractedPath);
-                                $text = $extractedRes['text'];
-                                $subMime = (string) (@mime_content_type($extractedPath) ?: 'application/octet-stream');
-                                $classified = $this->classifyBundleFile($subName, $text, $key);
-                                $isEmptyText = !empty($extractedRes['is_empty_text']);
-                                $isImg = in_array($subExt, ['jpg', 'jpeg', 'png', 'webp', 'bmp'], true) || $isEmptyText;
-                                if ($isEmptyText || (in_array($subExt, ['jpg', 'jpeg', 'png', 'webp', 'bmp'], true) && empty($extractedRes['ocr_used']))) {
-                                    $hasImageOnly = true;
-                                }
-                                $fileNames[] = $subName;
-                                $combinedText .= "\n--- FILE: {$subName} ({$classified['doc_type']}) ---\n" . $text;
-                                $filesData[] = [
-                                    'filename' => $subName,
-                                    'name' => $subName,
-                                    'mime_type' => $subMime,
-                                    'doc_type' => $classified['doc_type'],
-                                    'text' => $text,
-                                    'pages' => $extractedRes['pages'],
-                                    'ocr_used' => !empty($extractedRes['ocr_used']),
-                                    'image_data_url' => in_array($subExt, ['jpg', 'jpeg', 'png', 'webp', 'bmp'], true) ? $this->buildImageDataUrl($subMime, $bytes) : null,
-                                ];
-                                $bundleFilesDetected[] = array_merge($classified, [
-                                    'filename' => $subName,
-                                    'extension' => $subExt,
-                                    'text_length' => $isEmptyText ? 0 : strlen(trim($text)),
-                                    'is_image_only' => $isImg,
-                                    'ocr_used' => !empty($extractedRes['ocr_used']),
-                                    'from_zip' => $origName,
-                                ]);
-                            }
-
-                            $zip->close();
-                            continue;
+                            $bundleFilesDetected[] = array_merge($classified, [
+                                'filename' => $subName,
+                                'extension' => $subExt,
+                                'text_length' => $isEmptyText ? 0 : strlen(trim($text)),
+                                'is_image_only' => $isImg,
+                                'ocr_used' => !empty($extractedRes['ocr_used']),
+                                'from_zip' => $origName,
+                            ]);
                         }
+                        continue;
                     }
                 }
 

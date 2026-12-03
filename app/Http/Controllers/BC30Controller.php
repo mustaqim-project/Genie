@@ -771,7 +771,7 @@ class BC30Controller extends Controller implements HasMiddleware
     /**
      * Unggah berkas fisik dokumen pelengkap dari Wizard BC 3.0 (Single / Re-upload per baris)
      */
-    public function uploadWizardDocument(Request $request, CeisaDocument $bc30)
+    public function uploadWizardDocument(Request $request, CeisaDocument $bc30, \App\Services\Shipment\DocumentExtractionService $extractionService)
     {
         $this->ensureBc30($bc30);
 
@@ -782,6 +782,8 @@ class BC30Controller extends Controller implements HasMiddleware
             'tanggal_dokumen' => 'nullable|date',
             'purpose' => 'nullable|string|in:dokumen,pebdraft,freight',
             'doc_index' => 'nullable|integer',
+            'use_ai' => 'nullable',
+            'ai_model' => 'nullable|string|max:100',
         ]);
 
         $shipment = $bc30->shipment ?? $this->workflowService->ensureShipmentForCeisaDocument($bc30);
@@ -814,18 +816,68 @@ class BC30Controller extends Controller implements HasMiddleware
         );
 
         $previewEntry = $this->formatPreviewFileEntry($shipment, $doc);
+        $docEntry = [
+            'kodeDokumen' => $kodeDok,
+            'nomorDokumen' => $nomorDokInput ?: pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME),
+            'tanggalDokumen' => $tglDokInput ?: date('Y-m-d'),
+            'shipmentDocumentId' => $doc->id,
+        ];
+
+        $syncPayload = ['sync_data' => null, 'extracted' => null, 'summary' => null];
+        $aiUsed = false;
+        $extractionMode = 'RULE_ENGINE_NO_AI';
+
+        if ($purpose === 'dokumen') {
+            $shipment->refresh();
+            $filePaths = $this->getCurrentExtractionFilePaths($shipment);
+            if (!empty($filePaths)) {
+                $useAi = $request->boolean('use_ai', false) && ($this->buildWizardAiOptions()['configured'] ?? false);
+                $aiModel = trim((string) $request->input('ai_model', '')) ?: null;
+                try {
+                    $extracted = $extractionService->extractFromDocuments($filePaths, $shipment->client_id, $aiModel, $useAi, 'EXPORT');
+                    $syncPayload = $this->buildBc30WizardSyncPayload($extracted);
+                    $aiUsed = (bool) ($extracted['ai_used'] ?? false);
+                    $extractionMode = (string) ($extracted['extraction_mode'] ?? $extractionMode);
+
+                    $dokNomor = $syncPayload['sync_data']['dokumen_nomor'] ?? [];
+                    if (empty($nomorDokInput)) {
+                        if ($kodeDok === '380' && !empty($dokNomor['invoice'])) {
+                            $docEntry['nomorDokumen'] = $dokNomor['invoice'];
+                            if (!empty($dokNomor['tgl_invoice'])) {
+                                $docEntry['tanggalDokumen'] = $dokNomor['tgl_invoice'];
+                            }
+                        } elseif (in_array($kodeDok, ['704', '705', '740', '741'], true) && !empty($dokNomor['bl'])) {
+                            $docEntry['nomorDokumen'] = $dokNomor['bl'];
+                            if (!empty($dokNomor['tgl_bl'])) {
+                                $docEntry['tanggalDokumen'] = $dokNomor['tgl_bl'];
+                            }
+                        } elseif ($kodeDok === '861' && !empty($dokNomor['coo'])) {
+                            $docEntry['nomorDokumen'] = $dokNomor['coo'];
+                            if (!empty($dokNomor['tgl_coo'])) {
+                                $docEntry['tanggalDokumen'] = $dokNomor['tgl_coo'];
+                            }
+                        }
+                    }
+
+                    $this->persistExtractedSyncToDocument($bc30, $shipment, $syncPayload['sync_data'], $extracted, null, $docEntry);
+                } catch (\Throwable) {
+                }
+            }
+        }
 
         return response()->json([
             'success' => true,
-            'message' => 'Dokumen berhasil diunggah dan siap dipreview.',
+            'message' => $syncPayload['sync_data']
+                ? 'Dokumen ekspor berhasil diunggah, dibaca ulang, dan disinkronkan ke form PEB.'
+                : 'Dokumen berhasil diunggah dan siap dipreview.',
             'preview_file' => $previewEntry,
             'doc_index' => $request->has('doc_index') ? (int) $request->input('doc_index') : null,
-            'doc_entry' => [
-                'kodeDokumen' => $kodeDok,
-                'nomorDokumen' => $nomorDokInput ?: pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME),
-                'tanggalDokumen' => $tglDokInput ?: date('Y-m-d'),
-                'shipmentDocumentId' => $doc->id,
-            ],
+            'doc_entry' => $docEntry,
+            'sync_data' => $syncPayload['sync_data'],
+            'extracted' => $syncPayload['extracted'],
+            'summary' => $syncPayload['summary'],
+            'ai_used' => $aiUsed,
+            'extraction_mode' => $extractionMode,
         ]);
     }
 
@@ -864,7 +916,7 @@ class BC30Controller extends Controller implements HasMiddleware
         try {
             foreach ($rawFiles as $rf) {
                 $ext = strtolower($rf->getClientOriginalExtension());
-                if ($ext === 'zip' && class_exists(\ZipArchive::class)) {
+                if ($ext === 'zip') {
                     $extracted = CeisaDocumentService::extractSafeBundleZip($rf, 'genie_wiz_exp_');
                     if (!empty($extracted['temp_dir'])) {
                         $tempDirs[] = $extracted['temp_dir'];
@@ -964,20 +1016,12 @@ class BC30Controller extends Controller implements HasMiddleware
 
         // Jalankan ekstraksi otomatis terpadu agar form PEB BC 3.0 langsung terisi setelah upload bundle
         $syncPayload = ['sync_data' => null, 'extracted' => null, 'summary' => null];
+        $extracted = [];
         $aiUsed = false;
         $extractionMode = 'RULE_ENGINE_NO_AI';
         $aiWarning = null;
         $shipment->refresh();
-        $filePaths = $shipment->documents()
-            ->get()
-            ->filter(fn ($d) => !empty($d->file_path) && $this->resolveDocumentDisk($d->file_path) !== null)
-            ->map(function ($d) {
-                $disk = $this->resolveDocumentDisk($d->file_path);
-                return $disk ? Storage::disk($disk)->path($d->file_path) : null;
-            })
-            ->filter()
-            ->values()
-            ->all();
+        $filePaths = $this->getCurrentExtractionFilePaths($shipment);
 
         if (!empty($filePaths)) {
             $shouldTryAi = $useAi && ($this->buildWizardAiOptions()['configured'] ?? false);
@@ -1001,6 +1045,10 @@ class BC30Controller extends Controller implements HasMiddleware
                 }
             }
         }
+
+        $this->persistExtractedSyncToDocument($bc30, $shipment, $syncPayload['sync_data'] ?? [], $extracted, $currentDokumen);
+        $freshDocs = $bc30->fresh()?->raw_payload['dokumen'] ?? $currentDokumen;
+        $currentDokumen = is_array($freshDocs) && !empty($freshDocs) ? array_values($freshDocs) : $currentDokumen;
 
         $allPreviewFiles = $shipment->documents()
             ->get()
@@ -1293,23 +1341,14 @@ class BC30Controller extends Controller implements HasMiddleware
         }
 
         $shipment = $bc30->shipment ?? $this->workflowService->ensureShipmentForCeisaDocument($bc30);
-        $docs = $shipment->documents
-            ->filter(fn ($d) => !empty($d->file_path) && $this->resolveDocumentDisk($d->file_path) !== null)
-            ->values();
+        $shipment->refresh();
+        $filePaths = $this->getCurrentExtractionFilePaths($shipment);
 
-        if ($docs->isEmpty()) {
+        if (empty($filePaths)) {
             return response()->json([
                 'success' => false,
                 'message' => 'Belum ada berkas fisik dokumen (PDF/Gambar) yang tersimpan pada shipment ini.',
             ], 422);
-        }
-
-        $filePaths = [];
-        foreach ($docs as $d) {
-            $diskName = $this->resolveDocumentDisk($d->file_path);
-            if ($diskName) {
-                $filePaths[] = Storage::disk($diskName)->path($d->file_path);
-            }
         }
 
         try {
@@ -1322,6 +1361,7 @@ class BC30Controller extends Controller implements HasMiddleware
             );
 
             $payload = $this->buildBc30WizardSyncPayload($extracted);
+            $this->persistExtractedSyncToDocument($bc30, $shipment, $payload['sync_data'], $extracted);
             $aiUsed = (bool) ($extracted['ai_used'] ?? false);
 
             return response()->json([
@@ -1613,15 +1653,414 @@ class BC30Controller extends Controller implements HasMiddleware
         return [$previewFiles, $dokumenList];
     }
 
+    /**
+     * Ambil daftar path berkas fisik aktif (is_current = true) pada shipment untuk ekstraksi dokumen PEB.
+     *
+     * @return array<int, string>
+     */
+    protected function getCurrentExtractionFilePaths(Shipment $shipment): array
+    {
+        $docs = $shipment->documents()
+            ->get()
+            ->filter(fn ($d) => !empty($d->file_path) && $this->resolveDocumentDisk($d->file_path) !== null)
+            ->values();
+
+        if ($docs->isEmpty()) {
+            return [];
+        }
+
+        $currentDocs = $docs->filter(fn ($d) => (bool) $d->is_current)->values();
+        $selectedDocs = $currentDocs->isNotEmpty() ? $currentDocs : $docs;
+
+        return $selectedDocs
+            ->map(function ($d) {
+                $disk = $this->resolveDocumentDisk($d->file_path);
+                return $disk ? Storage::disk($disk)->path($d->file_path) : null;
+            })
+            ->filter()
+            ->values()
+            ->all();
+    }
+
+    protected function shouldReplaceBarangPayload(array $existingBarang): bool
+    {
+        if (empty($existingBarang)) {
+            return true;
+        }
+        foreach ($existingBarang as $row) {
+            $uraian = trim((string) ($row['uraian'] ?? ($row['uraianBarang'] ?? '')));
+            $hs = preg_replace('/[^0-9]/', '', (string) ($row['posTarif'] ?? ($row['hs_code'] ?? ($row['kodeHs'] ?? ''))));
+            $fob = (float) ($row['fob'] ?? ($row['cif'] ?? 0));
+            if ($uraian !== '' && ($hs !== '' || $fob > 0)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * Persist hasil ekstraksi ke raw_payload CEISA BC 3.0 & kolom Shipment agar tidak hilang saat refresh halaman.
+     *
+     * @param  array<string, mixed>  $syncData
+     * @param  array<string, mixed>  $extracted
+     * @param  array<int, array<string, mixed>>|null  $overrideDokumen
+     * @param  array<string, mixed>|null  $singleDocEntry
+     */
+    protected function persistExtractedSyncToDocument(
+        CeisaDocument $bc30,
+        Shipment $shipment,
+        array $syncData,
+        array $extracted = [],
+        ?array $overrideDokumen = null,
+        ?array $singleDocEntry = null
+    ): void {
+        if (!$bc30->canEditData()) {
+            return;
+        }
+
+        $payload = is_array($bc30->raw_payload) ? $bc30->raw_payload : [];
+
+        // 0. Header Kantor & Pelabuhan
+        $hSync = $syncData['header'] ?? [];
+        $pSync = $syncData['pengangkut'] ?? [];
+
+        if (!empty($hSync['kode_kantor']) && empty($bc30->kode_kantor)) {
+            $payload['kodeKantor'] = (string) $hSync['kode_kantor'];
+            $bc30->kode_kantor = (string) $hSync['kode_kantor'];
+        }
+        $pol = trim((string) ($hSync['pelabuhan_muat'] ?? ($pSync['pelabuhan_muat'] ?? '')));
+        if ($pol !== '') {
+            $payload['kodePelMuat'] = strtoupper($pol);
+            $payload['kodePelEkspor'] = strtoupper((string) ($hSync['pelabuhan_ekspor'] ?? $pol));
+            if (is_array($payload['header'] ?? null)) {
+                $payload['header']['kodePelMuat'] = strtoupper($pol);
+                $payload['header']['kodePelEkspor'] = strtoupper((string) ($hSync['pelabuhan_ekspor'] ?? $pol));
+            }
+            $shipment->pelabuhan_muat = strtoupper($pol);
+        }
+        $pod = trim((string) ($hSync['pelabuhan_bongkar'] ?? ($pSync['pelabuhan_bongkar'] ?? '')));
+        if ($pod !== '') {
+            $payload['kodePelTujuan'] = strtoupper($pod);
+            $payload['kodePelBongkar'] = strtoupper($pod);
+            if (is_array($payload['header'] ?? null)) {
+                $payload['header']['kodePelBongkar'] = strtoupper($pod);
+            }
+            $shipment->pelabuhan_bongkar = strtoupper($pod);
+        }
+
+        // 1. Pengangkut
+        $angkut = isset($payload['pengangkut'][0]) && is_array($payload['pengangkut'][0])
+            ? $payload['pengangkut'][0]
+            : ['seriPengangkut' => 1];
+        $angkut['seriPengangkut'] = $angkut['seriPengangkut'] ?? 1;
+
+        if (!empty($pSync['cara_angkut'])) {
+            $angkut['kodeCaraAngkut'] = (string) $pSync['cara_angkut'];
+            $payload['kodeJenisPengangkutan'] = (string) $pSync['cara_angkut'];
+        }
+        if (!empty($pSync['nama_sarana_pengangkut'])) {
+            $angkut['namaPengangkut'] = (string) $pSync['nama_sarana_pengangkut'];
+            $shipment->nama_kapal = (string) $pSync['nama_sarana_pengangkut'];
+        }
+        $voyage = trim((string) ($pSync['voyage_no'] ?? ($pSync['nomor_voyage'] ?? '')));
+        if ($voyage !== '') {
+            $angkut['nomorPengangkut'] = $voyage;
+            $shipment->voyage_no = $voyage;
+        }
+        $flag = trim((string) ($pSync['bendera_sarana_pengangkut'] ?? ($pSync['bendera_kapal'] ?? '')));
+        if ($flag !== '') {
+            $angkut['kodeBendera'] = strtoupper($flag);
+        }
+        if (!empty($pSync['tanggal_ekspor'])) {
+            $payload['tanggalEkspor'] = (string) $pSync['tanggal_ekspor'];
+            $angkut['tanggalKeberangkatan'] = (string) $pSync['tanggal_ekspor'];
+            $shipment->etd_date = $pSync['tanggal_ekspor'];
+        }
+        $payload['pengangkut'] = [$angkut];
+
+        // 2. Kontainer & Kemasan
+        $kSync = $syncData['kemasan'] ?? [];
+        $cDetails = is_array($kSync['details'] ?? null) ? $kSync['details'] : [];
+        $cNomorStr = trim((string) ($kSync['nomor_kontainer'] ?? ''));
+        if (empty($cDetails) && $cNomorStr !== '') {
+            $nums = preg_split('/[\s,;\n]+/', $cNomorStr, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+            foreach ($nums as $idx => $num) {
+                $cDetails[] = ['seri' => $idx + 1, 'nomor' => strtoupper(trim($num)), 'ukuran' => '40', 'jenis' => 'F', 'tipe' => '1'];
+            }
+        }
+        if (!empty($cDetails)) {
+            $kontainerPayload = [];
+            $nomorList = [];
+            foreach (array_values($cDetails) as $idx => $c) {
+                $nomor = strtoupper(trim((string) ($c['nomor'] ?? '')));
+                if ($nomor === '') {
+                    continue;
+                }
+                $nomorList[] = $nomor;
+                $tipeRaw = (string) ($c['tipe'] ?? '1');
+                $kontainerPayload[] = [
+                    'seriKontainer' => $idx + 1,
+                    'nomorKontainer' => $nomor,
+                    'kodeUkuranKontainer' => (string) ($c['ukuran'] ?? '40'),
+                    'kodeJenisKontainer' => (($c['jenis'] ?? 'F') === 'L') ? '7' : '8',
+                    'kodeTipeKontainer' => in_array($tipeRaw, ['2', '3', '4', '5'], true) ? $tipeRaw : '1',
+                ];
+            }
+            if (!empty($kontainerPayload)) {
+                $payload['kontainer'] = $kontainerPayload;
+                $shipment->nomor_kontainer = implode(', ', $nomorList);
+                $shipment->total_kontainer = count($kontainerPayload);
+            }
+        }
+
+        $totKemasan = (int) ($kSync['total_kemasan'] ?? 0);
+        if ($totKemasan > 0) {
+            $jenisKem = (string) (($kSync['jenis_kemasan'] ?? '') ?: 'PK');
+            $merkKem = (string) (($kSync['merk_kemasan'] ?? '') ?: 'N/M');
+            $payload['kemasan'] = [[
+                'seriKemasan' => 1,
+                'kodeJenisKemasan' => $jenisKem,
+                'jumlahKemasan' => $totKemasan,
+                'merkKemasan' => $merkKem,
+            ]];
+            $bc30->total_kemasan = $totKemasan;
+            $shipment->total_kemasan = $totKemasan;
+            $shipment->jenis_kemasan = $jenisKem;
+        }
+
+        // 3. Transaksi & Bobot
+        $tSync = $syncData['transaksi'] ?? [];
+        if (!empty($tSync['kode_valuta'])) {
+            $bc30->kode_valuta = (string) $tSync['kode_valuta'];
+            $shipment->kode_valuta = (string) $tSync['kode_valuta'];
+            $payload['kodeValuta'] = (string) $tSync['kode_valuta'];
+        }
+        if ((float) ($tSync['ndbm_kurs'] ?? 0) > 0) {
+            $bc30->ndbm_kurs = (float) $tSync['ndbm_kurs'];
+            $shipment->ndbm_kurs = (float) $tSync['ndbm_kurs'];
+            $payload['ndpbm'] = (float) $tSync['ndbm_kurs'];
+        }
+        if (!empty($tSync['kode_incoterm'])) {
+            $payload['kodeIncoterm'] = (string) $tSync['kode_incoterm'];
+        }
+        $fobVal = (float) ($tSync['fob'] ?? 0);
+        if ($fobVal > 0) {
+            $payload['fob'] = $fobVal;
+            if (is_array($payload['header'] ?? null)) {
+                $payload['header']['fob'] = $fobVal;
+            }
+            $bc30->total_nilai = $fobVal;
+            $shipment->total_nilai_valuta = $fobVal;
+        }
+        if ((float) ($tSync['freight'] ?? 0) > 0) {
+            $payload['freight'] = (float) $tSync['freight'];
+            if (is_array($payload['header'] ?? null)) {
+                $payload['header']['freight'] = (float) $tSync['freight'];
+            }
+        }
+        if ((float) ($tSync['asuransi'] ?? 0) > 0) {
+            $payload['asuransi'] = (float) $tSync['asuransi'];
+            if (is_array($payload['header'] ?? null)) {
+                $payload['header']['asuransi'] = (float) $tSync['asuransi'];
+            }
+        }
+        if ((float) ($tSync['bruto'] ?? 0) > 0) {
+            $payload['bruto'] = (float) $tSync['bruto'];
+            $bc30->total_bruto = (float) $tSync['bruto'];
+            $shipment->total_bruto = (float) $tSync['bruto'];
+        }
+        if ((float) ($tSync['netto'] ?? 0) > 0) {
+            $payload['netto'] = (float) $tSync['netto'];
+            $bc30->total_netto = (float) $tSync['netto'];
+            $shipment->total_netto = (float) $tSync['netto'];
+        }
+
+        // 4. Entitas Buyer Luar Negeri
+        $eSync = $syncData['entitas'] ?? [];
+        $entitas = is_array($payload['entitas'] ?? null) ? $payload['entitas'] : [];
+        if (!empty($eSync['buyer_nama'])) {
+            $bc30->nama_mitra_luar_negeri = (string) $eSync['buyer_nama'];
+            if (!empty($eSync['buyer_negara'])) {
+                $bc30->negara_mitra_luar_negeri = strtoupper((string) $eSync['buyer_negara']);
+                $payload['kodeNegaraTujuan'] = strtoupper((string) $eSync['buyer_negara']);
+            }
+            $foundIdx = null;
+            foreach ($entitas as $ei => $row) {
+                if (in_array((string) ($row['kodeEntitas'] ?? ''), ['6', '8'], true)) {
+                    $foundIdx = $ei;
+                    break;
+                }
+            }
+            $entry = $foundIdx !== null ? $entitas[$foundIdx] : ['kodeEntitas' => '6'];
+            $entry['namaEntitas'] = (string) $eSync['buyer_nama'];
+            if (!empty($eSync['buyer_negara'])) {
+                $entry['kodeNegara'] = strtoupper((string) $eSync['buyer_negara']);
+            }
+            if (!empty($eSync['buyer_alamat'])) {
+                $entry['alamatEntitas'] = (string) $eSync['buyer_alamat'];
+            }
+            if ($foundIdx !== null) {
+                $entitas[$foundIdx] = $entry;
+            } else {
+                $entitas[] = $entry;
+            }
+            $payload['entitas'] = array_values($entitas);
+        }
+
+        // 5. Dokumen (380, 705, 861)
+        $dokumenList = $overrideDokumen !== null
+            ? array_values($overrideDokumen)
+            : (is_array($payload['dokumen'] ?? null) ? array_values($payload['dokumen']) : []);
+
+        if ($singleDocEntry !== null) {
+            $matchedSingle = false;
+            foreach ($dokumenList as $di => $dRow) {
+                if ((string) ($dRow['kodeDokumen'] ?? '') === (string) ($singleDocEntry['kodeDokumen'] ?? '')) {
+                    $dokumenList[$di]['shipmentDocumentId'] = $singleDocEntry['shipmentDocumentId'] ?? ($dRow['shipmentDocumentId'] ?? null);
+                    if (!empty($singleDocEntry['nomorDokumen'])) {
+                        $dokumenList[$di]['nomorDokumen'] = $singleDocEntry['nomorDokumen'];
+                    }
+                    if (!empty($singleDocEntry['tanggalDokumen'])) {
+                        $dokumenList[$di]['tanggalDokumen'] = $singleDocEntry['tanggalDokumen'];
+                    }
+                    $matchedSingle = true;
+                    break;
+                }
+            }
+            if (!$matchedSingle) {
+                $dokumenList[] = $singleDocEntry;
+            }
+        }
+
+        $dNomor = $syncData['dokumen_nomor'] ?? [];
+        $syncDocTargets = [
+            ['codes' => ['380'], 'default' => '380', 'num' => $dNomor['invoice'] ?? null, 'date' => $dNomor['tgl_invoice'] ?? null],
+            ['codes' => ['705', '704', '740', '741'], 'default' => '705', 'num' => $dNomor['bl'] ?? null, 'date' => $dNomor['tgl_bl'] ?? null],
+            ['codes' => ['861'], 'default' => '861', 'num' => $dNomor['coo'] ?? null, 'date' => $dNomor['tgl_coo'] ?? null],
+        ];
+        foreach ($syncDocTargets as $target) {
+            $num = trim((string) ($target['num'] ?? ''));
+            if ($num === '') {
+                continue;
+            }
+            $foundIdx = null;
+            foreach ($dokumenList as $di => $dRow) {
+                if (in_array((string) ($dRow['kodeDokumen'] ?? ''), $target['codes'], true)) {
+                    $foundIdx = $di;
+                    break;
+                }
+            }
+            if ($foundIdx !== null) {
+                $dokumenList[$foundIdx]['nomorDokumen'] = $num;
+                if (!empty($target['date'])) {
+                    $dokumenList[$foundIdx]['tanggalDokumen'] = (string) $target['date'];
+                }
+            } else {
+                $dokumenList[] = [
+                    'seriDokumen' => count($dokumenList) + 1,
+                    'kodeDokumen' => $target['default'],
+                    'nomorDokumen' => $num,
+                    'tanggalDokumen' => (string) ($target['date'] ?: date('Y-m-d')),
+                ];
+            }
+        }
+        foreach ($dokumenList as $di => &$dRow) {
+            $dRow['seriDokumen'] = $di + 1;
+        }
+        unset($dRow);
+        $payload['dokumen'] = $dokumenList;
+
+        // 6. Barang Ekspor (hanya isi jika belum diisi / belum terklasifikasi)
+        $syncItems = $syncData['items'] ?? [];
+        $existingBarang = is_array($payload['barang'] ?? null) ? $payload['barang'] : [];
+        if (!empty($syncItems) && $this->shouldReplaceBarangPayload($existingBarang)) {
+            $newBarang = [];
+            foreach (array_values($syncItems) as $idx => $it) {
+                $hs = preg_replace('/[^0-9]/', '', (string) ($it['kode_hs'] ?? ($it['pos_tarif'] ?? '')));
+                $newBarang[] = [
+                    'seriBarang' => $idx + 1,
+                    'posTarif' => $hs,
+                    'uraian' => (string) ($it['uraian_barang'] ?? ''),
+                    'merk' => (string) (($it['merk'] ?? '') ?: 'TANPA MEREK'),
+                    'tipe' => (string) (($it['tipe'] ?? '') ?: 'TANPA TIPE'),
+                    'ukuran' => (string) (($it['ukuran'] ?? '') ?: '-'),
+                    'jumlahSatuan' => (float) ($it['jumlah_satuan'] ?? ($it['jumlah_kemasan'] ?? 1)),
+                    'kodeSatuanBarang' => (string) ($it['satuan_barang'] ?? ($it['kode_satuan'] ?? 'PCE')),
+                    'jumlahKemasan' => (float) ($it['jumlah_kemasan'] ?? 1),
+                    'kodeJenisKemasan' => (string) ($it['jenis_kemasan'] ?? ($kSync['jenis_kemasan'] ?? 'PK')),
+                    'netto' => (float) ($it['berat_netto'] ?? 0),
+                    'fob' => (float) ($it['nilai_fob'] ?? ($it['nilai_barang'] ?? 0)),
+                    'tarifBk' => (float) ($it['tarif_bk_persen'] ?? 0.0),
+                    'nilaiDanaSawit' => 0.0,
+                    'kodeDaerahAsal' => '3171',
+                    'pernyataanLartas' => !empty($it['has_lartas']) ? 'Y' : 'T',
+                    'barangDokumen' => [],
+                ];
+            }
+            $payload['barang'] = $newBarang;
+        }
+
+        $bc30->raw_payload = $payload;
+        $bc30->save();
+        $shipment->save();
+    }
+
     protected function buildReferenceOptions(): array
     {
+        $fallbackPelabuhan = [
+            'IDTPP' => 'IDTPP - Tanjung Priok, Jakarta (Sea)',
+            'IDJKT' => 'IDJKT - Jakarta, Indonesia',
+            'IDSUB' => 'IDSUB - Tanjung Perak, Surabaya',
+            'IDSRG' => 'IDSRG - Tanjung Emas, Semarang',
+            'IDBLW' => 'IDBLW - Belawan, Medan',
+            'IDMAK' => 'IDMAK - Makassar (Soekarno-Hatta Port)',
+            'IDBTH' => 'IDBTH - Batu Ampar, Batam',
+            'IDCGK' => 'IDCGK - Bandara Soekarno-Hatta',
+            'CNCAN' => 'CNCAN - Guangzhou / Nansha, China',
+            'CNNSH' => 'CNNSH - Nansha, Guangzhou, China',
+            'CNYTN' => 'CNYTN - Yantian (Shenzhen), China',
+            'CNNGB' => 'CNNGB - Ningbo, China',
+            'CNSHA' => 'CNSHA - Shanghai, China',
+            'CNTAO' => 'CNTAO - Qingdao, China',
+            'CNXMN' => 'CNXMN - Xiamen, China',
+            'CNTXG' => 'CNTXG - Tianjin / Xingang, China',
+            'HKHKG' => 'HKHKG - Hong Kong',
+            'TWKHH' => 'TWKHH - Kaohsiung, Taiwan',
+            'JPTYO' => 'JPTYO - Tokyo, Japan',
+            'JPYOK' => 'JPYOK - Yokohama, Japan',
+            'JPOSA' => 'JPOSA - Osaka, Japan',
+            'KRPUS' => 'KRPUS - Busan, South Korea',
+            'SGSIN' => 'SGSIN - Port of Singapore',
+            'MYPKG' => 'MYPKG - Port Klang, Malaysia',
+            'THLCH' => 'THLCH - Laem Chabang, Thailand',
+            'VNSGN' => 'VNSGN - Ho Chi Minh City (Cat Lai), Vietnam',
+            'INNSA' => 'INNSA - Nhava Sheva (JNPT), India',
+            'NLRTM' => 'NLRTM - Rotterdam, Netherlands',
+            'DEHAM' => 'DEHAM - Hamburg, Germany',
+            'USLAX' => 'USLAX - Los Angeles, United States',
+        ];
+        $fallbackNegara = [
+            'US' => 'US - United States',
+            'CN' => 'CN - China',
+            'SG' => 'SG - Singapore',
+            'JP' => 'JP - Japan',
+            'KR' => 'KR - South Korea',
+            'TW' => 'TW - Taiwan',
+            'HK' => 'HK - Hong Kong',
+            'MY' => 'MY - Malaysia',
+            'TH' => 'TH - Thailand',
+            'VN' => 'VN - Vietnam',
+            'IN' => 'IN - India',
+            'DE' => 'DE - Germany',
+            'NL' => 'NL - Netherlands',
+            'GB' => 'GB - United Kingdom',
+            'AU' => 'AU - Australia',
+            'ID' => 'ID - Indonesia',
+        ];
+
         return [
-            'pelabuhan' => \App\Models\CeisaReference::labeledOptions('pelabuhan', [
-                'IDTPP' => 'IDTPP - Tanjung Priok Jakarta',
-                'IDSUB' => 'IDSUB - Tanjung Perak Surabaya',
-                'USLAX' => 'USLAX - Los Angeles, United States',
-                'SGSIN' => 'SGSIN - Port of Singapore',
-            ]),
+            'pelabuhan' => array_merge($fallbackPelabuhan, \App\Models\CeisaReference::labeledOptions('pelabuhan', $fallbackPelabuhan)),
             'jenis_ekspor' => \App\Models\CeisaReference::labeledOptions('jenis_ekspor', [
                 '1' => '1 - Ekspor Biasa',
                 '2' => '2 - Ekspor Terikat Fasilitas (KITE/KB)',
@@ -1664,14 +2103,7 @@ class BC30Controller extends Controller implements HasMiddleware
                 'CNY' => 'CNY - Chinese Yuan',
                 'IDR' => 'IDR - Indonesian Rupiah',
             ]),
-            'negara' => \App\Models\CeisaReference::labeledOptions('negara', [
-                'US' => 'US - United States',
-                'CN' => 'CN - China',
-                'SG' => 'SG - Singapore',
-                'JP' => 'JP - Japan',
-                'DE' => 'DE - Germany',
-                'NL' => 'NL - Netherlands',
-            ]),
+            'negara' => array_merge($fallbackNegara, \App\Models\CeisaReference::labeledOptions('negara', $fallbackNegara)),
             'incoterm' => \App\Models\CeisaReference::codes('incoterm', ['FOB', 'CIF', 'CFR', 'EXW', 'FCA']),
             'ukuran_kontainer' => \App\Models\CeisaReference::codes('ukuran_kontainer', ['20', '40', '45', '60']),
             'bank_devisa' => \App\Models\CeisaReference::labeledOptions('bank_devisa', [

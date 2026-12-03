@@ -74,6 +74,9 @@
                     @foreach($refOptions['negara'] as $code => $label)
                         <option value="{{ $code }}">{{ $label }}</option>
                     @endforeach
+                    <template x-if="w.pengangkut.bendera_kapal && !@js(array_keys($refOptions['negara'] ?? [])).includes(w.pengangkut.bendera_kapal)">
+                        <option :value="w.pengangkut.bendera_kapal" x-text="w.pengangkut.bendera_kapal"></option>
+                    </template>
                 </select>
             </div>
             <div>
@@ -93,6 +96,9 @@
                     @foreach($refOptions['pelabuhan'] as $code => $label)
                         <option value="{{ $code }}">{{ $label }}</option>
                     @endforeach
+                    <template x-if="w.pengangkut.pelabuhan_muat && !@js(array_keys($refOptions['pelabuhan'] ?? [])).includes(w.pengangkut.pelabuhan_muat)">
+                        <option :value="w.pengangkut.pelabuhan_muat" x-text="w.pengangkut.pelabuhan_muat"></option>
+                    </template>
                 </select>
             </div>
             <div>
@@ -102,6 +108,9 @@
                     @foreach($refOptions['pelabuhan'] as $code => $label)
                         <option value="{{ $code }}">{{ $label }}</option>
                     @endforeach
+                    <template x-if="w.pengangkut.pelabuhan_transit && !@js(array_keys($refOptions['pelabuhan'] ?? [])).includes(w.pengangkut.pelabuhan_transit)">
+                        <option :value="w.pengangkut.pelabuhan_transit" x-text="w.pengangkut.pelabuhan_transit"></option>
+                    </template>
                 </select>
             </div>
             <div>
@@ -110,6 +119,9 @@
                     @foreach($refOptions['pelabuhan'] as $code => $label)
                         <option value="{{ $code }}">{{ $label }}</option>
                     @endforeach
+                    <template x-if="w.pengangkut.pelabuhan_bongkar && !@js(array_keys($refOptions['pelabuhan'] ?? [])).includes(w.pengangkut.pelabuhan_bongkar)">
+                        <option :value="w.pengangkut.pelabuhan_bongkar" x-text="w.pengangkut.pelabuhan_bongkar"></option>
+                    </template>
                 </select>
             </div>
             <div>

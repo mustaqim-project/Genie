@@ -696,6 +696,7 @@ window.bc20WizardManager = function bc20WizardManager() {
 
             const fileInput = this.$refs.docModalFileInput;
             const file = fileInput && fileInput.files && fileInput.files[0];
+            let syncedUploadData = null;
 
             if (file) {
                 this.modalSaving = true;
@@ -706,6 +707,8 @@ window.bc20WizardManager = function bc20WizardManager() {
                     fd.append('nomor_dokumen', this.docForm.nomorDokumen.trim());
                     fd.append('tanggal_dokumen', this.docForm.tanggalDokumen);
                     fd.append('purpose', 'dokumen');
+                    fd.append('use_ai', this.useAiExtraction ? '1' : '0');
+                    fd.append('ai_model', this.aiModel || '');
 
                     const res = await fetch('{{ route("bc20.upload-document", $bc20->id) }}', {
                         method: 'POST',
@@ -720,6 +723,9 @@ window.bc20WizardManager = function bc20WizardManager() {
                         this.activePreviewIndex = 0;
                         this.showPreview = true;
                         this.docForm.shipmentDocumentId = data.preview_file.id;
+                    }
+                    if (data.sync_data) {
+                        syncedUploadData = data.sync_data;
                     }
                 } catch (err) {
                     this.showToast(err.message || 'Gagal mengunggah berkas lampiran.', 'error');
@@ -737,6 +743,9 @@ window.bc20WizardManager = function bc20WizardManager() {
                 this.w.dokumen[this.editingDocIndex] = Object.assign({}, this.docForm, { seriDokumen: this.editingDocIndex + 1 });
             }
             this.renumberDocs();
+            if (syncedUploadData) {
+                this.applyExtractedSyncData(syncedUploadData);
+            }
 
             if (keepOpen) {
                 this.showToast('Dokumen berhasil ditambahkan. Silakan isi dokumen berikutnya.');
@@ -843,6 +852,8 @@ window.bc20WizardManager = function bc20WizardManager() {
             fd.append('nomor_dokumen', targetDoc ? targetDoc.nomorDokumen : '');
             fd.append('tanggal_dokumen', targetDoc ? targetDoc.tanggalDokumen : '');
             fd.append('doc_index', idx);
+            fd.append('use_ai', this.useAiExtraction ? '1' : '0');
+            fd.append('ai_model', this.aiModel || '');
 
             this.singleDocUploadingIndex = idx;
             try {
@@ -872,8 +883,13 @@ window.bc20WizardManager = function bc20WizardManager() {
                         this.w.dokumen[idx].ecooStatus = data.doc_entry.ecooStatus;
                     }
                 }
+                if (data.sync_data) {
+                    this.applyExtractedSyncData(data.sync_data);
+                }
 
-                this.showToast('Berkas fisik untuk seri #' + (idx + 1) + ' berhasil diperbarui.');
+                this.showToast(data.sync_data
+                    ? 'Berkas seri #' + (idx + 1) + ' diperbarui & data PIB disinkronkan.'
+                    : 'Berkas fisik untuk seri #' + (idx + 1) + ' berhasil diperbarui.');
             } catch (err) {
                 this.showToast(err.message || 'Gagal mengunggah berkas revisi.', 'error');
             } finally {
@@ -891,6 +907,8 @@ window.bc20WizardManager = function bc20WizardManager() {
             fd.append('file', file);
             fd.append('purpose', purpose);
             fd.append('kode_dokumen', purpose === 'noa' ? '999' : (purpose === 'freight' ? '430' : '380'));
+            fd.append('use_ai', this.useAiExtraction ? '1' : '0');
+            fd.append('ai_model', this.aiModel || '');
 
             try {
                 const res = await fetch('{{ route("bc20.upload-document", $bc20->id) }}', {
@@ -916,7 +934,11 @@ window.bc20WizardManager = function bc20WizardManager() {
                     this.w.dokumen.push(data.doc_entry);
                 }
 
-                this.showToast('Berkas berhasil diunggah & tampil di preview.');
+                if (purpose === 'dokumen' && data.sync_data) {
+                    this.applyExtractedSyncData(data.sync_data);
+                }
+
+                this.showToast(data.sync_data ? 'Berkas diunggah, diekstrak, & form disinkronkan.' : 'Berkas berhasil diunggah & tampil di preview.');
             } catch (err) {
                 this.showToast(err.message || 'Gagal unggah berkas.', 'error');
             } finally {
@@ -927,11 +949,18 @@ window.bc20WizardManager = function bc20WizardManager() {
 
         // Stage 4: Pengangkut
         smartSyncBc11() {
-            if (!this.w.pengangkut.nomor_bc11 || !this.w.pengangkut.pos_bc11) {
+            if (
+                !this.w.pengangkut.nomor_bc11 ||
+                !this.w.pengangkut.pos_bc11 ||
+                !this.w.pengangkut.nama_sarana_pengangkut ||
+                !this.w.pengangkut.nomor_voyage ||
+                !Array.isArray(this.w.kontainer) ||
+                this.w.kontainer.length === 0
+            ) {
                 this.resyncFromDocuments();
                 return;
             }
-            this.showToast('Data manifest BC 1.1 & TPS sudah terisi.');
+            this.showToast('Data manifest BC 1.1, pengangkut & peti kemas sudah terisi.');
         },
 
         // Stage 5: Kemasan & Kontainer

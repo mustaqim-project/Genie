@@ -1639,7 +1639,7 @@ TXT;
         $this->assertTrue($dokCodes30->has('861'));
         $this->assertSame('ID-IJEPA-2026-0099', $dokCodes30->get('861')['nomorDokumen']);
 
-        // 4. Uji file fisik BL 147601906067.pdf bila tersedia di workspace pengujian lokal
+        // 4. Uji file fisik BL 147601906067.pdf & EGLV147601906067.zip bila tersedia di workspace pengujian lokal
         $realBlPath = 'd:/Downloads/BL 147601906067.pdf';
         if (is_file($realBlPath)) {
             $realExtracted = $service->extractFromDocuments([$realBlPath], $client->id, null, false, 'IMPORT');
@@ -1650,7 +1650,177 @@ TXT;
             $this->assertSame('EGSU0469334', $realExtracted['nomor_kontainer']);
             $this->assertSame(1, (int) $realExtracted['total_kontainer']);
             $this->assertSame(1167, (int) $realExtracted['total_kemasan']);
+            $this->assertEquals(17540.0, (float) $realExtracted['total_bruto']);
+
+            // Uji pula parser Pure-PHP RC4 secara langsung (simulasi host tanpa pdftotext) agar paren bertingkat seperti (HI-CUBE) tidak memotong teks kemasan/bruto
+            $rawBlBytes = (string) file_get_contents($realBlPath);
+            $purePhpText = $decryptMethod->invoke($service, $rawBlBytes);
+            $this->assertStringContainsString('1167 PACKAGES', $purePhpText);
+            $this->assertStringContainsString('17,540.000 KGS', $purePhpText);
         }
+    }
+
+    public function test_wizard_document_upload_and_resync_persist_to_db_for_bc20_and_bc30(): void
+    {
+        $client = Client::create([
+            'code' => 'CLI-WIZ-PERSIST',
+            'name' => 'PT KILAHUMA SEMESTA ABADI',
+            'npwp' => '0076229970448001',
+            'address' => 'Jakarta',
+            'nib' => '9120001122335',
+            'surat_kuasa_expired_at' => now()->addYear(),
+            'is_active' => true,
+        ]);
+
+        // 1. Uji Wizard BC 2.0 (PIB): Upload B/L berenkripsi RC4 via bc20.upload-document -> otomatis ekstrak & persist ke DB
+        $shipment20 = \App\Models\Shipment::create([
+            'project_no' => 'SHP-WIZ-20',
+            'client_id' => $client->id,
+            'jenis_layanan' => 'IMPORT_BC20',
+            'nomor_bl_awb' => 'PENDING-BL-20',
+            'status_tahap' => 'DRAFT_REVIEW',
+            'status_do' => 'PENDING_REQUEST',
+            'pelabuhan_muat' => 'CNYTN',
+            'pelabuhan_bongkar' => 'IDTPP',
+        ]);
+        $bc20 = \App\Models\CeisaDocument::create([
+            'shipment_id' => $shipment20->id,
+            'jenis_dokumen' => '20',
+            'nomor_aju' => '000020-001122-20261203-000101',
+            'status' => 'DRAFT',
+            'kode_kantor' => '040300',
+            'raw_payload' => [
+                'kodePelMuat' => 'CNYTN',
+                'kodePelTujuan' => 'IDTPP',
+                'pengangkut' => [['seriPengangkut' => 1, 'kodeCaraAngkut' => '1', 'namaPengangkut' => '', 'nomorPengangkut' => '', 'kodeBendera' => '']],
+                'kontainer' => [],
+                'kemasan' => [['seriKemasan' => 1, 'kodeJenisKemasan' => 'PK', 'jumlahKemasan' => 0, 'merkKemasan' => '-']],
+                'dokumen' => [['seriDokumen' => 1, 'kodeDokumen' => '705', 'nomorDokumen' => '-', 'tanggalDokumen' => '2026-12-01']],
+            ],
+        ]);
+
+        $rc4Bl1 = $this->buildRc4EncryptedPdf(
+            "BT\n/F1 10 Tf\n50 750 Td\n(BILL OF LADING) Tj\n0 -14 Td\n"
+            . "(B/L NO. EGLV147601906067) Tj\n0 -14 Td\n"
+            . "(EVER BEFIT 1219-083A) Tj\n0 -14 Td\n"
+            . "(NANSHA, CHINA) Tj\n0 -14 Td\n"
+            . "(JAKARTA, INDONESIA) Tj\n0 -14 Td\n"
+            . "(EGSU0469334/40H/EMCGUD3135/1167 PACKAGES (HI-CUBE)) Tj\n0 -14 Td\n"
+            . "(N/M) Tj\n0 -14 Td\n"
+            . "(17,540.000 KGS) Tj\nET\n"
+        );
+        $blUpload1 = UploadedFile::fake()->createWithContent('BL_147601906067.pdf', $rc4Bl1);
+
+        $up20 = $this->actingAs($this->admin)->postJson(route('bc20.upload-document', $bc20->id), [
+            'file' => $blUpload1,
+            'purpose' => 'dokumen',
+            'kode_dokumen' => '705',
+        ]);
+        $up20->assertOk()->assertJson(['success' => true]);
+        $this->assertSame('EVER BEFIT', $up20->json('sync_data.pengangkut.nama_sarana_pengangkut'));
+        $this->assertSame('1219-083A', $up20->json('sync_data.pengangkut.nomor_voyage'));
+        $this->assertSame('CNCAN', $up20->json('sync_data.pengangkut.pelabuhan_muat'));
+        $this->assertSame('EGSU0469334', $up20->json('sync_data.kontainer.nomor_kontainer'));
+        $this->assertSame(1167, (int) $up20->json('sync_data.kemasan.total_kemasan'));
+
+        // Pastikan perubahan sudah tersimpan di DB & tidak hilang saat reload halaman bc20.edit
+        $bc20->refresh();
+        $p20 = $bc20->raw_payload;
+        $this->assertSame('EVER BEFIT', $p20['pengangkut'][0]['namaPengangkut']);
+        $this->assertSame('1219-083A', $p20['pengangkut'][0]['nomorPengangkut']);
+        $this->assertSame('CNCAN', $p20['kodePelMuat']);
+        $this->assertSame('EGSU0469334', $p20['kontainer'][0]['nomorKontainer']);
+        $this->assertSame(1167, (int) $p20['kemasan'][0]['jumlahKemasan']);
+
+        $this->actingAs($this->admin)
+            ->get(route('bc20.edit', $bc20->id))
+            ->assertOk()
+            ->assertSee('EVER BEFIT')
+            ->assertSee('EGSU0469334')
+            ->assertSee('CNCAN');
+
+        // 2. Upload B/L revisi ke slot 705 (B/L lama otomatis is_current=false) -> resync harus baca B/L revisi, bukan data B/L lama
+        $rc4Bl2 = $this->buildRc4EncryptedPdf(
+            "BT\n/F1 10 Tf\n50 750 Td\n(BILL OF LADING) Tj\n0 -14 Td\n"
+            . "(B/L NO. MSKU99887766) Tj\n0 -14 Td\n"
+            . "(OCEAN VESSEL: OCEAN STAR V.909N) Tj\n0 -14 Td\n"
+            . "(PORT OF LOADING: SHANGHAI, CHINA) Tj\n0 -14 Td\n"
+            . "(PORT OF DISCHARGE: JAKARTA, INDONESIA) Tj\n0 -14 Td\n"
+            . "(MSKU1234567/40GP/850 CARTONS) Tj\n0 -14 Td\n"
+            . "(GROSS WEIGHT: 12,400.00 KGS) Tj\nET\n"
+        );
+        $blUpload2 = UploadedFile::fake()->createWithContent('BL_REVISED.pdf', $rc4Bl2);
+        $this->actingAs($this->admin)->postJson(route('bc20.upload-document', $bc20->id), [
+            'file' => $blUpload2,
+            'purpose' => 'dokumen',
+            'kode_dokumen' => '705',
+        ])->assertOk();
+
+        $resync20 = $this->actingAs($this->admin)->postJson(route('bc20.resync-extraction', $bc20->id), [
+            'use_ai' => 0,
+        ]);
+        $resync20->assertOk()->assertJson(['success' => true, 'files_count' => 1]);
+        $bc20->refresh();
+        $this->assertSame('OCEAN STAR', $bc20->raw_payload['pengangkut'][0]['namaPengangkut']);
+        $this->assertSame('V.909N', $bc20->raw_payload['pengangkut'][0]['nomorPengangkut']);
+        $this->assertSame('CNSHA', $bc20->raw_payload['kodePelMuat']);
+        $this->assertSame('MSKU1234567', $bc20->raw_payload['kontainer'][0]['nomorKontainer']);
+
+        // 3. Uji Wizard BC 3.0 (PEB): Upload B/L via bc30.upload-document + resync -> otomatis persist ke DB
+        $shipment30 = \App\Models\Shipment::create([
+            'project_no' => 'SHP-WIZ-30',
+            'client_id' => $client->id,
+            'jenis_layanan' => 'EXPORT_BC30',
+            'nomor_bl_awb' => 'PENDING-BL-30',
+            'status_tahap' => 'DRAFT_REVIEW',
+            'status_do' => 'PENDING_REQUEST',
+            'pelabuhan_muat' => 'IDTPP',
+        ]);
+        $bc30 = \App\Models\CeisaDocument::create([
+            'shipment_id' => $shipment30->id,
+            'jenis_dokumen' => '30',
+            'nomor_aju' => '000030-001122-20261203-000202',
+            'status' => 'DRAFT',
+            'kode_kantor' => '040300',
+            'raw_payload' => [
+                'kodePelMuat' => 'IDTPP',
+                'pengangkut' => [['seriPengangkut' => 1, 'kodeCaraAngkut' => '1', 'namaPengangkut' => '', 'nomorPengangkut' => '', 'kodeBendera' => '']],
+                'kontainer' => [],
+                'kemasan' => [['seriKemasan' => 1, 'kodeJenisKemasan' => 'PK', 'jumlahKemasan' => 0, 'merkKemasan' => '-']],
+                'dokumen' => [],
+            ],
+        ]);
+
+        $expBlPdf = $this->buildRc4EncryptedPdf(
+            "BT\n/F1 10 Tf\n50 750 Td\n(BILL OF LADING) Tj\n0 -14 Td\n"
+            . "(B/L NO. ONEYJKT556677) Tj\n0 -14 Td\n"
+            . "(OCEAN VESSEL: ONE HARMONY V.081E) Tj\n0 -14 Td\n"
+            . "(FLAG: JAPAN) Tj\n0 -14 Td\n"
+            . "(PORT OF LOADING: TANJUNG PRIOK, INDONESIA) Tj\n0 -14 Td\n"
+            . "(PORT OF DISCHARGE: TOKYO, JAPAN) Tj\n0 -14 Td\n"
+            . "(ONEY7654321/40H/500 CARTONS) Tj\n0 -14 Td\n"
+            . "(GROSS WEIGHT: 9,800.00 KGS) Tj\nET\n"
+        );
+        $up30 = $this->actingAs($this->admin)->postJson(route('bc30.upload-document', $bc30->id), [
+            'file' => UploadedFile::fake()->createWithContent('EXP_BL_556677.pdf', $expBlPdf),
+            'purpose' => 'dokumen',
+            'kode_dokumen' => '705',
+        ]);
+        $up30->assertOk()->assertJson(['success' => true]);
+
+        $bc30->refresh();
+        $p30 = $bc30->raw_payload;
+        $this->assertSame('ONE HARMONY', $p30['pengangkut'][0]['namaPengangkut']);
+        $this->assertSame('V.081E', $p30['pengangkut'][0]['nomorPengangkut']);
+        $this->assertSame('JP', $p30['pengangkut'][0]['kodeBendera']);
+        $this->assertSame('JPTYO', $p30['kodePelTujuan']);
+        $this->assertSame('ONEY7654321', $p30['kontainer'][0]['nomorKontainer']);
+
+        $this->actingAs($this->admin)
+            ->get(route('bc30.edit', $bc30->id))
+            ->assertOk()
+            ->assertSee('ONE HARMONY')
+            ->assertSee('ONEY7654321');
     }
 
     private function buildRc4EncryptedPdf(string $contentStream): string
