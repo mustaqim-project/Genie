@@ -392,6 +392,17 @@ class DocumentExtractionService
         $cargoItems = $dedupResult['items'];
         $duplicateItemsRemoved = $dedupResult['duplicates_removed'];
 
+        // Jika total_cif belum terdeteksi dari ringkasan teks, gunakan akumulasi total FOB/nilai baris Invoice
+        if ((float) ($commercialData['value'] ?? 0) <= 0 && !empty($cargoItems)) {
+            $sumItemsFob = round(collect($cargoItems)->sum(fn ($it) => (float) ($it['nilai_fob'] ?? 0)), 2);
+            if ($sumItemsFob > 0) {
+                $commercialData['value'] = $sumItemsFob;
+                if ((float) ($commercialData['fob'] ?? 0) <= 0) {
+                    $commercialData['fob'] = $sumItemsFob;
+                }
+            }
+        }
+
         // Jika rincian item menghasilkan akumulasi bobot & kemasan, lengkapi totals yang masih 0
         if (!empty($cargoItems)) {
             $sumNetto = 0.0;
@@ -506,6 +517,16 @@ class DocumentExtractionService
      */
     public function extractTextFromFile(UploadedFile|string $file): string
     {
+        return $this->extractTextAndPages($file)['text'];
+    }
+
+    /**
+     * Membaca teks mentah sekaligus daftar teks per halaman (khusus PDF multi-halaman agar tiap halaman bisa diklasifikasikan akurat).
+     *
+     * @return array{text:string,pages:array<int,string>}
+     */
+    protected function extractTextAndPages(UploadedFile|string $file): array
+    {
         $this->ensurePdfParserAutoloaded();
 
         if ($file instanceof UploadedFile) {
@@ -526,7 +547,8 @@ class DocumentExtractionService
 
         // 1. Plain text formats
         if (in_array($ext, ['txt', 'csv', 'tsv', 'json'])) {
-            return (string) file_get_contents($path);
+            $txt = (string) file_get_contents($path);
+            return ['text' => $txt, 'pages' => $txt !== '' ? [$txt] : []];
         }
 
         // 2. Spreadsheet Excel (XLSX / XLS) via PhpSpreadsheet
@@ -550,30 +572,40 @@ class DocumentExtractionService
                     }
                 }
                 if (!empty(trim($plainText))) {
-                    return $plainText;
+                    return ['text' => $plainText, 'pages' => [$plainText]];
                 }
             } catch (\Throwable $e) {
                 // Fallback
             }
         }
 
-        // 3. PDF Parsing via Smalot\PdfParser (Professional CMap & Font glyph handler)
+        // 3. PDF Parsing via Smalot\PdfParser (Professional CMap & Font glyph handler per halaman)
         if ($ext === 'pdf' || str_contains($mime, 'pdf')) {
             // Enterprise Hardening: Validasi keberadaan file dan batasan ukuran
             if (!file_exists($path) || filesize($path) === 0) {
-                return "FILENAME: {$origName} (Empty or non-existent file)";
+                return ['text' => "FILENAME: {$origName} (Empty or non-existent file)", 'pages' => []];
             }
             if (filesize($path) > 25 * 1024 * 1024) {
-                return "FILENAME: {$origName} (File exceeds 25MB limit)";
+                return ['text' => "FILENAME: {$origName} (File exceeds 25MB limit)", 'pages' => []];
             }
 
             try {
                 if (class_exists(\Smalot\PdfParser\Parser::class)) {
                     $parser = new \Smalot\PdfParser\Parser();
                     $pdf = $parser->parseFile($path);
+                    $pageTexts = [];
+                    foreach ($pdf->getPages() as $page) {
+                        $pt = trim((string) $page->getText());
+                        if ($pt !== '') {
+                            $pageTexts[] = $pt;
+                        }
+                    }
+                    if (!empty($pageTexts)) {
+                        return ['text' => implode("\n\n", $pageTexts), 'pages' => $pageTexts];
+                    }
                     $parsedText = $pdf->getText();
                     if (!empty(trim($parsedText))) {
-                        return $parsedText;
+                        return ['text' => $parsedText, 'pages' => [$parsedText]];
                     }
                 }
             } catch (\Throwable $e) {
@@ -583,7 +615,7 @@ class DocumentExtractionService
             // Fallback: Direct stream extraction dengan verifikasi magic header %PDF-
             $header = (string) @file_get_contents($path, false, null, 0, 1024);
             if (!str_contains($header, '%PDF-')) {
-                return "FILENAME: {$origName} (Invalid PDF Header)";
+                return ['text' => "FILENAME: {$origName} (Invalid PDF Header)", 'pages' => []];
             }
 
             // Batasi buffer file ke 10MB untuk cegah Memory / DoS Exhaustion
@@ -635,16 +667,18 @@ class DocumentExtractionService
             }
 
             if (!empty(trim($plainText))) {
-                return $plainText;
+                return ['text' => $plainText, 'pages' => [$plainText]];
             }
         }
 
         // 4. File Gambar (OCR Metadata & Filename Context)
         if (in_array($ext, ['jpg', 'jpeg', 'png', 'webp', 'bmp'])) {
-            return "IMAGE_FILE: {$origName} (OCR Image Parsing Active)";
+            $imgText = "IMAGE_FILE: {$origName} (OCR Image Parsing Active)";
+            return ['text' => $imgText, 'pages' => [$imgText]];
         }
 
-        return "FILENAME: {$origName}";
+        $fallbackText = "FILENAME: {$origName}";
+        return ['text' => $fallbackText, 'pages' => [$fallbackText]];
     }
 
     /**
@@ -1365,11 +1399,25 @@ class DocumentExtractionService
         if (!$line && preg_match('/(?:M\.V\.|MV\s+)([A-Z0-9\s\-]{4,40}?)(?:\s+(?:B\/L|VOY|$))/mi', $text, $matches)) {
             $line = trim($matches[1]);
         }
-        if (!$line && preg_match('/\b((?:EVER|MAERSK|COSCO|WAN\s+HAI|SITC|CMA|MSC|OOCL|ONE|YANG\s+MING)\s+[A-Z]{3,20}\s+[0-9]{2,5}[A-Z0-9\-]*)\b/i', $text, $matches)) {
+        if (!$line && preg_match('/\b((?:EVER|MAERSK|COSCO|WAN\s+HAI|SITC|CMA|MSC|OOCL|ONE|YANG\s+MING|HYUNDAI|HMM|HAPAG|ZIM|KMTC|PIL)\s+[A-Z]{2,20}\s+(?:V\.?)?[0-9]{2,5}[A-Z0-9\-]*)\b/i', $text, $matches)) {
             $line = trim($matches[1]);
+        }
+        if (!$line) {
+            foreach (preg_split('/\r?\n/', $text) ?: [] as $rawVLine) {
+                $tLine = trim((string) preg_replace('/\s+(?:NANSHA|GUANGZHOU|SHANGHAI|NINGBO|QINGDAO|SHENZHEN|XIAMEN|JAKARTA|SURABAYA|SINGAPORE|TOKYO|BUSAN)[,\.\sA-Z]*$/i', '', trim($rawVLine)));
+                if (preg_match('/^(?:M\.?V\.?\s+)?([A-Z][A-Z0-9\s\.\-]{3,30}?)\s+(V\.?\d+[A-Z0-9\-]*|\d{3,5}[-\/][A-Z0-9]{1,5}|\d{3,4}[ENSW])$/', $tLine, $gv)) {
+                    $candShip = trim($gv[1]);
+                    if (!preg_match('/^(?:NO|TAX|KODE|ROOM|GRAHA|JL|JALAN|STREET|FLOOR|BLOCK|FORM|PAGE|PT|CV|CONTAINER|SEAL|BL|INV|AC|EGSU|EGLV)\b/i', $candShip) && !preg_match('/\d{4,}/', $candShip)) {
+                        $line = $tLine;
+                        break;
+                    }
+                }
+            }
         }
 
         if ($line) {
+            // Hapus nama pelabuhan yang kadang menempel di kanan (misal "EVER BEFIT 1219-083A NANSHA,CHINA")
+            $line = trim((string) preg_replace('/\s+(?:NANSHA|GUANGZHOU|SHANGHAI|NINGBO|QINGDAO|SHENZHEN|XIAMEN|JAKARTA|SURABAYA|SINGAPORE|TOKYO|BUSAN)(?:[,\.\s]+[A-Z]+)?$/i', '', $line));
             if (preg_match('/^(.+?)\s+(?:\/?\s*(?:VOY(?:AGE)?\.?|航次|항차)[\s:：#\-]*)(.+)$/iu', $line, $vm)) {
                 return [
                     'name' => trim($vm[1]),
@@ -1823,11 +1871,11 @@ class DocumentExtractionService
         $bruto = 0.0;
         $netto = 0.0;
 
-        // Pola tabel ringkasan Packing List 5 kolom: "TOTAL 1167 6648 67,020 15328,00 17540,00"
-        if (preg_match('/\bTOTAL\s+(\d+)\s+[0-9\.,]+\s+[0-9\.,]+\s+([0-9\.,]+)\s+([0-9\.,]+)/i', $text, $plTot)) {
-            $kemasan = (int) $plTot[1];
-            $nwCand = $this->parseLocalizedNumber($plTot[2]);
-            $gwCand = $this->parseLocalizedNumber($plTot[3]);
+        // Pola tabel ringkasan Packing List 5 kolom: "TOTAL 1167 6648 67,020 15328,00 17540,00" atau "... 15328,00 17540,00TOTAL"
+        if (preg_match('/(?:\bTOTAL\s+(\d+)\s+[0-9\.,]+\s+[0-9\.,]+|^\s*(\d+)\s+[0-9\.,]+\s+[0-9\.,]+)\s+([0-9\.,]+)\s+([0-9\.,]+)(?:\s*TOTAL\b|\b)/im', $text, $plTot)) {
+            $kemasan = (int) ($plTot[1] !== '' ? $plTot[1] : $plTot[2]);
+            $nwCand = $this->parseLocalizedNumber($plTot[3]);
+            $gwCand = $this->parseLocalizedNumber($plTot[4]);
             if ($nwCand > 0 && $gwCand >= $nwCand) {
                 $netto = $nwCand;
                 $bruto = $gwCand;
@@ -1970,10 +2018,13 @@ class DocumentExtractionService
         } elseif (preg_match('/\bTOTAL\b[^\r\n]{0,40}?(?:¥|\$|€|£|USD|CNY|RMB|EUR|SGD|JPY|IDR)[ \t]*([0-9][0-9\.,]{1,18})/iu', $text, $totM)) {
             // Pola total tabel Invoice dengan simbol/kode valuta di depan angka: "TOTAL 1167 6.648 ¥ 150.980,12"
             $totalValue = $this->parseLocalizedNumber($totM[1]);
-        } elseif (preg_match('/\bTOTAL\b[^\r\n]{0,40}?([0-9][0-9\.,]{1,18})[ \t]*(?:¥|\$|€|£|USD|CNY|RMB|EUR|SGD|JPY|IDR)/iu', $text, $totM)) {
+        } elseif (preg_match('/\bTOTAL\b[^\r\n]{0,40}?([0-9][0-9\.,]{1,18})[ \t]*(?:¥|￥|\$|€|£|USD|CNY|RMB|EUR|SGD|JPY|IDR)/iu', $text, $totM)) {
             // Pola total tabel Invoice dengan simbol valuta di belakang angka: "TOTAL 1167 6.648 150.980,12 ¥"
             $totalValue = $this->parseLocalizedNumber($totM[1]);
-        } elseif (preg_match('/(?<!\w)TOTAL(?!\s*(?:PACKAGES|CARTONS|NET|GROSS|BRUTO|NETTO|WEIGHT|QTY|QUANTITY|KEMASAN|KONTAINER|CONTAINER|NUMBER))[ \t:#¥\$\€\£A-Za-z]{0,12}([0-9]{2,}[0-9\.,]*)/iu', $text, $totM)) {
+        } elseif (preg_match_all('/([0-9][0-9\.,]{1,18})[ \t]*(?:¥|￥|\$|€|£|USD|CNY|RMB|EUR|SGD|JPY|IDR)(?=[\s\S]{0,60}?\bTOTAL\b)/iu', $text, $allTotM) && !empty($allTotM[1])) {
+            // Pola total PDF Smalot di mana angka total muncul 1-2 baris di atas kata "TOTAL" (ambil yang paling dekat sebelum TOTAL)
+            $totalValue = $this->parseLocalizedNumber((string) end($allTotM[1]));
+        } elseif (preg_match('/(?<!\w)TOTAL(?!\s*(?:PACKAGES|CARTONS|NET|GROSS|BRUTO|NETTO|WEIGHT|QTY|QUANTITY|KEMASAN|KONTAINER|CONTAINER|NUMBER))[ \t:#¥￥\$\€\£A-Za-z]{0,12}([0-9]{2,}[0-9\.,]*)/iu', $text, $totM)) {
             $totalValue = $this->parseLocalizedNumber($totM[1]);
         }
 
@@ -2371,6 +2422,22 @@ class DocumentExtractionService
 
             $docType = strtoupper((string) ($f['doc_type'] ?? 'ETC'));
             $defaultBucket = $mapDocTypeToBucket($docType);
+            $pages = $f['pages'] ?? [];
+
+            // Jika PDF memiliki > 1 halaman, klasifikasikan setiap halaman secara terpisah (menghindari judul di bawah halaman seperti Invoice/PL Evergreen)
+            if (is_array($pages) && count($pages) > 1) {
+                foreach ($pages as $pageText) {
+                    $pt = trim((string) $pageText);
+                    if ($pt === '') {
+                        continue;
+                    }
+                    $pageType = $this->classifyBundleFile('', $pt)['doc_type'];
+                    $pageBucket = $mapDocTypeToBucket($pageType) ?? $defaultBucket ?? 'bl_text';
+                    $buckets[$pageBucket][] = $pt;
+                }
+                continue;
+            }
+
             $lines = preg_split('/\r?\n/', $rawText) ?: [];
 
             $hasEmbeddedHeaders = (bool) preg_match(
@@ -2587,7 +2654,8 @@ class DocumentExtractionService
                                 $extractedPath = $tmpDir . DIRECTORY_SEPARATOR . $safeDiskName;
                                 @file_put_contents($extractedPath, $bytes);
 
-                                $text = $this->extractTextFromFile($extractedPath);
+                                $extractedRes = $this->extractTextAndPages($extractedPath);
+                                $text = $extractedRes['text'];
                                 $subMime = (string) (@mime_content_type($extractedPath) ?: 'application/octet-stream');
                                 $classified = $this->classifyBundleFile($subName, $text, $key);
                                 $isImg = in_array($subExt, ['jpg', 'jpeg', 'png', 'webp', 'bmp'], true);
@@ -2602,6 +2670,7 @@ class DocumentExtractionService
                                     'mime_type' => $subMime,
                                     'doc_type' => $classified['doc_type'],
                                     'text' => $text,
+                                    'pages' => $extractedRes['pages'],
                                     'image_data_url' => $isImg ? $this->buildImageDataUrl($subMime, $bytes) : null,
                                 ];
                                 $bundleFilesDetected[] = array_merge($classified, [
@@ -2620,12 +2689,17 @@ class DocumentExtractionService
                 }
 
                 $text = '';
+                $pages = [];
                 $filePath = null;
                 if ($file instanceof UploadedFile) {
-                    $text = $this->extractTextFromFile($file);
+                    $extractedRes = $this->extractTextAndPages($file);
+                    $text = $extractedRes['text'];
+                    $pages = $extractedRes['pages'];
                     $filePath = $file->getRealPath() ?: $file->getPathname();
                 } elseif (is_string($file) && file_exists($file)) {
-                    $text = $this->extractTextFromFile($file);
+                    $extractedRes = $this->extractTextAndPages($file);
+                    $text = $extractedRes['text'];
+                    $pages = $extractedRes['pages'];
                     $filePath = $file;
                 }
 
@@ -2652,6 +2726,7 @@ class DocumentExtractionService
                     'mime_type' => $mime,
                     'doc_type' => $classified['doc_type'],
                     'text' => $text,
+                    'pages' => $pages,
                     'image_data_url' => $imageDataUrl,
                 ];
                 $bundleFilesDetected[] = array_merge($classified, [

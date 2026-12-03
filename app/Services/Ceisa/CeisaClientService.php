@@ -26,6 +26,14 @@ class CeisaClientService
     }
 
     /**
+     * Cek apakah gateway CEISA sedang berjalan dalam mode mock/sandbox lokal.
+     */
+    public function isMockMode(): bool
+    {
+        return $this->authService->isMockMode();
+    }
+
+    /**
      * Helper GET request ke CEISA 4.0
      */
     public function get(string $endpoint, array $query = [], ?string $nomorAju = null): array

@@ -70,6 +70,7 @@
             <div>
                 <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Bendera <span class="text-rose-500">*</span></label>
                 <select x-model="w.pengangkut.bendera_kapal" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white">
+                    <option value="">-- Pilih Bendera Kapal --</option>
                     @foreach($refOptions['negara'] as $code => $label)
                         <option value="{{ $code }}">{{ $label }}</option>
                     @endforeach

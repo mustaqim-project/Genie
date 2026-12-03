@@ -479,6 +479,8 @@ Route::middleware('auth')->group(function () {
         Route::delete('/references/{id}', [CeisaConfigController::class, 'destroyReference'])->name('references.destroy');
         Route::post('/test-auth', [CeisaConfigController::class, 'testAuth'])->name('test-auth');
         Route::post('/sync-hs-codes', [CeisaConfigController::class, 'syncHsCodes'])->name('sync-hs-codes');
+        Route::post('/sync-hs-api', [CeisaConfigController::class, 'syncHsFromApi'])->name('sync-hs-api');
+        Route::post('/import-hs-tariffs', [CeisaConfigController::class, 'importHsTariffs'])->name('import-hs-tariffs');
         Route::post('/test-hs', [CeisaConfigController::class, 'testHsCode'])->name('test-hs');
         Route::post('/sync-document', [CeisaConfigController::class, 'syncDocument'])->name('sync-document');
         Route::post('/import-document', [CeisaConfigController::class, 'importDocument'])->name('import-document');

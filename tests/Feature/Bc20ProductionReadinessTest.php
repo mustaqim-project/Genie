@@ -344,4 +344,104 @@ class Bc20ProductionReadinessTest extends TestCase
         $this->assertTrue($auditToolRes->json('result.structured_data.success'));
         $this->assertTrue($auditToolRes->json('result.structured_data.compliance.valid'));
     }
+
+    public function test_hs_placeholder_upgrades_from_live_ceisa_api_with_actual_ppn_and_pph(): void
+    {
+        // Buat row placeholder seperti hasil import CSV BTKI 2022 (tanpa BM, default PPN 11 / PPh 2.5)
+        \App\Models\HsCode::updateOrCreate(
+            ['code' => '4421.91.70'],
+            [
+                'description' => 'Joss paper',
+                'duty_bm' => null,
+                'duty_ppn' => 11.0,
+                'duty_pph' => 2.5,
+                'duty_bk' => 0.0,
+                'satuan' => 'PCE',
+                'has_lartas' => false,
+                'source' => 'DJBC_BTKI_2022_OFFICIAL',
+            ]
+        );
+
+        // Mode Mock: tidak boleh menimpa row dengan mock 84713020
+        $mockRes = app(\App\Services\Ceisa\CeisaHsCodeService::class)->getTariffAndLartas('4421.91.70');
+        $this->assertTrue($mockRes['is_placeholder_rate']);
+        $this->assertNull(app(\App\Services\Ceisa\CeisaBtkiTariffSyncService::class)->syncFromCeisaApi('4421.91.70'));
+
+        // Mode Live: placeholder otomatis upgrade ke tarif CEISA OpenAPI (misal BM 15%, PPN 11%, PPh 7.5%)
+        config([
+            'ceisa.api.mock_mode' => false,
+            'ceisa.api.api_key' => 'test-key',
+            'ceisa.api.username' => 'test-user',
+            'ceisa.api.password' => 'test-pass',
+            'ceisa.api.auth_url' => 'https://apis-gw.beacukai.go.id/v1/openapi-auth/user/login',
+            'ceisa.api.base_url' => 'https://apis-gw.beacukai.go.id/v2/openapi',
+        ]);
+        app(\App\Services\Ceisa\CeisaAuthService::class)->clearToken();
+
+        \Illuminate\Support\Facades\Http::fake([
+            'https://apis-gw.beacukai.go.id/v1/openapi-auth/user/login' => \Illuminate\Support\Facades\Http::response([
+                'access_token' => 'live-fake-jwt-token',
+            ], 200),
+            'https://apis-gw.beacukai.go.id/v2/openapi/tarif-hs*' => \Illuminate\Support\Facades\Http::response([
+                'data' => [
+                    'posTarif' => '44219170',
+                    'uraian' => 'Kertas sembahyang / Joss paper',
+                    'bm' => ['persen' => 15.0],
+                    'pajak' => [
+                        'ppn' => ['persen' => 11.0],
+                        'pphImpor' => ['denganApi' => 7.5],
+                    ],
+                    'satuan' => 'KGM',
+                    'lartas' => ['flagLartas' => false, 'keterangan' => 'Bebas Lartas (Non-Lartas)'],
+                ],
+            ], 200),
+        ]);
+
+        $liveRes = app(\App\Services\Ceisa\CeisaHsCodeService::class)->getTariffAndLartas('4421.91.70');
+        $this->assertTrue($liveRes['success']);
+        $this->assertFalse($liveRes['is_placeholder_rate']);
+        $this->assertSame('CEISA_OPENAPI', $liveRes['source']);
+        $this->assertEquals(15.0, (float) $liveRes['bm']);
+        $this->assertEquals(11.0, (float) $liveRes['ppn']);
+        $this->assertEquals(7.5, (float) $liveRes['pph']);
+        $this->assertSame('KGM', $liveRes['satuan']);
+
+        $persisted = \App\Models\HsCode::where('code', '4421.91.70')->firstOrFail();
+        $this->assertEquals(7.5, (float) $persisted->duty_pph);
+        $this->assertSame('CEISA_OPENAPI', $persisted->source);
+    }
+
+    public function test_import_hs_tariffs_spreadsheet_updates_ppn_pph_and_reports_description_only_file(): void
+    {
+        $perm = Permission::firstOrCreate(['code' => 'setting.manage'], ['name' => 'setting.manage', 'module' => 'config']);
+        $role = Role::where('code', 'R-SUPER-ADMIN')->firstOrFail();
+        $role->permissions()->syncWithoutDetaching([$perm->id]);
+        $this->user->refresh();
+        $this->actingAs($this->user);
+
+        // 1. File tanpa kolom tarif (seperti BTKI 2022 uraian saja)
+        $descOnlyCsv = UploadedFile::fake()->createWithContent(
+            'btki_uraian_only.csv',
+            "No.,Pos Tarif / HS Code,Uraian Barang,Description of Goods\n1,3406.00.00,- Lilin,- Candles\n"
+        );
+        $this->post(route('config.import-hs-tariffs'), ['hs_file' => $descOnlyCsv])
+            ->assertRedirect()
+            ->assertSessionHas('success', fn ($msg) => str_contains($msg, 'tidak memiliki kolom tarif BM/PPN/PPh'));
+
+        // 2. File lengkap berisi BM, PPN, PPh, dan Lartas (misal dari INSW INTR)
+        $withTariffCsv = UploadedFile::fake()->createWithContent(
+            'insw_tariffs.csv',
+            "Pos Tarif / HS Code,Uraian Barang,Bea Masuk,PPN,PPh,Satuan,Lartas\n3406.00.00,Lilin dan barang sejenis,20,11,10,KGM,Bebas Lartas\n"
+        );
+        $this->post(route('config.import-hs-tariffs'), ['hs_file' => $withTariffCsv])
+            ->assertRedirect()
+            ->assertSessionHas('success', fn ($msg) => str_contains($msg, 'diperbarui nilai BM/PPN/PPh aktualnya'));
+
+        $row = \App\Models\HsCode::where('code', '3406.00.00')->firstOrFail();
+        $this->assertEquals(20.0, (float) $row->duty_bm);
+        $this->assertEquals(11.0, (float) $row->duty_ppn);
+        $this->assertEquals(10.0, (float) $row->duty_pph);
+        $this->assertSame('KGM', $row->satuan);
+        $this->assertSame('INSW_CEISA_IMPORT', $row->source);
+    }
 }

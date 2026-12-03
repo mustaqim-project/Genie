@@ -15,7 +15,9 @@ class SyncCeisaHsCodesCommand extends Command
     protected $signature = 'ceisa:sync-hs-codes 
                             {--source=btki : Sumber sinkronisasi (btki, api, all)}
                             {--force : Paksa menimpa data yang telah ada di database}
-                            {--hs= : Kode HS spesifik untuk sinkronisasi via live API}';
+                            {--hs= : Kode HS spesifik untuk sinkronisasi via live API}
+                            {--file= : Path file Excel/CSV tarif HS Code (BM, PPN, PPh, Lartas)}
+                            {--limit=100 : Batas maksimum Pos Tarif yang ditarik saat mode api}';
 
     /**
      * The console command description.
@@ -38,6 +40,19 @@ class SyncCeisaHsCodesCommand extends Command
         $source = strtolower($this->option('source'));
         $force = (bool) $this->option('force');
         $specificHs = $this->option('hs');
+        $fileOption = $this->option('file');
+        $limit = max(1, (int) $this->option('limit'));
+
+        if ($fileOption) {
+            $this->info("Mengimpor spreadsheet tarif HS Code dari: {$fileOption}...");
+            $fileRes = $syncService->importTariffSpreadsheet($fileOption);
+            if (!($fileRes['success'] ?? false)) {
+                $this->error("Gagal impor file: " . ($fileRes['error'] ?? 'Unknown error'));
+                return Command::FAILURE;
+            }
+            $this->info("✓ Impor selesai: {$fileRes['inserted']} baru, {$fileRes['updated']} diperbarui (tarif terupdate: {$fileRes['tariffs_updated']}).");
+            return Command::SUCCESS;
+        }
 
         // Jika user meminta HS Code spesifik via API
         if ($specificHs) {
@@ -60,32 +75,47 @@ class SyncCeisaHsCodesCommand extends Command
                 );
                 return Command::SUCCESS;
             } else {
-                $this->error("Gagal mengambil data dari API untuk HS: {$specificHs}");
+                $this->error("Gagal mengambil data live dari CEISA API untuk HS: {$specificHs} (pastikan CEISA_MOCK_MODE=false dan kredensial valid).");
                 return Command::FAILURE;
             }
         }
 
-        // Sinkronisasi Full Registry BTKI 2022
-        $this->info("Memulai sinkronisasi master data BTKI 2022 Bea Cukai (PMK 26/PMK.010/2022)...");
-        $result = $syncService->syncFromBtkiRegistry($force);
+        if ($source !== 'api') {
+            // Sinkronisasi Full Registry BTKI 2022
+            $this->info("Memulai sinkronisasi master data BTKI 2022 Bea Cukai (PMK 26/PMK.010/2022)...");
+            $result = $syncService->syncFromBtkiRegistry($force);
 
-        if (!$result['success']) {
-            $this->error("Gagal sinkronisasi: " . ($result['error'] ?? 'Terjadi kesalahan sistem'));
-            return Command::FAILURE;
+            if (!$result['success']) {
+                $this->error("Gagal sinkronisasi: " . ($result['error'] ?? 'Terjadi kesalahan sistem'));
+                return Command::FAILURE;
+            }
+
+            $this->newLine();
+            $this->info("✓ SINKRONISASI BTKI SELESAI!");
+            $this->table(
+                ['Metrik', 'Nilai'],
+                [
+                    ['Total Pos Tarif Resmi BTKI', $result['total_registry']],
+                    ['Data Baru Ditambahkan', $result['inserted']],
+                    ['Data Diperbarui', $result['updated']],
+                    ['Regulasi Dokumen Lartas Terhubung', $result['regulations_synced']],
+                    ['Total HS Code Aktif di Database', $result['total_in_db']],
+                ]
+            );
         }
 
-        $this->newLine();
-        $this->info("✓ SINKRONISASI SELESAI!");
-        $this->table(
-            ['Metrik', 'Nilai'],
-            [
-                ['Total Pos Tarif Resmi BTKI', $result['total_registry']],
-                ['Data Baru Ditambahkan', $result['inserted']],
-                ['Data Diperbarui', $result['updated']],
-                ['Regulasi Dokumen Lartas Terhubung', $result['regulations_synced']],
-                ['Total HS Code Aktif di Database', $result['total_in_db']],
-            ]
-        );
+        if (in_array($source, ['api', 'all'], true)) {
+            $this->info("Menarik tarif BM, PPN, dan PPh live dari CEISA 4.0 Open API (maks. {$limit} pos)...");
+            $apiResult = $syncService->syncPendingFromCeisaApi($limit);
+            if ($apiResult['success']) {
+                $this->info("✓ {$apiResult['message']}");
+            } else {
+                $this->warn("⚠ {$apiResult['message']}");
+                if ($source === 'api') {
+                    return Command::FAILURE;
+                }
+            }
+        }
 
         $stats = $syncService->getStats();
         $this->comment("Total Komoditas Lartas Terdeteksi: {$stats['total_lartas_codes']}");

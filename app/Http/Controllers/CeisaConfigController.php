@@ -136,6 +136,52 @@ class CeisaConfigController extends Controller implements HasMiddleware
     }
 
     /**
+     * Tarik tarif aktual BM, PPN, PPh & Lartas langsung dari Live Gateway CEISA 4.0 Open API (/tarif-hs).
+     */
+    public function syncHsFromApi(Request $request)
+    {
+        $limit = max(1, min(500, (int) $request->input('limit', 100)));
+        $codes = array_filter(preg_split('/[\s,;]+/', (string) $request->input('hs_codes', '')) ?: []);
+
+        $result = $this->btkiSyncService->syncPendingFromCeisaApi($limit, $codes);
+
+        return back()->with(
+            !empty($result['success']) ? 'success' : 'error',
+            $result['message'] ?? 'Sinkronisasi CEISA Open API selesai.'
+        );
+    }
+
+    /**
+     * Impor file Excel/CSV Master HS Code & Tarif (BM, PPN, PPh, BK, Lartas) dari INSW INTR / BTKI.
+     */
+    public function importHsTariffs(Request $request)
+    {
+        $request->validate([
+            'hs_file' => 'required|file|mimes:xlsx,xls,csv,txt|max:51200',
+        ]);
+
+        try {
+            $file = $request->file('hs_file');
+            $result = $this->btkiSyncService->importTariffSpreadsheet($file->getRealPath());
+
+            if (!($result['success'] ?? false)) {
+                return back()->with('error', $result['error'] ?? 'Gagal mengimpor file tarif HS Code.');
+            }
+
+            $msg = "Impor file HS Code selesai: {$result['inserted']} baru, {$result['updated']} diperbarui (Total DB: {$result['total_in_db']}).";
+            if (!($result['has_tariff_columns'] ?? false)) {
+                $msg .= ' Catatan: File tidak memiliki kolom tarif BM/PPN/PPh — hanya uraian BTKI yang diperbarui; gunakan tombol Tarik Tarif Live CEISA atau unggah spreadsheet dengan kolom BM, PPN, PPh (dari INSW INTR).';
+            } else {
+                $msg .= " Sebanyak {$result['tariffs_updated']} pos tarif diperbarui nilai BM/PPN/PPh aktualnya.";
+            }
+
+            return back()->with('success', $msg);
+        } catch (\Throwable $e) {
+            return back()->with('error', 'Gagal memproses file Excel/CSV HS Code: ' . $e->getMessage());
+        }
+    }
+
+    /**
      * Tarik dan Sinkronisasikan Data dari CEISA berdasarkan Nomor Aju
      */
     public function syncDocument(Request $request)

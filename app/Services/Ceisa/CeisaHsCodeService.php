@@ -737,6 +737,34 @@ class CeisaHsCodeService
                 ->first();
 
             if ($dbHs) {
+                $isOfficialPlaceholder = ($dbHs->source === 'DJBC_BTKI_2022_OFFICIAL' && $dbHs->duty_bm === null);
+
+                // Jika row masih placeholder dari CSV uraian BTKI (tanpa tarif BM/PPN/PPh aktual),
+                // prioritaskan upgrade dari Knowledge Base terkurasi atau Live Gateway CEISA 4.0 Open API
+                if ($isOfficialPlaceholder) {
+                    if (isset($this->builtInKnowledgeBase[$cleanCode])) {
+                        $kb = $this->builtInKnowledgeBase[$cleanCode];
+                        $dbHs->update([
+                            'duty_bm' => $kb['bm'],
+                            'duty_ppn' => $kb['ppn'] ?? 11.0,
+                            'duty_pph' => $kb['pph'] ?? 2.5,
+                            'duty_bk' => $kb['bk'] ?? 0.0,
+                            'satuan' => $kb['satuan'] ?? ($dbHs->satuan ?: 'PCE'),
+                            'has_lartas' => (bool) ($kb['has_lartas'] ?? false),
+                            'lartas_desc' => $kb['lartas'] ?? $dbHs->lartas_desc,
+                            'source' => 'DJBC_BTKI_2022',
+                        ]);
+                        $dbHs->refresh();
+                        $isOfficialPlaceholder = false;
+                    } elseif (!$this->client->isMockMode()) {
+                        $liveRow = app(CeisaBtkiTariffSyncService::class)->syncFromCeisaApi($cleanCode);
+                        if ($liveRow) {
+                            $dbHs = $liveRow;
+                            $isOfficialPlaceholder = false;
+                        }
+                    }
+                }
+
                 $regulations = HsRegulation::where(function ($q) use ($cleanCode) {
                     $q->where('hs_from', '<=', $cleanCode)
                       ->where('hs_to', '>=', $cleanCode);
@@ -756,10 +784,11 @@ class CeisaHsCodeService
                 return [
                     'success' => true,
                     'source' => $dbHs->source ?? 'DJBC_BTKI_2022',
+                    'is_placeholder_rate' => $isOfficialPlaceholder,
                     'code' => $dbHs->code,
                     'clean_code' => $cleanCode,
                     'desc' => $dbHs->description,
-                    'bm' => (float) $dbHs->duty_bm,
+                    'bm' => (float) ($dbHs->duty_bm ?? 0.0),
                     'ppn' => (float) ($dbHs->duty_ppn ?? 11.0),
                     'pph' => (float) ($dbHs->duty_pph ?? 2.5),
                     'bk' => (float) ($dbHs->duty_bk ?? 0.0),
@@ -804,58 +833,37 @@ class CeisaHsCodeService
             return array_merge([
                 'success' => true,
                 'source' => 'BTKI_KNOWLEDGE_BASE',
+                'is_placeholder_rate' => false,
                 'clean_code' => $cleanCode,
             ], $data);
         }
 
-        // 3. Panggil API CEISA 4.0 Open API Live Gateway (/tarif-hs)
-        try {
-            $apiRes = $this->client->send('GET', "/tarif-hs?posTarif={$cleanCode}");
-            if ($apiRes['success'] && !empty($apiRes['data'])) {
-                $d = $apiRes['data'];
-                $tariffResult = [
-                    'success' => true,
-                    'source' => 'CEISA_OPENAPI',
-                    'code' => $d['posTarif'] ?? $cleanCode,
-                    'clean_code' => $cleanCode,
-                    'desc' => $d['uraian'] ?? "Barang Pos Tarif {$cleanCode}",
-                    'bm' => (float) ($d['bm'] ?? 5.0),
-                    'ppn' => (float) ($d['ppn'] ?? 11.0),
-                    'pph' => (float) ($d['pph'] ?? 2.5),
-                    'bk' => (float) ($d['bk'] ?? 0.0),
-                    'satuan' => $d['satuan'] ?? 'PCE',
-                    'has_lartas' => !empty($d['lartas']),
-                    'lartas' => $d['lartas'] ?? 'Bebas Lartas (Non-Lartas)',
-                    'legal' => "CEISA 4.0 Open API Pos {$cleanCode}",
-                    'required_documents' => [],
-                ];
-
-                // Simpan ke database
-                try {
-                    HsCode::updateOrCreate(
-                        ['code' => $tariffResult['code']],
-                        [
-                            'description' => $tariffResult['desc'],
-                            'duty_bm' => $tariffResult['bm'],
-                            'duty_ppn' => $tariffResult['ppn'],
-                            'duty_pph' => $tariffResult['pph'],
-                            'duty_bk' => $tariffResult['bk'],
-                            'satuan' => $tariffResult['satuan'],
-                            'has_lartas' => $tariffResult['has_lartas'],
-                            'lartas_desc' => $tariffResult['lartas'],
-                            'btki' => $tariffResult['legal'],
-                            'source' => 'CEISA_OPENAPI',
-                            'valid_from' => now()->toDateString(),
-                        ]
-                    );
-                } catch (\Throwable $e) {
-                    Log::warning("Gagal persist HS dari API ke DB: {$e->getMessage()}");
+        // 3. Panggil API CEISA 4.0 Open API Live Gateway (/tarif-hs) — hanya saat mode Live aktif
+        if (!$this->client->isMockMode()) {
+            try {
+                $liveHs = app(CeisaBtkiTariffSyncService::class)->syncFromCeisaApi($cleanCode);
+                if ($liveHs) {
+                    return [
+                        'success' => true,
+                        'source' => 'CEISA_OPENAPI',
+                        'is_placeholder_rate' => false,
+                        'code' => $liveHs->code,
+                        'clean_code' => $cleanCode,
+                        'desc' => $liveHs->description,
+                        'bm' => (float) ($liveHs->duty_bm ?? 0.0),
+                        'ppn' => (float) ($liveHs->duty_ppn ?? 11.0),
+                        'pph' => (float) ($liveHs->duty_pph ?? 2.5),
+                        'bk' => (float) ($liveHs->duty_bk ?? 0.0),
+                        'satuan' => $liveHs->satuan ?? 'PCE',
+                        'has_lartas' => (bool) $liveHs->has_lartas,
+                        'lartas' => $liveHs->lartas_desc ?? 'Bebas Lartas (Non-Lartas)',
+                        'legal' => $liveHs->btki ?? "CEISA 4.0 Open API Pos {$cleanCode}",
+                        'required_documents' => [],
+                    ];
                 }
-
-                return $tariffResult;
+            } catch (\Throwable $e) {
+                Log::warning("Gagal fetch tarif HS dari CEISA: {$e->getMessage()}");
             }
-        } catch (\Throwable $e) {
-            Log::warning("Gagal fetch tarif HS dari CEISA: {$e->getMessage()}");
         }
 
         // 4. Tidak ditemukan di BTKI DB maupun CEISA API: kembalikan empty/unclassified jika bukan kode 8 digit valid
@@ -1856,10 +1864,16 @@ class CeisaHsCodeService
                 'invoice_date' => $cleanOverrides['invoice_date'] ?? $invoiceDate,
                 'bl_no' => $blNo,
                 'bl_date' => $cleanOverrides['bl_date'] ?? $docDate,
-                'nama_sarana_pengangkut' => $shipment->nama_kapal ?? $existingDoc?->nama_sarana_pengangkut ?? null,
-                'nomor_voyage' => $shipment->voyage_no ?? $existingDoc?->nomor_voyage ?? null,
-                'pelabuhan_muat' => $shipment->pelabuhan_muat ?? null,
-                'pelabuhan_bongkar' => $shipment->pelabuhan_bongkar ?? 'IDTPP',
+                'nama_sarana_pengangkut' => $cleanOverrides['nama_sarana_pengangkut']
+                    ?? ($shipment->nama_kapal ?: ($docExtracted['vessel_name'] ?? $existingDoc?->nama_sarana_pengangkut ?? null)),
+                'nomor_voyage' => $cleanOverrides['nomor_voyage']
+                    ?? ($shipment->voyage_no ?: ($docExtracted['voyage_number'] ?? $existingDoc?->nomor_voyage ?? null)),
+                'pelabuhan_muat' => $cleanOverrides['pelabuhan_muat']
+                    ?? ($docExtracted['port_of_loading_code']
+                        ?? (!empty($shipment->pelabuhan_muat) && preg_match('/^[A-Z]{5}$/', (string) $shipment->pelabuhan_muat) ? $shipment->pelabuhan_muat : null)),
+                'pelabuhan_bongkar' => $cleanOverrides['pelabuhan_bongkar']
+                    ?? ($docExtracted['port_of_discharge_code']
+                        ?? (!empty($shipment->pelabuhan_bongkar) && preg_match('/^[A-Z]{5}$/', (string) $shipment->pelabuhan_bongkar) ? $shipment->pelabuhan_bongkar : 'IDTPP')),
                 'jumlah_kontainer' => $shipment->total_kontainer ?? ($firstContainer ? 1 : 0),
                 'nomor_kontainer' => $firstContainer,
                 'kontainer' => !empty($docExtracted['container_details']) ? array_values(array_map(function ($c, $idx) {

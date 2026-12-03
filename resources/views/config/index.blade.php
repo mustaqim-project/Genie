@@ -45,6 +45,13 @@
                             <span>Sinkronkan Master BTKI</span>
                         </button>
                     </form>
+                    <form action="{{ route('config.sync-hs-api') }}" method="POST">
+                        @csrf
+                        <button type="submit" class="w-full flex items-center gap-2 px-3.5 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10 cursor-pointer">
+                            <i data-lucide="cloud-download" class="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400 shrink-0" aria-hidden="true"></i>
+                            <span>Tarik BM/PPN/PPh CEISA Live</span>
+                        </button>
+                    </form>
                     <form action="{{ route('config.test-auth') }}" method="POST">
                         @csrf
                         <button type="submit" class="w-full flex items-center gap-2 px-3.5 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10 cursor-pointer">
@@ -91,6 +98,14 @@
                     <span class="text-sm font-bold text-[#0284c7] font-mono">{{ $res['satuan'] ?? 'PCE' }}</span>
                 </div>
             </div>
+            @if(!empty($res['is_placeholder_rate']))
+                <div class="mb-2.5 p-3 rounded-xl bg-amber-50/90 dark:bg-amber-950/35 border border-amber-200 dark:border-amber-800/60 text-amber-900 dark:text-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <span>Tarif BM/PPN/PPh pada Pos HS ini masih berupa nilai default BTKI (CSV uraian tidak memuat tarif). Verifikasi di portal resmi INSW INTR atau tarik live dari CEISA 4.0 Open API.</span>
+                    <a href="https://www.insw.go.id/intr" target="_blank" rel="noopener" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-600 text-white font-semibold shrink-0 hover:bg-amber-700">
+                        Cek di INSW INTR &rarr;
+                    </a>
+                </div>
+            @endif
             @if(!empty($res['required_documents']))
                 <div class="mt-2 bg-amber-50/80 dark:bg-amber-950/30 p-3 rounded-xl border border-amber-200 dark:border-amber-800/60 text-amber-900 dark:text-amber-200">
                     <span class="font-bold block text-[11px] mb-1">Dokumen Wajib Persyaratan Lartas:</span>
@@ -221,28 +236,39 @@
             </form>
         </div>
 
-        <!-- Filter Search Table -->
-        <form method="GET" action="{{ route('config.index') }}" class="flex flex-col sm:flex-row items-center justify-between gap-3 pt-1">
-            <div class="flex-1 w-full sm:w-auto relative">
-                <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3"></i>
-                <input type="text" name="search_hs" value="{{ $searchHs }}" placeholder="Cari Pos Tarif, Nama Barang, Bab, atau Deskripsi..." class="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-200 dark:border-white/15 text-xs focus:ring-2 focus:ring-[#0284c7] focus:outline-none bg-slate-50/50 dark:bg-[#2C2C2E] dark:text-white">
-            </div>
-            <div class="flex items-center space-x-2 w-full sm:w-auto">
-                <select name="lartas_filter" onchange="this.form.submit()" class="px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 text-xs text-slate-700 dark:text-slate-300 bg-white dark:bg-[#2C2C2E] focus:outline-none focus:ring-2 focus:ring-[#0284c7]">
-                    <option value="">Semua Status Lartas</option>
-                    <option value="lartas" {{ $lartasFilter === 'lartas' ? 'selected' : '' }}>Hanya Lartas</option>
-                    <option value="non_lartas" {{ $lartasFilter === 'non_lartas' ? 'selected' : '' }}>Hanya Bebas Lartas</option>
-                </select>
-                <button type="submit" class="btn-apple-filled !py-2">
-                    Filter
+        <!-- Filter Search Table & Impor Excel Tarif HS -->
+        <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-3 pt-1">
+            <form method="GET" action="{{ route('config.index') }}" class="flex flex-col sm:flex-row items-center gap-2 flex-1">
+                <div class="flex-1 w-full sm:w-auto relative">
+                    <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3"></i>
+                    <input type="text" name="search_hs" value="{{ $searchHs }}" placeholder="Cari Pos Tarif, Nama Barang, Bab, atau Deskripsi..." class="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-200 dark:border-white/15 text-xs focus:ring-2 focus:ring-[#0284c7] focus:outline-none bg-slate-50/50 dark:bg-[#2C2C2E] dark:text-white">
+                </div>
+                <div class="flex items-center space-x-2 w-full sm:w-auto">
+                    <select name="lartas_filter" onchange="this.form.submit()" class="px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 text-xs text-slate-700 dark:text-slate-300 bg-white dark:bg-[#2C2C2E] focus:outline-none focus:ring-2 focus:ring-[#0284c7]">
+                        <option value="">Semua Status Lartas</option>
+                        <option value="lartas" {{ $lartasFilter === 'lartas' ? 'selected' : '' }}>Hanya Lartas</option>
+                        <option value="non_lartas" {{ $lartasFilter === 'non_lartas' ? 'selected' : '' }}>Hanya Bebas Lartas</option>
+                    </select>
+                    <button type="submit" class="btn-apple-filled !py-2">
+                        Filter
+                    </button>
+                    @if($searchHs || $lartasFilter)
+                        <a href="{{ route('config.index') }}" class="btn-apple-gray !py-2">
+                            Reset
+                        </a>
+                    @endif
+                </div>
+            </form>
+
+            <form action="{{ route('config.import-hs-tariffs') }}" method="POST" enctype="multipart/form-data" class="flex flex-wrap items-center gap-2 pt-2 xl:pt-0 xl:pl-3 xl:border-l border-slate-100 dark:border-white/10">
+                @csrf
+                <input type="file" name="hs_file" accept=".xlsx,.xls,.csv" required class="text-[11px] text-slate-600 dark:text-slate-300 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-[11px] file:font-semibold file:bg-sky-50 file:text-sky-700 hover:file:bg-sky-100 dark:file:bg-sky-950/60 dark:file:text-sky-300 max-w-[230px]">
+                <button type="submit" class="btn-apple-gray !py-2" title="Unggah Excel/CSV BTKI atau INSW INTR berisi kolom Pos Tarif, BM, PPN, PPh, BK, Lartas">
+                    <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" aria-hidden="true"></i>
+                    <span>Impor Tarif Excel/CSV</span>
                 </button>
-                @if($searchHs || $lartasFilter)
-                    <a href="{{ route('config.index') }}" class="btn-apple-gray !py-2">
-                        Reset
-                    </a>
-                @endif
-            </div>
-        </form>
+            </form>
+        </div>
     </div>
 
     <!-- Master HS Code Database Table -->

@@ -1089,6 +1089,151 @@ TXT;
             ->assertSee('JOHANA MEGAWATI');
     }
 
+    public function test_pengangkut_vessel_voyage_pol_and_bottom_of_page_invoice_extraction(): void
+    {
+        $client = Client::create([
+            'code' => 'CLI-PGK-01',
+            'name' => 'PT KILAHUMA SEMESTA ABADI',
+            'npwp' => '0076229970448000',
+            'address' => 'Jakarta',
+            'nib' => '9120001122334',
+            'surat_kuasa_expired_at' => now()->addYear(),
+            'is_active' => true,
+        ]);
+
+        // Uji format ekstraksi halaman PDF dengan judul COMMERCIAL INVOICE & PACKING LIST di bagian bawah halaman,
+        // serta baris vessel+voyage generik tanpa label dan POL NANSHA,CHINA -> CNCAN.
+        $multiPagePdf = $this->buildMultiPagePdf([
+            // Page 1: B/L tanpa label "OCEAN VESSEL:" tepat sebelum nama kapal + POL NANSHA,CHINA
+            [
+                'BILL OF LADING',
+                'B/L NO: EGLV147601906067',
+                'NANSHA,CHINA',
+                'PACIFIC TRADER V.204W NANSHA,CHINA',
+                'JAKARTA.INDONESIA JAKARTA.INDONESIA',
+                '17,540.000 KGS',
+                '1167 PACKAGES',
+                'CONSIGNEE: PT KILAHUMA SEMESTA ABADI',
+                'SHIPPER: HANGZHOU HILONGWEI TRADING CO., LTD',
+                'EGSU0469334/40H/EMCGUD3135/1167 PACKAGES (HI-CUBE)',
+                '1 X 40H',
+            ],
+            // Page 2: COMMERCIAL INVOICE dengan judul di bawah total (seperti urutan objek PDF aktual)
+            [
+                'INV NO: AC20261107',
+                'DATE: NOV.07,2026',
+                '1 JOSS PAPER 4823.90.90 317 6.815 PCS 67.127,45 ¥',
+                '2 CANDLES 4 HOUR 3406.00.00 5 38 PCE 374,30 ¥',
+                '150.980,12 ¥',
+                'Description',
+                'TOTAL',
+                'COMMERCIAL INVOICE',
+            ],
+            // Page 3: PACKING LIST dengan total tanpa spasi sebelum TOTAL
+            [
+                '1167 6648 67,020 15328,00 17540,00TOTAL',
+                'PACKING LIST',
+            ],
+        ]);
+
+        $bundleFile = UploadedFile::fake()->createWithContent('01_FINAL_DOC_MULTIPAGE.pdf', $multiPagePdf);
+
+        $res = $this->actingAs($this->admin)->post(route('core.document.store'), [
+            'client_id' => $client->id,
+            'type' => 'IMPORT',
+            'after_action' => 'fill_bc_form',
+            'ndbm_kurs' => 2200,
+            'bundle_files' => [$bundleFile],
+        ]);
+        $res->assertRedirect();
+        $res->assertSessionMissing('error');
+
+        $ceisaDoc = \App\Models\CeisaDocument::latest('created_at')->firstOrFail();
+        $payload = $ceisaDoc->raw_payload;
+
+        // Nama kapal generik, voyage, dan Pelabuhan Muat NANSHA (CNCAN, bukan CNYTN default)
+        $this->assertSame('PACIFIC TRADER', $payload['pengangkut'][0]['namaPengangkut']);
+        $this->assertSame('V.204W', $payload['pengangkut'][0]['nomorPengangkut']);
+        $this->assertSame('CNCAN', $payload['header']['kodePelMuat']);
+        $this->assertSame('IDTPP', $payload['header']['kodePelTujuan']);
+        $this->assertNull($payload['pengangkut'][0]['kodeBendera']);
+
+        // Nilai valuta & total invoice terbaca walau judul COMMERCIAL INVOICE berada di bawah total
+        $this->assertSame('CNY', $ceisaDoc->kode_valuta);
+        $this->assertEquals(150980.12, (float) $ceisaDoc->total_nilai);
+        $this->assertEquals(150980.12, (float) $payload['cif']);
+
+        // Kemasan & berat dari Packing List terbaca tepat
+        $this->assertEquals(1167, (int) $payload['kemasan'][0]['jumlahKemasan']);
+        $this->assertEquals(17540.0, (float) $payload['bruto']);
+        $this->assertEquals(15328.0, (float) $payload['netto']);
+
+        // Pastikan tampilan edit memiliki opsi kosong '-- Pilih Bendera Kapal --' agar tidak fallback ke AE
+        $this->actingAs($this->admin)
+            ->get(route('bc20.edit', $ceisaDoc->id))
+            ->assertOk()
+            ->assertSee('-- Pilih Bendera Kapal --')
+            ->assertSee('PACIFIC TRADER')
+            ->assertSee('V.204W')
+            ->assertSee('CNCAN');
+    }
+
+    /**
+     * Buat PDF minimal valid multi-halaman dengan teks Helvetica untuk uji ekstraksi per halaman.
+     *
+     * @param  array<int, array<int, string>>  $pages
+     */
+    protected function buildMultiPagePdf(array $pages): string
+    {
+        $objects = [];
+        $pageObjectIds = [];
+
+        // Object 1: Catalog, Object 2: Pages, Object 3: Font Helvetica
+        $objects[3] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>';
+
+        $nextId = 4;
+        foreach ($pages as $lines) {
+            $pageId = $nextId++;
+            $contentId = $nextId++;
+            $pageObjectIds[] = $pageId;
+
+            $content = "BT\n/F1 10 Tf\n50 750 Td\n";
+            foreach ($lines as $idx => $line) {
+                $escaped = str_replace(['\\', '(', ')'], ['\\\\', '\\(', '\\)'], $line);
+                if ($idx > 0) {
+                    $content .= "0 -14 Td\n";
+                }
+                $content .= "({$escaped}) Tj\n";
+            }
+            $content .= 'ET';
+
+            $objects[$pageId] = "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents {$contentId} 0 R /Resources << /Font << /F1 3 0 R >> >> >>";
+            $objects[$contentId] = '<< /Length ' . strlen($content) . " >>\nstream\n{$content}\nendstream";
+        }
+
+        $kids = implode(' ', array_map(fn (int $id) => "{$id} 0 R", $pageObjectIds));
+        $objects[1] = '<< /Type /Catalog /Pages 2 0 R >>';
+        $objects[2] = '<< /Type /Pages /Kids [' . $kids . '] /Count ' . count($pageObjectIds) . ' >>';
+        ksort($objects);
+
+        $pdf = "%PDF-1.4\n";
+        $offsets = [0];
+        foreach ($objects as $num => $body) {
+            $offsets[$num] = strlen($pdf);
+            $pdf .= "{$num} 0 obj\n{$body}\nendobj\n";
+        }
+
+        $xrefOffset = strlen($pdf);
+        $count = count($objects) + 1;
+        $pdf .= "xref\n0 {$count}\n0000000000 65535 f \n";
+        foreach ($objects as $num => $body) {
+            $pdf .= sprintf("%010d 00000 n \n", $offsets[$num]);
+        }
+        $pdf .= "trailer\n<< /Size {$count} /Root 1 0 R >>\nstartxref\n{$xrefOffset}\n%%EOF";
+
+        return $pdf;
+    }
+
     /**
      * Buat PDF minimal valid 1-halaman dengan teks Helvetica yang dapat diekstrak Smalot\PdfParser.
      *
