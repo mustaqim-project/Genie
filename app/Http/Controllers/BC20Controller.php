@@ -1156,7 +1156,10 @@ class BC20Controller extends Controller implements HasMiddleware
                 'coo' => $extracted['coo_number'] ?? null,
                 'sc_po' => $extracted['sc_po_number'] ?? null,
             ],
-            'items' => $extracted['items'] ?? [],
+            'items' => collect($extracted['items'] ?? [])
+                ->sortBy(fn ($it, $k) => (int) ($it['nomor_urut'] ?? ($k + 1)))
+                ->values()
+                ->all(),
         ];
 
         $currency = $syncData['transaksi']['kode_valuta'];
@@ -1691,7 +1694,7 @@ class BC20Controller extends Controller implements HasMiddleware
             'barang' => $formattedBarang,
             'pungutan' => $pungutanDefault,
             'pernyataan' => [
-                'nama_ttd' => (string) ($payload['namaTtd'] ?? (auth()->user()?->name ?? 'AGUNG PRASETYO')),
+                'nama_ttd' => trim((string) ($payload['namaTtd'] ?? '')) !== '' ? trim((string) $payload['namaTtd']) : 'JOHANA MEGAWATI',
                 'tanggal_ttd' => (string) ($payload['tanggalTtd'] ?? date('Y-m-d')),
                 'kota_ttd' => (string) ($payload['kotaTtd'] ?? 'JAKARTA'),
                 'jabatan_ttd' => (string) ($payload['jabatanTtd'] ?? 'KUASA PENGUSAHA / PPJK'),
@@ -1802,7 +1805,7 @@ class BC20Controller extends Controller implements HasMiddleware
 
             'barang' => $w['barang'] ?? [],
 
-            'nama_ttd' => $ttd['nama_ttd'] ?? (auth()->user()?->name ?? 'AGUNG PRASETYO'),
+            'nama_ttd' => trim((string) ($ttd['nama_ttd'] ?? '')) !== '' ? trim((string) $ttd['nama_ttd']) : 'JOHANA MEGAWATI',
             'tanggal_ttd' => $ttd['tanggal_ttd'] ?? date('Y-m-d'),
             'kota_ttd' => $ttd['kota_ttd'] ?? 'JAKARTA',
             'jabatan_ttd' => $ttd['jabatan_ttd'] ?? 'DIREKTUR',

@@ -1810,7 +1810,7 @@ class BC30Controller extends Controller implements HasMiddleware
         $kursVal = (float) ($bc30->ndbm_kurs > 0 ? $bc30->ndbm_kurs : ($payload['ndpbm'] ?? ($header['ndbm'] ?? 15850)));
         $fobVal = (float) ($bc30->total_nilai > 0 ? $bc30->total_nilai : ($payload['fob'] ?? ($header['fob'] ?? 0)));
 
-        $namaTtd = (string) ($payload['namaTtd'] ?? ($header['namaTtd'] ?? ($bc30->pic_pembuat ?? config('ceisa.company.name'))));
+        $namaTtd = (string) ($payload['namaTtd'] ?? ($header['namaTtd'] ?? ($bc30->pic_pembuat ?: 'JOHANA MEGAWATI')));
         $tanggalTtd = (string) ($payload['tanggalTtd'] ?? ($header['tanggalTtd'] ?? date('Y-m-d')));
         $kotaTtd = (string) ($payload['kotaTtd'] ?? ($header['kotaTtd'] ?? 'JAKARTA'));
         $jabatanTtd = (string) ($payload['jabatanTtd'] ?? ($header['jabatanTtd'] ?? 'KUASA EKSPORTIR / PPJK'));

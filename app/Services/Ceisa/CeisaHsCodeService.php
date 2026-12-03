@@ -1521,9 +1521,9 @@ class CeisaHsCodeService
 
             $itemCif = (float) $item->nilai_fob;
             $itemCifRupiah = round($itemCif * $kurs);
-            $bmRate = $tariffInfo['bm'];
-            $ppnRate = $tariffInfo['ppn'];
-            $pphRate = $tariffInfo['pph'];
+            $bmRate = !empty($tariffInfo['success']) ? (float) $tariffInfo['bm'] : (float) ($item->tarif_bm_persen ?? 0.0);
+            $ppnRate = !empty($tariffInfo['success']) ? (float) $tariffInfo['ppn'] : (float) ($item->tarif_ppn_persen ?? 11.0);
+            $pphRate = !empty($tariffInfo['success']) ? (float) $tariffInfo['pph'] : (float) ($item->tarif_pph_persen ?? 2.5);
 
             $bmVal = round($itemCifRupiah * ($bmRate / 100));
             $ppnVal = round(($itemCifRupiah + $bmVal) * ($ppnRate / 100));
@@ -1531,6 +1531,7 @@ class CeisaHsCodeService
 
             $enrichedItems[] = [
                 'seri_barang' => $idx + 1,
+                'nomor_urut' => (int) ($item->nomor_urut ?? ($idx + 1)),
                 'item_id' => $item->id,
                 'kode_hs' => $tariffInfo['code'] ?? $item->kode_hs,
                 'pos_tarif' => str_replace(['.', ' '], '', (string) ($item->kode_hs ?? '')),
@@ -1538,6 +1539,7 @@ class CeisaHsCodeService
                 'negara_asal' => $item->negara_asal ?? 'CN',
                 'jumlah_kemasan' => $item->jumlah_kemasan,
                 'jenis_kemasan' => $item->jenis_kemasan ?? 'CT',
+                'satuan' => $tariffInfo['satuan'] ?? 'PCE',
                 'berat_netto' => (float) $item->berat_netto,
                 'berat_bruto' => (float) $item->berat_bruto,
                 'nilai_fob' => (float) $item->nilai_fob,
@@ -1738,7 +1740,13 @@ class CeisaHsCodeService
             $seriDocCounter++;
         }
 
-        // Susun daftar barang dari hasil verifikasi packing list dengan barangDokumen
+        // Susun daftar barang dari hasil verifikasi (sesuai urutan Invoice) dengan satuan & qty akurat dari Invoice
+        $docItemsByUrut = [];
+        foreach (($docExtracted['items'] ?? []) as $dIdx => $dItem) {
+            $dUrut = (int) ($dItem['nomor_urut'] ?? ($dIdx + 1));
+            $docItemsByUrut[$dUrut] = $dItem;
+        }
+
         $barangPayload = [];
         foreach ($verification['items'] as $item) {
             $thisItemDocs = $allItemDocs->where('shipment_item_id', $item['item_id']);
@@ -1761,6 +1769,10 @@ class CeisaHsCodeService
                 }
             }
 
+            $matchedDocItem = $docItemsByUrut[$item['nomor_urut'] ?? $item['seri_barang']] ?? null;
+            $itemSatuan = (string) ($matchedDocItem['satuan_barang'] ?? ($item['satuan'] ?? 'PCE'));
+            $itemJumlahSatuan = (float) ($matchedDocItem['jumlah_satuan'] ?? $item['jumlah_kemasan']);
+
             $barangPayload[] = [
                 'seri' => $item['seri_barang'],
                 'seriBarang' => $item['seri_barang'],
@@ -1769,21 +1781,21 @@ class CeisaHsCodeService
                 'kode_hs' => $item['kode_hs'],
                 'uraian' => $item['uraian_barang'],
                 'uraian_barang' => $item['uraian_barang'],
-                'merk' => 'STANDAR',
-                'merek' => 'STANDAR',
-                'tipe' => 'KOMERSIAL',
+                'merk' => 'TANPA MEREK',
+                'merek' => 'TANPA MEREK',
+                'tipe' => 'TANPA TIPE',
                 'negara_asal' => $item['negara_asal'],
                 'kodeNegaraAsal' => $item['negara_asal'],
-                'jumlah' => $item['jumlah_kemasan'],
+                'jumlah' => $itemJumlahSatuan,
                 'jumlah_kemasan' => $item['jumlah_kemasan'],
                 'jumlahKemasan' => $item['jumlah_kemasan'],
-                'jumlah_satuan' => $item['jumlah_kemasan'],
-                'jumlahSatuan' => $item['jumlah_kemasan'],
+                'jumlah_satuan' => $itemJumlahSatuan,
+                'jumlahSatuan' => $itemJumlahSatuan,
                 'jenis_kemasan' => $item['jenis_kemasan'],
                 'kodeJenisKemasan' => $item['jenis_kemasan'],
-                'satuan' => 'PCE',
-                'kode_satuan' => 'PCE',
-                'kodeSatuanBarang' => 'PCE',
+                'satuan' => $itemSatuan,
+                'kode_satuan' => $itemSatuan,
+                'kodeSatuanBarang' => $itemSatuan,
                 'netto' => $item['berat_netto'],
                 'bruto' => $item['berat_bruto'],
                 'cif' => $item['nilai_fob'],
@@ -1850,7 +1862,18 @@ class CeisaHsCodeService
                 'pelabuhan_bongkar' => $shipment->pelabuhan_bongkar ?? 'IDTPP',
                 'jumlah_kontainer' => $shipment->total_kontainer ?? ($firstContainer ? 1 : 0),
                 'nomor_kontainer' => $firstContainer,
-                'jumlah_kemasan' => $shipment->total_kemasan ?? 0,
+                'kontainer' => !empty($docExtracted['container_details']) ? array_values(array_map(function ($c, $idx) {
+                    return [
+                        'seriKontainer' => $idx + 1,
+                        'nomorKontainer' => $c['nomor'] ?? '',
+                        'kodeUkuranKontainer' => (string) ($c['ukuran'] ?? '40'),
+                        'kodeJenisKontainer' => (string) ($c['tipe'] ?? '8'),
+                        'kodeTipeKontainer' => (($c['jenis'] ?? 'F') === 'F') ? '1' : (string) ($c['jenis'] ?? '1'),
+                    ];
+                }, $docExtracted['container_details'], array_keys($docExtracted['container_details']))) : null,
+                'jumlah_kemasan' => $shipment->total_kemasan ?: $verification['total_kemasan'],
+                'kode_kemasan' => $docExtracted['jenis_kemasan'] ?? ($shipment->jenis_kemasan ?: 'PK'),
+                'nama_ttd' => 'JOHANA MEGAWATI',
                 'nomor_bc11' => $shipment->nomor_bc11 ?? $existingDoc?->nomor_bc11 ?? null,
                 'tanggal_bc11' => $shipment->tanggal_bc11 ?? $existingDoc?->tanggal_bc11 ?? null,
                 'pos_bc11' => $shipment->pos_bc11 ?? $existingDoc?->pos_bc11 ?? null,

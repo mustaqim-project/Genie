@@ -903,6 +903,192 @@ TXT;
             ->assertJsonPath('sync_data.entitas.seller_nama', 'HANGZHOU HILONGWEI TRADING CO., LTD');
     }
 
+    public function test_transport_data_prioritizes_bl_and_pib_data_prioritizes_invoice(): void
+    {
+        $client = Client::create([
+            'code' => 'CLI-SPLIT-SRC',
+            'name' => 'PT SUMBER PANGAN MAKMUR',
+            'npwp' => '0123456789012345',
+            'surat_kuasa_expired_at' => now()->addYear(),
+            'is_active' => true,
+        ]);
+
+        // B/L berisi pengangkut otoritatif (BL No, Vessel, Voyage, Container, POL CNCAN, POD IDTPP)
+        $blPdf = UploadedFile::fake()->createWithContent(
+            '01_BL.pdf',
+            $this->buildSimplePdf([
+                'BILL OF LADING',
+                'B/L NO: OOLU77889900',
+                'SHIPPER: GUANGZHOU OCEAN SHIPPING FORWARDER',
+                'CONSIGNEE: PT SUMBER PANGAN MAKMUR',
+                'OCEAN VESSEL: MV OOCL JAKARTA V.088S',
+                'PORT OF LOADING: NANSHA, CHINA',
+                'PORT OF DISCHARGE: JAKARTA, INDONESIA',
+                'CONTAINER NO: OOLU1234567',
+                'GROSS WEIGHT: 4200 KGS',
+                'TOTAL PACKAGES: 50 CTN',
+            ])
+        );
+
+        // Invoice berisi data komersial & PIB otoritatif (Invoice No, Date, Valuta EUR, FOB 25000, Pengirim sebenarnya, dan item)
+        $invPdf = UploadedFile::fake()->createWithContent(
+            '02_Commercial_Invoice.pdf',
+            $this->buildSimplePdf([
+                'COMMERCIAL INVOICE',
+                'EXPORTER: MUNICH INDUSTRIAL COMPONENTS GMBH',
+                'LEOPOLDSTR. 10, MUNICH, GERMANY',
+                'CONSIGNEE: PT SUMBER PANGAN MAKMUR',
+                'INVOICE NO: INV-DE-2026-77',
+                'DATE: 2026-11-12',
+                'PORT OF LOADING: HAMBURG',
+                'OCEAN VESSEL: MV FEEDER DUMMY V.001X',
+                '1 PRECISION HYDRAULIC VALVE 50 100 PCS EUR 250.00 EUR 25000.00',
+                'TOTAL AMOUNT: EUR 25000.00',
+            ])
+        );
+
+        /** @var \App\Services\Shipment\DocumentExtractionService $extractor */
+        $extractor = app(\App\Services\Shipment\DocumentExtractionService::class);
+        $extracted = $extractor->extractFromDocuments([$blPdf, $invPdf], $client->id, null, false, 'IMPORT');
+
+        // Data Pengangkut HARUS diambil dari B/L (bukan Vessel/POL dummy pada Invoice)
+        $this->assertSame('OOLU77889900', $extracted['bl_number']);
+        $this->assertSame('MV OOCL JAKARTA', $extracted['vessel_name']);
+        $this->assertSame('V.088S', $extracted['voyage_number']);
+        $this->assertSame('CNCAN', $extracted['port_of_loading_code']);
+        $this->assertSame('IDTPP', $extracted['port_of_discharge_code']);
+        $this->assertSame('OOLU1234567', $extracted['nomor_kontainer']);
+
+        // Data PIB (Invoice No, Date, Valuta, Nilai, Eksportir, Item) HARUS diambil dari Commercial Invoice
+        $this->assertSame('INV-DE-2026-77', $extracted['invoice_number']);
+        $this->assertSame('2026-11-12', $extracted['invoice_date']);
+        $this->assertSame('EUR', $extracted['currency']);
+        $this->assertEquals(25000.0, (float) $extracted['total_cif']);
+        $this->assertSame('MUNICH INDUSTRIAL COMPONENTS GMBH', $extracted['exporter_name']);
+        $this->assertSame('DE', $extracted['exporter_country']);
+        $this->assertCount(1, $extracted['items']);
+        $this->assertSame('PRECISION HYDRAULIC VALVE', $extracted['items'][0]['uraian_barang']);
+    }
+
+    public function test_wizard_tabs_mapping_invoice_order_pph_hs_rate_and_default_johana_megawati(): void
+    {
+        Storage::fake('private');
+        Storage::fake('public');
+
+        // Seed 2 HS Code dengan PPh khusus (7.5% dan 0.0%) untuk menguji Tab Pungutan sesuai tarif PPh HS Code
+        \App\Models\HsCode::updateOrCreate(
+            ['code' => '4823.90.90'],
+            [
+                'description' => 'JOSS PAPER',
+                'duty_bm' => 10.0,
+                'duty_ppn' => 11.0,
+                'duty_pph' => 7.5,
+                'satuan' => 'TNE',
+                'source' => 'DJBC_BTKI_2022',
+            ]
+        );
+        \App\Models\HsCode::updateOrCreate(
+            ['code' => '3406.00.00'],
+            [
+                'description' => 'CANDLES',
+                'duty_bm' => 5.0,
+                'duty_ppn' => 11.0,
+                'duty_pph' => 0.0,
+                'satuan' => 'PK',
+                'source' => 'DJBC_BTKI_2022',
+            ]
+        );
+
+        $client = Client::create([
+            'code' => 'CLI-TABS-01',
+            'name' => 'PT KILAHUMA SEMESTA ABADI',
+            'npwp' => '0076229970448000',
+            'address' => 'Depok, Jawa Barat',
+            'nib' => '9120001122334',
+            'surat_kuasa_expired_at' => now()->addYear(),
+            'is_active' => true,
+        ]);
+
+        // Bundel B/L + Commercial Invoice dengan urutan item 1..3 dan satuan MT / PCS / PACK berbeda
+        $bundlePdf = UploadedFile::fake()->createWithContent(
+            '01_BL_INV_BUNDLE.pdf',
+            $this->buildSimplePdf([
+                'BILL OF LADING',
+                'B/L NO: EGLV9988776655',
+                'OCEAN VESSEL: EVER BEFIT 1219-083A',
+                'PORT OF LOADING: NANSHA, CHINA',
+                'PORT OF DISCHARGE: JAKARTA, INDONESIA',
+                'CONSIGNEE: PT KILAHUMA SEMESTA ABADI',
+                'EGSU0469334/40H/EMCGUD3135/1167 PACKAGES (HI-CUBE)',
+                '1167 PACKAGES',
+                'GROSS WEIGHT: 17,540.000 KGS',
+                'COMMERCIAL INVOICE',
+                'EXPORTER: HANGZHOU HILONGWEI TRADING CO., LTD',
+                'ROOM 368, NO. 40, GAOJI STREET, HANGZHOU, CHINA',
+                'INVOICE NO: AC20261107',
+                'DATE: 2026-11-07',
+                '1 JOSS PAPER 4823.90.90 317 7,920 MT ¥ 285,12 36,00 ¥',
+                '2 PARAFFIN OIL 2712.90.10 750 4.500 PCS ¥ 148.500,00 33,00 ¥',
+                '3 CANDLES 1 DAY 3406.00.00 100 960 PACK ¥ 1.214,88 1,27 ¥',
+                'TOTAL 1167 6.648 ¥ 150.000,00',
+            ])
+        );
+
+        $res = $this->actingAs($this->admin)->post(route('core.document.store'), [
+            'client_id' => $client->id,
+            'type' => 'IMPORT',
+            'after_action' => 'fill_bc_form',
+            'ndbm_kurs' => 2200,
+            'bundle_files' => [$bundlePdf],
+        ]);
+        $res->assertRedirect();
+        $res->assertSessionMissing('error');
+
+        $ceisaDoc = \App\Models\CeisaDocument::latest('created_at')->firstOrFail();
+        $payload = $ceisaDoc->raw_payload;
+
+        // 1. Tab Pengangkut + Tab Kemasan & Petikemas dari B/L
+        $this->assertSame('EVER BEFIT', $payload['pengangkut'][0]['namaPengangkut']);
+        $this->assertSame('1219-083A', $payload['pengangkut'][0]['nomorPengangkut']);
+        $this->assertSame('EGSU0469334', $payload['kontainer'][0]['nomorKontainer']);
+        $this->assertSame('PK', $payload['kemasan'][0]['kodeJenisKemasan']);
+        $this->assertEquals(1167, (int) $payload['kemasan'][0]['jumlahKemasan']);
+
+        // 2. Tab Transaksi dari Invoice
+        $this->assertSame('CNY', $ceisaDoc->kode_valuta);
+
+        // 3. Tab Barang dari Invoice & urutan 1, 2, 3 tetap sesuai Invoice (plus satuan asli MT->TNE, PCS->PCE, PACK->PK)
+        $this->assertCount(3, $payload['barang']);
+        $this->assertSame(1, $payload['barang'][0]['seriBarang']);
+        $this->assertSame('JOSS PAPER', $payload['barang'][0]['uraian']);
+        $this->assertSame('TNE', $payload['barang'][0]['kodeSatuanBarang']);
+        $this->assertEquals(7.92, (float) $payload['barang'][0]['jumlahSatuan']);
+
+        $this->assertSame(2, $payload['barang'][1]['seriBarang']);
+        $this->assertSame('PARAFFIN OIL', $payload['barang'][1]['uraian']);
+        $this->assertSame('PCE', $payload['barang'][1]['kodeSatuanBarang']);
+        $this->assertEquals(4500.0, (float) $payload['barang'][1]['jumlahSatuan']);
+
+        $this->assertSame(3, $payload['barang'][2]['seriBarang']);
+        $this->assertSame('CANDLES 1 DAY', $payload['barang'][2]['uraian']);
+        $this->assertSame('PK', $payload['barang'][2]['kodeSatuanBarang']);
+        $this->assertEquals(960.0, (float) $payload['barang'][2]['jumlahSatuan']);
+
+        // 4. Tab Pungutan sesuai nilai Invoice * Kurs dan tarif PPh HS Code masing-masing item (7.5% dan 0%)
+        $pphTarifItem1 = collect($payload['barang'][0]['barangTarif'])->firstWhere('kodeJenisPungutan', 'PPH')['tarif'];
+        $pphTarifItem3 = collect($payload['barang'][2]['barangTarif'])->firstWhere('kodeJenisPungutan', 'PPH')['tarif'];
+        $this->assertEquals(7.5, (float) $pphTarifItem1);
+        $this->assertEquals(0.0, (float) $pphTarifItem3);
+        $this->assertGreaterThan(0, (float) $payload['pungutan']['PPH']['dibayar']);
+
+        // 5. Tab Pernyataan default JOHANA MEGAWATI
+        $this->assertSame('JOHANA MEGAWATI', $payload['namaTtd']);
+        $this->actingAs($this->admin)
+            ->get(route('bc20.edit', $ceisaDoc->id))
+            ->assertOk()
+            ->assertSee('JOHANA MEGAWATI');
+    }
+
     /**
      * Buat PDF minimal valid 1-halaman dengan teks Helvetica yang dapat diekstrak Smalot\PdfParser.
      *

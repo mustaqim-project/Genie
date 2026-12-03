@@ -309,7 +309,7 @@ class DocumentBC20Service
         $kodeTutupPu = $data['kode_tutup_pu'] ?? '11'; // 11: BC 1.1
 
         // 4. Data Penandatangan Dokumen Pabean
-        $namaTtd = $data['nama_ttd'] ?? (auth()->user()?->name ?? 'AGUNG PRASETYO');
+        $namaTtd = trim((string) ($data['nama_ttd'] ?? '')) !== '' ? trim((string) $data['nama_ttd']) : 'JOHANA MEGAWATI';
         $jabatanTtd = $data['jabatan_ttd'] ?? 'KUASA PENGUSAHA / PPJK';
         $kotaTtd = $data['kota_ttd'] ?? 'JAKARTA';
         $tanggalTtd = $data['tanggal_ttd'] ?? date('Y-m-d');

@@ -483,14 +483,14 @@ window.bc20WizardManager = function bc20WizardManager() {
                 }
             }
 
-            // 5. Sinkron Kontainer berdasarkan detail ukuran & tipe aktual
+            // 5. Sinkron Kontainer dari dokumen B/L (prioritaskan detail ukuran & tipe aktual)
             if (s.kontainer && (s.kontainer.nomor_kontainer || (Array.isArray(s.kontainer.details) && s.kontainer.details.length > 0))) {
                 const details = Array.isArray(s.kontainer.details) && s.kontainer.details.length > 0
                     ? s.kontainer.details
                     : s.kontainer.nomor_kontainer.split(/[\s,;\n]+/).filter(Boolean).map((num, idx) => ({
                         seri: idx + 1, nomor: num, ukuran: '40', jenis: 'F', tipe: '8'
                     }));
-                if (details.length > 0 && (this.w.kontainer.length === 0 || (this.w.kontainer.length === 1 && !this.w.kontainer[0].nomorKontainer))) {
+                if (details.length > 0) {
                     this.w.kontainer = details.map((c, idx) => ({
                         seriKontainer: idx + 1,
                         nomorKontainer: c.nomor,
@@ -501,9 +501,16 @@ window.bc20WizardManager = function bc20WizardManager() {
                 }
             }
 
-            // 6. Sinkron Kemasan
+            // 6. Sinkron Kemasan dari dokumen B/L
             if (s.kemasan && s.kemasan.total_kemasan > 0) {
-                if (this.w.kemasan.length > 0) {
+                if (!Array.isArray(this.w.kemasan) || this.w.kemasan.length === 0) {
+                    this.w.kemasan = [{
+                        seriKemasan: 1,
+                        kodeJenisKemasan: s.kemasan.jenis_kemasan || 'PK',
+                        jumlahKemasan: s.kemasan.total_kemasan,
+                        merkKemasan: '-',
+                    }];
+                } else {
                     this.w.kemasan[0].jumlahKemasan = s.kemasan.total_kemasan;
                     if (s.kemasan.jenis_kemasan) {
                         this.w.kemasan[0].kodeJenisKemasan = s.kemasan.jenis_kemasan;
@@ -511,42 +518,38 @@ window.bc20WizardManager = function bc20WizardManager() {
                 }
             }
 
-            // 7. Sinkron Barang jika ada item hasil ekstraksi
+            // 7. Sinkron Barang dari dokumen Invoice sesuai urutan baris asli Invoice
             if (Array.isArray(s.items) && s.items.length > 0) {
-                if (this.w.barang.length === 1 && (!this.w.barang[0].uraian || this.w.barang[0].uraian === 'Barang Impor Umum' || !Number(this.w.barang[0].fob))) {
-                    this.w.barang = [];
-                }
-                if (this.w.barang.length === 0) {
-                    s.items.forEach((it, idx) => {
-                        const rawHs = String(it.kode_hs ?? it.pos_tarif ?? '').replace(/\./g, '');
-                        this.w.barang.push({
-                            seri: idx + 1,
-                            group: 1,
-                            hs_code: rawHs,
-                            pernyataan_lartas: it.has_lartas ? 'LARTAS' : 'NON',
-                            uraian: it.uraian_barang || '',
-                            merk: it.merk || 'TANPA MEREK',
-                            tipe: it.tipe || 'TANPA TIPE',
-                            spesifikasi: it.spesifikasi || '-',
-                            negara_asal: it.negara_asal || s.entitas?.supplier_negara || '',
-                            jumlah: Number(it.jumlah_satuan ?? it.jumlah_kemasan ?? 1),
-                            satuan: it.satuan_barang || it.kode_satuan || 'PCE',
-                            jumlah_kemasan: Number(it.jumlah_kemasan ?? 1),
-                            kemasan: it.jenis_kemasan || s.kemasan?.jenis_kemasan || 'PK',
-                            netto: Number(it.berat_netto ?? 0),
-                            bruto: Number(it.berat_bruto ?? 0),
-                            fob: Number(it.nilai_fob ?? it.nilai_barang ?? 0),
-                            tarif_bm: Number(it.tarif_bm_persen ?? it.tarif_bm ?? 0),
-                            tarif_ppn: Number(it.tarif_ppn_persen ?? it.tarif_ppn ?? 11),
-                            tarif_pph: Number(it.tarif_pph_persen ?? it.tarif_pph ?? 2.5),
-                            kode_fasilitas_bm: '1',
-                            kode_fasilitas_ppn: '1',
-                            kode_fasilitas_pph: '1',
-                            barang_dokumen: [],
-                            hs_info: it.hs_legal_basis || it.pos_tarif_desc || ''
-                        });
-                    });
-                }
+                const orderedItems = [...s.items].sort((a, b) => Number(a.nomor_urut ?? 0) - Number(b.nomor_urut ?? 0));
+                this.w.barang = orderedItems.map((it, idx) => {
+                    const rawHs = String(it.kode_hs ?? it.pos_tarif ?? '').replace(/\./g, '');
+                    return {
+                        seri: idx + 1,
+                        group: 1,
+                        hs_code: rawHs,
+                        pernyataan_lartas: it.has_lartas ? 'LARTAS' : 'NON',
+                        uraian: it.uraian_barang || '',
+                        merk: it.merk || 'TANPA MEREK',
+                        tipe: it.tipe || 'TANPA TIPE',
+                        spesifikasi: it.spesifikasi || '-',
+                        negara_asal: it.negara_asal || s.entitas?.supplier_negara || '',
+                        jumlah: Number(it.jumlah_satuan ?? it.jumlah_kemasan ?? 1),
+                        satuan: it.satuan_barang || it.kode_satuan || 'PCE',
+                        jumlah_kemasan: Number(it.jumlah_kemasan ?? 1),
+                        kemasan: it.jenis_kemasan || s.kemasan?.jenis_kemasan || 'PK',
+                        netto: Number(it.berat_netto ?? 0),
+                        bruto: Number(it.berat_bruto ?? 0),
+                        fob: Number(it.nilai_fob ?? it.nilai_barang ?? 0),
+                        tarif_bm: Number(it.tarif_bm_persen ?? it.tarif_bm ?? 0),
+                        tarif_ppn: Number(it.tarif_ppn_persen ?? it.tarif_ppn ?? 11),
+                        tarif_pph: Number(it.tarif_pph_persen ?? it.tarif_pph ?? 2.5),
+                        kode_fasilitas_bm: '1',
+                        kode_fasilitas_ppn: '1',
+                        kode_fasilitas_pph: '1',
+                        barang_dokumen: [],
+                        hs_info: it.hs_legal_basis || it.pos_tarif_desc || ''
+                    };
+                });
             }
 
             this.recalculatePungutan(false);
@@ -1413,10 +1416,13 @@ window.bc20WizardManager = function bc20WizardManager() {
             const ratio = totalItemFob > 0 ? (totalCifValuta / totalItemFob) : 1;
 
             this.w.barang.forEach(item => {
-                const cifIdr = Math.round(parseFloat(item.fob || 0) * ratio * kurs);
-                const bmAmt = Math.round((parseFloat(item.tarif_bm || 0) / 100) * cifIdr);
-                const ppnAmt = Math.round((parseFloat(item.tarif_ppn || 11) / 100) * (cifIdr + bmAmt));
-                const pphAmt = Math.round((parseFloat(item.tarif_pph || 2.5) / 100) * (cifIdr + bmAmt));
+                const cifIdr = Math.round(Number(item.fob ?? 0) * ratio * kurs);
+                const bmRate = Number(item.tarif_bm ?? 0);
+                const ppnRate = Number(item.tarif_ppn ?? 11);
+                const pphRate = Number(item.tarif_pph ?? 2.5);
+                const bmAmt = Math.round((bmRate / 100) * cifIdr);
+                const ppnAmt = Math.round((ppnRate / 100) * (cifIdr + bmAmt));
+                const pphAmt = Math.round((pphRate / 100) * (cifIdr + bmAmt));
 
                 const bBm = fasMap[item.kode_fasilitas_bm || '1'] || 'dibayar';
                 const bPpn = fasMap[item.kode_fasilitas_ppn || '1'] || 'dibayar';
@@ -1441,9 +1447,10 @@ window.bc20WizardManager = function bc20WizardManager() {
 
         // Stage 9: Pernyataan & Audit Kepatuhan Server
         syncPernyataan() {
+            if (!this.w.pernyataan.nama_ttd) this.w.pernyataan.nama_ttd = 'JOHANA MEGAWATI';
             this.w.pernyataan.tanggal_ttd = new Date().toISOString().slice(0, 10);
             if (!this.w.pernyataan.kota_ttd) this.w.pernyataan.kota_ttd = 'JAKARTA';
-            if (!this.w.pernyataan.jabatan_ttd) this.w.pernyataan.jabatan_ttd = 'DIREKTUR';
+            if (!this.w.pernyataan.jabatan_ttd) this.w.pernyataan.jabatan_ttd = 'KUASA PENGUSAHA / PPJK';
             this.showToast('Informasi penandatanganan disinkronkan.');
         },
 

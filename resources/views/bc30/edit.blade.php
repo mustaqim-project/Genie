@@ -998,10 +998,12 @@ function bc30WizardManager() {
         },
 
         syncPernyataan() {
-            this.w.pernyataan.nama_ttd = this.w.kesiapan?.pic_pembuat || this.w.entitas.eksportir_nama || 'DIREKTUR';
+            if (!this.w.pernyataan.nama_ttd) {
+                this.w.pernyataan.nama_ttd = this.w.kesiapan?.pic_pembuat || 'JOHANA MEGAWATI';
+            }
             this.w.pernyataan.tanggal_ttd = new Date().toISOString().slice(0, 10);
-            this.w.pernyataan.kota_ttd = 'JAKARTA';
-            this.w.pernyataan.jabatan_ttd = 'KUASA EKSPORTIR';
+            if (!this.w.pernyataan.kota_ttd) this.w.pernyataan.kota_ttd = 'JAKARTA';
+            if (!this.w.pernyataan.jabatan_ttd) this.w.pernyataan.jabatan_ttd = 'KUASA EKSPORTIR';
             this.showToast('Informasi penandatanganan disinkronkan.');
         },
 

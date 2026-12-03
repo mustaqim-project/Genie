@@ -187,7 +187,7 @@ class Shipment extends Model
 
     public function items()
     {
-        return $this->hasMany(ShipmentItem::class);
+        return $this->hasMany(ShipmentItem::class)->orderBy('nomor_urut');
     }
 
     public function itemCustomsDocuments()
