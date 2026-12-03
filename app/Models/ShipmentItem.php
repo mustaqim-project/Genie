@@ -142,4 +142,22 @@ class ShipmentItem extends Model
     {
         $this->attributes['jenis_kemasan'] = static::normalizeJenisKemasan($value);
     }
+
+    public function setKodeHsAttribute(?string $value): void
+    {
+        $clean = trim((string) ($value ?? ''));
+        $this->attributes['kode_hs'] = $clean === '' ? null : mb_substr($clean, 0, 20);
+    }
+
+    public function setHsLegalBasisAttribute(?string $value): void
+    {
+        $clean = trim((string) ($value ?? ''));
+        $this->attributes['hs_legal_basis'] = $clean === '' ? null : mb_substr($clean, 0, 250);
+    }
+
+    public function setNegaraAsalAttribute(?string $value): void
+    {
+        $clean = strtoupper(trim((string) ($value ?? '')));
+        $this->attributes['negara_asal'] = $clean === '' ? '' : mb_substr($clean, 0, 10);
+    }
 }
