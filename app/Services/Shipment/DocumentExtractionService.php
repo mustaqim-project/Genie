@@ -270,12 +270,13 @@ class DocumentExtractionService
 
         // 12. Deteksi Kemasan & Bobot (Tab Kemasan & Petikemas -> prioritaskan B/L, lalu Packing List/Invoice)
         $packageData = $this->detectPackagingAndWeights($blSource);
-        if ($packageData['total_kemasan'] === 0 || $packageData['total_bruto'] <= 0 || $packageData['total_netto'] <= 0) {
+        $blHadKemasan = ($packageData['total_kemasan'] > 0);
+        if (!$blHadKemasan || $packageData['total_bruto'] <= 0 || $packageData['total_netto'] <= 0) {
             $fallbackPkg = $this->detectPackagingAndWeights(trim($packingSource . "\n" . $invoiceSource . "\n" . $rawTextCombined));
-            if ($packageData['total_kemasan'] === 0 && $fallbackPkg['total_kemasan'] > 0) {
+            if (!$blHadKemasan && $fallbackPkg['total_kemasan'] > 0) {
                 $packageData['total_kemasan'] = $fallbackPkg['total_kemasan'];
             }
-            if ((empty($packageData['jenis_kemasan']) || $packageData['jenis_kemasan'] === 'PK') && !empty($fallbackPkg['jenis_kemasan']) && $packageData['total_kemasan'] === 0) {
+            if ((!$blHadKemasan || empty($packageData['jenis_kemasan'])) && !empty($fallbackPkg['jenis_kemasan'])) {
                 $packageData['jenis_kemasan'] = $fallbackPkg['jenis_kemasan'];
             }
             if ($packageData['total_bruto'] <= 0 && $fallbackPkg['total_bruto'] > 0) {
@@ -1352,10 +1353,13 @@ class DocumentExtractionService
     protected function detectVesselAndVoyage(string $text, ?ShippingVendor $vendor): array
     {
         $line = null;
-        if (preg_match('/(?:OCEAN\s+VESSEL|VESSEL\s*(?:NAME|\/\s*VOY(?:AGE)?\.?)?|VESSEL|SHIP\s*VIA|FLIGHT\s*(?:NO\.?)?|CARRIER|FEEDER|NAMA\s+KAPAL|KAPAL\s*(?:\/\s*VOY)?|SARANA\s+PENGANGKUT|船名|本船名|선박명|SCHIFFSNAME|NAVIRE|BUQUE)[\s:：#\-]+([^\r\n]+)/iu', $text, $matches)) {
-            $cand = trim($matches[1]);
-            if (!preg_match('/^(?:PROVIDER|NO\.?|AND|NAME)$/i', $cand)) {
-                $line = $cand;
+        if (preg_match_all('/(?:OCEAN\s+VESSEL\s*(?:NAME|\/\s*VOY(?:AGE)?\.?\s*(?:NO\.?)?)?|VESSEL\s*(?:NAME|\/\s*VOY(?:AGE)?\.?\s*(?:NO\.?)?)?|SHIP\s*VIA|FLIGHT\s*(?:NO\.?)?|CARRIER|FEEDER|NAMA\s+KAPAL|KAPAL\s*(?:\/\s*VOY)?|SARANA\s+PENGANGKUT|船名|本船名|선박명|SCHIFFSNAME|NAVIRE|BUQUE)[\s:：#\-]+([^\r\n]+)/iu', $text, $allMatches)) {
+            foreach ($allMatches[1] as $rawCand) {
+                $cand = trim($rawCand);
+                if ($cand !== '' && !preg_match('/^(?:PROVIDER|NO\.?(?:\s|$)|AND|NAME|\(\d+\))|\(\d+\)\s*(?:PORT|ONWARD|PLACE)/i', $cand)) {
+                    $line = $cand;
+                    break;
+                }
             }
         }
         if (!$line && preg_match('/(?:M\.V\.|MV\s+)([A-Z0-9\s\-]{4,40}?)(?:\s+(?:B\/L|VOY|$))/mi', $text, $matches)) {
@@ -2981,8 +2985,7 @@ class DocumentExtractionService
             $descKey = preg_replace('/\s+/', ' ', strtoupper(trim((string) ($item['uraian_barang'] ?? ''))));
             $hsKey = preg_replace('/[^0-9]/', '', (string) ($item['kode_hs'] ?? ''));
             $fobKey = number_format((float) ($item['nilai_fob'] ?? 0), 2, '.', '');
-            $qtyKey = number_format((float) ($item['jumlah_satuan'] ?? $item['jumlah_kemasan'] ?? 0), 3, '.', '');
-            $signature = md5("{$hsKey}|{$descKey}|{$fobKey}|{$qtyKey}");
+            $signature = md5("{$hsKey}|{$descKey}|{$fobKey}");
 
             if (isset($merged[$signature])) {
                 $duplicatesRemoved++;
