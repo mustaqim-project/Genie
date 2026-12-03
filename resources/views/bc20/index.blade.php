@@ -382,7 +382,7 @@
                             </td>
                             <td class="py-3.5 px-3 text-center whitespace-nowrap sticky right-0 z-10 bg-white/95 dark:bg-[#1C1C1E]/95 backdrop-blur-md border-l border-black/[0.06] dark:border-white/[0.06] shadow-[-6px_0_12px_rgba(0,0,0,0.06)] table-freeze-right">
                                 <div class="inline-flex items-center justify-center gap-1"
-                                     x-data="{ openMenu: false, mTop: 0, mRight: 16, toggleMenu(btn) { const r = btn.getBoundingClientRect(); this.mTop = Math.min(r.bottom + 4, window.innerHeight - 170); this.mRight = Math.max(12, window.innerWidth - r.right); this.openMenu = !this.openMenu; } }">
+                                     x-data="{ openMenu: false, mTop: 0, mRight: 16, toggleMenu(btn) { const r = btn.getBoundingClientRect(); this.mTop = Math.min(r.bottom + 4, window.innerHeight - 170); this.mRight = Math.max(12, window.innerWidth - r.right); this.openMenu = !this.openMenu; if (this.openMenu) { this.$nextTick(() => { if (window.lucide) window.lucide.createIcons(); }); } } }">
                                     <a href="{{ route('bc20.show', $doc->id) }}"
                                        class="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-sky-300 dark:border-sky-800 bg-sky-50/80 dark:bg-sky-950/40 hover:bg-sky-100 dark:hover:bg-sky-900/60 text-[#0284c7] transition-colors"
                                        title="Buka pelacakan alur 11 Pos dan detail pabean"
@@ -399,6 +399,20 @@
                                         </a>
                                     @endif
 
+                                    @if($doc->isDraftDeletable() && (auth()->user()->isSuperAdmin() || auth()->user()->hasAnyPermission(['document.create', 'document.edit', 'document.delete'])))
+                                        <form action="{{ route('bc20.destroy', $doc->id) }}" method="POST" class="inline"
+                                              onsubmit="return confirmSweetAlert(event, 'Hapus draft BC 2.0 ({{ $doc->nomor_aju }}) beserta proyek draft & seluruh aset file dokumen terkait?');">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit"
+                                                    class="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-rose-300 dark:border-rose-900 bg-rose-50/80 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-900/60 text-rose-600 dark:text-rose-400 transition-colors cursor-pointer"
+                                                    title="Hapus Draft BC 2.0"
+                                                    aria-label="Hapus Draft BC 2.0 {{ $doc->nomor_aju }}">
+                                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                            </button>
+                                        </form>
+                                    @endif
+
                                     <button type="button"
                                             @click="toggleMenu($el)"
                                             @keydown.escape.window="openMenu = false"
@@ -408,32 +422,34 @@
                                         <i data-lucide="more-horizontal" class="w-4 h-4"></i>
                                     </button>
 
-                                    <div x-show="openMenu"
-                                         x-cloak
-                                         @click.outside="openMenu = false"
-                                         :style="'top:' + mTop + 'px; right:' + mRight + 'px;'"
-                                         class="fixed z-[60] w-48 rounded-xl bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 shadow-xl py-1 text-left text-xs divide-y divide-black/5 dark:divide-white/10">
-                                        <div class="py-1">
-                                            <a href="{{ route('pdf.pib', ['id' => $doc->shipment?->id ?? $doc->id, 'download' => 1]) }}"
-                                               class="flex items-center gap-2 px-3 py-2 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10">
-                                                <i data-lucide="file-down" class="w-3.5 h-3.5 text-rose-500"></i>
-                                                <span>Unduh Draft PDF PIB</span>
-                                            </a>
+                                    <template x-teleport="body">
+                                        <div x-show="openMenu"
+                                             x-cloak
+                                             @click.outside="openMenu = false"
+                                             :style="'top:' + mTop + 'px; right:' + mRight + 'px;'"
+                                             class="fixed z-[90] w-48 rounded-xl bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 shadow-xl py-1 text-left text-xs divide-y divide-black/5 dark:divide-white/10">
+                                            <div class="py-1">
+                                                <a href="{{ route('pdf.pib', ['id' => $doc->shipment?->id ?? $doc->id, 'download' => 1]) }}"
+                                                   class="flex items-center gap-2 px-3 py-2 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10">
+                                                    <i data-lucide="file-down" class="w-3.5 h-3.5 text-rose-500"></i>
+                                                    <span>Unduh Draft PDF PIB</span>
+                                                </a>
+                                            </div>
+                                            @if($doc->isDraftDeletable() && (auth()->user()->isSuperAdmin() || auth()->user()->hasAnyPermission(['document.create', 'document.edit', 'document.delete'])))
+                                            <div class="py-1">
+                                                <form action="{{ route('bc20.destroy', $doc->id) }}" method="POST"
+                                                      onsubmit="return confirmSweetAlert(event, 'Hapus draft BC 2.0 ({{ $doc->nomor_aju }}) beserta aset file dokumen terkait?');">
+                                                    @csrf
+                                                    @method('DELETE')
+                                                    <button type="submit" class="w-full flex items-center gap-2 px-3 py-2 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 cursor-pointer">
+                                                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                                        <span>Hapus Draft</span>
+                                                    </button>
+                                                </form>
+                                            </div>
+                                            @endif
                                         </div>
-                                        @if($doc->isDraftDeletable() && (auth()->user()->isSuperAdmin() || auth()->user()->hasAnyPermission(['document.create', 'document.edit', 'document.delete'])))
-                                        <div class="py-1">
-                                            <form action="{{ route('bc20.destroy', $doc->id) }}" method="POST"
-                                                  onsubmit="return confirmSweetAlert(event, 'Hapus draft BC 2.0 ({{ $doc->nomor_aju }}) beserta aset file dokumen terkait?');">
-                                                @csrf
-                                                @method('DELETE')
-                                                <button type="submit" class="w-full flex items-center gap-2 px-3 py-2 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 cursor-pointer">
-                                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-                                                    <span>Hapus Draft</span>
-                                                </button>
-                                            </form>
-                                        </div>
-                                        @endif
-                                    </div>
+                                    </template>
                                 </div>
                             </td>
                         </tr>

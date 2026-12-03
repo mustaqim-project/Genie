@@ -1058,7 +1058,7 @@ class Shipment extends Model
         }
 
         $ceisaStatus = strtoupper((string) ($ceisaDoc?->status ?? ''));
-        if ($ceisaStatus !== '' && !in_array($ceisaStatus, ['DRAFT', 'REJECT'], true)) {
+        if ($ceisaStatus !== '' && !in_array($ceisaStatus, ['DRAFT', 'REJECT', 'REJECTED', 'SUBMISSION_PENDING_RETRY', 'PENDING'], true)) {
             return false;
         }
 
@@ -1067,6 +1067,7 @@ class Shipment extends Model
             'DOC_READY',
             'HS_DETECTED',
             'DRAFT_REVIEW',
+            'CEISA_DRAFT',
         ], true);
     }
 

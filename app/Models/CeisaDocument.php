@@ -374,7 +374,7 @@ class CeisaDocument extends Model
             return false;
         }
 
-        return in_array(strtoupper((string) $this->status), ['DRAFT', 'REJECT', 'SUBMISSION_PENDING_RETRY'], true);
+        return in_array(strtoupper((string) $this->status), ['DRAFT', 'REJECT', 'REJECTED', 'SUBMISSION_PENDING_RETRY', 'PENDING'], true);
     }
 }
 

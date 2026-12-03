@@ -180,6 +180,11 @@ window.confirmSweetAlert = function(event, message, options = {}) {
                 options.onConfirm();
             } else if (form) {
                 form.dataset.swalBypass = 'true';
+                form.dataset.submitting = 'true';
+                form.querySelectorAll('button[type="submit"], input[type="submit"]').forEach((b) => {
+                    b.disabled = true;
+                    b.classList.add('opacity-60', 'cursor-wait');
+                });
                 form.submit();
             } else if (target && target.tagName === 'A' && target.href) {
                 window.location.href = target.href;
@@ -197,6 +202,10 @@ document.addEventListener('submit', function(e) {
     if (confirmMsg && form.dataset.swalBypass !== 'true') {
         e.preventDefault();
         window.confirmSweetAlert(e, confirmMsg);
+        return;
+    }
+    const inlineOnsubmit = form.getAttribute('onsubmit') || '';
+    if (inlineOnsubmit.includes('confirmSweetAlert') && form.dataset.swalBypass !== 'true') {
         return;
     }
     const method = (form.getAttribute('method') || 'GET').toUpperCase();

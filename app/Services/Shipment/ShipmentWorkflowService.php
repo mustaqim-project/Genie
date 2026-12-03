@@ -1657,7 +1657,7 @@ class ShipmentWorkflowService
             }
 
             $shipment->itemCustomsDocuments()->withTrashed()->forceDelete();
-            $shipment->items()->delete();
+            $shipment->items()->withTrashed()->forceDelete();
             $shipment->allDocuments()->withTrashed()->forceDelete();
             $shipment->inspectionPhotos()->withTrashed()->forceDelete();
             $shipment->pics()->delete();
@@ -1671,6 +1671,12 @@ class ShipmentWorkflowService
             if ($deleteLinkedCeisaDraft && $ceisaDoc && $ceisaDoc->isDraftDeletable()) {
                 if (Schema::hasTable('ceisa_api_logs')) {
                     CeisaApiLog::where('nomor_aju', $ceisaDoc->nomor_aju)->delete();
+                }
+                if (Schema::hasTable('ceisa_document_versions')) {
+                    DB::table('ceisa_document_versions')->where('ceisa_document_id', $ceisaDoc->id)->delete();
+                }
+                if (Schema::hasTable('document_review_comments')) {
+                    DB::table('document_review_comments')->where('ceisa_document_id', $ceisaDoc->id)->delete();
                 }
                 $ceisaDoc->delete();
             }
@@ -1714,6 +1720,12 @@ class ShipmentWorkflowService
 
             if (Schema::hasTable('ceisa_api_logs')) {
                 CeisaApiLog::where('nomor_aju', $nomorAju)->delete();
+            }
+            if (Schema::hasTable('ceisa_document_versions')) {
+                DB::table('ceisa_document_versions')->where('ceisa_document_id', $doc->id)->delete();
+            }
+            if (Schema::hasTable('document_review_comments')) {
+                DB::table('document_review_comments')->where('ceisa_document_id', $doc->id)->delete();
             }
             $doc->delete();
 

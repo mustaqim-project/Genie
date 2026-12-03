@@ -493,5 +493,106 @@ class BulkDraftAndDeleteAssetsTest extends TestCase
             ->assertSee($bc30Standalone->nomor_aju)
             ->assertDontSee($bc20Standalone->nomor_aju);
     }
+
+    public function test_bc20_and_bc30_draft_or_retry_documents_can_be_deleted_from_index_with_delete_permission(): void
+    {
+        Storage::fake('private');
+
+        $deletePerm = Permission::firstOrCreate(
+            ['code' => 'document.delete'],
+            ['name' => 'Delete Document', 'module' => 'document']
+        );
+        $viewPerm = Permission::firstOrCreate(
+            ['code' => 'document.view'],
+            ['name' => 'View Document', 'module' => 'document']
+        );
+        $deleterRole = Role::firstOrCreate(
+            ['code' => 'R-DOC-DELETER'],
+            ['name' => 'Draft Deleter', 'description' => 'Can view and delete draft']
+        );
+        $deleterRole->permissions()->sync([$viewPerm->id, $deletePerm->id]);
+
+        $deleter = User::create([
+            'name' => 'Draft Deleter User',
+            'email' => 'deleter_bc_test@agungtrans.co.id',
+            'password' => bcrypt('password'),
+            'role' => 'R-DOC-DELETER',
+            'is_active' => true,
+        ]);
+        $deleter->roles()->attach($deleterRole->id);
+
+        $bc20Retry = CeisaDocument::create([
+            'nomor_aju' => '040320012345' . date('Ymd') . '000091',
+            'jenis_dokumen' => '20',
+            'kode_kantor' => '040300',
+            'nama_kantor' => 'KPU TANJUNG PRIOK',
+            'nama_perusahaan_lokal' => $this->client->name,
+            'npwp_perusahaan_lokal' => $this->client->npwp,
+            'status' => 'SUBMISSION_PENDING_RETRY',
+            'raw_payload' => [],
+        ]);
+
+        $shp20 = Shipment::create([
+            'project_no' => 'SHP-BC20-RETRY-DEL',
+            'client_id' => $this->client->id,
+            'ceisa_document_id' => $bc20Retry->id,
+            'jenis_layanan' => 'IMPORT_BC20',
+            'nomor_bl_awb' => 'BL-RETRY-20',
+            'status_tahap' => 'CEISA_DRAFT',
+            'created_by_user_id' => $deleter->id,
+        ]);
+
+        $bc30Draft = CeisaDocument::create([
+            'nomor_aju' => '040330012345' . date('Ymd') . '000092',
+            'jenis_dokumen' => '30',
+            'kode_kantor' => '040300',
+            'nama_kantor' => 'KPU TANJUNG PRIOK',
+            'nama_perusahaan_lokal' => $this->client->name,
+            'npwp_perusahaan_lokal' => $this->client->npwp,
+            'status' => 'DRAFT',
+            'raw_payload' => [],
+        ]);
+
+        $shp30 = Shipment::create([
+            'project_no' => 'SHP-BC30-DRAFT-DEL',
+            'client_id' => $this->client->id,
+            'ceisa_document_id' => $bc30Draft->id,
+            'jenis_layanan' => 'EKSPORT_BC30',
+            'nomor_bl_awb' => 'BL-DRAFT-30',
+            'status_tahap' => 'DRAFT_REVIEW',
+            'created_by_user_id' => $deleter->id,
+        ]);
+
+        // Index BC 2.0 dan BC 3.0 langsung merender tombol Hapus Draft
+        $this->actingAs($deleter)
+            ->get(route('bc20.index'))
+            ->assertOk()
+            ->assertSee('title="Hapus Draft BC 2.0"', false)
+            ->assertSee(route('bc20.destroy', $bc20Retry->id), false);
+
+        $this->actingAs($deleter)
+            ->get(route('bc30.index'))
+            ->assertOk()
+            ->assertSee('title="Hapus Draft BC 3.0"', false)
+            ->assertSee(route('bc30.destroy', $bc30Draft->id), false);
+
+        // User berizin document.delete dapat menghapus draft BC 2.0 (termasuk status SUBMISSION_PENDING_RETRY)
+        $this->actingAs($deleter)
+            ->delete(route('bc20.destroy', $bc20Retry->id))
+            ->assertRedirect(route('bc20.index'))
+            ->assertSessionHas('success');
+
+        $this->assertNull(CeisaDocument::find($bc20Retry->id));
+        $this->assertNull(Shipment::withoutGlobalScopes()->withTrashed()->find($shp20->id));
+
+        // User berizin document.delete dapat menghapus draft BC 3.0
+        $this->actingAs($deleter)
+            ->delete(route('bc30.destroy', $bc30Draft->id))
+            ->assertRedirect(route('bc30.index'))
+            ->assertSessionHas('success');
+
+        $this->assertNull(CeisaDocument::find($bc30Draft->id));
+        $this->assertNull(Shipment::withoutGlobalScopes()->withTrashed()->find($shp30->id));
+    }
 }
 
