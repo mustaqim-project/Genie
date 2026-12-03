@@ -1139,7 +1139,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
 </script>
 @endpush
 
-<div class="max-w-[1360px] mx-auto px-4 sm:px-6 space-y-6 pt-4 pb-36 lg:pb-28" x-data="bc30WizardManager()">
+<div class="w-full px-4 sm:px-6 lg:px-8 space-y-6 pt-4 pb-36 lg:pb-28" x-data="bc30WizardManager()">
     <!-- Top Compact Header (Adopted from BC 2.0 Reference) -->
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white dark:bg-[#1C1C1E] rounded-2xl px-5 py-3.5 border border-black/[0.06] dark:border-white/[0.08] shadow-xs">
         <div class="flex flex-wrap items-center gap-3">
@@ -1278,7 +1278,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
 
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
             <!-- LEFT PANE: LIVE DOCUMENT PREVIEW (Full Parity with BC 2.0 PDF.js Controls) -->
-            <div x-show="showPreview" x-cloak class="lg:col-span-5 lg:sticky lg:top-4">
+            <div x-show="showPreview" x-cloak class="lg:col-span-5 min-w-0 lg:sticky lg:top-4">
                 <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.08] dark:border-white/[0.1] shadow-sm overflow-hidden flex flex-col h-[720px]">
                     <!-- Preview Header Bar -->
                     <div class="px-4 py-2.5 bg-slate-50 dark:bg-white/[0.03] border-b border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between gap-2">
@@ -1449,7 +1449,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
             </div>
 
             <!-- RIGHT PANE: 9-STAGE WIZARD FORM -->
-            <div :class="showPreview ? 'lg:col-span-7' : 'lg:col-span-12'" class="space-y-4">
+            <div :class="showPreview ? 'lg:col-span-7 min-w-0' : 'lg:col-span-12 min-w-0'" class="space-y-4">
                 <!-- 9-Stage Horizontal Stepper (Parity with BC 2.0) -->
                 <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-2 border border-black/[0.06] dark:border-white/[0.08] shadow-xs overflow-x-auto">
                     <div class="flex items-center gap-1 min-w-max">
@@ -1485,8 +1485,8 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
         </div>
 
         <!-- Sticky Bottom Wizard Navigation Bar (Full-Width Fixed Bar - Parity with BC 2.0) -->
-        <div class="fixed bottom-0 inset-x-0 z-30 bg-white/95 dark:bg-[#1C1C1E]/95 backdrop-blur-md border-t border-black/[0.08] dark:border-white/[0.1] px-4 sm:px-6 py-3 shadow-lg">
-            <div class="max-w-[1360px] mx-auto flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div class="app-fixed-bar fixed bottom-0 inset-x-0 z-30 bg-white/95 dark:bg-[#1C1C1E]/95 backdrop-blur-md border-t border-black/[0.08] dark:border-white/[0.1] py-3 transition-[padding] duration-250 ease-out shadow-lg">
+            <div class="w-full px-4 sm:px-6 lg:px-8 flex flex-wrap items-center justify-between gap-3 text-xs">
                 <!-- Left: Stage Status & Quick Jump Dots -->
                 <div class="flex items-center gap-3">
                     <div class="flex items-center gap-2">

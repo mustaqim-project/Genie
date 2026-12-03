@@ -3,7 +3,7 @@
 @section('title', 'Dashboard Operasional Kepabeanan & Logistik')
 
 @section('content')
-<div class="max-w-[1360px] mx-auto px-4 sm:px-6 space-y-6 pt-4 pb-28 lg:pb-12" x-data="{ docFilter: 'ALL' }">
+<div class="w-full px-4 sm:px-6 lg:px-8 space-y-6 pt-4 pb-28 lg:pb-12" x-data="{ docFilter: 'ALL' }">
 
     <!-- 1. TOOLBAR / PAGE HEADER (Unified Module Header) -->
     <x-module-header

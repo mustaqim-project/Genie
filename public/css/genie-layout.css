@@ -890,7 +890,20 @@ h6,
 }
 
 /* Sidebar Collapsed-Rail Ergonomics & Smooth Width Sync */
+:root {
+    --sidebar-offset: 272px;
+}
+
+html.sidebar-is-collapsed {
+    --sidebar-offset: 68px;
+}
+
 @media (min-width: 1024px) {
+    .app-main-shell,
+    .app-fixed-bar {
+        padding-left: var(--sidebar-offset);
+    }
+
     .app-sidebar.is-collapsed nav {
         scrollbar-width: none;
         -ms-overflow-style: none;

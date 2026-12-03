@@ -862,17 +862,17 @@ if (!window.createProjectModalManagerRegistered) {
                             <span class="font-bold text-black dark:text-white text-[11px]">Rincian Item Kargo & Klasifikasi Pos Tarif BTKI (<span x-text="detected.items.length"></span> Item)</span>
                             <span class="text-[10px] text-[#248A3D] dark:text-[#30D158] font-bold bg-[#34C759]/15 px-2 py-0.5 rounded-full">✓ Otomatis Diimpor ke Database</span>
                         </div>
-                        <div class="max-h-64 overflow-y-auto overflow-x-auto rounded-[10px] border border-black/5 dark:border-white/5">
+                        <div class="max-h-64 overflow-y-auto overflow-x-auto rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#1C1C1E]">
                             <table class="w-full text-left border-collapse text-[11px]">
-                                <thead class="bg-black/[0.04] dark:bg-white/[0.06] sticky top-0 text-[10px] font-bold text-black/60 dark:text-white/60 uppercase border-b border-black/5 dark:border-white/5">
+                                <thead class="bg-[#F2F2F7] dark:bg-[#2C2C2E] sticky top-0 z-20 text-[10px] font-bold text-black/70 dark:text-white/75 uppercase border-b border-black/10 dark:border-white/10">
                                     <tr>
-                                        <th class="p-2 w-10">No</th>
-                                        <th class="p-2">Uraian Barang</th>
-                                        <th class="p-2">Pos Tarif (HS)</th>
-                                        <th class="p-2 text-right">Kemasan</th>
-                                        <th class="p-2 text-right">Bruto (Kg)</th>
-                                        <th class="p-2 text-right">FOB (<span x-text="detected.currency"></span>)</th>
-                                        <th class="p-2 text-center">BM</th>
+                                        <th class="p-2 w-10 bg-[#F2F2F7] dark:bg-[#2C2C2E] whitespace-nowrap">No</th>
+                                        <th class="p-2 bg-[#F2F2F7] dark:bg-[#2C2C2E] whitespace-nowrap">Uraian Barang</th>
+                                        <th class="p-2 bg-[#F2F2F7] dark:bg-[#2C2C2E] whitespace-nowrap">Pos Tarif (HS)</th>
+                                        <th class="p-2 text-right bg-[#F2F2F7] dark:bg-[#2C2C2E] whitespace-nowrap">Kemasan</th>
+                                        <th class="p-2 text-right bg-[#F2F2F7] dark:bg-[#2C2C2E] whitespace-nowrap">Bruto (Kg)</th>
+                                        <th class="p-2 text-right bg-[#F2F2F7] dark:bg-[#2C2C2E] whitespace-nowrap">FOB (<span x-text="detected.currency"></span>)</th>
+                                        <th class="p-2 text-center bg-[#F2F2F7] dark:bg-[#2C2C2E] whitespace-nowrap">BM</th>
                                     </tr>
                                 </thead>
                                 <tbody class="divide-y divide-black/5 dark:divide-white/5 bg-white dark:bg-[#1C1C1E]">

@@ -4,7 +4,7 @@
 @section('page_title', 'Master Vendor Pelayaran & Truk')
 
 @section('content')
-<div x-data="vendorManagerApp()" class="max-w-[1360px] mx-auto px-4 sm:px-6 space-y-6 pt-4 pb-28 lg:pb-12">
+<div x-data="vendorManagerApp()" class="w-full px-4 sm:px-6 lg:px-8 space-y-6 pt-4 pb-28 lg:pb-12">
     @php
         $vendorCrumb = auth()->user()?->hasPermission('crm.view')
             ? ['label' => 'CRM & Relasi', 'url' => route('crm.index')]

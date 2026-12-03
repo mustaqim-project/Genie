@@ -13,6 +13,11 @@
                     document.documentElement.classList.remove('dark');
                 }
                 document.documentElement.setAttribute('data-theme', theme);
+                if (localStorage.getItem('genie-sidebar-collapsed') === 'true') {
+                    document.documentElement.classList.add('sidebar-is-collapsed');
+                } else {
+                    document.documentElement.classList.remove('sidebar-is-collapsed');
+                }
             } catch (e) {}
         })();
     </script>
@@ -66,6 +71,7 @@
           toggleSidebarCollapse() {
               this.sidebarCollapsed = !this.sidebarCollapsed;
               localStorage.setItem('genie-sidebar-collapsed', this.sidebarCollapsed);
+              document.documentElement.classList.toggle('sidebar-is-collapsed', this.sidebarCollapsed);
               window.dispatchEvent(new CustomEvent('sidebar-collapsed-changed', { detail: { collapsed: this.sidebarCollapsed } }));
               this.$nextTick(() => { if (window.lucide) window.lucide.createIcons(); });
           },
@@ -95,8 +101,7 @@
         <!-- ============================================================== -->
         <!-- 2. MAIN CONTENT WRAPPER (TOPBAR + BODY + FOOTER)              -->
         <!-- ============================================================== -->
-        <div :class="sidebarCollapsed ? 'lg:pl-[68px]' : 'lg:pl-[272px]'"
-             class="lg:pl-[272px] flex-1 flex flex-col min-w-0 w-full min-h-screen transition-[padding] duration-250 ease-out bg-[#F2F2F7] dark:bg-[#1E1E1E]">
+        <div class="app-main-shell flex-1 flex flex-col min-w-0 w-full min-h-screen transition-[padding] duration-250 ease-out bg-[#F2F2F7] dark:bg-[#1E1E1E]">
 
             <!-- TOPBAR HEADER -->
             @include('layouts.topbar')
@@ -187,7 +192,7 @@
                 </script>
             @endif
 
-            <div class="max-w-[1360px] mx-auto px-4 sm:px-6 pt-4">
+            <div class="w-full px-4 sm:px-6 lg:px-8 pt-4">
                 @if(session('success'))
                     <div class="sr-only" role="status" aria-live="polite">{{ session('success') }}</div>
                 @endif

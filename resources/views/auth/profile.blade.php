@@ -3,7 +3,7 @@
 @section('title', 'Profil & Keamanan Akun')
 
 @section('content')
-<div class="max-w-[1360px] mx-auto px-4 sm:px-6 space-y-6 pt-4 pb-28 lg:pb-12">
+<div class="w-full px-4 sm:px-6 lg:px-8 space-y-6 pt-4 pb-28 lg:pb-12">
     <x-module-header
         title="Profil &amp; Keamanan Akun"
         subtitle="Kelola data profil pribadi, kata sandi, dan periksa ringkasan hak akses otorisasi Anda"

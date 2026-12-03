@@ -4,7 +4,7 @@
 @section('page_title', '5 Akun Email Divisi (SMTP & IMAP)')
 
 @section('content')
-<div class="max-w-[1360px] mx-auto px-4 sm:px-6 space-y-6 pt-4 pb-28 lg:pb-12" x-data="{ showAddAccountModal: false }">
+<div class="w-full px-4 sm:px-6 lg:px-8 space-y-6 pt-4 pb-28 lg:pb-12" x-data="{ showAddAccountModal: false }">
     <!-- Top Header -->
     <x-module-header
         title="Integrasi Akun Email Divisi Terisolasi"

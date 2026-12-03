@@ -3,7 +3,7 @@
 @section('title', 'Tata Kelola Aset, Akta & Annual Budget Independen')
 
 @section('content')
-<div class="max-w-[1360px] mx-auto px-4 sm:px-6 space-y-6 pt-4 pb-28 lg:pb-12"
+<div class="w-full px-4 sm:px-6 lg:px-8 space-y-6 pt-4 pb-28 lg:pb-12"
      x-data="{ tab: 'depreciation', editDeed: null, editSh: null, editBg: null }">
 
     <x-module-header

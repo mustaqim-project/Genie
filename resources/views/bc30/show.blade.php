@@ -17,7 +17,7 @@
     $pungutanList = $payload['pungutan'] ?? [];
     $headerData = $payload['header'] ?? [];
 @endphp
-<div class="max-w-[1360px] mx-auto px-4 sm:px-6 space-y-6 pt-4 pb-28 lg:pb-12">
+<div class="w-full px-4 sm:px-6 lg:px-8 space-y-6 pt-4 pb-28 lg:pb-12">
 
     <!-- 1. Alert Closing Time CY / Batas Pemuatan Ekspor -->
     @if(isset($shipment) && $shipment->is_demurrage_warning)

@@ -5,7 +5,7 @@
 
 @section('content')
 @php $isTruck = ($vendor->vendor_type ?? 'SHIPPING_LINE') === 'TRUCKING'; @endphp
-<div x-data="{ showEditModal: false, showAddRateModal: false, showEditRateModal: false, editRate: { id: '', rate_code: '', service_type: 'TRUCKING', route_origin: '', route_destination: '', container_size: '', unit: 'CONTAINER', currency: 'IDR', rate_amount: 0, valid_from: '', valid_to: '', notes: '' } }" class="max-w-[1360px] mx-auto px-4 sm:px-6 space-y-6 pt-4 pb-28 lg:pb-12">
+<div x-data="{ showEditModal: false, showAddRateModal: false, showEditRateModal: false, editRate: { id: '', rate_code: '', service_type: 'TRUCKING', route_origin: '', route_destination: '', container_size: '', unit: 'CONTAINER', currency: 'IDR', rate_amount: 0, valid_from: '', valid_to: '', notes: '' } }" class="w-full px-4 sm:px-6 lg:px-8 space-y-6 pt-4 pb-28 lg:pb-12">
     <x-module-header
         :title="$vendor->name"
         :subtitle="'Kode Mitra: ' . $vendor->code"

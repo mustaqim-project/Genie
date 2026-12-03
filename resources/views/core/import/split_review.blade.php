@@ -65,7 +65,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
 }
 </script>
 
-<div x-data="splitScreenReview()" class="max-w-[1360px] mx-auto px-4 sm:px-6 space-y-6 pt-4 pb-28 lg:pb-12">
+<div x-data="splitScreenReview()" class="w-full px-4 sm:px-6 lg:px-8 space-y-6 pt-4 pb-28 lg:pb-12">
 
     <x-module-header
         :title="$document->file?->original_name ?? 'Review Layar Terbagi'"

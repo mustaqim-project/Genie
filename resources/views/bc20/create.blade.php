@@ -310,7 +310,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
 </script>
 @endpush
 
-<div class="max-w-[1360px] mx-auto px-4 sm:px-6 space-y-6 pt-4 pb-28 lg:pb-12" x-data="bc20FormManager">
+<div class="w-full px-4 sm:px-6 lg:px-8 space-y-6 pt-4 pb-28 lg:pb-12" x-data="bc20FormManager">
     <x-module-header
         title="Formulir Pabean BC 2.0 (PIB)"
         subtitle="Pemberitahuan Impor Barang untuk Dipakai (Host-to-Host CEISA 4.0 DJBC)"

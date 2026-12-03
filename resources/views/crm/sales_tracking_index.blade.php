@@ -30,7 +30,7 @@
 @endpush
 
 @section('content')
-<div class="max-w-[1360px] mx-auto px-4 sm:px-6 space-y-6 pt-4 pb-28 lg:pb-12"
+<div class="w-full px-4 sm:px-6 lg:px-8 space-y-6 pt-4 pb-28 lg:pb-12"
      x-data="{
         activeTab: '{{ $tab }}',
         showTargetModal: false,

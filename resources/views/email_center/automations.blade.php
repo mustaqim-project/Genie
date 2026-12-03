@@ -4,7 +4,7 @@
 @section('page_title', 'Otomasi Email Aman & Approval Gate')
 
 @section('content')
-<div x-data="{ showCreateModal: false, editRule: null }" class="max-w-[1360px] mx-auto px-4 sm:px-6 space-y-6 pt-4 pb-28 lg:pb-12">
+<div x-data="{ showCreateModal: false, editRule: null }" class="w-full px-4 sm:px-6 lg:px-8 space-y-6 pt-4 pb-28 lg:pb-12">
     <!-- Top Header -->
     <x-module-header
         title="Otomasi Email Multi-Modul"
