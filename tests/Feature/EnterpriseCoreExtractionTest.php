@@ -1485,14 +1485,18 @@ TXT;
             'is_active' => true,
         ]);
 
-        // 1. Verifikasi dekripsi Pure-PHP RC4 pada PDF berstatus Secured (/Encrypt) tanpa bergantung pdftotext
+        // 1. Verifikasi dekripsi Pure-PHP RC4 pada PDF berstatus Secured (/Encrypt) tanpa bergantung pdftotext (termasuk byte WinAnsi non-UTF-8 seperti 0x92 / 0xB3)
         $service = app(\App\Services\Shipment\DocumentExtractionService::class);
-        $sampleBlStream = "BT\n/F1 10 Tf\n50 750 Td\n(BILL OF LADING) Tj\n0 -14 Td\n(B/L NO. EGLV147601906067) Tj\n0 -14 Td\n(OCEAN VESSEL: EVER BEFIT 1219-083A) Tj\n0 -14 Td\n(FLAG: SINGAPORE) Tj\n0 -14 Td\n(PORT OF LOADING: NANSHA, CHINA) Tj\n0 -14 Td\n(PORT OF DISCHARGE: JAKARTA, INDONESIA) Tj\n0 -14 Td\n(EGSU0469334/40H/1167 PACKAGES) Tj\n0 -14 Td\n(GROSS WEIGHT: 17,540.000 KGS) Tj\nET\n";
+        $sampleBlStream = "BT\n/F1 10 Tf\n50 750 Td\n(BILL OF LADING) Tj\n0 -14 Td\n(B/L NO. EGLV147601906067) Tj\n0 -14 Td\n(OCEAN VESSEL: EVER BEFIT 1219-083A) Tj\n0 -14 Td\n(FLAG: SINGAPORE) Tj\n0 -14 Td\n(PORT OF LOADING: NANSHA, CHINA) Tj\n0 -14 Td\n(PORT OF DISCHARGE: JAKARTA, INDONESIA) Tj\n0 -14 Td\n(SHIPPER\x92S LOAD & COUNT M\xB3) Tj\n0 -14 Td\n(EGSU0469334/40H/1167 PACKAGES) Tj\n0 -14 Td\n(GROSS WEIGHT: 17,540.000 KGS) Tj\nET\n";
         $rc4Pdf = $this->buildRc4EncryptedPdf($sampleBlStream);
         $decryptMethod = new \ReflectionMethod($service, 'extractTextFromEncryptedPdfPurePhp');
         $decryptMethod->setAccessible(true);
         $decryptedText = $decryptMethod->invoke($service, $rc4Pdf);
 
+        $sufficientMethod = new \ReflectionMethod($service, 'isExtractedTextSufficient');
+        $sufficientMethod->setAccessible(true);
+        $this->assertTrue(mb_check_encoding($decryptedText, 'UTF-8'));
+        $this->assertTrue($sufficientMethod->invoke($service, $decryptedText));
         $this->assertStringContainsString('EVER BEFIT 1219-083A', $decryptedText);
         $this->assertStringContainsString('EGSU0469334', $decryptedText);
 

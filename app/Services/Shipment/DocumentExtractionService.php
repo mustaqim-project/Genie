@@ -665,6 +665,7 @@ class DocumentExtractionService
             $purePhpText = $isEncryptedPdf
                 ? $this->extractTextFromEncryptedPdfPurePhp($content)
                 : $this->extractTextFromRawPdfStreams($content);
+            $purePhpText = $this->normalizeTextToUtf8($purePhpText);
             if ($this->isExtractedTextSufficient($purePhpText)) {
                 return ['text' => $purePhpText, 'pages' => [$purePhpText], 'is_empty_text' => false, 'ocr_used' => false];
             }
@@ -699,8 +700,29 @@ class DocumentExtractionService
         return ['text' => $fallbackText, 'pages' => [$fallbackText], 'is_empty_text' => true, 'ocr_used' => false];
     }
 
+    protected function normalizeTextToUtf8(string $text): string
+    {
+        if ($text === '') {
+            return '';
+        }
+        if (!mb_check_encoding($text, 'UTF-8')) {
+            $converted = @mb_convert_encoding($text, 'UTF-8', 'Windows-1252');
+            if (is_string($converted) && $converted !== '') {
+                $text = $converted;
+            }
+        }
+        if (!mb_check_encoding($text, 'UTF-8')) {
+            $scrubbed = @iconv('UTF-8', 'UTF-8//IGNORE', $text);
+            if (is_string($scrubbed)) {
+                $text = $scrubbed;
+            }
+        }
+        return str_replace("\x00", '', $text);
+    }
+
     protected function isExtractedTextSufficient(string $text): bool
     {
+        $text = $this->normalizeTextToUtf8($text);
         $alphaNum = preg_replace('/[^\p{L}\p{N}]/u', '', $text) ?? '';
         if (mb_strlen($alphaNum, 'UTF-8') < 25) {
             return false;
@@ -811,7 +833,7 @@ class DocumentExtractionService
             }
         }
 
-        return trim($plainText);
+        return $this->normalizeTextToUtf8(trim($plainText));
     }
 
     protected function extractOperatorsFromPdfContentStream(string $streamText): string
@@ -1035,7 +1057,7 @@ class DocumentExtractionService
             }
         }
 
-        return trim($plainText);
+        return $this->normalizeTextToUtf8(trim($plainText));
     }
 
     /**
@@ -1075,6 +1097,11 @@ Function AwaitAction($WinRtAction) {
 [Windows.Media.Ocr.OcrEngine,Windows.Foundation,ContentType=WindowsRuntime] | Out-Null
 [Windows.Graphics.Imaging.BitmapDecoder,Windows.Foundation,ContentType=WindowsRuntime] | Out-Null
 $engine = [Windows.Media.Ocr.OcrEngine]::TryCreateFromUserProfileLanguages()
+if (-not $engine) {
+    [Windows.Globalization.Language,Windows.Globalization,ContentType=WindowsRuntime] | Out-Null
+    $fallbackLang = New-Object Windows.Globalization.Language("en-US")
+    $engine = [Windows.Media.Ocr.OcrEngine]::TryCreateFromLanguage($fallbackLang)
+}
 if (-not $engine) { exit 0 }
 $file = Await ([Windows.Storage.StorageFile]::GetFileFromPathAsync($TargetPath)) ([Windows.Storage.StorageFile])
 if ($IsPdf -eq '1') {
@@ -1107,9 +1134,18 @@ if ($IsPdf -eq '1') {
 }
 PS1;
             try {
+                $psBin = $this->findExecutableBinary([
+                    'powershell',
+                    'C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe',
+                    'pwsh',
+                    'C:\\Program Files\\PowerShell\\7\\pwsh.exe',
+                ]);
+                if (!$psBin) {
+                    return ['text' => '', 'pages' => []];
+                }
                 @file_put_contents($tmpPs1, $psScript);
                 $winTarget = str_replace('/', '\\', realpath($path) ?: $path);
-                $cmd = 'powershell -NoProfile -ExecutionPolicy Bypass -File ' . escapeshellarg($tmpPs1) . ' ' . escapeshellarg($winTarget) . ' ' . escapeshellarg($isPdfFlag) . ' 2>NUL';
+                $cmd = escapeshellarg($psBin) . ' -NoProfile -ExecutionPolicy Bypass -File ' . escapeshellarg($tmpPs1) . ' ' . escapeshellarg($winTarget) . ' ' . escapeshellarg($isPdfFlag) . ' 2>NUL';
                 $rawOut = @shell_exec($cmd);
                 if (is_string($rawOut) && trim($rawOut) !== '') {
                     $chunks = preg_split('/=== OCR_PAGE_\d+ ===\r?\n?/', $rawOut) ?: [];
