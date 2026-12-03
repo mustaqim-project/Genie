@@ -800,8 +800,8 @@ class DocumentExtractionService
         if (!$country && ($address || $name)) {
             $country = $this->resolveCountryFromText(trim(($name ?? '') . ' ' . ($address ?? '')));
         }
-        if (!$country) {
-            // Untuk mitra luar negeri, hindari 'ID' karena alamat importir/eksportir lokal selalu memuat "INDONESIA"
+        if (!$country && !$isExport) {
+            // Untuk mitra luar negeri, hindari 'ID' karena alamat importir lokal selalu memuat "INDONESIA"
             $foreignText = (string) preg_replace('/\bINDONESIA\b/i', '', $text);
             $country = $this->resolveCountryFromText($foreignText);
         }
@@ -1619,7 +1619,7 @@ class DocumentExtractionService
         $insurance = 0.0;
         $matchedLabelIsFob = false;
 
-        if (preg_match('/(?:TOTAL\s*FOB|FOB\s*VALUE)[\s:#Â¥¥\$\€\£A-Za-z]*?([0-9][0-9\.,]{0,18})/i', $text, $fobM)) {
+        if (preg_match('/(?:TOTAL\s*FOB|FOB\s*VALUE)[\s:#¥\$\€\£A-Za-z]*?([0-9][0-9\.,]{0,18})/iu', $text, $fobM)) {
             $totalFob = $this->parseLocalizedNumber($fobM[1]);
             $matchedLabelIsFob = true;
             if (!$incoterm) {
@@ -1627,14 +1627,17 @@ class DocumentExtractionService
             }
         }
 
-        if (preg_match('/(?:TOTAL\s*(?:AMOUNT|CIF|VALUE|INVOICE)|INVOICE\s*TOTAL)[\s:#Â¥¥\$\€\£A-Za-z]*?([0-9][0-9\.,]{0,18})/i', $text, $totM)) {
+        if (preg_match('/(?:TOTAL\s*(?:AMOUNT|CIF|VALUE|INVOICE)|INVOICE\s*TOTAL)[\s:#¥\$\€\£A-Za-z]*?([0-9][0-9\.,]{0,18})/iu', $text, $totM)) {
             $totalValue = $this->parseLocalizedNumber($totM[1]);
         } elseif ($totalFob > 0) {
             $totalValue = $totalFob;
-        } elseif (preg_match('/\bTOTAL\s+\d+\s+[0-9\.,]+\s+[¥\$\€\£]?\s*([0-9][0-9\.,]{2,18})\s*(?:¥|\$|€|£)?/i', $text, $totM)) {
-            // Pola total baris tabel Invoice: "TOTAL 1167 6.648 ¥ 150.980,12" atau "TOTAL 1167 6.648 150.980,12 ¥"
+        } elseif (preg_match('/\bTOTAL\s+[0-9\.,\s]*(?:¥|\$|€|£|USD|CNY|RMB|EUR|SGD|JPY|IDR)\s*([0-9][0-9\.,]{1,18})/iu', $text, $totM)) {
+            // Pola total tabel Invoice dengan simbol/kode valuta di depan angka: "TOTAL 1167 6.648 ¥ 150.980,12"
             $totalValue = $this->parseLocalizedNumber($totM[1]);
-        } elseif (preg_match('/(?<!\w)TOTAL(?!\s*(?:PACKAGES|CARTONS|NET|GROSS|BRUTO|NETTO|WEIGHT|QTY|QUANTITY|KEMASAN|KONTAINER|CONTAINER|NUMBER))[\s:#Â¥¥\$\€\£A-Za-z]{0,12}([0-9][0-9\.,]{0,18})/i', $text, $totM)) {
+        } elseif (preg_match('/\bTOTAL\s+[0-9\.,\s]*?([0-9][0-9\.,]{1,18})\s*(?:¥|\$|€|£|USD|CNY|RMB|EUR|SGD|JPY|IDR)/iu', $text, $totM)) {
+            // Pola total tabel Invoice dengan simbol valuta di belakang angka: "TOTAL 1167 6.648 150.980,12 ¥"
+            $totalValue = $this->parseLocalizedNumber($totM[1]);
+        } elseif (preg_match('/(?<!\w)TOTAL(?!\s*(?:PACKAGES|CARTONS|NET|GROSS|BRUTO|NETTO|WEIGHT|QTY|QUANTITY|KEMASAN|KONTAINER|CONTAINER|NUMBER))[\s:#¥\$\€\£A-Za-z]{0,12}([0-9][0-9\.,]{0,18})/iu', $text, $totM)) {
             $totalValue = $this->parseLocalizedNumber($totM[1]);
         }
 
