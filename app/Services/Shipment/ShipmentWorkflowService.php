@@ -55,13 +55,16 @@ class ShipmentWorkflowService
     /**
      * 1. Tim Document Create Project Shipment (Tradisional atau via Form)
      */
-    public function createProject(array $data, int|string|null $userId = null): Shipment
+    public function createProject(array $data, int|string|null $userId = null, bool $allowDraftWithoutSuratKuasa = false): Shipment
     {
         $client = !empty($data['client_id']) ? Client::find($data['client_id']) : null;
         if (!$client) {
             throw new \DomainException('Klien / Importir / Eksportir wajib dipilih.');
         }
-        if (!$client->hasValidSuratKuasa(30)) {
+        if (!$client->is_active) {
+            throw new \DomainException($client->suratKuasaFailureReason(30));
+        }
+        if (!$allowDraftWithoutSuratKuasa && !$client->hasValidSuratKuasa(30)) {
             throw new \DomainException($client->suratKuasaFailureReason(30));
         }
 
@@ -189,8 +192,9 @@ class ShipmentWorkflowService
             throw new \InvalidArgumentException('Klien / Importir / Eksportir tidak terdeteksi dari dokumen. Harap pilih klien secara manual.');
         }
 
-        // 3. Buat Project Shipment
-        $shipment = $this->createProject($mergedData, $userId);
+        // 3. Buat Project Shipment (izinkan simpan sebagai DRAFT meski Surat Kuasa PPJK belum lengkap)
+        $isDraftOnly = (($overrides['after_action'] ?? 'project') !== 'post_ceisa');
+        $shipment = $this->createProject($mergedData, $userId, $isDraftOnly);
 
         // 4. Hubungkan berkas fisik yang diupload ke Slot Checklist Dokumen Berversi
         $fileMapping = [

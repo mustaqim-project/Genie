@@ -665,6 +665,43 @@ TXT;
             'bundle_files' => [UploadedFile::fake()->createWithContent('evergreen_hilongwei_bundle.pdf', $this->buildSimplePdf(explode("\n", $realPdfText)))],
         ]);
         $resAfter->assertOk()->assertJsonPath('data.client_id', $kilahuma->id);
+
+        // 3. Klien aktif dengan surat_kuasa_expired_at NULL tetap LOLOS saat simpan DRAFT via upload bundle PDF
+        $clientNoSk = Client::create([
+            'code' => 'CLI-NOSK-DRAFT',
+            'name' => 'PT Klien Baru Tanpa SK',
+            'npwp' => '0988776655443322',
+            'surat_kuasa_expired_at' => null,
+            'is_active' => true,
+        ]);
+
+        $draftStoreRes = $this->actingAs($this->admin)->post(route('core.document.store'), [
+            'client_id' => $clientNoSk->id,
+            'type' => 'IMPORT',
+            'after_action' => 'fill_bc_form',
+            'bundle_files' => [UploadedFile::fake()->createWithContent(
+                'no_sk_draft.pdf',
+                $this->buildSimplePdf([
+                    'BILL OF LADING',
+                    'B/L NO: NOSKDRAFT001',
+                    'CONSIGNEE: PT Klien Baru Tanpa SK',
+                    'NPWP: 0988776655443322',
+                    'PORT OF LOADING: CNSHA',
+                    'PORT OF DISCHARGE: IDTPP',
+                    'TOTAL FOB: USD 5,000.00',
+                    'GROSS WEIGHT: 500 KG',
+                    'NET WEIGHT: 450 KG',
+                ])
+            )],
+        ]);
+        $draftStoreRes->assertRedirect();
+        $draftStoreRes->assertSessionMissing('error');
+        $draftStoreRes->assertSessionHas('warning');
+
+        $this->assertDatabaseHas('shipments', [
+            'client_id' => $clientNoSk->id,
+            'nomor_bl_awb' => 'NOSKDRAFT001',
+        ]);
     }
 
     /**

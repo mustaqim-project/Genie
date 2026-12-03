@@ -453,6 +453,10 @@ class ShipmentProjectController extends Controller implements HasMiddleware
             || collect(['bl_file', 'invoice_file', 'packing_list_file', 'coo_file', 'sc_po_file', 'insurance_file', 'booking_file', 'lartas_file', 'etc_file'])
                 ->contains(fn($fk) => $request->hasFile($fk));
 
+        $skMissingDraftNote = ($hasFiles && $shipment->client && !$shipment->client->hasValidSuratKuasa(30))
+            ? ' Catatan Draft: ' . $shipment->client->suratKuasaFailureReason(30)
+            : '';
+
         if (in_array($afterAction, ['fill_bc_form', 'post_ceisa'], true)) {
             $hsCodeService = app(\App\Services\Ceisa\CeisaHsCodeService::class);
             $shipment->load(['documents', 'items', 'client', 'vendor']);
@@ -468,9 +472,9 @@ class ShipmentProjectController extends Controller implements HasMiddleware
 
             // Semua proses unggah dokumen massal (bulk upload) wajib tersimpan sebagai DRAFT untuk ditinjau terlebih dahulu
             if ($isBulkOrFileUpload) {
-                $flashType = $afterAction === 'post_ceisa' ? 'warning' : 'success';
+                $flashType = ($afterAction === 'post_ceisa' || $skMissingDraftNote !== '') ? 'warning' : 'success';
                 return redirect()->route($routeName, $ceisaDoc->id)
-                    ->with($flashType, "{$msg} Seluruh proses unggah dokumen massal otomatis disimpan sebagai DRAFT Form BC {$ceisaDoc->jenis_dokumen} ({$ceisaDoc->nomor_aju}) agar dapat ditinjau & diedit sebelum dikirim ke CEISA.");
+                    ->with($flashType, "{$msg} Seluruh proses unggah dokumen massal otomatis disimpan sebagai DRAFT Form BC {$ceisaDoc->jenis_dokumen} ({$ceisaDoc->nomor_aju}) agar dapat ditinjau & diedit sebelum dikirim ke CEISA.{$skMissingDraftNote}");
             }
 
             if ($afterAction === 'post_ceisa') {
@@ -496,7 +500,10 @@ class ShipmentProjectController extends Controller implements HasMiddleware
         }
 
         return redirect()->route('core.document.show', $shipment->id)
-            ->with('success', $isBulkOrFileUpload ? "{$msg} Proyek & aset dokumen tersimpan sebagai DRAFT untuk ditinjau." : $msg);
+            ->with(
+                $skMissingDraftNote !== '' ? 'warning' : 'success',
+                $isBulkOrFileUpload ? "{$msg} Proyek & aset dokumen tersimpan sebagai DRAFT untuk ditinjau.{$skMissingDraftNote}" : $msg
+            );
     }
 
     /**
