@@ -1178,6 +1178,85 @@ TXT;
             ->assertSee('CNCAN');
     }
 
+    public function test_tab_barang_extracts_invoice_qty_and_multilang_units_accurately(): void
+    {
+        $service = app(\App\Services\Shipment\DocumentExtractionService::class);
+
+        // 1. Uji pola format harga Invoice dengan simbol mata uang menempel (36,00¥  285,12¥) dan Packing List di bawahnya
+        $invoiceWithGluedYen = <<<TXT
+BILL OF LADING
+B/L NO: EGLV147601906067
+OCEAN VESSEL: EVER BEFIT 1219-083A
+PORT OF LOADING: NANSHA, CHINA
+PORT OF DISCHARGE: JAKARTA, INDONESIA
+CONSIGNEE: PT KILAHUMA SEMESTA ABADI
+1167 PACKAGES
+17,540.000 KGS
+
+COMMERCIAL INVOICE
+EXPORTER: HANGZHOU HILONGWEI TRADING CO., LTD
+INVOICE NO: AC20261107
+DATE: NOV.07,2026
+Unit Price Total Amount
+1 JOSS PAPER 317 7,920 MT 36,00¥ 285,12¥
+2 PARAFFIN OIL 750 4.500 PCS 33,00¥ 148.500,00¥
+3 CANDLES 1 DAY 20 960 PACK 19,00¥ 380,00¥
+TOTAL 150.980,12 ¥
+
+PACKING LIST
+1 JOSS PAPER 317 7,920 MT 44,93 6815,00 7920,00
+2 PARAFFIN OIL 750 4500 PCS 17,70 7818,00 8850,00
+3 CANDLES 1 DAY 20 960 PACK 0,88 136,00 150,00
+TXT;
+
+        $items = $service->detectCargoItems($invoiceWithGluedYen, 'IMPORT_BC20', ['jenis_kemasan' => 'PK'], ['exporter_country' => 'CN']);
+        $this->assertCount(3, $items);
+
+        $this->assertSame('JOSS PAPER', $items[0]['uraian_barang']);
+        $this->assertEquals(7.92, (float) $items[0]['jumlah_satuan']);
+        $this->assertSame('TNE', $items[0]['satuan_barang']);
+        $this->assertEquals(285.12, (float) $items[0]['nilai_fob']);
+
+        $this->assertSame('PARAFFIN OIL', $items[1]['uraian_barang']);
+        $this->assertEquals(4500.0, (float) $items[1]['jumlah_satuan']);
+        $this->assertSame('PCE', $items[1]['satuan_barang']);
+        $this->assertEquals(148500.0, (float) $items[1]['nilai_fob']);
+
+        $this->assertSame('CANDLES 1 DAY', $items[2]['uraian_barang']);
+        $this->assertEquals(960.0, (float) $items[2]['jumlah_satuan']);
+        $this->assertSame('PK', $items[2]['satuan_barang']);
+        $this->assertEquals(380.0, (float) $items[2]['nilai_fob']);
+
+        // 2. Uji multi-bahasa (Indonesia, Mandarin, Jerman/Inggris) & satuan yang menempel di Qty
+        $multiLangInvoice = <<<TXT
+COMMERCIAL INVOICE
+Unit Price Total Amount
+1 KERTAS SEMBAHYANG 100 LEMBAR USD 1.50 USD 150.00
+2 LILIN PARAFIN 50件 € 2.00 € 100.00
+3 KABEL LISTRIK 250 METER $ 3.00 $ 750.00
+4 SEPATU KERJA 120 PASANG $ 10.00 $ 1200.00
+5 BAUT BAJA 10 DUS USD 5.00 USD 50.00
+TXT;
+
+        $multiItems = $service->detectCargoItems($multiLangInvoice, 'IMPORT_BC20', ['jenis_kemasan' => 'PK'], ['exporter_country' => 'CN']);
+        $this->assertCount(5, $multiItems);
+
+        $this->assertEquals(100.0, (float) $multiItems[0]['jumlah_satuan']);
+        $this->assertSame('PCE', $multiItems[0]['satuan_barang']);
+
+        $this->assertEquals(50.0, (float) $multiItems[1]['jumlah_satuan']);
+        $this->assertSame('PCE', $multiItems[1]['satuan_barang']);
+
+        $this->assertEquals(250.0, (float) $multiItems[2]['jumlah_satuan']);
+        $this->assertSame('MTR', $multiItems[2]['satuan_barang']);
+
+        $this->assertEquals(120.0, (float) $multiItems[3]['jumlah_satuan']);
+        $this->assertSame('NPR', $multiItems[3]['satuan_barang']);
+
+        $this->assertEquals(10.0, (float) $multiItems[4]['jumlah_satuan']);
+        $this->assertSame('CT', $multiItems[4]['satuan_barang']);
+    }
+
     /**
      * Buat PDF minimal valid multi-halaman dengan teks Helvetica untuk uji ekstraksi per halaman.
      *

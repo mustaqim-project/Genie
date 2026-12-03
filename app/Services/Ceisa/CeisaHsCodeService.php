@@ -1637,13 +1637,9 @@ class CeisaHsCodeService
         $plUpload = $findUploadedDoc(['PACKING_LIST', 'PL']);
         $cooUpload = $findUploadedDoc(['COO_FORME', 'COO']);
 
-        // Ekstrak metadata pengirim/pembeli & nomor dokumen fisik bila belum disediakan oleh overrides
+        // Ekstrak metadata pengirim/pembeli, dokumen fisik, & qty/satuan Invoice dari dokumen fisik jika tersedia
         $docExtracted = [];
-        $needsDocPartner = $isBC20
-            ? empty($overrides['supplier_nama'])
-            : empty($overrides['buyer_nama']);
-
-        if ($needsDocPartner || empty($overrides['invoice_no'])) {
+        if ($shipmentDocs->isNotEmpty()) {
             $physicalPaths = [];
             foreach ($shipmentDocs as $sDoc) {
                 $relPath = (string) ($sDoc->file_path ?? '');

@@ -2103,26 +2103,45 @@ class DocumentExtractionService
         $defaultOriginCountry = $isExport ? 'ID' : strtoupper(trim((string) ($commercial['exporter_country'] ?? '')));
         $defaultPkgCode = $this->normalizeKemasanCode($packages['jenis_kemasan'] ?? 'PK');
 
-        // 1. Ekstraksi Item dari Tabel Commercial Invoice (Mendapatkan Uraian, Spek, Qty, Harga Satuan, HS Code opsional, dan Total FOB)
+        // 1. Ekstraksi Item dari Tabel Commercial Invoice (Mendapatkan Uraian, Qty, Satuan Asli, Harga Satuan, HS Code opsional, dan Total FOB)
+        $currToken = '(?:[Â¥¥￥\$\€\£₩元円원]|US\$|S\$|A\$|RM|Rp|\b(?:CNY|RMB|USD|EUR|SGD|JPY|AUD|GBP|MYR|KRW|IDR)\b)';
+        $hasInvoicePriceHeader = (bool) preg_match(
+            '/(?:UNIT\s*PRICE|TOTAL\s*AMOUNT|HARGA\s*SATUAN|JUMLAH\s*HARGA|单价|單價|金额|總金額|总价|単価|金額|合計金額|단가|금액|EINZELPREIS|GESAMTPREIS|PRIX\s*UNITAIRE|MONTANT|PRECIO\s*UNITARIO|IMPORTE)/iu',
+            $text
+        );
+
         foreach ($lines as $line) {
             $trimmed = trim($line);
-            if (empty($trimmed)) continue;
+            if ($trimmed === '') {
+                continue;
+            }
 
-            // Baris item invoice mengandung simbol mata uang atau kode valuta dan diawali nomor urut
-            if (strpos($trimmed, '¥') !== false || strpos($trimmed, '$') !== false || strpos($trimmed, '€') !== false || strpos($trimmed, '£') !== false || preg_match('/\b(CNY|RMB|USD|EUR|SGD|JPY|AUD|GBP|MYR|IDR)\b/i', $trimmed)) {
-                // Abaikan baris ringkasan ocean freight / asuransi / total
-                if (preg_match('/\b(OCEAN\s*FREIGHT|AIR\s*FREIGHT|FREIGHT|INSURANCE|TOTAL|SUBTOTAL|AMOUNT\s+DUE)\b/i', $trimmed)) {
-                    continue;
-                }
+            // Abaikan baris ringkasan ocean freight / asuransi / total
+            if (preg_match('/\b(OCEAN\s*FREIGHT|AIR\s*FREIGHT|FREIGHT|INSURANCE|TOTAL|SUBTOTAL|AMOUNT\s+DUE|GRAND\s+TOTAL)\b|总计|合計|합계/iu', $trimmed)) {
+                continue;
+            }
 
-                // Dukung urutan standar (unit_price dulu lalu total_amount) maupun urutan OCR terbalik ("¥ total unit ¥")
-                if (preg_match('/^(\d+)\s+([A-Za-z].*?)\s+(?:[Â¥¥\$\€\£]|\b(?:CNY|RMB|USD|EUR|SGD|JPY|AUD|GBP|MYR|IDR)\b|\s)*?([\d,\.]+)\s+(?:[Â¥¥\$\€\£]|\b(?:CNY|RMB|USD|EUR|SGD|JPY|AUD|GBP|MYR|IDR)\b|\s)*?([\d,\.]+)\s*(?:[Â¥¥\$\€\£]|\b(?:CNY|RMB|USD|EUR|SGD|JPY|AUD|GBP|MYR|IDR)\b)?$/iu', $trimmed, $outer)) {
+            $hasCurrencyMarker = strpos($trimmed, '¥') !== false
+                || strpos($trimmed, '￥') !== false
+                || strpos($trimmed, '$') !== false
+                || strpos($trimmed, '€') !== false
+                || strpos($trimmed, '£') !== false
+                || strpos($trimmed, '₩') !== false
+                || (bool) preg_match('/\b(CNY|RMB|USD|EUR|SGD|JPY|AUD|GBP|MYR|KRW|IDR|RM)\b|[元円원]/iu', $trimmed);
+
+            // Jika baris memiliki simbol/kode mata uang, atau berada di bawah header harga Invoice (dan bukan baris 3-angka CBM/NW/GW Packing List)
+            $isPackingThreeNumericTail = (bool) preg_match('/\s+\d+[,\.]\d{1,3}\s+\d+[,\.]\d{1,3}\s+\d+[,\.]\d{1,3}$/', $trimmed) && !$hasCurrencyMarker;
+
+            if ($hasCurrencyMarker || ($hasInvoicePriceHeader && !$isPackingThreeNumericTail)) {
+                // Dukung simbol valuta sebelum angka ("¥ 36,00  ¥ 285,12") maupun menempel sesudah angka ("36,00¥  285,12¥")
+                $rowRegex = '/^(\d+)\s+([\p{L}\p{N}].*?)\s+(?:' . $currToken . '\s*)?([0-9][0-9\.,]*)(?:\s*' . $currToken . ')?\s+(?:' . $currToken . '\s*)?([0-9][0-9\.,]*)(?:\s*' . $currToken . ')?$/iu';
+                if (preg_match($rowRegex, $trimmed, $outer)) {
                     $no = (int) $outer[1];
                     if ($no >= 1 && $no <= 300) {
                         $content = trim($outer[2]);
                         $numA = $this->parseLocalizedNumber($outer[3]);
                         $numB = $this->parseLocalizedNumber($outer[4]);
-                        $trailingCurrencyReversed = (bool) preg_match('/[Â¥¥\$\€\£]\s*$/u', $trimmed);
+                        $trailingCurrencyReversed = (bool) preg_match('/[Â¥¥￥\$\€\£₩元円원]\s*$/u', $trimmed);
                         $unitPrice = $trailingCurrencyReversed ? min($numA, $numB) : $numA;
                         $totalPrice = $trailingCurrencyReversed ? max($numA, $numB) : $numB;
                         $explicitHs = null;
@@ -2132,32 +2151,14 @@ class DocumentExtractionService
                             $content = trim(str_replace($hsM[0], '', $content));
                         }
 
-                        $qty = 1.0;
-                        $pkgCount = null;
-                        $invUnit = null;
-                        // Ekstraksi pola "... <packages> <qty> <unit>" (contoh: "PARAFFIN OIL 750 4.500 PCS" atau "JOSS PAPER 317 7,920 MT")
-                        if (preg_match('/^(.*?)\s+(\d+)\s+([0-9\.,]+)\s+(MT|PCS|PCE|PC|PACK|PK|PKG|CTN|CT|CARTON|SET|KGM|KG|KGS|TNE|TON|LTR|MTR|NMB|UNIT|BOX|BX|BAG|BG|ROLL|RO|DRUM|DR|DOZ|PRS)\b/i', $content, $um)) {
-                            $itemDesc = trim($um[1]);
-                            $pkgCount = (int) $um[2];
-                            $qty = $this->parseLocalizedNumber($um[3]);
-                            $invUnit = strtoupper(trim($um[4]));
-                        } elseif (preg_match('/^(.*?)\s+([0-9\.,]+)\s+(MT|PCS|PCE|PC|PACK|PK|PKG|CTN|CT|CARTON|SET|KGM|KG|KGS|TNE|TON|LTR|MTR|NMB|UNIT|BOX|BX|BAG|BG|ROLL|RO|DRUM|DR|DOZ|PRS)\b/i', $content, $um2)) {
-                            $itemDesc = trim($um2[1]);
-                            $qty = $this->parseLocalizedNumber($um2[2]);
-                            $invUnit = strtoupper(trim($um2[3]));
-                        } elseif (preg_match('/^(.*?)(?:[\t\s]+)(\d+(?:[.,]\d+)?)$/', $content, $qm)) {
-                            $itemDesc = trim($qm[1]);
-                            $qty = $this->parseLocalizedNumber($qm[2]);
-                        } else {
-                            $itemDesc = $content;
-                        }
+                        $parsedUnitQty = $this->extractInvoiceQuantityAndUnit($content);
 
                         $invoiceItems[$no] = [
                             'no' => $no,
-                            'desc' => $itemDesc,
-                            'pkg' => $pkgCount,
-                            'qty' => $qty,
-                            'unit' => $invUnit,
+                            'desc' => $parsedUnitQty['desc'],
+                            'pkg' => $parsedUnitQty['pkg'],
+                            'qty' => $parsedUnitQty['qty'],
+                            'unit' => $parsedUnitQty['unit'],
                             'unit_price' => $unitPrice,
                             'fob_total' => $totalPrice,
                             'explicit_hs' => $explicitHs,
@@ -2304,8 +2305,9 @@ class DocumentExtractionService
                     'hs_legal_basis' => mb_substr((string) ($classified['legal'] ?? 'Rule Engine BTKI 2022'), 0, 250),
                     'negara_asal' => mb_substr($defaultOriginCountry, 0, 10),
                     'jumlah_kemasan' => (int) ($pl['pkg'] ?? 1),
+                    'jumlah_satuan' => (float) ($pl['qty'] ?? $pl['pkg'] ?? 1),
                     'jenis_kemasan' => $defaultPkgCode,
-                    'satuan_barang' => strtoupper((string) ($classified['satuan'] ?? $pl['unit'] ?? 'PCE')),
+                    'satuan_barang' => $this->normalizeSatuanCode($pl['unit'] ?? null, (string) ($classified['satuan'] ?? 'PCE')),
                     'berat_netto' => $nw,
                     'berat_bruto' => $gw,
                     'nilai_fob' => $headerFob > 0 ? round($headerFob * $share, 2) : 0.0,
@@ -3014,31 +3016,133 @@ class DocumentExtractionService
     }
 
     /**
+     * Peta kamus multi-bahasa (EN, ID, ZH, JA, KO, DE, FR, ES, IT) satuan barang ke kode CEISA.
+     *
+     * @return array<string, string>
+     */
+    protected function getInvoiceUnitMap(): array
+    {
+        return [
+            'MT' => 'TNE', 'M/T' => 'TNE', 'METRIC TON' => 'TNE', 'METRIC TONS' => 'TNE',
+            'TON' => 'TNE', 'TONS' => 'TNE', 'TONNE' => 'TNE', 'TONNEN' => 'TNE', 'TNE' => 'TNE',
+            '吨' => 'TNE', '噸' => 'TNE', 'トン' => 'TNE', '톤' => 'TNE',
+            'KG' => 'KGM', 'KGS' => 'KGM', 'KGM' => 'KGM', 'KILO' => 'KGM', 'KILOS' => 'KGM',
+            'KILOGRAM' => 'KGM', 'KILOGRAMS' => 'KGM', '千克' => 'KGM', '公斤' => 'KGM', 'キロ' => 'KGM', '킬로그램' => 'KGM',
+            'GR' => 'GRM', 'GRM' => 'GRM', 'GRAM' => 'GRM', 'GRAMS' => 'GRM', '克' => 'GRM', 'グラム' => 'GRM', '그램' => 'GRM',
+            'LB' => 'LBR', 'LBS' => 'LBR', 'POUND' => 'LBR', 'POUNDS' => 'LBR', 'LBR' => 'LBR', '磅' => 'LBR',
+            'PCS' => 'PCE', 'PC' => 'PCE', 'PCE' => 'PCE', 'PIECE' => 'PCE', 'PIECES' => 'PCE',
+            'UNIT' => 'PCE', 'UNITS' => 'PCE', 'UNT' => 'PCE', 'EA' => 'PCE', 'EACH' => 'PCE',
+            'NMB' => 'PCE', 'NOS' => 'PCE', 'C62' => 'PCE', 'BUAH' => 'PCE', 'BIJI' => 'PCE',
+            'LEMBAR' => 'PCE', 'BATANG' => 'PCE', 'BTG' => 'PCE', 'KEPING' => 'PCE', 'POTONG' => 'PCE',
+            'HELAI' => 'PCE', 'EKOR' => 'PCE', '个' => 'PCE', '個' => 'PCE', '件' => 'PCE', '枚' => 'PCE',
+            '本' => 'PCE', '台' => 'PCE', '部' => 'PCE', '支' => 'PCE', '条' => 'PCE', '张' => 'PCE',
+            '顆' => 'PCE', '粒' => 'PCE', '개' => 'PCE', '개입' => 'PCE', 'STCK' => 'PCE', 'STK' => 'PCE',
+            'STÜCK' => 'PCE', 'STUCK' => 'PCE', 'PIÈCE' => 'PCE', 'PIÈCES' => 'PCE', 'PZA' => 'PCE',
+            'PZ' => 'PCE', 'PEZZO' => 'PCE', 'PEZZI' => 'PCE', 'UND' => 'PCE', 'UNID' => 'PCE',
+            'PACK' => 'PK', 'PACKS' => 'PK', 'PK' => 'PK', 'PKG' => 'PK', 'PKGS' => 'PK',
+            'PACKAGE' => 'PK', 'PACKAGES' => 'PK', 'PAK' => 'PK', 'PAKS' => 'PK', 'PAKET' => 'PK',
+            'PAQUET' => 'PK', 'PAQUETE' => 'PK', 'PACCO' => 'PK', '包' => 'PK', 'パック' => 'PK', '팩' => 'PK',
+            'CTN' => 'CT', 'CTNS' => 'CT', 'CARTON' => 'CT', 'CARTONS' => 'CT', 'CT' => 'CT',
+            'KARTON' => 'CT', 'DUS' => 'CT', 'DOS' => 'CT', 'KOLI' => 'CT', '箱' => 'CT',
+            'カートン' => 'CT', '박스' => 'CT', '상자' => 'CT', 'CAJA' => 'CT', 'CAJAS' => 'CT', 'CARTONE' => 'CT',
+            'BOX' => 'BX', 'BOXES' => 'BX', 'BX' => 'BX', 'KOTAK' => 'BX', 'PETI' => 'BX', '盒' => 'BX', 'ボックス' => 'BX',
+            'BAG' => 'BG', 'BAGS' => 'BG', 'BG' => 'BG', 'KARUNG' => 'BG', 'SAK' => 'BG', 'KANTONG' => 'BG',
+            '袋' => 'BG', 'バッグ' => 'BG', '포대' => 'BG',
+            'SET' => 'SET', 'SETS' => 'SET', 'STEL' => 'SET', 'SETEL' => 'SET', '套' => 'SET',
+            '組' => 'SET', 'セット' => 'SET', '세트' => 'SET', 'JUEGO' => 'SET', 'SATZ' => 'SET',
+            'LTR' => 'LTR', 'LT' => 'LTR', 'LITER' => 'LTR', 'LITERS' => 'LTR', 'LITRE' => 'LTR', 'LITRES' => 'LTR',
+            '升' => 'LTR', 'リットル' => 'LTR', '리터' => 'LTR',
+            'ML' => 'MLT', 'MLT' => 'MLT', 'MILLILITER' => 'MLT', '毫升' => 'MLT',
+            'MTR' => 'MTR', 'METER' => 'MTR', 'METERS' => 'MTR', 'METRE' => 'MTR', 'METRES' => 'MTR',
+            '米' => 'MTR', 'メートル' => 'MTR', '미터' => 'MTR',
+            'CM' => 'CMT', 'CMT' => 'CMT',
+            'YD' => 'YRD', 'YDS' => 'YRD', 'YARD' => 'YRD', 'YARDS' => 'YRD', 'YRD' => 'YRD', '码' => 'YRD', 'ヤード' => 'YRD',
+            'FT' => 'FOT', 'FOT' => 'FOT', 'FEET' => 'FOT', 'FOOT' => 'FOT', '英尺' => 'FOT',
+            'CBM' => 'MTQ', 'M3' => 'MTQ', 'MTQ' => 'MTQ', 'CUBIC METER' => 'MTQ', '立方米' => 'MTQ', '立米' => 'MTQ',
+            'SQM' => 'MTK', 'M2' => 'MTK', 'MTK' => 'MTK', 'SQUARE METER' => 'MTK', '平方米' => 'MTK', '平米' => 'MTK',
+            'ROLL' => 'RO', 'ROLLS' => 'RO', 'RL' => 'RO', 'RO' => 'RO', 'ROL' => 'RO', 'GULUNG' => 'RO', 'GULUNGAN' => 'RO',
+            '卷' => 'RO', '巻' => 'RO', '롤' => 'RO',
+            'DRUM' => 'DR', 'DRUMS' => 'DR', 'DR' => 'DR', 'TONG' => 'DR', 'KALENG' => 'DR', 'TIN' => 'DR', 'TINS' => 'DR',
+            'CAN' => 'DR', 'CANS' => 'DR', '桶' => 'DR', 'ドラム' => 'DR', '드럼' => 'DR',
+            'BOTTLE' => 'BO', 'BOTTLES' => 'BO', 'BTL' => 'BO', 'BOTOL' => 'BO', '瓶' => 'BO',
+            'PALLET' => 'PX', 'PALLETS' => 'PX', 'PLT' => 'PX', 'PAL' => 'PX', 'PX' => 'PX', 'PALET' => 'PX',
+            'DOZ' => 'DZN', 'DZ' => 'DZN', 'DZN' => 'DZN', 'DOZEN' => 'DZN', 'DOZENS' => 'DZN', 'LUSIN' => 'DZN', 'LSN' => 'DZN',
+            '打' => 'DZN', 'ダース' => 'DZN', '다스' => 'DZN',
+            'PRS' => 'NPR', 'PR' => 'NPR', 'PAIR' => 'NPR', 'PAIRS' => 'NPR', 'NPR' => 'NPR', 'PASANG' => 'NPR', 'PSG' => 'NPR',
+            '双' => 'NPR', '雙' => 'NPR', '足' => 'NPR', '켤레' => 'NPR', 'PAAR' => 'NPR', 'PAR' => 'NPR',
+        ];
+    }
+
+    /**
+     * Ekstrak Uraian, Kemasan, Qty, dan Satuan Asli dari segmen tengah baris item Invoice multi-bahasa.
+     *
+     * @return array{desc: string, pkg: ?int, qty: float, unit: ?string}
+     */
+    protected function extractInvoiceQuantityAndUnit(string $content): array
+    {
+        $unitKeys = array_keys($this->getInvoiceUnitMap());
+        usort($unitKeys, fn (string $a, string $b) => mb_strlen($b) <=> mb_strlen($a));
+        $unitAlt = implode('|', array_map(fn (string $k) => preg_quote($k, '/'), $unitKeys));
+
+        // 1. "<desc> <packages> <qty> <unit>" (contoh: "JOSS PAPER 317 7,920 MT" / "PARAFFIN OIL 750 4.500 PCS" / "BARANG 20 100件")
+        if (preg_match('/^(.*?)\s+(\d+)\s+([0-9][0-9\.,]*)\s*(' . $unitAlt . ')(?=$|\s|[\p{P}])/iu', $content, $m)) {
+            return [
+                'desc' => trim($m[1]),
+                'pkg' => (int) $m[2],
+                'qty' => $this->parseLocalizedNumber($m[3]),
+                'unit' => strtoupper(trim($m[4])),
+            ];
+        }
+
+        // 2. "<desc> <qty> <unit> <packages>" (jika Qty & Unit berada di depan jumlah kemasan)
+        if (preg_match('/^(.*?)\s+([0-9][0-9\.,]*)\s*(' . $unitAlt . ')\s+(\d+)$/iu', $content, $m)) {
+            return [
+                'desc' => trim($m[1]),
+                'pkg' => (int) $m[4],
+                'qty' => $this->parseLocalizedNumber($m[2]),
+                'unit' => strtoupper(trim($m[3])),
+            ];
+        }
+
+        // 3. "<desc> <qty> <unit>" (tanpa kolom packages terpisah)
+        if (preg_match('/^(.*?)\s+([0-9][0-9\.,]*)\s*(' . $unitAlt . ')(?=$|\s|[\p{P}])/iu', $content, $m)) {
+            return [
+                'desc' => trim($m[1]),
+                'pkg' => null,
+                'qty' => $this->parseLocalizedNumber($m[2]),
+                'unit' => strtoupper(trim($m[3])),
+            ];
+        }
+
+        // 4. Fallback: hanya angka Qty di akhir segmen tengah
+        if (preg_match('/^(.*?)(?:[\t\s]+)(\d+(?:[.,]\d+)?)$/', $content, $qm)) {
+            return [
+                'desc' => trim($qm[1]),
+                'pkg' => null,
+                'qty' => $this->parseLocalizedNumber($qm[2]),
+                'unit' => null,
+            ];
+        }
+
+        return [
+            'desc' => trim($content),
+            'pkg' => null,
+            'qty' => 1.0,
+            'unit' => null,
+        ];
+    }
+
+    /**
      * Normalisasi satuan barang ke kode standar CEISA (TNE, KGM, PCE, PK, CT, SET, LTR, MTR, dll.).
      */
     protected function normalizeSatuanCode(?string $rawUnit, string $fallback = 'PCE'): string
     {
-        $u = strtoupper(trim((string) ($rawUnit ?? '')));
+        $u = mb_strtoupper(trim((string) ($rawUnit ?? '')), 'UTF-8');
         if ($u === '') {
-            return strtoupper(trim($fallback)) ?: 'PCE';
+            return mb_strtoupper(trim($fallback), 'UTF-8') ?: 'PCE';
         }
 
-        $map = [
-            'MT' => 'TNE', 'TON' => 'TNE', 'TONS' => 'TNE', 'TNE' => 'TNE', '吨' => 'TNE',
-            'KG' => 'KGM', 'KGS' => 'KGM', 'KGM' => 'KGM', '千克' => 'KGM', '公斤' => 'KGM',
-            'PCS' => 'PCE', 'PC' => 'PCE', 'PCE' => 'PCE', 'PIECE' => 'PCE', 'PIECES' => 'PCE', 'UNIT' => 'PCE', 'UNITS' => 'PCE', 'NMB' => 'PCE', 'C62' => 'PCE', '个' => 'PCE', '件' => 'PCE',
-            'PACK' => 'PK', 'PACKS' => 'PK', 'PK' => 'PK', 'PKG' => 'PK', 'PACKAGE' => 'PK', 'PACKAGES' => 'PK',
-            'CTN' => 'CT', 'CTNS' => 'CT', 'CARTON' => 'CT', 'CARTONS' => 'CT', 'CT' => 'CT', '箱' => 'CT',
-            'SET' => 'SET', 'SETS' => 'SET', '套' => 'SET',
-            'LTR' => 'LTR', 'L' => 'LTR', 'LITER' => 'LTR',
-            'MTR' => 'MTR', 'M' => 'MTR', 'METER' => 'MTR',
-            'BOX' => 'BX', 'BOXES' => 'BX', 'BX' => 'BX',
-            'BAG' => 'BG', 'BAGS' => 'BG', 'BG' => 'BG', '袋' => 'BG',
-            'ROLL' => 'RO', 'ROLLS' => 'RO', 'RO' => 'RO', '卷' => 'RO',
-            'DRUM' => 'DR', 'DRUMS' => 'DR', 'DR' => 'DR', '桶' => 'DR',
-            'DOZ' => 'DZN', 'DZN' => 'DZN', 'DOZEN' => 'DZN',
-            'PRS' => 'NPR', 'PAIR' => 'NPR', 'PAIRS' => 'NPR', 'NPR' => 'NPR',
-        ];
+        $map = $this->getInvoiceUnitMap();
 
         return $map[$u] ?? mb_substr($u, 0, 5);
     }
@@ -3120,10 +3224,12 @@ class DocumentExtractionService
     {
         $items = [];
         $idx = 1;
+        $headerMap = [];
+        $unitMap = $this->getInvoiceUnitMap();
 
         foreach ($lines as $line) {
             $trimmed = trim($line);
-            if ($trimmed === '' || preg_match('/^(?:NO\.?|ITEM|DESCRIPTION|URAIAN|TOTAL|SUBTOTAL|GRAND|---)/i', $trimmed)) {
+            if ($trimmed === '' || preg_match('/^(?:TOTAL|SUBTOTAL|GRAND|---)/i', $trimmed)) {
                 continue;
             }
 
@@ -3143,25 +3249,64 @@ class DocumentExtractionService
                 continue;
             }
 
-            // Cari kolom uraian dan kode HS eksplisit jika tersedia di baris tabel
-            $desc = null;
+            // Deteksi baris header multi-bahasa untuk pemetaan kolom QTY, UNIT/SATUAN, DESCRIPTION, AMOUNT
+            if (preg_match('/^(?:NO\.?|ITEM|POS|序号|番号|번호|DESCRIPTION|URAIAN|品名|品目|품명)/iu', $trimmed)) {
+                foreach ($cols as $cIdx => $hRaw) {
+                    $h = mb_strtolower(trim($hRaw), 'UTF-8');
+                    if (preg_match('/^(?:desc|uraian|goods|commodity|nama\s*barang|品名|货物|品目|품명|waren|désignation|descrip)/u', $h)) {
+                        $headerMap['desc'] = $cIdx;
+                    } elseif (preg_match('/^(?:qty|quantity|jumlah(?!\s*(?:kemasan|harga))|kuantitas|数量|數量|수량|menge|quantit|cantidad)/u', $h)) {
+                        $headerMap['qty'] = $cIdx;
+                    } elseif (preg_match('/^(?:unit|uom|satuan|单位|單位|単位|단위|einheit|unit[ée]|unidad)/u', $h)) {
+                        $headerMap['unit'] = $cIdx;
+                    } elseif (preg_match('/^(?:pkg|pack|packages|kemasan|ctn|ctns|件数|箱数|梱包|포장)/u', $h)) {
+                        $headerMap['pkg'] = $cIdx;
+                    } elseif (preg_match('/^(?:total|amount|total\s*amount|total\s*price|nilai|harga\s*total|金额|总价|金額|금액|betrag|montant|importe)/u', $h)) {
+                        $headerMap['amount'] = $cIdx;
+                    }
+                }
+                continue;
+            }
+
+            // Jika kolom terpetakan dari header, baca langsung dari kolom QTY & SATUAN Invoice
+            $desc = isset($headerMap['desc'], $cols[$headerMap['desc']]) ? trim($cols[$headerMap['desc']]) : null;
             $explicitHs = null;
+            $detectedUnit = isset($headerMap['unit'], $cols[$headerMap['unit']]) ? trim($cols[$headerMap['unit']]) : null;
+            $explicitQty = isset($headerMap['qty'], $cols[$headerMap['qty']]) ? $this->parseLocalizedNumber($cols[$headerMap['qty']]) : null;
+            $explicitPkg = isset($headerMap['pkg'], $cols[$headerMap['pkg']]) ? (int) round($this->parseLocalizedNumber($cols[$headerMap['pkg']])) : null;
+            $explicitAmount = isset($headerMap['amount'], $cols[$headerMap['amount']]) ? $this->parseLocalizedNumber($cols[$headerMap['amount']]) : null;
+
             $numbers = [];
-            foreach ($cols as $col) {
+            foreach ($cols as $cIdx => $col) {
                 $trimmedCol = trim($col);
                 if (!$explicitHs && preg_match('/^([0-9]{4}\.[0-9]{2}\.[0-9]{2}|[0-9]{8})$/', $trimmedCol, $hm)) {
                     $explicitHs = $hm[1];
                     continue;
                 }
-                $cleanNum = str_replace([',', '$', 'USD', 'CNY', 'IDR', 'KG', 'PCS', 'CTN', 'SET'], '', strtoupper($trimmedCol));
-                if (is_numeric(trim($cleanNum)) && trim($cleanNum) !== '') {
-                    $numbers[] = (float) trim($cleanNum);
-                } elseif (!$desc && preg_match('/[A-Za-z]{3,}/', $trimmedCol) && !preg_match('/^\d+$/', $trimmedCol)) {
+                $upperCol = mb_strtoupper($trimmedCol, 'UTF-8');
+                if (!$detectedUnit && isset($unitMap[$upperCol])) {
+                    $detectedUnit = $upperCol;
+                    continue;
+                }
+                if (!$detectedUnit && preg_match('/^([0-9][0-9\.,]*)\s*([^\d\s,\.]{1,12})$/u', $trimmedCol, $qum)) {
+                    $candUnit = mb_strtoupper(trim($qum[2]), 'UTF-8');
+                    if (isset($unitMap[$candUnit])) {
+                        $detectedUnit = $candUnit;
+                        if ($explicitQty === null) {
+                            $explicitQty = $this->parseLocalizedNumber($qum[1]);
+                        }
+                        continue;
+                    }
+                }
+                $cleanNum = preg_replace('/[^\d,\.\-]/', '', $trimmedCol) ?? '';
+                if ($cleanNum !== '' && preg_match('/\d/', $cleanNum)) {
+                    $numbers[] = $this->parseLocalizedNumber($cleanNum);
+                } elseif (!$desc && preg_match('/[\p{L}]{2,}/u', $trimmedCol) && !preg_match('/^\d+$/', $trimmedCol)) {
                     $desc = $trimmedCol;
                 }
             }
 
-            if (!$desc || empty($numbers)) {
+            if (!$desc || (empty($numbers) && $explicitQty === null)) {
                 continue;
             }
 
@@ -3170,8 +3315,10 @@ class DocumentExtractionService
                 array_shift($numbers);
             }
 
-            $qty = max(1, (int) round($numbers[0] ?? 1));
-            $fob = count($numbers) >= 2 ? (float) end($numbers) : round(($commercial['value'] ?? 0) / max(1, count($lines)), 2);
+            $qty = ($explicitQty !== null && $explicitQty > 0) ? $explicitQty : max(1.0, (float) ($numbers[0] ?? 1));
+            $fob = ($explicitAmount !== null && $explicitAmount > 0)
+                ? $explicitAmount
+                : (count($numbers) >= 2 ? (float) end($numbers) : round(($commercial['value'] ?? 0) / max(1, count($lines)), 2));
             $nw = count($numbers) >= 3 ? (float) $numbers[1] : round(max(0, ($packages['total_netto'] ?? 0) / 10), 2);
             $gw = max($nw, count($numbers) >= 4 ? (float) $numbers[2] : round($nw * 1.05, 2));
 
@@ -3190,9 +3337,10 @@ class DocumentExtractionService
                 'hs_confidence_score' => $classified['confidence_score'] ?? 0.90,
                 'hs_legal_basis' => mb_substr((string) ($classified['legal'] ?? 'Rule Engine BTKI 2022'), 0, 250),
                 'negara_asal' => mb_substr($originCountry, 0, 10),
-                'jumlah_kemasan' => $qty,
+                'jumlah_kemasan' => $explicitPkg ?: max(1, (int) round($qty)),
+                'jumlah_satuan' => (float) $qty,
                 'jenis_kemasan' => $this->normalizeKemasanCode($packages['jenis_kemasan'] ?? 'PK'),
-                'satuan_barang' => strtoupper((string) ($classified['satuan'] ?? 'PCE')),
+                'satuan_barang' => $this->normalizeSatuanCode($detectedUnit, (string) ($classified['satuan'] ?? 'PCE')),
                 'berat_netto' => $nw,
                 'berat_bruto' => $gw,
                 'nilai_fob' => $fob,
