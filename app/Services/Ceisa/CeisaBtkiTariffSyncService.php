@@ -1801,7 +1801,16 @@ class CeisaBtkiTariffSyncService
             return null;
         }
 
-        $d = isset($raw['data']) && is_array($raw['data']) ? $raw['data'] : $raw;
+        $d = $raw;
+        for ($depth = 0; $depth < 3; $depth++) {
+            if (isset($d['data']) && is_array($d['data'])) {
+                $d = $d['data'];
+            } elseif (isset($d['item']) && is_array($d['item'])) {
+                $d = $d['item'];
+            } else {
+                break;
+            }
+        }
         if (array_is_list($d)) {
             $matched = null;
             foreach ($d as $item) {
