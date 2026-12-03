@@ -471,6 +471,71 @@ class EnterpriseCoreExtractionTest extends TestCase
             ->assertSee('AI Vision:');
     }
 
+    public function test_parse_documents_exposes_unregistered_client_candidate_and_store_accepts_manual_client_id(): void
+    {
+        Storage::fake('public');
+        Storage::fake('private');
+
+        $invFile = UploadedFile::fake()->createWithContent(
+            'invoice_unregistered.txt',
+            "COMMERCIAL INVOICE\nINVOICE NO: INV-NEW-001\nCONSIGNEE: PT KARYA BARU ABADI\nNPWP: 01.999.888.7-123.000\nTOTAL FOB: USD 5,000.00\n"
+        );
+
+        $parseRes = $this->actingAs($this->admin)->postJson(route('core.document.parse-documents'), [
+            'type' => 'IMPORT',
+            'bundle_files' => [$invFile],
+        ]);
+
+        $parseRes->assertOk()
+            ->assertJsonPath('status', 'success')
+            ->assertJsonPath('data.client_id', null)
+            ->assertJsonPath('data.client_name', 'PT KARYA BARU ABADI')
+            ->assertJsonPath('data.client_npwp', '01.999.888.7-123.000');
+
+        // Verifikasi modal create BC 2.0 merender guard & quick client prefill
+        $this->actingAs($this->admin)->get(route('bc20.index'))
+            ->assertOk()
+            ->assertSee('validateBeforeSubmit');
+
+        // Verifikasi core.document.store mendukung client_id_manual saat tab manual dipakai
+        $manualClient = Client::create([
+            'code' => 'CLI-MAN-01',
+            'name' => 'PT KARYA BARU ABADI',
+            'npwp' => '01.999.888.7-123.000',
+            'surat_kuasa_expired_at' => now()->addMonths(6),
+            'is_active' => true,
+        ]);
+
+        $vendor = \App\Models\ShippingVendor::where('is_active', true)->first();
+
+        $storeRes = $this->actingAs($this->admin)->post(route('core.document.store'), [
+            'client_id_manual' => $manualClient->id,
+            'type_manual' => 'IMPORT',
+            'shipping_vendor_id' => $vendor?->id,
+            'bl_number' => 'BL-MANUAL-001',
+            'vessel_name' => 'MV MANUAL TEST',
+            'port_of_loading' => 'CNSHA',
+            'port_of_discharge' => 'IDTPP',
+            'total_kontainer' => 1,
+            'nomor_kontainer' => 'MSKU1234567',
+            'total_kemasan' => 10,
+            'jenis_kemasan' => 'CT',
+            'total_bruto' => 1000,
+            'total_netto' => 900,
+            'total_cif' => 5000,
+            'currency' => 'USD',
+            'ndbm_kurs' => 16000,
+            'after_action' => 'fill_bc_form',
+        ]);
+        $storeRes->assertRedirect();
+        $storeRes->assertSessionMissing('error');
+
+        $this->assertDatabaseHas('shipments', [
+            'client_id' => $manualClient->id,
+            'nomor_bl_awb' => 'BL-MANUAL-001',
+        ]);
+    }
+
     /**
      * Buat PDF minimal valid 1-halaman dengan teks Helvetica yang dapat diekstrak Smalot\PdfParser.
      *

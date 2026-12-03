@@ -232,9 +232,53 @@ if (!window.createProjectModalManagerRegistered) {
             quickClientLoading: false,
             quickClientError: '',
             openQuickClient() {
-                this.quickClient = { name: '', npwp: '', pic_name: '', phone: '' };
+                this.quickClient = {
+                    name: this.detected.client_name || '',
+                    npwp: this.detected.client_npwp || '',
+                    pic_name: '',
+                    phone: ''
+                };
                 this.quickClientError = '';
                 this.showQuickClientModal = true;
+            },
+            validateBeforeSubmit(event) {
+                if (!['IMPORT', 'EXPORT'].includes(this.detected.type)) {
+                    event.preventDefault();
+                    Swal.fire({
+                        icon: 'warning',
+                        title: 'Tipe Kepabeanan Wajib',
+                        text: 'Wajib pilih Tipe Kepabeanan terlebih dahulu: Impor (BC 2.0) atau Ekspor (BC 3.0).',
+                        confirmButtonColor: '#0284c7'
+                    });
+                    return false;
+                }
+
+                const smartVal = document.getElementById(pfx + 'smart-client-select')?.value || '';
+                const manualVal = document.getElementById(pfx + 'manual-client-select')?.value || '';
+                const clientId = this.detected.client_id || smartVal || manualVal;
+                if (!clientId) {
+                    event.preventDefault();
+                    const detectedName = this.detected.client_name;
+                    Swal.fire({
+                        icon: 'warning',
+                        title: 'Klien Belum Dipilih',
+                        text: detectedName
+                            ? `Importir/Eksportir "${detectedName}" terdeteksi dari dokumen namun belum terdaftar di Master Klien. Daftarkan cepat sebagai Klien Baru?`
+                            : 'Pilih Klien / Importir / Eksportir pada dropdown, atau klik "+ Klien Baru" agar data & berkas tidak hilang.',
+                        showCancelButton: true,
+                        confirmButtonText: detectedName ? 'Daftar & Pilih Otomatis' : '+ Tambah Klien Baru',
+                        cancelButtonText: 'Pilih di Dropdown',
+                        confirmButtonColor: '#0284c7'
+                    }).then((res) => {
+                        if (res.isConfirmed) {
+                            this.openQuickClient();
+                        }
+                    });
+                    return false;
+                }
+
+                this.detected.client_id = clientId;
+                return true;
             },
             async submitQuickClient() {
                 if (!this.quickClient.name) {
@@ -345,7 +389,7 @@ if (!window.createProjectModalManagerRegistered) {
         </div>
 
         <form action="{{ route('core.document.store') }}" method="POST" enctype="multipart/form-data" class="space-y-4"
-              @submit="if (!['IMPORT', 'EXPORT'].includes(detected.type)) { $event.preventDefault(); Swal.fire({ icon: 'warning', title: 'Tipe Kepabeanan Wajib', text: 'Wajib pilih Tipe Kepabeanan terlebih dahulu: Impor (BC 2.0) atau Ekspor (BC 3.0).', confirmButtonColor: '#0284c7' }); }">
+              @submit="validateBeforeSubmit($event)">
             @csrf
 
             <!-- ============================================== -->
@@ -369,6 +413,10 @@ if (!window.createProjectModalManagerRegistered) {
                                 <option value="{{ $c->id }}">{{ $c->name }} (NPWP: {{ $c->npwp ?? '-' }})</option>
                             @endforeach
                         </select>
+                        <div x-show="scanned && !detected.client_id" class="mt-1.5 text-[11px] text-amber-700 dark:text-amber-300 flex items-center justify-between gap-2 bg-amber-500/10 border border-amber-500/20 px-2.5 py-1.5 rounded-[8px]">
+                            <span x-text="detected.client_name ? ('Terbaca: ' + detected.client_name + ' (belum terdaftar di Master Klien).') : 'Klien tidak terdeteksi — silakan pilih atau buat Klien Baru.'"></span>
+                            <button type="button" @click="openQuickClient()" class="font-bold underline shrink-0 cursor-pointer">+ Daftarkan</button>
+                        </div>
                     </div>
                     <div>
                         <label class="block font-semibold text-black dark:text-white mb-1 text-[12px]">Tipe Kepabeanan <span class="text-rose-500">*</span></label>

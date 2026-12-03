@@ -115,7 +115,8 @@ class DocumentExtractionService
                 $clientText .= "\nNPWP: " . $aiBundle['client_npwp'];
             }
         }
-        $client = $this->detectClient($clientText, $selectedClientId);
+        $localClientCandidate = $this->detectLocalClientCandidate($clientText, $isExport);
+        $client = $this->detectClient($clientText, $selectedClientId, $isExport);
 
         // 5. Deteksi Eksportir / Supplier (BC 2.0) atau Buyer / Consignee (BC 3.0)
         $exporterData = $this->detectExporter($rawTextCombined, $isExport);
@@ -349,9 +350,9 @@ class DocumentExtractionService
 
         $result = [
             'client_id' => $client?->id ?? $selectedClientId,
-            'client_name' => $client?->name ?? ($aiUsed ? ($aiBundle['client_name'] ?? null) : null),
-            'client_npwp' => $client?->npwp ?? ($aiUsed ? ($aiBundle['client_npwp'] ?? null) : null),
-            'client_address' => $client?->address ?? ($aiUsed ? ($aiBundle['client_address'] ?? null) : null),
+            'client_name' => $client?->name ?? ($aiUsed ? ($aiBundle['client_name'] ?? null) : null) ?? ($localClientCandidate['name'] ?? null),
+            'client_npwp' => $client?->npwp ?? ($aiUsed ? ($aiBundle['client_npwp'] ?? null) : null) ?? ($localClientCandidate['npwp'] ?? null),
+            'client_address' => $client?->address ?? ($aiUsed ? ($aiBundle['client_address'] ?? null) : null) ?? ($localClientCandidate['address'] ?? null),
             'exporter_name' => $exporterData['name'],
             'exporter_address' => $exporterData['address'],
             'exporter_country' => $exporterData['country'] ?? null,
@@ -580,9 +581,51 @@ class DocumentExtractionService
     }
 
     /**
+     * Ekstrak kandidat nama, NPWP, dan alamat perusahaan Indonesia (Importir/Eksportir) dari teks dokumen.
+     *
+     * @return array{name:?string,npwp:?string,address:?string}
+     */
+    protected function detectLocalClientCandidate(string $text, bool $isExport = false): array
+    {
+        $extractedName = null;
+        $extractedNpwp = null;
+        $extractedAddress = null;
+
+        if (preg_match('/NPWP[:\s#\-]*([0-9]{2}[\.\-]?[0-9]{3}[\.\-]?[0-9]{3}[\.\-]?[0-9]{1}[\.\-]?[0-9]{3}[\.\-]?[0-9]{3}|[0-9]{15,16})/i', $text, $npwpMatch)) {
+            $extractedNpwp = trim($npwpMatch[1]);
+        }
+
+        $roleLabel = $isExport
+            ? '(?:EXPORTER|SHIPPER|PEMILIK\s+BARANG|EKSPORTIR)'
+            : '(?:IMPORTER|CONSIGNEE|NOTIFY\s+PARTY|IMPORTIR)';
+
+        // Mendukung satu baris ("IMPORTER: PT ...") maupun baris berikutnya ("IMPORTER:\nPT ...")
+        if (preg_match('/' . $roleLabel . '[\s:#\-]*((?:PT|CV|UD|FA|KOPERASI|YAYASAN|PERUM|PD)\.?\s+[^\r\n]{3,100})/i', $text, $impMatch)) {
+            $rawImp = trim($impMatch[1]);
+            $extractedName = trim((string) preg_replace('/\s+(?:JLN|JL\.|KOMPLEK|ALAMAT|NPWP|TELP|PHONE|FAX).*$/i', '', $rawImp));
+        } elseif (preg_match('/\b((?:PT|CV)\.?\s+[A-Z0-9\s\.&\-]{3,60}(?:INDONESIA|JAYA|MAJU|MATERIAL|BERKAH|TEKSTIL|ELEKTRONIK|MAKMUR|NUSANTARA|PRATAMA|SOLUSINDO|LOGISTIK|INDUSTRI|TRADING|ABADI|TBK)?)\b/i', $text, $impMatch)) {
+            $rawImp = trim($impMatch[1]);
+            $extractedName = trim((string) preg_replace('/\s+(?:JLN|JL\.|KOMPLEK|ALAMAT|NPWP|TELP|PHONE|FAX).*$/i', '', $rawImp));
+        }
+
+        if ($extractedName && preg_match('/' . preg_quote($extractedName, '/') . '[\r\n]+([^\r\n]{8,200})/i', $text, $addrMatch)) {
+            $candAddr = trim((string) preg_replace('/[\r\n\t]+/', ' ', $addrMatch[1]));
+            if ($candAddr !== '' && !preg_match('/^(?:NPWP|BL#|B\/L|INVOICE|VESSEL|PORT|DATE)/i', $candAddr)) {
+                $extractedAddress = $candAddr;
+            }
+        }
+
+        return [
+            'name' => $extractedName ?: null,
+            'npwp' => $extractedNpwp ?: null,
+            'address' => $extractedAddress ?: null,
+        ];
+    }
+
+    /**
      * Deteksi Klien Importir / Eksportir dari dokumen (hanya mencocokkan klien existing, tidak pernah auto-create).
      */
-    protected function detectClient(string $text, ?string $selectedClientId): ?Client
+    protected function detectClient(string $text, ?string $selectedClientId, bool $isExport = false): ?Client
     {
         // 1. Jika pengguna telah memilih klien secara spesifik
         if ($selectedClientId) {
@@ -592,25 +635,12 @@ class DocumentExtractionService
             }
         }
 
-        $upper = strtoupper($text);
+        $upper = strtoupper((string) preg_replace('/\s+/', ' ', preg_replace('/[^A-Z0-9\s]/i', ' ', $text)));
+        $candidate = $this->detectLocalClientCandidate($text, $isExport);
+        $extractedName = $candidate['name'];
+        $extractedNpwp = $candidate['npwp'];
 
-        // 2. Ekstraksi spesifik blok IMPORTER / CONSIGNEE dari dokumen
-        $extractedName = null;
-        $extractedNpwp = null;
-
-        if (preg_match('/NPWP[:\s]*([0-9]{2}[\.\-]?[0-9]{3}[\.\-]?[0-9]{3}[\.\-]?[0-9]{1}[\.\-]?[0-9]{3}[\.\-]?[0-9]{3})/i', $text, $npwpMatch)) {
-            $extractedNpwp = trim($npwpMatch[1]);
-        }
-
-        if (preg_match('/(?:IMPORTER|CONSIGNEE|NOTIFY PARTY)[\s:#\-]*[\r\n]+\s*(PT\.?[^\r\n]+)/i', $text, $impMatch)) {
-            $rawImp = trim($impMatch[1]);
-            $extractedName = trim(preg_replace('/\s+(?:JLN|JL\.|KOMPLEK|ALAMAT|NPWP).*$/i', '', $rawImp));
-        } elseif (preg_match('/(PT\.?\s+[A-Z0-9\s]{3,40}(?:INDONESIA|JAYA|MAJU|MATERIAL|BERKAH|TEKSTIL|ELEKTRONIK|MAKMUR|NUSANTARA))/i', $text, $impMatch)) {
-            $rawImp = trim($impMatch[1]);
-            $extractedName = trim(preg_replace('/\s+(?:JLN|JL\.|KOMPLEK|ALAMAT|NPWP).*$/i', '', $rawImp));
-        }
-
-        // 3. Cari di database lokal berdasarkan NPWP atau Nama
+        // 2. Cari di database lokal berdasarkan NPWP atau Nama
         if ($extractedNpwp) {
             $cleanNpwpDigits = preg_replace('/[^0-9]/', '', $extractedNpwp);
             $existing = Client::all()->first(function ($c) use ($cleanNpwpDigits) {
@@ -622,10 +652,10 @@ class DocumentExtractionService
         }
 
         if ($extractedName) {
-            $cleanName = strtoupper(trim(preg_replace('/[^A-Z0-9\s]/', '', $extractedName)));
+            $cleanName = strtoupper((string) preg_replace('/\s+/', ' ', trim(preg_replace('/[^A-Z0-9\s]/i', ' ', $extractedName))));
             if ($cleanName !== '') {
                 $existing = Client::all()->first(function ($c) use ($cleanName) {
-                    $dbClean = strtoupper(trim(preg_replace('/[^A-Z0-9\s]/', '', $c->name)));
+                    $dbClean = strtoupper((string) preg_replace('/\s+/', ' ', trim(preg_replace('/[^A-Z0-9\s]/i', ' ', $c->name))));
                     return $dbClean !== '' && (str_contains($dbClean, $cleanName) || str_contains($cleanName, $dbClean));
                 });
                 if ($existing) {
@@ -634,10 +664,10 @@ class DocumentExtractionService
             }
         }
 
-        // Pencocokan klien existing berdasarkan kemunculan nama di teks
+        // 3. Pencocokan klien existing berdasarkan kemunculan nama di teks
         $clients = Client::all();
         foreach ($clients as $c) {
-            $nameClean = trim((string) preg_replace('/[^A-Z0-9\s]/', '', strtoupper($c->name)));
+            $nameClean = trim((string) preg_replace('/\s+/', ' ', preg_replace('/[^A-Z0-9\s]/i', ' ', strtoupper($c->name))));
             if ($nameClean !== '' && strlen($nameClean) >= 4 && str_contains($upper, $nameClean)) {
                 return $c;
             }

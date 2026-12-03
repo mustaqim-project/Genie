@@ -376,6 +376,9 @@ class ShipmentProjectController extends Controller implements HasMiddleware
             || $request->hasFile('etc_file')
             || $request->hasFile('documents');
 
+        if (!$request->filled('client_id') && $request->filled('client_id_manual')) {
+            $request->merge(['client_id' => $request->input('client_id_manual')]);
+        }
         if (!$request->filled('type') && $request->filled('type_manual')) {
             $request->merge(['type' => $request->input('type_manual')]);
         }
