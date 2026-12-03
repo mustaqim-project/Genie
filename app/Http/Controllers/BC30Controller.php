@@ -1110,7 +1110,7 @@ class BC30Controller extends Controller implements HasMiddleware
         }
 
         $nomor = null;
-        if (preg_match('/(?:INVOICE\s*NO\.?|INV\s*NO\.?|COMMERCIAL\s+INVOICE\s*NO\.?|B\/?L\s*NO\.?|BL#|AWB\s*NO\.?|MAWB\s*NO\.?|HAWB\s*NO\.?|BKG\s*NO\.?|BOOKING\s*NO\.?|COO\s*NO\.?|FORM\s+[A-Z]+\s+NO\.?)[\s:#\-]+([A-Z0-9\-\/]{4,30})/i', $upperText, $m)) {
+        if (preg_match('/(?:INVOICE\s*NO\.?|INV\s*NO\.?|COMMERCIAL\s+INVOICE\s*NO\.?|B\/?L\s*NO\.?|BL#|AWB\s*NO\.?|MAWB\s*NO\.?|HAWB\s*NO\.?|BKG\s*NO\.?|BOOKING\s*NO\.?|COO\s*NO\.?|SKA\s*NO\.?|CERTIFICATE\s+NO\.?|REFERENCE\s+NO\.?|REF\.?\s*NO\.?|FORM\s+[A-Z]+\s+NO\.?|DOCUMENT\s*NO\.?)[\s:#\-]+([A-Z0-9\-\/]{4,30})/i', $upperText, $m)) {
             $cand = trim($m[1]);
             if (!preg_match('/^(?:DATE|OF|ISSUED|NUMBER|NO)$/i', $cand)) {
                 $nomor = $cand;
@@ -1121,7 +1121,7 @@ class BC30Controller extends Controller implements HasMiddleware
 
         if (!$nomor) {
             $baseName = pathinfo($originalName, PATHINFO_FILENAME);
-            $cleanName = preg_replace('/^(EXP_INV|EXP_PL|INVOICE|INV|PACKING_LIST|PACKING|PKL|PL|BL|AWB|MAWB|HAWB|COO|INSURANCE|DOC)[_\-\s]*/i', '', $baseName);
+            $cleanName = preg_replace('/^(EXP_INV|EXP_PL|INVOICE|INV|PACKING_LIST|PACKING|PKL|PL|BL|AWB|MAWB|HAWB|COO|FORME|SKA|FE|FD|INSURANCE|DOC)[_\-\s]*/i', '', $baseName);
             $nomor = !empty($cleanName) && strlen($cleanName) >= 3 ? strtoupper($cleanName) : strtoupper($baseName);
         }
 
@@ -1177,6 +1177,7 @@ class BC30Controller extends Controller implements HasMiddleware
             'pengangkut' => [
                 'nama_sarana_pengangkut' => $extracted['vessel_name'] ?? null,
                 'voyage_no' => $extracted['voyage_number'] ?? null,
+                'bendera_sarana_pengangkut' => $extracted['bendera_kapal'] ?? ($extracted['vessel_flag'] ?? null),
                 'cara_angkut' => $extracted['cara_pengangkutan'] ?? '1',
                 'pelabuhan_muat' => $pol,
                 'pelabuhan_bongkar' => $pod,
@@ -1195,6 +1196,7 @@ class BC30Controller extends Controller implements HasMiddleware
             'kemasan' => [
                 'total_kemasan' => (int) ($extracted['total_kemasan'] ?? 0),
                 'jenis_kemasan' => $extracted['jenis_kemasan'] ?? 'PK',
+                'merk_kemasan' => $extracted['merk_kemasan'] ?? 'N/M',
                 'total_kontainer' => (int) ($extracted['total_kontainer'] ?? 0),
                 'nomor_kontainer' => $extracted['nomor_kontainer'] ?? '',
                 'details' => $extracted['container_details'] ?? [],
@@ -1205,6 +1207,8 @@ class BC30Controller extends Controller implements HasMiddleware
                 'invoice' => $extracted['invoice_number'] ?? null,
                 'tgl_invoice' => $extracted['invoice_date'] ?? null,
                 'coo' => $extracted['coo_number'] ?? null,
+                'tgl_coo' => $extracted['coo_date'] ?? null,
+                'coo_form_type' => $extracted['coo_form_type'] ?? null,
                 'sc_po' => $extracted['sc_po_number'] ?? null,
             ],
             'items' => $extracted['items'] ?? [],

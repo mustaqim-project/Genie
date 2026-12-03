@@ -440,6 +440,7 @@ window.bc20WizardManager = function bc20WizardManager() {
                 if (s.pengangkut.cara_angkut) this.w.pengangkut.cara_angkut = s.pengangkut.cara_angkut;
                 if (s.pengangkut.nama_sarana_pengangkut) this.w.pengangkut.nama_sarana_pengangkut = s.pengangkut.nama_sarana_pengangkut;
                 if (s.pengangkut.nomor_voyage) this.w.pengangkut.nomor_voyage = s.pengangkut.nomor_voyage;
+                if (s.pengangkut.bendera_kapal) this.w.pengangkut.bendera_kapal = s.pengangkut.bendera_kapal;
                 if (s.pengangkut.pelabuhan_muat) this.w.pengangkut.pelabuhan_muat = s.pengangkut.pelabuhan_muat;
                 if (s.pengangkut.pelabuhan_bongkar) this.w.pengangkut.pelabuhan_bongkar = s.pengangkut.pelabuhan_bongkar;
                 if (s.pengangkut.tanggal_tiba) this.w.pengangkut.tanggal_tiba = s.pengangkut.tanggal_tiba;
@@ -479,6 +480,13 @@ window.bc20WizardManager = function bc20WizardManager() {
                     if (blDoc) {
                         blDoc.nomorDokumen = s.dokumen_nomor.bl;
                         if (s.dokumen_nomor.tgl_bl) blDoc.tanggalDokumen = s.dokumen_nomor.tgl_bl;
+                    }
+                }
+                if (s.dokumen_nomor.coo) {
+                    const cooDoc = this.w.dokumen.find(d => d.kodeDokumen === '861');
+                    if (cooDoc) {
+                        cooDoc.nomorDokumen = s.dokumen_nomor.coo;
+                        if (s.dokumen_nomor.tgl_coo) cooDoc.tanggalDokumen = s.dokumen_nomor.tgl_coo;
                     }
                 }
             }

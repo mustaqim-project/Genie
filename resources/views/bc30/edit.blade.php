@@ -815,10 +815,13 @@ function bc30WizardManager() {
                 if (sd.pengangkut.cara_angkut) this.w.pengangkut.cara_angkut = sd.pengangkut.cara_angkut;
                 if (sd.pengangkut.nama_sarana_pengangkut) this.w.pengangkut.nama_sarana_pengangkut = sd.pengangkut.nama_sarana_pengangkut;
                 if (sd.pengangkut.voyage_no) this.w.pengangkut.voyage_no = sd.pengangkut.voyage_no;
+                if (sd.pengangkut.bendera_sarana_pengangkut || sd.pengangkut.bendera_kapal) {
+                    this.w.pengangkut.bendera_sarana_pengangkut = sd.pengangkut.bendera_sarana_pengangkut || sd.pengangkut.bendera_kapal;
+                }
                 if (sd.pengangkut.tanggal_ekspor) this.w.pengangkut.tanggal_ekspor = sd.pengangkut.tanggal_ekspor;
             }
 
-            // 4. Dokumen Pelengkap (Invoice & B/L)
+            // 4. Dokumen Pelengkap (Invoice, B/L, COO/SKA)
             if (sd.dokumen_nomor && Array.isArray(this.w.dokumen)) {
                 if (sd.dokumen_nomor.invoice) {
                     const invDoc = this.w.dokumen.find(d => d.kodeDokumen === '380');
@@ -832,6 +835,13 @@ function bc30WizardManager() {
                     if (blDoc) {
                         blDoc.nomorDokumen = sd.dokumen_nomor.bl;
                         if (sd.dokumen_nomor.tgl_bl) blDoc.tanggalDokumen = sd.dokumen_nomor.tgl_bl;
+                    }
+                }
+                if (sd.dokumen_nomor.coo) {
+                    const cooDoc = this.w.dokumen.find(d => d.kodeDokumen === '861');
+                    if (cooDoc) {
+                        cooDoc.nomorDokumen = sd.dokumen_nomor.coo;
+                        if (sd.dokumen_nomor.tgl_coo) cooDoc.tanggalDokumen = sd.dokumen_nomor.tgl_coo;
                     }
                 }
             }
@@ -858,6 +868,9 @@ function bc30WizardManager() {
                             this.w.kemasan.rows[0].jenis = sd.kemasan.jenis_kemasan;
                             this.w.kemasan.kode_kemasan = sd.kemasan.jenis_kemasan;
                         }
+                        if (sd.kemasan.merk_kemasan) {
+                            this.w.kemasan.rows[0].merk = sd.kemasan.merk_kemasan;
+                        }
                     }
                 }
                 if (sd.kemasan.nomor_kontainer || (Array.isArray(sd.kemasan.details) && sd.kemasan.details.length > 0)) {
@@ -866,7 +879,7 @@ function bc30WizardManager() {
                         : sd.kemasan.nomor_kontainer.split(/[\s,;\n]+/).filter(Boolean).map((num, idx) => ({
                             seri: idx + 1, nomor: num, ukuran: '40', jenis: 'F', tipe: '8'
                         }));
-                    if (details.length > 0 && (!Array.isArray(this.w.kemasan.kontainer_rows) || this.w.kemasan.kontainer_rows.length === 0)) {
+                    if (details.length > 0) {
                         this.w.kemasan.kontainer_rows = details.map((c, idx) => ({
                             seri: idx + 1,
                             nomor: c.nomor,

@@ -1716,13 +1716,13 @@ class CeisaHsCodeService
         ];
 
         $seriDocCounter = 4;
-        if ($cooUpload) {
+        if ($cooUpload || !empty($docExtracted['coo_number'])) {
             $headerDokumen[] = [
                 'seriDokumen' => $seriDocCounter,
-                'kodeDokumen' => '861', // e-COO / Certificate of Origin
+                'kodeDokumen' => '861', // e-COO / Certificate of Origin / Form E / SKA
                 'nomorDokumen' => $docExtracted['coo_number'] ?? ('COO/' . ($shipment->nomor_bl_awb ?? date('Ymd'))),
-                'tanggalDokumen' => $docDate,
-                'shipmentDocumentId' => $cooUpload->id,
+                'tanggalDokumen' => $docExtracted['coo_date'] ?? $docDate,
+                'shipmentDocumentId' => $cooUpload?->id,
             ];
             $seriDocCounter++;
         }
@@ -1864,6 +1864,8 @@ class CeisaHsCodeService
                     ?? ($shipment->nama_kapal ?: ($docExtracted['vessel_name'] ?? $existingDoc?->nama_sarana_pengangkut ?? null)),
                 'nomor_voyage' => $cleanOverrides['nomor_voyage']
                     ?? ($shipment->voyage_no ?: ($docExtracted['voyage_number'] ?? $existingDoc?->nomor_voyage ?? null)),
+                'bendera_kapal' => $cleanOverrides['bendera_kapal']
+                    ?? ($docExtracted['bendera_kapal'] ?? $existingDoc?->raw_payload['pengangkut'][0]['kodeBendera'] ?? null),
                 'pelabuhan_muat' => $cleanOverrides['pelabuhan_muat']
                     ?? ($docExtracted['port_of_loading_code']
                         ?? (!empty($shipment->pelabuhan_muat) && preg_match('/^[A-Z]{5}$/', (string) $shipment->pelabuhan_muat) ? $shipment->pelabuhan_muat : null)),
@@ -1947,13 +1949,51 @@ class CeisaHsCodeService
                     ?? 'SG',
                 'invoice_no' => $cleanOverrides['invoice_no'] ?? $invoiceNo,
                 'invoice_date' => $cleanOverrides['invoice_date'] ?? $invoiceDate,
-                'bl_no' => $shipment->nomor_bl_awb ?? ('BL-' . date('Ymd')),
-                'nama_sarana_pengangkut' => $shipment->nama_kapal ?? $existingDoc?->nama_sarana_pengangkut ?? null,
-                'nomor_voyage' => $shipment->voyage_no ?? $existingDoc?->nomor_voyage ?? null,
-                'pelabuhan_muat' => $shipment->pelabuhan_muat ?? 'IDTPP',
-                'pelabuhan_bongkar' => $shipment->pelabuhan_bongkar ?? null,
+                'bl_no' => $cleanOverrides['bl_no'] ?? $blNo,
+                'bl_date' => $cleanOverrides['bl_date'] ?? $docDate,
+                'nama_sarana_pengangkut' => $cleanOverrides['nama_sarana_pengangkut']
+                    ?? ($shipment->nama_kapal ?: ($docExtracted['vessel_name'] ?? $existingDoc?->nama_sarana_pengangkut ?? null)),
+                'nomor_voyage' => $cleanOverrides['nomor_voyage']
+                    ?? ($shipment->voyage_no ?: ($docExtracted['voyage_number'] ?? $existingDoc?->nomor_voyage ?? null)),
+                'bendera_kapal' => $cleanOverrides['bendera_kapal']
+                    ?? ($docExtracted['bendera_kapal'] ?? $existingDoc?->raw_payload['pengangkut'][0]['kodeBendera'] ?? null),
+                'pelabuhan_muat' => $cleanOverrides['pelabuhan_muat']
+                    ?? ($docExtracted['port_of_loading_code']
+                        ?? (!empty($shipment->pelabuhan_muat) && preg_match('/^[A-Z]{5}$/', (string) $shipment->pelabuhan_muat) ? $shipment->pelabuhan_muat : 'IDTPP')),
+                'pelabuhan_bongkar' => $cleanOverrides['pelabuhan_bongkar']
+                    ?? ($docExtracted['port_of_discharge_code']
+                        ?? (!empty($shipment->pelabuhan_bongkar) && preg_match('/^[A-Z]{5}$/', (string) $shipment->pelabuhan_bongkar) ? $shipment->pelabuhan_bongkar : null)),
                 'jumlah_kontainer' => $shipment->total_kontainer ?? ($firstContainer ? 1 : 0),
                 'nomor_kontainer' => $firstContainer,
+                'kontainer' => !empty($docExtracted['container_details']) ? array_values(array_map(function ($c, $idx) {
+                    return [
+                        'seriKontainer' => $idx + 1,
+                        'nomorKontainer' => $c['nomor'] ?? '',
+                        'kodeUkuranKontainer' => (string) ($c['ukuran'] ?? '40'),
+                        'kodeJenisKontainer' => (($c['jenis'] ?? 'F') === 'L') ? '7' : '8',
+                        'kodeTipeKontainer' => match ((string) ($c['tipe'] ?? '1')) {
+                            '2', '4' => '2',
+                            '3' => '3',
+                            '5' => '5',
+                            default => '1',
+                        },
+                    ];
+                }, $docExtracted['container_details'], array_keys($docExtracted['container_details']))) : (!empty($shipment->nomor_kontainer) ? (function () use ($shipment): array {
+                    preg_match_all('/\b([A-Z]{4}\s*[0-9]{7})\b/i', (string) $shipment->nomor_kontainer, $cm);
+                    $nums = !empty($cm[1])
+                        ? array_values(array_unique(array_map(fn ($v) => strtoupper(preg_replace('/\s+/', '', $v)), $cm[1])))
+                        : array_values(array_filter(array_map('trim', explode(',', (string) $shipment->nomor_kontainer))));
+                    return array_values(array_map(fn ($num, $idx) => [
+                        'seriKontainer' => $idx + 1,
+                        'nomorKontainer' => $num,
+                        'kodeUkuranKontainer' => '40',
+                        'kodeJenisKontainer' => '8',
+                        'kodeTipeKontainer' => '1',
+                    ], $nums, array_keys($nums)));
+                })() : null),
+                'jumlah_kemasan' => $shipment->total_kemasan ?: $verification['total_kemasan'],
+                'kode_kemasan' => $docExtracted['jenis_kemasan'] ?? ($shipment->jenis_kemasan ?: 'PK'),
+                'merek_kemasan' => $docExtracted['merk_kemasan'] ?? 'N/M',
                 'pic_pembuat' => auth()->user()?->name ?? 'STAF DOKUMEN EKSPOR',
                 'telepon_pembuat' => '081298765432',
                 'lokasi_siap_periksa' => $shipment->tps_location ?? 'GUDANG EKSPORTIR',

@@ -1472,4 +1472,246 @@ TXT;
 
         return $pdf;
     }
+
+    public function test_secured_encrypted_pdf_pure_php_rc4_and_bl_fe_inv_pl_pib_peb_multicountry(): void
+    {
+        $client = Client::create([
+            'code' => 'CLI-SEC-01',
+            'name' => 'PT KILAHUMA SEMESTA ABADI',
+            'npwp' => '0076229970448000',
+            'address' => 'Jakarta',
+            'nib' => '9120001122334',
+            'surat_kuasa_expired_at' => now()->addYear(),
+            'is_active' => true,
+        ]);
+
+        // 1. Verifikasi dekripsi Pure-PHP RC4 pada PDF berstatus Secured (/Encrypt) tanpa bergantung pdftotext
+        $service = app(\App\Services\Shipment\DocumentExtractionService::class);
+        $sampleBlStream = "BT\n/F1 10 Tf\n50 750 Td\n(BILL OF LADING) Tj\n0 -14 Td\n(B/L NO. EGLV147601906067) Tj\n0 -14 Td\n(OCEAN VESSEL: EVER BEFIT 1219-083A) Tj\n0 -14 Td\n(FLAG: SINGAPORE) Tj\n0 -14 Td\n(PORT OF LOADING: NANSHA, CHINA) Tj\n0 -14 Td\n(PORT OF DISCHARGE: JAKARTA, INDONESIA) Tj\n0 -14 Td\n(EGSU0469334/40H/1167 PACKAGES) Tj\n0 -14 Td\n(GROSS WEIGHT: 17,540.000 KGS) Tj\nET\n";
+        $rc4Pdf = $this->buildRc4EncryptedPdf($sampleBlStream);
+        $decryptMethod = new \ReflectionMethod($service, 'extractTextFromEncryptedPdfPurePhp');
+        $decryptMethod->setAccessible(true);
+        $decryptedText = $decryptMethod->invoke($service, $rc4Pdf);
+
+        $this->assertStringContainsString('EVER BEFIT 1219-083A', $decryptedText);
+        $this->assertStringContainsString('EGSU0469334', $decryptedText);
+
+        // 2. Uji lengkap bundle PIB (BC 2.0): Secured/RC4-like B/L + Invoice + PL + Form E (FE) lintas dokumen
+        $blFile = UploadedFile::fake()->createWithContent('BL_147601906067.txt', implode("\n", [
+            'BILL OF LADING',
+            'SHIPPER / EXPORTER: HANGZHOU HILONGWEI TRADING CO., LTD',
+            'CONSIGNEE: PT KILAHUMA SEMESTA ABADI',
+            'TAX ID : 0076 2299 7044 8000',
+            '(5) Document No.',
+            '147601906067',
+            '(14) Ocean Vessel/Voy. No.',
+            'EVER BEFIT 1219-083A',
+            'FLAG OF VESSEL: SINGAPORE',
+            '(15) Port of Loading',
+            'NANSHA,CHINA',
+            '(16) Port of Discharge: JAKARTA, INDONESIA',
+            'EGSU0469334/40H/EMCGUD3135/1167 PACKAGES (HI-CUBE)',
+            '1 X 40H',
+            'N/M',
+            '17,540.000 KGS',
+            'B/L NO. EGLV147601906067',
+        ]));
+        $invFile = UploadedFile::fake()->createWithContent('CI_AC20261107.txt', implode("\n", [
+            'HANGZHOU HILONGWEI TRADING CO., LTD',
+            'COMMERCIAL INVOICE',
+            'INVOICE NO : AC20261107',
+            'DATE : NOV. 07, 2026',
+            'CONSIGNEE : PT KILAHUMA SEMESTA ABADI',
+            'No. Description PACKAGES QTY Unit Price Total Amount',
+            '1 JOSS PAPER 317 7,920 MT 36,00¥ 285,12¥',
+            '2 PARAFFIN OIL 750 4.500 PCS 33,00¥ 148.500,00¥',
+            '3 CANDLES 1 DAY 20 960 PACK 19,00¥ 380,00¥',
+            '4 ACRYLIC LOTUS STAND 10 100 PACK 12,00¥ 1.200,00¥',
+            'TOTAL 150.365,12¥',
+        ]));
+        $plFile = UploadedFile::fake()->createWithContent('PL_AC20261107.txt', implode("\n", [
+            'PACKING LIST',
+            '1 JOSS PAPER 317 7,920 MT 44,93 6815,00 7920,00',
+            '2 PARAFFIN OIL 750 4500 PCS 17,70 7818,00 8850,00',
+            '3 CANDLES 1 DAY 20 960 PACK 0,88 136,00 150,00',
+            '4 ACRYLIC LOTUS STAND 10 100 PACK 1,20 120,00 135,00',
+            'TOTAL 1097 12460 64,710 14889,00 17055,00',
+        ]));
+        $feFile = UploadedFile::fake()->createWithContent('FE_E26MADBXWWL38440.txt', implode("\n", [
+            'ASEAN-CHINA FREE TRADE AREA PREFERENTIAL TARIFF CERTIFICATE OF ORIGIN FORM E',
+            'Reference No. E26MADBXWWL38440',
+            'Issued in CHINA',
+            'NOV. 30, 2026',
+            '7. Description of products',
+            'PACKAGES OF JOSS PAPER',
+            'HS CODE: 4821. 90',
+            'PACKAGES OF PARAFFIN OIL',
+            'HS CODE: 2710. 19',
+            'PACKAGES OF CANDLES 1 DAY',
+            'HS CODE: 3406. OO',
+            'PACKAGES OF ACRYLIC LOTUS STAND',
+            'HS CODE: 3926. 40',
+        ]));
+
+        $res = $this->actingAs($this->admin)->post(route('core.document.store'), [
+            'client_id' => $client->id,
+            'type' => 'IMPORT',
+            'after_action' => 'fill_bc_form',
+            'ndbm_kurs' => 2200,
+            'bundle_files' => [$blFile, $invFile, $plFile, $feFile],
+        ]);
+        $res->assertRedirect();
+        $res->assertSessionMissing('error');
+
+        $bc20 = \App\Models\CeisaDocument::where('jenis_dokumen', '20')->latest('created_at')->firstOrFail();
+        $p20 = $bc20->raw_payload;
+
+        $this->assertSame('EVER BEFIT', $p20['pengangkut'][0]['namaPengangkut']);
+        $this->assertSame('1219-083A', $p20['pengangkut'][0]['nomorPengangkut']);
+        $this->assertSame('SG', $p20['pengangkut'][0]['kodeBendera']);
+        $this->assertSame('CNCAN', $p20['header']['kodePelMuat']);
+        $this->assertSame('IDTPP', $p20['header']['kodePelTujuan']);
+        $this->assertSame('EGSU0469334', $p20['kontainer'][0]['nomorKontainer']);
+
+        $dokCodes20 = collect($p20['dokumen'])->keyBy('kodeDokumen');
+        $this->assertTrue($dokCodes20->has('861'));
+        $this->assertSame('E26MADBXWWL38440', $dokCodes20->get('861')['nomorDokumen']);
+
+        $this->assertContains($p20['barang'][0]['posTarif'], ['44219170', '48219000']);
+        $this->assertContains($p20['barang'][1]['posTarif'], ['27122000', '27101900']);
+        $this->assertSame('34060000', $p20['barang'][2]['posTarif']);
+        $this->assertSame('39264000', $p20['barang'][3]['posTarif']);
+
+        // 3. Uji Ekspor (PEB BC 3.0) multi-bahasa (Jepang/Indonesia/Inggris) dengan BL + INV + SKA/COO + PL
+        $exportBl = UploadedFile::fake()->createWithContent('EXP_BL_ONEY009911.txt', implode("\n", [
+            'BILL OF LADING',
+            'SHIPPER / EKSPORTIR: PT KILAHUMA SEMESTA ABADI',
+            'TAX ID: 0076 2299 7044 8000',
+            'CONSIGNEE: TOKYO TRADING CO., LTD',
+            'TOKYO, JAPAN',
+            'B/L NO: ONEYJKT009911',
+            'OCEAN VESSEL: ONE HARMONY V.081E',
+            'FLAG: JAPAN',
+            'PELABUHAN MUAT: TANJUNG PRIOK, INDONESIA',
+            'PORT OF DISCHARGE: TOKYO, JAPAN',
+            'ONEY1234567 / 20GP',
+            'TOTAL PACKAGES: 500 CARTONS',
+            'MARKS & NOS: PTK-TYO',
+            'GROSS WEIGHT: 8,500.00 KGS',
+            'NET WEIGHT: 8,000.00 KGS',
+        ]));
+        $exportInv = UploadedFile::fake()->createWithContent('EXP_INV_JKT01.txt', implode("\n", [
+            'COMMERCIAL INVOICE',
+            'INVOICE NO: EXP-JKT-2026-01',
+            'DATE: 2026-11-29',
+            'CONSIGNEE: TOKYO TRADING CO., LTD',
+            'No. Description Qty Satuan Unit Price Total',
+            '1 AROMATIC CANDLES 500 CTN USD 10.00 5000.00',
+            'FOB TOTAL USD 5,000.00',
+        ]));
+        $exportCoo = UploadedFile::fake()->createWithContent('IJEPA_COO_0099.txt', implode("\n", [
+            'INDONESIA-JAPAN ECONOMIC PARTNERSHIP AGREEMENT (IJEPA) CERTIFICATE OF ORIGIN',
+            'Reference No. ID-IJEPA-2026-0099',
+            'HS CODE: 3406.00',
+            'AROMATIC CANDLES',
+        ]));
+
+        $resExp = $this->actingAs($this->admin)->post(route('core.document.store'), [
+            'client_id' => $client->id,
+            'type' => 'EXPORT',
+            'after_action' => 'fill_bc_form',
+            'bundle_files' => [$exportBl, $exportInv, $exportCoo],
+        ]);
+        $resExp->assertRedirect();
+        $resExp->assertSessionMissing('error');
+
+        $bc30 = \App\Models\CeisaDocument::where('jenis_dokumen', '30')->latest('created_at')->firstOrFail();
+        $p30 = $bc30->raw_payload;
+
+        $this->assertSame('ONE HARMONY', $p30['pengangkut'][0]['namaPengangkut']);
+        $this->assertSame('V.081E', $p30['pengangkut'][0]['nomorPengangkut']);
+        $this->assertSame('JP', $p30['pengangkut'][0]['kodeBendera']);
+        $this->assertSame('IDTPP', $p30['kodePelMuat']);
+        $this->assertSame('JPTYO', $p30['kodePelTujuan']);
+        $this->assertSame('ONEY1234567', $p30['kontainer'][0]['nomorKontainer']);
+        $this->assertSame('PTK-TYO', $p30['kemasan'][0]['merkKemasan']);
+        $dokCodes30 = collect($p30['dokumen'])->keyBy('kodeDokumen');
+        $this->assertTrue($dokCodes30->has('861'));
+        $this->assertSame('ID-IJEPA-2026-0099', $dokCodes30->get('861')['nomorDokumen']);
+
+        // 4. Uji file fisik BL 147601906067.pdf bila tersedia di workspace pengujian lokal
+        $realBlPath = 'd:/Downloads/BL 147601906067.pdf';
+        if (is_file($realBlPath)) {
+            $realExtracted = $service->extractFromDocuments([$realBlPath], $client->id, null, false, 'IMPORT');
+            $this->assertSame('EVER BEFIT', $realExtracted['vessel_name']);
+            $this->assertSame('1219-083A', $realExtracted['voyage_number']);
+            $this->assertSame('CNCAN', $realExtracted['port_of_loading_code']);
+            $this->assertSame('IDTPP', $realExtracted['port_of_discharge_code']);
+            $this->assertSame('EGSU0469334', $realExtracted['nomor_kontainer']);
+            $this->assertSame(1, (int) $realExtracted['total_kontainer']);
+            $this->assertSame(1167, (int) $realExtracted['total_kemasan']);
+        }
+    }
+
+    private function buildRc4EncryptedPdf(string $contentStream): string
+    {
+        $compressed = gzcompress($contentStream);
+        $pad = hex2bin('28bf4e5e4e758a4164004e56fffa01082e2e00b6d0683e802f0ca9fe6453697a');
+        $ownerKey = str_repeat("\xAB", 32);
+        $userKey = str_repeat("\xCD", 32);
+        $p = -4;
+        $id0 = hex2bin('0123456789abcdef0123456789abcdef');
+        $digest = md5($pad . $ownerKey . pack('V', $p) . $id0, true);
+        for ($i = 0; $i < 50; $i++) {
+            $digest = md5($digest, true);
+        }
+        $fileKey = substr($digest, 0, 16);
+        $objKey = md5($fileKey . "\x04\x00\x00\x00\x00", true);
+        $encryptedStream = $this->rc4EncryptHelper($objKey, $compressed);
+
+        $objects = [
+            "1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n",
+            "2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n",
+            "3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R >>\nendobj\n",
+            "4 0 obj\n<< /Filter /FlateDecode /Length " . strlen($encryptedStream) . " >>\nstream\n{$encryptedStream}\nendstream\nendobj\n",
+            "5 0 obj\n<< /Filter /Standard /V 2 /R 3 /Length 128 /P {$p} /O <" . bin2hex($ownerKey) . "> /U <" . bin2hex($userKey) . "> >>\nendobj\n",
+        ];
+
+        $pdf = "%PDF-1.4\n";
+        $offsets = [0];
+        foreach ($objects as $obj) {
+            $offsets[] = strlen($pdf);
+            $pdf .= $obj;
+        }
+        $xrefPos = strlen($pdf);
+        $pdf .= "xref\n0 " . (count($objects) + 1) . "\n0000000000 65535 f \n";
+        for ($i = 1; $i <= count($objects); $i++) {
+            $pdf .= sprintf("%010d 00000 n \n", $offsets[$i]);
+        }
+        $pdf .= "trailer\n<< /Size " . (count($objects) + 1) . " /Root 1 0 R /Encrypt 5 0 R /ID [<" . bin2hex($id0) . "> <" . bin2hex($id0) . ">] >>\nstartxref\n{$xrefPos}\n%%EOF";
+
+        return $pdf;
+    }
+
+    private function rc4EncryptHelper(string $key, string $data): string
+    {
+        $s = range(0, 255);
+        $j = 0;
+        $keyLen = strlen($key);
+        for ($i = 0; $i < 256; $i++) {
+            $j = ($j + $s[$i] + ord($key[$i % $keyLen])) & 255;
+            [$s[$i], $s[$j]] = [$s[$j], $s[$i]];
+        }
+        $i = 0;
+        $j = 0;
+        $out = '';
+        $len = strlen($data);
+        for ($k = 0; $k < $len; $k++) {
+            $i = ($i + 1) & 255;
+            $j = ($j + $s[$i]) & 255;
+            [$s[$i], $s[$j]] = [$s[$j], $s[$i]];
+            $out .= chr(ord($data[$k]) ^ $s[($s[$i] + $s[$j]) & 255]);
+        }
+        return $out;
+    }
 }
