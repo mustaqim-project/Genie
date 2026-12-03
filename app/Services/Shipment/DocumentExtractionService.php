@@ -766,15 +766,19 @@ class DocumentExtractionService
         }
 
         // Fallback blok "(2) Shipper / Exporter ..." atau baris perusahaan asing berakhiran CO., LTD / LTD. / INC. / GMBH / PTE LTD
+        $isFormLabelNoise = fn (string $v): bool => (bool) preg_match(
+            '/^(?:\(\d+\)|DOCUMENT\s+NO|EXPORT\s+REF|CONSIGNEE|OCEAN\s+VESSEL|PORT\s+OF|FORWARDING\s+AGENT|POINT\s+AND\s+COUNTRY|PRE\-?CARRIAGE)/i',
+            trim($v)
+        );
         if (!$name && !$isExport && preg_match('/(?:Shipper\s*\/\s*Exporter|Shipper\s+or\s+Exporter)[^\r\n]*[\r\n]+([^\r\n]{5,120})/i', $text, $m)) {
             $cand = trim($m[1]);
-            if ($cand !== '' && !preg_match('/^(?:DOCUMENT\s+NO|EXPORT\s+REF|CONSIGNEE)/i', $cand)) {
+            if ($cand !== '' && !$isFormLabelNoise($cand)) {
                 $name = $cand;
             }
         }
-        if (!$name && !$isExport && preg_match('/^([A-Z0-9][A-Z0-9\s,\.\-&]{4,80}(?:CO\.,?\s*LTD\.?|PTE\.?\s*LTD\.?|LIMITED|INC\.?|CORP\.?|GMBH))$/mi', $text, $m)) {
+        if (!$name && !$isExport && preg_match('/^([A-Z0-9][A-Z0-9 \t,\.\-&]{4,80}(?:CO\.,?\s*LTD\.?|PTE\.?\s*LTD\.?|LIMITED|INC\.?|CORP\.?|GMBH))$/mi', $text, $m)) {
             $cand = trim($m[1]);
-            if (!preg_match('/(?:EVERGREEN\s+SHIPPING|SHIPPING\s+AGENCY)/i', $cand)) {
+            if (!preg_match('/(?:EVERGREEN\s+SHIPPING|SHIPPING\s+AGENCY)/i', $cand) && !$isFormLabelNoise($cand)) {
                 $name = $cand;
             }
         }
