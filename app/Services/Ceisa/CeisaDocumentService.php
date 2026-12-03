@@ -4,6 +4,7 @@ namespace App\Services\Ceisa;
 
 use App\Models\CeisaDocument;
 use App\Models\CeisaDocumentVersion;
+use App\Services\Security\DocumentUploadGuard;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
@@ -566,7 +567,7 @@ class CeisaDocumentService
             throw new \RuntimeException('Gagal membuat direktori sementara ekstraksi ZIP.');
         }
 
-        $allowedExts = ['pdf', 'jpg', 'jpeg', 'png', 'webp'];
+        $allowedExts = ['pdf', 'jpg', 'jpeg', 'png', 'webp', 'xlsx', 'xls', 'csv', 'txt'];
         $maxFiles = min((int) $zip->numFiles, 50);
         $maxBytes = 15 * 1024 * 1024;
         $totalBytes = 0;
@@ -591,7 +592,15 @@ class CeisaDocumentService
                 }
 
                 $normalized = str_replace('\\', '/', $entryName);
+                if (str_contains($normalized, '__MACOSX/')) {
+                    continue;
+                }
+
                 $baseName = basename($normalized);
+                if ($baseName === '' || str_starts_with($baseName, '._')) {
+                    continue;
+                }
+
                 $entryExt = strtolower(pathinfo($baseName, PATHINFO_EXTENSION));
 
                 if (!in_array($entryExt, $allowedExts, true)) {
@@ -603,14 +612,7 @@ class CeisaDocumentService
                     continue;
                 }
 
-                $safeName = $i . '_' . preg_replace('/[^A-Za-z0-9._-]/', '_', $baseName);
-                $destPath = $tmpDir . DIRECTORY_SEPARATOR . $safeName;
-                $out = @fopen($destPath, 'wb');
-                if ($out === false) {
-                    fclose($stream);
-                    continue;
-                }
-
+                $entryBytes = '';
                 try {
                     while (!feof($stream)) {
                         $chunk = fread($stream, 65536);
@@ -621,17 +623,31 @@ class CeisaDocumentService
                         if ($totalBytes > $maxBytes) {
                             throw new \InvalidArgumentException('Total ukuran ekstraksi arsip ZIP melebihi batas 15 MB.');
                         }
-                        fwrite($out, $chunk);
+                        $entryBytes .= $chunk;
                     }
                 } finally {
-                    fclose($out);
                     fclose($stream);
+                }
+
+                $guardCheck = \App\Services\Security\DocumentUploadGuard::validateBytes(
+                    $entryExt,
+                    $entryBytes,
+                    \App\Services\Security\DocumentUploadGuard::ALLOWED_DOCUMENT_MIMES
+                );
+                if (!($guardCheck['ok'] ?? false)) {
+                    continue;
+                }
+
+                $safeName = $i . '_' . preg_replace('/[^A-Za-z0-9._-]/', '_', $baseName);
+                $destPath = $tmpDir . DIRECTORY_SEPARATOR . $safeName;
+                if (@file_put_contents($destPath, $entryBytes) === false) {
+                    continue;
                 }
 
                 $extractedFiles[] = new \Illuminate\Http\UploadedFile(
                     $destPath,
                     $baseName,
-                    @mime_content_type($destPath) ?: null,
+                    ($guardCheck['mime'] ?? '') !== '' ? $guardCheck['mime'] : (@mime_content_type($destPath) ?: null),
                     null,
                     true
                 );

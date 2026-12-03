@@ -30,7 +30,7 @@
                 </template>
                 <span x-text="bundleUploading ? 'Memproses Bundle...' : 'Unggah PDF / Bundle (Multi-File & ZIP)'"></span>
             </button>
-            <input type="file" x-ref="wizardBundleUploadInput" class="hidden" multiple accept=".pdf,.png,.jpg,.jpeg,.webp,.zip" @change="handleWizardBundleUpload($event)">
+            <input type="file" x-ref="wizardBundleUploadInput" class="hidden" multiple accept=".pdf,.png,.jpg,.jpeg,.webp,.zip,.xlsx,.xls,.csv,.txt" @change="handleWizardBundleUpload($event)">
 
             <!-- Urutkan Otomatis -->
             <button type="button" @click="sortDocumentsAuto()"

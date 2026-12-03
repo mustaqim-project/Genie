@@ -767,8 +767,8 @@ class BC20Controller extends Controller implements HasMiddleware
         $this->ensureBc20($bc20);
         $validated = $request->validate([
             'bundle_files' => 'nullable|array',
-            'bundle_files.*' => 'nullable|file|mimes:pdf,jpg,jpeg,png,webp,zip|max:51200',
-            'file' => 'nullable|file|mimes:pdf,jpg,jpeg,png,webp,zip|max:51200',
+            'bundle_files.*' => 'nullable|file|mimes:pdf,jpg,jpeg,png,webp,zip,xlsx,xls,csv,txt|max:51200',
+            'file' => 'nullable|file|mimes:pdf,jpg,jpeg,png,webp,zip,xlsx,xls,csv,txt|max:51200',
             'current_dokumen' => 'nullable|string',
         ]);
 
@@ -815,8 +815,11 @@ class BC20Controller extends Controller implements HasMiddleware
         }
 
         if (empty($filesToProcess)) {
-            return response()->json(['success' => false, 'message' => 'Tidak ada berkas PDF/gambar valid yang dapat diproses dari bundle.'], 422);
+            return response()->json(['success' => false, 'message' => 'Tidak ada berkas dokumen valid yang dapat diproses dari bundle.'], 422);
         }
+
+        /** @var \App\Services\Shipment\DocumentExtractionService $extractionService */
+        $extractionService = app(\App\Services\Shipment\DocumentExtractionService::class);
 
         $currentDokumen = json_decode($request->input('current_dokumen', '[]'), true) ?: [];
         $matchedRows = 0;
@@ -824,16 +827,7 @@ class BC20Controller extends Controller implements HasMiddleware
 
         foreach ($filesToProcess as $file) {
             $origName = $file->getClientOriginalName();
-            $text = '';
-            if (strtolower($file->getClientOriginalExtension()) === 'pdf' && class_exists(\Smalot\PdfParser\Parser::class)) {
-                try {
-                    $parser = new \Smalot\PdfParser\Parser();
-                    $pdfParsed = $parser->parseFile($file->getRealPath());
-                    $text = substr($pdfParsed->getText(), 0, 3000);
-                } catch (\Throwable $e) {
-                    // Ignore parse error, use filename
-                }
-            }
+            $text = $extractionService->extractTextFromFile($file);
 
             $classification = $this->classifyFileForCustoms($origName, $text, false);
             $kodeDok = $classification['kode_dokumen'];
@@ -867,7 +861,7 @@ class BC20Controller extends Controller implements HasMiddleware
                 if (empty($currentDokumen[$matchedIdx]['tanggalDokumen']) || $currentDokumen[$matchedIdx]['tanggalDokumen'] === '-') {
                     $currentDokumen[$matchedIdx]['tanggalDokumen'] = $tglDok;
                 }
-                if ($kodeDok === '861') {
+                if (in_array($kodeDok, ['860', '861'], true)) {
                     $currentDokumen[$matchedIdx]['ecooStatus'] = 'Valid / Linked';
                 }
                 $matchedRows++;
@@ -879,7 +873,7 @@ class BC20Controller extends Controller implements HasMiddleware
                     'nomorDokumen' => $nomorDok,
                     'tanggalDokumen' => $tglDok,
                     'shipmentDocumentId' => $doc->id,
-                    'ecooStatus' => $kodeDok === '861' ? 'Valid / Linked' : '-',
+                    'ecooStatus' => in_array($kodeDok, ['860', '861'], true) ? 'Valid / Linked' : '-',
                     'linkedSeri' => '',
                 ];
                 $addedRows++;
@@ -903,6 +897,29 @@ class BC20Controller extends Controller implements HasMiddleware
         }
         unset($d);
 
+        // Jalankan ekstraksi otomatis terpadu agar form PIB BC 2.0 langsung terisi setelah upload bundle
+        $syncPayload = ['sync_data' => null, 'summary' => null];
+        $shipment->refresh();
+        $filePaths = $shipment->documents()
+            ->get()
+            ->filter(fn ($d) => !empty($d->file_path) && $this->resolveDocumentDisk($d->file_path) !== null)
+            ->map(function ($d) {
+                $disk = $this->resolveDocumentDisk($d->file_path);
+                return $disk ? Storage::disk($disk)->path($d->file_path) : null;
+            })
+            ->filter()
+            ->values()
+            ->all();
+
+        if (!empty($filePaths)) {
+            try {
+                $extracted = $extractionService->extractFromDocuments($filePaths, $shipment->client_id, null, false, 'IMPORT');
+                $syncPayload = $this->buildBc20WizardSyncPayload($extracted);
+            } catch (\Throwable) {
+                // Biarkan lampiran tetap tersimpan meskipun auto-extract teks parsial gagal
+            }
+        }
+
         // Ambil semua preview files yang aktif
         $allPreviewFiles = $shipment->documents()
             ->get()
@@ -918,85 +935,128 @@ class BC20Controller extends Controller implements HasMiddleware
             'preview_files' => $allPreviewFiles,
             'dokumen' => $currentDokumen,
             'detected_count' => count($filesToProcess),
+            'sync_data' => $syncPayload['sync_data'],
+            'summary' => $syncPayload['summary'],
         ]);
     }
 
     /**
-     * Klasifikasi otomatis file dokumen pabean berdasarkan nama berkas & teks
+     * Klasifikasi otomatis file dokumen pabean sesuai referensi CeisaReference 'dokumen'.
      */
     protected function classifyFileForCustoms(string $originalName, string $sampleText = '', bool $isExport = false): array
     {
         $upperName = strtoupper($originalName);
-        $upperText = strtoupper(substr($sampleText, 0, 3000));
-        $combined = $upperName . ' ' . $upperText;
+        $normalizedName = strtoupper(trim((string) preg_replace('/[_\-.]+/', ' ', pathinfo($originalName, PATHINFO_FILENAME))));
+        $upperText = strtoupper(substr($sampleText, 0, 4000));
+        $combined = $normalizedName . ' ' . $upperText;
 
-        // Aturan deteksi jenis dokumen pabean CEISA
-        if (str_contains($combined, 'INVOICE') || str_contains($combined, 'INV') || str_contains($combined, 'FAKTUR')) {
+        if (preg_match('/\b(COMMERCIAL\s+INVOICE|PROFORMA\s+INVOICE|INVOICE|INV|FAKTUR)\b/i', $combined) || preg_match('/(?:^|_)INV(?:OICE)?(?:_|\d|\.|$)/i', $upperName)) {
             $kode = '380';
             $slot = 'INVOICE';
             $label = 'Commercial Invoice';
-        } elseif (str_contains($combined, 'PACKING') || str_contains($combined, 'PKL') || preg_match('/\bPL\b/i', $upperName) || str_contains($combined, 'WEIGHT LIST')) {
+        } elseif (preg_match('/\b(PACKING\s+LIST|WEIGHT\s+LIST|PACKING|PKL|P\/L)\b/i', $combined) || preg_match('/(?:^|_)PL(?:_|\d|\.|$)/i', $upperName)) {
             $kode = '217';
             $slot = 'PACKING_LIST';
             $label = 'Packing List';
-        } elseif (str_contains($combined, 'BILL OF LADING') || str_contains($combined, 'B/L') || preg_match('/\bBL\b/i', $upperName) || str_contains($combined, 'AWB') || str_contains($combined, 'AIR WAYBILL')) {
+        } elseif (preg_match('/\b(MASTER\s+AIR\s+WAYBILL|MASTER\s+AWB|MAWB)\b/i', $combined)) {
+            $kode = '741';
+            $slot = 'BL_AWB';
+            $label = 'Master Air Waybill (MAWB)';
+        } elseif (preg_match('/\b(HOUSE\s+AIR\s+WAYBILL|HOUSE\s+AWB|AIR\s+WAYBILL|HAWB|AWB)\b/i', $combined) || preg_match('/(?:^|_)(?:MAWB|HAWB|AWB)(?:_|\d|\.|$)/i', $upperName)) {
+            $kode = '740';
+            $slot = 'BL_AWB';
+            $label = 'Air Waybill (AWB)';
+        } elseif (preg_match('/\b(MASTER\s+BILL\s+OF\s+LADING|MASTER\s+B\/L|MASTER\s+BL|MBL)\b/i', $combined)) {
+            $kode = '704';
+            $slot = 'BL_AWB';
+            $label = 'Master Bill of Lading';
+        } elseif (preg_match('/\b(BILL\s+OF\s+LADING|OCEAN\s+B\/L|HOUSE\s+B\/L|HOUSE\s+BL|HBL|B\/L)\b/i', $combined) || preg_match('/(?:^|_)BL(?:_|\d|\.|$)/i', $upperName)) {
             $kode = '705';
             $slot = 'BL_AWB';
-            $label = 'Bill of Lading';
-        } elseif (str_contains($combined, 'BOOKING') || str_contains($combined, 'SHIPPING INSTRUCTION') || str_contains($combined, ' S/I') || str_contains($combined, 'BOOKING CONFIRMATION')) {
+            $label = 'Bill of Lading (B/L)';
+        } elseif (preg_match('/\b(BOOKING\s+CONFIRMATION|SHIPPING\s+INSTRUCTION|BOOKING|S\/I)\b/i', $combined)) {
             $kode = $isExport ? '705' : '740';
             $slot = 'BL_AWB';
             $label = $isExport ? 'Booking Confirmation (B/L)' : 'Delivery Order / Booking';
-        } elseif (str_contains($combined, 'ORIGIN') || str_contains($combined, 'COO') || str_contains($combined, 'SKA') || str_contains($combined, 'FORM E') || str_contains($combined, 'FORM D') || str_contains($combined, 'FORM AK')) {
+        } elseif (preg_match('/\b(E-?COO|E-?CO|ELECTRONIC\s+CERTIFICATE\s+OF\s+ORIGIN)\b/i', $combined)) {
+            $kode = '860';
+            $slot = 'COO_FORME';
+            $label = 'E-Certificate of Origin (E-CO)';
+        } elseif (preg_match('/\b(CERTIFICATE\s+OF\s+ORIGIN|COO|SKA|FORM\s+E|FORM\s+D|FORM\s+AK|FORM\s+AI)\b/i', $combined) || preg_match('/(?:^|_)(?:COO|SKA|FORME)(?:_|\d|\.|$)/i', $upperName)) {
             $kode = '861';
             $slot = 'COO_FORME';
-            $label = 'Certificate of Origin (e-COO)';
-        } elseif (str_contains($combined, 'INSURANCE') || str_contains($combined, 'ASURANSI') || str_contains($combined, 'POLIS') || str_contains($combined, 'MARINE')) {
-            $kode = '430';
-            $slot = 'INSURANCE';
-            $label = 'Polis Asuransi Kargo';
-        } elseif (str_contains($combined, 'SURVEYOR') || str_contains($combined, 'LS') || str_contains($combined, 'LAPORAN SURVEYOR')) {
-            $kode = '854';
-            $slot = 'PERIJINAN_LARTAS';
-            $label = 'Laporan Surveyor (LS)';
-        } elseif (str_contains($combined, 'POSTEL') || str_contains($combined, 'SDPPI') || str_contains($combined, 'KOMINFO')) {
-            $kode = '853';
-            $slot = 'PERIJINAN_LARTAS';
-            $label = 'Sertifikat SDPPI / Postel';
-        } elseif (str_contains($combined, 'PI') || str_contains($combined, 'PERSETUJUAN IMPOR') || str_contains($combined, 'KEMENDAG') || str_contains($combined, 'LARTAS')) {
-            $kode = '860';
-            $slot = 'PERIJINAN_LARTAS';
-            $label = 'Persetujuan Impor (PI Kemendag)';
-        } elseif (str_contains($combined, 'KARANTINA') || str_contains($combined, 'QUARANTINE') || str_contains($combined, 'PHYTOSANITARY') || str_contains($combined, 'HEALTH CERTIFICATE')) {
+            $label = 'Certificate of Origin (COO / SKA)';
+        } elseif (preg_match('/\b(LAPORAN\s+SURVEYOR|SURVEYOR\s+REPORT)\b/i', $combined) || preg_match('/(?:^|_)LS(?:_|\d|\.|$)/i', $upperName)) {
             $kode = '814';
             $slot = 'PERIJINAN_LARTAS';
+            $label = 'Laporan Surveyor (LS)';
+        } elseif (preg_match('/\b(PERSETUJUAN\s+IMPOR|PI\s+KEMENDAG|SURAT\s+PI)\b/i', $combined) || preg_match('/(?:^|_)PI(?:_|\d|\.|$)/i', $upperName)) {
+            $kode = '810';
+            $slot = 'PERIJINAN_LARTAS';
+            $label = 'Persetujuan Impor (PI/PE)';
+        } elseif (preg_match('/\b(BPOM|SKI\s+BPOM)\b/i', $combined)) {
+            $kode = '852';
+            $slot = 'PERIJINAN_LARTAS';
+            $label = 'Surat Persetujuan BPOM / SKI';
+        } elseif (preg_match('/\b(POSTEL|SDPPI|KOMINFO|KEMENKES|ALAT\s+KESEHATAN)\b/i', $combined)) {
+            $kode = '853';
+            $slot = 'PERIJINAN_LARTAS';
+            $label = 'Rekomendasi / Izin Teknis';
+        } elseif (preg_match('/\b(PHYTOSANITARY)\b/i', $combined)) {
+            $kode = '862';
+            $slot = 'PERIJINAN_LARTAS';
+            $label = 'Phytosanitary Certificate';
+        } elseif (preg_match('/\b(HEALTH\s+CERTIFICATE)\b/i', $combined)) {
+            $kode = '951';
+            $slot = 'PERIJINAN_LARTAS';
+            $label = 'Health Certificate';
+        } elseif (preg_match('/\b(KARANTINA|QUARANTINE)\b/i', $combined)) {
+            $kode = '831';
+            $slot = 'PERIJINAN_LARTAS';
             $label = 'Sertifikat Karantina';
+        } elseif (preg_match('/\b(LETTER\s+OF\s+CREDIT|L\/C)\b/i', $combined)) {
+            $kode = '465';
+            $slot = 'PERIJINAN_LARTAS';
+            $label = 'Letter of Credit (L/C)';
+        } elseif (preg_match('/\b(INSURANCE|ASURANSI|POLIS|MARINE\s+CARGO)\b/i', $combined)) {
+            $kode = '999';
+            $slot = 'INSURANCE';
+            $label = 'Polis Asuransi Kargo';
         } else {
             $kode = '999';
             $slot = 'PERIJINAN_LARTAS';
             $label = 'Dokumen Pelengkap';
         }
 
-        // Deteksi nomor dokumen
+        // Deteksi nomor dokumen (utamakan label spesifik dokumen sebelum pola umum)
         $nomor = null;
-        if (preg_match('/(?:INV|INVOICE|NO|NUM|NOMOR)[_\-\s\.:#]*([A-Z0-9\-\/]{4,30})/i', $upperText, $m)) {
-            $nomor = trim($m[1]);
-        } elseif (preg_match('/(?:BL|B\/L|AWB)[_\-\s\.:#]*([A-Z0-9\-\/]{4,30})/i', $upperText, $m)) {
+        if (preg_match('/(?:INVOICE\s*NO\.?|INV\s*NO\.?|COMMERCIAL\s+INVOICE\s*NO\.?|B\/?L\s*NO\.?|BL#|AWB\s*NO\.?|MAWB\s*NO\.?|HAWB\s*NO\.?|COO\s*NO\.?|FORM\s+[A-Z]+\s+NO\.?|DOCUMENT\s*NO\.?)[\s:#\-]+([A-Z0-9\-\/]{4,30})/i', $upperText, $m)) {
+            $cand = trim($m[1]);
+            if (!preg_match('/^(?:DATE|OF|ISSUED|NUMBER|NO)$/i', $cand)) {
+                $nomor = $cand;
+            }
+        } elseif (preg_match('/(?:^|\n)\s*NOMOR[\s:#\-]+([A-Z0-9\-\/]{4,30})/i', $upperText, $m)) {
             $nomor = trim($m[1]);
         }
 
         if (!$nomor) {
             $baseName = pathinfo($originalName, PATHINFO_FILENAME);
-            $cleanName = preg_replace('/^(INVOICE|INV|PACKING_LIST|PACKING|PL|BL|AWB|COO|INSURANCE|DOC)[_\-\s]*/i', '', $baseName);
+            $cleanName = preg_replace('/^(INVOICE|INV|PACKING_LIST|PACKING|PKL|PL|BL|AWB|MAWB|HAWB|COO|INSURANCE|DOC)[_\-\s]*/i', '', $baseName);
             $nomor = !empty($cleanName) && strlen($cleanName) >= 3 ? strtoupper($cleanName) : strtoupper($baseName);
         }
 
-        // Deteksi tanggal dokumen
+        // Deteksi tanggal dokumen (mendukung semua tahun & format umum)
         $tanggal = null;
-        if (preg_match('/\b(202[0-9])[-_\.\/](0[1-9]|1[0-2])[-_\.\/](0[1-9]|[12][0-9]|3[01])\b/', $combined, $m)) {
+        if (preg_match('/\b((?:19|20)[0-9]{2})[-_\.\/](0[1-9]|1[0-2])[-_\.\/](0[1-9]|[12][0-9]|3[01])\b/', $combined, $m)) {
             $tanggal = "{$m[1]}-{$m[2]}-{$m[3]}";
-        } elseif (preg_match('/\b(0[1-9]|[12][0-9]|3[01])[-_\.\/](0[1-9]|1[0-2])[-_\.\/](202[0-9])\b/', $combined, $m)) {
+        } elseif (preg_match('/\b(0[1-9]|[12][0-9]|3[01])[-_\.\/](0[1-9]|1[0-2])[-_\.\/]((?:19|20)[0-9]{2})\b/', $combined, $m)) {
             $tanggal = "{$m[3]}-{$m[2]}-{$m[1]}";
+        } elseif (preg_match('/\b(\d{1,2}\s+(?:JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)[A-Z]*\s+(?:19|20)[0-9]{2}|(?:JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)[A-Z]*\s+\d{1,2},?\s*(?:19|20)[0-9]{2})\b/i', $combined, $m)) {
+            try {
+                $tanggal = \Carbon\Carbon::parse($m[1])->format('Y-m-d');
+            } catch (\Throwable) {
+                $tanggal = date('Y-m-d');
+            }
         } else {
             $tanggal = date('Y-m-d');
         }
@@ -1007,6 +1067,87 @@ class BC20Controller extends Controller implements HasMiddleware
             'label' => $label,
             'nomor_dokumen' => $nomor,
             'tanggal_dokumen' => $tanggal,
+        ];
+    }
+
+    /**
+     * Petakan hasil ekstraksi DocumentExtractionService ke struktur sinkronisasi Wizard BC 2.0.
+     *
+     * @param  array<string, mixed>  $extracted
+     * @return array{sync_data: array<string, mixed>, summary: array<string, mixed>}
+     */
+    protected function buildBc20WizardSyncPayload(array $extracted): array
+    {
+        $syncData = [
+            'header' => [
+                'kode_kantor' => $extracted['kode_kantor'] ?? null,
+                'pelabuhan_bongkar' => $extracted['port_of_discharge_code'] ?? $extracted['port_of_discharge'] ?? null,
+            ],
+            'entitas' => [
+                'supplier_nama' => $extracted['supplier_nama'] ?? ($extracted['exporter_name'] ?? null),
+                'supplier_negara' => $extracted['supplier_negara'] ?? ($extracted['exporter_country'] ?? null),
+                'supplier_alamat' => $extracted['supplier_alamat'] ?? ($extracted['exporter_address'] ?? null),
+                'seller_nama' => $extracted['supplier_nama'] ?? ($extracted['exporter_name'] ?? null),
+                'seller_negara' => $extracted['supplier_negara'] ?? ($extracted['exporter_country'] ?? null),
+                'seller_alamat' => $extracted['supplier_alamat'] ?? ($extracted['exporter_address'] ?? null),
+                'importir_nama' => $extracted['client_name'] ?? null,
+                'importir_npwp' => $extracted['client_npwp'] ?? null,
+                'importir_alamat' => $extracted['client_address'] ?? null,
+            ],
+            'pengangkut' => [
+                'nama_sarana_pengangkut' => $extracted['vessel_name'] ?? null,
+                'nomor_voyage' => $extracted['voyage_number'] ?? null,
+                'cara_angkut' => $extracted['cara_pengangkutan'] ?? '1',
+                'pelabuhan_muat' => $extracted['port_of_loading_code'] ?? $extracted['port_of_loading'] ?? null,
+                'pelabuhan_bongkar' => $extracted['port_of_discharge_code'] ?? $extracted['port_of_discharge'] ?? null,
+                'tanggal_tiba' => $extracted['eta'] ?? null,
+            ],
+            'transaksi' => [
+                'kode_valuta' => $extracted['currency'] ?? 'USD',
+                'ndbm_kurs' => (float) ($extracted['ndbm_kurs'] ?? 0),
+                'kode_incoterm' => $extracted['incoterm'] ?? null,
+                'cif' => (float) ($extracted['total_cif'] ?? 0),
+                'fob' => (float) ($extracted['total_fob'] ?? $extracted['total_cif'] ?? 0),
+                'freight' => (float) ($extracted['freight'] ?? 0),
+                'asuransi' => (float) ($extracted['insurance'] ?? 0),
+                'bruto' => (float) ($extracted['total_bruto'] ?? 0),
+                'netto' => (float) ($extracted['total_netto'] ?? 0),
+            ],
+            'kemasan' => [
+                'total_kemasan' => (int) ($extracted['total_kemasan'] ?? 0),
+                'jenis_kemasan' => $extracted['jenis_kemasan'] ?? 'PK',
+            ],
+            'kontainer' => [
+                'total_kontainer' => (int) ($extracted['total_kontainer'] ?? 0),
+                'nomor_kontainer' => $extracted['nomor_kontainer'] ?? '',
+                'details' => $extracted['container_details'] ?? [],
+            ],
+            'dokumen_nomor' => [
+                'bl' => $extracted['bl_number'] ?? null,
+                'tgl_bl' => $extracted['tgl_bl'] ?? ($extracted['invoice_date'] ?? null),
+                'invoice' => $extracted['invoice_number'] ?? null,
+                'tgl_invoice' => $extracted['invoice_date'] ?? null,
+                'coo' => $extracted['coo_number'] ?? null,
+                'sc_po' => $extracted['sc_po_number'] ?? null,
+            ],
+            'items' => $extracted['items'] ?? [],
+        ];
+
+        $currency = $syncData['transaksi']['kode_valuta'];
+        $summary = [
+            'supplier' => $syncData['entitas']['supplier_nama'] ?: '-',
+            'bl' => $syncData['dokumen_nomor']['bl'] ?: '-',
+            'invoice' => $syncData['dokumen_nomor']['invoice'] ?: '-',
+            'vessel' => trim(($syncData['pengangkut']['nama_sarana_pengangkut'] ?? '') . ' ' . ($syncData['pengangkut']['nomor_voyage'] ?? '')) ?: '-',
+            'fob' => $currency . ' ' . number_format((float) $syncData['transaksi']['fob'], 2),
+            'bruto' => number_format((float) $syncData['transaksi']['bruto'], 2) . ' KGM',
+            'containers' => $syncData['kontainer']['nomor_kontainer'] ?: '-',
+            'items_count' => count($syncData['items']),
+        ];
+
+        return [
+            'sync_data' => $syncData,
+            'summary' => $summary,
         ];
     }
 
@@ -1049,66 +1190,14 @@ class BC20Controller extends Controller implements HasMiddleware
                 'IMPORT'
             );
 
-            // Susun data sinkronisasi untuk Wizard BC 2.0 (9 Tahap)
-            $syncData = [
-                'entitas' => [
-                    'supplier_nama' => $extracted['supplier_nama'] ?? null,
-                    'supplier_negara' => $extracted['supplier_negara'] ?? null,
-                    'supplier_alamat' => $extracted['supplier_alamat'] ?? null,
-                    'seller_nama' => $extracted['supplier_nama'] ?? null,
-                    'seller_negara' => $extracted['supplier_negara'] ?? null,
-                    'seller_alamat' => $extracted['supplier_alamat'] ?? null,
-                    'importir_nama' => $extracted['client_name'] ?? null,
-                    'importir_npwp' => $extracted['client_npwp'] ?? null,
-                ],
-                'pengangkut' => [
-                    'nama_sarana_pengangkut' => $extracted['nama_kapal'] ?? null,
-                    'nomor_voyage' => $extracted['nomor_voyage'] ?? null,
-                    'cara_pengangkutan' => $extracted['cara_pengangkutan'] ?? '1',
-                    'pelabuhan_muat' => $extracted['pelabuhan_muat'] ?? null,
-                    'pelabuhan_bongkar' => $extracted['pelabuhan_bongkar'] ?? null,
-                    'perkiraan_tanggal_tiba' => $extracted['eta'] ?? null,
-                ],
-                'transaksi' => [
-                    'kode_valuta' => $extracted['kode_valuta'] ?? 'USD',
-                    'harga_barang' => (float) ($extracted['total_nilai_barang'] ?? 0),
-                    'freight' => (float) ($extracted['nilai_freight'] ?? 0),
-                    'asuransi' => (float) ($extracted['nilai_asuransi'] ?? 0),
-                    'berat_bruto' => (float) ($extracted['berat_bruto'] ?? 0),
-                    'berat_bersih' => (float) ($extracted['berat_netto'] ?? 0),
-                ],
-                'kemasan' => [
-                    'total_kemasan' => (int) ($extracted['total_kemasan'] ?? 0),
-                    'jenis_kemasan' => $extracted['jenis_kemasan'] ?? 'CT',
-                ],
-                'kontainer' => [
-                    'total_kontainer' => (int) ($extracted['total_kontainer'] ?? 0),
-                    'nomor_kontainer' => $extracted['nomor_kontainer'] ?? '',
-                ],
-                'dokumen_nomor' => [
-                    'bl' => $extracted['nomor_bl_awb'] ?? null,
-                    'tgl_bl' => $extracted['tgl_bl_awb'] ?? null,
-                    'invoice' => $extracted['nomor_invoice'] ?? null,
-                    'tgl_invoice' => $extracted['tgl_invoice'] ?? null,
-                ],
-                'items' => $extracted['items'] ?? [],
-            ];
+            $payload = $this->buildBc20WizardSyncPayload($extracted);
 
             return response()->json([
                 'success' => true,
                 'message' => 'Berhasil membaca ulang ' . count($filePaths) . ' berkas fisik PDF/dokumen dan mengekstrak data kepabeanan.',
                 'files_count' => count($filePaths),
-                'sync_data' => $syncData,
-                'summary' => [
-                    'supplier' => $extracted['supplier_nama'] ?? '-',
-                    'bl' => $extracted['nomor_bl_awb'] ?? '-',
-                    'invoice' => $extracted['nomor_invoice'] ?? '-',
-                    'vessel' => ($extracted['nama_kapal'] ?? '') . ' ' . ($extracted['nomor_voyage'] ?? ''),
-                    'fob' => ($extracted['kode_valuta'] ?? 'USD') . ' ' . number_format((float) ($extracted['total_nilai_barang'] ?? 0), 2),
-                    'bruto' => number_format((float) ($extracted['berat_bruto'] ?? 0), 2) . ' KGM',
-                    'containers' => $extracted['nomor_kontainer'] ?? '-',
-                    'items_count' => count($extracted['items'] ?? []),
-                ],
+                'sync_data' => $payload['sync_data'],
+                'summary' => $payload['summary'],
             ]);
         } catch (\Throwable $e) {
             return response()->json([

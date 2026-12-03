@@ -352,126 +352,7 @@ window.bc20WizardManager = function bc20WizardManager() {
                 const s = data.sync_data;
                 if (!s) throw new Error('Data ekstraksi kosong.');
 
-                // 1. Sinkron Entitas
-                if (s.entitas) {
-                    if (s.entitas.supplier_nama) this.w.entitas.supplier_nama = s.entitas.supplier_nama;
-                    if (s.entitas.supplier_negara) this.w.entitas.supplier_negara = s.entitas.supplier_negara;
-                    if (s.entitas.supplier_alamat) this.w.entitas.supplier_alamat = s.entitas.supplier_alamat;
-                    if (s.entitas.seller_nama) this.w.entitas.seller_nama = s.entitas.seller_nama;
-                    if (s.entitas.seller_negara) this.w.entitas.seller_negara = s.entitas.seller_negara;
-                    if (s.entitas.seller_alamat) this.w.entitas.seller_alamat = s.entitas.seller_alamat;
-                    if (s.entitas.importir_nama && (!this.w.entitas.importir_nama || this.w.entitas.importir_nama === 'PT. DANWIN UTAMA TEKNIK')) {
-                        this.w.entitas.importir_nama = s.entitas.importir_nama;
-                    }
-                    if (s.entitas.importir_npwp && !this.w.entitas.importir_npwp) {
-                        this.w.entitas.importir_npwp = s.entitas.importir_npwp;
-                    }
-                }
-
-                // 2. Sinkron Pengangkut
-                if (s.pengangkut) {
-                    if (s.pengangkut.nama_sarana_pengangkut) this.w.pengangkut.nama_sarana_pengangkut = s.pengangkut.nama_sarana_pengangkut;
-                    if (s.pengangkut.nomor_voyage) this.w.pengangkut.nomor_voyage = s.pengangkut.nomor_voyage;
-                    if (s.pengangkut.pelabuhan_muat) this.w.pengangkut.pelabuhan_muat = s.pengangkut.pelabuhan_muat;
-                    if (s.pengangkut.pelabuhan_bongkar) this.w.pengangkut.pelabuhan_bongkar = s.pengangkut.pelabuhan_bongkar;
-                    if (s.pengangkut.perkiraan_tanggal_tiba) this.w.pengangkut.tanggal_tiba = s.pengangkut.perkiraan_tanggal_tiba;
-                }
-
-                // 3. Sinkron Transaksi & Nilai
-                if (s.transaksi) {
-                    if (s.transaksi.kode_valuta) this.w.transaksi.kode_valuta = s.transaksi.kode_valuta;
-                    if (s.transaksi.harga_barang > 0) this.w.transaksi.fob = s.transaksi.harga_barang;
-                    if (s.transaksi.freight > 0) this.w.transaksi.freight = s.transaksi.freight;
-                    if (s.transaksi.asuransi > 0) this.w.transaksi.asuransi = s.transaksi.asuransi;
-                    if (s.transaksi.berat_bruto > 0) this.w.transaksi.bruto = s.transaksi.berat_bruto;
-                    if (s.transaksi.berat_bersih > 0) this.w.transaksi.netto = s.transaksi.berat_bersih;
-                }
-
-                // 4. Sinkron Nomor Dokumen (BL & Invoice)
-                if (s.dokumen_nomor) {
-                    if (s.dokumen_nomor.invoice) {
-                        const invDoc = this.w.dokumen.find(d => d.kodeDokumen === '380');
-                        if (invDoc) {
-                            invDoc.nomorDokumen = s.dokumen_nomor.invoice;
-                            if (s.dokumen_nomor.tgl_invoice) invDoc.tanggalDokumen = s.dokumen_nomor.tgl_invoice;
-                        }
-                    }
-                    if (s.dokumen_nomor.bl) {
-                        const blDoc = this.w.dokumen.find(d => d.kodeDokumen === '705' || d.kodeDokumen === '740');
-                        if (blDoc) {
-                            blDoc.nomorDokumen = s.dokumen_nomor.bl;
-                            if (s.dokumen_nomor.tgl_bl) blDoc.tanggalDokumen = s.dokumen_nomor.tgl_bl;
-                        }
-                    }
-                }
-
-                // 5. Sinkron Kontainer
-                if (s.kontainer && s.kontainer.nomor_kontainer) {
-                    const rawNums = s.kontainer.nomor_kontainer.split(/[\s,;\n]+/).filter(Boolean);
-                    if (rawNums.length > 0) {
-                        if (this.w.kontainer.length === 1 && !this.w.kontainer[0].nomorKontainer) {
-                            this.w.kontainer[0].nomorKontainer = rawNums[0];
-                            for (let k = 1; k < rawNums.length; k++) {
-                                this.w.kontainer.push({
-                                    seriKontainer: k + 1,
-                                    nomorKontainer: rawNums[k],
-                                    kodeUkuranKontainer: '40',
-                                    kodeJenisKontainer: '8',
-                                    kodeTipeKontainer: '1'
-                                });
-                            }
-                        }
-                    }
-                }
-
-                // 6. Sinkron Kemasan
-                if (s.kemasan && s.kemasan.total_kemasan > 0) {
-                    if (this.w.kemasan.length > 0) {
-                        this.w.kemasan[0].jumlahKemasan = s.kemasan.total_kemasan;
-                        if (s.kemasan.jenis_kemasan) {
-                            this.w.kemasan[0].kodeJenisKemasan = s.kemasan.jenis_kemasan;
-                        }
-                    }
-                }
-
-                // 7. Sinkron Barang jika ada item baru
-                if (Array.isArray(s.items) && s.items.length > 0) {
-                    if (this.w.barang.length === 1 && (!this.w.barang[0].uraian || this.w.barang[0].uraian === 'Barang Impor Umum' || !this.w.barang[0].fob)) {
-                        this.w.barang = [];
-                    }
-                    if (this.w.barang.length === 0) {
-                        s.items.forEach((it, idx) => {
-                            this.w.barang.push({
-                                seri: idx + 1,
-                                group: 1,
-                                hs_code: it.pos_tarif || '84713020',
-                                pernyataan_lartas: it.has_lartas ? 'LARTAS' : 'NON',
-                                uraian: it.uraian_barang || 'Item Barang',
-                                merk: it.merk || 'TANPA MEREK',
-                                tipe: it.tipe || 'TANPA TIPE',
-                                spesifikasi: it.spesifikasi || '-',
-                                negara_asal: s.entitas?.supplier_negara || 'CN',
-                                jumlah: it.jumlah_satuan || 1,
-                                satuan: it.kode_satuan || 'PCE',
-                                jumlah_kemasan: it.jumlah_kemasan || 1,
-                                kemasan: it.jenis_kemasan || 'CT',
-                                netto: it.berat_netto || 0,
-                                bruto: it.berat_bruto || 0,
-                                fob: it.nilai_barang || 0,
-                                tarif_bm: 0,
-                                tarif_ppn: 11,
-                                tarif_pph: 2.5,
-                                kode_fasilitas_bm: '1',
-                                kode_fasilitas_ppn: '1',
-                                kode_fasilitas_pph: '1',
-                                barang_dokumen: [],
-                                hs_info: it.pos_tarif_desc || ''
-                            });
-                        });
-                    }
-                }
-
-                this.recalculatePungutan(false);
+                this.applyExtractedSyncData(s);
                 this.showToast(data.message);
                 if (window.lucide) window.lucide.createIcons();
             } catch (err) {
@@ -479,6 +360,151 @@ window.bc20WizardManager = function bc20WizardManager() {
             } finally {
                 this.resyncing = false;
             }
+        },
+
+        applyExtractedSyncData(s) {
+            if (!s) return;
+
+            // 0. Sinkron Header Kantor & Pelabuhan
+            if (s.header) {
+                if (s.header.kode_kantor && !this.w.header.kode_kantor) this.w.header.kode_kantor = s.header.kode_kantor;
+                if (s.header.pelabuhan_bongkar) this.w.header.pelabuhan_bongkar = s.header.pelabuhan_bongkar;
+            }
+
+            // 1. Sinkron Entitas
+            if (s.entitas) {
+                if (s.entitas.supplier_nama) this.w.entitas.supplier_nama = s.entitas.supplier_nama;
+                if (s.entitas.supplier_negara) this.w.entitas.supplier_negara = s.entitas.supplier_negara;
+                if (s.entitas.supplier_alamat) this.w.entitas.supplier_alamat = s.entitas.supplier_alamat;
+                if (s.entitas.seller_nama) this.w.entitas.seller_nama = s.entitas.seller_nama;
+                if (s.entitas.seller_negara) this.w.entitas.seller_negara = s.entitas.seller_negara;
+                if (s.entitas.seller_alamat) this.w.entitas.seller_alamat = s.entitas.seller_alamat;
+                if (s.entitas.importir_nama && !this.w.entitas.importir_nama) {
+                    this.w.entitas.importir_nama = s.entitas.importir_nama;
+                }
+                if (s.entitas.importir_npwp && !this.w.entitas.importir_npwp) {
+                    this.w.entitas.importir_npwp = s.entitas.importir_npwp;
+                }
+                if (s.entitas.importir_alamat && !this.w.entitas.importir_alamat) {
+                    this.w.entitas.importir_alamat = s.entitas.importir_alamat;
+                }
+            }
+
+            // 2. Sinkron Pengangkut
+            if (s.pengangkut) {
+                if (s.pengangkut.cara_angkut) this.w.pengangkut.cara_angkut = s.pengangkut.cara_angkut;
+                if (s.pengangkut.nama_sarana_pengangkut) this.w.pengangkut.nama_sarana_pengangkut = s.pengangkut.nama_sarana_pengangkut;
+                if (s.pengangkut.nomor_voyage) this.w.pengangkut.nomor_voyage = s.pengangkut.nomor_voyage;
+                if (s.pengangkut.pelabuhan_muat) this.w.pengangkut.pelabuhan_muat = s.pengangkut.pelabuhan_muat;
+                if (s.pengangkut.pelabuhan_bongkar) this.w.pengangkut.pelabuhan_bongkar = s.pengangkut.pelabuhan_bongkar;
+                if (s.pengangkut.tanggal_tiba) this.w.pengangkut.tanggal_tiba = s.pengangkut.tanggal_tiba;
+            }
+
+            // 3. Sinkron Transaksi & Nilai (mendukung key CEISA & kompatibilitas)
+            if (s.transaksi) {
+                const cifVal = Number(s.transaksi.cif ?? s.transaksi.harga_barang ?? 0);
+                const fobVal = Number(s.transaksi.fob ?? s.transaksi.harga_barang ?? 0);
+                const frVal = Number(s.transaksi.freight ?? 0);
+                const insVal = Number(s.transaksi.asuransi ?? 0);
+                const brVal = Number(s.transaksi.bruto ?? s.transaksi.berat_bruto ?? 0);
+                const netVal = Number(s.transaksi.netto ?? s.transaksi.berat_bersih ?? 0);
+
+                if (s.transaksi.kode_valuta) this.w.transaksi.kode_valuta = s.transaksi.kode_valuta;
+                if (Number(s.transaksi.ndbm_kurs || 0) > 0) this.w.transaksi.ndbm_kurs = Number(s.transaksi.ndbm_kurs);
+                if (s.transaksi.kode_incoterm) this.w.transaksi.kode_incoterm = s.transaksi.kode_incoterm;
+                if (fobVal > 0) this.w.transaksi.fob = fobVal;
+                else if (cifVal > 0) this.w.transaksi.fob = cifVal;
+                if (frVal > 0) this.w.transaksi.freight = frVal;
+                if (insVal > 0) this.w.transaksi.asuransi = insVal;
+                if (brVal > 0) this.w.transaksi.bruto = brVal;
+                if (netVal > 0) this.w.transaksi.netto = netVal;
+            }
+
+            // 4. Sinkron Nomor Dokumen (Invoice, BL/AWB, COO)
+            if (s.dokumen_nomor && Array.isArray(this.w.dokumen)) {
+                if (s.dokumen_nomor.invoice) {
+                    const invDoc = this.w.dokumen.find(d => d.kodeDokumen === '380');
+                    if (invDoc) {
+                        invDoc.nomorDokumen = s.dokumen_nomor.invoice;
+                        if (s.dokumen_nomor.tgl_invoice) invDoc.tanggalDokumen = s.dokumen_nomor.tgl_invoice;
+                    }
+                }
+                if (s.dokumen_nomor.bl) {
+                    const blDoc = this.w.dokumen.find(d => ['704', '705', '740', '741'].includes(d.kodeDokumen));
+                    if (blDoc) {
+                        blDoc.nomorDokumen = s.dokumen_nomor.bl;
+                        if (s.dokumen_nomor.tgl_bl) blDoc.tanggalDokumen = s.dokumen_nomor.tgl_bl;
+                    }
+                }
+            }
+
+            // 5. Sinkron Kontainer berdasarkan detail ukuran & tipe aktual
+            if (s.kontainer && (s.kontainer.nomor_kontainer || (Array.isArray(s.kontainer.details) && s.kontainer.details.length > 0))) {
+                const details = Array.isArray(s.kontainer.details) && s.kontainer.details.length > 0
+                    ? s.kontainer.details
+                    : s.kontainer.nomor_kontainer.split(/[\s,;\n]+/).filter(Boolean).map((num, idx) => ({
+                        seri: idx + 1, nomor: num, ukuran: '40', jenis: 'F', tipe: '8'
+                    }));
+                if (details.length > 0 && (this.w.kontainer.length === 0 || (this.w.kontainer.length === 1 && !this.w.kontainer[0].nomorKontainer))) {
+                    this.w.kontainer = details.map((c, idx) => ({
+                        seriKontainer: idx + 1,
+                        nomorKontainer: c.nomor,
+                        kodeUkuranKontainer: String(c.ukuran || '40'),
+                        kodeJenisKontainer: String(c.tipe || '8'),
+                        kodeTipeKontainer: c.jenis === 'F' ? '1' : String(c.jenis || '1'),
+                    }));
+                }
+            }
+
+            // 6. Sinkron Kemasan
+            if (s.kemasan && s.kemasan.total_kemasan > 0) {
+                if (this.w.kemasan.length > 0) {
+                    this.w.kemasan[0].jumlahKemasan = s.kemasan.total_kemasan;
+                    if (s.kemasan.jenis_kemasan) {
+                        this.w.kemasan[0].kodeJenisKemasan = s.kemasan.jenis_kemasan;
+                    }
+                }
+            }
+
+            // 7. Sinkron Barang jika ada item hasil ekstraksi
+            if (Array.isArray(s.items) && s.items.length > 0) {
+                if (this.w.barang.length === 1 && (!this.w.barang[0].uraian || this.w.barang[0].uraian === 'Barang Impor Umum' || !Number(this.w.barang[0].fob))) {
+                    this.w.barang = [];
+                }
+                if (this.w.barang.length === 0) {
+                    s.items.forEach((it, idx) => {
+                        const rawHs = String(it.kode_hs ?? it.pos_tarif ?? '').replace(/\./g, '');
+                        this.w.barang.push({
+                            seri: idx + 1,
+                            group: 1,
+                            hs_code: rawHs,
+                            pernyataan_lartas: it.has_lartas ? 'LARTAS' : 'NON',
+                            uraian: it.uraian_barang || '',
+                            merk: it.merk || 'TANPA MEREK',
+                            tipe: it.tipe || 'TANPA TIPE',
+                            spesifikasi: it.spesifikasi || '-',
+                            negara_asal: it.negara_asal || s.entitas?.supplier_negara || '',
+                            jumlah: Number(it.jumlah_satuan ?? it.jumlah_kemasan ?? 1),
+                            satuan: it.satuan_barang || it.kode_satuan || 'PCE',
+                            jumlah_kemasan: Number(it.jumlah_kemasan ?? 1),
+                            kemasan: it.jenis_kemasan || s.kemasan?.jenis_kemasan || 'PK',
+                            netto: Number(it.berat_netto ?? 0),
+                            bruto: Number(it.berat_bruto ?? 0),
+                            fob: Number(it.nilai_fob ?? it.nilai_barang ?? 0),
+                            tarif_bm: Number(it.tarif_bm_persen ?? it.tarif_bm ?? 0),
+                            tarif_ppn: Number(it.tarif_ppn_persen ?? it.tarif_ppn ?? 11),
+                            tarif_pph: Number(it.tarif_pph_persen ?? it.tarif_pph ?? 2.5),
+                            kode_fasilitas_bm: '1',
+                            kode_fasilitas_ppn: '1',
+                            kode_fasilitas_pph: '1',
+                            barang_dokumen: [],
+                            hs_info: it.hs_legal_basis || it.pos_tarif_desc || ''
+                        });
+                    });
+                }
+            }
+
+            this.recalculatePungutan(false);
         },
 
         previewDocumentRow(doc) {
@@ -728,6 +754,9 @@ window.bc20WizardManager = function bc20WizardManager() {
                 }
                 if (data.dokumen) {
                     this.w.dokumen = data.dokumen;
+                }
+                if (data.sync_data) {
+                    this.applyExtractedSyncData(data.sync_data);
                 }
 
                 this.showToast(data.message || 'Bundle dokumen berhasil diproses.');

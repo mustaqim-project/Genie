@@ -747,19 +747,139 @@ function bc30WizardManager() {
                 if (!res.ok || !data.success) throw new Error(data.message || 'Gagal sinkronisasi OCR.');
 
                 const sd = data.sync_data || {};
-                if (sd.entitas?.buyer_nama) this.w.entitas.buyer_nama = sd.entitas.buyer_nama;
-                if (sd.entitas?.buyer_negara) this.w.entitas.buyer_negara = sd.entitas.buyer_negara;
-                if (sd.pengangkut?.nama_sarana_pengangkut) this.w.pengangkut.nama_sarana_pengangkut = sd.pengangkut.nama_sarana_pengangkut;
-                if (sd.pengangkut?.voyage_no) this.w.pengangkut.voyage_no = sd.pengangkut.voyage_no;
-                if (sd.transaksi?.fob > 0) this.w.transaksi.fob = sd.transaksi.fob;
-                if (sd.transaksi?.bruto > 0) this.w.kemasan.bruto = sd.transaksi.bruto;
-                if (sd.transaksi?.netto > 0) this.w.kemasan.netto = sd.transaksi.netto;
+                this.applyExtractedSyncData(sd);
                 this.showToast(data.message || 'Ekstraksi OCR berhasil disinkronkan.');
             } catch (err) {
                 this.showToast(err.message || 'Gagal membaca berkas dokumen.', 'error');
             } finally {
                 this.resyncing = false;
             }
+        },
+
+        applyExtractedSyncData(sd) {
+            if (!sd) return;
+
+            // 1. Header Kantor & Pelabuhan Ekspor/Bongkar
+            if (sd.header) {
+                if (sd.header.kode_kantor && !this.w.header.kode_kantor) this.w.header.kode_kantor = sd.header.kode_kantor;
+                if (sd.header.pelabuhan_muat) this.w.header.pelabuhan_muat = sd.header.pelabuhan_muat;
+                if (sd.header.pelabuhan_ekspor) this.w.header.pelabuhan_ekspor = sd.header.pelabuhan_ekspor;
+                if (sd.header.pelabuhan_bongkar) this.w.header.pelabuhan_bongkar = sd.header.pelabuhan_bongkar;
+            }
+
+            // 2. Entitas Eksportir & Buyer
+            if (sd.entitas) {
+                if (sd.entitas.buyer_nama) this.w.entitas.buyer_nama = sd.entitas.buyer_nama;
+                if (sd.entitas.buyer_negara) this.w.entitas.buyer_negara = sd.entitas.buyer_negara;
+                if (sd.entitas.buyer_alamat) this.w.entitas.buyer_alamat = sd.entitas.buyer_alamat;
+                if (sd.entitas.eksportir_nama && !this.w.entitas.eksportir_nama) this.w.entitas.eksportir_nama = sd.entitas.eksportir_nama;
+                if (sd.entitas.eksportir_npwp && !this.w.entitas.eksportir_npwp) this.w.entitas.eksportir_npwp = sd.entitas.eksportir_npwp;
+                if (sd.entitas.eksportir_alamat && !this.w.entitas.eksportir_alamat) this.w.entitas.eksportir_alamat = sd.entitas.eksportir_alamat;
+            }
+
+            // 3. Pengangkut & Tanggal Ekspor
+            if (sd.pengangkut) {
+                if (sd.pengangkut.cara_angkut) this.w.pengangkut.cara_angkut = sd.pengangkut.cara_angkut;
+                if (sd.pengangkut.nama_sarana_pengangkut) this.w.pengangkut.nama_sarana_pengangkut = sd.pengangkut.nama_sarana_pengangkut;
+                if (sd.pengangkut.voyage_no) this.w.pengangkut.voyage_no = sd.pengangkut.voyage_no;
+                if (sd.pengangkut.tanggal_ekspor) this.w.pengangkut.tanggal_ekspor = sd.pengangkut.tanggal_ekspor;
+            }
+
+            // 4. Dokumen Pelengkap (Invoice & B/L)
+            if (sd.dokumen_nomor && Array.isArray(this.w.dokumen)) {
+                if (sd.dokumen_nomor.invoice) {
+                    const invDoc = this.w.dokumen.find(d => d.kodeDokumen === '380');
+                    if (invDoc) {
+                        invDoc.nomorDokumen = sd.dokumen_nomor.invoice;
+                        if (sd.dokumen_nomor.tgl_invoice) invDoc.tanggalDokumen = sd.dokumen_nomor.tgl_invoice;
+                    }
+                }
+                if (sd.dokumen_nomor.bl) {
+                    const blDoc = this.w.dokumen.find(d => ['704', '705', '740', '741'].includes(d.kodeDokumen));
+                    if (blDoc) {
+                        blDoc.nomorDokumen = sd.dokumen_nomor.bl;
+                        if (sd.dokumen_nomor.tgl_bl) blDoc.tanggalDokumen = sd.dokumen_nomor.tgl_bl;
+                    }
+                }
+            }
+
+            // 5. Transaksi & Kurs
+            if (sd.transaksi) {
+                if (sd.transaksi.kode_valuta) this.w.transaksi.kode_valuta = sd.transaksi.kode_valuta;
+                if (Number(sd.transaksi.ndbm_kurs || 0) > 0) this.w.transaksi.ndbm_kurs = Number(sd.transaksi.ndbm_kurs);
+                if (sd.transaksi.kode_incoterm) this.w.transaksi.kode_incoterm = sd.transaksi.kode_incoterm;
+                if (Number(sd.transaksi.fob || 0) > 0) this.w.transaksi.fob = Number(sd.transaksi.fob);
+                if (Number(sd.transaksi.freight || 0) > 0) this.w.transaksi.freight = Number(sd.transaksi.freight);
+                if (Number(sd.transaksi.asuransi || 0) > 0) this.w.transaksi.asuransi = Number(sd.transaksi.asuransi);
+                if (Number(sd.transaksi.bruto || 0) > 0) this.w.kemasan.bruto = Number(sd.transaksi.bruto);
+                if (Number(sd.transaksi.netto || 0) > 0) this.w.kemasan.netto = Number(sd.transaksi.netto);
+            }
+
+            // 6. Kemasan & Kontainer
+            if (sd.kemasan) {
+                if (Number(sd.kemasan.total_kemasan || 0) > 0) {
+                    this.w.kemasan.jumlah_kemasan = Number(sd.kemasan.total_kemasan);
+                    if (Array.isArray(this.w.kemasan.rows) && this.w.kemasan.rows.length > 0) {
+                        this.w.kemasan.rows[0].jumlah = Number(sd.kemasan.total_kemasan);
+                        if (sd.kemasan.jenis_kemasan) {
+                            this.w.kemasan.rows[0].jenis = sd.kemasan.jenis_kemasan;
+                            this.w.kemasan.kode_kemasan = sd.kemasan.jenis_kemasan;
+                        }
+                    }
+                }
+                if (sd.kemasan.nomor_kontainer || (Array.isArray(sd.kemasan.details) && sd.kemasan.details.length > 0)) {
+                    const details = Array.isArray(sd.kemasan.details) && sd.kemasan.details.length > 0
+                        ? sd.kemasan.details
+                        : sd.kemasan.nomor_kontainer.split(/[\s,;\n]+/).filter(Boolean).map((num, idx) => ({
+                            seri: idx + 1, nomor: num, ukuran: '40', jenis: 'F', tipe: '8'
+                        }));
+                    if (details.length > 0 && (!Array.isArray(this.w.kemasan.kontainer_rows) || this.w.kemasan.kontainer_rows.length === 0)) {
+                        this.w.kemasan.kontainer_rows = details.map((c, idx) => ({
+                            seri: idx + 1,
+                            nomor: c.nomor,
+                            ukuran: String(c.ukuran || '40'),
+                            jenis: String(c.jenis || 'F'),
+                            tipe: String(c.tipe || '8'),
+                        }));
+                        this.w.kemasan.nomor_kontainer = details.map(c => c.nomor).join(', ');
+                        this.w.kemasan.total_kontainer = details.length;
+                    }
+                }
+            }
+
+            // 7. Barang Ekspor
+            if (Array.isArray(sd.items) && sd.items.length > 0) {
+                if (this.w.barang.length === 1 && (!this.w.barang[0].uraian || !Number(this.w.barang[0].fob))) {
+                    this.w.barang = [];
+                }
+                if (this.w.barang.length === 0) {
+                    sd.items.forEach((it, idx) => {
+                        const rawHs = String(it.kode_hs ?? it.pos_tarif ?? '').replace(/\./g, '');
+                        this.w.barang.push({
+                            seri: idx + 1,
+                            hs_code: rawHs,
+                            uraian: it.uraian_barang || '',
+                            merk: it.merk || 'TANPA MEREK',
+                            tipe: it.tipe || 'TANPA TIPE',
+                            ukuran: it.ukuran || '-',
+                            jumlah: Number(it.jumlah_satuan ?? it.jumlah_kemasan ?? 1),
+                            satuan: it.satuan_barang || it.kode_satuan || 'PCE',
+                            jumlah_kemasan: Number(it.jumlah_kemasan ?? 1),
+                            kemasan: it.jenis_kemasan || sd.kemasan?.jenis_kemasan || 'PK',
+                            netto: Number(it.berat_netto ?? 0),
+                            fob: Number(it.nilai_fob ?? it.nilai_barang ?? 0),
+                            tarif_bk: Number(it.tarif_bk_persen ?? 0),
+                            nilai_dana_sawit: 0,
+                            daerah_asal: it.negara_asal || 'ID',
+                            pernyataan_lartas: it.has_lartas ? 'LARTAS' : 'NON',
+                            has_lartas: Boolean(it.has_lartas),
+                            barang_dokumen: [],
+                        });
+                    });
+                }
+            }
+
+            this.recalculatePungutan();
         },
 
         async handleWizardBundleUpload(event) {
@@ -786,6 +906,7 @@ function bc30WizardManager() {
                     }
                 }
                 if (data.dokumen) this.w.dokumen = data.dokumen;
+                if (data.sync_data) this.applyExtractedSyncData(data.sync_data);
                 this.showToast(data.message || 'Bundle ekspor berhasil diproses.');
             } catch (err) {
                 this.showToast(err.message || 'Gagal memproses bundle berkas.', 'error');

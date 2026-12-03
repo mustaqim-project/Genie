@@ -2,8 +2,10 @@
 
 namespace App\Services\Shipment;
 
+use App\Models\CeisaReference;
 use App\Models\Client;
 use App\Models\ShippingVendor;
+use App\Models\TaxRule;
 use App\Services\Ceisa\CeisaHsCodeService;
 use App\Services\Ceisa\CeisaKursService;
 use App\Services\Security\DocumentUploadGuard;
@@ -115,18 +117,20 @@ class DocumentExtractionService
         }
         $client = $this->detectClient($clientText, $selectedClientId);
 
-        // 5. Deteksi Eksportir / Supplier Luar Negeri
-        $exporterData = $this->detectExporter($rawTextCombined);
+        // 5. Deteksi Eksportir / Supplier (BC 2.0) atau Buyer / Consignee (BC 3.0)
+        $exporterData = $this->detectExporter($rawTextCombined, $isExport);
         if ($aiUsed) {
-            $exporterData['name'] = $exporterData['name'] ?? ($aiBundle['partner_name'] ?? $aiBundle['shipper_name'] ?? null);
-            $exporterData['address'] = $exporterData['address'] ?? ($aiBundle['partner_address'] ?? null);
+            $exporterData['name'] = $exporterData['name'] ?? ($aiBundle['partner_name'] ?? $aiBundle['shipper_name'] ?? $aiBundle['buyer_nama'] ?? null);
+            $exporterData['address'] = $exporterData['address'] ?? ($aiBundle['partner_address'] ?? $aiBundle['buyer_alamat'] ?? null);
+            $exporterData['country'] = $exporterData['country'] ?? ($aiBundle['partner_country'] ?? $aiBundle['buyer_negara'] ?? null);
         }
 
-        // 6. Deteksi Nomor B/L atau AWB
+        // 6. Deteksi Nomor B/L atau AWB & Tanggal B/L
         $blNumber = $this->detectBlNumber($rawTextCombined, $fileNames, $shippingVendor);
         if ($aiUsed && !empty($aiBundle['bl_number'])) {
             $blNumber = (string) $aiBundle['bl_number'];
         }
+        $blDate = $this->detectBlDate($rawTextCombined);
 
         // 7. Deteksi Nomor Invoice & Tanggal
         $invoiceInfo = $this->detectInvoiceHeader($rawTextCombined);
@@ -134,8 +138,11 @@ class DocumentExtractionService
             $invoiceInfo['number'] = !empty($aiBundle['invoice_number']) ? (string) $aiBundle['invoice_number'] : $invoiceInfo['number'];
             $invoiceInfo['date'] = !empty($aiBundle['invoice_date']) ? (string) $aiBundle['invoice_date'] : ($aiBundle['bl_date'] ?? $invoiceInfo['date']);
         }
+        if (!$blDate && !empty($invoiceInfo['date'])) {
+            $blDate = $invoiceInfo['date'];
+        }
 
-        // 8. Deteksi Sarana Pengangkut (Vessel & Voyage)
+        // 8. Deteksi Sarana Pengangkut (Vessel / Flight & Voyage)
         $vesselData = $this->detectVesselAndVoyage($rawTextCombined, $shippingVendor);
         if ($aiUsed) {
             $vesselData['name'] = !empty($aiBundle['vessel_name']) ? (string) $aiBundle['vessel_name'] : $vesselData['name'];
@@ -144,12 +151,33 @@ class DocumentExtractionService
                 : $vesselData['voyage'];
         }
 
-        // 9. Deteksi Pelabuhan Muat & Bongkar
+        // 9. Deteksi Pelabuhan Muat, Bongkar, & Kantor Pabean dari CeisaReference
         $ports = $this->detectPorts($rawTextCombined, $isExport);
         if ($aiUsed) {
-            $ports['pol'] = !empty($aiBundle['port_of_loading']) ? (string) $aiBundle['port_of_loading'] : $ports['pol'];
-            $ports['pod'] = !empty($aiBundle['port_of_discharge']) ? (string) $aiBundle['port_of_discharge'] : $ports['pod'];
+            if (!empty($aiBundle['port_of_loading'])) {
+                $polResolved = $this->resolvePortFromReference((string) $aiBundle['port_of_loading']);
+                $ports['pol'] = $polResolved['code'] ?? (string) $aiBundle['port_of_loading'];
+                $ports['pol_code'] = $polResolved['code'] ?? $ports['pol_code'];
+            }
+            if (!empty($aiBundle['port_of_discharge'])) {
+                $podResolved = $this->resolvePortFromReference((string) $aiBundle['port_of_discharge']);
+                $ports['pod'] = $podResolved['code'] ?? (string) $aiBundle['port_of_discharge'];
+                $ports['pod_code'] = $podResolved['code'] ?? $ports['pod_code'];
+            }
         }
+        if (empty($exporterData['country'])) {
+            $targetPortCode = $isExport ? ($ports['pod_code'] ?? null) : ($ports['pol_code'] ?? null);
+            if ($targetPortCode && strlen($targetPortCode) >= 2) {
+                $candCountry = strtoupper(substr($targetPortCode, 0, 2));
+                $negaraOpts = CeisaReference::options('negara');
+                if (empty($negaraOpts) || isset($negaraOpts[$candCountry])) {
+                    $exporterData['country'] = $candCountry;
+                }
+            }
+        }
+
+        // Deteksi Cara Pengangkutan CEISA ('1' Laut, '4' Udara)
+        $caraAngkut = $this->detectTransportMode($rawTextCombined, $fileNames, $ports, $blNumber);
 
         // 10. Deteksi Tanggal ETA & ETD
         $etaDate = $this->detectEtaDate($rawTextCombined, $invoiceInfo['date'] ?? null);
@@ -186,6 +214,7 @@ class DocumentExtractionService
             $containerData['numbers'] = implode(', ', $normalizedContainers['valid_numbers']);
             $containerData['count'] = max((int) ($containerData['count'] ?? 0), count($normalizedContainers['valid_numbers']));
         }
+        $containerDetails = $this->buildContainerDetails($normalizedContainers['valid_numbers'] ?? [], $rawTextCombined);
 
         // 12. Deteksi Kemasan & Bobot (Gross / Net Weight)
         $packageData = $this->detectPackagingAndWeights($rawTextCombined);
@@ -194,7 +223,7 @@ class DocumentExtractionService
                 $packageData['total_kemasan'] = (int) $aiBundle['total_kemasan'];
             }
             if (!empty($aiBundle['jenis_kemasan'])) {
-                $packageData['jenis_kemasan'] = (string) $aiBundle['jenis_kemasan'];
+                $packageData['jenis_kemasan'] = $this->normalizeKemasanCode((string) $aiBundle['jenis_kemasan']);
             }
             $aiBruto = $aiBundle['total_bruto'] ?? $aiBundle['gross_weight_kg'] ?? null;
             if ($aiBruto !== null && (float) $aiBruto > 0) {
@@ -227,7 +256,15 @@ class DocumentExtractionService
             if (isset($aiBundle['freight']) && (float) $aiBundle['freight'] > 0) {
                 $commercialData['freight'] = (float) $aiBundle['freight'];
             }
+            if (isset($aiBundle['insurance']) && (float) $aiBundle['insurance'] > 0) {
+                $commercialData['insurance'] = (float) $aiBundle['insurance'];
+            }
+            if (!empty($aiBundle['incoterm'])) {
+                $commercialData['incoterm'] = strtoupper((string) $aiBundle['incoterm']);
+            }
         }
+        $commercialData['exporter_country'] = $exporterData['country'] ?? null;
+        $defaultPpnRate = TaxRule::activeRate('PPN_UMUM', null, 11.0);
 
         // 14. Deteksi Rincian Item Barang Kargo & Pos Tarif HS Code BTKI 2022
         $cargoItems = [];
@@ -252,14 +289,15 @@ class DocumentExtractionService
                     'kode_hs' => $rawHs !== '' ? $rawHs : ($tariff['code'] ?? null),
                     'hs_confidence_score' => (float) ($aiItem['hs_confidence_score'] ?? ($tariff['confidence_score'] ?? 0.95)),
                     'hs_legal_basis' => $tariff['legal'] ?? 'AI Bundle Extraction BTKI 2022',
-                    'negara_asal' => $aiItem['negara_asal'] ?? ($isExport ? 'ID' : 'CN'),
+                    'negara_asal' => $aiItem['negara_asal'] ?? ($isExport ? 'ID' : ($exporterData['country'] ?? '')),
                     'jumlah_kemasan' => (int) ($aiItem['jumlah_kemasan'] ?? 1),
-                    'jenis_kemasan' => $aiItem['jenis_kemasan'] ?? ($tariff['satuan'] ?? 'CTN'),
+                    'jenis_kemasan' => $this->normalizeKemasanCode($aiItem['jenis_kemasan'] ?? ($packageData['jenis_kemasan'] ?? 'PK')),
+                    'satuan_barang' => strtoupper((string) ($aiItem['satuan_barang'] ?? ($tariff['satuan'] ?? 'PCE'))),
                     'berat_netto' => (float) ($aiItem['berat_netto'] ?? 0),
                     'berat_bruto' => (float) ($aiItem['berat_bruto'] ?? 0),
                     'nilai_fob' => (float) ($aiItem['nilai_fob'] ?? 0),
                     'tarif_bm_persen' => (float) ($tariff['bm'] ?? 0.0),
-                    'tarif_ppn_persen' => (float) ($tariff['ppn'] ?? 11.0),
+                    'tarif_ppn_persen' => (float) ($tariff['ppn'] ?? $defaultPpnRate),
                     'tarif_pph_persen' => (float) ($tariff['pph'] ?? 2.5),
                     'has_lartas' => (bool) ($tariff['has_lartas'] ?? false),
                     'lartas_info' => $tariff['lartas'] ?? 'Non-Lartas',
@@ -312,32 +350,46 @@ class DocumentExtractionService
             'client_address' => $client?->address ?? ($aiUsed ? ($aiBundle['client_address'] ?? null) : null),
             'exporter_name' => $exporterData['name'],
             'exporter_address' => $exporterData['address'],
+            'exporter_country' => $exporterData['country'] ?? null,
+            'supplier_nama' => !$isExport ? $exporterData['name'] : null,
+            'supplier_alamat' => !$isExport ? $exporterData['address'] : null,
+            'supplier_negara' => !$isExport ? ($exporterData['country'] ?? null) : null,
+            'buyer_nama' => $isExport ? $exporterData['name'] : null,
+            'buyer_alamat' => $isExport ? $exporterData['address'] : null,
+            'buyer_negara' => $isExport ? ($exporterData['country'] ?? null) : null,
             'shipping_vendor_id' => $shippingVendor?->id,
             'shipping_vendor_name' => $shippingVendor?->name,
             'type' => $isExport ? 'EXPORT' : 'IMPORT',
             'jenis_layanan' => $jenisLayanan,
+            'cara_pengangkutan' => $caraAngkut,
             'bl_number' => $blNumber,
             'invoice_number' => $invoiceInfo['number'],
             'invoice_date' => $invoiceInfo['date'],
-            'tgl_bl' => $invoiceInfo['date'],
+            'tgl_bl' => $blDate,
             'vessel_name' => $vesselData['name'],
             'voyage_number' => $vesselData['voyage'],
             'port_of_loading' => $ports['pol'],
             'port_of_discharge' => $ports['pod'],
+            'port_of_loading_code' => $ports['pol_code'] ?? null,
+            'port_of_discharge_code' => $ports['pod_code'] ?? null,
+            'kode_kantor' => $ports['kode_kantor'] ?? null,
             'place_of_delivery' => $ports['pod_delivery'] ?? null,
             'eta' => $etaDate?->format('Y-m-d'),
             'etd_date' => $bundleExtras['etd_date'],
             'free_time_days' => 7,
             'total_kontainer' => $containerData['count'],
             'nomor_kontainer' => $containerData['numbers'],
+            'container_details' => $containerDetails,
             'total_kemasan' => $packageData['total_kemasan'],
-            'jenis_kemasan' => $packageData['jenis_kemasan'],
+            'jenis_kemasan' => $packageData['jenis_kemasan'] ?: 'PK',
             'total_bruto' => $packageData['total_bruto'],
             'total_netto' => $packageData['total_netto'],
             'currency' => $commercialData['currency'],
+            'incoterm' => $commercialData['incoterm'] ?? null,
             'total_cif' => $commercialData['value'],
             'total_fob' => $commercialData['fob'] ?? $commercialData['value'],
             'freight' => $commercialData['freight'] ?? 0.0,
+            'insurance' => $commercialData['insurance'] ?? 0.0,
             'ndbm_kurs' => $commercialData['kurs'],
             'commodity_summary' => Str::limit((string) $commoditySummary, 250, ''),
             'coo_number' => $bundleExtras['coo_number'],
@@ -591,69 +643,154 @@ class DocumentExtractionService
     }
 
     /**
-     * Deteksi Eksportir / Supplier Asing
+     * Deteksi Eksportir / Supplier Asing (BC 2.0) atau Buyer / Consignee Asing (BC 3.0).
      */
-    protected function detectExporter(string $text): array
+    protected function detectExporter(string $text, bool $isExport = false): array
     {
         $name = null;
         $address = null;
+        $country = null;
 
-        if (preg_match('/(?:EXPORTER|SHIPPER|SUPPLIER)\s*:\s*(?:NO\s*:\s*[^\r\n]+[\r\n]+)?\s*([^\r\n]+)/i', $text, $m)) {
+        $pattern = $isExport
+            ? '/(?:CONSIGNEE|BUYER|PURCHASER|IMPORTER|TO)\s*:\s*(?:NO\s*:\s*[^\r\n]+[\r\n]+)?\s*([^\r\n]+)/i'
+            : '/(?:EXPORTER|SHIPPER|SUPPLIER|SELLER)\s*:\s*(?:NO\s*:\s*[^\r\n]+[\r\n]+)?\s*([^\r\n]+)/i';
+
+        if (preg_match($pattern, $text, $m)) {
             $candidate = trim($m[1]);
-            if ($candidate !== '') {
+            if ($candidate !== '' && !preg_match('/^(?:TO\s+ORDER|SAME\s+AS)/i', $candidate)) {
                 $name = $candidate;
             }
         }
 
-        if ($name && preg_match('/' . preg_quote($name, '/') . '[\r\n]+([^\r\n]{10,200})/i', $text, $m)) {
+        if ($name && preg_match('/' . preg_quote($name, '/') . '[\r\n]+([^\r\n]{6,220})/i', $text, $m)) {
             $cleanAddr = trim((string) preg_replace('/[\r\n\t]+/', ' ', $m[1]));
-            if (strlen($cleanAddr) > 10 && !preg_match('/^(?:DATE|BL#|INVOICE|IMPORTER|CONSIGNEE)/i', $cleanAddr)) {
+            if (strlen($cleanAddr) > 6 && !preg_match('/^(?:DATE|BL#|B\/L|AWB|INVOICE|IMPORTER|CONSIGNEE|SHIPPER|PORT|VESSEL)/i', $cleanAddr)) {
                 $address = $cleanAddr;
             }
+        }
+
+        if (preg_match('/(?:COUNTRY\s+OF\s+(?:ORIGIN|DESTINATION)|ORIGIN\s+COUNTRY|BUYER\s+COUNTRY|NEGARA\s+ASAL)[\s:#\-]+([A-Za-z\s]{2,40})/i', $text, $cm)) {
+            $country = $this->resolveCountryFromText($cm[1]);
+        }
+        if (!$country && ($address || $name)) {
+            $country = $this->resolveCountryFromText(trim(($name ?? '') . ' ' . ($address ?? '')));
+        }
+        if (!$country && !$isExport) {
+            $country = $this->resolveCountryFromText($text);
         }
 
         return [
             'name' => $name,
             'address' => $address,
+            'country' => $country,
         ];
     }
 
     /**
-     * Deteksi Vendor Pelayaran (Shipping Line)
+     * Resolusi kode negara ISO-2 dari CeisaReference 'negara' berdasarkan teks.
+     */
+    protected function resolveCountryFromText(string $text): ?string
+    {
+        $upper = strtoupper(trim($text));
+        if ($upper === '') {
+            return null;
+        }
+
+        $negaraOpts = CeisaReference::options('negara');
+        if (preg_match('/^\s*([A-Z]{2})\s*$/', $upper, $exactIso)) {
+            if (empty($negaraOpts) || isset($negaraOpts[$exactIso[1]])) {
+                return $exactIso[1];
+            }
+        }
+
+        // Cocokkan nama negara dari tabel CeisaReference ('China', 'Japan', 'Singapore', 'South Korea', dll.)
+        $matches = [];
+        foreach ($negaraOpts as $iso2 => $countryName) {
+            $cleanCountry = strtoupper(trim(preg_replace('/\s*\(.*?\)\s*/', '', (string) $countryName)));
+            if ($cleanCountry !== '' && strlen($cleanCountry) >= 4 && preg_match('/\b' . preg_quote($cleanCountry, '/') . '\b/i', $upper)) {
+                $matches[$iso2] = strlen($cleanCountry);
+            }
+        }
+
+        // Alias umum yang sering muncul di dokumen ekspor/impor internasional
+        $commonAliases = [
+            'PEOPLE\'S REPUBLIC OF CHINA' => 'CN',
+            'P.R. CHINA' => 'CN',
+            'PRC' => 'CN',
+            'UNITED STATES' => 'US',
+            'U.S.A' => 'US',
+            'USA' => 'US',
+            'UNITED KINGDOM' => 'GB',
+            'REPUBLIC OF KOREA' => 'KR',
+            'KOREA' => 'KR',
+            'TAIWAN' => 'TW',
+            'VIET NAM' => 'VN',
+            'NETHERLANDS' => 'NL',
+        ];
+        foreach ($commonAliases as $alias => $iso2) {
+            if (preg_match('/\b' . preg_quote($alias, '/') . '\b/i', $upper)) {
+                if (empty($negaraOpts) || isset($negaraOpts[$iso2])) {
+                    return $iso2;
+                }
+            }
+        }
+
+        if (!empty($matches)) {
+            arsort($matches);
+            return (string) array_key_first($matches);
+        }
+
+        return null;
+    }
+
+    /**
+     * Deteksi Vendor Pelayaran / Maskapai secara dinamis dari tabel ShippingVendor.
      */
     protected function detectShippingVendor(string $text, array $fileNames): ?ShippingVendor
     {
         $vendors = ShippingVendor::where('is_active', true)->get();
+        if ($vendors->isEmpty()) {
+            return null;
+        }
+
         $upper = strtoupper($text . ' ' . implode(' ', $fileNames));
 
-        $carrierKeywords = [
-            'EVERGREEN' => 'EVERGREEN',
-            'EVER VIM' => 'EVERGREEN',
+        // 1. Prioritas utama: cocokan langsung kode atau nama ShippingVendor aktif di DB
+        foreach ($vendors as $v) {
+            $code = strtoupper(trim((string) $v->code));
+            $name = strtoupper(trim((string) $v->name));
+            if ($code !== '' && strlen($code) >= 2 && preg_match('/\b' . preg_quote($code, '/') . '\b/', $upper)) {
+                return $v;
+            }
+            if ($name !== '' && strlen($name) >= 4 && str_contains($upper, $name)) {
+                return $v;
+            }
+            $coreWords = array_values(array_filter(
+                preg_split('/[\s\-\.,()]+/', $name) ?: [],
+                fn ($w) => strlen($w) >= 4 && !in_array($w, ['LINE', 'LINES', 'SHIPPING', 'CONTAINER', 'CARGO', 'CORP', 'LTD'], true)
+            ));
+            if (!empty($coreWords) && preg_match('/\b' . preg_quote($coreWords[0], '/') . '\b/', $upper)) {
+                return $v;
+            }
+        }
+
+        // 2. Fallback SCAC prefix kontainer/BL standar ISO ke record DB vendor
+        $scacAliases = [
             'EGSU' => 'EVERGREEN',
             'EGLV' => 'EVERGREEN',
-            'WAN HAI' => 'WHL',
             'WHLU' => 'WHL',
-            'MAERSK' => 'MAERSK',
+            'WAN HAI' => 'WHL',
             'MSKU' => 'MAERSK',
-            'ONE' => 'OCEAN NETWORK EXPRESS',
             'ONEY' => 'OCEAN NETWORK EXPRESS',
-            'COSCO' => 'COSCO',
             'COSU' => 'COSCO',
-            'SITC' => 'SITC',
             'SITU' => 'SITC',
-            'CMA CGM' => 'CMA',
-            'MSC' => 'MSC',
-            'SAMUDERA' => 'SAMUDERA',
-            'SINOKOR' => 'SINOKOR',
-            'KMTC' => 'KMTC',
-            'YANG MING' => 'YANG MING',
-            'HAPAG' => 'HAPAG-LLOYD',
+            'CMAU' => 'CMA',
+            'MSCU' => 'MSC',
         ];
-
-        foreach ($carrierKeywords as $carrier => $targetCode) {
-            if (str_contains($upper, $carrier)) {
+        foreach ($scacAliases as $scac => $targetToken) {
+            if (str_contains($upper, $scac)) {
                 foreach ($vendors as $v) {
-                    if (str_contains(strtoupper($v->name), $targetCode) || str_contains(strtoupper($v->code), $targetCode)) {
+                    if (str_contains(strtoupper((string) $v->name), $targetToken) || str_contains(strtoupper((string) $v->code), $targetToken)) {
                         return $v;
                     }
                 }
@@ -664,23 +801,23 @@ class DocumentExtractionService
     }
 
     /**
-     * Deteksi Nomor B/L atau AWB
+     * Deteksi Nomor B/L atau AWB.
      */
     protected function detectBlNumber(string $text, array $fileNames, ?ShippingVendor $vendor): ?string
     {
-        // 1. Ekstraksi eksplisit BL# dari teks
-        if (preg_match('/BL#\s*([A-Z0-9\-]{6,22})/i', $text, $matches)) {
+        if (preg_match('/BL#\s*([A-Z0-9\-\/]{6,25})/i', $text, $matches)) {
             return trim($matches[1]);
         }
 
-        // 2. Cari regex pola B/L standar
-        if (preg_match('/(?:B\/?L|BILL OF LADING|WAYBILL)\s*(?:NO\.?)?[\s:#\-]+([A-Z0-9\-]{6,22})/i', $text, $matches)) {
-            return trim($matches[1]);
+        if (preg_match('/(?:MASTER\s+B\/?L|HOUSE\s+B\/?L|OCEAN\s+B\/?L|BILL\s+OF\s+LADING|MASTER\s+AWB|HOUSE\s+AWB|MAWB|HAWB|AIR\s+WAYBILL|WAYBILL|B\/?L|AWB)\s*(?:NO\.?|NUMBER)?[\s:#\-]+([A-Z0-9\-\/]{5,25})/i', $text, $matches)) {
+            $cand = trim($matches[1]);
+            if (!preg_match('/^(?:DATE|OF|ISSUED|SHIPPED|NO|NUMBER)$/i', $cand)) {
+                return $cand;
+            }
         }
 
-        // 3. Cari dari nama file jika file mengandung nomor BL
         foreach ($fileNames as $fn) {
-            if (preg_match('/(?:BL|AWB)[_\-]([A-Z0-9\-]{6,20})/i', $fn, $matches)) {
+            if (preg_match('/(?:BL|AWB|MAWB|HAWB)[_\-]([A-Z0-9\-]{5,22})/i', $fn, $matches)) {
                 return trim($matches[1]);
             }
         }
@@ -689,24 +826,64 @@ class DocumentExtractionService
     }
 
     /**
-     * Deteksi Nomor & Tanggal Commercial Invoice
+     * Deteksi Tanggal B/L / AWB secara terpisah dari Tanggal Invoice.
+     */
+    protected function detectBlDate(string $text): ?string
+    {
+        if (preg_match('/(?:B\/?L\s+DATE|AWB\s+DATE|DATE\s+OF\s+ISSUE|ISSUED\s+DATE|SHIPPED\s+ON\s+BOARD\s+DATE)[\s:#\-]+([A-Za-z0-9,\-\/\s]{6,22})/i', $text, $m)) {
+            return $this->parseFlexibleDate($m[1]);
+        }
+
+        return null;
+    }
+
+    /**
+     * Parsing tanggal dari berbagai format dokumen ekspor-impor.
+     */
+    protected function parseFlexibleDate(?string $raw): ?string
+    {
+        $clean = trim((string) $raw);
+        if ($clean === '') {
+            return null;
+        }
+        // Potong sisa teks setelah pola tanggal
+        if (preg_match('/(\d{4}[-\/]\d{1,2}[-\/]\d{1,2}|\d{1,2}[-\/]\d{1,2}[-\/]\d{2,4}|\d{1,2}\s+[A-Za-z]{3,9}\s+\d{4}|[A-Za-z]{3,9}\s+\d{1,2},?\s*\d{4})/i', $clean, $m)) {
+            $dateStr = str_replace('/', '-', trim($m[1]));
+            if (preg_match('/^\d{2}-\d{2}-\d{4}$/', $dateStr)) {
+                try {
+                    return Carbon::createFromFormat('d-m-Y', $dateStr)->format('Y-m-d');
+                } catch (\Throwable) {
+                }
+            }
+            try {
+                return Carbon::parse($dateStr)->format('Y-m-d');
+            } catch (\Throwable) {
+                return null;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Deteksi Nomor & Tanggal Commercial Invoice.
      */
     protected function detectInvoiceHeader(string $text): array
     {
         $number = null;
         $date = null;
 
-        if (preg_match('/(?:INVOICE\s*NO\.?|INV\s*NO\.?)[\s:#\-]+([A-Z0-9\-\/]{4,25})/i', $text, $m)) {
+        if (preg_match('/(?:COMMERCIAL\s+INVOICE\s*NO\.?|INVOICE\s*NO\.?|INV\s*NO\.?|INVOICE\s*NUMBER)[\s:#\-]+([A-Z0-9\-\/]{4,30})/i', $text, $m)) {
             $number = trim($m[1]);
         } elseif (preg_match('/(?:^|\n)\s*NO\.?[\s:#\-]+([A-Z0-9\-\/]{5,25})/i', $text, $m)) {
             $number = trim($m[1]);
         }
 
-        if (preg_match('/DATE[\s:#\-]+([A-Z]+ \d{1,2},\s*\d{4}|\d{4}-\d{2}-\d{2})/i', $text, $m)) {
-            try {
-                $date = Carbon::parse($m[1])->format('Y-m-d');
-            } catch (\Throwable $e) {
-            }
+        if (preg_match('/INVOICE\s+DATE[\s:#\-]+([^\r\n]{6,28})/i', $text, $m)) {
+            $date = $this->parseFlexibleDate($m[1]);
+        }
+        if (!$date && preg_match('/\bDATE[\s:#\-]+([^\r\n]{6,28})/i', $text, $m)) {
+            $date = $this->parseFlexibleDate($m[1]);
         }
 
         return [
@@ -716,21 +893,31 @@ class DocumentExtractionService
     }
 
     /**
-     * Deteksi Kapal & Voyage
+     * Deteksi Kapal / Flight & Voyage.
      */
     protected function detectVesselAndVoyage(string $text, ?ShippingVendor $vendor): array
     {
-        if (preg_match('/(?:VESSEL|SHIP\s*VIA|CARRIER|FEEDER)[\s:#\-]+([^\r\n]+)/i', $text, $matches)) {
+        if (preg_match('/(?:VESSEL\s*(?:\/\s*VOYAGE)?|SHIP\s*VIA|FLIGHT\s*(?:NO)?|CARRIER|FEEDER)[\s:#\-]+([^\r\n]+)/i', $text, $matches)) {
             $line = trim($matches[1]);
-            if (preg_match('/^(.+?)\s+(?:VOY(?:AGE)?\.?[\s:#\-]*|)(V\.?[0-9A-Z\-]+)$/i', $line, $vm)) {
+            if (preg_match('/^(.+?)\s+(?:\/?\s*VOY(?:AGE)?\.?[\s:#\-]*)(.+)$/i', $line, $vm)) {
                 return [
                     'name' => trim($vm[1]),
                     'voyage' => trim($vm[2]),
                 ];
             }
+            if (preg_match('/^(.+?)\s+(V\.?[0-9A-Z\-]+)$/i', $line, $vm)) {
+                return [
+                    'name' => trim($vm[1]),
+                    'voyage' => trim($vm[2]),
+                ];
+            }
+            $voyage = null;
+            if (preg_match('/\bVOYAGE\s*(?:NO\.?)?[\s:#\-]+([A-Z0-9\-\/]{2,20})/i', $text, $voyM)) {
+                $voyage = trim($voyM[1]);
+            }
             return [
                 'name' => $line,
-                'voyage' => null,
+                'voyage' => $voyage,
             ];
         }
 
@@ -741,43 +928,313 @@ class DocumentExtractionService
     }
 
     /**
-     * Deteksi Pelabuhan Muat & Bongkar
+     * Resolusi pelabuhan ke UN/LOCODE 5-karakter standar CEISA dari tabel CeisaReference 'pelabuhan'.
+     *
+     * @return array{code:?string,name:?string}
+     */
+    protected function resolvePortFromReference(?string $rawText): array
+    {
+        $clean = trim((string) $rawText);
+        if ($clean === '') {
+            return ['code' => null, 'name' => null];
+        }
+
+        $pelabuhanOpts = CeisaReference::options('pelabuhan');
+        $upper = strtoupper($clean);
+
+        // 1. Cek apakah ada UN/LOCODE 5 karakter eksplisit (misal CNTAO, IDTPP, IDSUB, JPYOK)
+        if (preg_match_all('/\b([A-Z]{5})\b/', $upper, $codeMatches)) {
+            foreach ($codeMatches[1] as $candCode) {
+                if (isset($pelabuhanOpts[$candCode])) {
+                    return ['code' => $candCode, 'name' => $pelabuhanOpts[$candCode]];
+                }
+            }
+        }
+
+        // 2. Cocokkan nama kota / pelabuhan dengan tabel CeisaReference 'pelabuhan'
+        foreach ($pelabuhanOpts as $code => $portLabel) {
+            $cleanLabel = strtoupper(preg_replace('/\s*\(.*?\)\s*/', '', (string) $portLabel));
+            $parts = preg_split('/[,\/\-]+/', $cleanLabel) ?: [];
+            foreach ($parts as $part) {
+                $token = trim($part);
+                if (strlen($token) >= 4 && !in_array($token, ['CHINA', 'JAPAN', 'INDONESIA', 'SINGAPORE', 'MALAYSIA', 'USA', 'THAILAND', 'VIETNAM', 'INDIA', 'PORT', 'CODE ALT'], true)) {
+                    if (str_contains($upper, $token)) {
+                        return ['code' => $code, 'name' => $portLabel];
+                    }
+                }
+            }
+        }
+
+        // 3. Jika label eksplisit masih mengandung UN/LOCODE 5 huruf di awal (saat test DB kosong)
+        if (preg_match('/^\s*([A-Z]{5})\b/', $upper, $m)) {
+            return ['code' => $m[1], 'name' => $clean];
+        }
+
+        return ['code' => null, 'name' => $clean];
+    }
+
+    /**
+     * Pemetaan dinamis Pelabuhan Indonesia ke Kantor Pabean DJBC 6-digit dari CeisaReference.
+     */
+    protected function resolveKantorByPort(?string $portCode): ?string
+    {
+        $port = strtoupper(trim((string) $portCode));
+        if ($port === '' || !str_starts_with($port, 'ID')) {
+            return null;
+        }
+
+        $kantorOpts = CeisaReference::options('kantor_pabean');
+        $pelabuhanOpts = CeisaReference::options('pelabuhan');
+        $portLabel = strtoupper((string) ($pelabuhanOpts[$port] ?? ''));
+
+        $cityHints = [
+            'IDTPP' => ['TANJUNG PRIOK', '040300'],
+            'IDJKT' => ['TANJUNG PRIOK', '040300'],
+            'IDCGK' => ['SOEKARNO-HATTA', '010700'],
+            'IDSUB' => ['TANJUNG PERAK', '050100'],
+            'IDSRG' => ['TANJUNG EMAS', '060100'],
+            'IDTES' => ['TANJUNG EMAS', '060100'],
+            'IDBLW' => ['BELAWAN', '020100'],
+            'IDBTH' => ['BATAM', '020400'],
+            'IDBPD' => ['BATAM', '020400'],
+            'IDSAM' => ['SAMARINDA', '090300'],
+            'IDBPN' => ['BALIKPAPAN', '090200'],
+            'IDBDJ' => ['BANJARMASIN', '090100'],
+            'IDMAK' => ['MAKASSAR', '100100'],
+            'IDDPS' => ['NGURAH RAI', '070100'],
+            'IDBEN' => ['NGURAH RAI', '070100'],
+            'IDPNK' => ['PONTIANAK', '080100'],
+            'IDPLM' => ['PALEMBANG', '030200'],
+            'IDPNJ' => ['BANDAR LAMPUNG', '030300'],
+            'IDDUM' => ['DUMAI', '020700'],
+            'IDBIT' => ['BITUNG', '110100'],
+        ];
+
+        $hint = $cityHints[$port] ?? null;
+        if ($hint) {
+            if (!empty($kantorOpts)) {
+                foreach ($kantorOpts as $kCode => $kName) {
+                    if (str_contains(strtoupper((string) $kName), $hint[0])) {
+                        return $kCode;
+                    }
+                }
+            }
+            return $hint[1];
+        }
+
+        if ($portLabel !== '' && !empty($kantorOpts)) {
+            $cityToken = trim((string) strtok($portLabel, ','));
+            if (strlen($cityToken) >= 4) {
+                foreach ($kantorOpts as $kCode => $kName) {
+                    if (str_contains(strtoupper((string) $kName), $cityToken)) {
+                        return $kCode;
+                    }
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Deteksi Pelabuhan Muat, Bongkar, & Kantor Pabean standar UN/LOCODE CEISA.
      */
     protected function detectPorts(string $text, bool $isExport): array
     {
-        $upper = strtoupper($text);
-
         $pol = null;
+        $polCode = null;
         $pod = null;
+        $podCode = null;
         $delivery = null;
 
-        if (preg_match('/PORT\s+OF\s+LOADING[\s:#\-]+([^\r\n]+)/i', $text, $m)) {
-            $pol = trim($m[1]);
-        } elseif (str_contains($upper, 'QINGDAO') || str_contains($upper, 'CNTAO')) {
-            $pol = 'CNTAO (Qingdao Port, China)';
-        } elseif (str_contains($upper, 'SHANGHAI') || str_contains($upper, 'CNSHA')) {
-            $pol = 'CNSHA (Shanghai Port, China)';
-        } elseif (str_contains($upper, 'NINGBO') || str_contains($upper, 'CNNGB')) {
-            $pol = 'CNNGB (Ningbo Port, China)';
+        if (preg_match('/(?:PORT\s+OF\s+LOADING|POL|AIRPORT\s+OF\s+DEPARTURE)[\s:#\-]+([^\r\n]+)/i', $text, $m)) {
+            $resolved = $this->resolvePortFromReference($m[1]);
+            $polCode = $resolved['code'];
+            $pol = $polCode ?: trim($m[1]);
         }
 
-        if (preg_match('/PORT\s+OF\s+DISCHARGE[\s:#\-]+([^\r\n]+)/i', $text, $m)) {
-            $pod = trim($m[1]);
-        } elseif (str_contains($upper, 'SURABAYA') || str_contains($upper, 'PERAK') || str_contains($upper, 'IDSUB')) {
-            $pod = 'IDSUB (Tanjung Perak, Surabaya)';
-        } elseif (str_contains($upper, 'PRIOK') || str_contains($upper, 'IDTPP')) {
-            $pod = 'IDTPP (Tanjung Priok, Jakarta)';
+        if (preg_match('/(?:PORT\s+OF\s+DISCHARGE|POD|AIRPORT\s+OF\s+DESTINATION|FINAL\s+DESTINATION)[\s:#\-]+([^\r\n]+)/i', $text, $m)) {
+            $resolved = $this->resolvePortFromReference($m[1]);
+            $podCode = $resolved['code'];
+            $pod = $podCode ?: trim($m[1]);
         }
 
-        if (str_contains($upper, 'SAMARINDA')) {
-            $delivery = 'Samarinda, Indonesia';
+        if (preg_match('/(?:PLACE\s+OF\s+DELIVERY|DELIVERY\s+PLACE)[\s:#\-]+([^\r\n]+)/i', $text, $m)) {
+            $delivery = trim($m[1]);
         }
+
+        // Jika header tidak menyebut POL/POD secara eksplisit, cocokkan pelabuhan dari CeisaReference berdasarkan teks dokumen
+        if (!$polCode || !$podCode) {
+            $pelabuhanOpts = CeisaReference::options('pelabuhan');
+            $upper = strtoupper($text);
+            foreach ($pelabuhanOpts as $code => $label) {
+                $isIdPort = str_starts_with($code, 'ID');
+                $matched = str_contains($upper, $code);
+                if (!$matched) {
+                    $primaryCity = strtoupper(trim((string) strtok(preg_replace('/\s*\(.*?\)\s*/', '', (string) $label), ',')));
+                    if (strlen($primaryCity) >= 5 && str_contains($upper, $primaryCity)) {
+                        $matched = true;
+                    }
+                }
+                if (!$matched) {
+                    continue;
+                }
+
+                if ($isExport) {
+                    if ($isIdPort && !$polCode) {
+                        $polCode = $code;
+                        $pol = $pol ?? $code;
+                    } elseif (!$isIdPort && !$podCode) {
+                        $podCode = $code;
+                        $pod = $pod ?? $code;
+                    }
+                } else {
+                    if (!$isIdPort && !$polCode) {
+                        $polCode = $code;
+                        $pol = $pol ?? $code;
+                    } elseif ($isIdPort && !$podCode) {
+                        $podCode = $code;
+                        $pod = $pod ?? $code;
+                    }
+                }
+            }
+        }
+
+        $localIdPort = $isExport ? $polCode : $podCode;
+        $kodeKantor = $this->resolveKantorByPort($localIdPort);
 
         return [
             'pol' => $pol,
+            'pol_code' => $polCode,
             'pod' => $pod,
+            'pod_code' => $podCode,
+            'kode_kantor' => $kodeKantor,
             'pod_delivery' => $delivery,
         ];
+    }
+
+    /**
+     * Deteksi Kode Cara Pengangkutan CEISA ('1' Laut, '4' Udara).
+     */
+    protected function detectTransportMode(string $text, array $fileNames, array $ports, ?string $blNumber): string
+    {
+        $upper = strtoupper($text . ' ' . implode(' ', $fileNames) . ' ' . ($blNumber ?? ''));
+        $airPorts = ['IDCGK', 'IDDPS', 'SOEKARNO-HATTA', 'SOETTA', 'NGURAH RAI'];
+        $pol = strtoupper((string) ($ports['pol_code'] ?? $ports['pol'] ?? ''));
+        $pod = strtoupper((string) ($ports['pod_code'] ?? $ports['pod'] ?? ''));
+
+        if (
+            preg_match('/\b(MAWB|HAWB|AWB|AIR\s+WAYBILL|AIRFREIGHT|FLIGHT\s+NO)\b/i', $upper)
+            || in_array($pol, $airPorts, true)
+            || in_array($pod, $airPorts, true)
+        ) {
+            return '4';
+        }
+
+        return '1';
+    }
+
+    /**
+     * Ekstrak detail kontainer terstruktur (nomor, ukuran, jenis, tipe) untuk BC 2.0 & BC 3.0.
+     *
+     * @param  array<int, string>  $containerNumbers
+     * @return array<int, array<string, string>>
+     */
+    protected function buildContainerDetails(array $containerNumbers, string $text): array
+    {
+        $upper = strtoupper($text);
+        $defaultSize = '40';
+        $defaultType = '8'; // HC
+        if (preg_match('/\b20\s*(?:FT|\'|GP|DC)\b/', $upper)) {
+            $defaultSize = '20';
+            $defaultType = '1';
+        } elseif (preg_match('/\b45\s*(?:FT|\'|HC|HQ)\b/', $upper)) {
+            $defaultSize = '45';
+            $defaultType = '8';
+        } elseif (preg_match('/\b40\s*(?:FT|\'|GP|DC)\b/', $upper) && !preg_match('/\b40\s*(?:HC|HQ|HIGH)\b/', $upper)) {
+            $defaultSize = '40';
+            $defaultType = '1';
+        }
+
+        $rows = [];
+        foreach (array_values($containerNumbers) as $idx => $num) {
+            $size = $defaultSize;
+            $type = $defaultType;
+            if (preg_match('/' . preg_quote($num, '/') . '[^\r\n]{0,30}\b(20|40|45)\s*(GP|DC|HC|HQ|RF)?\b/i', $upper, $cm)) {
+                $size = $cm[1];
+                $suf = strtoupper((string) ($cm[2] ?? ''));
+                $type = match (true) {
+                    in_array($suf, ['HC', 'HQ'], true) => '8',
+                    $suf === 'RF' => '4',
+                    default => '1',
+                };
+            }
+            $rows[] = [
+                'seri' => $idx + 1,
+                'nomor' => $num,
+                'ukuran' => $size,
+                'jenis' => 'F',
+                'tipe' => $type,
+            ];
+        }
+
+        return $rows;
+    }
+
+    /**
+     * Normalisasi kode jenis kemasan ke standar CEISA 2-huruf dari CeisaReference 'kemasan'.
+     */
+    public function normalizeKemasanCode(?string $raw): string
+    {
+        $val = strtoupper(trim((string) $raw));
+        if ($val === '') {
+            return 'PK';
+        }
+
+        $aliasMap = [
+            'CTN' => 'CT',
+            'CTNS' => 'CT',
+            'CARTON' => 'CT',
+            'CARTONS' => 'CT',
+            'PKG' => 'PK',
+            'PKGS' => 'PK',
+            'PACKAGE' => 'PK',
+            'PACKAGES' => 'PK',
+            'PLT' => 'PX',
+            'PALLET' => 'PX',
+            'PALLETS' => 'PX',
+            'BOX' => 'BX',
+            'BOXES' => 'BX',
+            'BAG' => 'BG',
+            'BAGS' => 'BG',
+            'DRUM' => 'DR',
+            'DRUMS' => 'DR',
+            'CASE' => 'CS',
+            'CASES' => 'CS',
+            'CRATE' => 'CR',
+            'CRATES' => 'CR',
+            'ROLL' => 'RL',
+            'REEL' => 'RL',
+            'PCS' => 'PK',
+            'PCE' => 'PK',
+            'UNIT' => 'UN',
+            'UNITS' => 'UN',
+        ];
+
+        $mapped = $aliasMap[$val] ?? $val;
+        $kemasanOpts = CeisaReference::options('kemasan');
+        if (!empty($kemasanOpts)) {
+            if (isset($kemasanOpts[$mapped])) {
+                return $mapped;
+            }
+            $twoChar = substr($mapped, 0, 2);
+            if (isset($kemasanOpts[$twoChar])) {
+                return $twoChar;
+            }
+            return 'PK';
+        }
+
+        return strlen($mapped) === 2 ? $mapped : 'PK';
     }
 
     /**
@@ -785,10 +1242,13 @@ class DocumentExtractionService
      */
     protected function detectEtaDate(string $text, ?string $invoiceDate = null): ?Carbon
     {
-        if (preg_match('/(?:ETA|ARRIVAL|ESTIMATED ARRIVAL)[\s:#\-]+([0-9]{4}[\-\/][0-9]{2}[\-\/][0-9]{2}|[0-9]{2}[\-\/][0-9]{2}[\-\/][0-9]{4})/i', $text, $matches)) {
-            try {
-                return Carbon::parse($matches[1]);
-            } catch (\Throwable $e) {
+        if (preg_match('/(?:ETA|ARRIVAL|ESTIMATED ARRIVAL)[\s:#\-]+([0-9]{4}[\-\/][0-9]{2}[\-\/][0-9]{2}|[0-9]{2}[\-\/][0-9]{2}[\-\/][0-9]{4}|[0-9]{1,2}\s+[A-Za-z]{3,9}\s+[0-9]{4})/i', $text, $matches)) {
+            $parsed = $this->parseFlexibleDate($matches[1]);
+            if ($parsed) {
+                try {
+                    return Carbon::parse($parsed);
+                } catch (\Throwable) {
+                }
             }
         }
 
@@ -844,21 +1304,21 @@ class DocumentExtractionService
             }
         }
 
-        if (preg_match('/(?:TOTAL\s+PACKAGES|PACKAGES|KEMASAN)[\s:#\-]+(\d+)(?:\s+([A-Z]{2,10}))?/i', $text, $pm)) {
-            $kemasan = (int) $pm[1];
+        if (preg_match('/(?:TOTAL\s+PACKAGES|TOTAL\s+CARTONS|PACKAGES|KEMASAN)[\s:#\-]+([0-9,]+)(?:\s+([A-Z]{2,10}))?/i', $text, $pm)) {
+            $kemasan = (int) str_replace(',', '', $pm[1]);
             if (!empty($pm[2])) {
-                $jenis = strtoupper(trim($pm[2]));
+                $jenis = $this->normalizeKemasanCode($pm[2]);
             }
         }
 
-        if (preg_match('/(?:GROSS WEIGHT|G\.?W\.?|BRUTO)[\s:#\-]+([0-9]+(?:,[0-9]{3})*(?:\.[0-9]{1,2})?)/i', $text, $matches)) {
+        if (preg_match('/(?:GROSS\s*WEIGHT|G\.?W\.?|BRUTO)[\s:#\-]+([0-9]+(?:,[0-9]{3})*(?:\.[0-9]{1,3})?)/i', $text, $matches)) {
             $brutoVal = (float) str_replace(',', '', $matches[1]);
             if ($brutoVal > 0) {
                 $bruto = $brutoVal;
             }
         }
 
-        if (preg_match('/(?:NET WEIGHT|N\.?W\.?|NETTO)[\s:#\-]+([0-9]+(?:,[0-9]{3})*(?:\.[0-9]{1,2})?)/i', $text, $matches)) {
+        if (preg_match('/(?:NET\s*WEIGHT|N\.?W\.?|NETTO)[\s:#\-]+([0-9]+(?:,[0-9]{3})*(?:\.[0-9]{1,3})?)/i', $text, $matches)) {
             $nettoVal = (float) str_replace(',', '', $matches[1]);
             if ($nettoVal > 0) {
                 $netto = $nettoVal;
@@ -867,7 +1327,7 @@ class DocumentExtractionService
 
         return [
             'total_kemasan' => $kemasan,
-            'jenis_kemasan' => $jenis,
+            'jenis_kemasan' => $jenis ?? 'PK',
             'total_bruto' => $bruto,
             'total_netto' => $netto,
         ];
@@ -879,32 +1339,38 @@ class DocumentExtractionService
     }
 
     /**
-     * Deteksi Nilai Komersial & Valuta dari Dokumen (Invoice / Packing List)
+     * Deteksi Nilai Komersial, Incoterm, Asuransi, Freight & Valuta dari Dokumen (Invoice / Packing List)
      */
     public function detectCommercialValues(string $text, bool $isExport = false): array
     {
-        // 1. Deteksi Mata Uang dari Berkas / Invoice / Packing List
+        $valutaOpts = CeisaReference::options('valuta');
         $currency = null;
 
-        // Pola eksplisit terlebih dahulu: e.g. "Currency: USD", "CURRENCY: CNY", "VALUTA: EUR", "(CNY) FOB", "Total Amount (CNY)"
         if (preg_match('/(?:CURRENCY|VALUTA|MATA UANG)[\s:#\.\-]+([A-Z]{3})/i', $text, $m)) {
-            $currency = strtoupper($m[1]);
-        } elseif (preg_match('/\b(?:TOTAL\s*AMOUNT|TOTAL|FOB|CIF)[\s\S]*?\(([A-Z]{3})\)/i', $text, $m)) {
-            $currency = strtoupper($m[1]);
+            $cand = strtoupper($m[1]);
+            if (empty($valutaOpts) || isset($valutaOpts[$cand])) {
+                $currency = $cand;
+            }
+        } elseif (preg_match('/\b(?:TOTAL\s*AMOUNT|TOTAL\s*FOB|TOTAL\s*CIF|FOB|CIF)[\s\S]{0,40}?\(([A-Z]{3})\)/i', $text, $m)) {
+            $cand = strtoupper($m[1]);
+            if (empty($valutaOpts) || isset($valutaOpts[$cand])) {
+                $currency = $cand;
+            }
         } elseif (preg_match('/\(([A-Z]{3})\)\s*(?:FOB|CIF|TOTAL|AMOUNT)/i', $text, $m)) {
-            $currency = strtoupper($m[1]);
-        } elseif (preg_match('/(?:TOTAL|AMOUNT)[\s:#\-]+([A-Z]{3})\b/i', $text, $m)) {
-            $currency = strtoupper($m[1]);
+            $cand = strtoupper($m[1]);
+            if (empty($valutaOpts) || isset($valutaOpts[$cand])) {
+                $currency = $cand;
+            }
+        } elseif (preg_match('/(?:TOTAL\s*FOB|TOTAL\s*CIF|TOTAL\s*AMOUNT|INVOICE\s*TOTAL|TOTAL)[\s:#\-]+([A-Z]{3})\b/i', $text, $m)) {
+            $cand = strtoupper($m[1]);
+            if (empty($valutaOpts) || isset($valutaOpts[$cand])) {
+                $currency = $cand;
+            }
         }
 
-        // Pencarian simbol dan kata kunci valuta
         if (!$currency) {
             if (preg_match('/\b(CNY|RMB|YUAN)\b/i', $text) || str_contains($text, '¥')) {
-                if (preg_match('/\b(JPY|JAPAN|TOKYO|OSAKA|YEN)\b/i', $text)) {
-                    $currency = 'JPY';
-                } else {
-                    $currency = 'CNY';
-                }
+                $currency = preg_match('/\b(JPY|JAPAN|TOKYO|OSAKA|YEN)\b/i', $text) ? 'JPY' : 'CNY';
             } elseif (preg_match('/\b(EUR|EURO)\b/i', $text) || str_contains($text, '€')) {
                 $currency = 'EUR';
             } elseif (preg_match('/\b(SGD|SINGAPORE DOLLAR)\b/i', $text) || str_contains($text, 'S$')) {
@@ -915,39 +1381,72 @@ class DocumentExtractionService
                 $currency = 'GBP';
             } elseif (preg_match('/\b(AUD|AUSTRALIAN DOLLAR)\b/i', $text) || str_contains($text, 'A$')) {
                 $currency = 'AUD';
-            } elseif (preg_match('/\b(MYR|RINGGIT)\b/i', $text) || str_contains($text, 'RM')) {
+            } elseif (preg_match('/\b(MYR|RINGGIT)\b/i', $text)) {
                 $currency = 'MYR';
             } elseif (preg_match('/\b(IDR|RUPIAH)\b/i', $text) || str_contains($text, 'Rp')) {
                 $currency = 'IDR';
-            } elseif (preg_match('/\b(USD|DOLLAR)\b/i', $text) || str_contains($text, '$')) {
-                $currency = 'USD';
             } else {
                 $currency = 'USD';
             }
         }
 
-        // 2. Deteksi Total Amount CIF/FOB dari Berkas
-        $totalCif = 0.0;
-        $totalFob = 0.0;
-        $freight = 0.0;
-
-        // Pola: "TOTAL ¥ 487,940.90", "TOTAL USD 35,000.00", "TOTAL AMOUNT: 12500.00"
-        if (preg_match('/(?:TOTAL\s*(?:AMOUNT|CIF|FOB)?|INVOICE\s*TOTAL)[\s:#Â¥¥\$\€\£A-Za-z]*?([0-9]+(?:,[0-9]{3})*(?:\.[0-9]{1,2})?)/i', $text, $totM)) {
-            $totalCif = (float) str_replace(',', '', $totM[1]);
+        // Deteksi Incoterm dari CeisaReference 'incoterm'
+        $incoterm = null;
+        $incotermOpts = CeisaReference::options('incoterm');
+        $allowedIncoterms = !empty($incotermOpts) ? array_keys($incotermOpts) : ['CIF', 'FOB', 'CFR', 'CNF', 'EXW', 'FCA', 'CPT', 'CIP', 'DAP', 'DDP'];
+        if (preg_match('/(?:INCOTERM|TRADE\s+TERM|TERMS\s+OF\s+DELIVERY|TERM)[\s:#\-]+(' . implode('|', $allowedIncoterms) . ')\b/i', $text, $im)) {
+            $incoterm = strtoupper($im[1]);
         }
 
-        // Pola Freight: "OCEAN FREIGHT ¥ 16,065.00", "FREIGHT: USD 1,200.00"
-        if (preg_match('/(?:OCEAN\s*FREIGHT|FREIGHT)[\s:#Â¥¥\$\€\£A-Za-z]*?([0-9]+(?:,[0-9]{3})*(?:\.[0-9]{1,2})?)/i', $text, $frM)) {
+        $totalValue = 0.0;
+        $totalFob = 0.0;
+        $freight = 0.0;
+        $insurance = 0.0;
+        $matchedLabelIsFob = false;
+
+        if (preg_match('/(?:TOTAL\s*FOB|FOB\s*VALUE)[\s:#Â¥¥\$\€\£A-Za-z]*?([0-9]+(?:,[0-9]{3})*(?:\.[0-9]{1,2})?)/i', $text, $fobM)) {
+            $totalFob = (float) str_replace(',', '', $fobM[1]);
+            $matchedLabelIsFob = true;
+            if (!$incoterm) {
+                $incoterm = 'FOB';
+            }
+        }
+
+        if (preg_match('/(?:TOTAL\s*(?:AMOUNT|CIF|VALUE|INVOICE)|INVOICE\s*TOTAL)[\s:#Â¥¥\$\€\£A-Za-z]*?([0-9]+(?:,[0-9]{3})*(?:\.[0-9]{1,2})?)/i', $text, $totM)) {
+            $totalValue = (float) str_replace(',', '', $totM[1]);
+        } elseif ($totalFob > 0) {
+            $totalValue = $totalFob;
+        } elseif (preg_match('/(?<!\w)TOTAL(?!\s*(?:PACKAGES|CARTONS|NET|GROSS|BRUTO|NETTO|WEIGHT|QTY|QUANTITY|KEMASAN|KONTAINER|CONTAINER))[\s:#Â¥¥\$\€\£A-Za-z]{0,12}([0-9]+(?:,[0-9]{3})*(?:\.[0-9]{1,2})?)/i', $text, $totM)) {
+            $totalValue = (float) str_replace(',', '', $totM[1]);
+        }
+
+        if (preg_match('/(?:OCEAN\s*FREIGHT|AIR\s*FREIGHT|FREIGHT)[\s:#Â¥¥\$\€\£A-Za-z]*?([0-9]+(?:,[0-9]{3})*(?:\.[0-9]{1,2})?)/i', $text, $frM)) {
             $freight = (float) str_replace(',', '', $frM[1]);
         }
 
-        if ($totalCif > 0 && $freight > 0 && $totalCif >= $freight) {
-            $totalFob = round($totalCif - $freight, 2);
-        } else {
-            $totalFob = $totalCif;
+        if (preg_match('/(?:MARINE\s*INSURANCE|INSURANCE\s*(?:FEE|COST|AMOUNT|PREMIUM)?|ASURANSI)[\s:#Â¥¥\$\€\£A-Za-z]*?([0-9]+(?:,[0-9]{3})*(?:\.[0-9]{1,2})?)/i', $text, $insM)) {
+            $insurance = (float) str_replace(',', '', $insM[1]);
         }
 
-        // 3. Dapatkan Kurs Pajak Resmi NDBM dari CeisaKursService
+        if ($totalFob <= 0 && $totalValue > 0) {
+            if ($incoterm === 'FOB' || $matchedLabelIsFob) {
+                $totalFob = $totalValue;
+            } elseif ($freight > 0 && $totalValue >= ($freight + $insurance)) {
+                $totalFob = round($totalValue - $freight - $insurance, 2);
+            } else {
+                $totalFob = $totalValue;
+            }
+        }
+
+        if ($totalValue <= 0 && $totalFob > 0) {
+            $totalValue = round($totalFob + $freight + $insurance, 2);
+        }
+
+        if (!$incoterm) {
+            $incoterm = ($freight > 0 && $insurance > 0) ? 'CIF' : ($freight > 0 ? 'CFR' : 'FOB');
+        }
+
+        // Dapatkan Kurs Pajak Resmi NDBM dari CeisaKursService
         $kurs = null;
         try {
             $kursInfo = $this->kursService->getActiveKurs($currency);
@@ -955,13 +1454,15 @@ class DocumentExtractionService
         } catch (\Throwable) {
             $kurs = null;
         }
-        $kurs = $kurs ?? ($currency === 'CNY' ? 2200.00 : 15850.00);
+        $kurs = $kurs ?? ($currency === 'IDR' ? 1.0 : 0.0);
 
         return [
             'currency' => $currency,
-            'value' => $totalCif,
+            'incoterm' => $incoterm,
+            'value' => $totalValue,
             'fob' => $totalFob,
             'freight' => $freight,
+            'insurance' => $insurance,
             'kurs' => $kurs,
         ];
     }
@@ -989,25 +1490,35 @@ class DocumentExtractionService
         $lines = explode("\n", $text);
         $invoiceItems = [];
         $packingItems = [];
+        $defaultPpnRate = TaxRule::activeRate('PPN_UMUM', null, 11.0);
+        $isExport = ($jenisLayanan === 'EKSPORT_BC30');
+        $defaultOriginCountry = $isExport ? 'ID' : strtoupper(trim((string) ($commercial['exporter_country'] ?? '')));
+        $defaultPkgCode = $this->normalizeKemasanCode($packages['jenis_kemasan'] ?? 'PK');
 
-        // 1. Ekstraksi Item dari Tabel Commercial Invoice (Mendapatkan Uraian, Spek, Qty, Harga Satuan, dan Total FOB)
+        // 1. Ekstraksi Item dari Tabel Commercial Invoice (Mendapatkan Uraian, Spek, Qty, Harga Satuan, HS Code opsional, dan Total FOB)
         foreach ($lines as $line) {
             $trimmed = trim($line);
             if (empty($trimmed)) continue;
 
             // Baris item invoice mengandung simbol mata uang atau kode valuta dan diawali nomor urut
-            if (strpos($trimmed, '¥') !== false || strpos($trimmed, '$') !== false || strpos($trimmed, '€') !== false || strpos($trimmed, '£') !== false || preg_match('/\b(CNY|USD|EUR|SGD|JPY|AUD|GBP)\b/i', $trimmed)) {
-                // Abaikan baris ringkasan ocean freight / total
-                if (stripos($trimmed, 'OCEAN FREIGHT') !== false || stripos($trimmed, 'TOTAL') !== false) {
+            if (strpos($trimmed, '¥') !== false || strpos($trimmed, '$') !== false || strpos($trimmed, '€') !== false || strpos($trimmed, '£') !== false || preg_match('/\b(CNY|USD|EUR|SGD|JPY|AUD|GBP|MYR|IDR)\b/i', $trimmed)) {
+                // Abaikan baris ringkasan ocean freight / asuransi / total
+                if (preg_match('/\b(OCEAN\s*FREIGHT|AIR\s*FREIGHT|FREIGHT|INSURANCE|TOTAL|SUBTOTAL|AMOUNT\s+DUE)\b/i', $trimmed)) {
                     continue;
                 }
 
-                if (preg_match('/^(\d+)\s*([A-Za-z].*?)\s*[Â¥¥\$\€\£A-Za-z\s]+([\d,\.]+)\s*[Â¥¥\$\€\£A-Za-z\s]+([\d,\.]+)$/u', $trimmed, $outer)) {
+                if (preg_match('/^(\d+)\s+([A-Za-z].*?)\s*[Â¥¥\$\€\£A-Za-z\s]+([\d,\.]+)\s*[Â¥¥\$\€\£A-Za-z\s]+([\d,\.]+)$/u', $trimmed, $outer)) {
                     $no = (int) $outer[1];
                     if ($no >= 1 && $no <= 300) {
                         $content = trim($outer[2]);
                         $unitPrice = (float) str_replace(',', '', $outer[3]);
                         $totalPrice = (float) str_replace(',', '', $outer[4]);
+                        $explicitHs = null;
+
+                        if (preg_match('/\b([0-9]{4}\.[0-9]{2}\.[0-9]{2}|[0-9]{8})\b/', $content, $hsM)) {
+                            $explicitHs = $hsM[1];
+                            $content = trim(str_replace($hsM[0], '', $content));
+                        }
 
                         // Ekstraksi kuantiti di akhir uraian
                         if (preg_match('/^(.*?)(?:[\t\s]+)(\d+(?:\.\d+)?)$/', $content, $qm)) {
@@ -1024,61 +1535,86 @@ class DocumentExtractionService
                             'qty' => $qty,
                             'unit_price' => $unitPrice,
                             'fob_total' => $totalPrice,
+                            'explicit_hs' => $explicitHs,
                         ];
                     }
                 }
             }
         }
 
-        // 2. Ekstraksi Item dari Tabel Packing List (Mendapatkan Netto, Bruto, dan Kemasan)
+        // 2. Ekstraksi Item dari Tabel Packing List (Mendapatkan Netto & Bruto per baris jika tersedia)
+        $inPackingTotalFooter = false;
         foreach ($lines as $line) {
             $trimmed = trim($line);
             if (empty($trimmed)) continue;
 
-            if (stripos($trimmed, 'Total') !== false && stripos($trimmed, '421') !== false) {
-                break; // Berhenti saat mencapai baris Total Packing List
+            if (preg_match('/^(?:TOTAL\s+(?:PACKAGES|CARTONS|WEIGHT|GROSS|NET)|GRAND\s+TOTAL)\b/i', $trimmed)) {
+                $inPackingTotalFooter = true;
+                continue;
+            }
+            if ($inPackingTotalFooter) {
+                continue;
             }
 
-            if (preg_match('/^(\d+)\s*([A-Za-z].*?)\s*([\d\.]+)\s*([\d\.]+)$/', $trimmed, $m)) {
+            if (preg_match('/^(\d+)\s+([A-Za-z].*?)\s+([\d,\.]+)\s+([\d,\.]+)$/', $trimmed, $m)) {
                 $no = (int) $m[1];
                 if ($no >= 1 && $no <= 300) {
-                    $packingItems[$no] = [
-                        'nw' => (float) $m[3],
-                        'gw' => (float) $m[4],
-                    ];
+                    $nw = (float) str_replace(',', '', $m[3]);
+                    $gw = (float) str_replace(',', '', $m[4]);
+                    if ($gw > 0 || $nw > 0) {
+                        $packingItems[$no] = [
+                            'nw' => $nw,
+                            'gw' => max($nw, $gw),
+                        ];
+                    }
                 }
             }
         }
 
-        // 3. Jika berhasil mengekstrak baris terstruktur (e.g. 122 item)
+        // 3. Jika berhasil mengekstrak baris terstruktur
         if (!empty($invoiceItems)) {
             $detectedItems = [];
             ksort($invoiceItems);
+
+            $totalInvFob = array_sum(array_map(fn ($r) => max(0.0, (float) $r['fob_total']), $invoiceItems));
+            $headerNetto = max(0.0, (float) ($packages['total_netto'] ?? 0));
+            $headerBruto = max(0.0, (float) ($packages['total_bruto'] ?? 0));
+            $itemCount = max(1, count($invoiceItems));
 
             foreach ($invoiceItems as $no => $inv) {
                 $desc = $inv['desc'];
                 $qty = $inv['qty'];
                 $fob = $inv['fob_total'];
-                $nw = $packingItems[$no]['nw'] ?? round($qty * 1.5, 2);
-                $gw = $packingItems[$no]['gw'] ?? round($nw * 1.02, 2);
+                $share = $totalInvFob > 0 ? ($fob / $totalInvFob) : (1.0 / $itemCount);
 
-                // Klasifikasi otomatis ke BTKI 2022
-                $classified = $this->hsCodeService->classifyCommodity($desc, $jenisLayanan);
+                $nw = isset($packingItems[$no]['nw'])
+                    ? (float) $packingItems[$no]['nw']
+                    : ($headerNetto > 0 ? round($headerNetto * $share, 2) : 0.0);
+                $gw = isset($packingItems[$no]['gw'])
+                    ? (float) $packingItems[$no]['gw']
+                    : ($headerBruto > 0 ? round($headerBruto * $share, 2) : ($nw > 0 ? $nw : 0.0));
+
+                // Klasifikasi otomatis ke BTKI 2022 (prioritaskan HS eksplisit jika ada di dokumen)
+                $explicitHs = $inv['explicit_hs'] ?? null;
+                $classified = $explicitHs
+                    ? $this->hsCodeService->getTariffAndLartas(preg_replace('/[^0-9]/', '', $explicitHs))
+                    : $this->hsCodeService->classifyCommodity($desc, $jenisLayanan);
 
                 $detectedItems[] = [
                     'nomor_urut' => $no,
                     'uraian_barang' => strtoupper($desc),
-                    'kode_hs' => $classified['code'] ?? null,
+                    'kode_hs' => $explicitHs ?: ($classified['code'] ?? null),
                     'hs_confidence_score' => $classified['confidence_score'] ?? 0.98,
                     'hs_legal_basis' => $classified['legal'] ?? 'Rule Engine BTKI 2022',
-                    'negara_asal' => ($jenisLayanan === 'EKSPORT_BC30') ? 'ID' : 'CN',
+                    'negara_asal' => $defaultOriginCountry,
                     'jumlah_kemasan' => max(1, (int) round($qty)),
-                    'jenis_kemasan' => $classified['satuan'] ?? 'PCE',
+                    'jenis_kemasan' => $defaultPkgCode,
+                    'satuan_barang' => strtoupper((string) ($classified['satuan'] ?? 'PCE')),
                     'berat_netto' => $nw,
                     'berat_bruto' => $gw,
                     'nilai_fob' => $fob,
                     'tarif_bm_persen' => $classified['bm'] ?? 0.0,
-                    'tarif_ppn_persen' => $classified['ppn'] ?? 11.0,
+                    'tarif_ppn_persen' => $classified['ppn'] ?? $defaultPpnRate,
                     'tarif_pph_persen' => $classified['pph'] ?? 2.5,
                     'has_lartas' => $classified['has_lartas'] ?? false,
                     'lartas_info' => $classified['lartas'] ?? 'Non-Lartas',
@@ -1739,22 +2275,28 @@ class DocumentExtractionService
             $gw = max($nw, count($numbers) >= 4 ? (float) $numbers[2] : round($nw * 1.05, 2));
 
             $classified = $explicitHs
-                ? $this->hsCodeService->getTariffAndLartas($explicitHs)
+                ? $this->hsCodeService->getTariffAndLartas(preg_replace('/[^0-9]/', '', $explicitHs))
                 : $this->hsCodeService->classifyCommodity($desc, $jenisLayanan);
+            $defaultPpnRate = TaxRule::activeRate('PPN_UMUM', null, 11.0);
+            $originCountry = ($jenisLayanan === 'EKSPORT_BC30')
+                ? 'ID'
+                : strtoupper(trim((string) ($commercial['exporter_country'] ?? '')));
+
             $items[] = [
                 'nomor_urut' => $idx++,
                 'uraian_barang' => strtoupper($desc),
                 'kode_hs' => $explicitHs ?: ($classified['code'] ?? null),
                 'hs_confidence_score' => $classified['confidence_score'] ?? 0.90,
                 'hs_legal_basis' => $classified['legal'] ?? 'Rule Engine BTKI 2022',
-                'negara_asal' => ($jenisLayanan === 'EKSPORT_BC30') ? 'ID' : 'CN',
+                'negara_asal' => $originCountry,
                 'jumlah_kemasan' => $qty,
-                'jenis_kemasan' => $classified['satuan'] ?? 'CTN',
+                'jenis_kemasan' => $this->normalizeKemasanCode($packages['jenis_kemasan'] ?? 'PK'),
+                'satuan_barang' => strtoupper((string) ($classified['satuan'] ?? 'PCE')),
                 'berat_netto' => $nw,
                 'berat_bruto' => $gw,
                 'nilai_fob' => $fob,
                 'tarif_bm_persen' => $classified['bm'] ?? 0.0,
-                'tarif_ppn_persen' => $classified['ppn'] ?? 11.0,
+                'tarif_ppn_persen' => $classified['ppn'] ?? $defaultPpnRate,
                 'tarif_pph_persen' => $classified['pph'] ?? 2.5,
                 'has_lartas' => $classified['has_lartas'] ?? false,
                 'lartas_info' => $classified['lartas'] ?? 'Non-Lartas',
