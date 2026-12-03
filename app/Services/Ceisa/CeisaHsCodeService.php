@@ -1627,20 +1627,71 @@ class CeisaHsCodeService
         $plUpload = $findUploadedDoc(['PACKING_LIST', 'PL']);
         $cooUpload = $findUploadedDoc(['COO_FORME', 'COO']);
 
+        // Ekstrak metadata pengirim/pembeli & nomor dokumen fisik bila belum disediakan oleh overrides
+        $docExtracted = [];
+        $needsDocPartner = $isBC20
+            ? empty($overrides['supplier_nama'])
+            : empty($overrides['buyer_nama']);
+
+        if ($needsDocPartner || empty($overrides['invoice_no'])) {
+            $physicalPaths = [];
+            foreach ($shipmentDocs as $sDoc) {
+                $relPath = (string) ($sDoc->file_path ?? '');
+                if ($relPath === '') {
+                    continue;
+                }
+                foreach (['private', 'public'] as $diskName) {
+                    try {
+                        if (\Illuminate\Support\Facades\Storage::disk($diskName)->exists($relPath)) {
+                            $absPath = \Illuminate\Support\Facades\Storage::disk($diskName)->path($relPath);
+                            if (is_file($absPath) && !in_array($absPath, $physicalPaths, true)) {
+                                $physicalPaths[] = $absPath;
+                            }
+                            break;
+                        }
+                    } catch (\Throwable) {
+                        // Abaikan disk error saat membaca berkas arsip
+                    }
+                }
+            }
+
+            if (!empty($physicalPaths)) {
+                try {
+                    /** @var \App\Services\Shipment\DocumentExtractionService $extractor */
+                    $extractor = app(\App\Services\Shipment\DocumentExtractionService::class);
+                    $docExtracted = $extractor->extractFromDocuments(
+                        $physicalPaths,
+                        $shipment->client_id,
+                        null,
+                        false,
+                        $isBC20 ? 'IMPORT' : 'EXPORT'
+                    );
+                } catch (\Throwable $e) {
+                    Log::warning('Auto-extract partner metadata from shipment documents failed: ' . $e->getMessage());
+                }
+            }
+        }
+
         $headerDokumen = [];
-        $invoiceNo = $isBC20 
-            ? ('INV/' . ($shipment->nomor_bl_awb ?? date('Ymd'))) 
-            : ('EXP-INV/' . ($shipment->nomor_bl_awb ?? date('Ymd')));
+        $invoiceNo = $overrides['invoice_no']
+            ?? ($docExtracted['invoice_number'] ?? null)
+            ?? ($isBC20
+                ? ('INV/' . ($shipment->nomor_bl_awb ?? date('Ymd')))
+                : ('EXP-INV/' . ($shipment->nomor_bl_awb ?? date('Ymd'))));
+        $invoiceDate = $overrides['invoice_date']
+            ?? ($docExtracted['invoice_date'] ?? null)
+            ?? ($shipment->tgl_bl_awb ? $shipment->tgl_bl_awb->format('Y-m-d') : date('Y-m-d'));
         $blNo = $shipment->nomor_bl_awb ?? ('BL-' . date('Ymd'));
         $plNo = ($isBC20 ? 'PL/' : 'EXP-PL/') . ($shipment->nomor_bl_awb ?? date('Ymd'));
-        $docDate = $shipment->tgl_bl_awb ? $shipment->tgl_bl_awb->format('Y-m-d') : date('Y-m-d');
+        $docDate = $docExtracted['tgl_bl']
+            ?? ($shipment->tgl_bl_awb ? $shipment->tgl_bl_awb->format('Y-m-d') : date('Y-m-d'));
 
         // 1. Dokumen Pokok Standar (ditautkan ke file terunggah jika ada)
         $headerDokumen[] = [
             'seriDokumen' => 1,
             'kodeDokumen' => '380', // Invoice
             'nomorDokumen' => $invoiceNo,
-            'tanggalDokumen' => $docDate,
+            'tanggalDokumen' => $invoiceDate,
             'shipmentDocumentId' => $invUpload?->id,
         ];
         $headerDokumen[] = [
@@ -1654,7 +1705,7 @@ class CeisaHsCodeService
             'seriDokumen' => 3,
             'kodeDokumen' => '217', // Packing List
             'nomorDokumen' => $plNo,
-            'tanggalDokumen' => $docDate,
+            'tanggalDokumen' => $invoiceDate,
             'shipmentDocumentId' => $plUpload?->id,
         ];
 
@@ -1663,7 +1714,7 @@ class CeisaHsCodeService
             $headerDokumen[] = [
                 'seriDokumen' => $seriDocCounter,
                 'kodeDokumen' => '861', // e-COO / Certificate of Origin
-                'nomorDokumen' => 'COO/' . ($shipment->nomor_bl_awb ?? date('Ymd')),
+                'nomorDokumen' => $docExtracted['coo_number'] ?? ('COO/' . ($shipment->nomor_bl_awb ?? date('Ymd'))),
                 'tanggalDokumen' => $docDate,
                 'shipmentDocumentId' => $cooUpload->id,
             ];
@@ -1772,12 +1823,27 @@ class CeisaHsCodeService
                 'importir_npwp' => $client?->npwp ?? config('ceisa.company.npwp'),
                 'importir_alamat' => $client?->address ?? config('ceisa.company.address'),
                 'importir_nib' => $client?->nib ?? config('ceisa.company.nib'),
-                'supplier_nama' => $cleanOverrides['supplier_nama'] ?? ($shipment->supplier_name ?? ($shipment->commodity_summary ? 'OVERSEAS SUPPLIER (' . $shipment->commodity_summary . ')' : '-')),
-                'supplier_negara' => $cleanOverrides['supplier_negara'] ?? ($shipment->items->first()?->negara_asal ?: 'CN'),
-                'invoice_no' => $cleanOverrides['invoice_no'] ?? ($invDoc?->catatan && str_contains($invDoc->catatan, 'No:') ? trim(\Illuminate\Support\Str::after($invDoc->catatan, 'No:')) : 'INV/' . ($shipment->nomor_bl_awb ?? date('Ymd'))),
-                'invoice_date' => $shipment->tgl_bl_awb ? $shipment->tgl_bl_awb->format('Y-m-d') : date('Y-m-d'),
-                'bl_no' => $shipment->nomor_bl_awb ?? ('BL-' . date('Ymd')),
-                'bl_date' => $shipment->tgl_bl_awb ? $shipment->tgl_bl_awb->format('Y-m-d') : date('Y-m-d'),
+                'supplier_nama' => $cleanOverrides['supplier_nama']
+                    ?? ($docExtracted['supplier_nama'] ?? $docExtracted['exporter_name'] ?? null)
+                    ?? ($shipment->supplier_name ?? ($shipment->commodity_summary ? 'OVERSEAS SUPPLIER (' . $shipment->commodity_summary . ')' : '-')),
+                'supplier_alamat' => $cleanOverrides['supplier_alamat']
+                    ?? ($docExtracted['supplier_alamat'] ?? $docExtracted['exporter_address'] ?? '-'),
+                'supplier_negara' => $cleanOverrides['supplier_negara']
+                    ?? ($docExtracted['supplier_negara'] ?? $docExtracted['exporter_country'] ?? null)
+                    ?? ($shipment->items->first()?->negara_asal ?: 'CN'),
+                'seller_nama' => $cleanOverrides['seller_nama']
+                    ?? $cleanOverrides['supplier_nama']
+                    ?? ($docExtracted['supplier_nama'] ?? $docExtracted['exporter_name'] ?? null),
+                'seller_alamat' => $cleanOverrides['seller_alamat']
+                    ?? $cleanOverrides['supplier_alamat']
+                    ?? ($docExtracted['supplier_alamat'] ?? $docExtracted['exporter_address'] ?? null),
+                'seller_negara' => $cleanOverrides['seller_negara']
+                    ?? $cleanOverrides['supplier_negara']
+                    ?? ($docExtracted['supplier_negara'] ?? $docExtracted['exporter_country'] ?? null),
+                'invoice_no' => $cleanOverrides['invoice_no'] ?? $invoiceNo,
+                'invoice_date' => $cleanOverrides['invoice_date'] ?? $invoiceDate,
+                'bl_no' => $blNo,
+                'bl_date' => $cleanOverrides['bl_date'] ?? $docDate,
                 'nama_sarana_pengangkut' => $shipment->nama_kapal ?? $existingDoc?->nama_sarana_pengangkut ?? null,
                 'nomor_voyage' => $shipment->voyage_no ?? $existingDoc?->nomor_voyage ?? null,
                 'pelabuhan_muat' => $shipment->pelabuhan_muat ?? null,
@@ -1820,10 +1886,16 @@ class CeisaHsCodeService
                 'eksportir_npwp' => $client?->npwp ?? config('ceisa.company.npwp'),
                 'eksportir_alamat' => $client?->address ?? config('ceisa.company.address'),
                 'eksportir_nib' => $client?->nib ?? config('ceisa.company.nib'),
-                'buyer_nama' => $cleanOverrides['buyer_nama'] ?? 'OVERSEAS BUYER CORP',
-                'buyer_negara' => $cleanOverrides['buyer_negara'] ?? 'SG',
-                'invoice_no' => $cleanOverrides['invoice_no'] ?? ('EXP-INV/' . ($shipment->nomor_bl_awb ?? date('Ymd'))),
-                'invoice_date' => $shipment->tgl_bl_awb ? $shipment->tgl_bl_awb->format('Y-m-d') : date('Y-m-d'),
+                'buyer_nama' => $cleanOverrides['buyer_nama']
+                    ?? ($docExtracted['buyer_nama'] ?? $docExtracted['exporter_name'] ?? null)
+                    ?? 'OVERSEAS BUYER CORP',
+                'buyer_alamat' => $cleanOverrides['buyer_alamat']
+                    ?? ($docExtracted['buyer_alamat'] ?? $docExtracted['exporter_address'] ?? '-'),
+                'buyer_negara' => $cleanOverrides['buyer_negara']
+                    ?? ($docExtracted['buyer_negara'] ?? $docExtracted['exporter_country'] ?? null)
+                    ?? 'SG',
+                'invoice_no' => $cleanOverrides['invoice_no'] ?? $invoiceNo,
+                'invoice_date' => $cleanOverrides['invoice_date'] ?? $invoiceDate,
                 'bl_no' => $shipment->nomor_bl_awb ?? ('BL-' . date('Ymd')),
                 'nama_sarana_pengangkut' => $shipment->nama_kapal ?? $existingDoc?->nama_sarana_pengangkut ?? null,
                 'nomor_voyage' => $shipment->voyage_no ?? $existingDoc?->nomor_voyage ?? null,

@@ -746,7 +746,8 @@ class DocumentExtractionService
     }
 
     /**
-     * Deteksi Eksportir / Supplier Asing (BC 2.0) atau Buyer / Consignee Asing (BC 3.0).
+     * Deteksi Eksportir / Supplier Asing (BC 2.0) atau Buyer / Consignee Asing (BC 3.0)
+     * dengan dukungan label & nama negara/kota multi-bahasa (EN, ID, ZH, JA, KO, DE, FR, ES, NL, IT).
      */
     protected function detectExporter(string $text, bool $isExport = false): array
     {
@@ -754,75 +755,187 @@ class DocumentExtractionService
         $address = null;
         $country = null;
 
-        $pattern = $isExport
-            ? '/(?:CONSIGNEE|BUYER|PURCHASER|IMPORTER|TO)\s*:\s*(?:NO\s*:\s*[^\r\n]+[\r\n]+)?\s*([^\r\n]+)/i'
-            : '/(?:EXPORTER|SHIPPER|SUPPLIER|SELLER)\s*:\s*(?:NO\s*:\s*[^\r\n]+[\r\n]+)?\s*([^\r\n]+)/i';
-
-        if (preg_match($pattern, $text, $m)) {
-            $candidate = trim($m[1]);
-            if ($candidate !== '' && !preg_match('/^(?:TO\s+ORDER|SAME\s+AS)/i', $candidate)) {
-                $name = $candidate;
+        $isFormOrCarrierNoise = function (string $v): bool {
+            $t = trim($v);
+            if ($t === '' || mb_strlen($t) < 3) {
+                return true;
             }
-        }
-
-        // Fallback blok "(2) Shipper / Exporter ..." atau baris perusahaan asing berakhiran CO., LTD / LTD. / INC. / GMBH / PTE LTD
-        $isFormLabelNoise = fn (string $v): bool => (bool) preg_match(
-            '/^(?:\(\d+\)|DOCUMENT\s+NO|EXPORT\s+REF|CONSIGNEE|OCEAN\s+VESSEL|PORT\s+OF|FORWARDING\s+AGENT|POINT\s+AND\s+COUNTRY|PRE\-?CARRIAGE)/i',
-            trim($v)
-        );
-        if (!$name && !$isExport && preg_match('/(?:Shipper\s*\/\s*Exporter|Shipper\s+or\s+Exporter)[^\r\n]*[\r\n]+([^\r\n]{5,120})/i', $text, $m)) {
-            $cand = trim($m[1]);
-            if ($cand !== '' && !$isFormLabelNoise($cand)) {
-                $name = $cand;
+            // Baris nomor/angka saja atau garis tanda tangan
+            if (preg_match('/^[\d\W_]+$/u', $t)) {
+                return true;
             }
-        }
-        if (!$name && !$isExport && preg_match('/^([A-Z0-9][A-Z0-9 \t,\.\-&]{4,80}(?:CO\.,?\s*LTD\.?|PTE\.?\s*LTD\.?|LIMITED|INC\.?|CORP\.?|GMBH))$/mi', $text, $m)) {
-            $cand = trim($m[1]);
-            if (!preg_match('/(?:EVERGREEN\s+SHIPPING|SHIPPING\s+AGENCY)/i', $cand) && !$isFormLabelNoise($cand)) {
-                $name = $cand;
+            if (preg_match('/^(?:\(\d+\)|FORM\s+NO|DOCUMENT\s+NO|EXPORT\s+REF|FORWARDING\s+AGENT|POINT\s+AND\s+COUNTRY|PRE\-?CARRIAGE|PLACE\s+OF|OCEAN\s+VESSEL|PORT\s+OF|PARTICULARS|CONTAINER\s+NO|QUANTITY\s+AND|DESCRIPTION\s+OF|MEASUREMENT|GROSS\s+WEIGHT|NET\s+WEIGHT|TOTAL\s+NUMBER|FREIGHT\s*&|REVENUE\s+TONS|SERVICE\s+TYPE|LADEN\s+ON|OVERLEAF|CONDITIONS|TO\s+ORDER|TO\s+THE\s+ORDER|SAME\s+AS|AS\s+PER|COMPLETE\s+NAME|INVOICE\s+NO|DATE\s*:|PACKING\s+LIST|COMMERCIAL\s+INVOICE|PROFORMA\s+INVOICE|BILL\s+OF\s+LADING|SHIPPER\'S\s+LOAD|EXPORTER\'S\s+BUSINESS|PRODUCTS\s+CONSIGNED|DECLARATION\s+BY|CERTIFICATION\b|BY_+)/iu', $t)) {
+                return true;
             }
-        }
+            // Hindari perusahaan pelayaran / forwarder sebagai pengirim barang
+            if (preg_match('/(?:EVERGREEN\s+(?:SHIPPING|MARINE|LINE)|MAERSK\s+LINE|COSCO\s+SHIPPING|CMA\s+CGM|HAPAG[\-\s]LLOYD|MSC\s+MEDITERRANEAN|ONE\s*\(?OCEAN\s+NETWORK|YANG\s+MING|WAN\s+HAI|OOCL\b|SAMUDERA\s+INDONESIA|MERATUS|SHIPPING\s+AGENCY)/iu', $t)) {
+                return true;
+            }
 
-        if ($name && preg_match('/' . preg_quote($name, '/') . '([\r\n]+(?:[^\r\n]+[\r\n]*){1,3})/i', $text, $m)) {
-            $addrLines = [];
-            foreach (preg_split('/\r?\n/', $m[1]) ?: [] as $aLine) {
-                $t = trim($aLine);
-                if ($t === '' || preg_match('/^(?:DATE|BL#|B\/L|AWB|INVOICE|IMPORTER|CONSIGNEE|SHIPPER|PORT|VESSEL|PT\b|CV\b|COMMERCIAL\s+INVOICE|PACKING\s+LIST)/i', $t)) {
+            return false;
+        };
+
+        $isAddressLineOnly = function (string $v): bool {
+            return (bool) preg_match('/\b(?:BUILDING|FLOORS?|JL\.|JALAN|STREET|ROAD|RD\.|AVENUE|AVE\.|KAV\.|ROOM\s+\d|SUITE\s+\d|DISTRICT|PROVINCE|PROVINSI|KODE\s+POS|KELURAHAN|KECAMATAN)\b/iu', $v);
+        };
+
+        $isValidPartnerCandidate = function (string $cand, bool $isExport) use ($isFormOrCarrierNoise, $isAddressLineOnly): bool {
+            $t = trim($cand);
+            if ($isFormOrCarrierNoise($t)) {
+                return false;
+            }
+            if ($isAddressLineOnly($t) && !preg_match('/(?:CO\.,?\s*LTD|LIMITED|INC\.?|CORP\.?|GMBH|PTE\.?\s*LTD|LLC|S\.A\.|B\.V\.|SDN\.?\s*BHD|有限公司|株式会社|주식회사)/iu', $t)) {
+                return false;
+            }
+            // Untuk BC 2.0 (impor), pengirim adalah pihak luar negeri -> abaikan PT/CV lokal Indonesia
+            if (!$isExport && preg_match('/^(?:PT|CV|UD|PD|KOPERASI|YAYASAN)\.?\s+/iu', $t)) {
+                return false;
+            }
+            if (!$isExport && preg_match('/\bINDONESIA\b/iu', $t)) {
+                return false;
+            }
+            // Harus mengandung setidaknya 2 huruf (Latin atau CJK/Hangul)
+            if (!preg_match('/[\p{L}]{2,}/u', $t)) {
+                return false;
+            }
+
+            return true;
+        };
+
+        // 1. Pencocokan label multi-bahasa inline ("SHIPPER: ..." / "发货人：..." / "PENGIRIM: ...")
+        $inlinePattern = $isExport
+            ? '/(?:CONSIGNEE(?:\s*\(complete[^)]*\))?|BUYER|PURCHASER|IMPORTER|APPLICANT|BILL\s+TO|SOLD\s+TO|SHIP\s+TO|DELIVER\s+TO|PENERIMA|IMPORTIR|PEMBELI|TUJUAN\s+PENGIRIMAN|收货人|收貨人|买方|買方|进口商|進口商|客户|購買方|荷受人|輸入者|買主|受取人|수하인|수입자|매수인|구매자|EMPFÄNGER|EINFÜHRER|KÄUFER|DESTINATAIRE|IMPORTATEUR|ACHETEUR|CONSIGNATARIO|IMPORTADOR|COMPRADOR|IMPORTATORE|ACQUIRENTE|GEADRESSEERDE)\s*[:：\-]\s*(?:NO\s*[:：]\s*[^\r\n]+[\r\n]+)?([^\r\n]+)/iu'
+            : '/(?:EXPORTER(?:\'S\s+BUSINESS\s+NAME)?|SHIPPER(?:\s*[\/&]\s*EXPORTER|\s+OR\s+EXPORTER)?|CONSIGNOR|SUPPLIER|SELLER|VENDOR|MANUFACTURER|SOLD\s+BY|BENEFICIARY|PENGIRIM|EKSPORTIR|PEMASOK|PENJUAL|PRODUSEN|NAMA\s+(?:PENGIRIM|EKSPORTIR|PEMASOK)|发货人|發貨人|托运人|托運人|出口商|出口方|出口企业|卖方|賣方|供应商|供應商|供货商|供貨商|出货人|荷送人|輸出者|荷主|売主|供給者|発送人|송하인|수출자|공급자|매도인|판매자|VERSENDER|AUSFÜHRER|ABSENDER|LIEFERANT|VERKÄUFER|EXPÉDITEUR|EXPORTATEUR|VENDEUR|FOURNISSEUR|REMITENTE|EXPORTADOR|PROVEEDOR|VENDEDOR|SPEDITORE|ESPORTATORE|FORNITORE|AFZENDER)\s*[:：\-]\s*(?:NO\s*[:：]\s*[^\r\n]+[\r\n]+)?([^\r\n]+)/iu';
+
+        if (preg_match_all($inlinePattern, $text, $inlineMatches)) {
+            foreach ($inlineMatches[1] as $rawCand) {
+                $cand = trim(preg_replace('/\s{2,}.*$/', '', trim($rawCand)));
+                // Hapus sisa sub-label kotak bersebelahan di PDF (misal "INVOICE NO : AC2026...")
+                $cand = trim((string) preg_replace('/\b(?:INVOICE\s*NO|DOCUMENT\s*NO|B\/L\s*NO|DATE|TAX\s*ID)\b.*$/iu', '', $cand));
+                if ($cand !== '' && $isValidPartnerCandidate($cand, $isExport)) {
+                    $name = $cand;
                     break;
                 }
-                $addrLines[] = $t;
-            }
-            $cleanAddr = trim((string) preg_replace('/\s+/', ' ', implode(' ', $addrLines)));
-            if (strlen($cleanAddr) > 6) {
-                $address = $cleanAddr;
             }
         }
 
-        if (preg_match('/(?:COUNTRY\s+OF\s+(?:ORIGIN|DESTINATION)|ORIGIN\s+COUNTRY|BUYER\s+COUNTRY|NEGARA\s+ASAL)[\s:#\-]+([A-Za-z\s]{2,40})/i', $text, $cm)) {
-            $country = $this->resolveCountryFromText($cm[1]);
+        // 2. Pencocokan blok multi-baris tepat setelah label header kotak (hentikan jika masuk kotak bernomor lain seperti (3), (14), (20))
+        if (!$name) {
+            $blockPattern = $isExport
+                ? '/(?:CONSIGNEE|PRODUCTS\s+CONSIGNED\s+TO|BUYER|IMPORTER|PENERIMA|IMPORTIR|PEMBELI|收货人|收貨人|荷受人|수하인)[^\r\n]*((?:[\r\n]+[^\r\n]+){1,4})/iu'
+                : '/(?:SHIPPER\s*[\/&]\s*EXPORTER|SHIPPER\s+OR\s+EXPORTER|PRODUCTS\s+CONSIGNED\s+FROM|EXPORTER\'?S?\s+BUSINESS\s+NAME|PENGIRIM\s*[\/&]?\s*EKSPORTIR|发货人|出口商|荷送人|輸出者|송하인|수출자)[^\r\n]*((?:[\r\n]+[^\r\n]+){1,4})/iu';
+
+            if (preg_match_all($blockPattern, $text, $blockMatches)) {
+                foreach ($blockMatches[1] as $blockBody) {
+                    foreach (preg_split('/\r?\n/', $blockBody) ?: [] as $bLine) {
+                        $cand = trim($bLine);
+                        if ($cand === '') {
+                            continue;
+                        }
+                        // Jika langsung masuk kotak formulir lain (mis. "(3) Consignee", "(14) Ocean Vessel", "(20) Description"), hentikan scan blok ini
+                        if (preg_match('/^(?:\(\d+\)|CONSIGNEE|OCEAN\s+VESSEL|PORT\s+OF|PARTICULARS|DESCRIPTION\s+OF\s+GOODS)/iu', $cand)) {
+                            break;
+                        }
+                        if ($isValidPartnerCandidate($cand, $isExport)) {
+                            $name = $cand;
+                            break 2;
+                        }
+                    }
+                }
+            }
         }
-        if (!$country && ($address || $name)) {
+
+        // 3. Fallback tata letak PDF terpisah (Smalot PdfParser pada Evergreen B/L & Kop Commercial Invoice/Packing List)
+        if (!$name && !$isExport) {
+            $lines = preg_split('/\r?\n/', $text) ?: [];
+
+            // 3a. Nama perusahaan berakhiran badan hukum internasional (mendukung Latin & CJK/KR serta spasi awal)
+            $corpSuffixPattern = '/^\s*([^\r\n]{4,110}?(?:CO\.,?\s*LTD\.?|CO\.?\s*LIMITED|PTE\.?\s*LTD\.?|SDN\.?\s*BHD\.?|PTY\.?\s*LTD\.?|LIMITED|INC\.?|CORP\.?|CORPORATION|GMBH|AG|KG|LLC|L\.L\.C\.|LLP|PLC|B\.V\.|N\.V\.|S\.A\.S\.?|S\.A\.R\.L\.?|S\.R\.L\.?|S\.L\.|SP\.?\s*Z\s*O\.O\.?|K\.K\.|BHD\.?|BERHAD|有限公司|股份有限公司|株式会社|有限会社|주식회사|유한회사))(?:\s|$)/iu';
+
+            foreach ($lines as $idx => $rawLine) {
+                if (preg_match($corpSuffixPattern, $rawLine, $cm)) {
+                    $cand = trim($cm[1]);
+                    if ($isValidPartnerCandidate($cand, $isExport)) {
+                        $name = $cand;
+                        break;
+                    }
+                }
+            }
+
+            // 3b. Kop di atas judul COMMERCIAL INVOICE / PACKING LIST / PROFORMA INVOICE jika belum terdeteksi
+            if (!$name) {
+                foreach ($lines as $idx => $rawLine) {
+                    if (preg_match('/^\s*(?:COMMERCIAL\s+INVOICE|PACKING\s+LIST|PROFORMA\s+INVOICE)\s*$/iu', $rawLine)) {
+                        for ($back = 1; $back <= 3 && ($idx - $back) >= 0; $back++) {
+                            $cand = trim((string) $lines[$idx - $back]);
+                            if ($isValidPartnerCandidate($cand, $isExport) && !preg_match('/\b(?:STREET|ROAD|AVE|AVENUE|FLOOR|ROOM|DISTRICT|NO\.\s*\d|ZIP|CODE|TEL|FAX|EMAIL)\b/iu', $cand)) {
+                                $name = $cand;
+                                break 2;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // 4. Ekstrak alamat dari 1..4 baris tepat di bawah nama entitas (cek semua kemunculan jika ada di kop/kotak lain)
+        if ($name) {
+            $escapedName = preg_quote($name, '/');
+            if (preg_match_all('/^[ \t]*' . $escapedName . '[ \t]*\r?\n((?:[^\r\n]+(?:\r?\n|$)){1,4})/imu', $text, $addrMatches)) {
+                foreach ($addrMatches[1] as $block) {
+                    $addrLines = [];
+                    foreach (preg_split('/\r?\n/', $block) ?: [] as $aLine) {
+                        $t = trim($aLine);
+                        if (
+                            $t === ''
+                            || preg_match('/^(?:DATE|BL#|B\/L|AWB|INVOICE|IMPORTER|CONSIGNEE|SHIPPER|PORT|VESSEL|PT\b|CV\b|COMMERCIAL\s+INVOICE|PACKING\s+LIST|TAX\s+ID|NPWP|EMAIL|PIC\b|TEL\b|FAX\b|NO\.?\s+DESCRIPTION|\d+\s+[A-Z])/iu', $t)
+                            || $isFormOrCarrierNoise($t)
+                        ) {
+                            break;
+                        }
+                        $addrLines[] = $t;
+                    }
+                    $cleanAddr = trim((string) preg_replace('/\s+/', ' ', implode(' ', $addrLines)));
+                    if (mb_strlen($cleanAddr) > 6 && (!$address || mb_strlen($cleanAddr) > mb_strlen($address))) {
+                        $address = mb_substr($cleanAddr, 0, 500);
+                    }
+                }
+            }
+        }
+
+        // 5. Prioritaskan resolusi negara dari alamat/nama mitra dahulu sebelum memindai teks dokumen lain
+        if ($address || $name) {
             $country = $this->resolveCountryFromText(trim(($name ?? '') . ' ' . ($address ?? '')));
         }
+        if (!$country && preg_match('/(?:COUNTRY\s+OF\s+(?:ORIGIN|DESTINATION)|ORIGIN\s+COUNTRY|ISSUED\s+IN|BUYER\s+COUNTRY|NEGARA\s+ASAL|原产国|原産地|원산지)[\s:：#\-]+([^\r\n]{2,60})/iu', $text, $cm)) {
+            $country = $this->resolveCountryFromText($cm[1]);
+        }
         if (!$country && !$isExport) {
-            // Untuk mitra luar negeri, hindari 'ID' karena alamat importir lokal selalu memuat "INDONESIA"
-            $foreignText = (string) preg_replace('/\bINDONESIA\b/i', '', $text);
+            // Hapus bagian prepaid/collect & cabang agen pelayaran serta INDONESIA agar tidak salah deteksi (misal "PREPAID AT HONG KONG")
+            $foreignText = (string) preg_replace([
+                '/\bINDONESIA\b/iu',
+                '/(?:OCEAN\s+)?FREIGHT\s+PREPAID\s+AT\s+[^\r\n]+/iu',
+                '/\(\d+\)\s*PREPAID\s+AT\s*[\r\n]+[^\r\n]+/iu',
+                '/PREPAID\s+AT[\s:]+HONG\s+KONG/iu',
+                '/EVERGREEN\s+SHIPPING\s+AGENCY[^\r\n]+/iu',
+            ], ' ', $text);
             $country = $this->resolveCountryFromText($foreignText);
         }
 
         return [
-            'name' => $name,
+            'name' => $name ? mb_substr($name, 0, 255) : null,
             'address' => $address,
             'country' => $country,
         ];
     }
 
     /**
-     * Resolusi kode negara ISO-2 dari CeisaReference 'negara' berdasarkan teks.
+     * Resolusi kode negara ISO-2 multi-bahasa dari CeisaReference 'negara' serta alias internasional & kota dagang.
      */
     protected function resolveCountryFromText(string $text): ?string
     {
-        $upper = strtoupper(trim($text));
+        $raw = trim($text);
+        $upper = mb_strtoupper($raw, 'UTF-8');
         if ($upper === '') {
             return null;
         }
@@ -834,41 +947,151 @@ class DocumentExtractionService
             }
         }
 
-        // Cocokkan nama negara dari tabel CeisaReference ('China', 'Japan', 'Singapore', 'South Korea', dll.)
-        $matches = [];
-        foreach ($negaraOpts as $iso2 => $countryName) {
-            $cleanCountry = strtoupper(trim(preg_replace('/\s*\(.*?\)\s*/', '', (string) $countryName)));
-            if ($cleanCountry !== '' && strlen($cleanCountry) >= 4 && preg_match('/\b' . preg_quote($cleanCountry, '/') . '\b/i', $upper)) {
-                $matches[$iso2] = strlen($cleanCountry);
-            }
-        }
-
-        // Alias umum yang sering muncul di dokumen ekspor/impor internasional
+        // Alias multi-bahasa (EN, ID, ZH, JA, KO, DE, FR, ES, NL, ISO-3)
         $commonAliases = [
-            'PEOPLE\'S REPUBLIC OF CHINA' => 'CN',
+            "PEOPLE'S REPUBLIC OF CHINA" => 'CN',
             'P.R. CHINA' => 'CN',
+            'PR CHINA' => 'CN',
             'PRC' => 'CN',
+            'TIONGKOK' => 'CN',
+            'REPUBLIK RAKYAT TIONGKOK' => 'CN',
+            'CINA' => 'CN',
+            'RRT' => 'CN',
+            'CHN' => 'CN',
+            '中国' => 'CN',
+            '中華人民共和國' => 'CN',
+            '中华人民共和国' => 'CN',
+            '中國' => 'CN',
+            '중국' => 'CN',
+            'UNITED STATES OF AMERICA' => 'US',
             'UNITED STATES' => 'US',
+            'AMERIKA SERIKAT' => 'US',
             'U.S.A' => 'US',
             'USA' => 'US',
+            '美国' => 'US',
+            '美國' => 'US',
+            '미국' => 'US',
             'UNITED KINGDOM' => 'GB',
+            'INGGRIS' => 'GB',
+            'BRITANIA RAYA' => 'GB',
+            'GBR' => 'GB',
+            '英国' => 'GB',
+            '英國' => 'GB',
             'REPUBLIC OF KOREA' => 'KR',
+            'SOUTH KOREA' => 'KR',
+            'KOREA SELATAN' => 'KR',
             'KOREA' => 'KR',
+            'KOR' => 'KR',
+            '韩国' => 'KR',
+            '韓國' => 'KR',
+            '대한민국' => 'KR',
+            '한국' => 'KR',
+            'JAPAN' => 'JP',
+            'JEPANG' => 'JP',
+            'JPN' => 'JP',
+            '日本' => 'JP',
+            '일본' => 'JP',
             'TAIWAN' => 'TW',
+            'TWN' => 'TW',
+            '台湾' => 'TW',
+            '台灣' => 'TW',
+            '대만' => 'TW',
+            'SINGAPORE' => 'SG',
+            'SINGAPURA' => 'SG',
+            'SGP' => 'SG',
+            '新加坡' => 'SG',
+            'シンガポール' => 'SG',
+            '싱가포르' => 'SG',
+            'MALAYSIA' => 'MY',
+            'MYS' => 'MY',
+            '马来西亚' => 'MY',
+            '馬來西亞' => 'MY',
             'VIET NAM' => 'VN',
+            'VIETNAM' => 'VN',
+            'VNM' => 'VN',
+            'THAILAND' => 'TH',
+            'THA' => 'TH',
+            '德国' => 'DE',
+            '德國' => 'DE',
+            'DEUTSCHLAND' => 'DE',
+            'JERMAN' => 'DE',
+            'GERMANY' => 'DE',
+            'DEU' => 'DE',
             'NETHERLANDS' => 'NL',
+            'NEDERLAND' => 'NL',
+            'BELANDA' => 'NL',
+            'NLD' => 'NL',
+            '荷兰' => 'NL',
+            'FRANCE' => 'FR',
+            'FRANKREICH' => 'FR',
+            'PRANCIS' => 'FR',
+            'PERANCIS' => 'FR',
+            'FRA' => 'FR',
+            'ITALY' => 'IT',
+            'ITALIA' => 'IT',
+            'ITA' => 'IT',
+            'SPAIN' => 'ES',
+            'ESPANA' => 'ES',
+            'ESPAÑA' => 'ES',
+            'SPANYOL' => 'ES',
+            'AUSTRALIA' => 'AU',
+            'AUS' => 'AU',
+            'INDIA' => 'IN',
+            'IND' => 'IN',
+            'HONG KONG' => 'HK',
+            'HKG' => 'HK',
+            '香港' => 'HK',
+            '홍콩' => 'HK',
+            'INDONESIA' => 'ID',
+            'IDN' => 'ID',
         ];
         foreach ($commonAliases as $alias => $iso2) {
-            if (preg_match('/\b' . preg_quote($alias, '/') . '\b/i', $upper)) {
+            $isNonAscii = preg_match('/[^\x00-\x7F]/', $alias) === 1;
+            $matched = $isNonAscii
+                ? mb_stripos($raw, $alias, 0, 'UTF-8') !== false
+                : (bool) preg_match('/\b' . preg_quote($alias, '/') . '\b/iu', $upper);
+            if ($matched) {
                 if (empty($negaraOpts) || isset($negaraOpts[$iso2])) {
                     return $iso2;
                 }
             }
         }
 
+        // Cocokkan nama negara dari tabel CeisaReference ('China', 'Japan', 'Singapore', dll.)
+        $matches = [];
+        foreach ($negaraOpts as $iso2 => $countryName) {
+            $cleanCountry = strtoupper(trim((string) preg_replace('/\s*\(.*?\)\s*/', '', (string) $countryName)));
+            if ($cleanCountry !== '' && strlen($cleanCountry) >= 4 && preg_match('/\b' . preg_quote($cleanCountry, '/') . '\b/i', $upper)) {
+                $matches[$iso2] = strlen($cleanCountry);
+            }
+        }
+
         if (!empty($matches)) {
             arsort($matches);
             return (string) array_key_first($matches);
+        }
+
+        // Fallback kota industri / pelabuhan utama pada blok alamat pengirim
+        $cityMap = [
+            'HANGZHOU' => 'CN', 'GUANGZHOU' => 'CN', 'SHANGHAI' => 'CN', 'NINGBO' => 'CN',
+            'SHENZHEN' => 'CN', 'QINGDAO' => 'CN', 'XIAMEN' => 'CN', 'YIWU' => 'CN',
+            'FOSHAN' => 'CN', 'DONGGUAN' => 'CN', 'SUZHOU' => 'CN', 'WENZHOU' => 'CN',
+            'TIANJIN' => 'CN', 'DALIAN' => 'CN', 'BEIJING' => 'CN', 'ZHEJIANG' => 'CN',
+            'GUANGDONG' => 'CN', 'JIANGSU' => 'CN', 'FUJIAN' => 'CN', 'SHANDONG' => 'CN',
+            'TOKYO' => 'JP', 'OSAKA' => 'JP', 'YOKOHAMA' => 'JP', 'NAGOYA' => 'JP', 'KOBE' => 'JP',
+            'SEOUL' => 'KR', 'BUSAN' => 'KR', 'INCHEON' => 'KR',
+            'TAIPEI' => 'TW', 'TAICHUNG' => 'TW', 'KAOHSIUNG' => 'TW',
+            'BANGKOK' => 'TH', 'LAEM CHABANG' => 'TH',
+            'HO CHI MINH' => 'VN', 'HAIPHONG' => 'VN', 'HANOI' => 'VN',
+            'PORT KLANG' => 'MY', 'KUALA LUMPUR' => 'MY', 'PENANG' => 'MY',
+            'MUMBAI' => 'IN', 'NHAVA SHEVA' => 'IN', 'CHENNAI' => 'IN', 'NEW DELHI' => 'IN',
+        ];
+        foreach ($cityMap as $city => $iso2) {
+            if (preg_match('/\b' . preg_quote($city, '/') . '\b/i', $upper)) {
+                if (empty($negaraOpts) || isset($negaraOpts[$iso2])) {
+                    return $iso2;
+                }
+            }
         }
 
         return null;

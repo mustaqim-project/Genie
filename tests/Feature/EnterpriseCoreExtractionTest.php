@@ -813,6 +813,96 @@ TXT;
         ]);
     }
 
+    public function test_multilingual_shipper_exporter_detection_and_ceisa_draft_wiring(): void
+    {
+        Storage::fake('private');
+        Storage::fake('public');
+
+        /** @var \App\Services\Shipment\DocumentExtractionService $extractor */
+        $extractor = app(\App\Services\Shipment\DocumentExtractionService::class);
+        $detectExporter = new \ReflectionMethod($extractor, 'detectExporter');
+        $detectExporter->setAccessible(true);
+
+        // 1. Bahasa Mandarin (发货人 / 中国)
+        $zh = $detectExporter->invoke($extractor, "提单 BILL OF LADING\n发货人：深圳华强科技有限公司\n广东省深圳市福田区华强北路100号 中国\n收货人：PT INDONESIA MAJU", false);
+        $this->assertSame('深圳华强科技有限公司', $zh['name']);
+        $this->assertSame('CN', $zh['country']);
+
+        // 2. Bahasa Jepang (荷送人 / 日本)
+        $ja = $detectExporter->invoke($extractor, "船荷証券\n荷送人：株式会社東京精密機械\n東京都大田区蒲田5-1-1 日本\n荷受人：PT NUSANTARA", false);
+        $this->assertSame('株式会社東京精密機械', $ja['name']);
+        $this->assertSame('JP', $ja['country']);
+
+        // 3. Bahasa Korea (송하인 / 대한민국)
+        $ko = $detectExporter->invoke($extractor, "선하증권\n송하인: 주식회사 삼성무역\n서울특별시 강남구 테헤란로 123 대한민국\n수하인: PT NUSANTARA", false);
+        $this->assertSame('주식회사 삼성무역', $ko['name']);
+        $this->assertSame('KR', $ko['country']);
+
+        // 4. Bahasa Indonesia & Jerman (PENGIRIM / VERSENDER + nama negara Indonesia)
+        $idText = $detectExporter->invoke($extractor, "DOKUMEN EKSPOR\nPENGIRIM : SHANGHAI DRAGON INDUSTRIAL CO., LTD\nNO. 88 PUDONG ROAD, TIONGKOK\nPENERIMA : PT KILAHUMA SEMESTA ABADI", false);
+        $this->assertSame('SHANGHAI DRAGON INDUSTRIAL CO., LTD', $idText['name']);
+        $this->assertSame('CN', $idText['country']);
+
+        $de = $detectExporter->invoke($extractor, "HANDELSRECHNUNG\nVERSENDER: SIEMENS INDUSTRIAL GMBH\nWERNER-VON-SIEMENS-STR. 1, MUNCHEN, DEUTSCHLAND", false);
+        $this->assertSame('SIEMENS INDUSTRIAL GMBH', $de['name']);
+        $this->assertSame('DE', $de['country']);
+
+        // 5. Evergreen B/L layout terpisah (label box duluan, nama shipper+alamat di bawah, ada PREPAID AT HONG KONG -> wajib deteksi HANGZHOU HILONGWEI & CN)
+        $evergreenText = implode("\n", [
+            '(2) Shipper / Exporter',
+            '(5) Document No.',
+            '(6) Export References',
+            '(3) Consignee(complete name and address)',
+            '(29) Prepaid at',
+            'HONG KONG',
+            '"OCEAN FREIGHT PREPAID AT HONG KONG"',
+            'HANGZHOU HILONGWEI TRADING CO., LTD',
+            'ROOM 368, NO. 40, GAOJI STREET,',
+            'XIHU DISTRICT, HANGZHOU, CHINA',
+            'PT KILAHUMA SEMESTA ABADI',
+            'B/L NO: EGLV147601906067',
+            'PORT OF LOADING: NANSHA, CHINA',
+            'PORT OF DISCHARGE: JAKARTA, INDONESIA',
+            'TOTAL AMOUNT: CNY 150.980,12',
+            'INVOICE NO : AC20261107',
+            'DATE : NOV. 07, 2026',
+            '1 JOSS PAPER 317 7,920 MT ¥ 36,00 ¥ 285,12',
+        ]);
+
+        $kilahuma = Client::create([
+            'code' => 'CLI-KILA-SHIPPER',
+            'name' => 'PT KILAHUMA SEMESTA ABADI',
+            'npwp' => '0076 2299 7044 8000',
+            'surat_kuasa_expired_at' => now()->addYear(),
+            'is_active' => true,
+        ]);
+
+        $res = $this->actingAs($this->admin)->post(route('core.document.store'), [
+            'client_id' => $kilahuma->id,
+            'type' => 'IMPORT',
+            'after_action' => 'fill_bc_form',
+            'bundle_files' => [UploadedFile::fake()->createWithContent('evergreen_shipper.pdf', $this->buildSimplePdf(explode("\n", $evergreenText)))],
+        ]);
+        $res->assertRedirect();
+        $res->assertSessionMissing('error');
+
+        $ceisaDoc = \App\Models\CeisaDocument::latest('created_at')->firstOrFail();
+        $this->assertSame('HANGZHOU HILONGWEI TRADING CO., LTD', $ceisaDoc->nama_mitra_luar_negeri);
+        $this->assertSame('CN', $ceisaDoc->negara_mitra_luar_negeri);
+        $this->assertStringNotContainsString('OVERSEAS SUPPLIER', (string) $ceisaDoc->nama_mitra_luar_negeri);
+        $this->assertStringContainsString(
+            'ROOM 368, NO. 40, GAOJI STREET',
+            (string) data_get($ceisaDoc->raw_payload, 'entitas.2.alamatEntitas', '')
+        );
+
+        // Resync di Wizard BC 2.0 juga mengembalikan Shipper/Supplier & Seller asli
+        $resync = $this->actingAs($this->admin)->postJson(route('bc20.resync-extraction', $ceisaDoc->id));
+        $resync->assertOk()
+            ->assertJsonPath('sync_data.entitas.supplier_nama', 'HANGZHOU HILONGWEI TRADING CO., LTD')
+            ->assertJsonPath('sync_data.entitas.supplier_negara', 'CN')
+            ->assertJsonPath('sync_data.entitas.seller_nama', 'HANGZHOU HILONGWEI TRADING CO., LTD');
+    }
+
     /**
      * Buat PDF minimal valid 1-halaman dengan teks Helvetica yang dapat diekstrak Smalot\PdfParser.
      *
