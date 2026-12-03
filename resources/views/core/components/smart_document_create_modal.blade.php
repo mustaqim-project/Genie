@@ -228,20 +228,77 @@ if (!window.createProjectModalManagerRegistered) {
                 }
             },
             showQuickClientModal: false,
-            quickClient: { name: '', npwp: '', pic_name: '', phone: '' },
+            quickClient: { name: '', npwp: '', pic_name: '', phone: '', email: '', address: '', surat_kuasa_expired_at: new Date(Date.now() + 365 * 86400000).toISOString().slice(0, 10) },
             quickClientLoading: false,
             quickClientError: '',
             openQuickClient() {
                 this.quickClient = {
                     name: this.detected.client_name || '',
                     npwp: this.detected.client_npwp || '',
-                    pic_name: '',
-                    phone: ''
+                    pic_name: this.detected.client_pic_name || '',
+                    phone: this.detected.client_phone || '',
+                    email: this.detected.client_email || '',
+                    address: this.detected.client_address || '',
+                    surat_kuasa_expired_at: new Date(Date.now() + 365 * 86400000).toISOString().slice(0, 10)
                 };
                 this.quickClientError = '';
                 this.showQuickClientModal = true;
             },
+            async registerDetectedClientAndSubmit(formEl) {
+                const payload = {
+                    name: this.detected.client_name,
+                    npwp: this.detected.client_npwp || '',
+                    pic_name: this.detected.client_pic_name || '',
+                    phone: this.detected.client_phone || '',
+                    email: this.detected.client_email || '',
+                    address: this.detected.client_address || '',
+                    client_type: this.detected.type === 'EXPORT' ? 'EKSPORTIR' : 'IMPORTIR_UMUM',
+                    surat_kuasa_expired_at: new Date(Date.now() + 365 * 86400000).toISOString().slice(0, 10)
+                };
+                try {
+                    Swal.showLoading();
+                    const response = await fetch('{{ route('crm.clients.store') }}', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json',
+                            'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                        },
+                        body: JSON.stringify(payload)
+                    });
+                    const res = await response.json();
+                    if (res.status === 'success' && res.data) {
+                        const c = res.data;
+                        [pfx + 'smart-client-select', pfx + 'manual-client-select'].forEach((sid) => {
+                            const sel = document.getElementById(sid);
+                            if (sel) {
+                                const opt = document.createElement('option');
+                                opt.value = c.id;
+                                opt.textContent = `${c.name} (NPWP: ${c.npwp || '-'})`;
+                                sel.appendChild(opt);
+                                sel.value = c.id;
+                            }
+                        });
+                        this.detected.client_id = c.id;
+                        this.$nextTick(() => formEl.submit());
+                        return;
+                    }
+                    this.openQuickClient();
+                } catch (_) {
+                    this.openQuickClient();
+                }
+            },
             validateBeforeSubmit(event) {
+                if (this.scanning) {
+                    event.preventDefault();
+                    Swal.fire({
+                        icon: 'info',
+                        title: 'Pemindaian Berlangsung',
+                        text: 'Mohon tunggu sebentar sampai ekstraksi dokumen selesai sebelum menyimpan draft.',
+                        confirmButtonColor: '#0284c7'
+                    });
+                    return false;
+                }
                 if (!['IMPORT', 'EXPORT'].includes(this.detected.type)) {
                     event.preventDefault();
                     Swal.fire({
@@ -253,6 +310,7 @@ if (!window.createProjectModalManagerRegistered) {
                     return false;
                 }
 
+                const formEl = event.target;
                 const smartVal = document.getElementById(pfx + 'smart-client-select')?.value || '';
                 const manualVal = document.getElementById(pfx + 'manual-client-select')?.value || '';
                 const clientId = this.detected.client_id || smartVal || manualVal;
@@ -260,17 +318,25 @@ if (!window.createProjectModalManagerRegistered) {
                     event.preventDefault();
                     const detectedName = this.detected.client_name;
                     Swal.fire({
-                        icon: 'warning',
-                        title: 'Klien Belum Dipilih',
+                        icon: 'question',
+                        title: detectedName ? 'Klien Terdeteksi dari Dokumen' : 'Klien Belum Dipilih',
                         text: detectedName
-                            ? `Importir/Eksportir "${detectedName}" terdeteksi dari dokumen namun belum terdaftar di Master Klien. Daftarkan cepat sebagai Klien Baru?`
+                            ? `"${detectedName}" (NPWP/Tax ID: ${this.detected.client_npwp || '-'}) belum terdaftar di Master Klien. Daftarkan & langsung simpan draft?`
                             : 'Pilih Klien / Importir / Eksportir pada dropdown, atau klik "+ Klien Baru" agar data & berkas tidak hilang.',
                         showCancelButton: true,
-                        confirmButtonText: detectedName ? 'Daftar & Pilih Otomatis' : '+ Tambah Klien Baru',
+                        showDenyButton: Boolean(detectedName),
+                        confirmButtonText: detectedName ? 'Ya, Daftarkan & Simpan Draft' : '+ Tambah Klien Baru',
+                        denyButtonText: 'Edit Detail Klien Dulu',
                         cancelButtonText: 'Pilih di Dropdown',
                         confirmButtonColor: '#0284c7'
                     }).then((res) => {
                         if (res.isConfirmed) {
+                            if (detectedName) {
+                                this.registerDetectedClientAndSubmit(formEl);
+                            } else {
+                                this.openQuickClient();
+                            }
+                        } else if (res.isDenied) {
                             this.openQuickClient();
                         }
                     });
@@ -1043,9 +1109,25 @@ if (!window.createProjectModalManagerRegistered) {
                         </div>
                     </div>
 
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="block font-semibold text-black dark:text-white mb-1 text-[11px]">No. WhatsApp / HP</label>
+                            <input type="text" x-model="quickClient.phone" placeholder="081290008888" class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] text-black dark:text-white focus:outline-none focus:border-[#0284c7]">
+                        </div>
+                        <div>
+                            <label class="block font-semibold text-black dark:text-white mb-1 text-[11px]">Email Perusahaan</label>
+                            <input type="email" x-model="quickClient.email" placeholder="import@perusahaan.co.id" class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] text-black dark:text-white focus:outline-none focus:border-[#0284c7]">
+                        </div>
+                    </div>
+
                     <div>
-                        <label class="block font-semibold text-black dark:text-white mb-1 text-[11px]">No. WhatsApp / HP</label>
-                        <input type="text" x-model="quickClient.phone" placeholder="081290008888" class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] text-black dark:text-white focus:outline-none focus:border-[#0284c7]">
+                        <label class="block font-semibold text-black dark:text-white mb-1 text-[11px]">Alamat Perusahaan</label>
+                        <input type="text" x-model="quickClient.address" placeholder="Alamat lengkap perusahaan" class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] text-black dark:text-white focus:outline-none focus:border-[#0284c7]">
+                    </div>
+
+                    <div>
+                        <label class="block font-semibold text-black dark:text-white mb-1 text-[11px]">Masa Berlaku Surat Kuasa PPJK (Min. 30 Hari)</label>
+                        <input type="date" x-model="quickClient.surat_kuasa_expired_at" class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] text-black dark:text-white focus:outline-none focus:border-[#0284c7]">
                     </div>
 
                     <div class="pt-2 border-t border-black/5 dark:border-white/5 flex items-center justify-end space-x-2">

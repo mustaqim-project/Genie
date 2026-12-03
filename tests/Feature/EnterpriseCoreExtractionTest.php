@@ -490,7 +490,7 @@ class EnterpriseCoreExtractionTest extends TestCase
             ->assertJsonPath('status', 'success')
             ->assertJsonPath('data.client_id', null)
             ->assertJsonPath('data.client_name', 'PT KARYA BARU ABADI')
-            ->assertJsonPath('data.client_npwp', '01.999.888.7-123.000');
+            ->assertJsonPath('data.client_npwp', '019998887123000');
 
         // Verifikasi modal create BC 2.0 merender guard & quick client prefill
         $this->actingAs($this->admin)->get(route('bc20.index'))
@@ -534,6 +534,137 @@ class EnterpriseCoreExtractionTest extends TestCase
             'client_id' => $manualClient->id,
             'nomor_bl_awb' => 'BL-MANUAL-001',
         ]);
+    }
+
+    public function test_real_evergreen_pdf_bundle_detects_kilahuma_tax_id_european_rmb_and_all_nine_items(): void
+    {
+        Storage::fake('public');
+        Storage::fake('private');
+
+        $realPdfText = <<<'TXT'
+BILL OF LADING
+(2) Shipper / Exporter (5) Document No.
+HANGZHOU HILONGWEI TRADING CO., LTD
+ROOM 368, NO. 40, GAOJI STREET,
+XIHU DISTRICT, HANGZHOU, CHINA
+PT KILAHUMA SEMESTA ABADI
+GRAHA 25 JALAN MARGONDA RAYA NOMOR
+25 A, DESA/KELURAHAN DEPOK,
+KEC. PANCORAN MAS, KOTA DEPOK
+PROVINSI JAWA BARAT, KODE POS :
+16431 INDONESIA *
+SAME AS CONSIGNEE
+147601906067
+NANSHA,CHINA
+EVER BEFIT 1219-083A NANSHA,CHINA
+JAKARTA.INDONESIA JAKARTA.INDONESIA
+67.0200 CBM
+17,540.000 KGS
+1167 PACKAGES
+EGLV
+147601906067
+FCL/FCL O/O
+GUANGZHOU, GUANGDONG NOV.28,2026
+EGSU0469334/40H/EMCGUD3135/1167 PACKAGES (HI-CUBE)
+CANDLES
+HSCODE:340600
+* TAX ID : 0076 2299 7044 8000
+EMAIL :
+ADM.KILAHUMASEMESTAABADI@GMAIL.COM
+PIC : WILSAN +62 895-1085-0982
+PT. EVERGREEN SHIPPING AGENCY INDONESIA
+(JAKARTA OFFICE)
+M.V. EVER BEFIT 1219-083A B/L NO. EGLV147601906067 ATTACHED LIST PAGE :1/1
+
+COMMERCIAL INVOICE
+CONSIGNEE : INVOICE NO : AC20261107
+DATE : NOV. 07, 2026
+PT KILAHUMA SEMESTA ABADI
+GRAHA 25 JALAN MARGONDA RAYA NOMOR 25 A, DESA/KELURAHAN
+DEPOK, KEC. PANCORAN MAS, KOTA DEPOK PROVINSI JAWA BARAT,
+KODE POS : 16431 INDONESIA
+TAX ID : 0076 2299 7044 8000
+EMAIL : ADM.KILAHUMASEMESTAABADI@GMAIL.COM
+PIC : WILSAN +62 895-1085-0982
+1 JOSS PAPER 317 7,920 MT ¥ 285,12 36,00 ¥
+2 PARAFFIN OIL 750 4.500 PCS ¥ 148.500,00 33,00 ¥
+3 CANDLES 1 DAY 20 960 PACK ¥ 380,00 19,00 ¥
+4 CANDLES 3 DAYS 20 560 PACK ¥ 380,00 19,00 ¥
+5 CANDLES 5 DAYS 10 160 PACK ¥ 190,00 19,00 ¥
+6 CANDLES 7 DAYS 25 300 PACK ¥ 575,00 23,00 ¥
+7 CANDLES 15 DAYS 10 60 PACK ¥ 260,00 26,00 ¥
+8 CANDLES 30 DAYS 10 20 PACK ¥ 290,00 29,00 ¥
+9 CANDLES 4 HOUR 5 80 PACK ¥ 120,00 24,00 ¥
+TOTAL 1167 6.648 ¥ 150.980,12
+
+PACKING LIST
+CONSIGNEE : INVOICE NO : AC20261107
+DATE : NOV. 07, 2026
+PT KILAHUMA SEMESTA ABADI
+1 JOSS PAPER 317 7,920 MT 44,93 6815,00 7920,00
+2 PARAFFIN OIL 750 4500 PCS 17,70 7818,00 8850,00
+3 CANDLES 1 DAY 20 960 PACK 0,88 136,00 150,00
+4 CANDLES 3 DAYS 20 560 PACK 0,88 136,00 150,00
+5 CANDLES 5 DAYS 10 160 PACK 0,44 68,00 76,00
+6 CANDLES 7 DAYS 25 300 PACK 1,10 181,00 200,00
+7 CANDLES 15 DAYS 10 60 PACK 0,44 68,00 76,00
+8 CANDLES 30 DAYS 10 20 PACK 0,44 68,00 76,00
+9 CANDLES 4 HOUR 5 80 PACK 0,22 38,00 42,00
+TOTAL 1167 6648 67,020 15328,00 17540,00
+TXT;
+
+        $pdfFile = UploadedFile::fake()->createWithContent('evergreen_hilongwei_bundle.pdf', $this->buildSimplePdf(explode("\n", $realPdfText)));
+
+        // 1. Saat Master Client belum punya PT KILAHUMA SEMESTA ABADI, kandidat lengkap tetap terbaca untuk auto-register UI
+        $resBefore = $this->actingAs($this->admin)->postJson(route('core.document.parse-documents'), [
+            'type' => 'IMPORT',
+            'bundle_files' => [$pdfFile],
+        ]);
+
+        $resBefore->assertOk()
+            ->assertJsonPath('status', 'success')
+            ->assertJsonPath('data.client_id', null)
+            ->assertJsonPath('data.client_name', 'PT KILAHUMA SEMESTA ABADI')
+            ->assertJsonPath('data.client_npwp', '0076229970448000')
+            ->assertJsonPath('data.client_email', 'adm.kilahumasemestaabadi@gmail.com')
+            ->assertJsonPath('data.exporter_name', 'HANGZHOU HILONGWEI TRADING CO., LTD')
+            ->assertJsonPath('data.exporter_country', 'CN')
+            ->assertJsonPath('data.bl_number', 'EGLV147601906067')
+            ->assertJsonPath('data.tgl_bl', '2026-11-28')
+            ->assertJsonPath('data.invoice_number', 'AC20261107')
+            ->assertJsonPath('data.invoice_date', '2026-11-07')
+            ->assertJsonPath('data.vessel_name', 'EVER BEFIT')
+            ->assertJsonPath('data.voyage_number', '1219-083A')
+            ->assertJsonPath('data.port_of_loading_code', 'CNCAN')
+            ->assertJsonPath('data.port_of_discharge_code', 'IDTPP')
+            ->assertJsonPath('data.kode_kantor', '040300')
+            ->assertJsonPath('data.nomor_kontainer', 'EGSU0469334')
+            ->assertJsonPath('data.currency', 'CNY')
+            ->assertJsonPath('data.total_kemasan', 1167);
+
+        $this->assertEquals(150980.12, (float) $resBefore->json('data.total_cif'));
+        $this->assertEquals(15328.0, (float) $resBefore->json('data.total_netto'));
+        $this->assertEquals(17540.0, (float) $resBefore->json('data.total_bruto'));
+        $this->assertSame('40', $resBefore->json('data.container_details.0.ukuran'));
+        $this->assertSame('8', $resBefore->json('data.container_details.0.tipe'));
+        $this->assertCount(9, $resBefore->json('data.items'));
+        $this->assertEquals(6815.0, (float) $resBefore->json('data.items.0.berat_netto'));
+        $this->assertEquals(7920.0, (float) $resBefore->json('data.items.0.berat_bruto'));
+
+        // 2. Saat PT KILAHUMA SEMESTA ABADI terdaftar, deteksi otomatis langsung mencocokkan client_id-nya
+        $kilahuma = Client::create([
+            'code' => 'CLI-KILA-01',
+            'name' => 'PT KILAHUMA SEMESTA ABADI',
+            'npwp' => '0076 2299 7044 8000',
+            'surat_kuasa_expired_at' => now()->addMonths(12),
+            'is_active' => true,
+        ]);
+
+        $resAfter = $this->actingAs($this->admin)->postJson(route('core.document.parse-documents'), [
+            'type' => 'IMPORT',
+            'bundle_files' => [UploadedFile::fake()->createWithContent('evergreen_hilongwei_bundle.pdf', $this->buildSimplePdf(explode("\n", $realPdfText)))],
+        ]);
+        $resAfter->assertOk()->assertJsonPath('data.client_id', $kilahuma->id);
     }
 
     /**
