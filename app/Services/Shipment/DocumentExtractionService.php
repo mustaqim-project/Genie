@@ -291,10 +291,10 @@ class DocumentExtractionService
                 $cargoItems[] = [
                     'nomor_urut' => (int) ($aiItem['nomor_urut'] ?? ($idx + 1)),
                     'uraian_barang' => $desc !== '' ? strtoupper($desc) : ($tariff['desc'] ?? 'COMMODITY'),
-                    'kode_hs' => $rawHs !== '' ? $rawHs : ($tariff['code'] ?? null),
+                    'kode_hs' => mb_substr((string) ($rawHs !== '' ? $rawHs : ($tariff['code'] ?? '')), 0, 20) ?: null,
                     'hs_confidence_score' => (float) ($aiItem['hs_confidence_score'] ?? ($tariff['confidence_score'] ?? 0.95)),
-                    'hs_legal_basis' => $tariff['legal'] ?? 'AI Bundle Extraction BTKI 2022',
-                    'negara_asal' => $aiItem['negara_asal'] ?? ($isExport ? 'ID' : ($exporterData['country'] ?? '')),
+                    'hs_legal_basis' => mb_substr((string) ($tariff['legal'] ?? 'AI Bundle Extraction BTKI 2022'), 0, 250),
+                    'negara_asal' => mb_substr(strtoupper((string) ($aiItem['negara_asal'] ?? ($isExport ? 'ID' : ($exporterData['country'] ?? '')))), 0, 10),
                     'jumlah_kemasan' => (int) ($aiItem['jumlah_kemasan'] ?? 1),
                     'jenis_kemasan' => $this->normalizeKemasanCode($aiItem['jenis_kemasan'] ?? ($packageData['jenis_kemasan'] ?? 'PK')),
                     'satuan_barang' => strtoupper((string) ($aiItem['satuan_barang'] ?? ($tariff['satuan'] ?? 'PCE'))),
@@ -1809,16 +1809,26 @@ class DocumentExtractionService
                 continue;
             }
 
-            if (preg_match('/^(\d+)\s+([A-Za-z].*?)\s+(\d+)\s+[0-9\.,]+\s+[A-Z]{1,6}\s+[0-9\.,]+\s+([0-9\.,]+)\s+([0-9\.,]+)$/i', $trimmed, $m)) {
+            if (preg_match('/^(\d+)\s+([A-Za-z].*?)\s+(\d+)\s+([0-9\.,]+)\s+([A-Z]{1,6})\s+[0-9\.,]+\s+([0-9\.,]+)\s+([0-9\.,]+)$/i', $trimmed, $m)) {
                 // Pola 7-kolom Packing List: "<no> <desc> <pkg> <qty> <unit> <cbm> <netto> <bruto>"
                 $no = (int) $m[1];
                 if ($no >= 1 && $no <= 300) {
-                    $nw = $this->parseLocalizedNumber($m[4]);
-                    $gw = $this->parseLocalizedNumber($m[5]);
+                    $plDesc = trim($m[2]);
+                    $plHs = null;
+                    if (preg_match('/\b([0-9]{4}\.[0-9]{2}\.[0-9]{2}|[0-9]{8})\b/', $plDesc, $hsM)) {
+                        $plHs = $hsM[1];
+                        $plDesc = trim(str_replace($hsM[0], '', $plDesc));
+                    }
+                    $nw = $this->parseLocalizedNumber($m[6]);
+                    $gw = $this->parseLocalizedNumber($m[7]);
                     $packingItems[$no] = [
+                        'desc' => $plDesc,
                         'pkg' => (int) $m[3],
+                        'qty' => $this->parseLocalizedNumber($m[4]),
+                        'unit' => strtoupper(trim($m[5])),
                         'nw' => $nw,
                         'gw' => max($nw, $gw),
+                        'explicit_hs' => $plHs,
                     ];
                 }
             } elseif (preg_match('/^(\d+)\s+([A-Za-z].*?)\s+([\d,\.]+)\s+([\d,\.]+)$/', $trimmed, $m)) {
@@ -1836,7 +1846,7 @@ class DocumentExtractionService
             }
         }
 
-        // 3. Jika berhasil mengekstrak baris terstruktur
+        // 3. Jika berhasil mengekstrak baris terstruktur (Invoice utama, atau fallback baris lengkap Packing List)
         if (!empty($invoiceItems)) {
             $detectedItems = [];
             ksort($invoiceItems);
@@ -1868,16 +1878,59 @@ class DocumentExtractionService
                 $detectedItems[] = [
                     'nomor_urut' => $no,
                     'uraian_barang' => strtoupper($desc),
-                    'kode_hs' => $explicitHs ?: ($classified['code'] ?? null),
+                    'kode_hs' => mb_substr((string) ($explicitHs ?: ($classified['code'] ?? '')), 0, 20) ?: null,
                     'hs_confidence_score' => $classified['confidence_score'] ?? 0.98,
-                    'hs_legal_basis' => $classified['legal'] ?? 'Rule Engine BTKI 2022',
-                    'negara_asal' => $defaultOriginCountry,
+                    'hs_legal_basis' => mb_substr((string) ($classified['legal'] ?? 'Rule Engine BTKI 2022'), 0, 250),
+                    'negara_asal' => mb_substr($defaultOriginCountry, 0, 10),
                     'jumlah_kemasan' => $packingItems[$no]['pkg'] ?? $inv['pkg'] ?? max(1, (int) round($qty)),
                     'jenis_kemasan' => $defaultPkgCode,
                     'satuan_barang' => strtoupper((string) ($classified['satuan'] ?? 'PCE')),
                     'berat_netto' => $nw,
                     'berat_bruto' => $gw,
                     'nilai_fob' => $fob,
+                    'tarif_bm_persen' => $classified['bm'] ?? 0.0,
+                    'tarif_ppn_persen' => $classified['ppn'] ?? $defaultPpnRate,
+                    'tarif_pph_persen' => $classified['pph'] ?? 2.5,
+                    'has_lartas' => $classified['has_lartas'] ?? false,
+                    'lartas_info' => $classified['lartas'] ?? 'Non-Lartas',
+                    'required_documents' => $classified['required_documents'] ?? [],
+                ];
+            }
+
+            return $detectedItems;
+        }
+
+        $packingItemsWithDesc = array_filter($packingItems, fn ($p) => !empty($p['desc']));
+        if (!empty($packingItemsWithDesc)) {
+            $detectedItems = [];
+            ksort($packingItemsWithDesc);
+            $totalNw = array_sum(array_map(fn ($r) => max(0.0, (float) ($r['nw'] ?? 0)), $packingItemsWithDesc));
+            $headerFob = max(0.0, (float) ($commercial['value'] ?? 0));
+            $itemCount = max(1, count($packingItemsWithDesc));
+
+            foreach ($packingItemsWithDesc as $no => $pl) {
+                $desc = $pl['desc'];
+                $nw = (float) ($pl['nw'] ?? 0);
+                $gw = (float) ($pl['gw'] ?? 0);
+                $share = $totalNw > 0 ? ($nw / $totalNw) : (1.0 / $itemCount);
+                $explicitHs = $pl['explicit_hs'] ?? null;
+                $classified = $explicitHs
+                    ? $this->hsCodeService->getTariffAndLartas(preg_replace('/[^0-9]/', '', $explicitHs))
+                    : $this->hsCodeService->classifyCommodity($desc, $jenisLayanan);
+
+                $detectedItems[] = [
+                    'nomor_urut' => $no,
+                    'uraian_barang' => strtoupper($desc),
+                    'kode_hs' => mb_substr((string) ($explicitHs ?: ($classified['code'] ?? '')), 0, 20) ?: null,
+                    'hs_confidence_score' => $classified['confidence_score'] ?? 0.94,
+                    'hs_legal_basis' => mb_substr((string) ($classified['legal'] ?? 'Rule Engine BTKI 2022'), 0, 250),
+                    'negara_asal' => mb_substr($defaultOriginCountry, 0, 10),
+                    'jumlah_kemasan' => (int) ($pl['pkg'] ?? 1),
+                    'jenis_kemasan' => $defaultPkgCode,
+                    'satuan_barang' => strtoupper((string) ($classified['satuan'] ?? $pl['unit'] ?? 'PCE')),
+                    'berat_netto' => $nw,
+                    'berat_bruto' => $gw,
+                    'nilai_fob' => $headerFob > 0 ? round($headerFob * $share, 2) : 0.0,
                     'tarif_bm_persen' => $classified['bm'] ?? 0.0,
                     'tarif_ppn_persen' => $classified['ppn'] ?? $defaultPpnRate,
                     'tarif_pph_persen' => $classified['pph'] ?? 2.5,
@@ -2539,7 +2592,7 @@ class DocumentExtractionService
                 $cols = array_map('trim', explode('|', $trimmed));
             } elseif (substr_count($trimmed, ';') >= 2) {
                 $cols = array_map('trim', explode(';', $trimmed));
-            } elseif (substr_count($trimmed, ',') >= 2) {
+            } elseif (preg_match_all('/,(?!\d{2,3}(?:\s|$))/', $trimmed) >= 2) {
                 $cols = array_map('trim', str_getcsv($trimmed));
             }
 
@@ -2590,10 +2643,10 @@ class DocumentExtractionService
             $items[] = [
                 'nomor_urut' => $idx++,
                 'uraian_barang' => strtoupper($desc),
-                'kode_hs' => $explicitHs ?: ($classified['code'] ?? null),
+                'kode_hs' => mb_substr((string) ($explicitHs ?: ($classified['code'] ?? '')), 0, 20) ?: null,
                 'hs_confidence_score' => $classified['confidence_score'] ?? 0.90,
-                'hs_legal_basis' => $classified['legal'] ?? 'Rule Engine BTKI 2022',
-                'negara_asal' => $originCountry,
+                'hs_legal_basis' => mb_substr((string) ($classified['legal'] ?? 'Rule Engine BTKI 2022'), 0, 250),
+                'negara_asal' => mb_substr($originCountry, 0, 10),
                 'jumlah_kemasan' => $qty,
                 'jenis_kemasan' => $this->normalizeKemasanCode($packages['jenis_kemasan'] ?? 'PK'),
                 'satuan_barang' => strtoupper((string) ($classified['satuan'] ?? 'PCE')),

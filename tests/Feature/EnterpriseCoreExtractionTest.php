@@ -728,6 +728,91 @@ TXT;
         ]);
     }
 
+    public function test_long_hs_legal_basis_is_clamped_and_european_decimal_packing_list_not_split_as_csv(): void
+    {
+        $client = Client::create([
+            'code' => 'CLI-PACK-01',
+            'name' => 'PT KILAHUMA SEMESTA ABADI',
+            'npwp' => '0076229970448000',
+            'surat_kuasa_expired_at' => now()->addYear(),
+            'is_active' => true,
+        ]);
+
+        // Seed atau pastikan CeisaReference hs_code punya deskripsi BTKI panjang (>300 karakter) untuk 2712.90.10
+        $longBtkiDesc = str_repeat('Jeli petroleum; malam parafin, malam petroleum mikrokristalin, slack wax, ozokerit, malam lignit, malam gambut, malam mineral lainnya, dan produk semacam itu yang diperoleh melalui sintesa atau proses lainnya, diwarnai maupun tidak. ', 2);
+        \App\Models\CeisaReference::updateOrCreate(
+            ['category' => 'hs_code', 'code' => '27129010'],
+            [
+                'name' => $longBtkiDesc,
+                'meta' => ['bm' => 0, 'ppn' => 11, 'pph' => 2.5, 'satuan' => 'KGM'],
+                'is_active' => true,
+            ]
+        );
+
+        // Simulasikan PDF Packing List 7-kolom dengan desimal koma Eropa tanpa baris Invoice ber-mata-uang ¥/$
+        $packingOnlyText = implode("\n", [
+            'PACKING LIST',
+            'B/L NO: EGLV147601906067',
+            'CONSIGNEE: PT KILAHUMA SEMESTA ABADI',
+            'SHIPPER: HANGZHOU LONGWEI TECHNOLOGY CO., LTD CHINA',
+            'PORT OF LOADING: NANSHA, GUANGZHOU',
+            'PORT OF DISCHARGE: JAKARTA',
+            'TOTAL AMOUNT: CNY 150.980,12',
+            'NO DESCRIPTION PACKAGES QTY UNIT CBM NET WEIGHT GROSS WEIGHT',
+            '1 SOY WAX 150 3000 PCS 5,10 2910,00 3150,00',
+            '2 PARAFFIN OIL 750 4500 PCS 17,70 7818,00 8850,00',
+        ]);
+
+        /** @var \App\Services\Shipment\DocumentExtractionService $extractor */
+        $extractor = app(\App\Services\Shipment\DocumentExtractionService::class);
+        $items = $extractor->detectCargoItems(
+            $packingOnlyText,
+            'IMPORT_BC20',
+            ['total_kemasan' => 900, 'jenis_kemasan' => 'PK', 'total_netto' => 10728, 'total_bruto' => 12000],
+            ['currency' => 'CNY', 'value' => 150980.12, 'exporter_country' => 'CN'],
+            'gemini-2.5-flash',
+            false
+        );
+
+        $this->assertCount(2, $items);
+        $this->assertSame('PARAFFIN OIL', $items[1]['uraian_barang']);
+        $this->assertSame(750, $items[1]['jumlah_kemasan']);
+        $this->assertEquals(7818.0, $items[1]['berat_netto']);
+        $this->assertEquals(8850.0, $items[1]['berat_bruto']);
+        $this->assertSame('CN', $items[1]['negara_asal']);
+        $this->assertLessThanOrEqual(255, mb_strlen((string) $items[1]['hs_legal_basis']));
+
+        // Simpan ke ShipmentItem dan pastikan mutator juga menjaga panjang kolom <= VARCHAR(255)
+        $shipment = \App\Models\Shipment::create([
+            'project_no' => 'SHP-CLAMP-001',
+            'client_id' => $client->id,
+            'jenis_layanan' => 'IMPORT_BC20',
+            'nomor_bl_awb' => 'EGLV147601906067',
+            'pelabuhan_muat' => 'CNCAN',
+            'pelabuhan_bongkar' => 'IDTPP',
+            'eta_date' => now()->addDays(3),
+            'kode_valuta' => 'CNY',
+            'total_nilai_valuta' => 150980.12,
+            'ndbm_kurs' => 2200,
+            'total_nilai_idr' => 150980.12 * 2200,
+            'status_tahap' => 'DOC_COLLECTING',
+            'status_do' => 'PENDING_REQUEST',
+        ]);
+
+        $savedItem = \App\Models\ShipmentItem::create([
+            ...$items[1],
+            'shipment_id' => $shipment->id,
+            'hs_legal_basis' => $longBtkiDesc,
+        ]);
+
+        $this->assertLessThanOrEqual(255, mb_strlen((string) $savedItem->hs_legal_basis));
+        $this->assertDatabaseHas('shipment_items', [
+            'id' => $savedItem->id,
+            'uraian_barang' => 'PARAFFIN OIL',
+            'jumlah_kemasan' => 750,
+        ]);
+    }
+
     /**
      * Buat PDF minimal valid 1-halaman dengan teks Helvetica yang dapat diekstrak Smalot\PdfParser.
      *
