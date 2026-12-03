@@ -1142,6 +1142,7 @@ class BC20Controller extends Controller implements HasMiddleware
             'kemasan' => [
                 'total_kemasan' => (int) ($extracted['total_kemasan'] ?? 0),
                 'jenis_kemasan' => $extracted['jenis_kemasan'] ?? 'PK',
+                'merk_kemasan' => $extracted['merk_kemasan'] ?? 'N/M',
             ],
             'kontainer' => [
                 'total_kontainer' => (int) ($extracted['total_kontainer'] ?? 0),
@@ -1668,13 +1669,21 @@ class BC20Controller extends Controller implements HasMiddleware
                 'jumlahKemasan' => (int) ($bc20->total_kemasan ?? 0),
                 'merkKemasan' => '-',
             ]]),
-            'kontainer' => array_values($payload['kontainer'] ?? (!empty($shipment?->nomor_kontainer) ? [[
-                'seriKontainer' => 1,
-                'nomorKontainer' => trim(explode(',', (string) $shipment->nomor_kontainer)[0]),
-                'kodeUkuranKontainer' => '40',
-                'kodeJenisKontainer' => '8',
-                'kodeTipeKontainer' => '1',
-            ]] : [])),
+            'kontainer' => !empty($payload['kontainer'])
+                ? array_values($payload['kontainer'])
+                : (!empty($shipment?->nomor_kontainer) ? (function () use ($shipment): array {
+                    preg_match_all('/\b([A-Z]{4}\s*[0-9]{7})\b/i', (string) $shipment->nomor_kontainer, $cm);
+                    $nums = !empty($cm[1])
+                        ? array_values(array_unique(array_map(fn ($v) => strtoupper(preg_replace('/\s+/', '', $v)), $cm[1])))
+                        : array_values(array_filter(array_map('trim', explode(',', (string) $shipment->nomor_kontainer))));
+                    return array_values(array_map(fn ($num, $idx) => [
+                        'seriKontainer' => $idx + 1,
+                        'nomorKontainer' => $num,
+                        'kodeUkuranKontainer' => '40',
+                        'kodeJenisKontainer' => '8',
+                        'kodeTipeKontainer' => '1',
+                    ], $nums, array_keys($nums)));
+                })() : []),
             'transaksi' => [
                 'kode_valuta' => (string) ($bc20->kode_valuta ?? 'USD'),
                 'ndbm_kurs' => (float) ($bc20->ndbm_kurs ?? 15850),

@@ -495,8 +495,8 @@ window.bc20WizardManager = function bc20WizardManager() {
                         seriKontainer: idx + 1,
                         nomorKontainer: c.nomor,
                         kodeUkuranKontainer: String(c.ukuran || '40'),
-                        kodeJenisKontainer: String(c.tipe || '8'),
-                        kodeTipeKontainer: c.jenis === 'F' ? '1' : String(c.jenis || '1'),
+                        kodeJenisKontainer: c.jenis === 'L' ? '7' : '8',
+                        kodeTipeKontainer: ['2', '3', '4', '5'].includes(String(c.tipe || '1')) ? String(c.tipe) : '1',
                     }));
                 }
             }
@@ -508,12 +508,15 @@ window.bc20WizardManager = function bc20WizardManager() {
                         seriKemasan: 1,
                         kodeJenisKemasan: s.kemasan.jenis_kemasan || 'PK',
                         jumlahKemasan: s.kemasan.total_kemasan,
-                        merkKemasan: '-',
+                        merkKemasan: s.kemasan.merk_kemasan || 'N/M',
                     }];
                 } else {
                     this.w.kemasan[0].jumlahKemasan = s.kemasan.total_kemasan;
                     if (s.kemasan.jenis_kemasan) {
                         this.w.kemasan[0].kodeJenisKemasan = s.kemasan.jenis_kemasan;
+                    }
+                    if (s.kemasan.merk_kemasan) {
+                        this.w.kemasan[0].merkKemasan = s.kemasan.merk_kemasan;
                     }
                 }
             }

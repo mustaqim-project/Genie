@@ -1259,8 +1259,120 @@ TXT;
         // 3. Klasifikasi file Form E ("FE E26...pdf") wajib masuk ke COO (COO / SKA), bukan ETC atau false-positive pada "FEEDER"
         $feClass = $service->classifyBundleFile('FE E26MADBXWWL38440 - EGLV147601906067.pdf', '');
         $this->assertSame('COO', $feClass['doc_type']);
+        $blClass = $service->classifyBundleFile('BL 147601906067.pdf', '');
+        $this->assertSame('BL', $blClass['doc_type']);
         $feederClass = $service->classifyBundleFile('FEEDER_BL_12345.pdf', 'BILL OF LADING');
         $this->assertSame('BL', $feederClass['doc_type']);
+    }
+
+    public function test_standalone_bl_with_watermark_legal_clauses_and_multilang_labels_populates_pengangkut_and_peti_kemas(): void
+    {
+        $client = Client::create([
+            'code' => 'CLI-BL-OPT-01',
+            'name' => 'PT KILAHUMA SEMESTA ABADI',
+            'npwp' => '0076229970448000',
+            'address' => 'Jakarta',
+            'nib' => '9120001122334',
+            'surat_kuasa_expired_at' => now()->addYear(),
+            'is_active' => true,
+        ]);
+
+        // Simulasi B/L 2 halaman seperti "BL 147601906067.pdf" dengan watermark COPY NON-NEGOTIABLE,
+        // klausa hukum "RECEIVED BY THE CARRIER", kata jebakan "POLICY", dan Attachment Page 2.
+        $blPdf = UploadedFile::fake()->createWithContent(
+            'BL 147601906067.pdf',
+            $this->buildMultiPagePdf([
+                [
+                    'EVERGREEN LINE BILL OF LADING',
+                    '(2) Shipper / Exporter HANGZHOU HILONGWEI TRADING CO., LTD',
+                    '(3) Consignee PT KILAHUMA SEMESTA ABADI',
+                    '(14) Ocean Vessel Voy. No. (15) Port of Loading',
+                    'COPY NON-NEGOTIABLE',
+                    'EVER BEFIT 1219-083A',
+                    'NANSHA,CHINA',
+                    'JAKARTA.INDONESIA',
+                    'RECEIVED BY THE CARRIER in apparent good order and condition',
+                    'POLICY clause applies at port of discharge',
+                    'EGSU-0469334/40H/EMCGUD3135/1167 PACKAGES (HI-CUBE)',
+                    '1 X 40H',
+                    'N/M',
+                    '1167 PACKAGES',
+                    '17,540.000 KGS',
+                    'B/L NO. EGLV147601906067',
+                ],
+                [
+                    'EVERGREEN LINE ATTACHMENT',
+                    'M.V. EVER BEFIT 1219-083A B/L NO. EGLV147601906067',
+                ],
+            ])
+        );
+
+        $invPdf = UploadedFile::fake()->createWithContent(
+            'INV_AC20261107.pdf',
+            $this->buildSimplePdf([
+                'COMMERCIAL INVOICE',
+                'INVOICE NO: AC20261107',
+                'DATE: NOV.07,2026',
+                '1 JOSS PAPER 317 7,920 MT 36,00 ¥ 285,12 ¥',
+                'TOTAL 285,12 ¥',
+            ])
+        );
+
+        $fePdf = UploadedFile::fake()->createWithContent('FE E26MADBXWWL38440 - EGLV147601906067.pdf', $this->buildSimplePdf(['FORM E']));
+
+        $res = $this->actingAs($this->admin)->post(route('core.document.store'), [
+            'client_id' => $client->id,
+            'type' => 'IMPORT',
+            'after_action' => 'fill_bc_form',
+            'ndbm_kurs' => 2200,
+            'bundle_files' => [$blPdf, $fePdf, $invPdf],
+        ]);
+        $res->assertRedirect();
+        $res->assertSessionMissing('error');
+
+        $ceisaDoc = \App\Models\CeisaDocument::latest('created_at')->firstOrFail();
+        $payload = $ceisaDoc->raw_payload;
+
+        // Tab Pengangkut wajib terisi akurat dari B/L (tidak boleh kosong atau jatuh ke CNYTN)
+        $this->assertSame('EVER BEFIT', $payload['pengangkut'][0]['namaPengangkut']);
+        $this->assertSame('1219-083A', $payload['pengangkut'][0]['nomorPengangkut']);
+        $this->assertSame('CNCAN', $payload['header']['kodePelMuat']);
+        $this->assertSame('IDTPP', $payload['header']['kodePelTujuan']);
+
+        // Tab Kemasan & Peti Kemas wajib terisi kontainer EGSU0469334 (bukan TOTAL: 0)
+        $this->assertCount(1, $payload['kontainer']);
+        $this->assertSame('EGSU0469334', $payload['kontainer'][0]['nomorKontainer']);
+        $this->assertSame('40', $payload['kontainer'][0]['kodeUkuranKontainer']);
+        $this->assertSame('8', $payload['kontainer'][0]['kodeJenisKontainer']);
+        $this->assertEquals(1167, (int) $payload['kemasan'][0]['jumlahKemasan']);
+        $this->assertSame('PK', $payload['kemasan'][0]['kodeJenisKemasan']);
+        $this->assertSame('N/M', $payload['kemasan'][0]['merkKemasan']);
+
+        $this->actingAs($this->admin)
+            ->get(route('bc20.edit', $ceisaDoc->id))
+            ->assertOk()
+            ->assertSee('EVER BEFIT')
+            ->assertSee('1219-083A')
+            ->assertSee('CNCAN')
+            ->assertSee('EGSU0469334')
+            ->assertSee('-- Pilih Pelabuhan Muat --');
+
+        // Multi-bahasa B/L (Indonesia & Mandarin)
+        $multiBl = UploadedFile::fake()->createWithContent(
+            'KONOSEMEN_MANDARIN.txt',
+            "KONOSEMEN\n船名：COSCO SHANGHAI\n航次：2408E\n装运港：SHANGHAI\n目的港：TANJUNG PRIOK\nMARKS & NUMBERS: HILONGWEI-ID\nJUMLAH KEMASAN: 500 CTNS\nCONTAINER NO: CSNU-7654321 40GP"
+        );
+        $multiRes = app(\App\Services\Shipment\DocumentExtractionService::class)
+            ->extractFromDocuments([$multiBl], $client->id, null, false, 'IMPORT');
+
+        $this->assertSame('COSCO SHANGHAI', $multiRes['vessel_name']);
+        $this->assertSame('2408E', $multiRes['voyage_number']);
+        $this->assertSame('CNSHA', $multiRes['port_of_loading_code']);
+        $this->assertSame('IDTPP', $multiRes['port_of_discharge_code']);
+        $this->assertSame('CSNU7654321', $multiRes['nomor_kontainer']);
+        $this->assertSame(500, $multiRes['total_kemasan']);
+        $this->assertSame('CT', $multiRes['jenis_kemasan']);
+        $this->assertSame('HILONGWEI-ID', $multiRes['merk_kemasan']);
     }
 
     /**

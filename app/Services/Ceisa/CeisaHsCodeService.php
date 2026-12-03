@@ -1877,12 +1877,30 @@ class CeisaHsCodeService
                         'seriKontainer' => $idx + 1,
                         'nomorKontainer' => $c['nomor'] ?? '',
                         'kodeUkuranKontainer' => (string) ($c['ukuran'] ?? '40'),
-                        'kodeJenisKontainer' => (string) ($c['tipe'] ?? '8'),
-                        'kodeTipeKontainer' => (($c['jenis'] ?? 'F') === 'F') ? '1' : (string) ($c['jenis'] ?? '1'),
+                        'kodeJenisKontainer' => (($c['jenis'] ?? 'F') === 'L') ? '7' : '8',
+                        'kodeTipeKontainer' => match ((string) ($c['tipe'] ?? '1')) {
+                            '2', '4' => '2', // Reefer
+                            '3' => '3', // Open Top
+                            '5' => '5', // Tank
+                            default => '1', // General / Dry / HC
+                        },
                     ];
-                }, $docExtracted['container_details'], array_keys($docExtracted['container_details']))) : null,
+                }, $docExtracted['container_details'], array_keys($docExtracted['container_details']))) : (!empty($shipment->nomor_kontainer) ? (function () use ($shipment): array {
+                    preg_match_all('/\b([A-Z]{4}\s*[0-9]{7})\b/i', (string) $shipment->nomor_kontainer, $cm);
+                    $nums = !empty($cm[1])
+                        ? array_values(array_unique(array_map(fn ($v) => strtoupper(preg_replace('/\s+/', '', $v)), $cm[1])))
+                        : array_values(array_filter(array_map('trim', explode(',', (string) $shipment->nomor_kontainer))));
+                    return array_values(array_map(fn ($num, $idx) => [
+                        'seriKontainer' => $idx + 1,
+                        'nomorKontainer' => $num,
+                        'kodeUkuranKontainer' => '40',
+                        'kodeJenisKontainer' => '8',
+                        'kodeTipeKontainer' => '1',
+                    ], $nums, array_keys($nums)));
+                })() : null),
                 'jumlah_kemasan' => $shipment->total_kemasan ?: $verification['total_kemasan'],
                 'kode_kemasan' => $docExtracted['jenis_kemasan'] ?? ($shipment->jenis_kemasan ?: 'PK'),
+                'merek_kemasan' => $docExtracted['merk_kemasan'] ?? 'N/M',
                 'nama_ttd' => 'JOHANA MEGAWATI',
                 'nomor_bc11' => $shipment->nomor_bc11 ?? $existingDoc?->nomor_bc11 ?? null,
                 'tanggal_bc11' => $shipment->tanggal_bc11 ?? $existingDoc?->tanggal_bc11 ?? null,
