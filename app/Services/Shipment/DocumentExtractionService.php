@@ -2825,7 +2825,7 @@ class DocumentExtractionService
             'BL' => ['BILL OF LADING', 'B/L', 'OCEAN BILL', 'MASTER BL', 'HOUSE BL', 'AIR WAYBILL', 'AWB', 'SHIPPER', 'CONSIGNEE'],
             'INV' => ['COMMERCIAL INVOICE', 'PROFORMA INVOICE', 'INVOICE NO', 'INV NO', 'INVOICE', 'INV_'],
             'PL' => ['PACKING LIST', 'WEIGHT LIST', 'PKL', 'P/L', 'NET WEIGHT', 'GROSS WEIGHT', 'CBM'],
-            'COO' => ['CERTIFICATE OF ORIGIN', 'FORM E', 'FORM D', 'FORM AK', 'FORM AI', 'SKA', 'COO'],
+            'COO' => ['CERTIFICATE OF ORIGIN', 'FORM E', 'FORM_E', 'FORM-E', 'FORME', 'FORM D', 'FORM AK', 'FORM AI', 'ACFTA', 'ATIGA', 'ASEAN-CHINA FREE TRADE', 'SKA', 'COO', 'E-COO', 'E-CO'],
             'SC_PO' => ['SALES CONTRACT', 'PURCHASE ORDER', 'PO NO', 'S/C', 'CONTRACT NO'],
             'INS' => ['MARINE CARGO', 'INSURANCE POLICY', 'INSURANCE CERTIFICATE', 'POLIS ASURANSI', 'ASURANSI'],
             'BOOKING_RECEIPT' => ['BOOKING CONFIRMATION', 'SHIPPING INSTRUCTION', 'BOOKING RECEIPT', 'NPE', 'NOTA PELAYANAN EKSPOR'],
@@ -2844,6 +2844,10 @@ class DocumentExtractionService
                 if ($sample !== '' && str_contains($sample, $kw)) {
                     $score += ($idx === 0 ? 35 : 20);
                 }
+            }
+            // Deteksi singkatan nama file dokumen standar PPJK (misal: "FE E26...pdf", "FD ...pdf", "CO ...pdf")
+            if ($code === 'COO' && preg_match('/(?:^|[^A-Z0-9])(FE|FD|FORME|ACFTA|ATIGA)(?:[^A-Z0-9]|$)/', $fname)) {
+                $score += 75;
             }
             if ($score > $bestScore) {
                 $bestScore = $score;

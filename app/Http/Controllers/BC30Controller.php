@@ -1060,10 +1060,10 @@ class BC30Controller extends Controller implements HasMiddleware
             $slot = 'BL_AWB';
             $label = 'Bill of Lading / Booking Ekspor';
         } elseif (preg_match('/\b(E-?COO|E-?CO|ELECTRONIC\s+CERTIFICATE\s+OF\s+ORIGIN)\b/i', $combined)) {
-            $kode = '860';
+            $kode = '861';
             $slot = 'COO_FORME';
-            $label = 'E-Certificate of Origin (E-CO)';
-        } elseif (preg_match('/\b(CERTIFICATE\s+OF\s+ORIGIN|COO|SKA|FORM\s+E|FORM\s+D|FORM\s+AK|FORM\s+AI)\b/i', $combined) || preg_match('/(?:^|_)(?:COO|SKA|FORME)(?:_|\d|\.|$)/i', $upperName)) {
+            $label = 'Certificate of Origin (e-COO / Form SKA)';
+        } elseif (preg_match('/\b(CERTIFICATE\s+OF\s+ORIGIN|COO|SKA|ACFTA|ATIGA|FORM[\s_\-]*[ED]|FORM[\s_\-]*AK|FORM[\s_\-]*AI)\b/i', $combined) || preg_match('/(?:^|[^A-Z0-9])(?:COO|SKA|FORME|FE|FD)(?:[^A-Z0-9]|$)/i', $upperName)) {
             $kode = '861';
             $slot = 'COO_FORME';
             $label = 'Certificate of Origin (COO / SKA)';

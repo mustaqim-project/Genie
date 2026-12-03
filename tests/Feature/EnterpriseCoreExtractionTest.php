@@ -1255,6 +1255,12 @@ TXT;
 
         $this->assertEquals(10.0, (float) $multiItems[4]['jumlah_satuan']);
         $this->assertSame('CT', $multiItems[4]['satuan_barang']);
+
+        // 3. Klasifikasi file Form E ("FE E26...pdf") wajib masuk ke COO (COO / SKA), bukan ETC atau false-positive pada "FEEDER"
+        $feClass = $service->classifyBundleFile('FE E26MADBXWWL38440 - EGLV147601906067.pdf', '');
+        $this->assertSame('COO', $feClass['doc_type']);
+        $feederClass = $service->classifyBundleFile('FEEDER_BL_12345.pdf', 'BILL OF LADING');
+        $this->assertSame('BL', $feederClass['doc_type']);
     }
 
     /**
