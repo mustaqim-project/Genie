@@ -1208,32 +1208,50 @@ class DocumentExtractionService
         $podCode = null;
         $delivery = null;
 
-        if (preg_match('/(?:PORT\s+OF\s+LOADING|POL|AIRPORT\s+OF\s+DEPARTURE)[\s:#\-]+([^\r\n]+)/i', $text, $m)) {
-            $resolved = $this->resolvePortFromReference($m[1]);
-            $polCode = $resolved['code'];
-            $pol = $polCode ?: trim($m[1]);
+        $isBoxNoise = fn (string $v): bool => (bool) preg_match(
+            '/^(?:\(\d+\)|ONWARD\s+INLAND|PLACE\s+OF\s+DELIVERY|FINAL\s+DESTINATION|PRE\-?CARRIAGE|EXPORT\s+REFERENCES|FREIGHT\s*&?\s*CHARGES|PORT\s+OF\s+|MERCHANTS\s+ENTIRELY)/i',
+            trim($v)
+        );
+
+        if (preg_match('/(?:PORT\s+OF\s+LOADING|POL|AIRPORT\s+OF\s+DEPARTURE)[ \t:#\-]+([^\r\n]+)/i', $text, $m)) {
+            $rawPol = trim($m[1]);
+            $resolved = $this->resolvePortFromReference($rawPol);
+            if ($resolved['code']) {
+                $polCode = $resolved['code'];
+                $pol = $polCode;
+            } elseif (!$isBoxNoise($rawPol)) {
+                $pol = Str::limit($rawPol, 50, '');
+            }
         }
 
-        if (preg_match('/(?:PORT\s+OF\s+DISCHARGE|POD|AIRPORT\s+OF\s+DESTINATION|FINAL\s+DESTINATION)[\s:#\-]+([^\r\n]+)/i', $text, $m)) {
-            $resolved = $this->resolvePortFromReference($m[1]);
-            $podCode = $resolved['code'];
-            $pod = $podCode ?: trim($m[1]);
+        if (preg_match('/(?:PORT\s+OF\s+DISCHARGE|POD|AIRPORT\s+OF\s+DESTINATION|FINAL\s+DESTINATION)[ \t:#\-]+([^\r\n]+)/i', $text, $m)) {
+            $rawPod = trim($m[1]);
+            $resolved = $this->resolvePortFromReference($rawPod);
+            if ($resolved['code']) {
+                $podCode = $resolved['code'];
+                $pod = $podCode;
+            } elseif (!$isBoxNoise($rawPod)) {
+                $pod = Str::limit($rawPod, 50, '');
+            }
         }
 
-        if (preg_match('/(?:PLACE\s+OF\s+DELIVERY|DELIVERY\s+PLACE)[\s:#\-]+([^\r\n]+)/i', $text, $m)) {
-            $delivery = trim($m[1]);
+        if (preg_match('/(?:PLACE\s+OF\s+DELIVERY|DELIVERY\s+PLACE)[ \t:#\-]+([^\r\n]+)/i', $text, $m)) {
+            $rawDel = trim($m[1]);
+            if (!$isBoxNoise($rawDel)) {
+                $delivery = Str::limit($rawDel, 100, '');
+            }
         }
 
-        // Jika header tidak menyebut POL/POD secara eksplisit, cocokkan pelabuhan dari CeisaReference berdasarkan teks dokumen
+        // Jika header tidak menyebut POL/POD secara eksplisit (atau hanya tertangkap label kotak form), cocokkan pelabuhan dari CeisaReference
         if (!$polCode || !$podCode) {
             $upper = strtoupper($text);
             if (!$polCode && !$isExport && (str_contains($upper, 'NANSHA') || str_contains($upper, 'GUANGZHOU')) && isset(CeisaReference::options('pelabuhan')['CNCAN'])) {
                 $polCode = 'CNCAN';
-                $pol = $pol ?? 'CNCAN';
+                $pol = 'CNCAN';
             }
             if (!$podCode && !$isExport && str_contains($upper, 'JAKARTA') && isset(CeisaReference::options('pelabuhan')['IDTPP'])) {
                 $podCode = 'IDTPP';
-                $pod = $pod ?? 'IDTPP';
+                $pod = 'IDTPP';
             }
             $pelabuhanOpts = CeisaReference::options('pelabuhan');
             foreach ($pelabuhanOpts as $code => $label) {
@@ -1252,18 +1270,18 @@ class DocumentExtractionService
                 if ($isExport) {
                     if ($isIdPort && !$polCode) {
                         $polCode = $code;
-                        $pol = $pol ?? $code;
+                        $pol = $code;
                     } elseif (!$isIdPort && !$podCode) {
                         $podCode = $code;
-                        $pod = $pod ?? $code;
+                        $pod = $code;
                     }
                 } else {
                     if (!$isIdPort && !$polCode) {
                         $polCode = $code;
-                        $pol = $pol ?? $code;
+                        $pol = $code;
                     } elseif ($isIdPort && !$podCode) {
                         $podCode = $code;
-                        $pod = $pod ?? $code;
+                        $pod = $code;
                     }
                 }
             }
@@ -1619,7 +1637,7 @@ class DocumentExtractionService
         $insurance = 0.0;
         $matchedLabelIsFob = false;
 
-        if (preg_match('/(?:TOTAL\s*FOB|FOB\s*VALUE)[\s:#¥\$\€\£A-Za-z]*?([0-9][0-9\.,]{0,18})/iu', $text, $fobM)) {
+        if (preg_match('/(?:TOTAL[ \t]*FOB|FOB[ \t]*VALUE)[ \t:#¥\$\€\£A-Za-z]*?([0-9][0-9\.,]{1,18})/iu', $text, $fobM)) {
             $totalFob = $this->parseLocalizedNumber($fobM[1]);
             $matchedLabelIsFob = true;
             if (!$incoterm) {
@@ -1627,17 +1645,17 @@ class DocumentExtractionService
             }
         }
 
-        if (preg_match('/(?:TOTAL\s*(?:AMOUNT|CIF|VALUE|INVOICE)|INVOICE\s*TOTAL)[\s:#¥\$\€\£A-Za-z]*?([0-9][0-9\.,]{0,18})/iu', $text, $totM)) {
+        if (preg_match('/(?:TOTAL[ \t]*(?:AMOUNT|CIF|VALUE|INVOICE)|INVOICE[ \t]*TOTAL)[ \t:#¥\$\€\£A-Za-z]*?([0-9][0-9\.,]{1,18})/iu', $text, $totM)) {
             $totalValue = $this->parseLocalizedNumber($totM[1]);
         } elseif ($totalFob > 0) {
             $totalValue = $totalFob;
-        } elseif (preg_match('/\bTOTAL\s+[0-9\.,\s]*(?:¥|\$|€|£|USD|CNY|RMB|EUR|SGD|JPY|IDR)\s*([0-9][0-9\.,]{1,18})/iu', $text, $totM)) {
+        } elseif (preg_match('/\bTOTAL\b[^\r\n]{0,40}?(?:¥|\$|€|£|USD|CNY|RMB|EUR|SGD|JPY|IDR)[ \t]*([0-9][0-9\.,]{1,18})/iu', $text, $totM)) {
             // Pola total tabel Invoice dengan simbol/kode valuta di depan angka: "TOTAL 1167 6.648 ¥ 150.980,12"
             $totalValue = $this->parseLocalizedNumber($totM[1]);
-        } elseif (preg_match('/\bTOTAL\s+[0-9\.,\s]*?([0-9][0-9\.,]{1,18})\s*(?:¥|\$|€|£|USD|CNY|RMB|EUR|SGD|JPY|IDR)/iu', $text, $totM)) {
+        } elseif (preg_match('/\bTOTAL\b[^\r\n]{0,40}?([0-9][0-9\.,]{1,18})[ \t]*(?:¥|\$|€|£|USD|CNY|RMB|EUR|SGD|JPY|IDR)/iu', $text, $totM)) {
             // Pola total tabel Invoice dengan simbol valuta di belakang angka: "TOTAL 1167 6.648 150.980,12 ¥"
             $totalValue = $this->parseLocalizedNumber($totM[1]);
-        } elseif (preg_match('/(?<!\w)TOTAL(?!\s*(?:PACKAGES|CARTONS|NET|GROSS|BRUTO|NETTO|WEIGHT|QTY|QUANTITY|KEMASAN|KONTAINER|CONTAINER|NUMBER))[\s:#¥\$\€\£A-Za-z]{0,12}([0-9][0-9\.,]{0,18})/iu', $text, $totM)) {
+        } elseif (preg_match('/(?<!\w)TOTAL(?!\s*(?:PACKAGES|CARTONS|NET|GROSS|BRUTO|NETTO|WEIGHT|QTY|QUANTITY|KEMASAN|KONTAINER|CONTAINER|NUMBER))[ \t:#¥\$\€\£A-Za-z]{0,12}([0-9]{2,}[0-9\.,]*)/iu', $text, $totM)) {
             $totalValue = $this->parseLocalizedNumber($totM[1]);
         }
 
@@ -2301,8 +2319,14 @@ class DocumentExtractionService
         }
 
         $commoditySummary = null;
-        if (preg_match('/(?:DESCRIPTION OF GOODS|COMMODITY|URAIAN BARANG)[:\s]*[\r\n]+\s*([^\r\n]{5,120})/i', $text, $m)) {
-            $commoditySummary = trim(preg_replace('/\s+/', ' ', $m[1]));
+        if (preg_match_all('/(?:DESCRIPTION OF GOODS|COMMODITY|URAIAN BARANG)[:\s]*[\r\n]+\s*([^\r\n]{4,120})/i', $text, $cmMatches)) {
+            foreach ($cmMatches[1] as $candSum) {
+                $cleanSum = trim((string) preg_replace('/\s+/', ' ', $candSum));
+                if (!preg_match('/^(?:MEGA\s+PLAZA|RASUNA\s+SAID|JAKARTA|M\.V\.|CONTAINER\s+NO|SHIPPER|NO\.\s*AND\s+SEAL|\(\d+\)|TEL:|FAX:|E-MAIL:|TOTAL\s+NUMBER)/i', $cleanSum)) {
+                    $commoditySummary = $cleanSum;
+                    break;
+                }
+            }
         }
 
         return [

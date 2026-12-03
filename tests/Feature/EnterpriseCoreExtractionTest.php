@@ -544,6 +544,11 @@ class EnterpriseCoreExtractionTest extends TestCase
         $realPdfText = <<<'TXT'
 BILL OF LADING
 (2) Shipper / Exporter (5) Document No.
+(14) Ocean Vessel/Voy. No. (15) Port of Loading (10) Onward Inland Routing/Export Instructions (which are contracted separately by
+(16) Port of Discharge (17) Place of Delivery
+(20)Description of Goods
+MEGA PLAZA BUILDING, 9TH FLOORS JL. H.R.
+TOTAL NUMBER OF ATTACHED 1 PAGE
 HANGZHOU HILONGWEI TRADING CO., LTD
 ROOM 368, NO. 40, GAOJI STREET,
 XIHU DISTRICT, HANGZHOU, CHINA
@@ -665,6 +670,25 @@ TXT;
             'bundle_files' => [UploadedFile::fake()->createWithContent('evergreen_hilongwei_bundle.pdf', $this->buildSimplePdf(explode("\n", $realPdfText)))],
         ]);
         $resAfter->assertOk()->assertJsonPath('data.client_id', $kilahuma->id);
+
+        // Pastikan commodity_summary tidak mengambil alamat kantor pelayaran MEGA PLAZA
+        $this->assertStringNotContainsString('MEGA PLAZA', (string) $resAfter->json('data.commodity_summary'));
+
+        // Simpan draft nyata dari file Evergreen tersebut ke DB (pastikan tidak ada SQL 1406 truncation)
+        $storePdf = $this->actingAs($this->admin)->post(route('core.document.store'), [
+            'client_id' => $kilahuma->id,
+            'type' => 'IMPORT',
+            'after_action' => 'fill_bc_form',
+            'bundle_files' => [UploadedFile::fake()->createWithContent('FINAL DOC EGLV147601906067.pdf', $this->buildSimplePdf(explode("\n", $realPdfText)))],
+        ]);
+        $storePdf->assertRedirect();
+        $storePdf->assertSessionMissing('error');
+        $this->assertDatabaseHas('shipments', [
+            'client_id' => $kilahuma->id,
+            'nomor_bl_awb' => 'EGLV147601906067',
+            'pelabuhan_muat' => 'CNCAN',
+            'pelabuhan_bongkar' => 'IDTPP',
+        ]);
 
         // 3. Klien aktif dengan surat_kuasa_expired_at NULL tetap LOLOS saat simpan DRAFT via upload bundle PDF
         $clientNoSk = Client::create([
