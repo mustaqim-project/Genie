@@ -8,6 +8,22 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-2 text-xs">
+            <!-- Toggle AI / Vision OCR & Re-Sync -->
+            <button type="button" @click="toggleAiExtraction()"
+                    :class="useAiExtraction ? 'bg-purple-600 text-white border-purple-600' : 'bg-white dark:bg-[#2C2C2E] text-slate-600 dark:text-slate-300 border-slate-200 dark:border-white/15 hover:bg-slate-50'"
+                    class="px-3 py-1.5 rounded-xl border font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                    :title="aiConfigured ? 'Aktifkan AI/Vision OCR saat scan gambar atau layout invoice bervariasi' : 'API Key AI belum dikonfigurasi di Pengaturan'">
+                <i data-lucide="scan-eye" class="w-3.5 h-3.5"></i>
+                <span x-text="useAiExtraction ? 'AI Vision: ON' : 'AI Vision: OFF'"></span>
+            </button>
+            <button type="button" @click="resyncFromDocuments()"
+                    :disabled="resyncing || isReadOnly"
+                    class="px-3 py-1.5 rounded-xl border border-emerald-500/30 bg-emerald-50 hover:bg-emerald-100/80 dark:bg-emerald-950/30 dark:hover:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300 font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 transition-all"
+                    title="Baca ulang berkas PDF/Gambar tersimpan dan sinkronkan otomatis ke Wizard PIB">
+                <i data-lucide="scan-text" class="w-3.5 h-3.5" :class="resyncing ? 'animate-spin' : ''"></i>
+                <span x-text="resyncing ? 'Membaca Dokumen...' : (useAiExtraction ? 'Re-Sync AI Vision' : 'Re-Sync Ekstraksi')"></span>
+            </button>
+
             <!-- Unggah PDF / Bundle (Multi-File / ZIP) Cerdas -->
             <button type="button" @click="$refs.wizardBundleUploadInput.click()"
                     :disabled="bundleUploading"

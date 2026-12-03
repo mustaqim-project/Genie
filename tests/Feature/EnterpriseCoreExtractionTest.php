@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Services\Shipment\DocumentExtractionService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -322,6 +323,152 @@ class EnterpriseCoreExtractionTest extends TestCase
         } finally {
             @unlink($zipPath);
         }
+    }
+
+    public function test_bc20_and_bc30_resync_ai_vision_toggle_handles_unconfigured_and_image_scan_ocr(): void
+    {
+        Storage::fake('public');
+        Storage::fake('private');
+
+        $client = Client::create([
+            'code' => 'CLI-VISION-01',
+            'name' => 'PT Maju Bersama Impor',
+            'npwp' => '03.444.555.6-777.000',
+            'is_active' => true,
+        ]);
+
+        $bc20 = CeisaDocument::create([
+            'nomor_aju' => '000020-010203-20261203-000099',
+            'jenis_dokumen' => '20',
+            'status' => 'DRAFT',
+            'client_id' => $client->id,
+        ]);
+
+        // 1x1 PNG valid untuk simulasi dokumen scan gambar tanpa text layer
+        $pngBytes = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==');
+        $scanFile = UploadedFile::fake()->createWithContent('scan_invoice_kobe.png', $pngBytes);
+
+        // Upload scan ke wizard (tanpa AI aktif terlebih dahulu -> fallback aman, ada AI toggle di halaman edit)
+        $this->actingAs($this->admin)->get(route('bc20.edit', $bc20->id))
+            ->assertOk()
+            ->assertSee('toggleAiExtraction')
+            ->assertSee('AI Vision:');
+
+        config(['ai.endpoint' => '', 'ai.api_key' => '']);
+
+        $uploadRes = $this->actingAs($this->admin)->postJson(route('bc20.upload-wizard-bundle', $bc20->id), [
+            'bundle_files' => [$scanFile],
+            'current_dokumen' => '[]',
+            'use_ai' => '1',
+        ]);
+        $uploadRes->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('ai_used', false);
+        $this->assertNotEmpty($uploadRes->json('ai_warning'));
+
+        // Mode AI pada resync harus fail-closed 422 bila API Key/Endpoint belum dikonfigurasi
+        $this->actingAs($this->admin)->postJson(route('bc20.resync-extraction', $bc20->id), [
+            'use_ai' => true,
+        ])->assertStatus(422)
+            ->assertJsonPath('success', false);
+
+        // Sekarang konfigurasi endpoint & API key AI + fake Vision response
+        config([
+            'ai.endpoint' => 'https://api.openai.com/v1',
+            'ai.api_key' => 'test-ai-vision-key',
+            'ai.default_model' => 'ag/gemini-3.8-flash-high',
+        ]);
+
+        Http::fake([
+            'https://api.openai.com/v1/chat/completions' => Http::response([
+                'model' => 'ag/gemini-3.8-flash-high',
+                'choices' => [[
+                    'message' => [
+                        'content' => json_encode([
+                            'type' => 'IMPORT',
+                            'client_name' => 'PT Maju Bersama Impor',
+                            'partner_name' => 'KOBE STEEL WORKS LTD',
+                            'partner_country' => 'JP',
+                            'partner_address' => 'KOBE, HYOGO, JAPAN',
+                            'bl_number' => 'ONEJ99887766',
+                            'bl_date' => '2026-11-18',
+                            'invoice_number' => 'KOBE-INV-2026-08',
+                            'invoice_date' => '2026-11-17',
+                            'vessel_name' => 'ONE APUS',
+                            'voyage_number' => 'V.015W',
+                            'port_of_loading' => 'JPYOK',
+                            'port_of_discharge' => 'IDTPP',
+                            'eta' => '2026-12-01',
+                            'currency' => 'JPY',
+                            'incoterm' => 'CIF',
+                            'total_fob' => 1500000,
+                            'freight' => 120000,
+                            'insurance' => 15000,
+                            'total_cif' => 1635000,
+                            'total_kemasan' => 12,
+                            'jenis_kemasan' => 'CR',
+                            'total_bruto' => 3400.0,
+                            'total_netto' => 3150.0,
+                            'items' => [[
+                                'nomor_urut' => 1,
+                                'uraian_barang' => 'PRECISION STEEL SHAFT',
+                                'kode_hs' => '7326.90.99',
+                                'negara_asal' => 'JP',
+                                'jumlah_kemasan' => 12,
+                                'jenis_kemasan' => 'CR',
+                                'berat_netto' => 3150.0,
+                                'berat_bruto' => 3400.0,
+                                'nilai_fob' => 1500000,
+                            ]],
+                        ]),
+                    ],
+                ]],
+            ], 200),
+        ]);
+
+        $visionRes = $this->actingAs($this->admin)->postJson(route('bc20.resync-extraction', $bc20->id), [
+            'use_ai' => true,
+            'ai_model' => 'ag/gemini-3.8-flash-high',
+        ]);
+
+        $visionRes->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('ai_used', true)
+            ->assertJsonPath('extraction_mode', 'AI_HYBRID')
+            ->assertJsonPath('has_image_only_files', true)
+            ->assertJsonPath('sync_data.header.kode_kantor', '040300')
+            ->assertJsonPath('sync_data.entitas.supplier_nama', 'KOBE STEEL WORKS LTD')
+            ->assertJsonPath('sync_data.entitas.supplier_negara', 'JP')
+            ->assertJsonPath('sync_data.pengangkut.pelabuhan_muat', 'JPYOK')
+            ->assertJsonPath('sync_data.pengangkut.pelabuhan_bongkar', 'IDTPP')
+            ->assertJsonPath('sync_data.transaksi.kode_valuta', 'JPY')
+            ->assertJsonPath('sync_data.kemasan.jenis_kemasan', 'CR')
+            ->assertJsonPath('sync_data.dokumen_nomor.invoice', 'KOBE-INV-2026-08');
+
+        Http::assertSent(function ($request) {
+            $content = $request['messages'][1]['content'] ?? [];
+            if (!is_array($content)) {
+                return false;
+            }
+            foreach ($content as $part) {
+                if (($part['type'] ?? '') === 'image_url' && str_starts_with((string) ($part['image_url']['url'] ?? ''), 'data:image/')) {
+                    return true;
+                }
+            }
+            return false;
+        });
+
+        // Pastikan toggle juga dirender di wizard BC 3.0
+        $bc30 = CeisaDocument::create([
+            'nomor_aju' => '000030-010203-20261203-000099',
+            'jenis_dokumen' => '30',
+            'status' => 'DRAFT',
+            'client_id' => $client->id,
+        ]);
+        $this->actingAs($this->admin)->get(route('bc30.edit', $bc30->id))
+            ->assertOk()
+            ->assertSee('toggleAiExtraction')
+            ->assertSee('AI Vision:');
     }
 
     /**

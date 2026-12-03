@@ -164,6 +164,10 @@ class DocumentExtractionService
                 $ports['pod'] = $podResolved['code'] ?? (string) $aiBundle['port_of_discharge'];
                 $ports['pod_code'] = $podResolved['code'] ?? $ports['pod_code'];
             }
+            if (empty($ports['kode_kantor'])) {
+                $localIdPort = $isExport ? ($ports['pol_code'] ?? null) : ($ports['pod_code'] ?? null);
+                $ports['kode_kantor'] = $this->resolveKantorByPort($localIdPort);
+            }
         }
         if (empty($exporterData['country'])) {
             $targetPortCode = $isExport ? ($ports['pod_code'] ?? null) : ($ports['pol_code'] ?? null);
@@ -1848,6 +1852,7 @@ class DocumentExtractionService
                                     'name' => $subName,
                                     'mime_type' => $subMime,
                                     'text' => $text,
+                                    'image_data_url' => $isImg ? $this->buildImageDataUrl($subMime, $bytes) : null,
                                 ];
                                 $bundleFilesDetected[] = array_merge($classified, [
                                     'filename' => $subName,
@@ -1865,16 +1870,28 @@ class DocumentExtractionService
                 }
 
                 $text = '';
+                $filePath = null;
                 if ($file instanceof UploadedFile) {
                     $text = $this->extractTextFromFile($file);
+                    $filePath = $file->getRealPath() ?: $file->getPathname();
                 } elseif (is_string($file) && file_exists($file)) {
                     $text = $this->extractTextFromFile($file);
+                    $filePath = $file;
                 }
 
                 $classified = $this->classifyBundleFile($origName, $text, is_numeric($key) ? null : $key);
                 $isImg = in_array($ext, ['jpg', 'jpeg', 'png', 'webp', 'bmp'], true) || str_contains($text, 'OCR Image Parsing Active');
                 if ($isImg) {
                     $hasImageOnly = true;
+                }
+
+                $imageDataUrl = null;
+                if ($isImg && $filePath && is_file($filePath) && (filesize($filePath) ?: 0) <= 6 * 1024 * 1024) {
+                    $rawBytes = @file_get_contents($filePath);
+                    if ($rawBytes !== false) {
+                        $detectedMime = @mime_content_type($filePath) ?: $mime;
+                        $imageDataUrl = $this->buildImageDataUrl((string) $detectedMime, $rawBytes);
+                    }
                 }
 
                 $fileNames[] = $origName;
@@ -1884,6 +1901,7 @@ class DocumentExtractionService
                     'name' => $origName,
                     'mime_type' => $mime,
                     'text' => $text,
+                    'image_data_url' => $imageDataUrl,
                 ];
                 $bundleFilesDetected[] = array_merge($classified, [
                     'filename' => $origName,
@@ -1916,6 +1934,26 @@ class DocumentExtractionService
             'files_data' => $filesData,
             'has_image_only' => $hasImageOnly,
         ];
+    }
+
+    /**
+     * Bangun Data URL base64 untuk payload Vision AI pada file scan/gambar (batas 6 MB).
+     */
+    protected function buildImageDataUrl(?string $mime, string $bytes): ?string
+    {
+        if ($bytes === '' || strlen($bytes) > 6 * 1024 * 1024) {
+            return null;
+        }
+
+        $safeMime = strtolower(trim((string) $mime));
+        if (!str_starts_with($safeMime, 'image/')) {
+            $safeMime = DocumentUploadGuard::detectMimeFromBytes($bytes) ?: 'image/jpeg';
+        }
+        if (!str_starts_with($safeMime, 'image/')) {
+            return null;
+        }
+
+        return "data:{$safeMime};base64," . base64_encode($bytes);
     }
 
     /**

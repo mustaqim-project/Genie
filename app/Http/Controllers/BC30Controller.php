@@ -620,6 +620,7 @@ class BC30Controller extends Controller implements HasMiddleware
         [$previewFiles, $dokumenList] = $this->buildPreviewAndLinkedDocs($shipment, $payload);
         $wizardState = $this->buildInitialWizardState($bc30, $payload, $header, $barangList, $dokumenList, $shipment);
         $initialCompliance = DocumentBC30Service::validateCompliance($payload);
+        $aiOptions = $this->buildWizardAiOptions();
 
         return view('bc30.edit', compact(
             'bc30',
@@ -638,7 +639,8 @@ class BC30Controller extends Controller implements HasMiddleware
             'refOptions',
             'previewFiles',
             'wizardState',
-            'initialCompliance'
+            'initialCompliance',
+            'aiOptions'
         ));
     }
 
@@ -839,7 +841,11 @@ class BC30Controller extends Controller implements HasMiddleware
             'bundle_files.*' => 'nullable|file|mimes:pdf,jpg,jpeg,png,webp,zip,xlsx,xls,csv,txt|max:51200',
             'file' => 'nullable|file|mimes:pdf,jpg,jpeg,png,webp,zip,xlsx,xls,csv,txt|max:51200',
             'current_dokumen' => 'nullable|string',
+            'use_ai' => 'nullable',
+            'ai_model' => 'nullable|string|max:100',
         ]);
+        $useAi = $request->boolean('use_ai', false);
+        $aiModel = trim((string) $request->input('ai_model', '')) ?: null;
 
         $shipment = $bc30->shipment ?? $this->workflowService->ensureShipmentForCeisaDocument($bc30);
         $rawFiles = [];
@@ -958,6 +964,9 @@ class BC30Controller extends Controller implements HasMiddleware
 
         // Jalankan ekstraksi otomatis terpadu agar form PEB BC 3.0 langsung terisi setelah upload bundle
         $syncPayload = ['sync_data' => null, 'extracted' => null, 'summary' => null];
+        $aiUsed = false;
+        $extractionMode = 'RULE_ENGINE_NO_AI';
+        $aiWarning = null;
         $shipment->refresh();
         $filePaths = $shipment->documents()
             ->get()
@@ -971,10 +980,25 @@ class BC30Controller extends Controller implements HasMiddleware
             ->all();
 
         if (!empty($filePaths)) {
+            $shouldTryAi = $useAi && ($this->buildWizardAiOptions()['configured'] ?? false);
+            if ($useAi && !$shouldTryAi) {
+                $aiWarning = 'Mode AI/Vision belum dikonfigurasi (API Key/Endpoint kosong), fallback ke Rule Engine.';
+            }
             try {
-                $extracted = $extractionService->extractFromDocuments($filePaths, $shipment->client_id, null, false, 'EXPORT');
+                $extracted = $extractionService->extractFromDocuments($filePaths, $shipment->client_id, $aiModel, $shouldTryAi, 'EXPORT');
                 $syncPayload = $this->buildBc30WizardSyncPayload($extracted);
-            } catch (\Throwable) {
+                $aiUsed = (bool) ($extracted['ai_used'] ?? false);
+                $extractionMode = (string) ($extracted['extraction_mode'] ?? $extractionMode);
+            } catch (\Throwable $e) {
+                if ($shouldTryAi) {
+                    $aiWarning = 'Ekstraksi AI gagal (' . $e->getMessage() . '), fallback ke Rule Engine.';
+                    try {
+                        $extracted = $extractionService->extractFromDocuments($filePaths, $shipment->client_id, null, false, 'EXPORT');
+                        $syncPayload = $this->buildBc30WizardSyncPayload($extracted);
+                        $extractionMode = (string) ($extracted['extraction_mode'] ?? $extractionMode);
+                    } catch (\Throwable) {
+                    }
+                }
             }
         }
 
@@ -988,13 +1012,16 @@ class BC30Controller extends Controller implements HasMiddleware
 
         return response()->json([
             'success' => true,
-            'message' => 'Bundle Ekspor berhasil diproses! ' . count($filesToProcess) . " berkas fisik diunggah ({$matchedRows} ditautkan ke metadata, {$addedRows} baris baru).",
+            'message' => 'Bundle Ekspor berhasil diproses! ' . count($filesToProcess) . " berkas fisik diunggah ({$matchedRows} ditautkan ke metadata, {$addedRows} baris baru)" . ($aiUsed ? ' [AI/Vision Aktif].' : '.'),
             'preview_files' => $allPreviewFiles,
             'dokumen' => $currentDokumen,
             'detected_count' => count($filesToProcess),
             'sync_data' => $syncPayload['sync_data'],
             'extracted' => $syncPayload['extracted'],
             'summary' => $syncPayload['summary'],
+            'ai_used' => $aiUsed,
+            'extraction_mode' => $extractionMode,
+            'ai_warning' => $aiWarning,
         ]);
     }
 
@@ -1203,6 +1230,40 @@ class BC30Controller extends Controller implements HasMiddleware
     }
 
     /**
+     * Konfigurasi & status kesiapan AI/Vision untuk wizard BC 3.0.
+     *
+     * @return array{configured:bool,provider:string,default_model:string,models:array<int,array<string,mixed>>}
+     */
+    protected function buildWizardAiOptions(): array
+    {
+        $ai = app(\App\Services\Ai\OpenAiCustomsService::class);
+        $configured = trim($ai->getEndpoint()) !== '' && trim($ai->getApiKey()) !== '';
+        $models = collect(config('ai.models', []))
+            ->map(fn ($m, $id) => [
+                'id' => (string) ($m['id'] ?? $id),
+                'name' => (string) ($m['name'] ?? $id),
+                'provider' => (string) ($m['provider'] ?? 'AI'),
+                'badge' => (string) ($m['badge'] ?? ''),
+            ])
+            ->values()
+            ->all();
+
+        $defaultModel = (string) (
+            (\Illuminate\Support\Facades\Schema::hasTable('system_settings') && class_exists(\App\Models\SystemSetting::class)
+                ? \App\Models\SystemSetting::get('ai_default_model')
+                : null)
+            ?: config('ai.default_model', 'ag/gemini-3.8-flash-high')
+        );
+
+        return [
+            'configured' => $configured,
+            'provider' => $ai->getProvider(),
+            'default_model' => $defaultModel,
+            'models' => $models,
+        ];
+    }
+
+    /**
      * Baca ulang seluruh berkas PDF/dokumen fisik tersimpan dan ekstrak data kepabeanan untuk form wizard BC 3.0
      */
     public function resyncExtraction(CeisaDocument $bc30, Request $request, \App\Services\Shipment\DocumentExtractionService $extractionService)
@@ -1211,6 +1272,20 @@ class BC30Controller extends Controller implements HasMiddleware
 
         if (!$bc30->canEditData()) {
             return response()->json(['success' => false, 'message' => 'Dokumen telah terbit Billing / NPE resmi di CEISA dan terkunci permanen.'], 403);
+        }
+
+        $request->validate([
+            'use_ai' => 'nullable',
+            'ai_model' => 'nullable|string|max:100',
+        ]);
+        $useAi = $request->boolean('use_ai', false);
+        $aiModel = trim((string) $request->input('ai_model', '')) ?: null;
+
+        if ($useAi && !($this->buildWizardAiOptions()['configured'] ?? false)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Mode AI/Vision belum aktif karena Endpoint atau API Key AI belum dikonfigurasi di Pengaturan Sistem > AI Engine.',
+            ], 422);
         }
 
         $shipment = $bc30->shipment ?? $this->workflowService->ensureShipmentForCeisaDocument($bc30);
@@ -1237,21 +1312,30 @@ class BC30Controller extends Controller implements HasMiddleware
             $extracted = $extractionService->extractFromDocuments(
                 $filePaths,
                 $shipment->client_id,
-                null,
-                false,
+                $aiModel,
+                $useAi,
                 'EXPORT'
             );
 
             $payload = $this->buildBc30WizardSyncPayload($extracted);
+            $aiUsed = (bool) ($extracted['ai_used'] ?? false);
 
             return response()->json([
                 'success' => true,
-                'message' => 'Berhasil membaca ulang ' . count($filePaths) . ' berkas fisik ekspor dan mengekstrak data kepabeanan BC 3.0.',
+                'message' => 'Berhasil membaca ulang ' . count($filePaths) . ' berkas fisik ekspor' . ($aiUsed ? ' menggunakan AI/Vision' : ' (Rule Engine)') . ' dan menyinkronkan data PEB BC 3.0.',
                 'files_count' => count($filePaths),
                 'sync_data' => $payload['sync_data'],
                 'extracted' => $payload['extracted'],
                 'summary' => $payload['summary'],
+                'ai_used' => $aiUsed,
+                'extraction_mode' => $extracted['extraction_mode'] ?? ($aiUsed ? 'AI_HYBRID' : 'RULE_ENGINE_NO_AI'),
+                'has_image_only_files' => (bool) ($extracted['has_image_only_files'] ?? false),
             ]);
+        } catch (\InvalidArgumentException | \RuntimeException $e) {
+            return response()->json([
+                'success' => false,
+                'message' => $e->getMessage(),
+            ], 422);
         } catch (\Throwable $e) {
             return response()->json([
                 'success' => false,

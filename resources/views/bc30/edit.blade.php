@@ -7,11 +7,17 @@
 @php
     $docLabels = $refOptions['kode_dokumen'] ?? [];
     $complianceData = $initialCompliance ?? ['valid' => true, 'score' => 100, 'errors' => [], 'warnings' => []];
+    $wizardAiOptions = $aiOptions ?? [
+        'configured' => false,
+        'default_model' => config('ai.default_model', 'ag/gemini-3.8-flash-high'),
+        'models' => [],
+    ];
     $jsonFlags = JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT | JSON_INVALID_UTF8_SUBSTITUTE;
     $initialWizardJson = json_encode($wizardState ?? [], $jsonFlags) ?: '{}';
     $initialFilesJson = json_encode($previewFiles ?? [], $jsonFlags) ?: '[]';
     $docLabelsJson = json_encode($docLabels, $jsonFlags) ?: '{}';
     $initialComplianceJson = json_encode($complianceData, $jsonFlags) ?: '{"valid":true,"score":100,"errors":[],"warnings":[]}';
+    $aiOptionsJson = json_encode($wizardAiOptions, $jsonFlags) ?: '{"configured":false,"default_model":"ag/gemini-3.8-flash-high","models":[]}';
 @endphp
 <script>
 function bc30WizardManager() {
@@ -19,6 +25,7 @@ function bc30WizardManager() {
     const initialFiles = {!! $initialFilesJson !!};
     const docLabels = {!! $docLabelsJson !!};
     const initialCompliance = {!! $initialComplianceJson !!};
+    const aiOptions = {!! $aiOptionsJson !!};
 
     let rawPdfDoc = null;
     let currentRenderTask = null;
@@ -47,6 +54,10 @@ function bc30WizardManager() {
         previewZoom: 100,
         saving: false,
         resyncing: false,
+        aiConfigured: Boolean(aiOptions.configured),
+        useAiExtraction: Boolean(aiOptions.configured) && (localStorage.getItem('genie_wizard_use_ai') === '1'),
+        aiModel: aiOptions.default_model || 'ag/gemini-3.8-flash-high',
+        aiModels: Array.isArray(aiOptions.models) ? aiOptions.models : [],
         kursLoading: false,
         syncingRates: false,
         complianceChecking: false,
@@ -736,12 +747,34 @@ function bc30WizardManager() {
             this.showToast('Dokumen pelengkap diurutkan otomatis.');
         },
 
+        toggleAiExtraction() {
+            if (!this.aiConfigured && !this.useAiExtraction) {
+                this.showToast('Endpoint atau API Key AI belum dikonfigurasi di Pengaturan Sistem > AI Engine.', 'error');
+                return;
+            }
+            this.useAiExtraction = !this.useAiExtraction;
+            try { localStorage.setItem('genie_wizard_use_ai', this.useAiExtraction ? '1' : '0'); } catch (_) {}
+            this.showToast(
+                this.useAiExtraction
+                    ? 'Mode AI / Vision OCR diaktifkan untuk membaca scan gambar & layout invoice kompleks.'
+                    : 'Kembali ke Mode Rule Engine cepat (tanpa AI).'
+            );
+        },
+
         async resyncExtraction() {
             this.resyncing = true;
             try {
                 const res = await fetch('{{ route("bc30.resync-extraction", $bc30->id) }}', {
                     method: 'POST',
-                    headers: { 'X-CSRF-TOKEN': '{{ csrf_token() }}', 'Accept': 'application/json' }
+                    headers: {
+                        'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                        'Accept': 'application/json',
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        use_ai: this.useAiExtraction,
+                        ai_model: this.aiModel
+                    })
                 });
                 const data = await res.json();
                 if (!res.ok || !data.success) throw new Error(data.message || 'Gagal sinkronisasi OCR.');
@@ -888,6 +921,8 @@ function bc30WizardManager() {
             const fd = new FormData();
             for (let i = 0; i < files.length; i++) fd.append('bundle_files[]', files[i]);
             fd.append('current_dokumen', JSON.stringify(this.w.dokumen));
+            fd.append('use_ai', this.useAiExtraction ? '1' : '0');
+            fd.append('ai_model', this.aiModel || '');
 
             this.bundleUploading = true;
             try {
@@ -907,7 +942,7 @@ function bc30WizardManager() {
                 }
                 if (data.dokumen) this.w.dokumen = data.dokumen;
                 if (data.sync_data) this.applyExtractedSyncData(data.sync_data);
-                this.showToast(data.message || 'Bundle ekspor berhasil diproses.');
+                this.showToast(data.ai_warning ? `${data.message} (${data.ai_warning})` : (data.message || 'Bundle ekspor berhasil diproses.'));
             } catch (err) {
                 this.showToast(err.message || 'Gagal memproses bundle berkas.', 'error');
             } finally {
@@ -1124,11 +1159,19 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                 <i data-lucide="compass" class="w-4 h-4"></i>
             </a>
 
-            <!-- Tombol Cerdas: Sinkron Ulang dari Berkas PDF / Dokumen Fisik -->
+            <!-- Toggle AI / Vision OCR + Tombol Cerdas Sinkron Ulang -->
+            <button type="button" @click="toggleAiExtraction()" x-show="!isReadOnly"
+                    :class="useAiExtraction ? 'bg-purple-600 text-white border-purple-600 shadow-xs' : 'bg-white dark:bg-[#2C2C2E] text-slate-600 dark:text-slate-300 border-slate-200 dark:border-white/15 hover:bg-slate-50'"
+                    class="h-9 px-2.5 rounded-xl border text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                    :title="aiConfigured ? 'Toggle AI / Vision OCR untuk membaca scan gambar & layout invoice kompleks' : 'API Key AI belum dikonfigurasi di Pengaturan'">
+                <i data-lucide="scan-eye" class="w-3.5 h-3.5"></i>
+                <span x-text="useAiExtraction ? 'AI Vision: ON' : 'AI Vision: OFF'"></span>
+            </button>
+
             <button type="button" @click="resyncExtraction()" :disabled="resyncing || isReadOnly"
                     x-show="!isReadOnly"
                     class="w-9 h-9 rounded-xl border border-indigo-200 dark:border-indigo-800 bg-indigo-50/80 dark:bg-indigo-950/40 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 text-indigo-600 dark:text-indigo-400 inline-flex items-center justify-center transition-colors cursor-pointer shadow-2xs disabled:opacity-50"
-                    title="Sinkron Ulang dari Berkas PDF / Dokumen Fisik"
+                    :title="useAiExtraction ? 'Sinkron Ulang dari Berkas PDF/Scan (Mode AI/Vision Aktif)' : 'Sinkron Ulang dari Berkas PDF / Dokumen Fisik'"
                     aria-label="Sinkron Ulang dari Berkas PDF / Dokumen Fisik">
                 <template x-if="!resyncing">
                     <i data-lucide="sparkles" class="w-4 h-4 text-indigo-500"></i>

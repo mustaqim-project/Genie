@@ -18,6 +18,11 @@
         'warnings' => [],
         'reconciliation' => [],
     ];
+    $wizardAiOptions = $aiOptions ?? [
+        'configured' => false,
+        'default_model' => config('ai.default_model', 'ag/gemini-3.8-flash-high'),
+        'models' => [],
+    ];
 @endphp
 <script>
 window.bc20WizardManager = function bc20WizardManager() {
@@ -26,6 +31,7 @@ window.bc20WizardManager = function bc20WizardManager() {
     const docLabels = @json($refOptions['kode_dokumen']);
     const initialCompliance = @json($initialComplianceData);
     const initialKmkInfo = @json($initialKmkInfo);
+    const aiOptions = @json($wizardAiOptions);
 
     // Non-reactive raw PDF.js instances (bypasses Alpine's ES Proxy wrapping to avoid private member #d errors)
     let rawPdfDoc = null;
@@ -57,6 +63,10 @@ window.bc20WizardManager = function bc20WizardManager() {
         previewZoom: 100,
         saving: false,
         resyncing: false,
+        aiConfigured: Boolean(aiOptions.configured),
+        useAiExtraction: Boolean(aiOptions.configured) && (localStorage.getItem('genie_wizard_use_ai') === '1'),
+        aiModel: aiOptions.default_model || 'ag/gemini-3.8-flash-high',
+        aiModels: Array.isArray(aiOptions.models) ? aiOptions.models : [],
         syncingRates: false,
         kursLoading: false,
         complianceChecking: false,
@@ -318,20 +328,51 @@ window.bc20WizardManager = function bc20WizardManager() {
             this.$nextTick(() => { if (window.lucide) window.lucide.createIcons(); });
         },
 
+        toggleAiExtraction() {
+            if (!this.aiConfigured && !this.useAiExtraction) {
+                this.showToast('Endpoint atau API Key AI belum dikonfigurasi di Pengaturan Sistem > AI Engine.', 'error');
+                return;
+            }
+            this.useAiExtraction = !this.useAiExtraction;
+            try { localStorage.setItem('genie_wizard_use_ai', this.useAiExtraction ? '1' : '0'); } catch (_) {}
+            this.showToast(
+                this.useAiExtraction
+                    ? 'Mode AI / Vision OCR diaktifkan untuk membaca scan gambar & layout invoice kompleks.'
+                    : 'Kembali ke Mode Rule Engine cepat (tanpa AI).'
+            );
+        },
+
         async resyncFromDocuments() {
             if (this.resyncing) return;
             const confirmResult = await Swal.fire({
                 title: 'Sinkronisasi Ulang Berkas',
-                text: 'Apakah Anda ingin membaca ulang seluruh berkas fisik PDF/gambar yang tersimpan dan menyinkronkan data form wizard PIB ini?',
+                html: `
+                    <p class="text-sm text-slate-600 mb-3">Baca ulang seluruh berkas fisik PDF/gambar tersimpan untuk menyinkronkan data form wizard PIB ini.</p>
+                    <label class="flex items-start gap-2.5 p-3 rounded-xl border ${this.aiConfigured ? 'border-indigo-200 bg-indigo-50/60 cursor-pointer' : 'border-slate-200 bg-slate-50 opacity-70 cursor-not-allowed'} text-left text-xs">
+                        <input type="checkbox" id="swalBc20UseAi" class="mt-0.5 rounded text-indigo-600" ${this.useAiExtraction ? 'checked' : ''} ${this.aiConfigured ? '' : 'disabled'}>
+                        <span>
+                            <strong class="block text-slate-800">Aktifkan Ekstraksi AI / Vision OCR</strong>
+                            <span class="text-slate-500">${this.aiConfigured ? 'Direkomendasikan untuk PDF scan gambar (JPG/PNG) & layout invoice bervariasi.' : 'Belum aktif: API Key / Endpoint AI belum dikonfigurasi di Pengaturan.'}</span>
+                        </span>
+                    </label>
+                `,
                 icon: 'question',
                 showCancelButton: true,
                 confirmButtonColor: '#0284c7',
                 cancelButtonColor: '#8E8E93',
                 confirmButtonText: 'Ya, Sinkronkan',
-                cancelButtonText: 'Batal'
+                cancelButtonText: 'Batal',
+                preConfirm: () => {
+                    const cb = document.getElementById('swalBc20UseAi');
+                    return { useAi: Boolean(cb && cb.checked && !cb.disabled) };
+                }
             });
             if (!confirmResult.isConfirmed) {
                 return;
+            }
+            if (confirmResult.value) {
+                this.useAiExtraction = confirmResult.value.useAi;
+                try { localStorage.setItem('genie_wizard_use_ai', this.useAiExtraction ? '1' : '0'); } catch (_) {}
             }
 
             this.resyncing = true;
@@ -342,7 +383,11 @@ window.bc20WizardManager = function bc20WizardManager() {
                         'X-CSRF-TOKEN': '{{ csrf_token() }}',
                         'Accept': 'application/json',
                         'Content-Type': 'application/json'
-                    }
+                    },
+                    body: JSON.stringify({
+                        use_ai: this.useAiExtraction,
+                        ai_model: this.aiModel
+                    })
                 });
                 const data = await res.json();
                 if (!res.ok || !data.success) {
@@ -734,6 +779,8 @@ window.bc20WizardManager = function bc20WizardManager() {
                 fd.append('bundle_files[]', files[i]);
             }
             fd.append('current_dokumen', JSON.stringify(this.w.dokumen));
+            fd.append('use_ai', this.useAiExtraction ? '1' : '0');
+            fd.append('ai_model', this.aiModel || '');
 
             this.bundleUploading = true;
             try {
@@ -759,7 +806,7 @@ window.bc20WizardManager = function bc20WizardManager() {
                     this.applyExtractedSyncData(data.sync_data);
                 }
 
-                this.showToast(data.message || 'Bundle dokumen berhasil diproses.');
+                this.showToast(data.ai_warning ? `${data.message} (${data.ai_warning})` : (data.message || 'Bundle dokumen berhasil diproses.'));
             } catch (err) {
                 this.showToast(err.message || 'Gagal memproses bundle berkas.', 'error');
             } finally {
@@ -1547,11 +1594,19 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                 <i data-lucide="compass" class="w-4 h-4"></i>
             </a>
 
-            <!-- Tombol Cerdas: Sinkron Ulang dari Berkas PDF / Dokumen Fisik -->
+            <!-- Toggle AI / Vision OCR + Tombol Cerdas Sinkron Ulang -->
+            <button type="button" @click="toggleAiExtraction()" x-show="!isReadOnly"
+                    :class="useAiExtraction ? 'bg-purple-600 text-white border-purple-600 shadow-xs' : 'bg-white dark:bg-[#2C2C2E] text-slate-600 dark:text-slate-300 border-slate-200 dark:border-white/15 hover:bg-slate-50'"
+                    class="h-9 px-2.5 rounded-xl border text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                    :title="aiConfigured ? 'Toggle AI / Vision OCR untuk membaca PDF scan gambar & layout invoice kompleks' : 'API Key AI belum dikonfigurasi di Pengaturan'">
+                <i data-lucide="scan-eye" class="w-3.5 h-3.5"></i>
+                <span x-text="useAiExtraction ? 'AI Vision: ON' : 'AI Vision: OFF'"></span>
+            </button>
+
             <button type="button" @click="resyncFromDocuments()" :disabled="resyncing || isReadOnly"
                     x-show="!isReadOnly"
                     class="w-9 h-9 rounded-xl border border-indigo-200 dark:border-indigo-800 bg-indigo-50/80 dark:bg-indigo-950/40 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 text-indigo-600 dark:text-indigo-400 inline-flex items-center justify-center transition-colors cursor-pointer shadow-2xs disabled:opacity-50"
-                    title="Sinkron Ulang dari Berkas PDF / Dokumen Fisik"
+                    :title="useAiExtraction ? 'Sinkron Ulang dari Berkas PDF/Scan (Mode AI/Vision Aktif)' : 'Sinkron Ulang dari Berkas PDF / Dokumen Fisik'"
                     aria-label="Sinkron Ulang dari Berkas PDF / Dokumen Fisik">
                 <template x-if="!resyncing">
                     <i data-lucide="sparkles" class="w-4 h-4 text-indigo-500"></i>
