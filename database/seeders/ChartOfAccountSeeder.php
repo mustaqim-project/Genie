@@ -27,6 +27,7 @@ class ChartOfAccountSeeder extends Seeder
             ['code' => '1-2000', 'name' => 'Aset Tetap', 'type' => 'ASSET', 'parent_code' => null],
             ['code' => '1-2100', 'name' => 'Peralatan & Inventaris Kantor', 'type' => 'ASSET', 'parent_code' => '1-2000'],
             ['code' => '1-2110', 'name' => 'Kendaraan Operasional & Logistik', 'type' => 'ASSET', 'parent_code' => '1-2000'],
+            ['code' => '1-2120', 'name' => 'Tanah & Bangunan Operasional', 'type' => 'ASSET', 'parent_code' => '1-2000'],
             ['code' => '1-2200', 'name' => 'Akumulasi Penyusutan Aset Tetap', 'type' => 'ASSET', 'parent_code' => '1-2000'],
 
             // 2. KEWAJIBAN & HUTANG (2-xxxx)
@@ -44,6 +45,7 @@ class ChartOfAccountSeeder extends Seeder
             ['code' => '3-1000', 'name' => 'Ekuitas Pemilik', 'type' => 'EQUITY', 'parent_code' => null],
             ['code' => '3-1100', 'name' => 'Modal Disetor Saham', 'type' => 'EQUITY', 'parent_code' => '3-1000'],
             ['code' => '3-2100', 'name' => 'Laba Ditahan (Retained Earnings)', 'type' => 'EQUITY', 'parent_code' => '3-1000'],
+            ['code' => '3-2200', 'name' => 'Surplus Revaluasi Aset Tetap', 'type' => 'EQUITY', 'parent_code' => '3-1000'],
             ['code' => '3-3100', 'name' => 'Laba Tahun Berjalan', 'type' => 'EQUITY', 'parent_code' => '3-1000'],
 
             // 4. PENDAPATAN RESMI (4-xxxx)
@@ -71,6 +73,7 @@ class ChartOfAccountSeeder extends Seeder
             ['code' => '5-2400', 'name' => 'Beban Perlengkapan & Pemeliharaan Kantor', 'type' => 'EXPENSE', 'parent_code' => '5-2000'],
             ['code' => '5-3100', 'name' => 'Beban Pemasaran, Jamuan & Perjalanan Dinas', 'type' => 'EXPENSE', 'parent_code' => null],
             ['code' => '5-4100', 'name' => 'Beban Penyusutan Aset Tetap', 'type' => 'EXPENSE', 'parent_code' => null],
+            ['code' => '5-4200', 'name' => 'Beban Penurunan Nilai Aset (Impairment)', 'type' => 'EXPENSE', 'parent_code' => null],
         ];
 
         // 1. Masukkan akun utama (parent) terlebih dahulu

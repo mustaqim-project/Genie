@@ -65,6 +65,10 @@ class AssetManagementController extends Controller implements HasMiddleware
         $assets = $query->orderBy('code')->paginate(15)->withQueryString();
         $employees = Employee::active()->orderBy('full_name')->get(['id', 'nik', 'full_name', 'team']);
         $categories = self::categoriesMap();
+        $valuationCoas = \App\Models\ChartOfAccount::where('is_active', true)
+            ->whereIn('type', ['EQUITY', 'REVENUE', 'EXPENSE'])
+            ->orderBy('code')
+            ->get(['id', 'code', 'name', 'type']);
 
         // Ringkasan Nilai Perolehan & Nilai Buku Saat Ini
         $totalAcquisitionValue = 0.0;
@@ -98,7 +102,7 @@ class AssetManagementController extends Controller implements HasMiddleware
             'total_book_value_idr' => $totalBookValue,
         ];
 
-        return view('assets.index', compact('assets', 'employees', 'categories', 'stats'));
+        return view('assets.index', compact('assets', 'employees', 'categories', 'stats', 'valuationCoas'));
     }
 
     public function store(Request $request)
@@ -114,6 +118,7 @@ class AssetManagementController extends Controller implements HasMiddleware
             'purchase_value' => 'required|numeric|min:0',
             'purchase_date' => 'nullable|date',
             'useful_life_years' => 'nullable|integer|min:1|max:100',
+            'depreciation_method' => 'nullable|in:STRAIGHT_LINE,DECLINING_BALANCE',
             'salvage_value' => 'nullable|numeric|min:0',
             'maintenance_due_date' => 'nullable|date',
             'insurance_expiry_date' => 'nullable|date',
@@ -132,6 +137,7 @@ class AssetManagementController extends Controller implements HasMiddleware
             'purchase_value' => $validated['purchase_value'],
             'purchase_date' => $validated['purchase_date'] ?? now()->toDateString(),
             'useful_life_years' => $validated['useful_life_years'] ?? ($validated['category'] === 'BUILDING' ? 20 : 5),
+            'depreciation_method' => $validated['depreciation_method'] ?? 'STRAIGHT_LINE',
             'salvage_value' => $validated['salvage_value'] ?? 0,
             'maintenance_due_date' => $validated['maintenance_due_date'] ?? null,
             'insurance_expiry_date' => $validated['insurance_expiry_date'] ?? null,
@@ -224,6 +230,7 @@ class AssetManagementController extends Controller implements HasMiddleware
             'purchase_value' => 'required|numeric|min:0',
             'purchase_date' => 'nullable|date',
             'useful_life_years' => 'nullable|integer|min:1|max:100',
+            'depreciation_method' => 'nullable|in:STRAIGHT_LINE,DECLINING_BALANCE',
             'salvage_value' => 'nullable|numeric|min:0',
             'maintenance_due_date' => 'nullable|date',
             'insurance_expiry_date' => 'nullable|date',

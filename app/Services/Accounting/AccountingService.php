@@ -709,7 +709,7 @@ class AccountingService
             return null;
         }
 
-        $depExpCoaId = self::getCoaId('5-3100') ?? self::getCoaId('5-2100');
+        $depExpCoaId = self::getCoaId('5-4100') ?? self::getCoaId('5-3100') ?? self::getCoaId('5-2100');
         $accumDepCoaId = self::getCoaId('1-2200') ?? self::getCoaId('1-2100');
         if (!$depExpCoaId || !$accumDepCoaId) {
             return null;
@@ -724,6 +724,77 @@ class AccountingService
                 ['account_id' => $depExpCoaId, 'debit' => $amount, 'credit' => 0],
                 ['account_id' => $accumDepCoaId, 'debit' => 0, 'credit' => $amount],
             ],
+            $userId
+        );
+    }
+
+    /**
+     * 5G-2. AUTO-JOURNAL: Revaluasi / Penyesuaian Nilai Aset Tetap (Naik / Turun)
+     */
+    public function recordAssetValuationAdjustment(
+        \App\Models\AssetValuationLog $log,
+        \App\Models\Asset $asset,
+        ?string $userId = null
+    ): ?JournalEntry {
+        $amount = abs((float) $log->adjustment_amount_idr);
+        if ($amount <= 0) {
+            return null;
+        }
+
+        $assetCoaId = match (strtoupper((string) $asset->category)) {
+            'LAND', 'BUILDING' => self::getCoaId('1-2120') ?? self::getCoaId('1-2100'),
+            'VEHICLE' => self::getCoaId('1-2110') ?? self::getCoaId('1-2100'),
+            default => self::getCoaId('1-2100') ?? self::getCoaId('1-2110'),
+        };
+        if (!$assetCoaId) {
+            return null;
+        }
+
+        $explicitCounterId = ($log->counter_coa_id && ChartOfAccount::where('id', $log->counter_coa_id)->where('is_active', true)->exists())
+            ? $log->counter_coa_id
+            : null;
+
+        if (strtoupper((string) $log->direction) === 'UP') {
+            $counterCoaId = $explicitCounterId
+                ?? self::getCoaId('3-2200')
+                ?? self::getCoaId('4-2100')
+                ?? self::getCoaId('3-1100');
+            if (!$counterCoaId) {
+                return null;
+            }
+            $lines = [
+                ['account_id' => $assetCoaId, 'debit' => $amount, 'credit' => 0],
+                ['account_id' => $counterCoaId, 'debit' => 0, 'credit' => $amount],
+            ];
+            $dirLabel = 'Revaluasi Naik';
+        } else {
+            $counterCoaId = $explicitCounterId
+                ?? self::getCoaId('5-4200')
+                ?? self::getCoaId('5-4100')
+                ?? self::getCoaId('5-2400');
+            $creditAssetCoaId = $asset->category === 'LAND'
+                ? $assetCoaId
+                : (self::getCoaId('1-2200') ?? $assetCoaId);
+            if (!$counterCoaId || !$creditAssetCoaId) {
+                return null;
+            }
+            $lines = [
+                ['account_id' => $counterCoaId, 'debit' => $amount, 'credit' => 0],
+                ['account_id' => $creditAssetCoaId, 'debit' => 0, 'credit' => $amount],
+            ];
+            $dirLabel = 'Penurunan Nilai';
+        }
+
+        $entryDate = $log->valuation_date
+            ? \Carbon\Carbon::parse($log->valuation_date)->toDateString()
+            : now()->toDateString();
+
+        return self::createBalancedEntry(
+            'ASSET_VALUATION',
+            $log->id,
+            $entryDate,
+            "{$dirLabel} Aset {$asset->code} ({$asset->name}): {$log->reason}",
+            $lines,
             $userId
         );
     }

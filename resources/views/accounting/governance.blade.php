@@ -24,7 +24,7 @@
     </x-module-header>
 
     <div class="flex flex-wrap gap-2 text-xs font-semibold">
-        <button type="button" @click="tab = 'depreciation'" :class="tab === 'depreciation' ? 'bg-[#0284c7] text-white' : 'bg-white dark:bg-[#1C1C1E] text-slate-600 dark:text-slate-300 border border-black/10'" class="px-4 py-2 rounded-xl cursor-pointer">1. Depresiasi Aset Berkala</button>
+        <button type="button" @click="tab = 'depreciation'" :class="tab === 'depreciation' ? 'bg-[#0284c7] text-white' : 'bg-white dark:bg-[#1C1C1E] text-slate-600 dark:text-slate-300 border border-black/10'" class="px-4 py-2 rounded-xl cursor-pointer">1. Depresiasi &amp; Revaluasi Aset</button>
         <button type="button" @click="tab = 'deeds'" :class="tab === 'deeds' ? 'bg-[#0284c7] text-white' : 'bg-white dark:bg-[#1C1C1E] text-slate-600 dark:text-slate-300 border border-black/10'" class="px-4 py-2 rounded-xl cursor-pointer">2. Akta &amp; Pemegang Saham</button>
         <button type="button" @click="tab = 'budget'" :class="tab === 'budget' ? 'bg-[#0284c7] text-white' : 'bg-white dark:bg-[#1C1C1E] text-slate-600 dark:text-slate-300 border border-black/10'" class="px-4 py-2 rounded-xl cursor-pointer">3. Annual Budget (Independen)</button>
     </div>
@@ -63,6 +63,97 @@
                     @endforelse
                 </tbody>
             </table>
+        </div>
+
+        <!-- Revaluasi / Penyesuaian Nilai Aset (Naik & Turun) -->
+        <div class="rounded-2xl bg-white dark:bg-[#1C1C1E] p-5 border border-black/[0.06] dark:border-white/10 space-y-4">
+            <div>
+                <h2 class="text-sm font-bold text-slate-900 dark:text-white">Revaluasi &amp; Penyesuaian Nilai Aset (Naik / Turun)</h2>
+                <p class="text-[11px] text-slate-500">Catat kenaikan nilai pasar (tanah/properti) atau penurunan nilai (impairment) secara otomatis dengan jurnal berpasangan.</p>
+            </div>
+            <form action="{{ route('accounting.governance.valuations.store') }}" method="POST" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
+                @csrf
+                <div>
+                    <label class="block text-[11px] font-semibold text-slate-500 mb-1">Pilih Aset *</label>
+                    <select name="asset_id" required class="w-full h-9 px-3 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E]">
+                        @foreach($assets as $a)
+                            <option value="{{ $a->id }}">[{{ $a->code }}] {{ $a->name }} (Buku: Rp {{ number_format($a->book_value, 0, ',', '.') }})</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-[11px] font-semibold text-slate-500 mb-1">Mode Input *</label>
+                    <select name="valuation_mode" class="w-full h-9 px-3 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E]">
+                        <option value="APPRAISAL">Set Nilai Wajar Baru (Appraisal)</option>
+                        <option value="DELTA">Selisih Langsung (+/-)</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-[11px] font-semibold text-slate-500 mb-1">Arah (jika mode Selisih)</label>
+                    <select name="direction" class="w-full h-9 px-3 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E]">
+                        <option value="UP">Naik / Apresiasi (+)</option>
+                        <option value="DOWN">Turun / Impairment (-)</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-[11px] font-semibold text-slate-500 mb-1">Nominal (IDR) *</label>
+                    <input type="number" name="amount_idr" min="1" step="0.01" required placeholder="Nilai baru / selisih" class="w-full h-9 px-3 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] font-mono">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-semibold text-slate-500 mb-1">Tanggal Efektif *</label>
+                    <input type="date" name="valuation_date" value="{{ now()->toDateString() }}" required class="w-full h-9 px-3 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E]">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-semibold text-slate-500 mb-1">Akun Lawan COA (Opsional)</label>
+                    <select name="counter_coa_id" class="w-full h-9 px-3 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E]">
+                        <option value="">-- Otomatis (3-2200 / 5-4200) --</option>
+                        @foreach(($valuationCoas ?? collect()) as $coa)
+                            <option value="{{ $coa->id }}">[{{ $coa->code }}] {{ $coa->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-[11px] font-semibold text-slate-500 mb-1">Alasan / Dasar Penilaian *</label>
+                    <input type="text" name="reason" required placeholder="Appraisal pasar / Impairment" class="w-full h-9 px-3 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E]">
+                </div>
+                <div>
+                    <button type="submit" class="btn-apple-filled !h-9 w-full justify-center cursor-pointer">Catat Penyesuaian Nilai</button>
+                </div>
+            </form>
+
+            <div class="overflow-x-auto border-t border-black/5 pt-3">
+                <table class="w-full text-left">
+                    <thead class="bg-black/[0.02] text-[10px] font-bold uppercase text-slate-500">
+                        <tr><th class="p-3">Tanggal</th><th class="p-3">Aset</th><th class="p-3">Arah</th><th class="p-3 text-right">Selisih Nilai</th><th class="p-3 text-right">Nilai Buku Akhir</th><th class="p-3">Alasan &amp; Ref</th><th class="p-3 text-right">Aksi</th></tr>
+                    </thead>
+                    <tbody class="divide-y divide-black/[0.05]">
+                        @forelse(($valuationLogs ?? collect()) as $vl)
+                            <tr>
+                                <td class="p-3 font-mono">{{ $vl->valuation_date?->format('Y-m-d') }}</td>
+                                <td class="p-3">{{ $vl->asset?->name ?? '-' }}</td>
+                                <td class="p-3">
+                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold {{ $vl->direction === 'UP' ? 'bg-emerald-500/15 text-emerald-700' : 'bg-rose-500/15 text-rose-700' }}">
+                                        {{ $vl->direction === 'UP' ? 'NAIK (+)' : 'TURUN (-)' }}
+                                    </span>
+                                </td>
+                                <td class="p-3 text-right font-mono tabular-nums {{ $vl->direction === 'UP' ? 'text-emerald-600' : 'text-rose-600' }}">
+                                    {{ $vl->direction === 'UP' ? '+' : '-' }}Rp {{ number_format((float) $vl->adjustment_amount_idr, 0, ',', '.') }}
+                                </td>
+                                <td class="p-3 text-right font-mono font-bold text-[#0284c7] tabular-nums">Rp {{ number_format((float) $vl->book_value_after_idr, 0, ',', '.') }}</td>
+                                <td class="p-3">{{ $vl->reason }} @if($vl->appraisal_ref)<span class="font-mono text-[10px] text-slate-400">({{ $vl->appraisal_ref }})</span>@endif</td>
+                                <td class="p-3 text-right">
+                                    <form action="{{ route('accounting.governance.valuations.reverse', $vl->id) }}" method="POST" onsubmit="return confirm('Batalkan penyesuaian nilai ini dengan jurnal pembalik?');">
+                                        @csrf
+                                        <button type="submit" class="text-[10px] font-bold text-rose-600 hover:underline cursor-pointer">Reversal</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        @empty
+                            <tr><td colspan="7" class="p-5 text-center text-slate-400">Belum ada riwayat revaluasi atau penyesuaian nilai aset.</td></tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
         </div>
     </div>
 

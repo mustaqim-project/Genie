@@ -8,7 +8,9 @@
         showAddModal: false,
         showCategoryModal: false,
         showEditModal: false,
-        editAsset: { id: '', code: '', name: '', category: 'IT_EQUIPMENT', ownership_scope: 'COMPANY_FACILITY', serial_or_cert_no: '', location: '', condition: 'GOOD', purchase_value: 0, useful_life_years: 5 },
+        editAsset: { id: '', code: '', name: '', category: 'IT_EQUIPMENT', ownership_scope: 'COMPANY_FACILITY', serial_or_cert_no: '', location: '', condition: 'GOOD', purchase_value: 0, useful_life_years: 5, salvage_value: 0, depreciation_method: 'STRAIGHT_LINE' },
+        showValuationModal: false,
+        valuationAsset: { id: '', code: '', name: '', book_value: 0, valuation_mode: 'APPRAISAL', direction: 'UP', amount_idr: 0 },
         showAssignModal: false,
         assignAssetId: '',
         assignAssetName: ''
@@ -23,6 +25,12 @@
         ]"
     >
         <x-slot name="actions">
+            @if(auth()->user()?->isSuperAdmin() || auth()->user()?->hasAnyPermission(['accounting.view', 'finance.view']))
+            <a href="{{ route('accounting.governance.index') }}" class="btn-apple-gray w-full sm:w-auto">
+                <i data-lucide="calculator" class="w-4 h-4 text-indigo-600 shrink-0" aria-hidden="true"></i>
+                <span>Hitung Depresiasi</span>
+            </a>
+            @endif
             <a href="{{ route('assets.export') }}" class="btn-apple-gray w-full sm:w-auto">
                 <i data-lucide="download" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
                 <span>Export CSV</span>
@@ -134,8 +142,30 @@
                             @endif
                         </td>
                         <td class="px-4 py-3 text-right font-mono">Rp {{ number_format((float) $asset->purchase_value, 0, ',', '.') }}</td>
-                        <td class="px-4 py-3 text-right font-mono font-semibold text-indigo-600 dark:text-indigo-400">Rp {{ number_format($asset->book_value, 0, ',', '.') }}</td>
+                        <td class="px-4 py-3 text-right font-mono font-semibold text-indigo-600 dark:text-indigo-400">
+                            <div>Rp {{ number_format($asset->book_value, 0, ',', '.') }}</div>
+                            @if((float) ($asset->valuation_adjustment_idr ?? 0) != 0)
+                                <div class="text-[10px] {{ (float) $asset->valuation_adjustment_idr > 0 ? 'text-emerald-600' : 'text-rose-600' }}">
+                                    Reval: {{ (float) $asset->valuation_adjustment_idr > 0 ? '+' : '-' }}Rp {{ number_format(abs((float) $asset->valuation_adjustment_idr), 0, ',', '.') }}
+                                </div>
+                            @endif
+                        </td>
                         <td class="px-4 py-3 text-right space-x-1 whitespace-nowrap">
+                            @if(auth()->user()?->isSuperAdmin() || auth()->user()?->hasAnyPermission(['accounting.manage', 'finance.manage']))
+                                <button type="button"
+                                        @click="valuationAsset = {{ \Illuminate\Support\Js::from([
+                                            'id' => $asset->id,
+                                            'code' => $asset->code,
+                                            'name' => $asset->name,
+                                            'book_value' => (float) $asset->book_value,
+                                            'valuation_mode' => 'APPRAISAL',
+                                            'direction' => 'UP',
+                                            'amount_idr' => (float) $asset->book_value,
+                                        ]) }}; showValuationModal = true"
+                                        class="px-2.5 py-1.5 rounded-lg bg-indigo-50 dark:bg-indigo-500/20 text-indigo-700 dark:text-indigo-300 text-[11px] font-semibold cursor-pointer">
+                                    Revaluasi
+                                </button>
+                            @endif
                             @can('hrm.manage')
                                 <button type="button"
                                         @click="editAsset = {{ \Illuminate\Support\Js::from([
@@ -149,6 +179,8 @@
                                             'condition' => $asset->condition ?? 'GOOD',
                                             'purchase_value' => (float) $asset->purchase_value,
                                             'useful_life_years' => (int) ($asset->useful_life_years ?? 5),
+                                            'salvage_value' => (float) ($asset->salvage_value ?? 0),
+                                            'depreciation_method' => $asset->depreciation_method ?? 'STRAIGHT_LINE',
                                         ]) }}; showEditModal = true"
                                         class="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-white/10 text-slate-700 dark:text-slate-200 text-[11px] font-semibold cursor-pointer">
                                     Edit
@@ -238,6 +270,17 @@
                         <input type="number" name="useful_life_years" value="5" min="1" max="100" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-[#2C2C2E]">
                     </div>
                     <div>
+                        <label class="block text-[11px] font-semibold text-slate-500 mb-1">Metode Depresiasi</label>
+                        <select name="depreciation_method" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-[#2C2C2E]">
+                            <option value="STRAIGHT_LINE">Garis Lurus (Straight-Line)</option>
+                            <option value="DECLINING_BALANCE">Saldo Menurun Ganda (Declining Balance)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-500 mb-1">Nilai Sisa / Residu (IDR)</label>
+                        <input type="number" name="salvage_value" value="0" min="0" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-[#2C2C2E]">
+                    </div>
+                    <div>
                         <label class="block text-[11px] font-semibold text-slate-500 mb-1">Tanggal Perolehan</label>
                         <input type="date" name="purchase_date" value="{{ now()->toDateString() }}" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-[#2C2C2E]">
                     </div>
@@ -310,6 +353,11 @@
                 <input type="text" name="location" x-model="editAsset.location" placeholder="Lokasi" class="input-apple !h-9 !text-xs">
                 <input type="number" name="purchase_value" x-model="editAsset.purchase_value" min="0" required class="input-apple !h-9 !text-xs font-mono">
                 <input type="number" name="useful_life_years" x-model="editAsset.useful_life_years" min="1" max="100" class="input-apple !h-9 !text-xs font-mono">
+                <select name="depreciation_method" x-model="editAsset.depreciation_method" class="input-apple !h-9 !text-xs">
+                    <option value="STRAIGHT_LINE">Garis Lurus (Straight-Line)</option>
+                    <option value="DECLINING_BALANCE">Saldo Menurun Ganda (Declining Balance)</option>
+                </select>
+                <input type="number" name="salvage_value" x-model="editAsset.salvage_value" min="0" placeholder="Nilai Sisa / Residu (IDR)" class="input-apple !h-9 !text-xs font-mono">
                 <div class="col-span-2 flex justify-end gap-2 pt-2">
                     <button type="button" @click="showEditModal = false" class="btn-apple-gray">Batal</button>
                     <button type="submit" class="btn-apple-filled">Simpan Perubahan</button>
@@ -340,6 +388,74 @@
                 </div>
                 @endforeach
             </div>
+        </div>
+    </div>
+
+    <!-- Modal Revaluasi / Penyesuaian Nilai Aset (Naik / Turun) -->
+    <div x-show="showValuationModal" x-cloak class="fixed inset-0 z-[203] flex items-end sm:items-center justify-center p-0 sm:p-4" role="dialog" aria-modal="true">
+        <div class="fixed inset-0 bg-black/60 backdrop-blur-md" @click="showValuationModal = false"></div>
+        <div class="relative z-10 w-full max-w-2xl rounded-t-[28px] sm:rounded-3xl bg-white dark:bg-[#1C1C1E] p-6 shadow-2xl space-y-4 text-xs border border-black/10 dark:border-white/10 max-h-[92vh] overflow-y-auto pb-24 sm:pb-6">
+            <div class="flex items-start justify-between gap-4 pb-3 border-b border-black/10 dark:border-white/10">
+                <div>
+                    <h3 class="text-base font-bold text-slate-900 dark:text-white">Revaluasi &amp; Penyesuaian Nilai Aset (Naik / Turun)</h3>
+                    <p class="text-[11px] text-slate-500 mt-0.5"><span class="font-mono font-bold" x-text="valuationAsset.code"></span> — <span x-text="valuationAsset.name"></span> (Nilai Buku Saat Ini: <strong class="font-mono">Rp <span x-text="Number(valuationAsset.book_value || 0).toLocaleString('id-ID')"></span></strong>)</p>
+                </div>
+                <button type="button" @click="showValuationModal = false" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-white cursor-pointer">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <form method="POST" action="{{ route('accounting.governance.valuations.store') }}" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                @csrf
+                <input type="hidden" name="asset_id" x-model="valuationAsset.id">
+                <div>
+                    <label class="block text-[11px] font-semibold text-slate-500 mb-1">Mode Input *</label>
+                    <select name="valuation_mode" x-model="valuationAsset.valuation_mode" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-[#2C2C2E]">
+                        <option value="APPRAISAL">Set Nilai Wajar / Appraisal Baru (Otomatis Naik/Turun)</option>
+                        <option value="DELTA">Penyesuaian Selisih Langsung (+/-)</option>
+                    </select>
+                </div>
+                <div x-show="valuationAsset.valuation_mode === 'DELTA'">
+                    <label class="block text-[11px] font-semibold text-slate-500 mb-1">Arah Perubahan *</label>
+                    <select name="direction" x-model="valuationAsset.direction" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-[#2C2C2E]">
+                        <option value="UP">Naik / Apresiasi (+)</option>
+                        <option value="DOWN">Turun / Impairment (-)</option>
+                    </select>
+                </div>
+                <div x-show="valuationAsset.valuation_mode === 'APPRAISAL'" class="flex items-end">
+                    <div class="w-full px-3 py-2 rounded-xl bg-indigo-50 dark:bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 text-[11px] font-medium">
+                        Sistem otomatis menghitung selisih Naik/Turun dari nilai buku saat ini.
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-[11px] font-semibold text-slate-500 mb-1" x-text="valuationAsset.valuation_mode === 'APPRAISAL' ? 'Nilai Pasar / Appraisal Baru (IDR) *' : 'Nominal Selisih (IDR) *'"></label>
+                    <input type="number" name="amount_idr" x-model="valuationAsset.amount_idr" min="1" step="0.01" required class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-[#2C2C2E] font-mono font-bold">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-semibold text-slate-500 mb-1">Tanggal Efektif *</label>
+                    <input type="date" name="valuation_date" value="{{ now()->toDateString() }}" required class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-[#2C2C2E]">
+                </div>
+                <div class="sm:col-span-2">
+                    <label class="block text-[11px] font-semibold text-slate-500 mb-1">Akun Lawan Pembukuan (COA, Opsional)</label>
+                    <select name="counter_coa_id" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-[#2C2C2E]">
+                        <option value="">-- Otomatis (Naik: 3-2200 Surplus Revaluasi / Turun: 5-4200 Beban Impairment) --</option>
+                        @foreach(($valuationCoas ?? collect()) as $coa)
+                            <option value="{{ $coa->id }}">[{{ $coa->code }}] {{ $coa->name }} ({{ $coa->type }})</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-[11px] font-semibold text-slate-500 mb-1">Alasan / Dasar Penilaian *</label>
+                    <input type="text" name="reason" required placeholder="Contoh: Appraisal KJPP 2026 / Kerusakan berat" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-[#2C2C2E]">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-semibold text-slate-500 mb-1">No. Referensi / Berita Acara</label>
+                    <input type="text" name="appraisal_ref" placeholder="KJPP-2026-001 (Opsional)" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-[#2C2C2E] font-mono">
+                </div>
+                <div class="sm:col-span-2 flex justify-end gap-2 pt-2">
+                    <button type="button" @click="showValuationModal = false" class="btn-apple-gray">Batal</button>
+                    <button type="submit" class="btn-apple-filled">Simpan &amp; Posting Jurnal</button>
+                </div>
+            </form>
         </div>
     </div>
 </div>

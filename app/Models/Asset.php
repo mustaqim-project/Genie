@@ -33,6 +33,7 @@ class Asset extends Model
         'useful_life_years',
         'depreciation_method',
         'salvage_value',
+        'valuation_adjustment_idr',
         'maintenance_due_date',
         'insurance_expiry_date',
         'notes',
@@ -43,6 +44,7 @@ class Asset extends Model
         return [
             'purchase_value' => 'decimal:2',
             'salvage_value' => 'decimal:2',
+            'valuation_adjustment_idr' => 'decimal:2',
             'purchase_date' => 'date',
             'maintenance_due_date' => 'date',
             'insurance_expiry_date' => 'date',
@@ -63,6 +65,13 @@ class Asset extends Model
     public function depreciationLogs(): HasMany
     {
         return $this->hasMany(AssetDepreciationLog::class, 'asset_id')->orderByDesc('period_ym');
+    }
+
+    public function valuationLogs(): HasMany
+    {
+        return $this->hasMany(AssetValuationLog::class, 'asset_id')
+            ->orderByDesc('valuation_date')
+            ->orderByDesc('created_at');
     }
 
     public function scopeAvailable($query)
@@ -86,29 +95,32 @@ class Asset extends Model
     }
 
     /**
-     * Hitung Nilai Buku Saat Ini (Metode Garis Lurus / Straight-Line Depreciation).
+     * Hitung Nilai Buku Saat Ini:
+     * Nilai Perolehan - Akumulasi Penyusutan + Net Penyesuaian Revaluasi (Naik/Turun).
      */
     public function getBookValueAttribute(): float
     {
         $cost = (float) ($this->purchase_value ?? 0);
         $salvage = (float) ($this->salvage_value ?? 0);
         $lifeYears = max(1, (int) ($this->useful_life_years ?? 5));
+        $revaluationDelta = (float) ($this->valuation_adjustment_idr ?? 0);
 
         if ($cost <= 0 || !$this->purchase_date) {
-            return $cost;
+            return round(max(0.0, $cost + $revaluationDelta), 2);
         }
 
-        // Tanah tidak mengalami penyusutan
+        // Tanah tidak mengalami penyusutan rutin, namun tetap bisa mengalami revaluasi naik/turun
         if ($this->category === 'LAND') {
-            return $cost;
+            return round(max(0.0, $cost + $revaluationDelta), 2);
         }
 
         $monthsElapsed = max(0, (int) $this->purchase_date->diffInMonths(now()));
         $totalMonths = $lifeYears * 12;
         $depreciable = max(0.0, $cost - $salvage);
         $accumulated = min($depreciable, ($depreciable / $totalMonths) * $monthsElapsed);
+        $baseBookValue = max($salvage, $cost - $accumulated);
 
-        return round(max($salvage, $cost - $accumulated), 2);
+        return round(max(0.0, $baseBookValue + $revaluationDelta), 2);
     }
 
     public function getFormattedValueAttribute(): string

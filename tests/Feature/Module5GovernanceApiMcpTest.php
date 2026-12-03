@@ -192,12 +192,13 @@ class Module5GovernanceApiMcpTest extends TestCase
             ->get(route('settings.recycle-bin.index'))
             ->assertOk()
             ->assertSee('Master Data')
-            ->assertSee('Komersial &amp; Logistik', false)
-            ->assertSee('Keuangan &amp; Pajak', false)
-            ->assertSee('Kepabeanan &amp; SLA', false)
-            ->assertSee('SDM, Aset &amp; Template', false)
+            ->assertSee('Master Klien, PIC &amp; Gudang', false)
+            ->assertSee('Vendor Pelayaran &amp; Truk', false)
+            ->assertSee('Kamus HS Code Klien')
             ->assertSee('Master Akun (COA)')
             ->assertSee('Master Komponen Biaya')
+            ->assertSee('Aturan Pajak &amp; Kurs CEISA', false)
+            ->assertSee('Master Aset &amp; Kategori', false)
             ->assertSee('Handling Khusus Uji')
             ->assertSee('Incoterm Test Recycle')
             ->assertSee('Libur Uji Recycle')
@@ -451,6 +452,17 @@ class Module5GovernanceApiMcpTest extends TestCase
                 preg_match_all('/href="([^"]+)"/', $navMatch[0] ?? '', $navHrefs);
                 $navUrlList = $navHrefs[1] ?? [];
                 $this->assertSame(count(array_unique($navUrlList)), count($navUrlList), 'Duplicate href found in sidebar nav!');
+
+                // Extract Master Data group block and verify it contains ONLY real master data items
+                preg_match('/<!-- GRUP 9: MASTER DATA.*?<!-- GRUP 10: SETTING/s', $html, $masterBlockMatch);
+                $masterBlock = $masterBlockMatch[0] ?? '';
+                $this->assertNotEmpty($masterBlock);
+                foreach (['/crm', '/vendors', '/core/client-hs-codes', '/accounting/coa', '/finance/cost-items', '/finance/tax', '/assets'] as $masterPath) {
+                    $this->assertStringContainsString($masterPath, $masterBlock);
+                }
+                foreach (['/finance/cash-bank', '/accounting/governance', '/hrm/ops', '/core/tracking', '/config', '/core/import/sources', '/email-center/accounts', '/settings/templates'] as $nonMasterPath) {
+                    $this->assertStringNotContainsString($nonMasterPath, $masterBlock);
+                }
             }
 
             foreach ($urls as $url) {

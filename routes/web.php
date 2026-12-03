@@ -377,6 +377,8 @@ Route::middleware('auth')->group(function () {
         // Depresiasi Aset Berkala, Akta/Shareholder & Annual Budget Independen
         Route::get('/governance', [\App\Http\Controllers\AccountingGovernanceController::class, 'index'])->name('governance.index');
         Route::post('/governance/depreciate', [\App\Http\Controllers\AccountingGovernanceController::class, 'runDepreciation'])->name('governance.depreciate');
+        Route::post('/governance/valuations', [\App\Http\Controllers\AccountingGovernanceController::class, 'storeValuation'])->name('governance.valuations.store');
+        Route::post('/governance/valuations/{id}/reverse', [\App\Http\Controllers\AccountingGovernanceController::class, 'reverseValuation'])->name('governance.valuations.reverse');
         Route::post('/governance/deeds', [\App\Http\Controllers\AccountingGovernanceController::class, 'storeDeed'])->name('governance.deeds.store');
         Route::put('/governance/deeds/{id}', [\App\Http\Controllers\AccountingGovernanceController::class, 'updateDeed'])->name('governance.deeds.update');
         Route::delete('/governance/deeds/{id}', [\App\Http\Controllers\AccountingGovernanceController::class, 'destroyDeed'])->name('governance.deeds.destroy');

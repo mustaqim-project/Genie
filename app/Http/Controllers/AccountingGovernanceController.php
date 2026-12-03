@@ -5,7 +5,11 @@ namespace App\Http\Controllers;
 use App\Models\AnnualBudget;
 use App\Models\Asset;
 use App\Models\AssetDepreciationLog;
+use App\Models\AssetValuationLog;
+use App\Models\AuditLog;
+use App\Models\ChartOfAccount;
 use App\Models\CompanyDeed;
+use App\Models\JournalEntry;
 use App\Models\Shareholder;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
@@ -26,6 +30,11 @@ class AccountingGovernanceController extends Controller implements HasMiddleware
     {
         $assets = Asset::with('depreciationLogs')->orderBy('name')->get();
         $depreciationLogs = AssetDepreciationLog::with('asset')->latest('period_ym')->take(50)->get();
+        $valuationLogs = AssetValuationLog::with(['asset', 'counterCoa'])->latest('valuation_date')->latest('created_at')->take(50)->get();
+        $valuationCoas = ChartOfAccount::where('is_active', true)
+            ->whereIn('type', ['EQUITY', 'REVENUE', 'EXPENSE'])
+            ->orderBy('code')
+            ->get(['id', 'code', 'name', 'type']);
         $deeds = CompanyDeed::with('shareholders')->orderByDesc('deed_date')->get();
         $shareholders = Shareholder::with('deed')->orderByDesc('is_active')->orderByDesc('ownership_pct')->get();
         $budgetYear = (int) $request->query('budget_year', date('Y'));
@@ -34,6 +43,8 @@ class AccountingGovernanceController extends Controller implements HasMiddleware
         return view('accounting.governance', compact(
             'assets',
             'depreciationLogs',
+            'valuationLogs',
+            'valuationCoas',
             'deeds',
             'shareholders',
             'budgetYear',
@@ -67,7 +78,7 @@ class AccountingGovernanceController extends Controller implements HasMiddleware
                     continue;
                 }
 
-                $cost = (float) $asset->purchase_value;
+                $cost = (float) $asset->purchase_value + (float) ($asset->valuation_adjustment_idr ?? 0);
                 $salvage = (float) ($asset->salvage_value ?? 0);
                 $lifeYears = max(1, (int) ($asset->useful_life_years ?? 5));
                 $totalMonths = $lifeYears * 12;
@@ -119,6 +130,149 @@ class AccountingGovernanceController extends Controller implements HasMiddleware
         });
 
         return back()->with('success', "Penyusutan berkala periode {$periodYm} selesai dijalankan & dijurnal untuk {$posted} aset perusahaan.");
+    }
+
+    /**
+     * Revaluasi / Penyesuaian Nilai Aset (Naik / Turun) — mendukung mode selisih (DELTA) & appraisal nilai wajar baru (APPRAISAL).
+     */
+    public function storeValuation(Request $request)
+    {
+        $validated = $request->validate([
+            'asset_id' => 'required|uuid|exists:assets,id',
+            'valuation_date' => 'required|date',
+            'valuation_mode' => 'required|in:DELTA,APPRAISAL',
+            'direction' => 'nullable|in:UP,DOWN',
+            'amount_idr' => 'required|numeric|min:0.01',
+            'counter_coa_id' => 'nullable|uuid|exists:chart_of_accounts,id',
+            'reason' => 'required|string|max:255',
+            'appraisal_ref' => 'nullable|string|max:120',
+            'notes' => 'nullable|string|max:1000',
+        ]);
+
+        if (\App\Models\AccountingPeriod::isDateLocked($validated['valuation_date'])) {
+            return back()->with('error', "Penyesuaian nilai ditolak: Tanggal [{$validated['valuation_date']}] berada pada periode akuntansi yang telah DIKUNCI.");
+        }
+
+        try {
+            $log = DB::transaction(function () use ($validated, $request) {
+                $asset = Asset::lockForUpdate()->findOrFail($validated['asset_id']);
+                $bookBefore = (float) $asset->book_value;
+
+                if ($validated['valuation_mode'] === 'APPRAISAL') {
+                    $targetValue = (float) $validated['amount_idr'];
+                    $diff = round($targetValue - $bookBefore, 2);
+                    if (abs($diff) < 0.01) {
+                        throw new \DomainException('Nilai appraisal sama dengan nilai buku saat ini sehingga tidak ada penyesuaian yang perlu dicatat.');
+                    }
+                    $direction = $diff > 0 ? 'UP' : 'DOWN';
+                    $adjustmentAmount = abs($diff);
+                } else {
+                    $direction = strtoupper((string) ($validated['direction'] ?? 'UP'));
+                    $adjustmentAmount = round((float) $validated['amount_idr'], 2);
+                    if ($direction === 'DOWN' && $adjustmentAmount > $bookBefore) {
+                        throw new \DomainException('Penurunan nilai tidak boleh melebihi nilai buku saat ini (Rp ' . number_format($bookBefore, 0, ',', '.') . ').');
+                    }
+                }
+
+                $signedDelta = $direction === 'UP' ? $adjustmentAmount : -$adjustmentAmount;
+                $bookAfter = round(max(0.0, $bookBefore + $signedDelta), 2);
+
+                $log = AssetValuationLog::create([
+                    'asset_id' => $asset->id,
+                    'valuation_date' => $validated['valuation_date'],
+                    'direction' => $direction,
+                    'valuation_mode' => $validated['valuation_mode'],
+                    'book_value_before_idr' => $bookBefore,
+                    'adjustment_amount_idr' => $adjustmentAmount,
+                    'book_value_after_idr' => $bookAfter,
+                    'counter_coa_id' => $validated['counter_coa_id'] ?? null,
+                    'reason' => trim($validated['reason']),
+                    'appraisal_ref' => $validated['appraisal_ref'] ?? null,
+                    'notes' => $validated['notes'] ?? null,
+                    'created_by_user_id' => $request->user()?->id,
+                ]);
+
+                $asset->update([
+                    'valuation_adjustment_idr' => round((float) ($asset->valuation_adjustment_idr ?? 0) + $signedDelta, 2),
+                ]);
+
+                $journal = app(\App\Services\Accounting\AccountingService::class)->recordAssetValuationAdjustment(
+                    $log,
+                    $asset,
+                    $request->user()?->id
+                );
+                if ($journal) {
+                    $log->update(['journal_entry_id' => $journal->id]);
+                }
+
+                AuditLog::record(
+                    'ASSET_VALUATION_POSTED',
+                    AssetValuationLog::class,
+                    $log->id,
+                    null,
+                    ['asset_code' => $asset->code, 'direction' => $direction, 'adjustment_idr' => $adjustmentAmount, 'book_after' => $bookAfter],
+                    $validated['reason']
+                );
+
+                return $log;
+            });
+        } catch (\DomainException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        $label = $log->direction === 'UP' ? 'Kenaikan nilai (Revaluasi Naik)' : 'Penurunan nilai (Impairment)';
+        return back()->with('success', "{$label} sebesar Rp " . number_format((float) $log->adjustment_amount_idr, 0, ',', '.') . ' berhasil dicatat & dijurnal.');
+    }
+
+    /**
+     * Batalkan (Reversal) Penyesuaian Nilai Aset dengan Jurnal Pembalik Otomatis.
+     */
+    public function reverseValuation(string $id, Request $request)
+    {
+        try {
+            DB::transaction(function () use ($id, $request) {
+                $log = AssetValuationLog::lockForUpdate()->findOrFail($id);
+                $asset = Asset::lockForUpdate()->findOrFail($log->asset_id);
+                $reverseDate = now()->toDateString();
+
+                if (\App\Models\AccountingPeriod::isDateLocked($reverseDate)) {
+                    throw new \DomainException("Pembatalan ditolak: Periode tanggal [{$reverseDate}] sudah dikunci.");
+                }
+
+                if ($log->journal_entry_id) {
+                    $original = JournalEntry::with('lines')->find($log->journal_entry_id);
+                    if ($original) {
+                        app(\App\Services\Accounting\AccountingService::class)->reverseEntry(
+                            $original,
+                            "Pembalikan Revaluasi Aset {$asset->code}: " . ($request->input('reason') ?: $log->reason),
+                            $reverseDate,
+                            $request->user()?->id
+                        );
+                    }
+                }
+
+                $log->delete();
+
+                $netDelta = (float) AssetValuationLog::where('asset_id', $asset->id)
+                    ->selectRaw("COALESCE(SUM(CASE WHEN direction = 'UP' THEN adjustment_amount_idr ELSE -adjustment_amount_idr END), 0) as net_delta")
+                    ->value('net_delta');
+
+                $asset->update(['valuation_adjustment_idr' => round($netDelta, 2)]);
+
+                AuditLog::record(
+                    'ASSET_VALUATION_REVERSED',
+                    AssetValuationLog::class,
+                    $log->id,
+                    ['direction' => $log->direction, 'adjustment_idr' => $log->adjustment_amount_idr],
+                    ['asset_valuation_adjustment_idr' => round($netDelta, 2)],
+                    $request->input('reason') ?: 'Reversal penyesuaian nilai aset'
+                );
+            });
+        } catch (\DomainException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        return back()->with('success', 'Penyesuaian nilai aset berhasil dibatalkan dengan jurnal pembalik.');
     }
 
     public function storeDeed(Request $request)
