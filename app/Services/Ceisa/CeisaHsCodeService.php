@@ -1641,12 +1641,13 @@ class CeisaHsCodeService
                 }
             }
 
-            // Hindari mis-klasifikasi minyak/cairan ke malam padat ("Paraffin wax" untuk query "Paraffin oil")
+            // Hindari mis-klasifikasi minyak/cairan ke malam padat ("Paraffin wax" / "Paraffin wax containing ... oil")
             if ($queryHasLiquidOil && !$queryHasWax) {
                 $descHasWax = (bool) preg_match('/\b(WAX|MALAM)\b/', $descClean);
                 $descHasOil = (bool) preg_match('/\b(OIL|OILS|MINYAK|LIQUID|CAIR)\b/', $descClean);
-                if ($descHasWax && !$descHasOil) {
-                    $score -= 400;
+                $waxIsPrimarySubject = (bool) preg_match('/\b(WAX|MALAM)\b.*\b(CONTAINING|MENGANDUNG|LESS|KURANG)\b.*\b(OIL|MINYAK)\b/', $descClean);
+                if ($descHasWax && (!$descHasOil || $waxIsPrimarySubject)) {
+                    $score -= 500;
                 }
             }
 

@@ -367,6 +367,13 @@ class DocumentExtractionService
         // 14. Deteksi Rincian Item Barang Kargo & Pos Tarif HS Code BTKI 2022
         $cargoItems = [];
         if ($aiUsed && !empty($aiBundle['items']) && is_array($aiBundle['items'])) {
+            $ruleItemsByNo = [];
+            if ($hasStructuredItemSource) {
+                foreach ($this->detectCargoItems($pibItemsSource, $jenisLayanan, $packageData, $commercialData, $aiModel, false) as $ri) {
+                    $ruleItemsByNo[(int) ($ri['nomor_urut'] ?? (count($ruleItemsByNo) + 1))] = $ri;
+                }
+            }
+
             foreach ($aiBundle['items'] as $idx => $aiItem) {
                 if (!is_array($aiItem)) {
                     continue;
@@ -381,22 +388,50 @@ class DocumentExtractionService
                     ? $this->hsCodeService->getTariffAndLartas($cleanHs)
                     : ($desc !== '' ? $this->hsCodeService->classifyCommodity($desc, $jenisLayanan) : ['code' => null]);
 
-                $rawAiUnit = trim((string) ($aiItem['satuan_barang'] ?? ($aiItem['satuan_cipl'] ?? ($aiItem['unit'] ?? ''))));
+                $noUrut = (int) ($aiItem['nomor_urut'] ?? ($idx + 1));
+                $ruleMatch = $ruleItemsByNo[$noUrut] ?? null;
+                $rawAiUnit = trim((string) ($aiItem['satuan_cipl'] ?? ($aiItem['satuan_barang'] ?? ($aiItem['unit'] ?? ($ruleMatch['satuan_cipl'] ?? '')))));
+                $rawAiPkg = (int) ($aiItem['jumlah_kemasan'] ?? ($ruleMatch['jumlah_kemasan'] ?? 1));
+                $rawAiFob = $this->parseLocalizedNumber((string) ($aiItem['nilai_fob'] ?? ($ruleMatch['nilai_fob'] ?? 0)));
+                $rawAiUnitPrice = $this->parseLocalizedNumber((string) ($aiItem['unit_price'] ?? 0));
+
+                $rawAiQtyVal = $aiItem['jumlah_satuan'] ?? ($aiItem['qty'] ?? ($aiItem['quantity'] ?? null));
+                if ($rawAiQtyVal === null || $rawAiQtyVal === '') {
+                    $resolvedQty = (float) ($ruleMatch['jumlah_satuan'] ?? $rawAiPkg);
+                } elseif (is_string($rawAiQtyVal)) {
+                    $resolvedQty = $this->resolveInvoiceQtyWithPriceCheck($rawAiQtyVal, $rawAiUnitPrice, $rawAiFob);
+                } else {
+                    $resolvedQty = (float) $rawAiQtyVal;
+                    if ($rawAiUnitPrice > 0 && $rawAiFob > 0 && abs($resolvedQty * 1000.0 * $rawAiUnitPrice - $rawAiFob) / max(1.0, $rawAiFob) <= 0.02 && abs($resolvedQty * $rawAiUnitPrice - $rawAiFob) / max(1.0, $rawAiFob) > 0.15) {
+                        $resolvedQty *= 1000.0;
+                    }
+                }
+                if ($ruleMatch !== null && isset($ruleMatch['jumlah_satuan']) && (float) $ruleMatch['jumlah_satuan'] > 0) {
+                    $aiSameAsPkg = abs($resolvedQty - (float) $rawAiPkg) < 1e-6;
+                    $ruleDiffFromPkg = abs((float) $ruleMatch['jumlah_satuan'] - (float) ($ruleMatch['jumlah_kemasan'] ?? 0)) > 1e-6;
+                    if ($aiSameAsPkg && $ruleDiffFromPkg) {
+                        $resolvedQty = (float) $ruleMatch['jumlah_satuan'];
+                        if (!empty($ruleMatch['satuan_cipl'])) {
+                            $rawAiUnit = (string) $ruleMatch['satuan_cipl'];
+                        }
+                    }
+                }
+
                 $cargoItems[] = [
-                    'nomor_urut' => (int) ($aiItem['nomor_urut'] ?? ($idx + 1)),
+                    'nomor_urut' => $noUrut,
                     'uraian_barang' => $desc !== '' ? strtoupper($desc) : ($tariff['desc'] ?? 'COMMODITY'),
                     'kode_hs' => mb_substr((string) ($rawHs !== '' ? $rawHs : ($tariff['code'] ?? '')), 0, 20) ?: null,
                     'hs_confidence_score' => (float) ($aiItem['hs_confidence_score'] ?? ($tariff['confidence_score'] ?? 0.95)),
                     'hs_legal_basis' => mb_substr((string) ($tariff['legal'] ?? 'AI Bundle Extraction BTKI 2022'), 0, 250),
                     'negara_asal' => mb_substr(strtoupper((string) ($aiItem['negara_asal'] ?? ($isExport ? 'ID' : ($exporterData['country'] ?? '')))), 0, 10),
-                    'jumlah_kemasan' => (int) ($aiItem['jumlah_kemasan'] ?? 1),
-                    'jumlah_satuan' => (float) ($aiItem['jumlah_satuan'] ?? ($aiItem['qty'] ?? ($aiItem['jumlah_kemasan'] ?? 1))),
+                    'jumlah_kemasan' => $rawAiPkg,
+                    'jumlah_satuan' => (float) $resolvedQty,
                     'jenis_kemasan' => $this->normalizeKemasanCode($aiItem['jenis_kemasan'] ?? ($packageData['jenis_kemasan'] ?? 'PK')),
-                    'satuan_barang' => $this->normalizeSatuanCode($rawAiUnit, (string) ($tariff['satuan'] ?? 'PCE')),
+                    'satuan_barang' => $this->normalizeSatuanCode($rawAiUnit, (string) ($ruleMatch['satuan_barang'] ?? ($tariff['satuan'] ?? 'PCE'))),
                     'satuan_cipl' => $rawAiUnit !== '' ? mb_strtoupper($rawAiUnit, 'UTF-8') : null,
-                    'berat_netto' => (float) ($aiItem['berat_netto'] ?? 0),
-                    'berat_bruto' => (float) ($aiItem['berat_bruto'] ?? 0),
-                    'nilai_fob' => (float) ($aiItem['nilai_fob'] ?? 0),
+                    'berat_netto' => (float) ($aiItem['berat_netto'] ?? ($ruleMatch['berat_netto'] ?? 0)),
+                    'berat_bruto' => (float) ($aiItem['berat_bruto'] ?? ($ruleMatch['berat_bruto'] ?? 0)),
+                    'nilai_fob' => $rawAiFob,
                     'tarif_bm_persen' => (float) ($tariff['bm'] ?? 0.0),
                     'tarif_ppn_persen' => (float) ($tariff['ppn'] ?? $defaultPpnRate),
                     'tarif_pph_persen' => (float) ($tariff['pph'] ?? 2.5),

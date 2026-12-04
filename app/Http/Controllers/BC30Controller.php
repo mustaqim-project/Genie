@@ -2212,7 +2212,7 @@ class BC30Controller extends Controller implements HasMiddleware
                     'merk' => $it->merk ?? '-',
                     'tipe' => $it->tipe ?? '-',
                     'ukuran' => $it->ukuran ?? '-',
-                    'jumlahSatuan' => (float) ($it->jumlah_kemasan ?? 1),
+                    'jumlahSatuan' => (float) ($it->jumlah_satuan ?: ($it->jumlah_kemasan ?? 1)),
                     'kodeSatuanBarang' => $it->satuan ?? 'KGM',
                     'jumlahKemasan' => (float) ($it->jumlah_kemasan ?? 1),
                     'kodeJenisKemasan' => $it->jenis_kemasan ?? 'PK',

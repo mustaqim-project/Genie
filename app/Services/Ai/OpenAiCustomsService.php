@@ -461,7 +461,7 @@ Tugas Anda adalah membedah dan menganalisis secara teliti dokumen Packing List /
 ATURAN KLASIFIKASI BTKI 2022:
 1. Pos tarif HS Code WAJIB 8 digit dengan titik (contoh: 8452.29.00, 8471.30.20, 1006.30.30, 0901.11.10).
 2. Tentukan nama uraian barang yang baku dan jelas (dalam Bahasa Indonesia atau Inggris).
-3. Ekstrak rincian fisik: jumlah kemasan, jenis kemasan (CTN, BOX, PKG, SET, PCE, ROLL, PLT, DRUM, UNT, KGS), berat bruto (kg), berat netto (kg), serta nilai FOB dan valuta jika tertera.
+3. Ekstrak rincian fisik dengan TELITI: jumlah_kemasan (kolom PACKAGES/CTNS), jenis_kemasan, jumlah_satuan (kolom QTY transaksi/invoice, BUKAN jumlah kemasan, wajib diverifikasi terhadap Harga Satuan × QTY ≈ nilai_fob agar pemisah ribuan titik vs koma desimal tepat), satuan_cipl (satuan asli pada CIPL seperti MT, PCS, PACK, SET), satuan_barang (kode CEISA 4.0: TNE, PCE, PK, KGM, SET, LTR), berat_bruto (kg), berat_netto (kg), unit_price, serta nilai_fob dan valuta jika tertera.
 4. Identifikasi apakah barang terkena Lartas (Larangan dan Pembatasan) di Indonesia, misalnya: Laporan Surveyor (LS Kemendag), SNI Wajib, SDPPI Postel, Karantina Hewan/Ikan/Tumbuhan, V-Legal Kayu, BPOM, atau Bebas Lartas.
 
 KELUARKAN OUTPUT HANYA DALAM FORMAT JSON VALID MURNI (tanpa ```json, tanpa teks pembuka/penutup):
@@ -486,6 +486,10 @@ KELUARKAN OUTPUT HANYA DALAM FORMAT JSON VALID MURNI (tanpa ```json, tanpa teks 
       "hs_reasoning": "Penjelasan mengapa barang ini masuk pos tarif ini",
       "jumlah_kemasan": 20,
       "jenis_kemasan": "CTN",
+      "jumlah_satuan": 100.0,
+      "satuan_cipl": "PCS",
+      "satuan_barang": "PCE",
+      "unit_price": 80.0,
       "berat_bruto": 1400.0,
       "berat_netto": 1200.0,
       "nilai_fob": 8000.0,
@@ -801,13 +805,17 @@ OUTPUT HANYA JSON VALID MURNI:
       "negara_asal": "CN",
       "jumlah_kemasan": 10,
       "jenis_kemasan": "CTN",
+      "jumlah_satuan": 100.0,
+      "satuan_cipl": "PCS",
+      "satuan_barang": "PCE",
+      "unit_price": 10.0,
       "berat_bruto": 100.0,
       "berat_netto": 90.0,
       "nilai_fob": 1000.0
     }
   ]
 }
-Jangan mengarang angka; isi null jika tidak tertera di dokumen.
+Aturan QTY: bedakan kolom PACKAGES (jumlah_kemasan) dengan kolom QTY (jumlah_satuan), gunakan pemisah koma/titik secara benar dengan memverifikasi unit_price × jumlah_satuan ≈ nilai_fob (mis. "7,920 MT × 36,00 = 285,12" berarti jumlah_satuan = 7.92; "4.500 PCS × 33,00 = 148.500,00" berarti jumlah_satuan = 4500). Jangan mengarang angka; isi null jika tidak tertera di dokumen.
 SYS;
 
         $contentParts = [];

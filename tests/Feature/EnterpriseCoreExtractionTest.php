@@ -1895,6 +1895,10 @@ TXT;
             'description' => 'Joss paper',
             'duty_bm' => 0, 'duty_ppn' => 11, 'duty_pph' => 7.5, 'satuan' => 'KGM', 'is_active' => true,
         ]);
+        \App\Models\HsCode::updateOrCreate(['code' => '2712.20.00'], [
+            'description' => 'Malam parafin mengandung minyak kurang dari 0,75 % menurut beratnya (Paraffin wax containing by weight less than 0.75 % of oil)',
+            'duty_bm' => 0, 'duty_ppn' => 11, 'duty_pph' => 2.5, 'satuan' => 'KGM', 'is_active' => true,
+        ]);
         \App\Models\HsCode::updateOrCreate(['code' => '2712.90.10'], [
             'description' => 'Paraffin wax',
             'duty_bm' => 0, 'duty_ppn' => 11, 'duty_pph' => 2.5, 'satuan' => 'KGM', 'is_active' => true,
@@ -1910,20 +1914,24 @@ TXT;
         $this->assertSame('4823.90.92', $jossCls['code']);
         $this->assertSame('2710.19.90', $oilCls['code']);
 
-        // 2. Uji verifikasi silang Unit Price x Qty = Total Amount untuk format US ("1,500" -> 1500) vs EU ("7,920" -> 7.92)
+        // 2. Uji verifikasi silang Unit Price x Qty = Total Amount untuk format US ("1,500" -> 1500), EU ribuan ("4.500" -> 4500), & EU desimal ("7,920" -> 7.92)
         $extService = app(\App\Services\Shipment\DocumentExtractionService::class);
         $usInvoiceText = <<<TXT
 COMMERCIAL INVOICE
 Unit Price Total Amount
 1 WIDGET ALPHA 10 1,500 PCS $ 2.00 $ 3,000.00
 2 JOSS PAPER 317 7,920 MT ¥ 36,00 ¥ 285,12
+3 PARAFFIN OIL 750 4.500 PCS ¥ 33,00 ¥ 148.500,00
 TXT;
         $parsedItems = $extService->detectCargoItems($usInvoiceText, 'IMPORT_BC20', ['jenis_kemasan' => 'PK'], ['exporter_country' => 'CN']);
-        $this->assertCount(2, $parsedItems);
+        $this->assertCount(3, $parsedItems);
         $this->assertEquals(1500.0, (float) $parsedItems[0]['jumlah_satuan']);
         $this->assertSame('PCE', $parsedItems[0]['satuan_barang']);
         $this->assertEquals(7.92, (float) $parsedItems[1]['jumlah_satuan']);
         $this->assertSame('TNE', $parsedItems[1]['satuan_barang']);
+        $this->assertEquals(4500.0, (float) $parsedItems[2]['jumlah_satuan']);
+        $this->assertSame('PCE', $parsedItems[2]['satuan_barang']);
+        $this->assertSame('PCS', $parsedItems[2]['satuan_cipl']);
 
         // 3. Pastikan Re-Sync Ekstraksi menimpa item lama di payload['barang'] & shipment->items()
         $client = Client::create([

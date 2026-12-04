@@ -449,7 +449,7 @@
             <div class="grid grid-cols-2 sm:grid-cols-6 gap-3 text-xs pt-2 border-t border-black/[0.06] dark:border-white/[0.06]">
                 <div>
                     <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Jumlah Satuan</label>
-                    <input type="number" step="0.01" x-model.number="barangForm.jumlah" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono">
+                    <input type="number" step="0.0001" x-model.number="barangForm.jumlah" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono">
                 </div>
                 <div>
                     <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Satuan (CEISA 4.0)</label>
