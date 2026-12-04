@@ -1327,7 +1327,7 @@ class BC20Controller extends Controller implements HasMiddleware
             );
 
             $payload = $this->buildBc20WizardSyncPayload($extracted);
-            $this->persistExtractedSyncToDocument($bc20, $shipment, $payload['sync_data'], $extracted);
+            $this->persistExtractedSyncToDocument($bc20, $shipment, $payload['sync_data'], $extracted, null, null, true);
             $aiUsed = (bool) ($extracted['ai_used'] ?? false);
 
             return response()->json([
@@ -1568,7 +1568,8 @@ class BC20Controller extends Controller implements HasMiddleware
         array $syncData,
         array $extracted = [],
         ?array $overrideDokumen = null,
-        ?array $singleDocEntry = null
+        ?array $singleDocEntry = null,
+        bool $forceReplaceBarang = false
     ): void {
         if (!$bc20->canEditData()) {
             return;
@@ -1826,17 +1827,27 @@ class BC20Controller extends Controller implements HasMiddleware
         unset($dRow);
         $payload['dokumen'] = $dokumenList;
 
-        // 6. Barang (hanya isi jika barang belum diisi / belum terklasifikasi)
+        // 6. Barang (isi jika kosong/belum terklasifikasi, atau timpa ulang saat user menjalankan Re-Sync Ekstraksi)
         $syncItems = $syncData['items'] ?? [];
         $existingBarang = is_array($payload['barang'] ?? null) ? $payload['barang'] : [];
-        if (!empty($syncItems) && $this->shouldReplaceBarangPayload($existingBarang)) {
+        if (!empty($syncItems) && ($forceReplaceBarang || $this->shouldReplaceBarangPayload($existingBarang))) {
+            $defaultPpnRate = \App\Models\TaxRule::activeRate('PPN_UMUM', null, 11.0);
+            $fallbackOriginCountry = strtoupper(trim((string) ($eSync['supplier_negara'] ?? '')));
+            if ($fallbackOriginCountry === '') {
+                $polRaw = strtoupper(trim((string) ($mSync['pelabuhan_muat'] ?? '')));
+                if (preg_match('/^([A-Z]{2})[A-Z0-9]{3}$/', $polRaw, $polM)) {
+                    $fallbackOriginCountry = $polM[1];
+                }
+            }
+
             $newBarang = [];
             foreach (array_values($syncItems) as $idx => $it) {
                 $bm = (float) ($it['tarif_bm_persen'] ?? ($it['tarif_bm'] ?? 0));
-                $ppn = (float) ($it['tarif_ppn_persen'] ?? ($it['tarif_ppn'] ?? 11));
+                $ppn = (float) ($it['tarif_ppn_persen'] ?? ($it['tarif_ppn'] ?? $defaultPpnRate));
                 $pph = (float) ($it['tarif_pph_persen'] ?? ($it['tarif_pph'] ?? 2.5));
                 $hs = preg_replace('/[^0-9]/', '', (string) ($it['kode_hs'] ?? ($it['pos_tarif'] ?? '')));
                 $fobItem = (float) ($it['nilai_fob'] ?? ($it['nilai_barang'] ?? 0));
+                $itemOrigin = strtoupper(trim((string) ($it['negara_asal'] ?? $fallbackOriginCountry)));
                 $newBarang[] = [
                     'seriBarang' => $idx + 1,
                     'groupBarang' => 1,
@@ -1846,7 +1857,7 @@ class BC20Controller extends Controller implements HasMiddleware
                     'merk' => (string) (($it['merk'] ?? '') ?: 'TANPA MEREK'),
                     'tipe' => (string) (($it['tipe'] ?? '') ?: 'TANPA TIPE'),
                     'spesifikasiLain' => (string) (($it['spesifikasi'] ?? '') ?: '-'),
-                    'kodeNegaraAsal' => strtoupper((string) ($it['negara_asal'] ?? ($eSync['supplier_negara'] ?? 'CN'))),
+                    'kodeNegaraAsal' => $itemOrigin,
                     'jumlahSatuan' => (float) ($it['jumlah_satuan'] ?? ($it['jumlah_kemasan'] ?? 1)),
                     'kodeSatuanBarang' => (string) ($it['satuan_barang'] ?? ($it['kode_satuan'] ?? 'PCE')),
                     'satuanCipl' => !empty($it['satuan_cipl']) ? strtoupper(trim((string) $it['satuan_cipl'])) : null,
@@ -1864,6 +1875,33 @@ class BC20Controller extends Controller implements HasMiddleware
                 ];
             }
             $payload['barang'] = $newBarang;
+            $bc20->total_barang = count($newBarang);
+
+            if ($forceReplaceBarang) {
+                $shipment->items()->delete();
+                foreach (array_values($syncItems) as $idx => $it) {
+                    $shipment->items()->create([
+                        'nomor_urut' => (int) ($it['nomor_urut'] ?? ($idx + 1)),
+                        'uraian_barang' => (string) ($it['uraian_barang'] ?? ''),
+                        'kode_hs' => $it['kode_hs'] ?? null,
+                        'hs_confidence_score' => $it['hs_confidence_score'] ?? 0.90,
+                        'hs_legal_basis' => $it['hs_legal_basis'] ?? null,
+                        'negara_asal' => $it['negara_asal'] ?? ($eSync['supplier_negara'] ?? null),
+                        'jumlah_kemasan' => (int) ($it['jumlah_kemasan'] ?? 1),
+                        'jumlah_satuan' => (float) ($it['jumlah_satuan'] ?? ($it['jumlah_kemasan'] ?? 1)),
+                        'jenis_kemasan' => (string) ($it['jenis_kemasan'] ?? ($mSync['jenis_kemasan'] ?? 'PK')),
+                        'satuan_barang' => (string) ($it['satuan_barang'] ?? ($it['kode_satuan'] ?? 'PCE')),
+                        'berat_netto' => (float) ($it['berat_netto'] ?? 0),
+                        'berat_bruto' => (float) ($it['berat_bruto'] ?? 0),
+                        'nilai_fob' => (float) ($it['nilai_fob'] ?? ($it['nilai_barang'] ?? 0)),
+                        'tarif_bm_persen' => (float) ($it['tarif_bm_persen'] ?? 0),
+                        'tarif_ppn_persen' => (float) ($it['tarif_ppn_persen'] ?? 11),
+                        'tarif_pph_persen' => (float) ($it['tarif_pph_persen'] ?? 2.5),
+                        'has_lartas' => (bool) ($it['has_lartas'] ?? false),
+                        'lartas_info' => $it['lartas_info'] ?? 'Non-Lartas',
+                    ]);
+                }
+            }
         }
 
         $bc20->raw_payload = $payload;

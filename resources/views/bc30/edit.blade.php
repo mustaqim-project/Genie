@@ -1216,6 +1216,9 @@ function bc30WizardManager() {
         formatNumber(num) {
             return new Intl.NumberFormat('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(num || 0);
         },
+        formatQty(num) {
+            return new Intl.NumberFormat('id-ID', { minimumFractionDigits: 0, maximumFractionDigits: 4 }).format(num || 0);
+        },
         formatInt(num) {
             return new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(num || 0);
         },

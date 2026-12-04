@@ -1419,16 +1419,10 @@ class CeisaHsCodeService
             }
         }
 
-        // 3b. Pencocokan cerdas via Database Master Pos Tarif BTKI 2022 Bea Cukai
-        $words = array_filter(explode(' ', preg_replace('/[^A-Z0-9\s]/', ' ', $upper)), fn($w) => strlen($w) >= 3);
-        foreach ($words as $w) {
-            $matchedDb = HsCode::where('description', 'like', "%{$w}%")->first();
-            if ($matchedDb) {
-                $tariff = $this->getTariffAndLartas($matchedDb->code);
-                $tariff['confidence_score'] = 0.94;
-                $tariff['classification_source'] = 'DATABASE_BTKI_LOOKUP';
-                return $tariff;
-            }
+        // 3a. Pencocokan cerdas berbasis Database Master Pos Tarif BTKI (tanpa hardcode komoditas)
+        $dbMatch = $this->searchBestBtkiMatchFromDb($upper);
+        if ($dbMatch !== null) {
+            return $dbMatch;
         }
 
         // 4. Komoditas tidak dikenali -> biarkan kode_hs = null (jangan injeksikan 15111000 atau 84522900)
@@ -1438,7 +1432,7 @@ class CeisaHsCodeService
             'clean_code' => null,
             'desc' => $text,
             'bm' => 0.0,
-            'ppn' => 11.0,
+            'ppn' => \App\Models\TaxRule::activeRate('PPN_UMUM', null, 11.0),
             'pph' => 2.5,
             'bk' => 0.0,
             'satuan' => 'PCE',
@@ -1449,6 +1443,240 @@ class CeisaHsCodeService
             'confidence_score' => 0.0,
             'classification_source' => 'UNCLASSIFIED',
         ];
+    }
+
+    /**
+     * Pencarian dinamis berbasis skor pada Master Pos Tarif BTKI di database (`hs_codes`).
+     * Menilai kecocokan frasa penuh, kata utuh (termasuk stem tunggal/jamak), konteks pos 4-digit,
+     * serta spesifisitas uraian daun tanpa tabel hardcode komoditas.
+     */
+    protected function searchBestBtkiMatchFromDb(string $upper): ?array
+    {
+        $cleanQuery = trim((string) preg_replace('/\s+/', ' ', preg_replace('/[^A-Z0-9\s]/', ' ', $upper) ?? ''));
+        if (mb_strlen($cleanQuery, 'UTF-8') < 3) {
+            return null;
+        }
+
+        $fillerTokens = [
+            'DAY', 'DAYS', 'HOUR', 'HOURS', 'WEEK', 'WEEKS', 'MONTH', 'MONTHS', 'YEAR', 'YEARS',
+            'PCS', 'PCE', 'PACK', 'PACKS', 'BOX', 'BOXES', 'SET', 'SETS', 'UNIT', 'UNITS',
+            'SIZE', 'COLOR', 'COLOUR', 'TYPE', 'MODEL', 'GRADE', 'CLASS', 'NEW', 'OLD',
+            'OTHER', 'OTHERS', 'LAIN', 'LAINNYA', 'DAN', 'AND', 'FOR', 'WITH', 'THE', 'FROM',
+        ];
+
+        $allTokens = array_values(array_filter(
+            explode(' ', $cleanQuery),
+            fn (string $t) => strlen($t) >= 3 && !ctype_digit($t)
+        ));
+        if (empty($allTokens)) {
+            return null;
+        }
+
+        $primaryTokens = array_values(array_filter(
+            $allTokens,
+            fn (string $t) => !in_array($t, $fillerTokens, true)
+        ));
+        if (empty($primaryTokens)) {
+            $primaryTokens = $allTokens;
+        }
+
+        $tokenVariants = [];
+        foreach ($primaryTokens as $tok) {
+            $variants = [$tok];
+            $len = strlen($tok);
+            if ($len >= 5 && str_ends_with($tok, 'IES')) {
+                $variants[] = substr($tok, 0, -3) . 'Y';
+            } elseif ($len >= 5 && str_ends_with($tok, 'ES')) {
+                $variants[] = substr($tok, 0, -2);
+                $variants[] = substr($tok, 0, -1);
+            } elseif ($len >= 4 && str_ends_with($tok, 'S')) {
+                $variants[] = substr($tok, 0, -1);
+            }
+            $tokenVariants[$tok] = array_values(array_unique($variants));
+        }
+
+        $primaryPhrase = implode(' ', $primaryTokens);
+        $candidates = [];
+
+        $addCandidates = function ($rows) use (&$candidates): void {
+            foreach ($rows as $row) {
+                $key = (string) $row->code;
+                if ($key !== '' && !isset($candidates[$key])) {
+                    $candidates[$key] = $row;
+                }
+            }
+        };
+
+        // Pass 1: kecocokan frasa penuh pada description
+        $addCandidates(HsCode::where('description', 'like', "%{$cleanQuery}%")->limit(50)->get());
+        if ($primaryPhrase !== $cleanQuery && strlen($primaryPhrase) >= 3) {
+            $addCandidates(HsCode::where('description', 'like', "%{$primaryPhrase}%")->limit(50)->get());
+        }
+
+        // Pass 2: seluruh token utama hadir di description atau btki
+        if (count($primaryTokens) >= 2) {
+            $multiQ = HsCode::query();
+            foreach ($primaryTokens as $tok) {
+                $variants = $tokenVariants[$tok];
+                $multiQ->where(function ($sub) use ($variants) {
+                    foreach ($variants as $v) {
+                        $sub->orWhere('description', 'like', "%{$v}%")
+                            ->orWhere('btki', 'like', "%{$v}%");
+                    }
+                });
+            }
+            $addCandidates($multiQ->limit(80)->get());
+        }
+
+        // Pass 3: kandidat per-token utama (terutama komoditas satu kata / stem)
+        if (empty($candidates) || count($primaryTokens) === 1) {
+            foreach (array_slice($primaryTokens, 0, 3) as $tok) {
+                foreach ($tokenVariants[$tok] as $v) {
+                    $addCandidates(HsCode::where('description', 'like', "%{$v}%")->limit(50)->get());
+                    if (empty($candidates)) {
+                        $addCandidates(HsCode::where('btki', 'like', "%{$v}%")->limit(25)->get());
+                    }
+                }
+            }
+        }
+
+        if (empty($candidates)) {
+            return null;
+        }
+
+        $queryHasLiquidOil = in_array('OIL', $primaryTokens, true) || in_array('MINYAK', $primaryTokens, true) || in_array('LIQUID', $primaryTokens, true);
+        $queryHasWax = in_array('WAX', $primaryTokens, true) || in_array('MALAM', $primaryTokens, true);
+
+        $bestModel = null;
+        $bestScore = -9999;
+        $bestSource = 'DATABASE_BTKI_LOOKUP';
+        $bestConf = 0.92;
+
+        foreach ($candidates as $hs) {
+            $descRaw = strtoupper((string) ($hs->description ?? ''));
+            $btkiRaw = strtoupper((string) ($hs->btki ?? ''));
+            $descClean = trim((string) preg_replace('/\s+/', ' ', preg_replace('/[^A-Z0-9\s]/', ' ', ltrim($descRaw, "- \t\r\n")) ?? ''));
+            $btkiClean = trim((string) preg_replace('/\s+/', ' ', preg_replace('/[^A-Z0-9\s]/', ' ', $btkiRaw) ?? ''));
+
+            if ($descClean === '') {
+                continue;
+            }
+
+            // Ekstrak klausa bilingual terpisah, misal "Lilin, taper dan sejenisnya (Candles, tapers and the like)"
+            $clauses = array_values(array_filter(array_map(
+                fn ($p) => trim((string) preg_replace('/\s+/', ' ', preg_replace('/[^A-Z0-9\s]/', ' ', ltrim($p, "- \t\r\n")) ?? '')),
+                preg_split('/[()]/', $descRaw) ?: [$descRaw]
+            )));
+
+            $score = 0;
+            $source = 'DATABASE_BTKI_LOOKUP';
+            $conf = 0.92;
+            $phraseMatched = false;
+
+            if ($descClean === $cleanQuery || $descClean === $primaryPhrase || in_array($cleanQuery, $clauses, true) || in_array($primaryPhrase, $clauses, true)) {
+                $score += 1200;
+                $phraseMatched = true;
+                $source = 'DATABASE_BTKI_PHRASE_LOOKUP';
+                $conf = 0.95;
+            } elseif (
+                preg_match('/\b' . preg_quote($cleanQuery, '/') . '\b/', $descClean)
+                || (strlen($primaryPhrase) >= 3 && preg_match('/\b' . preg_quote($primaryPhrase, '/') . '\b/', $descClean))
+            ) {
+                $score += 650;
+                $phraseMatched = true;
+                $source = 'DATABASE_BTKI_PHRASE_LOOKUP';
+                $conf = 0.95;
+            }
+
+            $matchedDesc = 0;
+            $matchedBtki = 0;
+            $descWords = explode(' ', $descClean);
+            $headDesc = implode(' ', array_slice($descWords, 0, 3));
+
+            foreach ($primaryTokens as $tok) {
+                $variants = $tokenVariants[$tok];
+                $foundInDesc = false;
+                $foundInBtki = false;
+                foreach ($variants as $v) {
+                    $pat = '/\b' . preg_quote($v, '/') . '\b/';
+                    if (preg_match($pat, $descClean)) {
+                        $foundInDesc = true;
+                        break;
+                    }
+                }
+                if ($foundInDesc) {
+                    $matchedDesc++;
+                    $score += 260;
+                    foreach ($variants as $v) {
+                        if (preg_match('/\b' . preg_quote($v, '/') . '\b/', $headDesc)) {
+                            $score += 60;
+                            break;
+                        }
+                    }
+                    continue;
+                }
+
+                foreach ($variants as $v) {
+                    if ($btkiClean !== '' && preg_match('/\b' . preg_quote($v, '/') . '\b/', $btkiClean)) {
+                        $foundInBtki = true;
+                        break;
+                    }
+                }
+                if ($foundInBtki) {
+                    $matchedBtki++;
+                    $score += 70;
+                }
+            }
+
+            if ($matchedDesc === 0) {
+                continue;
+            }
+            if (count($primaryTokens) >= 2) {
+                if (!$phraseMatched && ($matchedDesc + $matchedBtki) < count($primaryTokens)) {
+                    continue;
+                }
+                if ($source === 'DATABASE_BTKI_LOOKUP') {
+                    $source = 'DATABASE_BTKI_MULTIWORD_LOOKUP';
+                    $conf = 0.94;
+                }
+            }
+
+            // Hindari mis-klasifikasi minyak/cairan ke malam padat ("Paraffin wax" untuk query "Paraffin oil")
+            if ($queryHasLiquidOil && !$queryHasWax) {
+                $descHasWax = (bool) preg_match('/\b(WAX|MALAM)\b/', $descClean);
+                $descHasOil = (bool) preg_match('/\b(OIL|OILS|MINYAK|LIQUID|CAIR)\b/', $descClean);
+                if ($descHasWax && !$descHasOil) {
+                    $score -= 400;
+                }
+            }
+
+            // Utamakan uraian barang jadi langsung di atas bahan baku/komponen pembuatan ("of a kind used to manufacture ...")
+            if (preg_match('/\b(OF A KIND USED|USED TO MANUFACTURE|USED FOR MAKING|STICKS)\b/', $descClean)
+                && !preg_match('/\b(STICK|STICKS|MANUFACTURE|MAKING)\b/', $cleanQuery)
+            ) {
+                $score -= 150;
+            }
+
+            // Tie-breaker: uraian daun yang lebih ringkas & spesifik
+            $score += max(0, 80 - strlen($descClean));
+
+            if ($score >= 220 && $score > $bestScore) {
+                $bestScore = $score;
+                $bestModel = $hs;
+                $bestSource = $source;
+                $bestConf = $conf;
+            }
+        }
+
+        if ($bestModel === null) {
+            return null;
+        }
+
+        $tariff = $this->getTariffAndLartas($bestModel->code);
+        $tariff['confidence_score'] = $bestConf;
+        $tariff['classification_source'] = $bestSource;
+
+        return $tariff;
     }
 
     /**

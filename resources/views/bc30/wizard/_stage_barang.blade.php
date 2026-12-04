@@ -152,7 +152,7 @@
                         </td>
                         <td class="px-3 py-3 text-right font-mono tabular-nums">
                             <div>
-                                <span x-text="formatNumber(item.jumlah)"></span> <span class="text-slate-400 text-[10px]" x-text="item.satuan"></span>
+                                <span x-text="formatQty(item.jumlah)"></span> <span class="text-slate-400 text-[10px]" x-text="item.satuan"></span>
                             </div>
                             <div x-show="getCiplUnitHint(item)" class="text-[9px] text-slate-400 mt-0.5"
                                  x-text="'CIPL: ' + getCiplUnitHint(item)"></div>

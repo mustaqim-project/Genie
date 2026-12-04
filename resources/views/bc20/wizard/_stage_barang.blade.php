@@ -211,7 +211,7 @@
                         <td class="px-3 py-3 text-center font-mono">
                             <div class="inline-flex items-center justify-center gap-1"
                                  :title="'Kode CEISA 4.0: ' + (item.satuan || 'PCE') + (getCiplUnitHint(item) ? ' • Padanan CIPL: ' + getCiplUnitHint(item) : '')">
-                                <span class="font-bold" x-text="item.jumlah"></span>
+                                <span class="font-bold tabular-nums" x-text="formatQty(item.jumlah)"></span>
                                 <span class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-white/10 text-[10px]" x-text="item.satuan"></span>
                             </div>
                             <div x-show="getCiplUnitHint(item)"
@@ -219,7 +219,7 @@
                                  x-text="'CIPL: ' + getCiplUnitHint(item)"></div>
                         </td>
                         <td class="px-3 py-3 text-center font-mono">
-                            <span class="font-bold" x-text="item.jumlah_kemasan"></span>
+                            <span class="font-bold tabular-nums" x-text="formatInt(item.jumlah_kemasan)"></span>
                             <span class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-white/10 text-[10px]" x-text="item.kemasan"></span>
                         </td>
                         <td class="px-3 py-3 text-center">

@@ -1170,39 +1170,69 @@ PS1;
             return ['text' => '', 'pages' => []];
         }
 
-        // Linux / macOS: tesseract (+ pdftoppm untuk PDF)
+        // Linux / macOS: tesseract (+ pdftoppm / ghostscript / mutool / JPEG-stream PDF extractor)
         $tesseract = $this->findExecutableBinary(['tesseract', '/usr/bin/tesseract', '/usr/local/bin/tesseract']);
         if (!$tesseract) {
             return ['text' => '', 'pages' => []];
         }
+        $runTesseractOnImage = static function (string $imgFile) use ($tesseract): string {
+            $out = trim((string) @shell_exec(escapeshellarg($tesseract) . ' ' . escapeshellarg($imgFile) . ' stdout --psm 4 2>/dev/null'));
+            if ($out === '') {
+                $out = trim((string) @shell_exec(escapeshellarg($tesseract) . ' ' . escapeshellarg($imgFile) . ' stdout 2>/dev/null'));
+            }
+            return $out;
+        };
         if (!$isPdf) {
-            $out = @shell_exec(escapeshellarg($tesseract) . ' ' . escapeshellarg($path) . ' stdout 2>/dev/null');
-            $txt = trim((string) $out);
+            $txt = $runTesseractOnImage($path);
             return $txt !== '' ? ['text' => $txt, 'pages' => [$txt]] : ['text' => '', 'pages' => []];
         }
-        $pdftoppm = $this->findExecutableBinary(['pdftoppm', '/usr/bin/pdftoppm', '/usr/local/bin/pdftoppm']);
-        if (!$pdftoppm) {
-            return ['text' => '', 'pages' => []];
-        }
+
         $tmpPrefix = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'genie_ocr_' . uniqid('', true);
         try {
-            @shell_exec(escapeshellarg($pdftoppm) . ' -png -r 200 -f 1 -l 4 ' . escapeshellarg($path) . ' ' . escapeshellarg($tmpPrefix) . ' 2>/dev/null');
+            $pdftoppm = $this->findExecutableBinary(['pdftoppm', '/usr/bin/pdftoppm', '/usr/local/bin/pdftoppm']);
+            if ($pdftoppm) {
+                @shell_exec(escapeshellarg($pdftoppm) . ' -png -r 200 -f 1 -l 10 ' . escapeshellarg($path) . ' ' . escapeshellarg($tmpPrefix) . ' 2>/dev/null');
+            } else {
+                $gs = $this->findExecutableBinary(['gs', '/usr/bin/gs', '/usr/local/bin/gs']);
+                if ($gs) {
+                    @shell_exec(escapeshellarg($gs) . ' -dNOPAUSE -dBATCH -sDEVICE=png16m -r200 -dFirstPage=1 -dLastPage=10 -sOutputFile=' . escapeshellarg($tmpPrefix . '-%03d.png') . ' ' . escapeshellarg($path) . ' 2>/dev/null');
+                } else {
+                    $mutool = $this->findExecutableBinary(['mutool', '/usr/bin/mutool', '/usr/local/bin/mutool']);
+                    if ($mutool) {
+                        @shell_exec(escapeshellarg($mutool) . ' draw -r 200 -o ' . escapeshellarg($tmpPrefix . '-%d.png') . ' ' . escapeshellarg($path) . ' 1-10 2>/dev/null');
+                    }
+                }
+            }
+
             $imgs = glob($tmpPrefix . '*.png') ?: [];
+            if (empty($imgs)) {
+                // Fallback Pure-PHP: ekstrak stream JPEG tertanam (/Filter /DCTDecode) bila tidak ada pdftoppm/gs/mutool
+                $pdfRaw = (string) @file_get_contents($path, false, null, 0, 15 * 1024 * 1024);
+                if (preg_match_all('/(\xff\xd8\xff[\s\S]{1000,}?\xff\xd9)/', $pdfRaw, $jpgMatches)) {
+                    foreach (array_slice($jpgMatches[1], 0, 10) as $jIdx => $jpgBytes) {
+                        $jPath = $tmpPrefix . '_emb_' . ($jIdx + 1) . '.jpg';
+                        if (@file_put_contents($jPath, $jpgBytes) !== false) {
+                            $imgs[] = $jPath;
+                        }
+                    }
+                }
+            }
+
             natsort($imgs);
             $pages = [];
             foreach ($imgs as $imgPath) {
-                $pOut = trim((string) @shell_exec(escapeshellarg($tesseract) . ' ' . escapeshellarg($imgPath) . ' stdout 2>/dev/null'));
+                $pOut = $runTesseractOnImage($imgPath);
                 if ($pOut !== '') {
                     $pages[] = $pOut;
                 }
-                @unlink($imgPath);
             }
             return !empty($pages) ? ['text' => implode("\n\n", $pages), 'pages' => $pages] : ['text' => '', 'pages' => []];
         } catch (\Throwable) {
-            foreach (glob($tmpPrefix . '*.png') ?: [] as $imgPath) {
-                @unlink($imgPath);
-            }
             return ['text' => '', 'pages' => []];
+        } finally {
+            foreach (array_merge(glob($tmpPrefix . '*.png') ?: [], glob($tmpPrefix . '*.jpg') ?: []) as $tmpImg) {
+                @unlink($tmpImg);
+            }
         }
     }
 
@@ -3025,7 +3055,7 @@ PS1;
                             $content = trim(str_replace($hsM[0], '', $content));
                         }
 
-                        $parsedUnitQty = $this->extractInvoiceQuantityAndUnit($content);
+                        $parsedUnitQty = $this->extractInvoiceQuantityAndUnit($content, $unitPrice, $totalPrice);
 
                         $invoiceItems[$no] = [
                             'no' => $no,
@@ -4247,7 +4277,7 @@ PS1;
      *
      * @return array{desc: string, pkg: ?int, qty: float, unit: ?string}
      */
-    protected function extractInvoiceQuantityAndUnit(string $content): array
+    protected function extractInvoiceQuantityAndUnit(string $content, float $unitPrice = 0.0, float $totalPrice = 0.0): array
     {
         $unitKeys = array_keys($this->getInvoiceUnitMap());
         usort($unitKeys, fn (string $a, string $b) => mb_strlen($b) <=> mb_strlen($a));
@@ -4258,7 +4288,7 @@ PS1;
             return [
                 'desc' => trim($m[1]),
                 'pkg' => (int) $m[2],
-                'qty' => $this->parseLocalizedNumber($m[3]),
+                'qty' => $this->resolveInvoiceQtyWithPriceCheck($m[3], $unitPrice, $totalPrice),
                 'unit' => strtoupper(trim($m[4])),
             ];
         }
@@ -4268,7 +4298,7 @@ PS1;
             return [
                 'desc' => trim($m[1]),
                 'pkg' => (int) $m[4],
-                'qty' => $this->parseLocalizedNumber($m[2]),
+                'qty' => $this->resolveInvoiceQtyWithPriceCheck($m[2], $unitPrice, $totalPrice),
                 'unit' => strtoupper(trim($m[3])),
             ];
         }
@@ -4278,7 +4308,7 @@ PS1;
             return [
                 'desc' => trim($m[1]),
                 'pkg' => null,
-                'qty' => $this->parseLocalizedNumber($m[2]),
+                'qty' => $this->resolveInvoiceQtyWithPriceCheck($m[2], $unitPrice, $totalPrice),
                 'unit' => strtoupper(trim($m[3])),
             ];
         }
@@ -4288,7 +4318,7 @@ PS1;
             return [
                 'desc' => trim($qm[1]),
                 'pkg' => null,
-                'qty' => $this->parseLocalizedNumber($qm[2]),
+                'qty' => $this->resolveInvoiceQtyWithPriceCheck($qm[2], $unitPrice, $totalPrice),
                 'unit' => null,
             ];
         }
@@ -4299,6 +4329,33 @@ PS1;
             'qty' => 1.0,
             'unit' => null,
         ];
+    }
+
+    /**
+     * Disambiguasi angka 3-digit berpemisah koma/titik (misal "1,500" = 1500 US vs 1.500 EU, "7,920" = 7.92 MT)
+     * menggunakan verifikasi silang Harga Satuan × Qty ≈ Total Amount apabila tersedia.
+     */
+    protected function resolveInvoiceQtyWithPriceCheck(string $rawQty, float $unitPrice, float $totalPrice): float
+    {
+        $parsed = $this->parseLocalizedNumber($rawQty);
+        $clean = trim($rawQty);
+
+        if ($unitPrice > 0.0 && $totalPrice > 0.0 && preg_match('/^\d{1,3}([,\.])\d{3}$/', $clean, $m)) {
+            $sep = $m[1];
+            $altVal = $sep === ','
+                ? (float) str_replace(',', '', $clean)
+                : (float) $clean;
+
+            if ($altVal > 0.0 && abs($altVal - $parsed) > 1e-6) {
+                $errParsed = abs(($parsed * $unitPrice) - $totalPrice) / max(1.0, $totalPrice);
+                $errAlt = abs(($altVal * $unitPrice) - $totalPrice) / max(1.0, $totalPrice);
+                if ($errAlt <= 0.02 && $errParsed > 0.15) {
+                    return $altVal;
+                }
+            }
+        }
+
+        return $parsed;
     }
 
     /**
@@ -4402,7 +4459,7 @@ PS1;
                 continue;
             }
             // Abaikan baris alamat / header kotak B/L agar tidak dianggap item kargo saat B/L diproses terpisah
-            if (preg_match('/\b(?:STREET|ROAD|DISTRICT|PROVINCE|PROVINSI|DESA|KELURAHAN|KECAMATAN|KODE\s+POS|MARGONDA|EVERGREEN\s+SHIPPING|SHIPPING\s+AGENCY|BILL\s+OF\s+LADING|OCEAN\s+VESSEL|PORT\s+OF|ATTACHED\s+LIST|TERMS\s+OF\s+BILL)\b/iu', $trimmed)) {
+            if (preg_match('/\b(?:STREET|ROAD|DISTRICT|PROVINCE|PROVINSI|DESA|KELURAHAN|KECAMATAN|KODE\s+POS|JALAN|RAYA|AVENUE|EVERGREEN\s+SHIPPING|SHIPPING\s+AGENCY|BILL\s+OF\s+LADING|OCEAN\s+VESSEL|PORT\s+OF|ATTACHED\s+LIST|TERMS\s+OF\s+BILL)\b/iu', $trimmed)) {
                 continue;
             }
 

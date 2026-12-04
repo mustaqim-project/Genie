@@ -1691,6 +1691,10 @@ window.bc20WizardManager = function bc20WizardManager() {
 
         formatDecimal(num) {
             return new Intl.NumberFormat('id-ID', { minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(num || 0);
+        },
+
+        formatQty(num) {
+            return new Intl.NumberFormat('id-ID', { minimumFractionDigits: 0, maximumFractionDigits: 4 }).format(num || 0);
         }
     };
 };

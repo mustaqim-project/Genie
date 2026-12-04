@@ -1379,7 +1379,7 @@ class BC30Controller extends Controller implements HasMiddleware
             );
 
             $payload = $this->buildBc30WizardSyncPayload($extracted);
-            $this->persistExtractedSyncToDocument($bc30, $shipment, $payload['sync_data'], $extracted);
+            $this->persistExtractedSyncToDocument($bc30, $shipment, $payload['sync_data'], $extracted, null, null, true);
             $aiUsed = (bool) ($extracted['ai_used'] ?? false);
 
             return response()->json([
@@ -1738,7 +1738,8 @@ class BC30Controller extends Controller implements HasMiddleware
         array $syncData,
         array $extracted = [],
         ?array $overrideDokumen = null,
-        ?array $singleDocEntry = null
+        ?array $singleDocEntry = null,
+        bool $forceReplaceBarang = false
     ): void {
         if (!$bc30->canEditData()) {
             return;
@@ -1996,10 +1997,10 @@ class BC30Controller extends Controller implements HasMiddleware
         unset($dRow);
         $payload['dokumen'] = $dokumenList;
 
-        // 6. Barang Ekspor (hanya isi jika belum diisi / belum terklasifikasi)
+        // 6. Barang Ekspor (isi jika kosong/belum terklasifikasi, atau timpa ulang saat user menjalankan Re-Sync Ekstraksi)
         $syncItems = $syncData['items'] ?? [];
         $existingBarang = is_array($payload['barang'] ?? null) ? $payload['barang'] : [];
-        if (!empty($syncItems) && $this->shouldReplaceBarangPayload($existingBarang)) {
+        if (!empty($syncItems) && ($forceReplaceBarang || $this->shouldReplaceBarangPayload($existingBarang))) {
             $newBarang = [];
             foreach (array_values($syncItems) as $idx => $it) {
                 $hs = preg_replace('/[^0-9]/', '', (string) ($it['kode_hs'] ?? ($it['pos_tarif'] ?? '')));
@@ -2025,6 +2026,33 @@ class BC30Controller extends Controller implements HasMiddleware
                 ];
             }
             $payload['barang'] = $newBarang;
+            $bc30->total_barang = count($newBarang);
+
+            if ($forceReplaceBarang) {
+                $shipment->items()->delete();
+                foreach (array_values($syncItems) as $idx => $it) {
+                    $shipment->items()->create([
+                        'nomor_urut' => (int) ($it['nomor_urut'] ?? ($idx + 1)),
+                        'uraian_barang' => (string) ($it['uraian_barang'] ?? ''),
+                        'kode_hs' => $it['kode_hs'] ?? null,
+                        'hs_confidence_score' => $it['hs_confidence_score'] ?? 0.90,
+                        'hs_legal_basis' => $it['hs_legal_basis'] ?? null,
+                        'negara_asal' => $it['negara_asal'] ?? 'ID',
+                        'jumlah_kemasan' => (int) ($it['jumlah_kemasan'] ?? 1),
+                        'jumlah_satuan' => (float) ($it['jumlah_satuan'] ?? ($it['jumlah_kemasan'] ?? 1)),
+                        'jenis_kemasan' => (string) ($it['jenis_kemasan'] ?? ($kSync['jenis_kemasan'] ?? 'PK')),
+                        'satuan_barang' => (string) ($it['satuan_barang'] ?? ($it['kode_satuan'] ?? 'PCE')),
+                        'berat_netto' => (float) ($it['berat_netto'] ?? 0),
+                        'berat_bruto' => (float) ($it['berat_bruto'] ?? 0),
+                        'nilai_fob' => (float) ($it['nilai_fob'] ?? ($it['nilai_barang'] ?? 0)),
+                        'tarif_bm_persen' => 0.0,
+                        'tarif_ppn_persen' => 0.0,
+                        'tarif_pph_persen' => 0.0,
+                        'has_lartas' => (bool) ($it['has_lartas'] ?? false),
+                        'lartas_info' => $it['lartas_info'] ?? 'Non-Lartas',
+                    ]);
+                }
+            }
         }
 
         $bc30->raw_payload = $payload;

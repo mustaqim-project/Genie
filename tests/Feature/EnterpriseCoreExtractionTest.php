@@ -1884,6 +1884,118 @@ TXT;
         }
     }
 
+    public function test_hs_classification_price_verified_qty_and_resync_overwrites_existing_barang(): void
+    {
+        // 1. Pastikan klasifikasi BTKI tidak lagi terjebak 4421.99.95 ("joss sticks") / 2712.90.10 ("paraffin wax")
+        \App\Models\HsCode::updateOrCreate(['code' => '4421.99.95'], [
+            'description' => 'Sticks of a kind used for making joss sticks',
+            'duty_bm' => 0, 'duty_ppn' => 11, 'duty_pph' => 2.5, 'satuan' => 'KGM', 'is_active' => true,
+        ]);
+        \App\Models\HsCode::updateOrCreate(['code' => '4823.90.92'], [
+            'description' => 'Joss paper',
+            'duty_bm' => 0, 'duty_ppn' => 11, 'duty_pph' => 7.5, 'satuan' => 'KGM', 'is_active' => true,
+        ]);
+        \App\Models\HsCode::updateOrCreate(['code' => '2712.90.10'], [
+            'description' => 'Paraffin wax',
+            'duty_bm' => 0, 'duty_ppn' => 11, 'duty_pph' => 2.5, 'satuan' => 'KGM', 'is_active' => true,
+        ]);
+        \App\Models\HsCode::updateOrCreate(['code' => '2710.19.90'], [
+            'description' => 'Mineral oil / Paraffin oil other',
+            'duty_bm' => 0, 'duty_ppn' => 11, 'duty_pph' => 2.5, 'satuan' => 'LTR', 'is_active' => true,
+        ]);
+
+        $hsService = app(\App\Services\Ceisa\CeisaHsCodeService::class);
+        $jossCls = $hsService->classifyCommodity('JOSS PAPER', 'IMPORT_BC20');
+        $oilCls = $hsService->classifyCommodity('PARAFFIN OIL', 'IMPORT_BC20');
+        $this->assertSame('4823.90.92', $jossCls['code']);
+        $this->assertSame('2710.19.90', $oilCls['code']);
+
+        // 2. Uji verifikasi silang Unit Price x Qty = Total Amount untuk format US ("1,500" -> 1500) vs EU ("7,920" -> 7.92)
+        $extService = app(\App\Services\Shipment\DocumentExtractionService::class);
+        $usInvoiceText = <<<TXT
+COMMERCIAL INVOICE
+Unit Price Total Amount
+1 WIDGET ALPHA 10 1,500 PCS $ 2.00 $ 3,000.00
+2 JOSS PAPER 317 7,920 MT ¥ 36,00 ¥ 285,12
+TXT;
+        $parsedItems = $extService->detectCargoItems($usInvoiceText, 'IMPORT_BC20', ['jenis_kemasan' => 'PK'], ['exporter_country' => 'CN']);
+        $this->assertCount(2, $parsedItems);
+        $this->assertEquals(1500.0, (float) $parsedItems[0]['jumlah_satuan']);
+        $this->assertSame('PCE', $parsedItems[0]['satuan_barang']);
+        $this->assertEquals(7.92, (float) $parsedItems[1]['jumlah_satuan']);
+        $this->assertSame('TNE', $parsedItems[1]['satuan_barang']);
+
+        // 3. Pastikan Re-Sync Ekstraksi menimpa item lama di payload['barang'] & shipment->items()
+        $client = Client::create([
+            'code' => 'CLI-RSY-01',
+            'name' => 'PT KILAHUMA SEMESTA ABADI',
+            'npwp' => '0076229970448000',
+            'address' => 'Depok',
+            'is_active' => true,
+        ]);
+        $shipment = \App\Models\Shipment::create([
+            'project_no' => 'SHP-RSY-001',
+            'nomor_bl_awb' => 'EGLV147601906067',
+            'client_id' => $client->id,
+            'type' => 'IMPORT',
+            'jenis_layanan' => 'IMPORT_BC20',
+            'status_tahap' => 'DRAFT',
+            'kode_valuta' => 'CNY',
+            'ndbm_kurs' => 2200,
+        ]);
+        $ceisaDoc = \App\Models\CeisaDocument::create([
+            'nomor_aju' => '04032001234520261204009999',
+            'jenis_dokumen' => '20',
+            'kode_kantor' => '040300',
+            'status' => 'DRAFT',
+            'shipment_id' => $shipment->id,
+            'total_barang' => 1,
+            'raw_payload' => [
+                'kodeDokumen' => '20',
+                'barang' => [[
+                    'seriBarang' => 1,
+                    'posTarif' => '44219995',
+                    'uraian' => 'OLD WRONG ITEM',
+                    'fob' => 100,
+                ]],
+            ],
+        ]);
+        $shipment->update(['ceisa_document_id' => $ceisaDoc->id]);
+
+        $ciPdf = $this->buildMultiPagePdf([[
+            'COMMERCIAL INVOICE',
+            'INVOICE NO: AC20261107',
+            'DATE: NOV.07,2026',
+            'EXPORTER: HANGZHOU HILONGWEI TRADING CO., LTD',
+            'CONSIGNEE: PT KILAHUMA SEMESTA ABADI',
+            'Unit Price Total Amount',
+            '1 JOSS PAPER 317 7,920 MT 36,00¥ 285,12¥',
+            '2 PARAFFIN OIL 750 4.500 PCS 33,00¥ 148.500,00¥',
+            'TOTAL 150.980,12 ¥',
+        ]]);
+        $stored = UploadedFile::fake()->createWithContent('CI_AC20261107.pdf', $ciPdf)
+            ->storeAs('shipment_docs/' . $shipment->id, 'ci.pdf', 'private');
+        $shipment->documents()->create([
+            'jenis_dokumen' => 'INVOICE',
+            'nama_file' => 'CI_AC20261107.pdf',
+            'file_path' => $stored,
+            'is_current' => true,
+            'status' => 'UPLOADED',
+        ]);
+
+        $this->actingAs($this->admin)
+            ->postJson(route('bc20.resync-extraction', $ceisaDoc->id), ['use_ai' => false])
+            ->assertOk()
+            ->assertJsonPath('success', true);
+
+        $freshPayload = $ceisaDoc->fresh()->raw_payload;
+        $this->assertCount(2, $freshPayload['barang']);
+        $this->assertSame('JOSS PAPER', $freshPayload['barang'][0]['uraian']);
+        $this->assertSame('48239092', $freshPayload['barang'][0]['posTarif']);
+        $this->assertSame('27101990', $freshPayload['barang'][1]['posTarif']);
+        $this->assertSame(2, $shipment->items()->count());
+    }
+
     private function buildRc4EncryptedPdf(string $contentStream): string
     {
         $compressed = gzcompress($contentStream);
