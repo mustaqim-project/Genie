@@ -20,6 +20,13 @@
     $initialComplianceJson = json_encode($complianceData, $jsonFlags) ?: '{"valid":true,"score":100,"errors":[],"warnings":[]}';
     $aiOptionsJson = json_encode($wizardAiOptions, $jsonFlags) ?: '{"configured":false,"default_model":"ag/gemini-3.8-flash-high","models":[]}';
 @endphp
+<script src="{{ asset('vendor/pdfjs/pdf.min.js') }}"></script>
+<script>
+    if (window.pdfjsLib) {
+        window.pdfjsLib.GlobalWorkerOptions.workerSrc = "{{ asset('vendor/pdfjs/pdf.worker.min.js') }}";
+    }
+</script>
+<script src="{{ asset('js/wizard-pdf-highlighter.js') }}"></script>
 <script>
 function bc30WizardManager() {
     const initialWizard = {!! $initialWizardJson !!};
@@ -31,6 +38,9 @@ function bc30WizardManager() {
 
     let rawPdfDoc = null;
     let currentRenderTask = null;
+    let lastPdfPage = null;
+    let lastPdfViewport = null;
+    let pdfWaitAttempts = 0;
 
     return {
         activeStep: 1,
@@ -77,6 +87,11 @@ function bc30WizardManager() {
         pdfMode: 'canvas',
         pdfError: null,
         pdfLoading: false,
+        pdfHighlightEnabled: true,
+        pdfHighlightCount: 0,
+        pdfHighlightLabels: [],
+        pdfHasTextLayer: true,
+        pdfAutoDocSwitch: true,
 
         getRawPdfDoc() {
             if (rawPdfDoc) return rawPdfDoc;
@@ -128,6 +143,12 @@ function bc30WizardManager() {
             this.recalculatePungutan();
 
             if (this.previewFiles && this.previewFiles.length > 0) {
+                if (window.GeniePdfHighlight) {
+                    const targetIdx = window.GeniePdfHighlight.pickPreviewIndexForStep(this.previewFiles, this.activeStep, this.activePreviewIndex, 'bc30');
+                    if (targetIdx !== -1) {
+                        this.activePreviewIndex = targetIdx;
+                    }
+                }
                 this.$nextTick(() => this.loadActivePreviewFile());
             }
 
@@ -245,14 +266,25 @@ function bc30WizardManager() {
                 setTimeout(() => this.initPdfJsCanvas(url), 120);
                 return;
             }
-            if (typeof pdfjsLib === 'undefined') {
+            if (typeof window.pdfjsLib === 'undefined') {
+                if (pdfWaitAttempts < 25) {
+                    pdfWaitAttempts++;
+                    setTimeout(() => this.initPdfJsCanvas(url), 120);
+                    return;
+                }
                 this.pdfMode = 'native';
                 return;
             }
+            pdfWaitAttempts = 0;
 
-            pdfjsLib.GlobalWorkerOptions.workerSrc = '{{ asset("vendor/pdfjs/pdf.worker.min.js") }}';
+            window.pdfjsLib.GlobalWorkerOptions.workerSrc = '{{ asset("vendor/pdfjs/pdf.worker.min.js") }}';
             this.pdfLoading = true;
             this.pdfError = null;
+            this.pdfHighlightCount = 0;
+            this.pdfHighlightLabels = [];
+            this.pdfHasTextLayer = true;
+            lastPdfPage = null;
+            lastPdfViewport = null;
 
             if (currentRenderTask) {
                 try { currentRenderTask.cancel(); } catch (e) {}
@@ -260,11 +292,9 @@ function bc30WizardManager() {
             }
 
             try {
-                const loadingTask = pdfjsLib.getDocument({
+                const loadingTask = window.pdfjsLib.getDocument({
                     url: url,
                     withCredentials: true,
-                    cMapUrl: '{{ asset("vendor/pdfjs/cmaps/") }}/',
-                    cMapPacked: true,
                 });
                 rawPdfDoc = await loadingTask.promise;
                 window.__currentPdfDoc = rawPdfDoc;
@@ -285,7 +315,10 @@ function bc30WizardManager() {
             const pdf = this.getRawPdfDoc();
             if (!pdf) return;
             const canvas = document.getElementById('bc30PdfCanvas');
-            if (!canvas) return;
+            if (!canvas) {
+                setTimeout(() => this.renderPdfPage(num), 100);
+                return;
+            }
 
             if (currentRenderTask) {
                 try { currentRenderTask.cancel(); } catch (e) {}
@@ -295,20 +328,31 @@ function bc30WizardManager() {
             this.pdfRendering = true;
             try {
                 const page = await pdf.getPage(num);
-                const container = canvas.parentElement;
-                const containerWidth = container ? Math.max(320, container.clientWidth - 28) : 580;
+                const wrapper = canvas.parentElement;
+                const scroller = wrapper ? wrapper.parentElement : null;
+                const availWidth = scroller && scroller.clientWidth > 120 ? Math.max(320, scroller.clientWidth - 28) : 560;
                 const unscaledViewport = page.getViewport({ scale: 1.0, rotation: this.pdfRotate });
-                const baseScale = containerWidth / Math.max(1, unscaledViewport.width);
+                const baseScale = availWidth / Math.max(1, unscaledViewport.width);
                 const finalScale = Math.max(0.4, baseScale * this.pdfScale);
 
                 const viewport = page.getViewport({ scale: finalScale, rotation: this.pdfRotate });
+                const dpr = Math.min(window.devicePixelRatio || 1, 2);
                 const ctx = canvas.getContext('2d');
-                canvas.height = viewport.height;
-                canvas.width = viewport.width;
-                currentRenderTask = page.render({ canvasContext: ctx, viewport: viewport });
+                canvas.width = Math.floor(viewport.width * dpr);
+                canvas.height = Math.floor(viewport.height * dpr);
+                canvas.style.width = viewport.width.toFixed(1) + 'px';
+                canvas.style.height = viewport.height.toFixed(1) + 'px';
+                currentRenderTask = page.render({
+                    canvasContext: ctx,
+                    viewport: viewport,
+                    transform: dpr !== 1 ? [dpr, 0, 0, dpr, 0, 0] : undefined,
+                });
                 await currentRenderTask.promise;
                 currentRenderTask = null;
                 this.pdfRendering = false;
+                lastPdfPage = page;
+                lastPdfViewport = viewport;
+                this.refreshPdfHighlights();
                 if (this.pdfPagePending !== null) {
                     const p = this.pdfPagePending;
                     this.pdfPagePending = null;
@@ -320,6 +364,35 @@ function bc30WizardManager() {
             }
         },
 
+        async refreshPdfHighlights() {
+            const overlayEl = document.getElementById('bc30PdfHighlightLayer');
+            if (!overlayEl || !lastPdfPage || !lastPdfViewport || !window.GeniePdfHighlight) {
+                return;
+            }
+            const docSlot = window.GeniePdfHighlight.normalizeDocSlot(this.activePreviewFile);
+            const terms = window.GeniePdfHighlight.collectTermsForStep(this.w, this.activeStep, docSlot, 'bc30');
+            try {
+                const res = await window.GeniePdfHighlight.renderHighlights(
+                    lastPdfPage,
+                    lastPdfViewport,
+                    overlayEl,
+                    terms,
+                    this.pdfHighlightEnabled
+                );
+                this.pdfHighlightCount = res.count || 0;
+                this.pdfHighlightLabels = res.matchedLabels || [];
+                this.pdfHasTextLayer = res.hasTextLayer !== false;
+            } catch (e) {
+                console.warn('BC30 highlight warning:', e);
+            }
+        },
+
+        togglePdfHighlight() {
+            this.pdfHighlightEnabled = !this.pdfHighlightEnabled;
+            this.refreshPdfHighlights();
+            this.$nextTick(() => { if (window.lucide) window.lucide.createIcons(); });
+        },
+
         goToStep(step) {
             this.setStep(step);
         },
@@ -329,6 +402,14 @@ function bc30WizardManager() {
                 this.activeStep = step;
                 if (step === 8) this.recalculatePungutan();
                 if (step === 9) this.runComplianceCheck(false);
+                if (this.pdfAutoDocSwitch && window.GeniePdfHighlight && this.previewFiles.length > 0) {
+                    const targetIdx = window.GeniePdfHighlight.pickPreviewIndexForStep(this.previewFiles, step, this.activePreviewIndex, 'bc30');
+                    if (targetIdx !== -1 && targetIdx !== this.activePreviewIndex) {
+                        this.activePreviewIndex = targetIdx;
+                    } else if (this.showPreview && this.pdfMode === 'canvas') {
+                        this.$nextTick(() => this.refreshPdfHighlights());
+                    }
+                }
                 this.$nextTick(() => { if (window.lucide) window.lucide.createIcons(); });
             }
         },
@@ -630,6 +711,9 @@ function bc30WizardManager() {
             this.w.barang.splice(index + 1, 0, copy);
             this.w.barang.forEach((b, i) => b.seri = i + 1);
             this.recalculatePungutan();
+            if (this.showPreview && this.pdfMode === 'canvas') {
+                this.$nextTick(() => this.refreshPdfHighlights());
+            }
         },
 
         removeBarang(index) {
@@ -952,6 +1036,9 @@ function bc30WizardManager() {
             }
 
             this.recalculatePungutan();
+            if (this.showPreview && this.pdfMode === 'canvas') {
+                this.$nextTick(() => this.refreshPdfHighlights());
+            }
         },
 
         async handleWizardBundleUpload(event) {
@@ -1388,9 +1475,39 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                                         class="p-1 rounded border border-slate-200 dark:border-white/15 text-[11px] hover:bg-slate-100 dark:hover:bg-white/10 cursor-pointer">
                                     <i data-lucide="rotate-cw" class="w-3 h-3"></i>
                                 </button>
+                                <button type="button" @click="togglePdfHighlight()"
+                                        :title="pdfHighlightEnabled ? 'Matikan sorotan stabilo kuning' : 'Aktifkan sorotan stabilo kuning'"
+                                        :class="pdfHighlightEnabled ? 'bg-yellow-200/90 text-yellow-950 border-yellow-400 dark:bg-yellow-400/25 dark:text-yellow-200 dark:border-yellow-500/50' : 'bg-slate-50 text-slate-500 border-slate-200 dark:bg-white/5 dark:text-slate-400 dark:border-white/15'"
+                                        class="px-1.5 py-0.5 rounded border text-[10px] font-bold inline-flex items-center gap-1 cursor-pointer transition-colors">
+                                    <span class="w-2 h-2 rounded-full" :class="pdfHighlightEnabled ? 'bg-yellow-500' : 'bg-slate-400'"></span>
+                                    <span x-text="'Stabilo' + (pdfHighlightEnabled && pdfHighlightCount > 0 ? ' (' + pdfHighlightCount + ')' : '')"></span>
+                                </button>
                             </div>
                         </template>
                     </div>
+
+                    <!-- Highlight Status Strip (Canvas Mode) -->
+                    <template x-if="activePreviewFile && !activePreviewFile.is_image && activePreviewFile.is_previewable && pdfMode === 'canvas'">
+                        <div class="px-3 py-1.5 bg-yellow-50/80 dark:bg-yellow-950/20 border-b border-yellow-200/70 dark:border-yellow-700/30 flex items-center justify-between gap-2 text-[10px]">
+                            <div class="flex items-center gap-1.5 min-w-0 text-yellow-900 dark:text-yellow-200 truncate">
+                                <span class="w-2 h-2 rounded-xs bg-yellow-400 border border-yellow-600/50 shrink-0"></span>
+                                <template x-if="!pdfHasTextLayer">
+                                    <span class="truncate">PDF scan gambar (tanpa layer teks) — preview canvas aktif.</span>
+                                </template>
+                                <template x-if="pdfHasTextLayer && pdfHighlightEnabled && pdfHighlightCount > 0">
+                                    <span class="truncate font-medium" x-text="'Sorotan Tab #' + activeStep + ': ' + pdfHighlightLabels.slice(0, 5).join(', ') + (pdfHighlightLabels.length > 5 ? ' +' + (pdfHighlightLabels.length - 5) + ' lagi' : '')"></span>
+                                </template>
+                                <template x-if="pdfHasTextLayer && pdfHighlightEnabled && pdfHighlightCount === 0">
+                                    <span class="truncate text-slate-500 dark:text-slate-400">Belum ada nilai tab ini yang cocok di halaman aktif.</span>
+                                </template>
+                                <template x-if="pdfHasTextLayer && !pdfHighlightEnabled">
+                                    <span class="truncate text-slate-500 dark:text-slate-400">Sorotan stabilo dinonaktifkan sementara.</span>
+                                </template>
+                            </div>
+                            <span class="font-mono font-semibold text-yellow-800 dark:text-yellow-300 shrink-0"
+                                  x-text="(steps.find(s => s.id === activeStep)?.label || '')"></span>
+                        </div>
+                    </template>
 
                     <!-- Preview Canvas Area -->
                     <div class="flex-1 bg-slate-100 dark:bg-[#111113] overflow-auto relative flex flex-col items-center justify-start min-h-[580px]">
@@ -1427,7 +1544,10 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                                 </div>
 
                                 <div class="flex-1 overflow-auto p-3 flex flex-col items-center justify-start bg-slate-200/50 dark:bg-black/40">
-                                    <canvas id="bc30PdfCanvas" class="shadow-xl rounded-lg bg-white my-auto max-w-full"></canvas>
+                                    <div class="relative inline-block shadow-xl rounded-lg bg-white my-auto shrink-0">
+                                        <canvas id="bc30PdfCanvas" class="block rounded-lg"></canvas>
+                                        <div id="bc30PdfHighlightLayer" class="pointer-events-none absolute inset-0 overflow-hidden rounded-lg"></div>
+                                    </div>
                                 </div>
                             </div>
                         </template>
@@ -1748,6 +1868,10 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
 @include('core.components.portal_share_modal')
 
 @push('scripts')
-<script src="{{ asset('vendor/pdfjs/pdf.min.js') }}"></script>
+<script>
+    if (window.pdfjsLib && !window.pdfjsLib.GlobalWorkerOptions.workerSrc) {
+        window.pdfjsLib.GlobalWorkerOptions.workerSrc = "{{ asset('vendor/pdfjs/pdf.worker.min.js') }}";
+    }
+</script>
 @endpush
 @endsection

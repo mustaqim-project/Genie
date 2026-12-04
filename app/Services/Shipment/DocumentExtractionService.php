@@ -3890,14 +3890,26 @@ PS1;
             return null;
         }
 
-        // 1. Prioritaskan blok Box 12 Certification (teks menuju "Place and date, signature and stamp of certifying authority")
-        if (preg_match_all('/(?:CERTIFICATION\b|IT\s+IS\s+HEREBY\s+CE[A-Z]*|PLACE\s+AND\s+DATE,?\s*SIGNATURE\s+AND\s+STAMP)/iu', $text, $certMarkers, PREG_OFFSET_CAPTURE)) {
-            foreach ($certMarkers[0] as $marker) {
+        // 1a. Prioritaskan blok setelah header Box 12 Certification ("Certification" / "It is hereby certified...") ke depan agar tidak mundur ke Box 3/Box 10
+        if (preg_match_all('/(?:CERTIFICATION\b|IT\s+IS\s+HEREBY\s+CE[A-Z]*)/iu', $text, $certHeaders, PREG_OFFSET_CAPTURE)) {
+            foreach ($certHeaders[0] as $marker) {
                 $offset = (int) $marker[1];
-                $start = max(0, $offset - 450);
-                $snippet = substr($text, $start, 900);
-                // Hentikan sebelum OVERLEAF NOTES agar tidak menelan teks panduan
+                $snippet = substr($text, $offset, 550);
                 $snippet = preg_replace('/\bOVERLEAF\s+NOTES\b.*/is', '', $snippet) ?? $snippet;
+                $parsed = $this->parseCertificationBlockDate($snippet);
+                if ($parsed !== null) {
+                    return $parsed;
+                }
+            }
+        }
+
+        // 1b. Fallback Box 12: 180 karakter tepat di atas "Place and date, signature and stamp of certifying authority"
+        if (preg_match_all('/PLACE\s+AND\s+DATE,?\s*SIGNATURE\s+AND\s+STAMP/iu', $text, $placeMarkers, PREG_OFFSET_CAPTURE)) {
+            foreach ($placeMarkers[0] as $marker) {
+                $offset = (int) $marker[1];
+                $start = max(0, $offset - 180);
+                $snippet = substr($text, $start, 260);
+                $snippet = preg_replace('/^.*\b(?:DEPARTURE\s+DATE|NUMBER,\s*DATE\s+OF\s+INVOICES)\b[^\r\n]*/ims', '', $snippet) ?? $snippet;
                 $parsed = $this->parseCertificationBlockDate($snippet);
                 if ($parsed !== null) {
                     return $parsed;

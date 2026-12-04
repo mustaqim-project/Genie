@@ -117,6 +117,9 @@ class Bc20WizardAndPreviewTest extends TestCase
             ->assertSee('Generate Pungutan')
             ->assertSee('Informasi Penandatanganan')
             ->assertSee('INVOICE_BC2026.pdf')
+            ->assertSee('wizard-pdf-highlighter.js', false)
+            ->assertSee('pdfHighlightLayer', false)
+            ->assertSee('togglePdfHighlight()', false)
             ->assertSee($shipDoc->id);
 
         // 2. Uji endpoint inline preview mengembalikan Content-Disposition: inline

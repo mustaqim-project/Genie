@@ -1841,6 +1841,49 @@ TXT;
             ->assertSee('ONEY7654321');
     }
 
+    public function test_form_e_coo_reference_number_and_box12_certification_date_extraction(): void
+    {
+        $service = app(\App\Services\Shipment\DocumentExtractionService::class);
+
+        // 1. Teks Form E dengan Box 3 Departure date (NOV. 28, 2026) dan Box 12 Certification dengan noise stempel OCR (YO_V. 302 2026)
+        $noisyStampText = <<<TXT
+Reference No. E26MADBXWWL38440
+ASEAN-CHINA FREE TRADE AREA PREFERENTIAL TARIFF
+FORM E
+3. Means of transport and route
+Departure date NOV. 28, 2026
+EVER BEFIT 1219-083A
+10. Number, date of Invoices
+AC20261107
+NOV. 07, 2026
+11. Declaration by the exporter
+Hangzhou, China, 30, 2026
+12. Certification
+It is hereby certified, on the basis of control carried out, that the declaration by the exporter is correct.
+2629001706528
+China, YO_V. 302 2026
+Place and date, signature and stamp of certifying authority
+TXT;
+
+        $meta = $service->extractCooMetadata($noisyStampText, ['FE E26MADBXWWL38440 - EGLV147601906067.pdf']);
+        $this->assertSame('E26MADBXWWL38440', $meta['coo_number']);
+        $this->assertSame('2026-11-30', $meta['coo_date']);
+
+        // 2. Pastikan deskriptor path UUID tetap membaca Reference No. asli dari nama file meski teks PDF kosong (simulasi Linux tanpa Tesseract)
+        $tmpUuidPdf = tempnam(sys_get_temp_dir(), 'uuid_fe_') . '.pdf';
+        file_put_contents($tmpUuidPdf, "%PDF-1.4\n1 0 obj << /Type /Catalog >> endobj\n%%EOF");
+        try {
+            $res = $service->extractFromDocuments([
+                ['path' => $tmpUuidPdf, 'name' => 'FE E26MADBXWWL38440 - EGLV147601906067.pdf', 'doc_type' => 'COO_FORME'],
+            ], null, null, false, 'IMPORT');
+
+            $this->assertSame('E26MADBXWWL38440', $res['coo_number']);
+            $this->assertNull($res['coo_date']);
+        } finally {
+            @unlink($tmpUuidPdf);
+        }
+    }
+
     private function buildRc4EncryptedPdf(string $contentStream): string
     {
         $compressed = gzcompress($contentStream);

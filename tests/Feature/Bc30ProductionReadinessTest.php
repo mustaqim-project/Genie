@@ -138,7 +138,11 @@ class Bc30ProductionReadinessTest extends TestCase
 
         // 4. Show, Edit, Export JSON, PDF PEB
         $this->get(route('bc30.show', $doc->id))->assertOk()->assertSee($doc->nomor_aju);
-        $this->get(route('bc30.edit', $doc->id))->assertOk()->assertSee($doc->nomor_aju);
+        $this->get(route('bc30.edit', $doc->id))->assertOk()
+            ->assertSee($doc->nomor_aju)
+            ->assertSee('wizard-pdf-highlighter.js', false)
+            ->assertSee('bc30PdfHighlightLayer', false)
+            ->assertSee('togglePdfHighlight()', false);
         $this->get(route('bc30.export-json', $doc->id))->assertOk()->assertHeader('Content-Type', 'application/json; charset=utf-8');
         $this->get(route('pdf.peb', $doc->shipment->id))->assertOk();
 
