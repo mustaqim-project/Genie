@@ -74,7 +74,10 @@
                     @foreach($refOptions['negara'] as $code => $label)
                         <option value="{{ $code }}">{{ $label }}</option>
                     @endforeach
-                    <template x-if="w.pengangkut.bendera_kapal && !@js(array_keys($refOptions['negara'] ?? [])).includes(w.pengangkut.bendera_kapal)">
+                    <template x-for="[code, label] in extraOptions('negara', @js(array_keys($refOptions['negara'] ?? [])))" :key="'flag-' + code">
+                        <option :value="code" x-text="label"></option>
+                    </template>
+                    <template x-if="w.pengangkut.bendera_kapal && !(refOptions.negara || {})[w.pengangkut.bendera_kapal]">
                         <option :value="w.pengangkut.bendera_kapal" x-text="w.pengangkut.bendera_kapal"></option>
                     </template>
                 </select>
@@ -96,7 +99,10 @@
                     @foreach($refOptions['pelabuhan'] as $code => $label)
                         <option value="{{ $code }}">{{ $label }}</option>
                     @endforeach
-                    <template x-if="w.pengangkut.pelabuhan_muat && !@js(array_keys($refOptions['pelabuhan'] ?? [])).includes(w.pengangkut.pelabuhan_muat)">
+                    <template x-for="[code, label] in extraOptions('pelabuhan', @js(array_keys($refOptions['pelabuhan'] ?? [])))" :key="'pol-' + code">
+                        <option :value="code" x-text="label"></option>
+                    </template>
+                    <template x-if="w.pengangkut.pelabuhan_muat && !(refOptions.pelabuhan || {})[w.pengangkut.pelabuhan_muat]">
                         <option :value="w.pengangkut.pelabuhan_muat" x-text="w.pengangkut.pelabuhan_muat"></option>
                     </template>
                 </select>
@@ -108,7 +114,10 @@
                     @foreach($refOptions['pelabuhan'] as $code => $label)
                         <option value="{{ $code }}">{{ $label }}</option>
                     @endforeach
-                    <template x-if="w.pengangkut.pelabuhan_transit && !@js(array_keys($refOptions['pelabuhan'] ?? [])).includes(w.pengangkut.pelabuhan_transit)">
+                    <template x-for="[code, label] in extraOptions('pelabuhan', @js(array_keys($refOptions['pelabuhan'] ?? [])))" :key="'pot-' + code">
+                        <option :value="code" x-text="label"></option>
+                    </template>
+                    <template x-if="w.pengangkut.pelabuhan_transit && !(refOptions.pelabuhan || {})[w.pengangkut.pelabuhan_transit]">
                         <option :value="w.pengangkut.pelabuhan_transit" x-text="w.pengangkut.pelabuhan_transit"></option>
                     </template>
                 </select>
@@ -119,7 +128,10 @@
                     @foreach($refOptions['pelabuhan'] as $code => $label)
                         <option value="{{ $code }}">{{ $label }}</option>
                     @endforeach
-                    <template x-if="w.pengangkut.pelabuhan_bongkar && !@js(array_keys($refOptions['pelabuhan'] ?? [])).includes(w.pengangkut.pelabuhan_bongkar)">
+                    <template x-for="[code, label] in extraOptions('pelabuhan', @js(array_keys($refOptions['pelabuhan'] ?? [])))" :key="'pod-' + code">
+                        <option :value="code" x-text="label"></option>
+                    </template>
+                    <template x-if="w.pengangkut.pelabuhan_bongkar && !(refOptions.pelabuhan || {})[w.pengangkut.pelabuhan_bongkar]">
                         <option :value="w.pengangkut.pelabuhan_bongkar" x-text="w.pengangkut.pelabuhan_bongkar"></option>
                     </template>
                 </select>
@@ -139,7 +151,10 @@
                     @foreach(($refOptions['tps'] ?? []) as $code => $label)
                         <option value="{{ $code }}">{{ $label }}</option>
                     @endforeach
-                    <template x-if="w.pengangkut.kode_tps && !tpsKeys.includes(w.pengangkut.kode_tps)">
+                    <template x-for="[code, label] in extraOptions('tps', tpsKeys)" :key="'tps20-' + code">
+                        <option :value="code" x-text="label"></option>
+                    </template>
+                    <template x-if="w.pengangkut.kode_tps && !(refOptions.tps || {})[w.pengangkut.kode_tps]">
                         <option :value="w.pengangkut.kode_tps" x-text="w.pengangkut.kode_tps + ' (Kode Manual)'"></option>
                     </template>
                     <option value="__CUSTOM__">+ Ketik Kode TPS Lainnya...</option>

@@ -99,6 +99,30 @@ function bc30WizardManager() {
             return null;
         },
 
+        // Referensi dinamis (otomatis bertambah saat PDF/input membawa nilai baru)
+        refOptions: @js($refOptions ?? []),
+        extraOptions(category, baseKeys) {
+            const map = this.refOptions?.[category] || {};
+            if (Array.isArray(map)) {
+                return map.filter(v => !baseKeys.includes(v)).map(v => [v, v]);
+            }
+            return Object.entries(map).filter(([k]) => !baseKeys.includes(k));
+        },
+        mergeRefUpdates(updates) {
+            if (!updates || typeof updates !== 'object') return;
+            const next = { ...(this.refOptions || {}) };
+            for (const [cat, map] of Object.entries(updates)) {
+                if (!map) continue;
+                if (Array.isArray(map)) {
+                    const prevArr = Array.isArray(next[cat]) ? next[cat] : [];
+                    next[cat] = Array.from(new Set([...prevArr, ...map]));
+                } else if (typeof map === 'object') {
+                    next[cat] = { ...(next[cat] || {}), ...map };
+                }
+            }
+            this.refOptions = next;
+        },
+
         // Dokumen modal state
         docModalOpen: false,
         editingDocIndex: null,
@@ -1026,6 +1050,10 @@ function bc30WizardManager() {
         applyExtractedSyncData(sd) {
             if (!sd) return;
 
+            if (sd.ref_updates) {
+                this.mergeRefUpdates(sd.ref_updates);
+            }
+
             // 1. Header Kantor & Pelabuhan Ekspor/Bongkar
             if (sd.header) {
                 if (sd.header.kode_kantor && !this.w.header.kode_kantor) this.w.header.kode_kantor = sd.header.kode_kantor;
@@ -1940,6 +1968,12 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                             @foreach($bc30SatuanLabels as $satCode => $satLabel)
                                 <option value="{{ $satCode }}">{{ $satLabel }}</option>
                             @endforeach
+                            <template x-for="[code, label] in extraOptions('satuan_labels', @js(array_keys($bc30SatuanLabels ?? [])))" :key="'b30sat-' + code">
+                                <option :value="code" x-text="label"></option>
+                            </template>
+                            <template x-if="barangForm.satuan && !(refOptions.satuan_labels || {})[barangForm.satuan]">
+                                <option :value="barangForm.satuan" x-text="barangForm.satuan"></option>
+                            </template>
                         </select>
                         <p x-show="getCiplUnitHint(barangForm)" class="text-[10px] text-slate-400 mt-1 font-mono"
                            x-text="'Padanan CIPL: ' + getCiplUnitHint(barangForm)"></p>

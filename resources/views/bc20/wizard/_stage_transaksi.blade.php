@@ -12,11 +12,15 @@
             <div>
                 <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Valuta <span class="text-rose-500">*</span></label>
                 <select x-model="w.transaksi.kode_valuta" @change="fetchActiveKurs()" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-bold">
-                    <option value="USD">USD</option>
-                    <option value="CNY">CNY</option>
-                    <option value="EUR">EUR</option>
-                    <option value="SGD">SGD</option>
-                    <option value="JPY">JPY</option>
+                    @foreach($refOptions['valuta'] as $code => $label)
+                        <option value="{{ $code }}">{{ $code }}</option>
+                    @endforeach
+                    <template x-for="[code, label] in extraOptions('valuta', @js(array_keys($refOptions['valuta'] ?? [])))" :key="'val-' + code">
+                        <option :value="code" x-text="code"></option>
+                    </template>
+                    <template x-if="w.transaksi.kode_valuta && !(refOptions.valuta || {})[w.transaksi.kode_valuta]">
+                        <option :value="w.transaksi.kode_valuta" x-text="w.transaksi.kode_valuta"></option>
+                    </template>
                 </select>
             </div>
             <div>
@@ -54,6 +58,12 @@
                 @foreach($refOptions['incoterm'] as $inc)
                     <option value="{{ $inc }}">{{ $inc }}</option>
                 @endforeach
+                <template x-for="[code] in extraOptions('incoterm', @js(array_values($refOptions['incoterm'] ?? [])))" :key="'inc-' + code">
+                    <option :value="code" x-text="code"></option>
+                </template>
+                <template x-if="w.transaksi.kode_incoterm && !@js(array_values($refOptions['incoterm'] ?? [])).includes(w.transaksi.kode_incoterm) && !(refOptions.incoterm || []).includes?.(w.transaksi.kode_incoterm)">
+                    <option :value="w.transaksi.kode_incoterm" x-text="w.transaksi.kode_incoterm"></option>
+                </template>
             </select>
         </div>
 

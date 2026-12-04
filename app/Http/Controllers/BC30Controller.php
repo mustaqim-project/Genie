@@ -696,6 +696,7 @@ class BC30Controller extends Controller implements HasMiddleware
         }
 
         $validated['nomor_aju'] = $bc30->nomor_aju;
+        \App\Models\CeisaReference::syncFromData($validated);
 
         $payload = DocumentBC30Service::buildPayload($validated);
         $compliance = DocumentBC30Service::validateCompliance($payload);
@@ -1285,6 +1286,10 @@ class BC30Controller extends Controller implements HasMiddleware
             ],
             'items' => $extracted['items'] ?? [],
         ];
+        $syncData['ref_updates'] = \App\Models\CeisaReference::syncFromData(array_merge($syncData, [
+            'port_of_loading_label' => $extracted['port_of_loading_label'] ?? ($extracted['port_of_loading'] ?? null),
+            'port_of_discharge_label' => $extracted['port_of_discharge_label'] ?? ($extracted['port_of_discharge'] ?? null),
+        ]));
 
         $currency = $syncData['transaksi']['kode_valuta'];
         $summary = [
@@ -1752,6 +1757,10 @@ class BC30Controller extends Controller implements HasMiddleware
         }
 
         $payload = is_array($bc30->raw_payload) ? $bc30->raw_payload : [];
+        \App\Models\CeisaReference::syncFromData(array_merge($syncData, [
+            'port_of_loading_label' => $extracted['port_of_loading_label'] ?? ($extracted['port_of_loading'] ?? null),
+            'port_of_discharge_label' => $extracted['port_of_discharge_label'] ?? ($extracted['port_of_discharge'] ?? null),
+        ]));
 
         // 0. Header Kantor & Pelabuhan
         $hSync = $syncData['header'] ?? [];
@@ -2171,6 +2180,15 @@ class BC30Controller extends Controller implements HasMiddleware
             ]),
             'negara' => array_merge($fallbackNegara, \App\Models\CeisaReference::labeledOptions('negara', $fallbackNegara)),
             'incoterm' => \App\Models\CeisaReference::codes('incoterm', ['FOB', 'CIF', 'CFR', 'EXW', 'FCA']),
+            'kemasan' => \App\Models\CeisaReference::labeledOptions('kemasan', [
+                'PK' => 'PK - Package',
+                'BG' => 'BG - Bag',
+                'CT' => 'CT - Carton',
+                'PX' => 'PX - Pallet',
+                'DR' => 'DR - Drum',
+                'CS' => 'CS - Case',
+                'RO' => 'RO - Roll',
+            ]),
             'satuan_labels' => \App\Models\CeisaReference::satuanOptionsWithCipl(),
             'satuan' => array_keys(\App\Models\CeisaReference::satuanOptionsWithCipl()),
             'satuan_cipl_hints' => \App\Models\CeisaReference::satuanCiplHintMap(),

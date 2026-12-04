@@ -163,6 +163,12 @@
                     @foreach($refOptions['negara'] as $code => $label)
                         <option value="{{ $code }}">{{ $label }}</option>
                     @endforeach
+                    <template x-for="[code, label] in extraOptions('negara', @js(array_keys($refOptions['negara'] ?? [])))" :key="'sup-' + code">
+                        <option :value="code" x-text="label"></option>
+                    </template>
+                    <template x-if="w.entitas.supplier_negara && !(refOptions.negara || {})[w.entitas.supplier_negara]">
+                        <option :value="w.entitas.supplier_negara" x-text="w.entitas.supplier_negara"></option>
+                    </template>
                 </select>
             </div>
 
@@ -192,6 +198,12 @@
                     @foreach($refOptions['negara'] as $code => $label)
                         <option value="{{ $code }}">{{ $label }}</option>
                     @endforeach
+                    <template x-for="[code, label] in extraOptions('negara', @js(array_keys($refOptions['negara'] ?? [])))" :key="'sel-' + code">
+                        <option :value="code" x-text="label"></option>
+                    </template>
+                    <template x-if="w.entitas.seller_negara && !(refOptions.negara || {})[w.entitas.seller_negara]">
+                        <option :value="w.entitas.seller_negara" x-text="w.entitas.seller_negara"></option>
+                    </template>
                 </select>
             </div>
 

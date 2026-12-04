@@ -199,12 +199,12 @@ class DocumentExtractionService
         }
         if ($aiUsed) {
             if (!empty($aiBundle['port_of_loading'])) {
-                $polResolved = $this->resolvePortFromReference((string) $aiBundle['port_of_loading']);
+                $polResolved = $this->resolvePortFromReference((string) $aiBundle['port_of_loading'], $isExport);
                 $ports['pol'] = $polResolved['code'] ?? (string) $aiBundle['port_of_loading'];
                 $ports['pol_code'] = $polResolved['code'] ?? $ports['pol_code'];
             }
             if (!empty($aiBundle['port_of_discharge'])) {
-                $podResolved = $this->resolvePortFromReference((string) $aiBundle['port_of_discharge']);
+                $podResolved = $this->resolvePortFromReference((string) $aiBundle['port_of_discharge'], !$isExport);
                 $ports['pod'] = $podResolved['code'] ?? (string) $aiBundle['port_of_discharge'];
                 $ports['pod_code'] = $podResolved['code'] ?? $ports['pod_code'];
             }
@@ -218,7 +218,7 @@ class DocumentExtractionService
             if ($targetPortCode && strlen($targetPortCode) >= 2) {
                 $candCountry = strtoupper(substr($targetPortCode, 0, 2));
                 $negaraOpts = CeisaReference::options('negara');
-                if (empty($negaraOpts) || isset($negaraOpts[$candCountry])) {
+                if ($candCountry !== 'ZZ' && (empty($negaraOpts) || isset($negaraOpts[$candCountry]))) {
                     $exporterData['country'] = $candCountry;
                 }
             }
@@ -235,7 +235,10 @@ class DocumentExtractionService
             $candFlag = strtoupper(trim((string) $aiBundle['vessel_flag']));
             if (preg_match('/^[A-Z]{2}$/', $candFlag)) {
                 $vesselFlag = $candFlag;
+                CeisaReference::ensureExists('negara', $vesselFlag);
             }
+        } elseif (!empty($vesselFlag)) {
+            CeisaReference::ensureExists('negara', $vesselFlag);
         }
 
         // Deteksi Cara Pengangkutan CEISA ('1' Laut, '4' Udara) — dari B/L
@@ -512,6 +515,8 @@ class DocumentExtractionService
 
         $extractionMode = $aiUsed ? 'AI_HYBRID' : 'RULE_ENGINE_NO_AI';
 
+        $pelabuhanOptsAll = CeisaReference::options('pelabuhan');
+
         $result = [
             'client_id' => $client?->id ?? $selectedClientId,
             'client_name' => $client?->name ?? ($aiUsed ? ($aiBundle['client_name'] ?? null) : null) ?? ($localClientCandidate['name'] ?? null),
@@ -548,6 +553,8 @@ class DocumentExtractionService
             'port_of_discharge' => $ports['pod'],
             'port_of_loading_code' => $ports['pol_code'] ?? null,
             'port_of_discharge_code' => $ports['pod_code'] ?? null,
+            'port_of_loading_label' => !empty($ports['pol_code']) ? ($ports['pol_code'] . ' - ' . ($pelabuhanOptsAll[$ports['pol_code']] ?? $ports['pol'])) : null,
+            'port_of_discharge_label' => !empty($ports['pod_code']) ? ($ports['pod_code'] . ' - ' . ($pelabuhanOptsAll[$ports['pod_code']] ?? $ports['pod'])) : null,
             'kode_kantor' => $ports['kode_kantor'] ?? null,
             'place_of_delivery' => $ports['pod_delivery'] ?? null,
             'eta' => $etaDate?->format('Y-m-d'),
@@ -1771,9 +1778,8 @@ PS1;
                 ? mb_stripos($raw, $alias, 0, 'UTF-8') !== false
                 : (bool) preg_match('/\b' . preg_quote($alias, '/') . '\b/iu', $upper);
             if ($matched) {
-                if (empty($negaraOpts) || isset($negaraOpts[$iso2])) {
-                    return $iso2;
-                }
+                CeisaReference::ensureExists('negara', $iso2);
+                return $iso2;
             }
         }
 
@@ -1808,9 +1814,8 @@ PS1;
         ];
         foreach ($cityMap as $city => $iso2) {
             if (preg_match('/\b' . preg_quote($city, '/') . '\b/i', $upper)) {
-                if (empty($negaraOpts) || isset($negaraOpts[$iso2])) {
-                    return $iso2;
-                }
+                CeisaReference::ensureExists('negara', $iso2);
+                return $iso2;
             }
         }
 
@@ -2343,12 +2348,23 @@ PS1;
 
     /**
      * Resolusi pelabuhan ke UN/LOCODE 5-karakter standar CEISA dari tabel CeisaReference 'pelabuhan'.
+     * Jika pelabuhan dari PDF belum ada di sistem, otomatis dibuatkan & disimpan ke CeisaReference.
      *
      * @return array{code:?string,name:?string}
      */
-    protected function resolvePortFromReference(?string $rawText): array
+    protected function resolvePortFromReference(?string $rawText, ?bool $isLocalHint = null): array
     {
         $clean = trim((string) $rawText);
+        if ($clean === '') {
+            return ['code' => null, 'name' => null];
+        }
+
+        // Bersihkan prefiks nomor kotak B/L & label noise (mis. "(15) PORT OF LOADING: QINZHOU, CHINA")
+        $clean = trim((string) preg_replace('/^(?:\(\d+\)\s*)+/', '', $clean));
+        $clean = trim((string) preg_replace('/^(?:PORT\s+OF\s+(?:LOADING|DISCHARGE)|FINAL\s+DESTINATION|PLACE\s+OF\s+DELIVERY|PELABUHAN\s+(?:MUAT|BONGKAR|TUJUAN))[\s:：#\-]*/iu', '', $clean));
+        $clean = trim((string) preg_replace('/\b(?:COPY|NON[\-\s]*NEGOTIABLE|CY\/CY|FCL\/FCL|LCL\/LCL)\b/i', '', $clean));
+        $clean = trim((string) preg_replace('/\s+/', ' ', $clean), " \t\n\r\0\x0B,;:-");
+
         if ($clean === '') {
             return ['code' => null, 'name' => null];
         }
@@ -2356,7 +2372,21 @@ PS1;
         $pelabuhanOpts = CeisaReference::options('pelabuhan');
         $upper = strtoupper($clean);
 
-        // 1. Cek apakah ada UN/LOCODE 5 karakter eksplisit (misal CNCAN, IDTPP, IDSUB, JPYOK)
+        $formatDisplayName = function (string $txt): string {
+            $t = trim((string) preg_replace('/\s+/', ' ', $txt));
+            $t = str_replace(',', ', ', $t);
+            $t = trim((string) preg_replace('/\s*,\s*/', ', ', $t));
+            return mb_convert_case(mb_strtolower($t, 'UTF-8'), MB_CASE_TITLE, 'UTF-8');
+        };
+
+        $nonPortFiveLetterWords = [
+            'CHINA', 'JAPAN', 'KOREA', 'INDIA', 'ITALY', 'SPAIN', 'QATAR', 'CHILE', 'EGYPT',
+            'CARGO', 'TOTAL', 'PLACE', 'PORTS', 'GOODS', 'TRADE', 'OCEAN', 'LINES', 'TERMS',
+            'ORDER', 'FINAL', 'BOARD', 'GROSS', 'WORLD', 'NORTH', 'SOUTH', 'SHANG', 'FIRST',
+            'OTHER', 'SHALL', 'UNDER', 'LOCAL', 'WATER', 'STATE', 'TRANS', 'VESEL', 'EMPTY',
+        ];
+
+        // 1. Cek apakah ada UN/LOCODE 5 karakter yang SUDAH dikenal di database CeisaReference (misal CNCAN, IDTPP, CNFOC)
         if (preg_match_all('/\b([A-Z]{5})\b/', $upper, $codeMatches)) {
             foreach ($codeMatches[1] as $candCode) {
                 if (isset($pelabuhanOpts[$candCode])) {
@@ -2367,13 +2397,17 @@ PS1;
 
         // 2. Prioritaskan pelabuhan laut Jakarta Tanjung Priok ('IDTPP') dibanding 'IDJKT' saat menyebut 'JAKARTA'
         if (str_contains($upper, 'JAKARTA') && !str_contains($upper, 'CGK') && !str_contains($upper, 'SOEKARNO')) {
-            return ['code' => 'IDTPP', 'name' => $pelabuhanOpts['IDTPP'] ?? 'Tanjung Priok, Jakarta'];
+            $name = $pelabuhanOpts['IDTPP'] ?? 'Tanjung Priok, Jakarta';
+            CeisaReference::ensureExists('pelabuhan', 'IDTPP', $name);
+            return ['code' => 'IDTPP', 'name' => $name];
         }
 
-        // 3. Peta keyword pelabuhan global utama (termasuk NANSHA/GUANGZHOU -> CNCAN meski ceisa_references belum terseed)
+        // 3. Peta keyword pelabuhan global utama (tambahkan ke DB bila kode belum ada di ceisa_references)
         foreach ($this->getMajorPortKeywordMap() as $kw => $portCode) {
             if (str_contains($upper, $kw)) {
-                return ['code' => $portCode, 'name' => $pelabuhanOpts[$portCode] ?? $clean];
+                $name = $pelabuhanOpts[$portCode] ?? $formatDisplayName($clean);
+                CeisaReference::ensureExists('pelabuhan', $portCode, $name);
+                return ['code' => $portCode, 'name' => $name];
             }
         }
 
@@ -2390,9 +2424,64 @@ PS1;
             }
         }
 
-        // 4. Jika label eksplisit masih mengandung UN/LOCODE 5 huruf di awal (saat test DB kosong)
-        if (preg_match('/^\s*([A-Z]{5})\b/', $upper, $m)) {
-            return ['code' => $m[1], 'name' => $clean];
+        // 4. Jika label eksplisit masih diawali UN/LOCODE 5 karakter baru (tidak diikuti koma nama negara seperti "TOKYO, JAPAN" / bukan kata alamat)
+        $isAddressOrEntityNoise = (bool) preg_match('/\b(?:BUILDING|FLOOR|FLOORS|PLAZA|TOWER|JALAN|JL|STREET|ST|ROAD|RD|AVENUE|AVE|SUITE|ROOM|OFFICE|AGENCY|LIMITED|LTD|CORP|INC|COMPANY|PT|CV|NPWP|TEL|FAX|EMAIL|WWW|HTTP|BANK|BRANCH)\b/i', $upper);
+        if (
+            !$isAddressOrEntityNoise
+            && preg_match('/^\s*([A-Z]{2}[A-Z0-9]{3})(?:\s+(?:[A-Z]|$)|$)/', $upper, $m)
+            && !in_array($m[1], $nonPortFiveLetterWords, true)
+            && !str_contains($upper, $m[1] . ',')
+        ) {
+            $prefix2 = substr($m[1], 0, 2);
+            $negaraOpts = CeisaReference::options('negara');
+            if (preg_match('/\d/', $m[1]) || isset($negaraOpts[$prefix2])) {
+                $display = $formatDisplayName($clean);
+                CeisaReference::ensureExists('pelabuhan', $m[1], $display);
+                return ['code' => $m[1], 'name' => $display];
+            }
+        }
+
+        // 5. Pelabuhan baru dari PDF yang belum terdaftar di database maupun kamus -> buat kode UN/LOCODE deterministik & daftarkan otomatis
+        if (
+            !$isAddressOrEntityNoise
+            && strlen($clean) <= 75
+            && preg_match('/[A-Z]{3,}/', $upper)
+            && !preg_match('/[A-Z]{3}[UJZ]\s*\d{6}/', $upper)
+            && !preg_match('/\b(?:TO\s+ORDER|AS\s+ARRANGED|SAME\s+AS|CONSIGNEE|SHIPPER|NOTIFY|UNKNOWN|TBN|NONE|VESSEL|VOYAGE|BILL\s+OF\s+LADING|PREPAID|COLLECT|FREIGHT|WEIGHT|MEASUREMENT|PACKAGES|CONTAINER|SEAL|MARKS|DESCRIPTION|JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC|KG|KGS|MT|USD|CNY|RMB|CBM|FOB|CIF|CFR)\b/i', $upper)
+            && !preg_match('/^\d+/', $upper)
+        ) {
+            $countryIso = $this->resolveCountryFromText($clean);
+            if ($countryIso === null && $isLocalHint === true) {
+                $countryIso = 'ID';
+            }
+            $prefix = ($countryIso && preg_match('/^[A-Z]{2}$/', $countryIso)) ? $countryIso : 'ZZ';
+
+            $cityPart = preg_split('/[,\/\(\)]+/', $upper)[0] ?? $upper;
+            $cityPart = trim((string) preg_replace('/\b(?:PORT|SEAPORT|HARBOUR|HARBOR|AIRPORT|TERMINAL|PT|CITY|PELABUHAN|BANDARA)\b/i', '', $cityPart));
+            $cityLetters = preg_replace('/[^A-Z]/', '', $cityPart) ?? '';
+            if (strlen($cityLetters) >= 3) {
+                $consonants = preg_replace('/[AEIOU]/', '', substr($cityLetters, 1)) ?? '';
+                $city3 = strtoupper(substr($cityLetters[0] . $consonants . substr($cityLetters, 1), 0, 3));
+                $candCode = $prefix . str_pad($city3, 3, 'X');
+                if (isset($pelabuhanOpts[$candCode])) {
+                    $alt3 = strtoupper(substr($cityLetters, 0, 3));
+                    $candAlt = $prefix . str_pad($alt3, 3, 'X');
+                    if (!isset($pelabuhanOpts[$candAlt])) {
+                        $candCode = $candAlt;
+                    } else {
+                        for ($ch = ord('A'); $ch <= ord('Z'); $ch++) {
+                            $try = $prefix . substr($city3, 0, 2) . chr($ch);
+                            if (!isset($pelabuhanOpts[$try])) {
+                                $candCode = $try;
+                                break;
+                            }
+                        }
+                    }
+                }
+                $display = $formatDisplayName($clean);
+                CeisaReference::ensureExists('pelabuhan', $candCode, $display);
+                return ['code' => $candCode, 'name' => $display];
+            }
         }
 
         return ['code' => null, 'name' => $clean];
@@ -2473,7 +2562,7 @@ PS1;
         $delivery = null;
 
         $isBoxNoise = fn (string $v): bool => (bool) preg_match(
-            '/^(?:\(\d+\)|ONWARD\s+INLAND|PLACE\s+OF\s+DELIVERY|FINAL\s+DESTINATION|PRE\-?CARRIAGE|EXPORT\s+REFERENCES|FREIGHT\s*&?\s*CHARGES|PORT\s+OF\s+|MERCHANTS?\s+ENTIRELY|COPY|NON[\-\s]*NEGOTIABLE)/i',
+            '/^(?:\(\d+\)|ONWARD\s+INLAND|PLACE\s+OF\s+DELIVERY|FINAL\s+DESTINATION|PRE\-?CARRIAGE|EXPORT\s+REFERENCES|FREIGHT\s*&?\s*CHARGES|PORT\s+OF\s+|MERCHANTS?\s+ENTIRELY|COPY|NON[\-\s]*NEGOTIABLE|MEGA\s+PLAZA|SHIPPING\s+AGENCY|BUILDING|JL\.?\s)/i',
             trim($v)
         );
 
@@ -2484,7 +2573,7 @@ PS1;
                 if ($rawPol === '' || $isBoxNoise($rawPol)) {
                     continue;
                 }
-                $resolved = $this->resolvePortFromReference($rawPol);
+                $resolved = $this->resolvePortFromReference($rawPol, $isExport);
                 if ($resolved['code']) {
                     $polCode = $resolved['code'];
                     $pol = $polCode;
@@ -2501,7 +2590,7 @@ PS1;
                 if ($rawPod === '' || $isBoxNoise($rawPod)) {
                     continue;
                 }
-                $resolved = $this->resolvePortFromReference($rawPod);
+                $resolved = $this->resolvePortFromReference($rawPod, !$isExport);
                 if ($resolved['code']) {
                     $podCode = $resolved['code'];
                     $pod = $podCode;
@@ -2524,7 +2613,7 @@ PS1;
                         if ($candLine === '' || $isBoxNoise($candLine)) {
                             continue;
                         }
-                        $resolved = $this->resolvePortFromReference($candLine);
+                        $resolved = $this->resolvePortFromReference($candLine, $isExport);
                         if ($resolved['code']) {
                             $polCode = $resolved['code'];
                             $pol = $polCode;
@@ -2538,7 +2627,7 @@ PS1;
                         if ($candLine === '' || $isBoxNoise($candLine)) {
                             continue;
                         }
-                        $resolved = $this->resolvePortFromReference($candLine);
+                        $resolved = $this->resolvePortFromReference($candLine, !$isExport);
                         if ($resolved['code']) {
                             $podCode = $resolved['code'];
                             $pod = $podCode;
@@ -2559,14 +2648,14 @@ PS1;
         // Cek pola rute eksplisit (misal Form E Box 3: "FROM NANSHA, CHINA TO JAKARTA, INDONESIA")
         if ((!$polCode || !$podCode) && preg_match('/\bFROM\s+([A-Z\s,\-\.]{3,45}?)\s+TO\s+([A-Z\s,\-\.]{3,45}?)(?:\s+BY\s+(?:SEA|AIR|VESSEL|TRUCK)|\r|\n|$)/i', $text, $routeM)) {
             if (!$polCode) {
-                $rPol = $this->resolvePortFromReference($routeM[1]);
+                $rPol = $this->resolvePortFromReference($routeM[1], $isExport);
                 if ($rPol['code']) {
                     $polCode = $rPol['code'];
                     $pol = $polCode;
                 }
             }
             if (!$podCode) {
-                $rPod = $this->resolvePortFromReference($routeM[2]);
+                $rPod = $this->resolvePortFromReference($routeM[2], !$isExport);
                 if ($rPod['code']) {
                     $podCode = $rPod['code'];
                     $pod = $podCode;
@@ -2594,17 +2683,21 @@ PS1;
                     if ($isIdPort && !$polCode) {
                         $polCode = $portCode;
                         $pol = $portCode;
+                        CeisaReference::ensureExists('pelabuhan', $portCode, ucwords(strtolower($kw)));
                     } elseif (!$isIdPort && !$podCode) {
                         $podCode = $portCode;
                         $pod = $portCode;
+                        CeisaReference::ensureExists('pelabuhan', $portCode, ucwords(strtolower($kw)));
                     }
                 } else {
                     if (!$isIdPort && !$polCode) {
                         $polCode = $portCode;
                         $pol = $portCode;
+                        CeisaReference::ensureExists('pelabuhan', $portCode, ucwords(strtolower($kw)));
                     } elseif ($isIdPort && !$podCode) {
                         $podCode = $portCode;
                         $pod = $portCode;
+                        CeisaReference::ensureExists('pelabuhan', $portCode, ucwords(strtolower($kw)));
                     }
                 }
             }
@@ -2767,25 +2860,40 @@ PS1;
             'ROLL' => 'RL',
             'REEL' => 'RL',
             'PCS' => 'PK',
+            'TANK' => 'TK',
+            'TANKS' => 'TK',
+            'CYLINDER' => 'CY',
+            'CYLINDERS' => 'CY',
+            'BUNDLE' => 'BE',
+            'BUNDLES' => 'BE',
+            'BALE' => 'BL',
+            'BALES' => 'BL',
+            'COIL' => 'CL',
+            'COILS' => 'CL',
+            'SHEET' => 'ST',
+            'SHEETS' => 'ST',
+            'SACK' => 'SK',
+            'SACKS' => 'SK',
+            'PAIL' => 'PL',
+            'PAILS' => 'PL',
+            'BUCKET' => 'PL',
+            'TUBE' => 'TU',
+            'TUBES' => 'TU',
+            'SKID' => 'SI',
+            'BULK' => 'VG',
             'PCE' => 'PK',
             'UNIT' => 'UN',
             'UNITS' => 'UN',
         ];
 
         $mapped = $aliasMap[$val] ?? $val;
-        $kemasanOpts = CeisaReference::options('kemasan');
-        if (!empty($kemasanOpts)) {
-            if (isset($kemasanOpts[$mapped])) {
-                return $mapped;
-            }
-            $twoChar = substr($mapped, 0, 2);
-            if (isset($kemasanOpts[$twoChar])) {
-                return $twoChar;
-            }
+        $code = strlen($mapped) === 2 ? $mapped : substr($mapped, 0, 2);
+        if (!preg_match('/^[A-Z0-9]{2}$/', $code)) {
             return 'PK';
         }
 
-        return strlen($mapped) === 2 ? $mapped : 'PK';
+        CeisaReference::ensureExists('kemasan', $code);
+        return $code;
     }
 
     /**
@@ -2915,7 +3023,7 @@ PS1;
             if (!empty($pm[2])) {
                 $jenis = $this->normalizeKemasanCode($pm[2]);
             }
-        } elseif ($kemasan === 0 && preg_match('/\b(\d{1,6})\s*(PACKAGES|CARTONS|CTNS|PKGS|PACKS|PALLETS|BAGS|BOXES|DRUMS|CRATES|ROLLS|CASES|KOLI|SAK|PETI|DUS|件|箱|包|托)(?=$|\s|[\p{P}])/iu', $text, $pm)) {
+        } elseif ($kemasan === 0 && preg_match('/\b(\d{1,6})\s*(PACKAGES|CARTONS|CTNS|PKGS|PACKS|PALLETS|BAGS|BOXES|DRUMS|CRATES|ROLLS|REELS|CASES|SACKS|SACK|BALES|BALE|COILS|COIL|SHEETS|SHEET|PAILS|PAIL|BUNDLES|BUNDLE|CYLINDERS|TUBES|SKIDS|KOLI|SAK|PETI|DUS|件|箱|包|托)(?=$|\s|[\p{P}])/iu', $text, $pm)) {
             $candKemasan = (int) $pm[1];
             if ($candKemasan > 0 && $candKemasan <= 500000) {
                 $kemasan = $candKemasan;
@@ -2971,27 +3079,32 @@ PS1;
      */
     public function detectCommercialValues(string $text, bool $isExport = false): array
     {
-        $valutaOpts = CeisaReference::options('valuta');
         $currency = null;
+        $nonCurrencyWords = [
+            'FOB', 'CIF', 'CFR', 'CNF', 'EXW', 'FCA', 'CPT', 'CIP', 'DAP', 'DPU', 'DDP', 'FAS',
+            'PCS', 'PCE', 'PKG', 'KGS', 'KGM', 'TNE', 'LTR', 'MTR', 'SET', 'DOZ', 'CTN', 'BOX',
+            'BAG', 'PDF', 'QTY', 'TTL', 'TAX', 'VAT', 'INV', 'BLN', 'AWB', 'POD', 'POL', 'ETA',
+            'ETD', 'NO', 'SUM', 'NET', 'GRO',
+        ];
 
         if (preg_match('/(?:CURRENCY|VALUTA|MATA\s+UANG|币种|货币|通貨|통화|WÄHRUNG|DEVISE|MONEDA)[\s:：#\.\-]+([A-Z]{3})/iu', $text, $m)) {
             $cand = strtoupper($m[1]);
-            if (empty($valutaOpts) || isset($valutaOpts[$cand])) {
+            if (!in_array($cand, $nonCurrencyWords, true)) {
                 $currency = $cand;
             }
         } elseif (preg_match('/\b(?:TOTAL\s*AMOUNT|TOTAL\s*FOB|TOTAL\s*CIF|FOB|CIF)[\s\S]{0,40}?\(([A-Z]{3})\)/i', $text, $m)) {
             $cand = strtoupper($m[1]);
-            if (empty($valutaOpts) || isset($valutaOpts[$cand])) {
+            if (!in_array($cand, $nonCurrencyWords, true)) {
                 $currency = $cand;
             }
         } elseif (preg_match('/\(([A-Z]{3})\)\s*(?:FOB|CIF|TOTAL|AMOUNT)/i', $text, $m)) {
             $cand = strtoupper($m[1]);
-            if (empty($valutaOpts) || isset($valutaOpts[$cand])) {
+            if (!in_array($cand, $nonCurrencyWords, true)) {
                 $currency = $cand;
             }
         } elseif (preg_match('/(?:TOTAL\s*FOB|TOTAL\s*CIF|TOTAL\s*AMOUNT|INVOICE\s*TOTAL|TOTAL)[\s:#\-]+([A-Z]{3})\b/i', $text, $m)) {
             $cand = strtoupper($m[1]);
-            if (empty($valutaOpts) || isset($valutaOpts[$cand])) {
+            if (!in_array($cand, $nonCurrencyWords, true)) {
                 $currency = $cand;
             }
         }
@@ -3011,19 +3124,34 @@ PS1;
                 $currency = 'AUD';
             } elseif (preg_match('/\b(MYR|RINGGIT)\b/i', $text)) {
                 $currency = 'MYR';
+            } elseif (preg_match('/\b(THB|BAHT)\b/i', $text)) {
+                $currency = 'THB';
+            } elseif (preg_match('/\b(KRW|WON)\b/i', $text)) {
+                $currency = 'KRW';
+            } elseif (preg_match('/\b(TWD|NTD)\b/i', $text)) {
+                $currency = 'TWD';
+            } elseif (preg_match('/\b(HKD)\b/i', $text)) {
+                $currency = 'HKD';
+            } elseif (preg_match('/\b(VND)\b/i', $text)) {
+                $currency = 'VND';
             } elseif (preg_match('/\b(IDR|RUPIAH)\b/i', $text) || str_contains($text, 'Rp')) {
                 $currency = 'IDR';
             } else {
                 $currency = 'USD';
             }
         }
+        CeisaReference::ensureExists('valuta', $currency);
 
-        // Deteksi Incoterm dari CeisaReference 'incoterm'
+        // Deteksi Incoterm dari CeisaReference 'incoterm' + standar perdagangan internasional
         $incoterm = null;
         $incotermOpts = CeisaReference::options('incoterm');
-        $allowedIncoterms = !empty($incotermOpts) ? array_keys($incotermOpts) : ['CIF', 'FOB', 'CFR', 'CNF', 'EXW', 'FCA', 'CPT', 'CIP', 'DAP', 'DDP'];
+        $allowedIncoterms = array_values(array_unique(array_merge(
+            array_keys($incotermOpts),
+            ['CIF', 'FOB', 'CFR', 'CNF', 'EXW', 'FCA', 'CPT', 'CIP', 'DAP', 'DPU', 'DDP', 'FAS']
+        )));
         if (preg_match('/(?:INCOTERM|TRADE\s+TERM|TERMS\s+OF\s+DELIVERY|TERM|SYARAT\s+PENYERAHAN|贸易术语|贸易条款|価格条件|인코텀즈)[\s:：#\-]+(' . implode('|', $allowedIncoterms) . ')\b/iu', $text, $im)) {
             $incoterm = strtoupper($im[1]);
+            CeisaReference::ensureExists('incoterm', $incoterm);
         }
 
         $totalValue = 0.0;
@@ -4490,12 +4618,18 @@ PS1;
     {
         $u = mb_strtoupper(trim((string) ($rawUnit ?? '')), 'UTF-8');
         if ($u === '') {
-            return mb_strtoupper(trim($fallback), 'UTF-8') ?: 'PCE';
+            $res = mb_strtoupper(trim($fallback), 'UTF-8') ?: 'PCE';
+            CeisaReference::ensureExists('satuan', $res);
+            return $res;
         }
 
         $map = $this->getInvoiceUnitMap();
+        $res = $map[$u] ?? mb_substr($u, 0, 5);
+        if (preg_match('/^[A-Z0-9]{2,5}$/', $res)) {
+            CeisaReference::ensureExists('satuan', $res);
+        }
 
-        return $map[$u] ?? mb_substr($u, 0, 5);
+        return $res;
     }
 
     /**

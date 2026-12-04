@@ -136,5 +136,8 @@
         @foreach($refOptions['pelabuhan'] as $code => $label)
             <option value="{{ $code }}">{{ $label }}</option>
         @endforeach
+        <template x-for="[code, label] in extraOptions('pelabuhan', @js(array_keys($refOptions['pelabuhan'] ?? [])))" :key="'dl-' + code">
+            <option :value="code" x-text="label"></option>
+        </template>
     </datalist>
 </div>

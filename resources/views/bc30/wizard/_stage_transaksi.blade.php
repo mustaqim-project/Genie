@@ -15,13 +15,15 @@
                 <div>
                     <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Valuta <span class="text-rose-500">*</span></label>
                     <select x-model="w.transaksi.kode_valuta" :disabled="isReadOnly" @change="fetchActiveKurs(true)" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-bold">
-                        <option value="USD">USD</option>
-                        <option value="EUR">EUR</option>
-                        <option value="SGD">SGD</option>
-                        <option value="JPY">JPY</option>
-                        <option value="CNY">CNY</option>
-                        <option value="AUD">AUD</option>
-                        <option value="IDR">IDR</option>
+                        @foreach(($refOptions['valuta'] ?? ['USD' => 'USD', 'EUR' => 'EUR', 'SGD' => 'SGD', 'JPY' => 'JPY', 'CNY' => 'CNY', 'IDR' => 'IDR']) as $code => $label)
+                            <option value="{{ $code }}">{{ $code }}</option>
+                        @endforeach
+                        <template x-for="[code] in extraOptions('valuta', @js(array_keys($refOptions['valuta'] ?? [])))" :key="'v30-' + code">
+                            <option :value="code" x-text="code"></option>
+                        </template>
+                        <template x-if="w.transaksi.kode_valuta && !(refOptions.valuta || {})[w.transaksi.kode_valuta]">
+                            <option :value="w.transaksi.kode_valuta" x-text="w.transaksi.kode_valuta"></option>
+                        </template>
                     </select>
                 </div>
                 <div>
@@ -39,14 +41,15 @@
             <div>
                 <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Cara Penyerahan (Incoterm) <span class="text-rose-500">*</span></label>
                 <select x-model="w.transaksi.kode_incoterm" :disabled="isReadOnly" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-semibold">
-                    <option value="FOB">FOB - Free on Board</option>
-                    <option value="CFR">CFR - Cost and Freight</option>
-                    <option value="CIF">CIF - Cost, Insurance and Freight</option>
-                    <option value="EXW">EXW - Ex Works</option>
-                    <option value="FCA">FCA - Free Carrier</option>
-                    <option value="CIP">CIP - Carriage and Insurance Paid</option>
-                    <option value="DAP">DAP - Delivered at Place</option>
-                    <option value="DDP">DDP - Delivered Duty Paid</option>
+                    @foreach(($refOptions['incoterm'] ?? ['FOB', 'CFR', 'CIF', 'EXW', 'FCA', 'CIP', 'DAP', 'DDP']) as $inc)
+                        <option value="{{ $inc }}">{{ $inc }}</option>
+                    @endforeach
+                    <template x-for="[code] in extraOptions('incoterm', @js(array_values($refOptions['incoterm'] ?? [])))" :key="'i30-' + code">
+                        <option :value="code" x-text="code"></option>
+                    </template>
+                    <template x-if="w.transaksi.kode_incoterm && !@js(array_values($refOptions['incoterm'] ?? [])).includes(w.transaksi.kode_incoterm) && !(refOptions.incoterm || []).includes?.(w.transaksi.kode_incoterm)">
+                        <option :value="w.transaksi.kode_incoterm" x-text="w.transaksi.kode_incoterm"></option>
+                    </template>
                 </select>
             </div>
 

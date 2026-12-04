@@ -18,6 +18,12 @@
                 @foreach($refOptions['pelabuhan'] as $code => $label)
                     <option value="{{ $code }}">{{ $label }}</option>
                 @endforeach
+                <template x-for="[code, label] in extraOptions('pelabuhan', @js(array_keys($refOptions['pelabuhan'] ?? [])))" :key="'hdr-pod-' + code">
+                    <option :value="code" x-text="label"></option>
+                </template>
+                <template x-if="w.header.pelabuhan_bongkar && !(refOptions.pelabuhan || {})[w.header.pelabuhan_bongkar]">
+                    <option :value="w.header.pelabuhan_bongkar" x-text="w.header.pelabuhan_bongkar"></option>
+                </template>
             </select>
         </div>
 

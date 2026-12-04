@@ -113,6 +113,30 @@ window.bc20WizardManager = function bc20WizardManager() {
             return null;
         },
 
+        // Referensi dinamis (otomatis bertambah saat PDF/input membawa nilai baru)
+        refOptions: @js($refOptions ?? []),
+        extraOptions(category, baseKeys) {
+            const map = this.refOptions?.[category] || {};
+            if (Array.isArray(map)) {
+                return map.filter(v => !baseKeys.includes(v)).map(v => [v, v]);
+            }
+            return Object.entries(map).filter(([k]) => !baseKeys.includes(k));
+        },
+        mergeRefUpdates(updates) {
+            if (!updates || typeof updates !== 'object') return;
+            const next = { ...(this.refOptions || {}) };
+            for (const [cat, map] of Object.entries(updates)) {
+                if (!map) continue;
+                if (Array.isArray(map)) {
+                    const prevArr = Array.isArray(next[cat]) ? next[cat] : [];
+                    next[cat] = Array.from(new Set([...prevArr, ...map]));
+                } else if (typeof map === 'object') {
+                    next[cat] = { ...(next[cat] || {}), ...map };
+                }
+            }
+            this.refOptions = next;
+        },
+
         // Dokumen modal state
         docModalOpen: false,
         editingDocIndex: null,
@@ -500,6 +524,10 @@ window.bc20WizardManager = function bc20WizardManager() {
 
         applyExtractedSyncData(s) {
             if (!s) return;
+
+            if (s.ref_updates) {
+                this.mergeRefUpdates(s.ref_updates);
+            }
 
             // 0. Sinkron Header Kantor & Pelabuhan
             if (s.header) {

@@ -616,6 +616,7 @@ class BC20Controller extends Controller implements HasMiddleware
         }
 
         $inputData['nomor_aju'] = $bc20->nomor_aju;
+        \App\Models\CeisaReference::syncFromData($inputData);
 
         // Susun Payload CEISA 9 Tahap
         $payload = DocumentBC20Service::buildPayload($inputData);
@@ -1235,6 +1236,10 @@ class BC20Controller extends Controller implements HasMiddleware
                 ->values()
                 ->all(),
         ];
+        $syncData['ref_updates'] = \App\Models\CeisaReference::syncFromData(array_merge($syncData, [
+            'port_of_loading_label' => $extracted['port_of_loading_label'] ?? ($extracted['port_of_loading'] ?? null),
+            'port_of_discharge_label' => $extracted['port_of_discharge_label'] ?? ($extracted['port_of_discharge'] ?? null),
+        ]));
 
         $currency = $syncData['transaksi']['kode_valuta'];
         $summary = [
@@ -1582,6 +1587,10 @@ class BC20Controller extends Controller implements HasMiddleware
         }
 
         $payload = is_array($bc20->raw_payload) ? $bc20->raw_payload : [];
+        \App\Models\CeisaReference::syncFromData(array_merge($syncData, [
+            'port_of_loading_label' => $extracted['port_of_loading_label'] ?? ($extracted['port_of_loading'] ?? null),
+            'port_of_discharge_label' => $extracted['port_of_discharge_label'] ?? ($extracted['port_of_discharge'] ?? null),
+        ]));
 
         // 0. Header Kantor & Pelabuhan
         $hSync = $syncData['header'] ?? [];
@@ -2448,6 +2457,7 @@ class BC20Controller extends Controller implements HasMiddleware
         if (is_array($wizardInput)) {
             $inputData = $this->mergeWizardPayloadToBuildInput($wizardInput, $bc20);
             $inputData['nomor_aju'] = $bc20->nomor_aju;
+        \App\Models\CeisaReference::syncFromData($inputData);
             $payload = DocumentBC20Service::buildPayload($inputData);
         } else {
             $payload = $bc20->raw_payload ?? [];

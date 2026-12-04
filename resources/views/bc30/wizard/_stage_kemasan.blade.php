@@ -34,13 +34,15 @@
                                 </td>
                                 <td class="px-3 py-2">
                                     <select x-model="k.jenis" :disabled="isReadOnly" class="w-full px-2 py-1 rounded-lg border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono">
-                                        <option value="PK">PK - PACKAGE</option>
-                                        <option value="BG">BG - BAG</option>
-                                        <option value="CT">CT - CARTON</option>
-                                        <option value="PX">PX - PALLET</option>
-                                        <option value="DR">DR - DRUM</option>
-                                        <option value="CS">CS - CASE</option>
-                                        <option value="RO">RO - ROLL</option>
+                                        @foreach(($refOptions['kemasan'] ?? ['PK' => 'PK - PACKAGE', 'BG' => 'BG - BAG', 'CT' => 'CT - CARTON', 'PX' => 'PX - PALLET', 'DR' => 'DR - DRUM', 'CS' => 'CS - CASE', 'RO' => 'RO - ROLL']) as $code => $label)
+                                            <option value="{{ $code }}">{{ $label }}</option>
+                                        @endforeach
+                                        <template x-for="[code, label] in extraOptions('kemasan', @js(array_keys($refOptions['kemasan'] ?? [])))" :key="'k30-' + kIdx + '-' + code">
+                                            <option :value="code" x-text="label"></option>
+                                        </template>
+                                        <template x-if="k.jenis && !(refOptions.kemasan || {})[k.jenis]">
+                                            <option :value="k.jenis" x-text="k.jenis"></option>
+                                        </template>
                                     </select>
                                 </td>
                                 <td class="px-3 py-2">

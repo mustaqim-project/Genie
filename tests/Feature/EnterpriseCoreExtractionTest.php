@@ -2085,6 +2085,89 @@ TXT;
         $this->assertGreaterThanOrEqual(1, (int) $browseRes->json('count'));
     }
 
+    public function test_auto_adds_missing_ports_and_all_references_extracted_from_pdf(): void
+    {
+        // Pastikan belum ada di CeisaReference sebelum ekstraksi PDF
+        $this->assertNull(\App\Models\CeisaReference::where('category', 'pelabuhan')->where('code', 'CNQNZ')->first());
+        $this->assertNull(\App\Models\CeisaReference::where('category', 'pelabuhan')->where('code', 'IDCGD')->first());
+        $this->assertNull(\App\Models\CeisaReference::where('category', 'valuta')->where('code', 'PLN')->first());
+        $this->assertNull(\App\Models\CeisaReference::where('category', 'incoterm')->where('code', 'DPU')->first());
+
+        $blStream = $this->buildSimplePdf([
+            'BILL OF LADING',
+            'B/L NO. HLCU99887766',
+            'SHIPPER: WARSAW POLYMER SP. Z O.O.',
+            'PORT OF LOADING: QINZHOU, CHINA',
+            'PORT OF DISCHARGE: CIGADING, INDONESIA',
+            'OCEAN VESSEL: MV VISTULA VANGUARD (PL) V.901N',
+            'FLAG: PL',
+            '120 SACKS 4500.00 KGS',
+        ]);
+        $invStream = $this->buildSimplePdf([
+            'COMMERCIAL INVOICE',
+            'WARSAW POLYMER SP. Z O.O.',
+            'HO CHI MINH, VIETNAM',
+            'INVOICE NO : WAW-2026-88',
+            'DATE : 2026-11-18',
+            'CURRENCY: PLN',
+            'INCOTERM: DPU',
+            'Unit Price Total Amount',
+            '1 PLASTIC RESIN GRADE A 120 500 DZN PLN 100.00 PLN 50000.00',
+        ]);
+
+        $blFile = sys_get_temp_dir() . '/BL_CUSTOM_PORT.pdf';
+        $invFile = sys_get_temp_dir() . '/INV_CUSTOM_REF.pdf';
+        file_put_contents($blFile, $blStream);
+        file_put_contents($invFile, $invStream);
+
+        $service = app(\App\Services\Shipment\DocumentExtractionService::class);
+        try {
+            $extracted = $service->extractFromDocuments([$blFile, $invFile], null, null, false, 'IMPORT');
+        } finally {
+            @unlink($blFile);
+            @unlink($invFile);
+        }
+
+        // Pelabuhan muat & bongkar baru otomatis masuk ke CeisaReference dan langsung terbaca kode + namanya
+        $this->assertSame('CNQNZ', $extracted['port_of_loading_code']);
+        $this->assertSame('IDCGD', $extracted['port_of_discharge_code']);
+        $this->assertDatabaseHas('ceisa_references', [
+            'category' => 'pelabuhan',
+            'code' => 'CNQNZ',
+            'source' => 'AUTO_EXTRACTION',
+            'is_active' => true,
+        ]);
+        $this->assertDatabaseHas('ceisa_references', [
+            'category' => 'pelabuhan',
+            'code' => 'IDCGD',
+            'source' => 'AUTO_EXTRACTION',
+            'is_active' => true,
+        ]);
+
+        // Valuta, Incoterm, Negara, Kemasan, Satuan yang belum ada juga otomatis ditambahkan
+        $this->assertSame('PLN', $extracted['currency']);
+        $this->assertSame('DPU', $extracted['incoterm']);
+        $this->assertDatabaseHas('ceisa_references', ['category' => 'valuta', 'code' => 'PLN', 'is_active' => true]);
+        $this->assertDatabaseHas('ceisa_references', ['category' => 'incoterm', 'code' => 'DPU', 'is_active' => true]);
+        $this->assertDatabaseHas('ceisa_references', ['category' => 'negara', 'code' => 'VN', 'is_active' => true]);
+        $this->assertDatabaseHas('ceisa_references', ['category' => 'negara', 'code' => 'PL', 'is_active' => true]);
+        $this->assertDatabaseHas('ceisa_references', ['category' => 'kemasan', 'code' => 'SK', 'is_active' => true]);
+        $this->assertDatabaseHas('ceisa_references', ['category' => 'satuan', 'code' => 'DZN', 'is_active' => true]);
+
+        // Sync TPS & HS 8-digit baru melalui CeisaReference::syncFromData() juga otomatis tersimpan
+        \App\Models\HsCode::where('code', '9988.77.66')->delete();
+        \App\Models\CeisaReference::syncFromData([
+            'pelabuhan_muat' => 'CNQNZ',
+            'pelabuhan_bongkar' => 'IDCGD',
+            'kode_tps' => 'TPSX9',
+            'items' => [
+                ['hs_code' => '99887766', 'uraian' => 'CUSTOM WIDGET GRADE A', 'satuan' => 'DZN', 'kemasan' => 'SK', 'negara_asal' => 'VN'],
+            ],
+        ]);
+        $this->assertDatabaseHas('ceisa_references', ['category' => 'gudang_tps', 'code' => 'TPSX9', 'is_active' => true]);
+        $this->assertDatabaseHas('hs_codes', ['code' => '9988.77.66', 'description' => 'CUSTOM WIDGET GRADE A']);
+    }
+
     private function buildRc4EncryptedPdf(string $contentStream): string
     {
         $compressed = gzcompress($contentStream);

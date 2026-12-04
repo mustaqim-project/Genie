@@ -57,7 +57,10 @@
                 @foreach(($refOptions['tps'] ?? []) as $code => $label)
                     <option value="{{ $code }}">{{ $label }}</option>
                 @endforeach
-                <template x-if="w.pengangkut.kode_tps && !tpsKeys.includes(w.pengangkut.kode_tps)">
+                <template x-for="[code, label] in extraOptions('tps', tpsKeys)" :key="'tps30-' + code">
+                    <option :value="code" x-text="label"></option>
+                </template>
+                <template x-if="w.pengangkut.kode_tps && !(refOptions.tps || {})[w.pengangkut.kode_tps]">
                     <option :value="w.pengangkut.kode_tps" x-text="w.pengangkut.kode_tps + ' (Kode Manual)'"></option>
                 </template>
                 <option value="__CUSTOM__">+ Ketik Kode TPS Lainnya...</option>

@@ -522,6 +522,12 @@
                             @foreach($refOptions['negara'] as $code => $label)
                                 <option value="{{ $code }}">{{ $code }}</option>
                             @endforeach
+                            <template x-for="[code] in extraOptions('negara', @js(array_keys($refOptions['negara'] ?? [])))" :key="'bneg-' + code">
+                                <option :value="code" x-text="code"></option>
+                            </template>
+                            <template x-if="barangForm.negara_asal && !(refOptions.negara || {})[barangForm.negara_asal]">
+                                <option :value="barangForm.negara_asal" x-text="barangForm.negara_asal"></option>
+                            </template>
                         </select>
                     </div>
                 </div>
@@ -541,6 +547,12 @@
                         @foreach($satuanLabels as $satCode => $satLabel)
                             <option value="{{ $satCode }}">{{ $satLabel }}</option>
                         @endforeach
+                        <template x-for="[code, label] in extraOptions('satuan_labels', @js(array_keys($satuanLabels ?? [])))" :key="'bsat-' + code">
+                            <option :value="code" x-text="label"></option>
+                        </template>
+                        <template x-if="barangForm.satuan && !(refOptions.satuan_labels || {})[barangForm.satuan]">
+                            <option :value="barangForm.satuan" x-text="barangForm.satuan"></option>
+                        </template>
                     </select>
                     <p x-show="getCiplUnitHint(barangForm)" class="text-[10px] text-slate-400 mt-1 font-mono"
                        x-text="'Padanan CIPL: ' + getCiplUnitHint(barangForm)"></p>
@@ -555,6 +567,12 @@
                         @foreach($refOptions['kemasan'] as $code => $label)
                             <option value="{{ $code }}">{{ $label }}</option>
                         @endforeach
+                        <template x-for="[code, label] in extraOptions('kemasan', @js(array_keys($refOptions['kemasan'] ?? [])))" :key="'bkem-' + code">
+                            <option :value="code" x-text="label"></option>
+                        </template>
+                        <template x-if="barangForm.kemasan && !(refOptions.kemasan || {})[barangForm.kemasan]">
+                            <option :value="barangForm.kemasan" x-text="barangForm.kemasan"></option>
+                        </template>
                     </select>
                 </div>
                 <div>
