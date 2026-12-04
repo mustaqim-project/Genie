@@ -245,7 +245,7 @@ class DocumentExtractionService
             }
         }
         $cooDetails = $this->extractCooDetails($cooSource !== '' ? $cooSource : $rawTextCombined, $fileNames);
-        if (empty($bundleExtras['coo_number']) && !empty($cooDetails['coo_number'])) {
+        if (!empty($cooDetails['coo_number'])) {
             $bundleExtras['coo_number'] = $cooDetails['coo_number'];
         }
         if ($aiUsed) {
@@ -254,6 +254,12 @@ class DocumentExtractionService
             }
             if (!empty($aiBundle['commodity_summary'])) {
                 $bundleExtras['commodity_summary'] = (string) $aiBundle['commodity_summary'];
+            }
+            if (empty($bundleExtras['coo_number']) && !empty($aiBundle['coo_number'])) {
+                $bundleExtras['coo_number'] = trim((string) $aiBundle['coo_number']);
+            }
+            if (empty($cooDetails['coo_date']) && !empty($aiBundle['coo_date'])) {
+                $cooDetails['coo_date'] = $this->parseFlexibleDate((string) $aiBundle['coo_date']) ?? (string) $aiBundle['coo_date'];
             }
         }
 
@@ -3403,12 +3409,26 @@ PS1;
 
         $flatFiles = [];
         foreach ($files as $key => $item) {
-            if (is_array($item)) {
+            if (is_array($item) && isset($item['path'])) {
+                $flatFiles[] = [
+                    'key' => (string) ($item['doc_type'] ?? $key),
+                    'file' => (string) $item['path'],
+                    'orig_name' => isset($item['name']) && trim((string) $item['name']) !== '' ? (string) $item['name'] : null,
+                ];
+            } elseif (is_array($item)) {
                 foreach ($item as $subIdx => $subFile) {
-                    $flatFiles[] = ['key' => $key . '_' . $subIdx, 'file' => $subFile];
+                    if (is_array($subFile) && isset($subFile['path'])) {
+                        $flatFiles[] = [
+                            'key' => (string) ($subFile['doc_type'] ?? ($key . '_' . $subIdx)),
+                            'file' => (string) $subFile['path'],
+                            'orig_name' => isset($subFile['name']) && trim((string) $subFile['name']) !== '' ? (string) $subFile['name'] : null,
+                        ];
+                    } else {
+                        $flatFiles[] = ['key' => $key . '_' . $subIdx, 'file' => $subFile, 'orig_name' => null];
+                    }
                 }
             } else {
-                $flatFiles[] = ['key' => (string) $key, 'file' => $item];
+                $flatFiles[] = ['key' => (string) $key, 'file' => $item, 'orig_name' => null];
             }
         }
 
@@ -3416,8 +3436,9 @@ PS1;
             foreach ($flatFiles as $entry) {
                 $key = $entry['key'];
                 $file = $entry['file'];
-                $origName = $file instanceof UploadedFile ? $file->getClientOriginalName() : (is_string($file) ? basename($file) : 'document');
-                $ext = strtolower(pathinfo($origName, PATHINFO_EXTENSION));
+                $origName = $entry['orig_name']
+                    ?? ($file instanceof UploadedFile ? $file->getClientOriginalName() : (is_string($file) ? basename($file) : 'document'));
+                $ext = strtolower(pathinfo($origName, PATHINFO_EXTENSION) ?: (is_string($file) ? pathinfo($file, PATHINFO_EXTENSION) : ''));
                 $mime = $file instanceof UploadedFile ? (string) ($file->getClientMimeType() ?: 'application/octet-stream') : (is_string($file) && file_exists($file) ? (string) (@mime_content_type($file) ?: 'application/octet-stream') : 'application/octet-stream');
 
                 // Jika arsip ZIP, validasi keamanan Zip Bomb & ekstrak (dengan Pure-PHP fallback bila ZipArchive tidak aktif)
@@ -3750,6 +3771,17 @@ PS1;
     }
 
     /**
+     * API publik untuk membaca nomor referensi & tanggal pengesahan Certification COO / Form E / SKA.
+     *
+     * @param  array<int, string>  $fileNames
+     * @return array{coo_number:?string,coo_date:?string,coo_form_type:?string,coo_origin_country:?string,items:array<int,array<string,string>>}
+     */
+    public function extractCooMetadata(string $text, array $fileNames = []): array
+    {
+        return $this->extractCooDetails($text, $fileNames);
+    }
+
+    /**
      * Ekstrak metadata & daftar pos HS Code dari Form E / Form D / Form AK / RCEP / COO / SKA (multi-negara).
      *
      * @param  array<int, string>  $fileNames
@@ -3781,8 +3813,8 @@ PS1;
         }
 
         if (preg_match('/\b(?:REFERENCE\s+NO\.?|REF\.?\s*NO\.?|CERTIFICATE\s+NO\.?|COO\s+NO\.?|SKA\s+NO\.?|NO\.?\s*SKA)\s*[:\s#\-]*([A-Z0-9\-\/]{6,30})\b/i', $text, $m)) {
-            $cand = trim($m[1]);
-            if (preg_match('/\d/', $cand) && !preg_match('/^(?:ACFTA|ATIGA|RCEP|FORM)$/i', $cand)) {
+            $cand = strtoupper(trim($m[1]));
+            if (preg_match('/\d/', $cand) && !preg_match('/^(?:ACFTA|ATIGA|RCEP|FORM|VERIFICATION|ORIGIN|CUSTOMS)$/i', $cand)) {
                 $cooNumber = $cand;
             }
         }
@@ -3795,13 +3827,8 @@ PS1;
             }
         }
 
-        // Tanggal penerbitan Form E / COO (misal "China, NOV. 30, 2026" atau Certification date, termasuk toleransi stempel OCR)
-        if (preg_match('/(?:ISSUED\s+DATE|CERTIFICATION(?:\s+DATE)?|TANGGAL\s+SKA|PLACE\s+AND\s+DATE|CHINA|INDONESIA|VIETNAM|THAILAND|MALAYSIA|JAPAN|KOREA)[,\s:]+([A-Z]{2,9}[\.\s]+\d{1,2},?\s*\d{4}|\d{4}[-\/]\d{1,2}[-\/]\d{1,2}|\d{1,2}[-\/]\d{1,2}[-\/]\d{4})/i', $text, $dm)) {
-            $cooDate = $this->parseFlexibleDate($dm[1]);
-        }
-        if (!$cooDate && preg_match('/(?:DEPARTURE\s+DATE|NOV\.?\s*28|AC2026)[^\r\n]*[\r\n]*.*?\b((?:JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)[A-Z]*\.?\s*\d{1,2},?\s*20\d{2})\b/i', $text, $dm)) {
-            $cooDate = $this->parseFlexibleDate($dm[1]);
-        }
+        // Tanggal penerbitan Form E / COO: prioritaskan Box 12 Certification (lalu Box 11 Declaration), jangan pernah ambil Departure date Box 3
+        $cooDate = $this->extractCooCertificationDate($text);
 
         if (preg_match('/(?:ISSUED\s+IN|PRODUCED\s+IN)\s+([^\r\n(]{3,45})/i', $text, $om)) {
             $cooOrigin = $this->resolveCountryFromText($om[1]);
@@ -3851,6 +3878,109 @@ PS1;
             'coo_origin_country' => $cooOrigin,
             'items' => $cooItems,
         ];
+    }
+
+    /**
+     * Ekstrak tanggal pengesahan (Box 12 Certification / Box 11 Declaration) pada dokumen Form E / COO / SKA.
+     * Tidak pernah mengambil Departure Date (Box 3) ataupun tanggal Invoice (Box 10).
+     */
+    protected function extractCooCertificationDate(string $text): ?string
+    {
+        if (trim($text) === '') {
+            return null;
+        }
+
+        // 1. Prioritaskan blok Box 12 Certification (teks menuju "Place and date, signature and stamp of certifying authority")
+        if (preg_match_all('/(?:CERTIFICATION\b|IT\s+IS\s+HEREBY\s+CE[A-Z]*|PLACE\s+AND\s+DATE,?\s*SIGNATURE\s+AND\s+STAMP)/iu', $text, $certMarkers, PREG_OFFSET_CAPTURE)) {
+            foreach ($certMarkers[0] as $marker) {
+                $offset = (int) $marker[1];
+                $start = max(0, $offset - 450);
+                $snippet = substr($text, $start, 900);
+                // Hentikan sebelum OVERLEAF NOTES agar tidak menelan teks panduan
+                $snippet = preg_replace('/\bOVERLEAF\s+NOTES\b.*/is', '', $snippet) ?? $snippet;
+                $parsed = $this->parseCertificationBlockDate($snippet);
+                if ($parsed !== null) {
+                    return $parsed;
+                }
+            }
+        }
+
+        // 2. Fallback: blok Box 11 Declaration by the exporter (hingga Box 12 / signature of authorised signatory)
+        if (preg_match_all('/(?:DECLARATION\s+BY\s+THE\s+EXPORTER|COMPLY\s+WITH\s+THE\s+ORIGIN\s+REQUIREMENTS)([\s\S]{0,600}?)(?:\b12\.|\bCERTIFICATION\b|\bOVERLEAF\s+NOTES\b|$)/iu', $text, $declMatches)) {
+            foreach ($declMatches[1] as $declBlock) {
+                $parsed = $this->parseCertificationBlockDate($declBlock);
+                if ($parsed !== null) {
+                    return $parsed;
+                }
+            }
+        }
+
+        // 3. Fallback: label tanggal resmi penerbitan COO / SKA (bukan Departure date / Invoice date)
+        if (preg_match('/(?:ISSUED\s+DATE|CERTIFICATION\s+DATE|DATE\s+OF\s+ISSUE|TANGGAL\s+SKA|TANGGAL\s+COO)[\s:]+([A-Z]{2,9}[\.\s]+\d{1,2},?\s*\d{4}|\d{4}[-\/]\d{1,2}[-\/]\d{1,2}|\d{1,2}[-\/]\d{1,2}[-\/]\d{4}|\d{4}\s*年\s*\d{1,2}\s*月\s*\d{1,2}\s*日?)/iu', $text, $dm)) {
+            return $this->parseFlexibleDate($dm[1]);
+        }
+
+        return null;
+    }
+
+    /**
+     * Parsing tanggal dari blok Certification / Declaration Form E (toleran terhadap noise stempel OCR seperti "YO_V. 302 2026").
+     */
+    protected function parseCertificationBlockDate(string $block): ?string
+    {
+        // 1. Coba format tanggal bersih standar (atau CJK) terlebih dahulu
+        if (preg_match('/(\d{4}[-\/\.]\d{1,2}[-\/\.]\d{1,2}|\d{1,2}[-\/]\d{1,2}[-\/]\d{4}|\d{4}\s*年\s*\d{1,2}\s*月\s*\d{1,2}\s*日?|\b\d{1,2}\s+(?:JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)[A-Z]*\.?\s+20\d{2}\b|\b(?:JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)[A-Z]*\.?\s+\d{1,2},?\s*20\d{2}\b)/iu', $block, $cleanM)) {
+            $parsed = $this->parseFlexibleDate($cleanM[1]);
+            if ($parsed !== null) {
+                return $parsed;
+            }
+        }
+
+        // 2. Toleransi OCR stempel merah Box 12 ("China, YO_V. 302 2026" -> NOV. 30, 2026)
+        $monthPatterns = [
+            1 => '/^(?:JAN(?:UARY)?|J[A4]N)$/i',
+            2 => '/^(?:FEB(?:RUARY)?|F[E3]B)$/i',
+            3 => '/^(?:MAR(?:CH)?|M[A4]R)$/i',
+            4 => '/^(?:APR(?:IL)?|[A4]PR)$/i',
+            5 => '/^MAY$/i',
+            6 => '/^JUNE?$/i',
+            7 => '/^JULY?$/i',
+            8 => '/^AUG(?:UST)?$/i',
+            9 => '/^SEPT?(?:EMBER)?$/i',
+            10 => '/^(?:OCT(?:OBER)?|0CT(?:OBER)?)$/i',
+            11 => '/^(?:[NYMH][O0Q_]{1,2}V(?:EMBER)?)$/i',
+            12 => '/^(?:[D0]EC(?:EMBER)?)$/i',
+        ];
+
+        if (preg_match_all('/\b([A-Z0-9_]{3,10})[\.\s_]+(\d{1,3})[,\.\s_]+(20\d{2})\b/iu', $block, $ocrMatches, PREG_SET_ORDER)) {
+            foreach ($ocrMatches as $om) {
+                $rawMonth = preg_replace('/[^A-Z0-9]/i', '', $om[1]) ?? '';
+                $monthNum = null;
+                foreach ($monthPatterns as $num => $pat) {
+                    if (preg_match($pat, $rawMonth)) {
+                        $monthNum = $num;
+                        break;
+                    }
+                }
+                if ($monthNum === null) {
+                    continue;
+                }
+
+                $dayRaw = $om[2];
+                $yearInt = (int) $om[3];
+                $dayInt = (int) $dayRaw;
+                if (($dayInt < 1 || $dayInt > 31) && strlen($dayRaw) === 3) {
+                    // Koma setelah tanggal 2-digit kadang terbaca angka ekstra akibat garis stempel ("30," -> "302")
+                    $dayInt = (int) substr($dayRaw, 0, 2);
+                }
+
+                if ($dayInt >= 1 && $dayInt <= 31 && checkdate($monthNum, $dayInt, $yearInt)) {
+                    return sprintf('%04d-%02d-%02d', $yearInt, $monthNum, $dayInt);
+                }
+            }
+        }
+
+        return null;
     }
 
     /**

@@ -1650,8 +1650,13 @@ class CeisaHsCodeService
                     try {
                         if (\Illuminate\Support\Facades\Storage::disk($diskName)->exists($relPath)) {
                             $absPath = \Illuminate\Support\Facades\Storage::disk($diskName)->path($relPath);
-                            if (is_file($absPath) && !in_array($absPath, $physicalPaths, true)) {
-                                $physicalPaths[] = $absPath;
+                            if (is_file($absPath) && !isset($seenPaths[$absPath])) {
+                                $seenPaths[$absPath] = true;
+                                $physicalPaths[] = [
+                                    'path' => $absPath,
+                                    'name' => $sDoc->nama_file ?: basename($absPath),
+                                    'doc_type' => $sDoc->jenis_dokumen,
+                                ];
                             }
                             break;
                         }
@@ -1717,11 +1722,22 @@ class CeisaHsCodeService
 
         $seriDocCounter = 4;
         if ($cooUpload || !empty($docExtracted['coo_number'])) {
+            $cooNum = $docExtracted['coo_number'] ?? null;
+            $cooDate = $docExtracted['coo_date'] ?? null;
+            if ((!$cooNum || !$cooDate) && $cooUpload && !empty($cooUpload->nama_file)) {
+                try {
+                    $cooFallback = app(\App\Services\Shipment\DocumentExtractionService::class)
+                        ->extractCooMetadata('', [(string) $cooUpload->nama_file]);
+                    $cooNum = $cooNum ?: ($cooFallback['coo_number'] ?? null);
+                    $cooDate = $cooDate ?: ($cooFallback['coo_date'] ?? null);
+                } catch (\Throwable) {
+                }
+            }
             $headerDokumen[] = [
                 'seriDokumen' => $seriDocCounter,
                 'kodeDokumen' => '861', // e-COO / Certificate of Origin / Form E / SKA
-                'nomorDokumen' => $docExtracted['coo_number'] ?? ('COO/' . ($shipment->nomor_bl_awb ?? date('Ymd'))),
-                'tanggalDokumen' => $docExtracted['coo_date'] ?? $docDate,
+                'nomorDokumen' => $cooNum ?: ('COO/' . ($shipment->nomor_bl_awb ?? date('Ymd'))),
+                'tanggalDokumen' => $cooDate ?: $docDate,
                 'shipmentDocumentId' => $cooUpload?->id,
             ];
             $seriDocCounter++;

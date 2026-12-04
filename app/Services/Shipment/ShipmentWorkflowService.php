@@ -420,7 +420,11 @@ class ShipmentWorkflowService
         foreach ($docs as $d) {
             $fullPath = $this->resolveDiskFilePath($d->file_path);
             if ($fullPath && file_exists($fullPath)) {
-                $filesToExtract[$d->jenis_dokumen] = $fullPath;
+                $filesToExtract[] = [
+                    'path' => $fullPath,
+                    'name' => $d->nama_file ?: basename($fullPath),
+                    'doc_type' => $d->jenis_dokumen,
+                ];
             } else {
                 $filesToExtract[$d->jenis_dokumen] = $d->nama_file;
             }

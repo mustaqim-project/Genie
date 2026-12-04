@@ -1173,24 +1173,36 @@ class BC30Controller extends Controller implements HasMiddleware
             $nomor = trim($m[1]);
         }
 
+        if ($kode === '861') {
+            $cooMeta = app(\App\Services\Shipment\DocumentExtractionService::class)->extractCooMetadata($sampleText, [$originalName]);
+            if (!empty($cooMeta['coo_number'])) {
+                $nomor = $cooMeta['coo_number'];
+            }
+            if (!empty($cooMeta['coo_date'])) {
+                $tanggal = $cooMeta['coo_date'];
+            }
+        }
+
         if (!$nomor) {
             $baseName = pathinfo($originalName, PATHINFO_FILENAME);
             $cleanName = preg_replace('/^(EXP_INV|EXP_PL|INVOICE|INV|PACKING_LIST|PACKING|PKL|PL|BL|AWB|MAWB|HAWB|COO|FORME|SKA|FE|FD|INSURANCE|DOC)[_\-\s]*/i', '', $baseName);
             $nomor = !empty($cleanName) && strlen($cleanName) >= 3 ? strtoupper($cleanName) : strtoupper($baseName);
         }
 
-        if (preg_match('/\b((?:19|20)[0-9]{2})[-_\.\/](0[1-9]|1[0-2])[-_\.\/](0[1-9]|[12][0-9]|3[01])\b/', $combined, $m)) {
-            $tanggal = "{$m[1]}-{$m[2]}-{$m[3]}";
-        } elseif (preg_match('/\b(0[1-9]|[12][0-9]|3[01])[-_\.\/](0[1-9]|1[0-2])[-_\.\/]((?:19|20)[0-9]{2})\b/', $combined, $m)) {
-            $tanggal = "{$m[3]}-{$m[2]}-{$m[1]}";
-        } elseif (preg_match('/\b(\d{1,2}\s+(?:JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)[A-Z]*\s+(?:19|20)[0-9]{2}|(?:JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)[A-Z]*\s+\d{1,2},?\s*(?:19|20)[0-9]{2})\b/i', $combined, $m)) {
-            try {
-                $tanggal = \Carbon\Carbon::parse($m[1])->format('Y-m-d');
-            } catch (\Throwable) {
+        if (!isset($tanggal) || $tanggal === null) {
+            if (preg_match('/\b((?:19|20)[0-9]{2})[-_\.\/](0[1-9]|1[0-2])[-_\.\/](0[1-9]|[12][0-9]|3[01])\b/', $combined, $m)) {
+                $tanggal = "{$m[1]}-{$m[2]}-{$m[3]}";
+            } elseif (preg_match('/\b(0[1-9]|[12][0-9]|3[01])[-_\.\/](0[1-9]|1[0-2])[-_\.\/]((?:19|20)[0-9]{2})\b/', $combined, $m)) {
+                $tanggal = "{$m[3]}-{$m[2]}-{$m[1]}";
+            } elseif (preg_match('/\b(\d{1,2}\s+(?:JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)[A-Z]*\s+(?:19|20)[0-9]{2}|(?:JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)[A-Z]*\s+\d{1,2},?\s*(?:19|20)[0-9]{2})\b/i', $combined, $m)) {
+                try {
+                    $tanggal = \Carbon\Carbon::parse($m[1])->format('Y-m-d');
+                } catch (\Throwable) {
+                    $tanggal = date('Y-m-d');
+                }
+            } else {
                 $tanggal = date('Y-m-d');
             }
-        } else {
-            $tanggal = date('Y-m-d');
         }
 
         return [
@@ -1681,7 +1693,14 @@ class BC30Controller extends Controller implements HasMiddleware
         return $selectedDocs
             ->map(function ($d) {
                 $disk = $this->resolveDocumentDisk($d->file_path);
-                return $disk ? Storage::disk($disk)->path($d->file_path) : null;
+                if (!$disk) {
+                    return null;
+                }
+                return [
+                    'path' => Storage::disk($disk)->path($d->file_path),
+                    'name' => $d->nama_file ?: basename((string) $d->file_path),
+                    'doc_type' => $d->jenis_dokumen,
+                ];
             })
             ->filter()
             ->values()

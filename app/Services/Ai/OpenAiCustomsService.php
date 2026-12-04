@@ -770,6 +770,8 @@ OUTPUT HANYA JSON VALID MURNI:
   "bl_date": "YYYY-MM-DD atau null",
   "invoice_number": "Nomor Commercial Invoice",
   "invoice_date": "YYYY-MM-DD atau null",
+  "coo_number": "Reference No. Form E / COO / SKA di pojok kanan atas (mis. E26MADBXWWL38440) atau null",
+  "coo_date": "Tanggal pengesahan/Certification Box 12 Form E / COO (YYYY-MM-DD, BUKAN Departure Date Box 3) atau null",
   "shipping_line": "Nama pelayaran (CMA CGM, MSC, OOCL, Maersk, dll)",
   "vessel_name": "Nama kapal / flight",
   "voyage_number": "Nomor voyage",
