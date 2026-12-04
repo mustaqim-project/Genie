@@ -1669,6 +1669,27 @@ class CeisaHsCodeService
             }
         }
 
+        if ($bestModel === null && $queryHasLiquidOil && !$queryHasWax
+            && preg_match('/\b(PARAFFIN|MINERAL|PETROLEUM|WHITE|LUBE|LUBRICAT\w*|TRANSFORMER|HYDRAULIC)\b/', $cleanQuery)
+        ) {
+            $bestModel = HsCode::where('code', 'like', '2710.19%')
+                ->where('btki', 'like', '%Minyak petroleum%')
+                ->where(function ($q) {
+                    $q->where('description', 'like', '%Lain-lain%')
+                        ->orWhere('description', 'like', '%Other%');
+                })
+                ->orderByDesc('code')
+                ->first()
+                ?? HsCode::where('code', 'like', '2710.%')
+                    ->where('btki', 'like', '%Minyak petroleum%')
+                    ->orderByDesc('code')
+                    ->first();
+            if ($bestModel !== null) {
+                $bestSource = 'DATABASE_BTKI_HEADING_LOOKUP';
+                $bestConf = 0.92;
+            }
+        }
+
         if ($bestModel === null) {
             return null;
         }
