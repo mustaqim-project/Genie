@@ -736,6 +736,13 @@ class CeisaHsCodeService
                 ->orWhereRaw("REPLACE(REPLACE(REPLACE(code, '.', ''), ' ', ''), '-', '') = ?", [$cleanCode])
                 ->first();
 
+            // Jika dokumen sumber (mis. Form E / COO / B/L) hanya mencantumkan Pos 6-digit, resolusikan secara dinamis ke subpos 8-digit BTKI di DB
+            if (!$dbHs && strlen($cleanCode) === 6) {
+                $dbHs = HsCode::whereRaw("REPLACE(REPLACE(REPLACE(code, '.', ''), ' ', ''), '-', '') LIKE ?", [$cleanCode . '%'])
+                    ->orderByDesc('code')
+                    ->first();
+            }
+
             if ($dbHs) {
                 $isOfficialPlaceholder = ($dbHs->source === 'DJBC_BTKI_2022_OFFICIAL' && $dbHs->duty_bm === null);
 
@@ -1666,27 +1673,6 @@ class CeisaHsCodeService
                 $bestModel = $hs;
                 $bestSource = $source;
                 $bestConf = $conf;
-            }
-        }
-
-        if ($bestModel === null && $queryHasLiquidOil && !$queryHasWax
-            && preg_match('/\b(PARAFFIN|MINERAL|PETROLEUM|WHITE|LUBE|LUBRICAT\w*|TRANSFORMER|HYDRAULIC)\b/', $cleanQuery)
-        ) {
-            $bestModel = HsCode::where('code', 'like', '2710.19%')
-                ->where('btki', 'like', '%Minyak petroleum%')
-                ->where(function ($q) {
-                    $q->where('description', 'like', '%Lain-lain%')
-                        ->orWhere('description', 'like', '%Other%');
-                })
-                ->orderByDesc('code')
-                ->first()
-                ?? HsCode::where('code', 'like', '2710.%')
-                    ->where('btki', 'like', '%Minyak petroleum%')
-                    ->orderByDesc('code')
-                    ->first();
-            if ($bestModel !== null) {
-                $bestSource = 'DATABASE_BTKI_HEADING_LOOKUP';
-                $bestConf = 0.92;
             }
         }
 

@@ -194,7 +194,7 @@
                             <div class="flex flex-wrap items-center gap-1 mt-1">
                                 <span class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-white/10 text-[10px] text-slate-600 dark:text-slate-300" x-text="item.merk || 'TANPA MEREK'"></span>
                                 <span class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-white/10 text-[10px] text-slate-600 dark:text-slate-300" x-text="item.tipe || 'TANPA TIPE'"></span>
-                                <span class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-white/10 text-[10px] font-mono text-slate-600 dark:text-slate-300" x-text="item.negara_asal || 'CN'"></span>
+                                <span class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-white/10 text-[10px] font-mono text-slate-600 dark:text-slate-300" x-text="item.negara_asal || '-'"></span>
 
                                 <!-- Quick Smart HS Recommendation Pill -->
                                 <button type="button" @click="openHsRecommendationModal(item._origIdx)"

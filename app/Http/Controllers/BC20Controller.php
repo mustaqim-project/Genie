@@ -2077,7 +2077,10 @@ class BC20Controller extends Controller implements HasMiddleware
         $pungutanDefault = $payload['pungutan'] ?? null;
         $angkut = ($payload['pengangkut'][0] ?? []);
 
-        $formattedBarang = array_values(array_map(function ($b, $idx) {
+        $defaultPpnRate = \App\Models\TaxRule::activeRate('PPN_UMUM', null, 11.0);
+        $fallbackNegaraAsal = strtoupper(trim((string) ($ePengirim['kodeNegara'] ?? '')));
+
+        $formattedBarang = array_values(array_map(function ($b, $idx) use ($defaultPpnRate, $fallbackNegaraAsal) {
             $tarifs = collect($b['barangTarif'] ?? [])->keyBy('kodeJenisPungutan');
             $bm = $tarifs->get('BM', []);
             $ppn = $tarifs->get('PPN', []);
@@ -2085,13 +2088,13 @@ class BC20Controller extends Controller implements HasMiddleware
             return [
                 'seri' => (int) ($b['seriBarang'] ?? ($idx + 1)),
                 'group' => (int) ($b['groupBarang'] ?? ($b['group'] ?? 1)),
-                'hs_code' => (string) ($b['posTarif'] ?? ($b['hs_code'] ?? ($b['kodeHs'] ?? '84713020'))),
+                'hs_code' => (string) ($b['posTarif'] ?? ($b['hs_code'] ?? ($b['kodeHs'] ?? ''))),
                 'pernyataan_lartas' => (($b['pernyataanLartas'] ?? 'T') === 'Y' ? 'LARTAS' : 'NON'),
                 'uraian' => (string) ($b['uraian'] ?? ($b['uraianBarang'] ?? '')),
                 'merk' => (string) ($b['merk'] ?? 'TANPA MEREK'),
                 'tipe' => (string) ($b['tipe'] ?? 'TANPA TIPE'),
                 'spesifikasi' => (string) ($b['spesifikasiLain'] ?? '-'),
-                'negara_asal' => (string) ($b['kodeNegaraAsal'] ?? 'CN'),
+                'negara_asal' => (string) ($b['kodeNegaraAsal'] ?? $fallbackNegaraAsal),
                 'jumlah' => (float) ($b['jumlahSatuan'] ?? ($b['jumlah'] ?? 1)),
                 'satuan' => (string) ($b['kodeSatuanBarang'] ?? ($b['satuan'] ?? 'PCE')),
                 'satuan_cipl' => (string) ($b['satuanCipl'] ?? ($b['satuan_cipl'] ?? '')),
@@ -2101,7 +2104,7 @@ class BC20Controller extends Controller implements HasMiddleware
                 'bruto' => (float) ($b['bruto'] ?? 0),
                 'fob' => (float) (!empty($b['fob']) ? $b['fob'] : ($b['cif'] ?? 0)),
                 'tarif_bm' => (float) ($bm['tarif'] ?? ($b['tarifBm'] ?? ($b['tarif_bm'] ?? 0))),
-                'tarif_ppn' => (float) ($ppn['tarif'] ?? ($b['tarifPpn'] ?? ($b['tarif_ppn'] ?? 11))),
+                'tarif_ppn' => (float) ($ppn['tarif'] ?? ($b['tarifPpn'] ?? ($b['tarif_ppn'] ?? $defaultPpnRate))),
                 'tarif_pph' => (float) ($pph['tarif'] ?? ($b['tarifPph'] ?? ($b['tarif_pph'] ?? 2.5))),
                 'kode_fasilitas_bm' => (string) ($bm['kodeFasilitasTarif'] ?? '1'),
                 'kode_fasilitas_ppn' => (string) ($ppn['kodeFasilitasTarif'] ?? '1'),

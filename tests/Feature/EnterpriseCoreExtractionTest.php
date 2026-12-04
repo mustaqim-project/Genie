@@ -1914,13 +1914,10 @@ TXT;
         $this->assertSame('4823.90.92', $jossCls['code']);
         $this->assertSame('2710.19.90', $oilCls['code']);
 
-        // 1b. Uji pula struktur BTKI CSV resmi (uraian daun "Lain-lain (Other)" + konteks pos 4-digit "27.10 - Minyak petroleum")
-        \App\Models\HsCode::where('code', '2710.19.90')->update([
-            'description' => 'Lain-lain (Other)',
-            'btki' => 'BTKI 2022 Pos 27101990 | 27.10 - Minyak petroleum dan minyak yang diperoleh dari mineral mengandung bitumen, selain mentah',
-        ]);
-        $oilProdCls = $hsService->classifyCommodity('PARAFFIN OIL', 'IMPORT_BC20');
-        $this->assertSame('2710.19.90', $oilProdCls['code']);
+        // 1b. Uji resolusi dinamis Pos 6-digit dari Form E / COO ("2710.19") ke subpos 8-digit BTKI di database tanpa hardcode
+        $resolvedPrefix = $hsService->getTariffAndLartas('271019');
+        $this->assertTrue($resolvedPrefix['success']);
+        $this->assertSame('2710.19.90', $resolvedPrefix['code']);
 
         // 2. Uji verifikasi silang Unit Price x Qty = Total Amount untuk format US ("1,500" -> 1500), EU ribuan ("4.500" -> 4500), & EU desimal ("7,920" -> 7.92)
         $extService = app(\App\Services\Shipment\DocumentExtractionService::class);

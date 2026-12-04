@@ -1173,9 +1173,9 @@ window.bc20WizardManager = function bc20WizardManager() {
         ensureAtLeastOneBarang() {
             if (!Array.isArray(this.w.barang) || this.w.barang.length === 0) {
                 this.w.barang = [{
-                    seri: 1, group: 1, hs_code: '84713020', pernyataan_lartas: 'NON',
-                    uraian: 'BARANG IMPOR', merk: 'TANPA MEREK', tipe: 'TANPA TIPE', spesifikasi: '-',
-                    negara_asal: 'CN', jumlah: 1, satuan: 'PCE', jumlah_kemasan: 1, kemasan: 'CT',
+                    seri: 1, group: 1, hs_code: '', pernyataan_lartas: 'NON',
+                    uraian: '', merk: 'TANPA MEREK', tipe: 'TANPA TIPE', spesifikasi: '-',
+                    negara_asal: this.w.entitas?.supplier_negara || '', jumlah: 1, satuan: 'PCE', jumlah_kemasan: 1, kemasan: 'CT',
                     netto: parseFloat(this.w.transaksi.netto || 1), bruto: parseFloat(this.w.transaksi.bruto || 1),
                     fob: parseFloat(this.w.transaksi.fob || 100),
                     tarif_bm: 0, tarif_ppn: 11, tarif_pph: 2.5,
@@ -1192,8 +1192,8 @@ window.bc20WizardManager = function bc20WizardManager() {
         openNewBarangModal() {
             this.editingBarangIndex = null;
             this.barangForm = {
-                seri: this.w.barang.length + 1, group: 1, hs_code: '84713020', pernyataan_lartas: 'NON',
-                uraian: '', merk: 'TANPA MEREK', tipe: 'TANPA TIPE', spesifikasi: '-', negara_asal: this.w.entitas?.supplier_negara || 'CN',
+                seri: this.w.barang.length + 1, group: 1, hs_code: '', pernyataan_lartas: 'NON',
+                uraian: '', merk: 'TANPA MEREK', tipe: 'TANPA TIPE', spesifikasi: '-', negara_asal: this.w.entitas?.supplier_negara || '',
                 jumlah: 1, satuan: 'PCE', satuan_cipl: '', jumlah_kemasan: 1, kemasan: 'CT', netto: 100, bruto: 110, fob: 1000,
                 tarif_bm: 0, tarif_ppn: 11, tarif_pph: 2.5,
                 kode_fasilitas_bm: '1', kode_fasilitas_ppn: '1', kode_fasilitas_pph: '1',
@@ -1363,7 +1363,7 @@ window.bc20WizardManager = function bc20WizardManager() {
                     merk: cols[6] || 'TANPA MEREK',
                     tipe: cols[7] || 'TANPA TIPE',
                     spesifikasi: '-',
-                    negara_asal: this.w.entitas?.supplier_negara || 'CN',
+                    negara_asal: this.w.entitas?.supplier_negara || '',
                     jumlah: jumlah,
                     satuan: satuan,
                     jumlah_kemasan: Math.max(1, Math.round(jumlah)),
@@ -1538,7 +1538,7 @@ window.bc20WizardManager = function bc20WizardManager() {
                 merk: 'TANPA MEREK',
                 tipe: 'TANPA TIPE',
                 spesifikasi: '-',
-                negara_asal: 'CN',
+                negara_asal: this.w.entitas?.supplier_negara || '',
                 jumlah: 1,
                 satuan: item.satuan || 'PCE',
                 satuan_cipl: '',

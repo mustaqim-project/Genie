@@ -1728,10 +1728,15 @@ class CeisaBtkiTariffSyncService
             $uraianIdRaw = trim((string) ($row[3] ?? ''));
             $uraianEnRaw = trim((string) ($row[5] ?? ''));
 
-            // Catat konteks Pos 4-digit (misal: 01.01 - Kuda, keledai...)
-            if ($no === '' && preg_match('/^\d{2}\.\d{2}$/', $code) && $uraianIdRaw !== '') {
-                $cleanHeading = trim((preg_replace('/\s+/', ' ', $uraianIdRaw) ?? $uraianIdRaw));
-                $currentHeading = "{$code} - {$cleanHeading}";
+            // Catat konteks Pos 4-digit dwibahasa ID + EN (misal: 01.01 - Kuda... (Live horses...))
+            if ($no === '' && preg_match('/^\d{2}\.\d{2}$/', $code) && ($uraianIdRaw !== '' || $uraianEnRaw !== '')) {
+                $cleanHeadingId = trim((preg_replace('/\s+/', ' ', $uraianIdRaw) ?? $uraianIdRaw));
+                $cleanHeadingEn = trim((preg_replace('/\s+/', ' ', $uraianEnRaw) ?? $uraianEnRaw));
+                $headingLabel = $cleanHeadingId !== '' ? $cleanHeadingId : $cleanHeadingEn;
+                if ($cleanHeadingId !== '' && $cleanHeadingEn !== '' && strcasecmp($cleanHeadingId, $cleanHeadingEn) !== 0) {
+                    $headingLabel .= " ({$cleanHeadingEn})";
+                }
+                $currentHeading = "{$code} - {$headingLabel}";
                 continue;
             }
 
