@@ -375,6 +375,7 @@ class DocumentExtractionService
                     ? $this->hsCodeService->getTariffAndLartas($cleanHs)
                     : ($desc !== '' ? $this->hsCodeService->classifyCommodity($desc, $jenisLayanan) : ['code' => null]);
 
+                $rawAiUnit = trim((string) ($aiItem['satuan_barang'] ?? ($aiItem['satuan_cipl'] ?? ($aiItem['unit'] ?? ''))));
                 $cargoItems[] = [
                     'nomor_urut' => (int) ($aiItem['nomor_urut'] ?? ($idx + 1)),
                     'uraian_barang' => $desc !== '' ? strtoupper($desc) : ($tariff['desc'] ?? 'COMMODITY'),
@@ -383,8 +384,10 @@ class DocumentExtractionService
                     'hs_legal_basis' => mb_substr((string) ($tariff['legal'] ?? 'AI Bundle Extraction BTKI 2022'), 0, 250),
                     'negara_asal' => mb_substr(strtoupper((string) ($aiItem['negara_asal'] ?? ($isExport ? 'ID' : ($exporterData['country'] ?? '')))), 0, 10),
                     'jumlah_kemasan' => (int) ($aiItem['jumlah_kemasan'] ?? 1),
+                    'jumlah_satuan' => (float) ($aiItem['jumlah_satuan'] ?? ($aiItem['qty'] ?? ($aiItem['jumlah_kemasan'] ?? 1))),
                     'jenis_kemasan' => $this->normalizeKemasanCode($aiItem['jenis_kemasan'] ?? ($packageData['jenis_kemasan'] ?? 'PK')),
-                    'satuan_barang' => strtoupper((string) ($aiItem['satuan_barang'] ?? ($tariff['satuan'] ?? 'PCE'))),
+                    'satuan_barang' => $this->normalizeSatuanCode($rawAiUnit, (string) ($tariff['satuan'] ?? 'PCE')),
+                    'satuan_cipl' => $rawAiUnit !== '' ? mb_strtoupper($rawAiUnit, 'UTF-8') : null,
                     'berat_netto' => (float) ($aiItem['berat_netto'] ?? 0),
                     'berat_bruto' => (float) ($aiItem['berat_bruto'] ?? 0),
                     'nilai_fob' => (float) ($aiItem['nilai_fob'] ?? 0),
@@ -3113,8 +3116,9 @@ PS1;
                     ? $this->hsCodeService->getTariffAndLartas(preg_replace('/[^0-9]/', '', $explicitHs))
                     : $this->hsCodeService->classifyCommodity($desc, $jenisLayanan);
 
+                $rawCiplUnit = trim((string) ($inv['unit'] ?? ($packingItems[$no]['unit'] ?? '')));
                 $satuanBarang = $this->normalizeSatuanCode(
-                    $inv['unit'] ?? ($packingItems[$no]['unit'] ?? null),
+                    $rawCiplUnit !== '' ? $rawCiplUnit : null,
                     (string) ($classified['satuan'] ?? 'PCE')
                 );
 
@@ -3129,6 +3133,7 @@ PS1;
                     'jumlah_satuan' => (float) $qty,
                     'jenis_kemasan' => $defaultPkgCode,
                     'satuan_barang' => $satuanBarang,
+                    'satuan_cipl' => $rawCiplUnit !== '' ? mb_strtoupper($rawCiplUnit, 'UTF-8') : null,
                     'berat_netto' => $nw,
                     'berat_bruto' => $gw,
                     'nilai_fob' => $fob,
@@ -3162,6 +3167,7 @@ PS1;
                     ? $this->hsCodeService->getTariffAndLartas(preg_replace('/[^0-9]/', '', $explicitHs))
                     : $this->hsCodeService->classifyCommodity($desc, $jenisLayanan);
 
+                $rawPlUnit = trim((string) ($pl['unit'] ?? ''));
                 $detectedItems[] = [
                     'nomor_urut' => $no,
                     'uraian_barang' => strtoupper($desc),
@@ -3172,7 +3178,8 @@ PS1;
                     'jumlah_kemasan' => (int) ($pl['pkg'] ?? 1),
                     'jumlah_satuan' => (float) ($pl['qty'] ?? $pl['pkg'] ?? 1),
                     'jenis_kemasan' => $defaultPkgCode,
-                    'satuan_barang' => $this->normalizeSatuanCode($pl['unit'] ?? null, (string) ($classified['satuan'] ?? 'PCE')),
+                    'satuan_barang' => $this->normalizeSatuanCode($rawPlUnit !== '' ? $rawPlUnit : null, (string) ($classified['satuan'] ?? 'PCE')),
+                    'satuan_cipl' => $rawPlUnit !== '' ? mb_strtoupper($rawPlUnit, 'UTF-8') : null,
                     'berat_netto' => $nw,
                     'berat_bruto' => $gw,
                     'nilai_fob' => $headerFob > 0 ? round($headerFob * $share, 2) : 0.0,
@@ -4365,6 +4372,7 @@ PS1;
                 'jumlah_satuan' => (float) $qty,
                 'jenis_kemasan' => $this->normalizeKemasanCode($packages['jenis_kemasan'] ?? 'PK'),
                 'satuan_barang' => $this->normalizeSatuanCode($detectedUnit, (string) ($classified['satuan'] ?? 'PCE')),
+                'satuan_cipl' => ($detectedUnit !== null && trim((string) $detectedUnit) !== '') ? mb_strtoupper(trim((string) $detectedUnit), 'UTF-8') : null,
                 'berat_netto' => $nw,
                 'berat_bruto' => $gw,
                 'nilai_fob' => $fob,

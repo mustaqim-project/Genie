@@ -288,6 +288,19 @@ if (!window.createProjectModalManagerRegistered) {
                     this.openQuickClient();
                 }
             },
+            async syncManualKurs(forceRefresh = false) {
+                try {
+                    const curr = encodeURIComponent(this.detected.currency || 'USD');
+                    const suffix = forceRefresh ? '?refresh=1' : '';
+                    const res = await fetch(`/ceisa/kurs/${curr}${suffix}`);
+                    if (res.ok) {
+                        const data = await res.json();
+                        if (data && data.nilai_kurs) {
+                            this.detected.ndbm_kurs = parseFloat(data.nilai_kurs);
+                        }
+                    }
+                } catch (_) {}
+            },
             validateBeforeSubmit(event) {
                 if (this.scanning) {
                     event.preventDefault();
@@ -1009,7 +1022,7 @@ if (!window.createProjectModalManagerRegistered) {
                     </div>
                     <div>
                         <label class="block font-semibold text-black dark:text-white mb-1 text-[12px]">Mata Uang (Valuta)</label>
-                        <select x-model="detected.currency" class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-black dark:text-white text-[13px] focus:outline-none focus:border-[#0284c7]">
+                        <select x-model="detected.currency" @change="syncManualKurs(false)" class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-black dark:text-white text-[13px] focus:outline-none focus:border-[#0284c7]">
                             <option value="USD">USD - US Dollar</option>
                             <option value="CNY">CNY - Chinese Yuan</option>
                             <option value="EUR">EUR - Euro</option>
@@ -1019,8 +1032,16 @@ if (!window.createProjectModalManagerRegistered) {
                         </select>
                     </div>
                     <div>
-                        <label class="block font-semibold text-black dark:text-white mb-1 text-[12px]">Kurs NDBM Pajak (Rp)</label>
-                        <input type="number" min="0" step="0.01" x-model="detected.ndbm_kurs" placeholder="15850" class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-black dark:text-white text-[13px] focus:outline-none focus:border-[#0284c7]">
+                        <div class="flex items-center justify-between mb-1">
+                            <label class="inline-flex items-center gap-1 font-semibold text-black dark:text-white text-[12px]">
+                                <i data-lucide="lock" class="w-3 h-3 text-slate-400"></i>
+                                <span>Kurs NDBM Pajak (Rp)</span>
+                            </label>
+                            <button type="button" @click="syncManualKurs(true)" class="text-[10px] font-bold text-[#0284c7] hover:underline cursor-pointer">↻ Sync KMK</button>
+                        </div>
+                        <input type="number" min="0" step="0.01" x-model="detected.ndbm_kurs" readonly tabindex="-1" placeholder="15850"
+                               title="Terkunci — gunakan tombol Sync KMK atau ubah Mata Uang untuk sinkronisasi kurs resmi"
+                               class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-slate-100/90 dark:bg-white/[0.04] text-black/80 dark:text-white/80 font-mono text-[13px] cursor-not-allowed select-none focus:outline-none">
                     </div>
                 </div>
 

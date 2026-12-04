@@ -312,5 +312,125 @@ class Bc20WizardAndPreviewTest extends TestCase
         $this->assertEquals(2, count($savedPayload['barang']));
         $this->assertGreaterThan(0, $savedPayload['pungutan']['TOTAL']['dibayar']);
     }
+
+    public function test_portal_share_button_and_modal_rendered_on_bc20_and_bc30_index_and_edit(): void
+    {
+        $client = \App\Models\Client::firstOrFail();
+
+        $bc20 = CeisaDocument::create([
+            'jenis_dokumen' => '20',
+            'nomor_aju' => '04032001234520261204000091',
+            'kode_kantor' => '040300',
+            'nama_kantor' => 'KPU Tanjung Priok',
+            'status' => 'DRAFT',
+            'raw_payload' => [],
+        ]);
+        $shp20 = Shipment::create([
+            'project_no' => 'SHP-SHARE-BC20',
+            'shipment_number' => 'SHP-SHARE-BC20',
+            'client_id' => $client->id,
+            'ceisa_document_id' => $bc20->id,
+            'type' => 'IMPORT',
+            'jenis_layanan' => 'IMPORT_BC20',
+            'nomor_bl_awb' => 'EGLV-SHARE-20',
+        ]);
+
+        $bc30 = CeisaDocument::create([
+            'jenis_dokumen' => '30',
+            'nomor_aju' => '04033001234520261204000092',
+            'kode_kantor' => '040300',
+            'nama_kantor' => 'KPU Tanjung Priok',
+            'status' => 'DRAFT',
+            'raw_payload' => [],
+        ]);
+        $shp30 = Shipment::create([
+            'project_no' => 'SHP-SHARE-BC30',
+            'shipment_number' => 'SHP-SHARE-BC30',
+            'client_id' => $client->id,
+            'ceisa_document_id' => $bc30->id,
+            'type' => 'EXPORT',
+            'jenis_layanan' => 'EXPORT_BC30',
+            'nomor_bl_awb' => 'EGLV-SHARE-30',
+        ]);
+
+        foreach ([
+            route('bc20.index'),
+            route('bc20.edit', $bc20->id),
+            route('bc30.index'),
+            route('bc30.edit', $bc30->id),
+        ] as $url) {
+            $res = $this->actingAs($this->editorUser)->get($url);
+            $res->assertOk();
+            $res->assertSee('openSharedPortalModalFromBtn(this)', false);
+            $res->assertSee('id="shared-portal-share-modal"', false);
+        }
+
+        // Pastikan endpoint generate-portal mengembalikan JSON token baru tanpa reload
+        $genRes = $this->actingAs($this->editorUser)->postJson(
+            route('core.document.generate-portal', $shp20->id),
+            ['duration_days' => 14]
+        );
+        $genRes->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('duration_days', 14);
+        $this->assertNotEmpty($genRes->json('portal_url'));
+    }
+
+    public function test_ndpbm_kurs_inputs_are_locked_and_sync_endpoint_supports_refresh(): void
+    {
+        $client = \App\Models\Client::firstOrFail();
+
+        $bc20 = CeisaDocument::create([
+            'jenis_dokumen' => '20',
+            'nomor_aju' => '04032001234520261204000095',
+            'kode_kantor' => '040300',
+            'nama_kantor' => 'KPU Tanjung Priok',
+            'status' => 'DRAFT',
+            'raw_payload' => [],
+        ]);
+        Shipment::create([
+            'project_no' => 'SHP-KURS-20',
+            'shipment_number' => 'SHP-KURS-20',
+            'client_id' => $client->id,
+            'ceisa_document_id' => $bc20->id,
+            'type' => 'IMPORT',
+            'jenis_layanan' => 'IMPORT_BC20',
+            'nomor_bl_awb' => 'EGLV-KURS-20',
+        ]);
+
+        $bc30 = CeisaDocument::create([
+            'jenis_dokumen' => '30',
+            'nomor_aju' => '04033001234520261204000096',
+            'kode_kantor' => '040300',
+            'nama_kantor' => 'KPU Tanjung Priok',
+            'status' => 'DRAFT',
+            'raw_payload' => [],
+        ]);
+        Shipment::create([
+            'project_no' => 'SHP-KURS-30',
+            'shipment_number' => 'SHP-KURS-30',
+            'client_id' => $client->id,
+            'ceisa_document_id' => $bc30->id,
+            'type' => 'EXPORT',
+            'jenis_layanan' => 'EXPORT_BC30',
+            'nomor_bl_awb' => 'EGLV-KURS-30',
+        ]);
+
+        foreach ([
+            route('bc20.create'),
+            route('bc20.edit', $bc20->id),
+            route('bc30.create'),
+            route('bc30.edit', $bc30->id),
+        ] as $url) {
+            $res = $this->actingAs($this->editorUser)->get($url);
+            $res->assertOk();
+            $res->assertSee('readonly tabindex="-1"', false);
+            $res->assertSee('KMK', false);
+        }
+
+        $kursRes = $this->actingAs($this->editorUser)->getJson('/ceisa/kurs/USD?refresh=1');
+        $kursRes->assertOk()->assertJsonPath('kode_valuta', 'USD');
+        $this->assertGreaterThan(0, (float) $kursRes->json('nilai_kurs'));
+    }
 }
 

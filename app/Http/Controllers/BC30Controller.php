@@ -147,7 +147,10 @@ class BC30Controller extends Controller implements HasMiddleware
         $filterLartas = $request->lartas;
         if ($filterLartas === 'yes' || $filterLartas === '1' || $filterLartas === 'no' || $filterLartas === '0') {
             $wantLartas = ($filterLartas === 'yes' || $filterLartas === '1');
-            $filtered = $query->with('shipment:id,ceisa_document_id,project_no,nomor_bl_awb,status_tahap')
+            $filtered = $query->with([
+                'shipment:id,ceisa_document_id,client_id,project_no,nomor_bl_awb,status_tahap,portal_token,portal_expires_at,portal_duration_days',
+                'shipment.client:id,name,phone,pic_phone',
+            ])
                 ->latest()
                 ->get();
             CeisaDocument::preloadLartasCache($filtered);
@@ -164,7 +167,10 @@ class BC30Controller extends Controller implements HasMiddleware
                 ['path' => \Illuminate\Pagination\Paginator::resolveCurrentPath(), 'query' => $request->query()]
             );
         } else {
-            $documents = $query->with('shipment:id,ceisa_document_id,project_no,nomor_bl_awb,status_tahap')
+            $documents = $query->with([
+                'shipment:id,ceisa_document_id,client_id,project_no,nomor_bl_awb,status_tahap,portal_token,portal_expires_at,portal_duration_days',
+                'shipment.client:id,name,phone,pic_phone',
+            ])
                 ->latest()
                 ->paginate(10)
                 ->withQueryString();
@@ -1987,6 +1993,7 @@ class BC30Controller extends Controller implements HasMiddleware
                     'ukuran' => (string) (($it['ukuran'] ?? '') ?: '-'),
                     'jumlahSatuan' => (float) ($it['jumlah_satuan'] ?? ($it['jumlah_kemasan'] ?? 1)),
                     'kodeSatuanBarang' => (string) ($it['satuan_barang'] ?? ($it['kode_satuan'] ?? 'PCE')),
+                    'satuanCipl' => !empty($it['satuan_cipl']) ? strtoupper(trim((string) $it['satuan_cipl'])) : null,
                     'jumlahKemasan' => (float) ($it['jumlah_kemasan'] ?? 1),
                     'kodeJenisKemasan' => (string) ($it['jenis_kemasan'] ?? ($kSync['jenis_kemasan'] ?? 'PK')),
                     'netto' => (float) ($it['berat_netto'] ?? 0),
@@ -2105,6 +2112,9 @@ class BC30Controller extends Controller implements HasMiddleware
             ]),
             'negara' => array_merge($fallbackNegara, \App\Models\CeisaReference::labeledOptions('negara', $fallbackNegara)),
             'incoterm' => \App\Models\CeisaReference::codes('incoterm', ['FOB', 'CIF', 'CFR', 'EXW', 'FCA']),
+            'satuan_labels' => \App\Models\CeisaReference::satuanOptionsWithCipl(),
+            'satuan' => array_keys(\App\Models\CeisaReference::satuanOptionsWithCipl()),
+            'satuan_cipl_hints' => \App\Models\CeisaReference::satuanCiplHintMap(),
             'ukuran_kontainer' => \App\Models\CeisaReference::codes('ukuran_kontainer', ['20', '40', '45', '60']),
             'bank_devisa' => \App\Models\CeisaReference::labeledOptions('bank_devisa', [
                 'BMRI' => 'BMRI - Bank Mandiri',
@@ -2199,6 +2209,7 @@ class BC30Controller extends Controller implements HasMiddleware
                 'ukuran' => (string) ($b['ukuran'] ?? '-'),
                 'jumlah' => (float) ($b['jumlahSatuan'] ?? ($b['jumlah'] ?? 1)),
                 'satuan' => (string) ($b['kodeSatuanBarang'] ?? ($b['satuan'] ?? 'KGM')),
+                'satuan_cipl' => (string) ($b['satuanCipl'] ?? ($b['satuan_cipl'] ?? '')),
                 'jumlah_kemasan' => (float) ($b['jumlahKemasan'] ?? ($b['jumlah_kemasan'] ?? 1)),
                 'kemasan' => (string) ($b['kodeJenisKemasan'] ?? ($b['jenisKemasan'] ?? 'PK')),
                 'netto' => (float) ($b['netto'] ?? 0),
@@ -2458,6 +2469,7 @@ class BC30Controller extends Controller implements HasMiddleware
                     'ukuran' => (string) ($b['ukuran'] ?? '-'),
                     'jumlahSatuan' => (float) ($b['jumlah'] ?? 1),
                     'kodeSatuanBarang' => (string) ($b['satuan'] ?? 'KGM'),
+                    'satuanCipl' => !empty($b['satuan_cipl']) ? strtoupper(trim((string) $b['satuan_cipl'])) : null,
                     'jumlahKemasan' => (float) ($b['jumlah_kemasan'] ?? 1),
                     'kodeJenisKemasan' => (string) ($b['kemasan'] ?? 'PK'),
                     'netto' => (float) ($b['netto'] ?? 0),

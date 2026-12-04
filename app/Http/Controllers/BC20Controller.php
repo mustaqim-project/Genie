@@ -142,7 +142,10 @@ class BC20Controller extends Controller implements HasMiddleware
         $filterLartas = $request->lartas;
         if ($filterLartas === 'yes' || $filterLartas === '1' || $filterLartas === 'no' || $filterLartas === '0') {
             $wantLartas = ($filterLartas === 'yes' || $filterLartas === '1');
-            $filtered = $query->latest()->get();
+            $filtered = $query->with([
+                'shipment:id,ceisa_document_id,client_id,project_no,nomor_bl_awb,status_tahap,portal_token,portal_expires_at,portal_duration_days',
+                'shipment.client:id,name,phone,pic_phone',
+            ])->latest()->get();
             CeisaDocument::preloadLartasCache($filtered);
             $filtered = $filtered->filter(fn ($d) => $wantLartas ? $d->lartas_info['has_lartas'] : !$d->lartas_info['has_lartas'])->values();
 
@@ -157,7 +160,10 @@ class BC20Controller extends Controller implements HasMiddleware
                 ['path' => \Illuminate\Pagination\Paginator::resolveCurrentPath(), 'query' => $request->query()]
             );
         } else {
-            $documents = $query->with('shipment:id,ceisa_document_id,project_no,nomor_bl_awb,status_tahap')
+            $documents = $query->with([
+                'shipment:id,ceisa_document_id,client_id,project_no,nomor_bl_awb,status_tahap,portal_token,portal_expires_at,portal_duration_days',
+                'shipment.client:id,name,phone,pic_phone',
+            ])
                 ->latest()
                 ->paginate(10)
                 ->withQueryString();
@@ -1825,6 +1831,7 @@ class BC20Controller extends Controller implements HasMiddleware
                     'kodeNegaraAsal' => strtoupper((string) ($it['negara_asal'] ?? ($eSync['supplier_negara'] ?? 'CN'))),
                     'jumlahSatuan' => (float) ($it['jumlah_satuan'] ?? ($it['jumlah_kemasan'] ?? 1)),
                     'kodeSatuanBarang' => (string) ($it['satuan_barang'] ?? ($it['kode_satuan'] ?? 'PCE')),
+                    'satuanCipl' => !empty($it['satuan_cipl']) ? strtoupper(trim((string) $it['satuan_cipl'])) : null,
                     'jumlahKemasan' => (float) ($it['jumlah_kemasan'] ?? 1),
                     'kodeJenisKemasan' => (string) ($it['jenis_kemasan'] ?? ($mSync['jenis_kemasan'] ?? 'PK')),
                     'netto' => (float) ($it['berat_netto'] ?? 0),
@@ -1978,7 +1985,9 @@ class BC20Controller extends Controller implements HasMiddleware
                 'LAI' => 'LAI - Transaksi Lainnya',
             ]),
             'incoterm' => \App\Models\CeisaReference::codes('incoterm', ['CIF', 'FOB', 'CFR', 'EXW', 'FCA', 'CIP', 'DDP']),
-            'satuan' => \App\Models\CeisaReference::codes('satuan', ['PCE', 'TNE', 'KGM', 'SET', 'C62', 'CT', 'LTR', 'MTR', 'DZN']),
+            'satuan_labels' => \App\Models\CeisaReference::satuanOptionsWithCipl(),
+            'satuan' => array_keys(\App\Models\CeisaReference::satuanOptionsWithCipl()),
+            'satuan_cipl_hints' => \App\Models\CeisaReference::satuanCiplHintMap(),
             'fasilitas_tarif' => \App\Models\CeisaReference::options('fasilitas_tarif') ?: [
                 '1' => 'Dibayar',
                 '2' => 'Ditanggung Pemerintah',
@@ -2029,6 +2038,7 @@ class BC20Controller extends Controller implements HasMiddleware
                 'negara_asal' => (string) ($b['kodeNegaraAsal'] ?? 'CN'),
                 'jumlah' => (float) ($b['jumlahSatuan'] ?? ($b['jumlah'] ?? 1)),
                 'satuan' => (string) ($b['kodeSatuanBarang'] ?? ($b['satuan'] ?? 'PCE')),
+                'satuan_cipl' => (string) ($b['satuanCipl'] ?? ($b['satuan_cipl'] ?? '')),
                 'jumlah_kemasan' => (float) ($b['jumlahKemasan'] ?? ($b['jumlah_kemasan'] ?? 1)),
                 'kemasan' => (string) ($b['kodeJenisKemasan'] ?? ($b['jenisKemasan'] ?? 'CT')),
                 'netto' => (float) ($b['netto'] ?? 0),

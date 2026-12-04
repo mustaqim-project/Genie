@@ -245,7 +245,8 @@ class CeisaApiController extends Controller
     public function getKurs(string $valuta, Request $request): JsonResponse
     {
         $date = $request->query('tanggal');
-        $kurs = $this->kursService->getActiveKurs($valuta, $date);
+        $forceRefresh = $request->boolean('refresh');
+        $kurs = $this->kursService->getActiveKurs($valuta, $date, $forceRefresh);
 
         return response()->json($kurs);
     }

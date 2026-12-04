@@ -785,13 +785,17 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                 </div>
                 <div>
                     <div class="flex items-center justify-between mb-1">
-                        <label class="font-semibold text-slate-700 dark:text-slate-300">Kurs KMK (NDPBM) Rp *</label>
-                        <button type="button" onclick="fetchKurs(document.getElementById('kode_valuta').value)" class="text-[10px] text-[#0284c7] hover:underline font-bold">Refresh Kurs</button>
+                        <label class="inline-flex items-center gap-1 font-semibold text-slate-700 dark:text-slate-300">
+                            <i data-lucide="lock" class="w-3 h-3 text-slate-400"></i>
+                            <span>Kurs KMK (NDPBM) Rp *</span>
+                        </label>
+                        <button type="button" onclick="fetchKurs(document.getElementById('kode_valuta').value, true)" class="text-[10px] text-[#0284c7] hover:underline font-bold cursor-pointer">↻ Sync KMK</button>
                     </div>
-                    <input type="number" step="0.01" name="ndbm_kurs" id="ndbm_kurs" 
-                           value="{{ old('ndbm_kurs', $activeKurs['nilai_kurs'] ?? ($selectedShipment?->ndbm_kurs ?? '')) }}" 
-                           placeholder="0.00"
-                           class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 dark:bg-[#2C2C2E] font-mono font-bold text-emerald-700 dark:text-emerald-400 tabular-nums" required oninput="calculateCif()">
+                    <input type="number" step="0.01" name="ndbm_kurs" id="ndbm_kurs"
+                           value="{{ old('ndbm_kurs', $activeKurs['nilai_kurs'] ?? ($selectedShipment?->ndbm_kurs ?? '')) }}"
+                           placeholder="0.00" readonly tabindex="-1"
+                           title="Terkunci — gunakan tombol Sync KMK atau ubah Valuta untuk sinkronisasi kurs resmi"
+                           class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-slate-100/90 dark:bg-white/[0.04] font-mono font-bold text-emerald-700 dark:text-emerald-400 tabular-nums cursor-not-allowed select-none" required>
                 </div>
                 <div>
                     <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Nilai FOB *</label>
@@ -990,7 +994,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
 </div>
 
 <script>
-    async function fetchKurs(valuta) {
+    async function fetchKurs(valuta, forceRefresh = false) {
         if (!valuta) return;
         const kursInput = document.getElementById('ndbm_kurs');
         const badge = document.getElementById('kmkBadge');
@@ -998,7 +1002,8 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
 
         kursInput.classList.add('opacity-50');
         try {
-            const res = await fetch(`/ceisa/kurs/${valuta}`);
+            const suffix = forceRefresh ? '?refresh=1' : '';
+            const res = await fetch(`/ceisa/kurs/${encodeURIComponent(valuta)}${suffix}`);
             const data = await res.json();
             if (data && data.nilai_kurs) {
                 kursInput.value = parseFloat(data.nilai_kurs).toFixed(2);

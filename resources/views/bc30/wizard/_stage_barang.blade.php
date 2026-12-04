@@ -151,7 +151,11 @@
                             <div class="text-[10px] text-slate-400" x-text="(item.merk && item.merk !== '-' ? 'Merek: ' + item.merk + ' | ' : '') + 'Daerah Asal: ' + (item.daerah_asal || '3171')"></div>
                         </td>
                         <td class="px-3 py-3 text-right font-mono tabular-nums">
-                            <span x-text="formatNumber(item.jumlah)"></span> <span class="text-slate-400 text-[10px]" x-text="item.satuan"></span>
+                            <div>
+                                <span x-text="formatNumber(item.jumlah)"></span> <span class="text-slate-400 text-[10px]" x-text="item.satuan"></span>
+                            </div>
+                            <div x-show="getCiplUnitHint(item)" class="text-[9px] text-slate-400 mt-0.5"
+                                 x-text="'CIPL: ' + getCiplUnitHint(item)"></div>
                         </td>
                         <td class="px-3 py-3 text-right font-mono tabular-nums" x-text="formatNumber(item.netto)"></td>
                         <td class="px-3 py-3 text-right font-mono font-bold tabular-nums text-slate-900 dark:text-white" x-text="formatNumber(item.fob)"></td>

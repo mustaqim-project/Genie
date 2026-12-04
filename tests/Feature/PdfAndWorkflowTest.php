@@ -125,4 +125,36 @@ class PdfAndWorkflowTest extends TestCase
         $responseQuo = $this->actingAs($admin)->get("/print/quotations/{$quotation->id}");
         $responseQuo->assertStatus(200);
     }
+
+    public function test_pdf_download_excludes_screen_control_buttons(): void
+    {
+        $admin = User::where('email', 'admin@agungtrans.co.id')->first();
+        $shipment = Shipment::with(['client', 'ceisaDocument', 'items.customsDocuments', 'itemCustomsDocuments', 'documents'])->first();
+        $this->assertNotNull($shipment);
+
+        // Screen preview tetap menampilkan toolbar tombol
+        $screenPib = view('pdf.pib', ['shipment' => $shipment])->render();
+        $this->assertStringContainsString('Cetak / Simpan PDF', $screenPib);
+        $this->assertStringContainsString('Download PDF Langsung', $screenPib);
+
+        // Mode PDF download harus bebas tombol kontrol & preview banner
+        $pdfPibHtml = view('pdf.pib', ['shipment' => $shipment, 'isPdf' => true])->render();
+        $this->assertStringNotContainsString('Cetak / Simpan PDF', $pdfPibHtml);
+        $this->assertStringNotContainsString('Download PDF Langsung', $pdfPibHtml);
+        $this->assertStringNotContainsString('Pratinjau Dokumen BC 2.0', $pdfPibHtml);
+
+        $pdfPebHtml = view('pdf.peb', ['shipment' => $shipment, 'isPdf' => true])->render();
+        $this->assertStringNotContainsString('Cetak Dokumen / Simpan PDF', $pdfPebHtml);
+        $this->assertStringNotContainsString('Pratinjau Dokumen Pabean Resmi BC 3.0', $pdfPebHtml);
+
+        $dlPib = $this->actingAs($admin)->get("/print/shipments/{$shipment->id}/pib?download=1");
+        $dlPib->assertStatus(200);
+        $this->assertStringContainsString('application/pdf', (string) $dlPib->headers->get('content-type'));
+        $this->assertStringStartsWith('%PDF-', $dlPib->getContent());
+
+        $dlPeb = $this->actingAs($admin)->get("/print/shipments/{$shipment->id}/peb?download=1");
+        $dlPeb->assertStatus(200);
+        $this->assertStringContainsString('application/pdf', (string) $dlPeb->headers->get('content-type'));
+        $this->assertStringStartsWith('%PDF-', $dlPeb->getContent());
+    }
 }

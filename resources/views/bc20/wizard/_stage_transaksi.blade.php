@@ -21,14 +21,21 @@
             </div>
             <div>
                 <div class="flex items-center justify-between mb-1">
-                    <label class="block font-semibold text-slate-600 dark:text-slate-300">NDPBM (Kurs) <span class="text-rose-500">*</span></label>
-                    <button type="button" @click="fetchActiveKurs(true)" :disabled="kursLoading"
-                            class="text-[10px] font-bold text-[#0284c7] hover:underline inline-flex items-center gap-1 cursor-pointer">
+                    <label class="inline-flex items-center gap-1 font-semibold text-slate-600 dark:text-slate-300">
+                        <i data-lucide="lock" class="w-3 h-3 text-slate-400"></i>
+                        <span>NDPBM (Kurs) <span class="text-rose-500">*</span></span>
+                    </label>
+                    <button type="button" @click="fetchActiveKurs(true, true)" :disabled="kursLoading || isReadOnly"
+                            class="text-[10px] font-bold text-[#0284c7] hover:underline inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                            title="Sinkronkan Kurs KMK resmi (terkunci dari edit manual untuk mencegah human error)">
                         <span x-text="kursLoading ? 'Memuat...' : '↻ Sync KMK'"></span>
                     </button>
                 </div>
-                <input type="number" step="0.01" x-model.number="w.transaksi.ndbm_kurs" @input="recalculatePungutan()" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono tabular-nums">
+                <input type="number" step="0.01" x-model.number="w.transaksi.ndbm_kurs" readonly tabindex="-1"
+                       title="Terkunci — gunakan tombol Sync KMK atau ubah Valuta untuk sinkronisasi kurs resmi"
+                       class="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-slate-100/90 dark:bg-white/[0.04] text-slate-700 dark:text-slate-200 font-mono tabular-nums cursor-not-allowed select-none">
                 <div class="text-[9px] text-slate-400 mt-0.5 truncate" x-show="kmkInfo?.nomor_kmk" x-text="(kmkInfo?.nomor_kmk || '') + (kmkInfo?.periode ? ' (' + kmkInfo.periode + ')' : '')"></div>
+                <div class="text-[9px] text-slate-400 dark:text-slate-500 mt-0.5">Terkunci · hanya diperbarui via Sync KMK</div>
             </div>
         </div>
 

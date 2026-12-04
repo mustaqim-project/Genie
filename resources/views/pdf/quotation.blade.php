@@ -89,6 +89,7 @@
 </head>
 <body>
 
+    @if(empty($isPdf))
     <div class="no-print" style="background: #1e293b; color: white; padding: 10px 15px; margin-bottom: 15px; border-radius: 6px; display: flex; justify-content: space-between; align-items: center;">
         <div>
             <strong style="font-size: 11pt;">Surat Penawaran Harga (Quotation) Forwarder & PPJK</strong>
@@ -100,6 +101,7 @@
             </button>
         </div>
     </div>
+    @endif
 
     <!-- Kop PT Agung Trans Solusindo -->
     <table class="header-table">

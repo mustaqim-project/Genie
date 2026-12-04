@@ -81,17 +81,22 @@
 </head>
 <body>
 
+    @if(empty($isPdf))
     <div class="no-print" style="background: #1e293b; color: white; padding: 10px 15px; margin-bottom: 15px; border-radius: 6px; display: flex; justify-content: space-between; align-items: center;">
         <div>
             <strong style="font-size: 11pt;">Pratinjau Dokumen Pabean Resmi BC 3.0 (PEB)</strong>
             <span style="font-size: 9pt; color: #94a3b8; margin-left: 10px;">ID Shipment: {{ $shipment->id }}</span>
         </div>
-        <div>
+        <div style="display: flex; gap: 8px;">
             <button onclick="window.print()" style="background: #10b981; color: white; border: none; padding: 6px 14px; border-radius: 4px; font-weight: bold; cursor: pointer;">
                 Cetak Dokumen / Simpan PDF
             </button>
+            <a href="?download=1" style="background: #0284c7; color: white; text-decoration: none; padding: 6px 14px; border-radius: 4px; font-weight: bold; display: inline-block;">
+                Download PDF Langsung
+            </a>
         </div>
     </div>
+    @endif
 
     <!-- Header Resmi DJBC -->
     <div class="header">

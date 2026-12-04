@@ -29,6 +29,7 @@ window.bc20WizardManager = function bc20WizardManager() {
     const initialWizard = @json($wizardState);
     const initialFiles = @json($previewFiles);
     const docLabels = @json($refOptions['kode_dokumen']);
+    const satuanCiplHints = @json($refOptions['satuan_cipl_hints'] ?? \App\Models\CeisaReference::satuanCiplHintMap());
     const initialCompliance = @json($initialComplianceData);
     const initialKmkInfo = @json($initialKmkInfo);
     const aiOptions = @json($wizardAiOptions);
@@ -546,6 +547,7 @@ window.bc20WizardManager = function bc20WizardManager() {
                         negara_asal: it.negara_asal || s.entitas?.supplier_negara || '',
                         jumlah: Number(it.jumlah_satuan ?? it.jumlah_kemasan ?? 1),
                         satuan: it.satuan_barang || it.kode_satuan || 'PCE',
+                        satuan_cipl: it.satuan_cipl || '',
                         jumlah_kemasan: Number(it.jumlah_kemasan ?? 1),
                         kemasan: it.jenis_kemasan || s.kemasan?.jenis_kemasan || 'PK',
                         netto: Number(it.berat_netto ?? 0),
@@ -1003,10 +1005,11 @@ window.bc20WizardManager = function bc20WizardManager() {
         computedCifRupiah() {
             return Math.round(this.computedCifValuta() * parseFloat(this.w.transaksi.ndbm_kurs || 0));
         },
-        async fetchActiveKurs(notify = true) {
+        async fetchActiveKurs(notify = true, forceRefresh = false) {
             this.kursLoading = true;
             try {
-                const res = await fetch('/ceisa/kurs/' + encodeURIComponent(this.w.transaksi.kode_valuta || 'USD'));
+                const suffix = forceRefresh ? '?refresh=1' : '';
+                const res = await fetch('/ceisa/kurs/' + encodeURIComponent(this.w.transaksi.kode_valuta || 'USD') + suffix);
                 if (res.ok) {
                     const data = await res.json();
                     if (data.nilai_kurs) {
@@ -1097,12 +1100,23 @@ window.bc20WizardManager = function bc20WizardManager() {
             this.barangForm = {
                 seri: this.w.barang.length + 1, group: 1, hs_code: '84713020', pernyataan_lartas: 'NON',
                 uraian: '', merk: 'TANPA MEREK', tipe: 'TANPA TIPE', spesifikasi: '-', negara_asal: this.w.entitas?.supplier_negara || 'CN',
-                jumlah: 1, satuan: 'PCE', jumlah_kemasan: 1, kemasan: 'CT', netto: 100, bruto: 110, fob: 1000,
+                jumlah: 1, satuan: 'PCE', satuan_cipl: '', jumlah_kemasan: 1, kemasan: 'CT', netto: 100, bruto: 110, fob: 1000,
                 tarif_bm: 0, tarif_ppn: 11, tarif_pph: 2.5,
                 kode_fasilitas_bm: '1', kode_fasilitas_ppn: '1', kode_fasilitas_pph: '1',
                 barang_dokumen: [], hs_info: ''
             };
             this.barangModalOpen = true;
+        },
+        getCiplUnitHint(itemOrCode) {
+            if (!itemOrCode) return '';
+            if (typeof itemOrCode === 'string') {
+                const code = itemOrCode.toUpperCase().trim();
+                return satuanCiplHints[code] || '';
+            }
+            const code = String(itemOrCode.satuan || '').toUpperCase().trim();
+            const raw = String(itemOrCode.satuan_cipl || '').toUpperCase().trim();
+            if (raw && raw !== code) return raw;
+            return satuanCiplHints[code] || '';
         },
         openEditBarangModal(origIdx) {
             this.editingBarangIndex = origIdx;
@@ -1427,6 +1441,7 @@ window.bc20WizardManager = function bc20WizardManager() {
                 negara_asal: 'CN',
                 jumlah: 1,
                 satuan: item.satuan || 'PCE',
+                satuan_cipl: '',
                 jumlah_kemasan: 1,
                 kemasan: 'CT',
                 netto: 100,
@@ -1640,6 +1655,9 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                aria-label="Cockpit Tracking Dokumen (11 Pos Operasional)">
                 <i data-lucide="compass" class="w-4 h-4"></i>
             </a>
+
+            <!-- Share ke Client (Portal Pelacakan Klien) -->
+            @include('core.components.portal_share_button', ['shipment' => $shipment, 'size' => 'md'])
 
             <!-- Toggle AI / Vision OCR + Tombol Cerdas Sinkron Ulang -->
             <button type="button" @click="toggleAiExtraction()" x-show="!isReadOnly"
@@ -2034,6 +2052,8 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
         </div>
     </form>
 </div>
+
+@include('core.components.portal_share_modal')
 
 @push('scripts')
 <!-- PDF.js Engine di-load setelah bc20WizardManager siap untuk mencegah race condition -->

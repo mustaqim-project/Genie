@@ -73,6 +73,7 @@
 </head>
 <body>
 
+    @if(empty($isPdf))
     <div class="no-print" style="background: #1e293b; color: white; padding: 10px 15px; margin-bottom: 15px; border-radius: 6px; display: flex; justify-content: space-between; align-items: center;">
         <div>
             <strong style="font-size: 11pt;">Cetak Kode Billing MPN G3 / SSPCP DJBC</strong>
@@ -84,6 +85,7 @@
             </button>
         </div>
     </div>
+    @endif
 
     <!-- Header DJBC -->
     <div class="header">

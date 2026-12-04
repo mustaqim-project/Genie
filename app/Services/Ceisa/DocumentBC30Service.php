@@ -219,6 +219,7 @@ class DocumentBC30Service
                 'ukuran' => $ukuran !== '' ? $ukuran : '-',
                 'spesifikasiLain' => $item['spesifikasi'] ?? ($item['spesifikasiLain'] ?? '-'),
                 'kodeSatuanBarang' => $satuan !== '' ? $satuan : 'KGM',
+                'satuanCipl' => !empty($item['satuan_cipl'] ?? ($item['satuanCipl'] ?? null)) ? strtoupper(trim((string) ($item['satuan_cipl'] ?? $item['satuanCipl']))) : null,
                 'jumlahSatuan' => $itemJumlah,
                 'jumlahKemasan' => (float) max(1, $itemKemasanCount),
                 'kodeJenisKemasan' => $jenisKemasan !== '' ? $jenisKemasan : 'PK',

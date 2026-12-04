@@ -1081,12 +1081,23 @@ TXT;
         $this->assertEquals(0.0, (float) $pphTarifItem3);
         $this->assertGreaterThan(0, (float) $payload['pungutan']['PPH']['dibayar']);
 
-        // 5. Tab Pernyataan default JOHANA MEGAWATI
+        // 5. Tab Pernyataan default JOHANA MEGAWATI & UI BC 2.0 menampilkan label satuan CEISA + padanan CIPL lengkap
         $this->assertSame('JOHANA MEGAWATI', $payload['namaTtd']);
+        $this->assertSame('MT', $payload['barang'][0]['satuanCipl'] ?? null);
+        $this->assertSame('PCS', $payload['barang'][1]['satuanCipl'] ?? null);
+        $this->assertSame('PACK', $payload['barang'][2]['satuanCipl'] ?? null);
+
+        $serializedOfficial = \App\Services\Ceisa\CeisaPayloadSerializer::serialize($payload, '20');
+        $this->assertSame('TNE', $serializedOfficial['barang'][0]['kodeSatuanBarang']);
+        $this->assertArrayNotHasKey('satuanCipl', $serializedOfficial['barang'][0]);
+
         $this->actingAs($this->admin)
             ->get(route('bc20.edit', $ceisaDoc->id))
             ->assertOk()
-            ->assertSee('JOHANA MEGAWATI');
+            ->assertSee('JOHANA MEGAWATI')
+            ->assertSee('TNE - Metric Ton (MT')
+            ->assertSee('PCE - Piece (PCS')
+            ->assertSee('PK - Package (PACK');
     }
 
     public function test_pengangkut_vessel_voyage_pol_and_bottom_of_page_invoice_extraction(): void
@@ -1215,16 +1226,19 @@ TXT;
         $this->assertSame('JOSS PAPER', $items[0]['uraian_barang']);
         $this->assertEquals(7.92, (float) $items[0]['jumlah_satuan']);
         $this->assertSame('TNE', $items[0]['satuan_barang']);
+        $this->assertSame('MT', $items[0]['satuan_cipl']);
         $this->assertEquals(285.12, (float) $items[0]['nilai_fob']);
 
         $this->assertSame('PARAFFIN OIL', $items[1]['uraian_barang']);
         $this->assertEquals(4500.0, (float) $items[1]['jumlah_satuan']);
         $this->assertSame('PCE', $items[1]['satuan_barang']);
+        $this->assertSame('PCS', $items[1]['satuan_cipl']);
         $this->assertEquals(148500.0, (float) $items[1]['nilai_fob']);
 
         $this->assertSame('CANDLES 1 DAY', $items[2]['uraian_barang']);
         $this->assertEquals(960.0, (float) $items[2]['jumlah_satuan']);
         $this->assertSame('PK', $items[2]['satuan_barang']);
+        $this->assertSame('PACK', $items[2]['satuan_cipl']);
         $this->assertEquals(380.0, (float) $items[2]['nilai_fob']);
 
         // 2. Uji multi-bahasa (Indonesia, Mandarin, Jerman/Inggris) & satuan yang menempel di Qty

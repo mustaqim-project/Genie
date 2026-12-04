@@ -220,6 +220,7 @@ class DocumentBC20Service
                 'kodeKondisiBarang' => $item['kode_kondisi'] ?? '1', // 1: Baik, 2: Baru
                 'kodeNegaraAsal' => $item['negara_asal'] ?? ($item['kodeNegaraAsal'] ?? $supplierNegara),
                 'kodeSatuanBarang' => $satuan,
+                'satuanCipl' => !empty($item['satuan_cipl'] ?? ($item['satuanCipl'] ?? null)) ? strtoupper(trim((string) ($item['satuan_cipl'] ?? $item['satuanCipl']))) : null,
                 'jumlahSatuan' => $itemJumlah,
                 'jumlahKemasan' => (float) ($item['jumlah_kemasan'] ?? ($item['jumlahKemasan'] ?? $itemJumlah)),
                 'kodeJenisKemasan' => $jenisKemasan,

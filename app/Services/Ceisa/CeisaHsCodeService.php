@@ -1775,6 +1775,7 @@ class CeisaHsCodeService
 
             $matchedDocItem = $docItemsByUrut[$item['nomor_urut'] ?? $item['seri_barang']] ?? null;
             $itemSatuan = (string) ($matchedDocItem['satuan_barang'] ?? ($item['satuan'] ?? 'PCE'));
+            $itemSatuanCipl = (string) ($matchedDocItem['satuan_cipl'] ?? ($item['satuan_cipl'] ?? ''));
             $itemJumlahSatuan = (float) ($matchedDocItem['jumlah_satuan'] ?? $item['jumlah_kemasan']);
 
             $barangPayload[] = [
@@ -1800,6 +1801,7 @@ class CeisaHsCodeService
                 'satuan' => $itemSatuan,
                 'kode_satuan' => $itemSatuan,
                 'kodeSatuanBarang' => $itemSatuan,
+                'satuanCipl' => $itemSatuanCipl !== '' ? strtoupper($itemSatuanCipl) : null,
                 'netto' => $item['berat_netto'],
                 'bruto' => $item['berat_bruto'],
                 'cif' => $item['nilai_fob'],

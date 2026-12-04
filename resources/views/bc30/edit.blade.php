@@ -16,6 +16,7 @@
     $initialWizardJson = json_encode($wizardState ?? [], $jsonFlags) ?: '{}';
     $initialFilesJson = json_encode($previewFiles ?? [], $jsonFlags) ?: '[]';
     $docLabelsJson = json_encode($docLabels, $jsonFlags) ?: '{}';
+    $satuanCiplHintsJson = json_encode($refOptions['satuan_cipl_hints'] ?? \App\Models\CeisaReference::satuanCiplHintMap(), $jsonFlags) ?: '{}';
     $initialComplianceJson = json_encode($complianceData, $jsonFlags) ?: '{"valid":true,"score":100,"errors":[],"warnings":[]}';
     $aiOptionsJson = json_encode($wizardAiOptions, $jsonFlags) ?: '{"configured":false,"default_model":"ag/gemini-3.8-flash-high","models":[]}';
 @endphp
@@ -24,6 +25,7 @@ function bc30WizardManager() {
     const initialWizard = {!! $initialWizardJson !!};
     const initialFiles = {!! $initialFilesJson !!};
     const docLabels = {!! $docLabelsJson !!};
+    const satuanCiplHints = {!! $satuanCiplHintsJson !!};
     const initialCompliance = {!! $initialComplianceJson !!};
     const aiOptions = {!! $aiOptionsJson !!};
 
@@ -391,7 +393,8 @@ function bc30WizardManager() {
         async fetchActiveKurs(notify = true) {
             this.kursLoading = true;
             try {
-                const res = await fetch('/ceisa/kurs/' + encodeURIComponent(this.w.transaksi.kode_valuta || 'USD'));
+                const suffix = notify ? '?refresh=1' : '';
+                const res = await fetch('/ceisa/kurs/' + encodeURIComponent(this.w.transaksi.kode_valuta || 'USD') + suffix);
                 if (res.ok) {
                     const data = await res.json();
                     if (data.nilai_kurs) {
@@ -518,6 +521,7 @@ function bc30WizardManager() {
                 tipe: prefill.tipe || '-',
                 jumlah: prefill.jumlah || 1,
                 satuan: prefill.satuan || 'KGM',
+                satuan_cipl: prefill.satuan_cipl || '',
                 jumlah_kemasan: prefill.jumlah_kemasan || 1,
                 kemasan: prefill.kemasan || 'PK',
                 netto: prefill.netto || 0,
@@ -582,6 +586,18 @@ function bc30WizardManager() {
             } finally {
                 this.syncingRates = false;
             }
+        },
+
+        getCiplUnitHint(itemOrCode) {
+            if (!itemOrCode) return '';
+            if (typeof itemOrCode === 'string') {
+                const code = itemOrCode.toUpperCase().trim();
+                return satuanCiplHints[code] || '';
+            }
+            const code = String(itemOrCode.satuan || '').toUpperCase().trim();
+            const raw = String(itemOrCode.satuan_cipl || '').toUpperCase().trim();
+            if (raw && raw !== code) return raw;
+            return satuanCiplHints[code] || '';
         },
 
         isBarangDocLinked(seriDok) {
@@ -919,6 +935,7 @@ function bc30WizardManager() {
                             ukuran: it.ukuran || '-',
                             jumlah: Number(it.jumlah_satuan ?? it.jumlah_kemasan ?? 1),
                             satuan: it.satuan_barang || it.kode_satuan || 'PCE',
+                            satuan_cipl: it.satuan_cipl || '',
                             jumlah_kemasan: Number(it.jumlah_kemasan ?? 1),
                             kemasan: it.jenis_kemasan || sd.kemasan?.jenis_kemasan || 'PK',
                             netto: Number(it.berat_netto ?? 0),
@@ -1189,6 +1206,9 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                aria-label="Cockpit Tracking Dokumen (11 Pos Operasional)">
                 <i data-lucide="compass" class="w-4 h-4"></i>
             </a>
+
+            <!-- Share ke Client (Portal Pelacakan Klien) -->
+            @include('core.components.portal_share_button', ['shipment' => $shipment, 'size' => 'md'])
 
             <!-- Toggle AI / Vision OCR + Tombol Cerdas Sinkron Ulang -->
             <button type="button" @click="toggleAiExtraction()" x-show="!isReadOnly"
@@ -1633,8 +1653,17 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                         <input type="number" step="0.0001" x-model.number="barangForm.jumlah" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono">
                     </div>
                     <div>
-                        <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Kode Satuan</label>
-                        <input type="text" x-model="barangForm.satuan" placeholder="KGM, PCE, TNE" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white uppercase font-mono font-bold">
+                        <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Kode Satuan (CEISA 4.0)</label>
+                        @php
+                            $bc30SatuanLabels = $refOptions['satuan_labels'] ?? \App\Models\CeisaReference::satuanOptionsWithCipl();
+                        @endphp
+                        <select x-model="barangForm.satuan" @change="barangForm.satuan_cipl = ''" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono font-bold">
+                            @foreach($bc30SatuanLabels as $satCode => $satLabel)
+                                <option value="{{ $satCode }}">{{ $satLabel }}</option>
+                            @endforeach
+                        </select>
+                        <p x-show="getCiplUnitHint(barangForm)" class="text-[10px] text-slate-400 mt-1 font-mono"
+                           x-text="'Padanan CIPL: ' + getCiplUnitHint(barangForm)"></p>
                     </div>
                     <div>
                         <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Berat Netto (KG)</label>
@@ -1715,6 +1744,8 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
         </div>
     </div>
 </div>
+
+@include('core.components.portal_share_modal')
 
 @push('scripts')
 <script src="{{ asset('vendor/pdfjs/pdf.min.js') }}"></script>

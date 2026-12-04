@@ -177,6 +177,7 @@
 </head>
 <body x-data="{ showEditModal: false, activeTab: 'surat' }">
 
+    @if(empty($isPdf))
     <!-- TOPBAR OPERASIONAL (NO-PRINT) -->
     <div class="no-print" style="position: sticky; top: 0; z-index: 1000; background: #0f172a; color: white; padding: 12px 24px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #1e293b;">
         <div style="display: flex; align-items: center; gap: 14px;">
@@ -214,6 +215,7 @@
             </button>
         </div>
     </div>
+    @endif
 
     <!-- KERTAS SURAT RESMI (PRINTABLE CANVAS) -->
     <div class="page-container">
@@ -336,6 +338,7 @@
         </table>
     </div>
 
+    @if(empty($isPdf))
     <!-- MODAL EDIT TEMPLATE & KALIMAT SURAT (ZERO HARDCODING) -->
     <div x-show="showEditModal" x-cloak class="no-print modal-overlay" @keydown.escape.window="showEditModal = false">
         <div class="modal-box" @click.outside="showEditModal = false">
@@ -454,5 +457,6 @@
             document.getElementById('jsonTemplateValue').value = JSON.stringify(payload);
         });
     </script>
+    @endif
 </body>
 </html>

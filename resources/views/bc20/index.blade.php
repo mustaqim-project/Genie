@@ -390,6 +390,8 @@
                                         <i data-lucide="compass" class="w-4 h-4"></i>
                                     </a>
 
+                                    @include('core.components.portal_share_button', ['shipment' => $doc->shipment, 'size' => 'sm'])
+
                                     @if($doc->isEditable() && (auth()->user()->isSuperAdmin() || auth()->user()->hasAnyPermission(['document.edit', 'document.edit_after_ceisa'])))
                                         <a href="{{ route('bc20.edit', $doc->id) }}"
                                            class="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-amber-300 dark:border-amber-800 bg-amber-50/80 dark:bg-amber-950/40 hover:bg-amber-100 dark:hover:bg-amber-900/60 text-amber-700 dark:text-amber-400 transition-colors"
@@ -659,4 +661,5 @@
     'clients' => $clients,
     'vendors' => $vendors
 ])
+@include('core.components.portal_share_modal')
 @endsection

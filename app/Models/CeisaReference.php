@@ -157,4 +157,101 @@ class CeisaReference extends Model
 
         return array_values(array_keys($rows));
     }
+
+    /**
+     * Katalog standar satuan barang CEISA 4.0 (UNECE Rec 20) beserta padanan CIPL.
+     *
+     * @return array<string, string>
+     */
+    public static function defaultSatuanCatalog(): array
+    {
+        return [
+            'TNE' => 'TNE - Metric Ton (MT / Ton)',
+            'PCE' => 'PCE - Piece (PCS / Unit)',
+            'PK' => 'PK - Package (PACK / Paket)',
+            'KGM' => 'KGM - Kilogram (KG / KGS)',
+            'GRM' => 'GRM - Gram (GR)',
+            'LBR' => 'LBR - Pound (LB / LBS)',
+            'NMB' => 'NMB - Number / Unit',
+            'C62' => 'C62 - One (Unit / EA)',
+            'SET' => 'SET - Set / Stel',
+            'LTR' => 'LTR - Litre (LT)',
+            'MLT' => 'MLT - Millilitre (ML)',
+            'MTQ' => 'MTQ - Cubic Metre (CBM / M3)',
+            'MTR' => 'MTR - Metre (M)',
+            'CMT' => 'CMT - Centimetre (CM)',
+            'MTK' => 'MTK - Square Metre (SQM / M2)',
+            'YRD' => 'YRD - Yard (YD)',
+            'FOT' => 'FOT - Foot (FT)',
+            'DZN' => 'DZN - Dozen (DOZ / Lusin)',
+            'PR' => 'PR - Pair (PRS / Pasang)',
+            'NPR' => 'NPR - Number of Pairs (PRS / Pasang)',
+            'RO' => 'RO - Roll (ROLL)',
+            'DR' => 'DR - Drum (DRUM / CAN / TIN)',
+            'BO' => 'BO - Bottle (BTL / Botol)',
+            'PX' => 'PX - Pallet (PLT)',
+            'BX' => 'BX - Box (BOX / Kotak)',
+            'CT' => 'CT - Carton (CTN / Karton)',
+        ];
+    }
+
+    /**
+     * Peta ringkas padanan kode CEISA 4.0 <-> singkatan umum pada CIPL komersial.
+     *
+     * @return array<string, string>
+     */
+    public static function satuanCiplHintMap(): array
+    {
+        return [
+            'TNE' => 'MT',
+            'PCE' => 'PCS',
+            'PK' => 'PACK',
+            'KGM' => 'KG/KGS',
+            'GRM' => 'GR',
+            'LBR' => 'LBS',
+            'NMB' => 'UNIT',
+            'C62' => 'UNIT',
+            'SET' => 'SET',
+            'LTR' => 'LT',
+            'MLT' => 'ML',
+            'MTQ' => 'CBM',
+            'MTR' => 'MTR',
+            'CMT' => 'CM',
+            'MTK' => 'SQM',
+            'YRD' => 'YD',
+            'FOT' => 'FT',
+            'DZN' => 'DOZ',
+            'PR' => 'PRS',
+            'NPR' => 'PRS',
+            'RO' => 'ROLL',
+            'DR' => 'DRUM',
+            'BO' => 'BTL',
+            'PX' => 'PLT',
+            'BX' => 'BOX',
+            'CT' => 'CTN',
+        ];
+    }
+
+    /**
+     * Gabungkan opsi satuan dari DB dengan katalog standar + keterangan padanan CIPL agar selalu lengkap di dropdown.
+     *
+     * @return array<string, string>
+     */
+    public static function satuanOptionsWithCipl(): array
+    {
+        $catalog = static::defaultSatuanCatalog();
+        $hints = static::satuanCiplHintMap();
+        $dbLabeled = static::labeledOptions('satuan', $catalog);
+
+        $merged = $dbLabeled;
+        foreach ($catalog as $code => $defaultLabel) {
+            if (!isset($merged[$code])) {
+                $merged[$code] = $defaultLabel;
+            } elseif (isset($hints[$code]) && stripos($merged[$code], $hints[$code]) === false) {
+                $merged[$code] .= ' (' . $hints[$code] . ')';
+            }
+        }
+
+        return $merged;
+    }
 }

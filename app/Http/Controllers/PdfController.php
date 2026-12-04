@@ -48,7 +48,8 @@ class PdfController extends Controller implements HasMiddleware
         }
 
         if ($request->has('download')) {
-            $pdf = Pdf::loadView('pdf.pib', compact('shipment'));
+            $pdf = Pdf::loadView('pdf.pib', ['shipment' => $shipment, 'isPdf' => true])
+                ->setPaper('a4', 'portrait');
             return $pdf->download("PIB-BC20-{$shipment->shipment_number}.pdf");
         }
 
@@ -76,7 +77,8 @@ class PdfController extends Controller implements HasMiddleware
         }
 
         if ($request->has('download')) {
-            $pdf = Pdf::loadView('pdf.peb', compact('shipment'));
+            $pdf = Pdf::loadView('pdf.peb', ['shipment' => $shipment, 'isPdf' => true])
+                ->setPaper('a4', 'portrait');
             return $pdf->download("PEB-BC30-{$shipment->shipment_number}.pdf");
         }
 
@@ -93,7 +95,7 @@ class PdfController extends Controller implements HasMiddleware
         $invoice = ClientInvoice::with(['client', 'lines', 'shipment.ceisaDocument'])->findOrFail($id);
 
         if ($request->has('download')) {
-            $pdf = Pdf::loadView('pdf.invoice', compact('invoice'));
+            $pdf = Pdf::loadView('pdf.invoice', ['invoice' => $invoice, 'isPdf' => true]);
             return $pdf->download("INVOICE-{$invoice->invoice_number}.pdf");
         }
 
@@ -110,7 +112,7 @@ class PdfController extends Controller implements HasMiddleware
         $quotation = Quotation::with('client')->findOrFail($id);
 
         if ($request->has('download')) {
-            $pdf = Pdf::loadView('pdf.quotation', compact('quotation'));
+            $pdf = Pdf::loadView('pdf.quotation', ['quotation' => $quotation, 'isPdf' => true]);
             return $pdf->download("QUOTATION-{$quotation->quotation_number}.pdf");
         }
 
@@ -127,7 +129,7 @@ class PdfController extends Controller implements HasMiddleware
         $shipment = Shipment::with(['client', 'shippingVendor'])->findOrFail($id);
 
         if ($request->has('download')) {
-            $pdf = Pdf::loadView('pdf.do_request', compact('shipment'));
+            $pdf = Pdf::loadView('pdf.do_request', ['shipment' => $shipment, 'isPdf' => true]);
             return $pdf->download("DO-REQUEST-{$shipment->shipment_number}.pdf");
         }
 
@@ -185,7 +187,7 @@ class PdfController extends Controller implements HasMiddleware
         $shipment = Shipment::with(['client', 'ceisaDocument'])->findOrFail($id);
 
         if ($request->has('download')) {
-            $pdf = Pdf::loadView('pdf.billing_mpn', compact('shipment'));
+            $pdf = Pdf::loadView('pdf.billing_mpn', ['shipment' => $shipment, 'isPdf' => true]);
             return $pdf->download("BILLING-MPN-{$shipment->shipment_number}.pdf");
         }
 

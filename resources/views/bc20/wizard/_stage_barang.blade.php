@@ -209,8 +209,14 @@
                         <td class="px-3 py-3 text-right font-mono font-bold tabular-nums text-slate-900 dark:text-white" x-text="formatDecimal(item.fob)"></td>
                         <td class="px-3 py-3 text-right font-mono tabular-nums text-slate-700 dark:text-slate-300" x-text="formatDecimal(item.netto) + ' kg'"></td>
                         <td class="px-3 py-3 text-center font-mono">
-                            <span class="font-bold" x-text="item.jumlah"></span>
-                            <span class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-white/10 text-[10px]" x-text="item.satuan"></span>
+                            <div class="inline-flex items-center justify-center gap-1"
+                                 :title="'Kode CEISA 4.0: ' + (item.satuan || 'PCE') + (getCiplUnitHint(item) ? ' • Padanan CIPL: ' + getCiplUnitHint(item) : '')">
+                                <span class="font-bold" x-text="item.jumlah"></span>
+                                <span class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-white/10 text-[10px]" x-text="item.satuan"></span>
+                            </div>
+                            <div x-show="getCiplUnitHint(item)"
+                                 class="text-[9px] text-slate-400 dark:text-slate-400 mt-0.5 tracking-tight"
+                                 x-text="'CIPL: ' + getCiplUnitHint(item)"></div>
                         </td>
                         <td class="px-3 py-3 text-center font-mono">
                             <span class="font-bold" x-text="item.jumlah_kemasan"></span>
@@ -446,12 +452,17 @@
                     <input type="number" step="0.01" x-model.number="barangForm.jumlah" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono">
                 </div>
                 <div>
-                    <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Satuan</label>
-                    <select x-model="barangForm.satuan" class="w-full px-2 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono">
-                        @foreach($refOptions['satuan'] as $sat)
-                            <option value="{{ $sat }}">{{ $sat }}</option>
+                    <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Satuan (CEISA 4.0)</label>
+                    @php
+                        $satuanLabels = $refOptions['satuan_labels'] ?? \App\Models\CeisaReference::satuanOptionsWithCipl();
+                    @endphp
+                    <select x-model="barangForm.satuan" @change="barangForm.satuan_cipl = ''" class="w-full px-2 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono">
+                        @foreach($satuanLabels as $satCode => $satLabel)
+                            <option value="{{ $satCode }}">{{ $satLabel }}</option>
                         @endforeach
                     </select>
+                    <p x-show="getCiplUnitHint(barangForm)" class="text-[10px] text-slate-400 mt-1 font-mono"
+                       x-text="'Padanan CIPL: ' + getCiplUnitHint(barangForm)"></p>
                 </div>
                 <div>
                     <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Jml Kemasan</label>
@@ -461,7 +472,7 @@
                     <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Jenis Kemasan</label>
                     <select x-model="barangForm.kemasan" class="w-full px-2 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono">
                         @foreach($refOptions['kemasan'] as $code => $label)
-                            <option value="{{ $code }}">{{ $code }}</option>
+                            <option value="{{ $code }}">{{ $label }}</option>
                         @endforeach
                     </select>
                 </div>

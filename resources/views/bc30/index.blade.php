@@ -500,6 +500,8 @@
                                         <i data-lucide="compass" class="w-4 h-4"></i>
                                     </a>
 
+                                    @include('core.components.portal_share_button', ['shipment' => $doc->shipment, 'size' => 'sm'])
+
                                     @if(($doc->canEditData() || $doc->isBillingLocked()) && (auth()->user()->isSuperAdmin() || auth()->user()->hasAnyPermission(['document.edit', 'document.edit_after_ceisa', 'document.view'])))
                                         <a href="{{ route('bc30.edit', $doc->id) }}"
                                            class="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-amber-300 dark:border-amber-800 bg-amber-50/80 dark:bg-amber-950/40 hover:bg-amber-100 dark:hover:bg-amber-900/60 text-amber-700 dark:text-amber-400 transition-colors"
@@ -733,4 +735,5 @@
     'clients' => $clients ?? \App\Models\Client::orderBy('name')->get(),
     'vendors' => $vendors ?? \App\Models\ShippingVendor::orderBy('name')->get()
 ])
+@include('core.components.portal_share_modal')
 @endsection
