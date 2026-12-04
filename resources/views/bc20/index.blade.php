@@ -356,9 +356,9 @@
                                     </span>
                                 @endif
                             </td>
-                            <td class="py-3.5 px-4 text-right" data-sort-value="{{ $doc->total_nilai }}">
-                                <div class="font-bold text-slate-900 dark:text-white font-mono tabular-nums">{{ $doc->kode_valuta }} {{ number_format($doc->total_nilai, 2) }}</div>
-                                <div class="text-[10px] text-slate-400 dark:text-slate-500 font-mono tabular-nums">Rp {{ number_format($doc->total_nilai_idr, 0, ',', '.') }}</div>
+                            <td class="py-3.5 px-4 text-right" data-sort-value="{{ (float) ($doc->total_nilai ?? 0) }}">
+                                <div class="font-bold text-slate-900 dark:text-white font-mono tabular-nums">{{ $doc->kode_valuta }} {{ number_format((float) ($doc->total_nilai ?? 0), 2) }}</div>
+                                <div class="text-[10px] text-slate-400 dark:text-slate-500 font-mono tabular-nums">Rp {{ number_format((float) ($doc->total_nilai_idr ?? 0), 0, ',', '.') }}</div>
                             </td>
                             <td class="py-3.5 px-4 text-center">
                                 <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-semibold {{ $doc->status_badge_class }}">
@@ -390,9 +390,9 @@
                                         <i data-lucide="compass" class="w-4 h-4"></i>
                                     </a>
 
-                                    @include('core.components.portal_share_button', ['shipment' => $doc->shipment, 'size' => 'sm'])
+                                    @includeIf('core.components.portal_share_button', ['shipment' => $doc->shipment, 'size' => 'sm'])
 
-                                    @if($doc->isEditable() && (auth()->user()->isSuperAdmin() || auth()->user()->hasAnyPermission(['document.edit', 'document.edit_after_ceisa'])))
+                                    @if($doc->isEditable() && (auth()->user()?->isSuperAdmin() || auth()->user()?->hasAnyPermission(['document.edit', 'document.edit_after_ceisa'])))
                                         <a href="{{ route('bc20.edit', $doc->id) }}"
                                            class="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-amber-300 dark:border-amber-800 bg-amber-50/80 dark:bg-amber-950/40 hover:bg-amber-100 dark:hover:bg-amber-900/60 text-amber-700 dark:text-amber-400 transition-colors"
                                            title="Buka Wizard &amp; Editor BC 2.0 (PIB)"
@@ -401,7 +401,7 @@
                                         </a>
                                     @endif
 
-                                    @if($doc->isDraftDeletable() && (auth()->user()->isSuperAdmin() || auth()->user()->hasAnyPermission(['document.create', 'document.edit', 'document.delete'])))
+                                    @if($doc->isDraftDeletable() && (auth()->user()?->isSuperAdmin() || auth()->user()?->hasAnyPermission(['document.create', 'document.edit', 'document.delete'])))
                                         <form action="{{ route('bc20.destroy', $doc->id) }}" method="POST" class="inline"
                                               onsubmit="return confirmSweetAlert(event, 'Hapus draft BC 2.0 ({{ $doc->nomor_aju }}) beserta proyek draft & seluruh aset file dokumen terkait?');">
                                             @csrf
@@ -437,7 +437,7 @@
                                                     <span>Unduh Draft PDF PIB</span>
                                                 </a>
                                             </div>
-                                            @if($doc->isDraftDeletable() && (auth()->user()->isSuperAdmin() || auth()->user()->hasAnyPermission(['document.create', 'document.edit', 'document.delete'])))
+                                            @if($doc->isDraftDeletable() && (auth()->user()?->isSuperAdmin() || auth()->user()?->hasAnyPermission(['document.create', 'document.edit', 'document.delete'])))
                                             <div class="py-1">
                                                 <form action="{{ route('bc20.destroy', $doc->id) }}" method="POST"
                                                       onsubmit="return confirmSweetAlert(event, 'Hapus draft BC 2.0 ({{ $doc->nomor_aju }}) beserta aset file dokumen terkait?');">
@@ -661,5 +661,5 @@
     'clients' => $clients,
     'vendors' => $vendors
 ])
-@include('core.components.portal_share_modal')
+@includeIf('core.components.portal_share_modal')
 @endsection

@@ -143,8 +143,8 @@ class BC20Controller extends Controller implements HasMiddleware
         if ($filterLartas === 'yes' || $filterLartas === '1' || $filterLartas === 'no' || $filterLartas === '0') {
             $wantLartas = ($filterLartas === 'yes' || $filterLartas === '1');
             $filtered = $query->with([
-                'shipment:id,ceisa_document_id,client_id,project_no,nomor_bl_awb,status_tahap,portal_token,portal_expires_at,portal_duration_days',
-                'shipment.client:id,name,phone,pic_phone',
+                'shipment',
+                'shipment.client',
             ])->latest()->get();
             CeisaDocument::preloadLartasCache($filtered);
             $filtered = $filtered->filter(fn ($d) => $wantLartas ? $d->lartas_info['has_lartas'] : !$d->lartas_info['has_lartas'])->values();
@@ -161,8 +161,8 @@ class BC20Controller extends Controller implements HasMiddleware
             );
         } else {
             $documents = $query->with([
-                'shipment:id,ceisa_document_id,client_id,project_no,nomor_bl_awb,status_tahap,portal_token,portal_expires_at,portal_duration_days',
-                'shipment.client:id,name,phone,pic_phone',
+                'shipment',
+                'shipment.client',
             ])
                 ->latest()
                 ->paginate(10)

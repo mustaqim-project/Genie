@@ -171,7 +171,15 @@ class CeisaDocument extends Model
         $cache = self::getLartasHsCache();
         $codes = [];
         foreach ($documents as $doc) {
-            foreach (($doc->raw_payload['barang'] ?? []) as $b) {
+            $rawPayload = $doc->raw_payload;
+            if (is_string($rawPayload)) {
+                $rawPayload = json_decode($rawPayload, true);
+            }
+            $barangList = is_array($rawPayload['barang'] ?? null) ? $rawPayload['barang'] : [];
+            foreach ($barangList as $b) {
+                if (!is_array($b)) {
+                    continue;
+                }
                 $pos = preg_replace('/[^0-9]/', '', (string) ($b['posTarif'] ?? ($b['hs_code'] ?? ($b['kode_hs'] ?? ''))));
                 if ($pos !== '' && !isset($cache[$pos])) {
                     $codes[$pos] = true;
@@ -200,15 +208,26 @@ class CeisaDocument extends Model
             // Abaikan jika tabel hs_codes belum tersedia
         }
 
-        $hsService = app(\App\Services\Ceisa\CeisaHsCodeService::class);
-        foreach ($uniqueCodes as $cleanCode) {
-            if (!isset($cache[$cleanCode])) {
-                $tariff = $hsService->getTariffAndLartas($cleanCode);
-                $cache[$cleanCode] = [
-                    'has_lartas' => !empty($tariff['has_lartas']),
-                    'lartas' => $tariff['lartas'] ?? null,
-                ];
+        try {
+            $hsService = app(\App\Services\Ceisa\CeisaHsCodeService::class);
+            foreach ($uniqueCodes as $cleanCode) {
+                if (!isset($cache[$cleanCode])) {
+                    try {
+                        $tariff = $hsService->getTariffAndLartas($cleanCode, false);
+                        $cache[$cleanCode] = [
+                            'has_lartas' => !empty($tariff['has_lartas']),
+                            'lartas' => $tariff['lartas'] ?? null,
+                        ];
+                    } catch (\Throwable $e) {
+                        $cache[$cleanCode] = [
+                            'has_lartas' => false,
+                            'lartas' => 'Bebas Lartas',
+                        ];
+                    }
+                }
             }
+        } catch (\Throwable $e) {
+            // Abaikan kegagalan inisialisasi service agar halaman index tetap terbuka
         }
 
         self::setLartasHsCache($cache);
@@ -221,7 +240,11 @@ class CeisaDocument extends Model
      */
     public function getLartasInfoAttribute(): array
     {
-        $barang = $this->raw_payload['barang'] ?? [];
+        $rawPayload = $this->raw_payload;
+        if (is_string($rawPayload)) {
+            $rawPayload = json_decode($rawPayload, true);
+        }
+        $barang = is_array($rawPayload['barang'] ?? null) ? $rawPayload['barang'] : [];
         $totalBarang = count($barang);
         $lartasBarang = [];
         $nonLartasBarang = [];
@@ -229,6 +252,9 @@ class CeisaDocument extends Model
         $cache = self::getLartasHsCache();
         $missingCodes = [];
         foreach ($barang as $b) {
+            if (!is_array($b)) {
+                continue;
+            }
             $pos = preg_replace('/[^0-9]/', '', (string) ($b['posTarif'] ?? ($b['hs_code'] ?? ($b['kode_hs'] ?? ''))));
             if ($pos !== '' && empty($b['has_lartas']) && !isset($cache[$pos])) {
                 $missingCodes[] = $pos;
@@ -240,6 +266,9 @@ class CeisaDocument extends Model
         }
 
         foreach ($barang as $b) {
+            if (!is_array($b)) {
+                continue;
+            }
             $pos = preg_replace('/[^0-9]/', '', (string) ($b['posTarif'] ?? ($b['hs_code'] ?? ($b['kode_hs'] ?? ''))));
             $uraian = $b['uraian'] ?? ($b['uraian_barang'] ?? ($b['description'] ?? 'Barang'));
 

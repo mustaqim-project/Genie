@@ -707,7 +707,7 @@ class CeisaHsCodeService
     /**
      * Dapatkan detail Pos Tarif BTKI, Tarif Pungutan (BM, PPN, PPH, BK), dan Regulasi Dokumen Tambahan Lartas
      */
-    public function getTariffAndLartas(?string $hsCode): array
+    public function getTariffAndLartas(?string $hsCode, bool $allowRemoteSync = true): array
     {
         $cleanCode = str_replace(['.', ' ', '-'], '', trim((string) $hsCode));
         if ($cleanCode === '') {
@@ -756,7 +756,7 @@ class CeisaHsCodeService
                         ]);
                         $dbHs->refresh();
                         $isOfficialPlaceholder = false;
-                    } elseif (!$this->client->isMockMode()) {
+                    } elseif ($allowRemoteSync && !$this->client->isMockMode()) {
                         $liveRow = app(CeisaBtkiTariffSyncService::class)->syncFromCeisaApi($cleanCode);
                         if ($liveRow) {
                             $dbHs = $liveRow;
@@ -838,8 +838,8 @@ class CeisaHsCodeService
             ], $data);
         }
 
-        // 3. Panggil API CEISA 4.0 Open API Live Gateway (/tarif-hs) — hanya saat mode Live aktif
-        if (!$this->client->isMockMode()) {
+        // 3. Panggil API CEISA 4.0 Open API Live Gateway (/tarif-hs) — hanya saat mode Live aktif & diizinkan
+        if ($allowRemoteSync && !$this->client->isMockMode()) {
             try {
                 $liveHs = app(CeisaBtkiTariffSyncService::class)->syncFromCeisaApi($cleanCode);
                 if ($liveHs) {

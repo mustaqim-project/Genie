@@ -1,19 +1,35 @@
 @if(!empty($shipment) && (auth()->user()?->isSuperAdmin() || auth()->user()?->hasAnyPermission(['document.view', 'document.edit'])))
 @php
-    $isPortalActive = $shipment->isPortalActive();
+    $isPortalActive = method_exists($shipment, 'isPortalActive') ? (bool) $shipment->isPortalActive() : false;
+    $rawPortalToken = is_string($shipment->portal_token ?? null) ? trim($shipment->portal_token) : '';
+    $portalUrl = '';
+    if ($rawPortalToken !== '' && preg_match('/^[A-Za-z0-9._\-]+$/', $rawPortalToken) && \Illuminate\Support\Facades\Route::has('portal.track')) {
+        $portalUrl = route('portal.track', $rawPortalToken);
+    }
+    $generateUrl = \Illuminate\Support\Facades\Route::has('core.document.generate-portal')
+        ? route('core.document.generate-portal', $shipment->id)
+        : '';
+    $expiresAtFormatted = 'Belum diatur';
+    if (!empty($shipment->portal_expires_at)) {
+        if ($shipment->portal_expires_at instanceof \Carbon\CarbonInterface) {
+            $expiresAtFormatted = $shipment->portal_expires_at->format('d/m/Y H:i') . ' WIB';
+        } elseif (is_string($shipment->portal_expires_at)) {
+            $expiresAtFormatted = $shipment->portal_expires_at;
+        }
+    }
     $portalPayload = [
         'shipmentId' => $shipment->id,
         'projectNo' => $shipment->project_no ?? '-',
         'clientName' => $shipment->client?->name ?? 'Klien',
         'clientPhone' => $shipment->client?->pic_phone ?? ($shipment->client?->phone ?? ''),
         'nomorBl' => $shipment->nomor_bl_awb ?? '-',
-        'portalToken' => $shipment->portal_token ?? '',
-        'portalUrl' => $shipment->portal_token ? route('portal.track', $shipment->portal_token) : '',
+        'portalToken' => $rawPortalToken,
+        'portalUrl' => $portalUrl,
         'portalStatus' => $shipment->portal_status ?? 'NOT_CONFIGURED',
         'isActive' => $isPortalActive,
-        'expiresAt' => $shipment->portal_expires_at ? $shipment->portal_expires_at->format('d/m/Y H:i') . ' WIB' : 'Belum diatur',
+        'expiresAt' => $expiresAtFormatted,
         'durationDays' => (int) ($shipment->portal_duration_days ?? 7),
-        'generateUrl' => route('core.document.generate-portal', $shipment->id),
+        'generateUrl' => $generateUrl,
     ];
     $btnSizeClass = ($size ?? 'md') === 'sm' ? 'w-8 h-8 rounded-lg' : 'w-9 h-9 rounded-xl';
 @endphp

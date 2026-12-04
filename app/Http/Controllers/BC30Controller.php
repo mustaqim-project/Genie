@@ -148,8 +148,8 @@ class BC30Controller extends Controller implements HasMiddleware
         if ($filterLartas === 'yes' || $filterLartas === '1' || $filterLartas === 'no' || $filterLartas === '0') {
             $wantLartas = ($filterLartas === 'yes' || $filterLartas === '1');
             $filtered = $query->with([
-                'shipment:id,ceisa_document_id,client_id,project_no,nomor_bl_awb,status_tahap,portal_token,portal_expires_at,portal_duration_days',
-                'shipment.client:id,name,phone,pic_phone',
+                'shipment',
+                'shipment.client',
             ])
                 ->latest()
                 ->get();
@@ -168,8 +168,8 @@ class BC30Controller extends Controller implements HasMiddleware
             );
         } else {
             $documents = $query->with([
-                'shipment:id,ceisa_document_id,client_id,project_no,nomor_bl_awb,status_tahap,portal_token,portal_expires_at,portal_duration_days',
-                'shipment.client:id,name,phone,pic_phone',
+                'shipment',
+                'shipment.client',
             ])
                 ->latest()
                 ->paginate(10)

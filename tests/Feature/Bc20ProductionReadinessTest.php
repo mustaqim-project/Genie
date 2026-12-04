@@ -66,6 +66,7 @@ class Bc20ProductionReadinessTest extends TestCase
     public function test_all_bc20_web_urls_and_ceisa_helpers_succeed_without_500(): void
     {
         $this->actingAs($this->user);
+        view()->share('errors', new \Illuminate\Support\ViewErrorBag());
 
         // 1. Index & Create
         $this->get(route('bc20.index'))->assertOk();
@@ -418,6 +419,7 @@ class Bc20ProductionReadinessTest extends TestCase
         $role->permissions()->syncWithoutDetaching([$perm->id]);
         $this->user->refresh();
         $this->actingAs($this->user);
+        view()->share('errors', new \Illuminate\Support\ViewErrorBag());
 
         // 1. File tanpa kolom tarif (seperti BTKI 2022 uraian saja)
         $descOnlyCsv = UploadedFile::fake()->createWithContent(
@@ -443,5 +445,78 @@ class Bc20ProductionReadinessTest extends TestCase
         $this->assertEquals(10.0, (float) $row->duty_pph);
         $this->assertSame('KGM', $row->satuan);
         $this->assertSame('INSW_CEISA_IMPORT', $row->source);
+    }
+
+    public function test_bc20_index_survives_malformed_payloads_null_totals_and_skips_remote_api(): void
+    {
+        $client = \App\Models\Client::create([
+            'code' => 'CLI-IDX-SAFE',
+            'name' => 'PT Safe Index Test',
+            'npwp' => '01.234.567.8-999.000',
+            'address' => 'Jakarta',
+            'is_active' => true,
+        ]);
+
+        // Dokumen dengan raw_payload malformasi (string pada 'barang'), serta HS belum ada di tabel hs_codes
+        $doc1 = \App\Models\CeisaDocument::create([
+            'nomor_aju' => '04032001234520261204008801',
+            'jenis_dokumen' => '20',
+            'kode_kantor' => '040300',
+            'status' => 'DRAFT',
+            'total_nilai' => 0,
+            'total_nilai_idr' => 0,
+            'raw_payload' => [
+                'barang' => 'malformed_string_instead_of_array',
+            ],
+        ]);
+
+        $this->actingAs($this->user);
+        view()->share('errors', new \Illuminate\Support\ViewErrorBag());
+
+        // Verifikasi view bc20.index aman walau objek memiliki atribut total_nilai = null
+        $docNullView = clone $doc1;
+        $docNullView->total_nilai = null;
+        $docNullView->total_nilai_idr = null;
+        $rendered = view('bc20.index', [
+            'documents' => new \Illuminate\Pagination\LengthAwarePaginator([$docNullView], 1, 10),
+            'stats' => ['total' => 1, 'draft' => 1, 'billing' => 0, 'sppb' => 0, 'lartas_docs' => 0, 'lartas_products' => 0, 'non_lartas_docs' => 1],
+            'clients' => collect(),
+            'vendors' => collect(),
+        ])->render();
+        $this->assertStringContainsString('04032001234520261204008801', $rendered);
+
+        $doc2 = \App\Models\CeisaDocument::create([
+            'nomor_aju' => '04032001234520261204008802',
+            'jenis_dokumen' => '20',
+            'kode_kantor' => '040300',
+            'status' => 'DRAFT',
+            'raw_payload' => [
+                'barang' => [
+                    ['posTarif' => '99999999', 'uraian' => 'UNKNOWN HS ITEM'],
+                ],
+            ],
+        ]);
+
+        \App\Models\Shipment::create([
+            'project_no' => 'SHP-IDX-SAFE-01',
+            'nomor_bl_awb' => 'BL-SAFE-01',
+            'client_id' => $client->id,
+            'ceisa_document_id' => $doc2->id,
+            'type' => 'IMPORT',
+            'jenis_layanan' => 'IMPORT_BC20',
+            'status_tahap' => 'DRAFT',
+            'portal_token' => 'bad token with spaces',
+        ]);
+
+        // Pastikan halaman index tidak memanggil remote CEISA API walau mode live aktif
+        config([
+            'ceisa.api.mock_mode' => false,
+            'ceisa.api.base_url' => 'https://apis-gw.beacukai.go.id/v2/openapi',
+        ]);
+        \Illuminate\Support\Facades\Http::fake();
+
+        $response = $this->actingAs($this->user)->get(route('bc20.index'));
+        $response->assertOk();
+        \Illuminate\Support\Facades\Http::assertNothingSent();
     }
 }

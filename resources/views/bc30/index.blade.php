@@ -466,9 +466,9 @@
                                     </span>
                                 @endif
                             </td>
-                            <td class="py-3.5 px-4 text-right" data-sort-value="{{ $doc->total_nilai }}">
-                                <div class="font-bold text-slate-900 dark:text-white font-mono tabular-nums">{{ $doc->kode_valuta }} {{ number_format($doc->total_nilai, 2) }}</div>
-                                <div class="text-[10px] text-slate-400 dark:text-slate-500 font-mono tabular-nums">Rp {{ number_format($doc->total_nilai_idr, 0, ',', '.') }}</div>
+                            <td class="py-3.5 px-4 text-right" data-sort-value="{{ (float) ($doc->total_nilai ?? 0) }}">
+                                <div class="font-bold text-slate-900 dark:text-white font-mono tabular-nums">{{ $doc->kode_valuta }} {{ number_format((float) ($doc->total_nilai ?? 0), 2) }}</div>
+                                <div class="text-[10px] text-slate-400 dark:text-slate-500 font-mono tabular-nums">Rp {{ number_format((float) ($doc->total_nilai_idr ?? 0), 0, ',', '.') }}</div>
                             </td>
                             <td class="py-3.5 px-4 text-center">
                                 <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-semibold {{ $doc->status_badge_class }}">
@@ -500,9 +500,9 @@
                                         <i data-lucide="compass" class="w-4 h-4"></i>
                                     </a>
 
-                                    @include('core.components.portal_share_button', ['shipment' => $doc->shipment, 'size' => 'sm'])
+                                    @includeIf('core.components.portal_share_button', ['shipment' => $doc->shipment, 'size' => 'sm'])
 
-                                    @if(($doc->canEditData() || $doc->isBillingLocked()) && (auth()->user()->isSuperAdmin() || auth()->user()->hasAnyPermission(['document.edit', 'document.edit_after_ceisa', 'document.view'])))
+                                    @if(($doc->canEditData() || $doc->isBillingLocked()) && (auth()->user()?->isSuperAdmin() || auth()->user()?->hasAnyPermission(['document.edit', 'document.edit_after_ceisa', 'document.view'])))
                                         <a href="{{ route('bc30.edit', $doc->id) }}"
                                            class="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-amber-300 dark:border-amber-800 bg-amber-50/80 dark:bg-amber-950/40 hover:bg-amber-100 dark:hover:bg-amber-900/60 text-amber-700 dark:text-amber-400 transition-colors"
                                            title="{{ $doc->canEditData() ? 'Buka Wizard & Editor BC 3.0 (PEB)' : 'Inspeksi Wizard 9 Tahap PEB' }}"
@@ -511,7 +511,7 @@
                                         </a>
                                     @endif
 
-                                    @if($doc->isDraftDeletable() && (auth()->user()->isSuperAdmin() || auth()->user()->hasAnyPermission(['document.create', 'document.edit', 'document.delete'])))
+                                    @if($doc->isDraftDeletable() && (auth()->user()?->isSuperAdmin() || auth()->user()?->hasAnyPermission(['document.create', 'document.edit', 'document.delete'])))
                                         <form action="{{ route('bc30.destroy', $doc->id) }}" method="POST" class="inline"
                                               onsubmit="return confirmSweetAlert(event, 'Hapus draft BC 3.0 ({{ $doc->nomor_aju }}) beserta proyek draft & seluruh aset file dokumen terkait?');">
                                             @csrf
@@ -546,7 +546,7 @@
                                                     <i data-lucide="file-down" class="w-3.5 h-3.5 text-rose-500"></i>
                                                     <span>Unduh Draft PDF PEB</span>
                                                 </a>
-                                                @if(in_array(strtoupper((string) $doc->status), ['SUBMISSION_PENDING_RETRY', 'REJECT'], true) && (auth()->user()->isSuperAdmin() || auth()->user()->hasAnyPermission(['document.edit', 'ceisa.submit'])))
+                                                @if(in_array(strtoupper((string) $doc->status), ['SUBMISSION_PENDING_RETRY', 'REJECT'], true) && (auth()->user()?->isSuperAdmin() || auth()->user()?->hasAnyPermission(['document.edit', 'ceisa.submit'])))
                                                     <form action="{{ route('bc30.retry-submit', $doc->id) }}" method="POST">
                                                         @csrf
                                                         <button type="submit" class="w-full flex items-center gap-2 px-3 py-2 text-emerald-700 dark:text-emerald-400 hover:bg-slate-100 dark:hover:bg-white/10 cursor-pointer">
@@ -556,7 +556,7 @@
                                                     </form>
                                                 @endif
                                             </div>
-                                            @if($doc->isDraftDeletable() && (auth()->user()->isSuperAdmin() || auth()->user()->hasAnyPermission(['document.create', 'document.edit', 'document.delete'])))
+                                            @if($doc->isDraftDeletable() && (auth()->user()?->isSuperAdmin() || auth()->user()?->hasAnyPermission(['document.create', 'document.edit', 'document.delete'])))
                                             <div class="py-1">
                                                 <form action="{{ route('bc30.destroy', $doc->id) }}" method="POST"
                                                       onsubmit="return confirmSweetAlert(event, 'Hapus draft BC 3.0 ({{ $doc->nomor_aju }}) beserta aset file dokumen terkait?');">
@@ -735,5 +735,5 @@
     'clients' => $clients ?? \App\Models\Client::orderBy('name')->get(),
     'vendors' => $vendors ?? \App\Models\ShippingVendor::orderBy('name')->get()
 ])
-@include('core.components.portal_share_modal')
+@includeIf('core.components.portal_share_modal')
 @endsection
