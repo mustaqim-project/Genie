@@ -42,9 +42,27 @@
             <input type="date" x-model="w.pengangkut.tanggal_ekspor" :disabled="isReadOnly" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono">
         </div>
 
-        <div>
-            <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Kode Gudang TPS / CY Muat</label>
-            <input type="text" x-model="w.pengangkut.kode_tps"
+        <div x-data="{ manualTps: false, tpsKeys: @js(array_keys($refOptions['tps'] ?? [])) }">
+            <div class="flex items-center justify-between mb-1">
+                <label class="block font-semibold text-slate-600 dark:text-slate-300">Kode Gudang TPS / CY Muat</label>
+                <button type="button" :disabled="isReadOnly" @click="manualTps = !manualTps"
+                        class="text-[10px] font-semibold text-[#0284c7] hover:underline cursor-pointer disabled:opacity-40"
+                        x-text="manualTps ? 'Pilih Daftar' : 'Ketik Manual'"></button>
+            </div>
+            <select x-show="!manualTps" :disabled="isReadOnly"
+                    :value="w.pengangkut.kode_tps || ''"
+                    @change="if ($event.target.value === '__CUSTOM__') { manualTps = true; } else { w.pengangkut.kode_tps = $event.target.value; }"
+                    class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white">
+                <option value="">-- Pilih Gudang TPS / CY Muat --</option>
+                @foreach(($refOptions['tps'] ?? []) as $code => $label)
+                    <option value="{{ $code }}">{{ $label }}</option>
+                @endforeach
+                <template x-if="w.pengangkut.kode_tps && !tpsKeys.includes(w.pengangkut.kode_tps)">
+                    <option :value="w.pengangkut.kode_tps" x-text="w.pengangkut.kode_tps + ' (Kode Manual)'"></option>
+                </template>
+                <option value="__CUSTOM__">+ Ketik Kode TPS Lainnya...</option>
+            </select>
+            <input x-show="manualTps" x-cloak type="text" x-model="w.pengangkut.kode_tps"
                    @input="w.pengangkut.kode_tps = ($event.target.value || '').toUpperCase()"
                    :disabled="isReadOnly" placeholder="Contoh: JICT, KOJA, TPK3"
                    class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono uppercase">

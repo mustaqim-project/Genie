@@ -324,33 +324,67 @@ class CeisaApiController extends Controller
     public function searchHs(Request $request): JsonResponse
     {
         $q = trim((string) ($request->input('q') ?? $request->input('keyword') ?? ''));
-        if (strlen($q) < 2) {
+        $browse = $request->boolean('browse', false);
+        if ($q === '' && !$browse) {
+            return response()->json(['success' => true, 'count' => 0, 'data' => []]);
+        }
+        if (strlen($q) < 2 && !$browse) {
             return response()->json(['success' => true, 'count' => 0, 'data' => []]);
         }
 
         $cleanQ = str_replace(['.', ' ', '-'], '', $q);
 
         try {
-            $results = \App\Models\HsCode::query()
-                ->where('code', 'like', "%{$q}%")
-                ->orWhereRaw("REPLACE(REPLACE(REPLACE(code, '.', ''), ' ', ''), '-', '') LIKE ?", ["%{$cleanQ}%"])
-                ->orWhere('description', 'like', "%{$q}%")
-                ->limit(15)
-                ->get()
-                ->map(function ($item) {
-                    return [
-                        'code' => $item->code,
-                        'clean_code' => str_replace(['.', ' ', '-'], '', $item->code),
-                        'description' => $item->description,
-                        'duty_bm' => (float) ($item->duty_bm ?? 0),
-                        'duty_ppn' => (float) ($item->duty_ppn ?? 11),
-                        'duty_pph' => (float) ($item->duty_pph ?? 2.5),
-                        'duty_bk' => (float) ($item->duty_bk ?? 0),
-                        'satuan' => $item->satuan ?? 'PCE',
-                        'has_lartas' => (bool) $item->has_lartas,
-                        'lartas_desc' => $item->lartas_desc ?? ($item->has_lartas ? 'LARTAS' : 'NON LARTAS'),
-                    ];
+            $query = \App\Models\HsCode::query();
+
+            if ($q !== '') {
+                $words = preg_split('/\s+/', $q, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+                $query->where(function ($sub) use ($q, $cleanQ, $words) {
+                    $sub->where('code', 'like', "%{$q}%");
+                    if ($cleanQ !== '') {
+                        $sub->orWhereRaw("REPLACE(REPLACE(REPLACE(code, '.', ''), ' ', ''), '-', '') LIKE ?", ["%{$cleanQ}%"]);
+                    }
+                    $sub->orWhere('description', 'like', "%{$q}%");
+                    if (count($words) > 1 && preg_match('/[a-z]/i', $q)) {
+                        $sub->orWhere(function ($wordQuery) use ($words) {
+                            foreach ($words as $w) {
+                                if (strlen($w) >= 2) {
+                                    $wordQuery->where('description', 'like', "%{$w}%");
+                                }
+                            }
+                        });
+                    }
                 });
+            }
+
+            $rows = $query->orderBy('code')->limit(25)->get();
+
+            if ($rows->isEmpty() && strlen($cleanQ) >= 6 && ctype_digit($cleanQ)) {
+                $rows = \App\Models\HsCode::query()
+                    ->whereRaw("REPLACE(REPLACE(REPLACE(code, '.', ''), ' ', ''), '-', '') LIKE ?", [substr($cleanQ, 0, 6) . '%'])
+                    ->orderBy('code')
+                    ->limit(25)
+                    ->get();
+            }
+
+            if ($rows->isEmpty() && $browse) {
+                $rows = \App\Models\HsCode::query()->orderBy('code')->limit(25)->get();
+            }
+
+            $results = $rows->map(function ($item) {
+                return [
+                    'code' => $item->code,
+                    'clean_code' => str_replace(['.', ' ', '-'], '', $item->code),
+                    'description' => $item->description,
+                    'duty_bm' => (float) ($item->duty_bm ?? 0),
+                    'duty_ppn' => (float) ($item->duty_ppn ?? 11),
+                    'duty_pph' => (float) ($item->duty_pph ?? 2.5),
+                    'duty_bk' => (float) ($item->duty_bk ?? 0),
+                    'satuan' => $item->satuan ?? 'PCE',
+                    'has_lartas' => (bool) $item->has_lartas,
+                    'lartas_desc' => $item->lartas_desc ?? ($item->has_lartas ? 'LARTAS' : 'NON LARTAS'),
+                ];
+            });
 
             return response()->json([
                 'success' => true,

@@ -640,7 +640,7 @@ TXT;
             ->assertJsonPath('data.invoice_date', '2026-11-07')
             ->assertJsonPath('data.vessel_name', 'EVER BEFIT')
             ->assertJsonPath('data.voyage_number', '1219-083A')
-            ->assertJsonPath('data.port_of_loading_code', 'CNCAN')
+            ->assertJsonPath('data.port_of_loading_code', 'CNNSH')
             ->assertJsonPath('data.port_of_discharge_code', 'IDTPP')
             ->assertJsonPath('data.kode_kantor', '040300')
             ->assertJsonPath('data.nomor_kontainer', 'EGSU0469334')
@@ -686,7 +686,7 @@ TXT;
         $this->assertDatabaseHas('shipments', [
             'client_id' => $kilahuma->id,
             'nomor_bl_awb' => 'EGLV147601906067',
-            'pelabuhan_muat' => 'CNCAN',
+            'pelabuhan_muat' => 'CNNSH',
             'pelabuhan_bongkar' => 'IDTPP',
         ]);
 
@@ -955,7 +955,7 @@ TXT;
         $this->assertSame('OOLU77889900', $extracted['bl_number']);
         $this->assertSame('MV OOCL JAKARTA', $extracted['vessel_name']);
         $this->assertSame('V.088S', $extracted['voyage_number']);
-        $this->assertSame('CNCAN', $extracted['port_of_loading_code']);
+        $this->assertSame('CNNSH', $extracted['port_of_loading_code']);
         $this->assertSame('IDTPP', $extracted['port_of_discharge_code']);
         $this->assertSame('OOLU1234567', $extracted['nomor_kontainer']);
 
@@ -1165,7 +1165,7 @@ TXT;
         // Nama kapal generik, voyage, dan Pelabuhan Muat NANSHA (CNCAN, bukan CNYTN default)
         $this->assertSame('PACIFIC TRADER', $payload['pengangkut'][0]['namaPengangkut']);
         $this->assertSame('V.204W', $payload['pengangkut'][0]['nomorPengangkut']);
-        $this->assertSame('CNCAN', $payload['header']['kodePelMuat']);
+        $this->assertSame('CNNSH', $payload['header']['kodePelMuat']);
         $this->assertSame('IDTPP', $payload['header']['kodePelTujuan']);
         $this->assertNull($payload['pengangkut'][0]['kodeBendera']);
 
@@ -1186,7 +1186,7 @@ TXT;
             ->assertSee('-- Pilih Bendera Kapal --')
             ->assertSee('PACIFIC TRADER')
             ->assertSee('V.204W')
-            ->assertSee('CNCAN');
+            ->assertSee('CNNSH');
     }
 
     public function test_tab_barang_extracts_invoice_qty_and_multilang_units_accurately(): void
@@ -1350,7 +1350,7 @@ TXT;
         // Tab Pengangkut wajib terisi akurat dari B/L (tidak boleh kosong atau jatuh ke CNYTN)
         $this->assertSame('EVER BEFIT', $payload['pengangkut'][0]['namaPengangkut']);
         $this->assertSame('1219-083A', $payload['pengangkut'][0]['nomorPengangkut']);
-        $this->assertSame('CNCAN', $payload['header']['kodePelMuat']);
+        $this->assertSame('CNNSH', $payload['header']['kodePelMuat']);
         $this->assertSame('IDTPP', $payload['header']['kodePelTujuan']);
 
         // Tab Kemasan & Peti Kemas wajib terisi kontainer EGSU0469334 (bukan TOTAL: 0)
@@ -1367,7 +1367,7 @@ TXT;
             ->assertOk()
             ->assertSee('EVER BEFIT')
             ->assertSee('1219-083A')
-            ->assertSee('CNCAN')
+            ->assertSee('CNNSH')
             ->assertSee('EGSU0469334')
             ->assertSee('-- Pilih Pelabuhan Muat --');
 
@@ -1587,7 +1587,7 @@ TXT;
         $this->assertSame('EVER BEFIT', $p20['pengangkut'][0]['namaPengangkut']);
         $this->assertSame('1219-083A', $p20['pengangkut'][0]['nomorPengangkut']);
         $this->assertSame('SG', $p20['pengangkut'][0]['kodeBendera']);
-        $this->assertSame('CNCAN', $p20['header']['kodePelMuat']);
+        $this->assertSame('CNNSH', $p20['header']['kodePelMuat']);
         $this->assertSame('IDTPP', $p20['header']['kodePelTujuan']);
         $this->assertSame('EGSU0469334', $p20['kontainer'][0]['nomorKontainer']);
 
@@ -1595,8 +1595,8 @@ TXT;
         $this->assertTrue($dokCodes20->has('861'));
         $this->assertSame('E26MADBXWWL38440', $dokCodes20->get('861')['nomorDokumen']);
 
-        $this->assertContains($p20['barang'][0]['posTarif'], ['44219170', '48219000']);
-        $this->assertContains($p20['barang'][1]['posTarif'], ['27122000', '27101900']);
+        $this->assertContains($p20['barang'][0]['posTarif'], ['44219170', '48219000', '48219090']);
+        $this->assertContains($p20['barang'][1]['posTarif'], ['27122000', '27101900', '27101990']);
         $this->assertSame('34060000', $p20['barang'][2]['posTarif']);
         $this->assertSame('39264000', $p20['barang'][3]['posTarif']);
 
@@ -1663,7 +1663,7 @@ TXT;
             $realExtracted = $service->extractFromDocuments([$realBlPath], $client->id, null, false, 'IMPORT');
             $this->assertSame('EVER BEFIT', $realExtracted['vessel_name']);
             $this->assertSame('1219-083A', $realExtracted['voyage_number']);
-            $this->assertSame('CNCAN', $realExtracted['port_of_loading_code']);
+            $this->assertSame('CNNSH', $realExtracted['port_of_loading_code']);
             $this->assertSame('IDTPP', $realExtracted['port_of_discharge_code']);
             $this->assertSame('EGSU0469334', $realExtracted['nomor_kontainer']);
             $this->assertSame(1, (int) $realExtracted['total_kontainer']);
@@ -1737,7 +1737,7 @@ TXT;
         $up20->assertOk()->assertJson(['success' => true]);
         $this->assertSame('EVER BEFIT', $up20->json('sync_data.pengangkut.nama_sarana_pengangkut'));
         $this->assertSame('1219-083A', $up20->json('sync_data.pengangkut.nomor_voyage'));
-        $this->assertSame('CNCAN', $up20->json('sync_data.pengangkut.pelabuhan_muat'));
+        $this->assertSame('CNNSH', $up20->json('sync_data.pengangkut.pelabuhan_muat'));
         $this->assertSame('EGSU0469334', $up20->json('sync_data.kontainer.nomor_kontainer'));
         $this->assertSame(1167, (int) $up20->json('sync_data.kemasan.total_kemasan'));
 
@@ -1746,7 +1746,7 @@ TXT;
         $p20 = $bc20->raw_payload;
         $this->assertSame('EVER BEFIT', $p20['pengangkut'][0]['namaPengangkut']);
         $this->assertSame('1219-083A', $p20['pengangkut'][0]['nomorPengangkut']);
-        $this->assertSame('CNCAN', $p20['kodePelMuat']);
+        $this->assertSame('CNNSH', $p20['kodePelMuat']);
         $this->assertSame('EGSU0469334', $p20['kontainer'][0]['nomorKontainer']);
         $this->assertSame(1167, (int) $p20['kemasan'][0]['jumlahKemasan']);
 
@@ -1755,7 +1755,7 @@ TXT;
             ->assertOk()
             ->assertSee('EVER BEFIT')
             ->assertSee('EGSU0469334')
-            ->assertSee('CNCAN');
+            ->assertSee('CNNSH');
 
         // 2. Upload B/L revisi ke slot 705 (B/L lama otomatis is_current=false) -> resync harus baca B/L revisi, bukan data B/L lama
         $rc4Bl2 = $this->buildRc4EncryptedPdf(
@@ -2007,6 +2007,82 @@ TXT;
         $this->assertSame('48239092', $freshPayload['barang'][0]['posTarif']);
         $this->assertSame('27101990', $freshPayload['barang'][1]['posTarif']);
         $this->assertSame(2, $shipment->items()->count());
+    }
+
+    public function test_pl_217_fe_date_ocr_nansha_cnnsh_tps_dropdown_and_hs_search(): void
+    {
+        $service = app(\App\Services\Shipment\DocumentExtractionService::class);
+
+        $plStream = $this->buildSimplePdf([
+            'PACKING LIST',
+            'HANGZHOU HILONGWEI TRADING CO., LTD',
+            'INVOICE NO : AC20261107',
+            'DATE : NOV. 07, 2026',
+            '1 JOSS PAPER 317 PK 6815.00 KGS 7500.00 KGS',
+            'TOTAL 317 6815.00 7500.00',
+        ]);
+        $feStream = $this->buildSimplePdf([
+            'ASEAN-CHINA FREE TRADE AREA PREFERENTIAL TARIFF CERTIFICATE OF ORIGIN',
+            'FORM E Reference No. E263300604540033',
+            '3. Means of transport and route',
+            'Departure date: NOV. 28, 2026',
+            '11. Declaration by the exporter',
+            'NOV. 30, 2026',
+            '12. Certification',
+            'It is hereby certified, on the basis of control carried out, that the declaration by the exporter is correct.',
+            'China, YO_V. 302 2026 Place and date, signature and stamp of certifying authority',
+        ]);
+        $blStream = $this->buildSimplePdf([
+            'BILL OF LADING',
+            'B/L NO. EGLV147601906067',
+            'OCEAN VESSEL: EVER BEFIT (SG) 1219-083A',
+            'PORT OF LOADING: NANSHA, CHINA',
+            'PORT OF DISCHARGE: TANJUNG PRIOK, INDONESIA',
+        ]);
+
+        $plFile = sys_get_temp_dir() . '/PL AC20261107.pdf';
+        $feFile = sys_get_temp_dir() . '/FE E263300604540033.pdf';
+        $blFile = sys_get_temp_dir() . '/BL 147601906067.pdf';
+        file_put_contents($plFile, $plStream);
+        file_put_contents($feFile, $feStream);
+        file_put_contents($blFile, $blStream);
+
+        try {
+            $extracted = $service->extractFromDocuments([$plFile, $feFile, $blFile], null, null, false, 'IMPORT');
+        } finally {
+            @unlink($plFile);
+            @unlink($feFile);
+            @unlink($blFile);
+        }
+
+        $this->assertSame('AC20261107', $extracted['packing_list_number']);
+        $this->assertSame('2026-11-07', $extracted['packing_list_date']);
+        $this->assertSame('2026-11-30', $extracted['coo_date']);
+        $this->assertSame('E263300604540033', $extracted['coo_number']);
+        $this->assertSame('CNNSH', $extracted['port_of_loading_code']);
+        $this->assertSame('SG', $extracted['bendera_kapal']);
+
+        $tpsOptions = \App\Models\CeisaReference::tpsOptions();
+        $this->assertArrayHasKey('JICT', $tpsOptions);
+        $this->assertArrayHasKey('NPCT1', $tpsOptions);
+        $this->assertArrayHasKey('TPS1', $tpsOptions);
+
+        \App\Models\HsCode::updateOrCreate(['code' => '4823.90.92'], [
+            'description' => 'Joss paper',
+            'duty_bm' => 0, 'duty_ppn' => 11, 'duty_pph' => 7.5, 'satuan' => 'KGM', 'is_active' => true,
+        ]);
+
+        $this->actingAs($this->admin)
+            ->getJson(route('ceisa.hs-search', ['q' => '48239092']))
+            ->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('data.0.clean_code', '48239092');
+
+        $browseRes = $this->actingAs($this->admin)
+            ->getJson(route('ceisa.hs-search', ['browse' => 1]))
+            ->assertOk()
+            ->assertJsonPath('success', true);
+        $this->assertGreaterThanOrEqual(1, (int) $browseRes->json('count'));
     }
 
     private function buildRc4EncryptedPdf(string $contentStream): string

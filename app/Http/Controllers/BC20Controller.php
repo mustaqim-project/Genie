@@ -781,19 +781,23 @@ class BC20Controller extends Controller implements HasMiddleware
                     if (empty($validated['nomor_dokumen'])) {
                         if ($kodeDok === '380' && !empty($dokNomor['invoice'])) {
                             $docEntry['nomorDokumen'] = $dokNomor['invoice'];
-                            if (!empty($dokNomor['tgl_invoice'])) {
-                                $docEntry['tanggalDokumen'] = $dokNomor['tgl_invoice'];
-                            }
+                        } elseif ($kodeDok === '217' && !empty($dokNomor['packing_list'])) {
+                            $docEntry['nomorDokumen'] = $dokNomor['packing_list'];
                         } elseif (in_array($kodeDok, ['704', '705', '740', '741'], true) && !empty($dokNomor['bl'])) {
                             $docEntry['nomorDokumen'] = $dokNomor['bl'];
-                            if (!empty($dokNomor['tgl_bl'])) {
-                                $docEntry['tanggalDokumen'] = $dokNomor['tgl_bl'];
-                            }
                         } elseif ($kodeDok === '861' && !empty($dokNomor['coo'])) {
                             $docEntry['nomorDokumen'] = $dokNomor['coo'];
-                            if (!empty($dokNomor['tgl_coo'])) {
-                                $docEntry['tanggalDokumen'] = $dokNomor['tgl_coo'];
-                            }
+                        }
+                    }
+                    if (empty($validated['tanggal_dokumen'])) {
+                        if ($kodeDok === '380' && !empty($dokNomor['tgl_invoice'])) {
+                            $docEntry['tanggalDokumen'] = $dokNomor['tgl_invoice'];
+                        } elseif ($kodeDok === '217' && !empty($dokNomor['tgl_packing_list'])) {
+                            $docEntry['tanggalDokumen'] = $dokNomor['tgl_packing_list'];
+                        } elseif (in_array($kodeDok, ['704', '705', '740', '741'], true) && !empty($dokNomor['tgl_bl'])) {
+                            $docEntry['tanggalDokumen'] = $dokNomor['tgl_bl'];
+                        } elseif ($kodeDok === '861' && !empty($dokNomor['tgl_coo'])) {
+                            $docEntry['tanggalDokumen'] = $dokNomor['tgl_coo'];
                         }
                     }
 
@@ -1109,7 +1113,7 @@ class BC20Controller extends Controller implements HasMiddleware
 
         // Deteksi nomor dokumen (utamakan label spesifik dokumen sebelum pola umum)
         $nomor = null;
-        if (preg_match('/(?:INVOICE\s*NO\.?|INV\s*NO\.?|COMMERCIAL\s+INVOICE\s*NO\.?|B\/?L\s*NO\.?|BL#|AWB\s*NO\.?|MAWB\s*NO\.?|HAWB\s*NO\.?|COO\s*NO\.?|SKA\s*NO\.?|CERTIFICATE\s+NO\.?|REFERENCE\s+NO\.?|REF\.?\s*NO\.?|FORM\s+[A-Z]+\s+NO\.?|DOCUMENT\s*NO\.?)[\s:#\-]+([A-Z0-9\-\/]{4,30})/i', $upperText, $m)) {
+        if (preg_match('/(?:INVOICE\s*NO\.?|INV\s*NO\.?|COMMERCIAL\s+INVOICE\s*NO\.?|PACKING\s*LIST\s*NO\.?|P\/?L\s*NO\.?|PACKING\s*NO\.?|B\/?L\s*NO\.?|BL#|AWB\s*NO\.?|MAWB\s*NO\.?|HAWB\s*NO\.?|COO\s*NO\.?|SKA\s*NO\.?|CERTIFICATE\s+NO\.?|REFERENCE\s+NO\.?|REF\.?\s*NO\.?|FORM\s+[A-Z]+\s+NO\.?|DOCUMENT\s*NO\.?)[\s:#\-]+([A-Z0-9\-\/]{4,30})/i', $upperText, $m)) {
             $cand = trim($m[1]);
             if (!preg_match('/^(?:DATE|OF|ISSUED|NUMBER|NO)$/i', $cand)) {
                 $nomor = $cand;
@@ -1219,6 +1223,8 @@ class BC20Controller extends Controller implements HasMiddleware
                 'tgl_bl' => $extracted['tgl_bl'] ?? ($extracted['invoice_date'] ?? null),
                 'invoice' => $extracted['invoice_number'] ?? null,
                 'tgl_invoice' => $extracted['invoice_date'] ?? null,
+                'packing_list' => $extracted['packing_list_number'] ?? null,
+                'tgl_packing_list' => $extracted['packing_list_date'] ?? ($extracted['invoice_date'] ?? null),
                 'coo' => $extracted['coo_number'] ?? null,
                 'tgl_coo' => $extracted['coo_date'] ?? null,
                 'coo_form_type' => $extracted['coo_form_type'] ?? null,
@@ -1787,14 +1793,13 @@ class BC20Controller extends Controller implements HasMiddleware
         $dNomor = $syncData['dokumen_nomor'] ?? [];
         $syncDocTargets = [
             ['codes' => ['380'], 'default' => '380', 'num' => $dNomor['invoice'] ?? null, 'date' => $dNomor['tgl_invoice'] ?? null, 'ecoo' => '-'],
+            ['codes' => ['217'], 'default' => '217', 'num' => $dNomor['packing_list'] ?? null, 'date' => $dNomor['tgl_packing_list'] ?? ($dNomor['tgl_invoice'] ?? null), 'ecoo' => '-'],
             ['codes' => ['705', '704', '740', '741'], 'default' => '705', 'num' => $dNomor['bl'] ?? null, 'date' => $dNomor['tgl_bl'] ?? null, 'ecoo' => '-'],
             ['codes' => ['861'], 'default' => '861', 'num' => $dNomor['coo'] ?? null, 'date' => $dNomor['tgl_coo'] ?? null, 'ecoo' => 'Valid / Linked'],
         ];
         foreach ($syncDocTargets as $target) {
             $num = trim((string) ($target['num'] ?? ''));
-            if ($num === '') {
-                continue;
-            }
+            $targetDate = trim((string) ($target['date'] ?? ''));
             $foundIdx = null;
             foreach ($dokumenList as $di => $dRow) {
                 if (in_array((string) ($dRow['kodeDokumen'] ?? ''), $target['codes'], true)) {
@@ -1802,10 +1807,16 @@ class BC20Controller extends Controller implements HasMiddleware
                     break;
                 }
             }
+            if ($num === '') {
+                if ($foundIdx !== null && $targetDate !== '') {
+                    $dokumenList[$foundIdx]['tanggalDokumen'] = $targetDate;
+                }
+                continue;
+            }
             if ($foundIdx !== null) {
                 $dokumenList[$foundIdx]['nomorDokumen'] = $num;
-                if (!empty($target['date'])) {
-                    $dokumenList[$foundIdx]['tanggalDokumen'] = (string) $target['date'];
+                if ($targetDate !== '') {
+                    $dokumenList[$foundIdx]['tanggalDokumen'] = $targetDate;
                 }
                 if ($target['default'] === '861') {
                     $dokumenList[$foundIdx]['ecooStatus'] = 'Valid / Linked';
@@ -1815,7 +1826,7 @@ class BC20Controller extends Controller implements HasMiddleware
                     'seriDokumen' => count($dokumenList) + 1,
                     'kodeDokumen' => $target['default'],
                     'nomorDokumen' => $num,
-                    'tanggalDokumen' => (string) ($target['date'] ?: date('Y-m-d')),
+                    'tanggalDokumen' => ($targetDate !== '' ? $targetDate : date('Y-m-d')),
                     'ecooStatus' => $target['ecoo'],
                     'linkedSeri' => '',
                 ];
@@ -1923,8 +1934,9 @@ class BC20Controller extends Controller implements HasMiddleware
             'IDMAK' => 'IDMAK - Makassar (Soekarno-Hatta Port)',
             'IDBTH' => 'IDBTH - Batu Ampar, Batam',
             'IDCGK' => 'IDCGK - Bandara Soekarno-Hatta',
-            'CNCAN' => 'CNCAN - Guangzhou / Nansha, China',
+            'CNCAN' => 'CNCAN - Guangzhou, China',
             'CNNSH' => 'CNNSH - Nansha, Guangzhou, China',
+            'CNNSA' => 'CNNSA - Nansha Pt, Guangdong, China',
             'CNYTN' => 'CNYTN - Yantian (Shenzhen), China',
             'CNNGB' => 'CNNGB - Ningbo, China',
             'CNSHA' => 'CNSHA - Shanghai, China',
@@ -2044,6 +2056,7 @@ class BC20Controller extends Controller implements HasMiddleware
             'satuan_labels' => \App\Models\CeisaReference::satuanOptionsWithCipl(),
             'satuan' => array_keys(\App\Models\CeisaReference::satuanOptionsWithCipl()),
             'satuan_cipl_hints' => \App\Models\CeisaReference::satuanCiplHintMap(),
+            'tps' => \App\Models\CeisaReference::tpsOptions(),
             'fasilitas_tarif' => \App\Models\CeisaReference::options('fasilitas_tarif') ?: [
                 '1' => 'Dibayar',
                 '2' => 'Ditanggung Pemerintah',
@@ -2239,7 +2252,7 @@ class BC20Controller extends Controller implements HasMiddleware
         return [
             'kode_kantor' => $h['kode_kantor'] ?? $bc20->kode_kantor,
             'pelabuhan_bongkar' => $p['pelabuhan_bongkar'] ?? ($h['pelabuhan_bongkar'] ?? 'IDTPP'),
-            'pelabuhan_muat' => $p['pelabuhan_muat'] ?? 'CNSHA',
+            'pelabuhan_muat' => $p['pelabuhan_muat'] ?? '',
             'pelabuhan_transit' => $p['pelabuhan_transit'] ?? null,
             'kode_jenis_prosedur' => $h['kode_jenis_prosedur'] ?? '1',
             'kode_jenis_impor' => $h['kode_jenis_impor'] ?? '1',
@@ -2298,9 +2311,9 @@ class BC20Controller extends Controller implements HasMiddleware
             'subpos_bc11' => $p['subpos_bc11'] ?? null,
             'subsubpos_bc11' => $p['subsubpos_bc11'] ?? null,
             'cara_angkut' => $p['cara_angkut'] ?? '1',
-            'nama_sarana_pengangkut' => $p['nama_sarana_pengangkut'] ?? 'COSCO SHIPPING',
-            'nomor_voyage' => $p['nomor_voyage'] ?? '001E',
-            'bendera_kapal' => $p['bendera_kapal'] ?? 'CN',
+            'nama_sarana_pengangkut' => $p['nama_sarana_pengangkut'] ?? '',
+            'nomor_voyage' => $p['nomor_voyage'] ?? '',
+            'bendera_kapal' => $p['bendera_kapal'] ?? '',
             'tanggal_tiba' => $p['tanggal_tiba'] ?? null,
             'kode_tps' => $p['kode_tps'] ?? null,
             'noa_document_id' => $p['noa_document_id'] ?? null,

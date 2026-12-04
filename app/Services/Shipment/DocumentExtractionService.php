@@ -164,6 +164,15 @@ class DocumentExtractionService
             $blDate = $invoiceInfo['date'];
         }
 
+        // 7b. Deteksi Nomor & Tanggal Packing List (prioritaskan segmen PL, fallback ke Invoice No jika PL memakai nomor Invoice)
+        $packingInfo = $this->detectPackingListHeader($packingSource, $invoiceInfo);
+        if ($aiUsed && !empty($aiBundle['packing_list_number'])) {
+            $packingInfo['number'] = (string) $aiBundle['packing_list_number'];
+        }
+        if ($aiUsed && !empty($aiBundle['packing_list_date'])) {
+            $packingInfo['date'] = $this->parseFlexibleDate((string) $aiBundle['packing_list_date']) ?? (string) $aiBundle['packing_list_date'];
+        }
+
         // 8. Deteksi Sarana Pengangkut (Vessel / Flight & Voyage) — dari dokumen B/L
         $vesselData = $this->detectVesselAndVoyage($blSource, $shippingVendor);
         if (empty($vesselData['name']) || empty($vesselData['voyage'])) {
@@ -222,6 +231,12 @@ class DocumentExtractionService
             $ports,
             $isExport
         );
+        if ($aiUsed && empty($vesselFlag) && !empty($aiBundle['vessel_flag'])) {
+            $candFlag = strtoupper(trim((string) $aiBundle['vessel_flag']));
+            if (preg_match('/^[A-Z]{2}$/', $candFlag)) {
+                $vesselFlag = $candFlag;
+            }
+        }
 
         // Deteksi Cara Pengangkutan CEISA ('1' Laut, '4' Udara) — dari B/L
         $caraAngkut = $this->detectTransportMode($blSource, $fileNames, $ports, $blNumber);
@@ -522,6 +537,8 @@ class DocumentExtractionService
             'bl_number' => $blNumber,
             'invoice_number' => $invoiceInfo['number'],
             'invoice_date' => $invoiceInfo['date'],
+            'packing_list_number' => $packingInfo['number'],
+            'packing_list_date' => $packingInfo['date'],
             'tgl_bl' => $blDate,
             'vessel_name' => $vesselData['name'],
             'voyage_number' => $vesselData['voyage'],
@@ -1998,6 +2015,54 @@ PS1;
     }
 
     /**
+     * Deteksi Nomor & Tanggal Packing List (mendukung dokumen P/L khusus maupun CIPL yang memakai Invoice No).
+     *
+     * @param  array{number: ?string, date: ?string}  $invoiceInfo
+     * @return array{number: ?string, date: ?string}
+     */
+    protected function detectPackingListHeader(string $packingText, array $invoiceInfo = []): array
+    {
+        $number = null;
+        $date = null;
+        $trim = trim($packingText);
+
+        if ($trim !== '') {
+            if (preg_match('/(?:PACKING\s+LIST\s*(?:NO\.?|NUMBER)|P\/?L\s*(?:NO\.?|NUMBER)|P\.L\.?\s*NO\.?|NOMOR\s+PACKING\s+LIST|PACKING\s*NO\.?|装箱单号|梱包明細番号)[\s:：#\-]+([A-Z0-9\-\/]{4,30})/iu', $trim, $m)) {
+                $cand = trim($m[1]);
+                if (!preg_match('/^(?:DATE|TANGGAL|OF|NO)$/i', $cand)) {
+                    $number = $cand;
+                }
+            }
+            if (!$number) {
+                $plInv = $this->detectInvoiceHeader($trim);
+                if (!empty($plInv['number'])) {
+                    $number = $plInv['number'];
+                }
+                if (!empty($plInv['date'])) {
+                    $date = $plInv['date'];
+                }
+            } else {
+                $plInv = $this->detectInvoiceHeader($trim);
+                if (!empty($plInv['date'])) {
+                    $date = $plInv['date'];
+                }
+            }
+        }
+
+        if (!$number && ($trim !== '' || !empty($invoiceInfo['number']))) {
+            $number = $invoiceInfo['number'] ?? null;
+        }
+        if (!$date) {
+            $date = $invoiceInfo['date'] ?? null;
+        }
+
+        return [
+            'number' => $number,
+            'date' => $date,
+        ];
+    }
+
+    /**
      * Deteksi Kapal / Flight & Voyage (multi-bahasa: EN, ID, ZH, JA, KO, DE, FR, ES).
      */
     protected function detectVesselAndVoyage(string $text, ?ShippingVendor $vendor): array
@@ -2150,6 +2215,31 @@ PS1;
             }
         }
 
+        if (preg_match('/\b(?:FLYING\s+THE|UNDER\s+THE|VESSEL\s+REGISTERED\s+IN)\s+([A-Z\s\.]{2,35}?)(?:\s+FLAG|\b)/iu', $text, $fm)) {
+            $resolved = $this->resolveCountryFromText($fm[1]);
+            if ($isValidNegara($resolved)) {
+                return strtoupper((string) $resolved);
+            }
+        }
+
+        // Tangkap kode bendera dalam tanda kurung tepat di samping nama kapal (contoh: "MV EVER BEFIT (SG)" atau "EVER BEFIT [PA]")
+        if ($vesselName) {
+            if (preg_match('/[\(\[]([A-Z]{2})[\)\]]/', $vesselName, $vInlineM)) {
+                $candIso = strtoupper($vInlineM[1]);
+                if ($isValidNegara($candIso)) {
+                    return $candIso;
+                }
+            }
+            $baseVessel = trim((string) preg_replace('/[\(\[][^)\]]*[\)\]]/', '', $vesselName));
+            $vEsc = preg_quote($baseVessel, '/');
+            if ($vEsc !== '' && preg_match('/\b' . $vEsc . '\s*(?:[0-9A-Z\-\/]+\s*)?[\(\[]([A-Z]{2})[\)\]]/i', $text, $vm)) {
+                $candIso = strtoupper($vm[1]);
+                if ($isValidNegara($candIso)) {
+                    return $candIso;
+                }
+            }
+        }
+
         return null;
     }
 
@@ -2161,7 +2251,7 @@ PS1;
     protected function getMajorPortKeywordMap(): array
     {
         $pelabuhanOpts = CeisaReference::options('pelabuhan');
-        $nanshaCode = isset($pelabuhanOpts['CNNSH']) ? 'CNNSH' : 'CNCAN';
+        $nanshaCode = isset($pelabuhanOpts['CNNSA']) && !isset($pelabuhanOpts['CNNSH']) ? 'CNNSA' : 'CNNSH';
 
         return [
             'NANSHA' => $nanshaCode,
@@ -4013,7 +4103,7 @@ PS1;
             }
         }
 
-        // 2. Toleransi OCR stempel merah Box 12 ("China, YO_V. 302 2026" -> NOV. 30, 2026)
+        // 2. Toleransi OCR stempel merah Box 12 ("China, YO_V. 302 2026" / "HOV. 30, 2026" -> NOV. 30, 2026)
         $monthPatterns = [
             1 => '/^(?:JAN(?:UARY)?|J[A4]N)$/i',
             2 => '/^(?:FEB(?:RUARY)?|F[E3]B)$/i',
@@ -4025,11 +4115,11 @@ PS1;
             8 => '/^AUG(?:UST)?$/i',
             9 => '/^SEPT?(?:EMBER)?$/i',
             10 => '/^(?:OCT(?:OBER)?|0CT(?:OBER)?)$/i',
-            11 => '/^(?:[NYMH][O0Q_]{1,2}V(?:EMBER)?)$/i',
+            11 => '/^(?:[NYMHVWIK][O0Q_]{1,2}V(?:EMBER)?|N[O0]U|NO_?V)$/i',
             12 => '/^(?:[D0]EC(?:EMBER)?)$/i',
         ];
 
-        if (preg_match_all('/\b([A-Z0-9_]{3,10})[\.\s_]+(\d{1,3})[,\.\s_]+(20\d{2})\b/iu', $block, $ocrMatches, PREG_SET_ORDER)) {
+        if (preg_match_all('/\b([A-Z0-9_]{3,10})[\.\s_,]+([0-9OIl]{1,3})[,\.\s_]+(20\d{2})\b/iu', $block, $ocrMatches, PREG_SET_ORDER)) {
             foreach ($ocrMatches as $om) {
                 $rawMonth = preg_replace('/[^A-Z0-9]/i', '', $om[1]) ?? '';
                 $monthNum = null;
@@ -4043,7 +4133,7 @@ PS1;
                     continue;
                 }
 
-                $dayRaw = $om[2];
+                $dayRaw = preg_replace('/[^0-9]/', '', strtr(strtoupper($om[2]), ['O' => '0', 'L' => '1', 'I' => '1'])) ?? '';
                 $yearInt = (int) $om[3];
                 $dayInt = (int) $dayRaw;
                 if (($dayInt < 1 || $dayInt > 31) && strlen($dayRaw) === 3) {

@@ -136,10 +136,13 @@
                             #<span x-text="item.seri || (item._origIdx + 1)"></span>
                         </td>
                         <td class="px-3 py-3">
-                            <div class="flex items-center gap-1.5">
-                                <span class="w-1.5 h-1.5 rounded-full" :class="(item.hs_code || '').replace(/\D/g, '').length === 8 ? 'bg-emerald-500' : 'bg-rose-500'"></span>
-                                <span class="font-mono font-bold text-[#0284c7]" x-text="formatHsCode(item.hs_code)"></span>
-                            </div>
+                            <button type="button" @click="openInlineHsEditor(item._origIdx, $event)"
+                                    class="inline-flex items-center gap-1.5 px-2 py-1 -mx-2 -my-1 rounded-lg hover:bg-sky-50 dark:hover:bg-sky-950/50 transition-colors cursor-pointer group"
+                                    title="Klik untuk edit langsung atau cari daftar HS Code BTKI">
+                                <span class="w-1.5 h-1.5 rounded-full shrink-0" :class="(item.hs_code || '').replace(/\D/g, '').length === 8 ? 'bg-emerald-500' : 'bg-rose-500'"></span>
+                                <span class="font-mono font-bold text-[#0284c7]" x-text="item.hs_code ? formatHsCode(item.hs_code) : 'Pilih HS'"></span>
+                                <i data-lucide="search" class="w-3 h-3 text-slate-400 group-hover:text-[#0284c7] shrink-0"></i>
+                            </button>
                         </td>
                         <td class="px-3 py-3 text-center">
                             <span class="px-2 py-0.5 rounded-md text-[10px] font-bold"
@@ -189,5 +192,52 @@
                 </template>
             </tbody>
         </table>
+    </div>
+
+    <!-- Popover Edit & Live Search HS Code Inline Tabel Barang Ekspor -->
+    <div x-show="inlineHsIndex !== null" x-cloak
+         @click.outside="closeInlineHsEditor()"
+         :style="inlineHsStyle"
+         class="fixed z-[180] w-[340px] max-w-[92vw] rounded-2xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#1C1C1E] shadow-2xl overflow-hidden text-xs">
+        <div class="px-3 py-2 bg-slate-50 dark:bg-white/[0.04] border-b border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between gap-2">
+            <span class="font-bold text-slate-800 dark:text-white" x-text="'Edit HS Seri #' + ((inlineHsIndex ?? 0) + 1)"></span>
+            <button type="button" @click="closeInlineHsEditor()" class="text-slate-400 hover:text-slate-700 dark:hover:text-white font-bold cursor-pointer">✕</button>
+        </div>
+        <div class="p-2.5 space-y-2">
+            <div class="flex gap-1.5">
+                <input type="text" x-model="inlineHsQuery"
+                       @input.debounce.200ms="fetchInlineHsList(false)"
+                       @keydown.enter.prevent="commitInlineHsManual()"
+                       @keydown.escape="closeInlineHsEditor()"
+                       placeholder="Ketik 8-digit HS atau nama barang..."
+                       class="w-full px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono">
+                <button type="button" @click="fetchInlineHsList(true)"
+                        class="px-2 py-1.5 rounded-xl bg-sky-50 dark:bg-sky-950/50 hover:bg-sky-100 text-[#0284c7] font-semibold shrink-0 cursor-pointer">List</button>
+                <button type="button" @click="commitInlineHsManual()"
+                        class="px-2.5 py-1.5 rounded-xl bg-[#0284c7] hover:bg-[#0369a1] text-white font-semibold shrink-0 cursor-pointer">Simpan</button>
+            </div>
+            <div class="max-h-56 overflow-y-auto rounded-xl border border-slate-100 dark:border-white/[0.08] divide-y divide-slate-100 dark:divide-white/[0.06]">
+                <template x-if="inlineHsLoading">
+                    <div class="p-3 text-center text-slate-400">Mencari daftar HS Code BTKI...</div>
+                </template>
+                <template x-if="!inlineHsLoading && inlineHsResults.length === 0">
+                    <div class="p-3 text-center text-[11px] text-slate-400">Ketik min. 2 karakter kode/uraian, atau klik <strong class="text-[#0284c7]">List</strong>.</div>
+                </template>
+                <template x-for="hsItem in inlineHsResults" :key="hsItem.code">
+                    <button type="button" @click="selectInlineHsItem(hsItem)"
+                            class="w-full text-left px-2.5 py-2 hover:bg-sky-50 dark:hover:bg-sky-950/40 transition-colors cursor-pointer">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="font-mono font-bold text-[#0284c7]" x-text="hsItem.clean_code || hsItem.code"></span>
+                            <span class="px-1.5 py-0.5 rounded text-[9px] font-bold"
+                                  :class="hsItem.has_lartas ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300' : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300'"
+                                  x-text="hsItem.has_lartas ? 'LARTAS' : 'NON'"></span>
+                        </div>
+                        <div class="text-[11px] text-slate-700 dark:text-slate-200 line-clamp-2 mt-0.5" x-text="hsItem.description"></div>
+                        <div class="text-[10px] font-mono text-slate-400 mt-0.5"
+                             x-text="'BK ' + (hsItem.duty_bk ?? 0) + '%'"></div>
+                    </button>
+                </template>
+            </div>
+        </div>
     </div>
 </div>

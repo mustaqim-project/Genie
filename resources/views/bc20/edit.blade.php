@@ -138,6 +138,16 @@ window.bc20WizardManager = function bc20WizardManager() {
         btkiSearchLoading: false,
         btkiSearchOpen: false,
 
+        modalHsOpen: false,
+        modalHsResults: [],
+        modalHsLoading: false,
+
+        inlineHsIndex: null,
+        inlineHsQuery: '',
+        inlineHsResults: [],
+        inlineHsLoading: false,
+        inlineHsStyle: '',
+
         init() {
             this.ensureAtLeastOneBarang();
             this.recalculatePungutan(false);
@@ -547,26 +557,33 @@ window.bc20WizardManager = function bc20WizardManager() {
                 if (netVal > 0) this.w.transaksi.netto = netVal;
             }
 
-            // 4. Sinkron Nomor Dokumen (Invoice, BL/AWB, COO)
+            // 4. Sinkron Nomor Dokumen (Invoice, Packing List, BL/AWB, COO)
             if (s.dokumen_nomor && Array.isArray(this.w.dokumen)) {
-                if (s.dokumen_nomor.invoice) {
+                if (s.dokumen_nomor.invoice || s.dokumen_nomor.tgl_invoice) {
                     const invDoc = this.w.dokumen.find(d => d.kodeDokumen === '380');
                     if (invDoc) {
-                        invDoc.nomorDokumen = s.dokumen_nomor.invoice;
+                        if (s.dokumen_nomor.invoice) invDoc.nomorDokumen = s.dokumen_nomor.invoice;
                         if (s.dokumen_nomor.tgl_invoice) invDoc.tanggalDokumen = s.dokumen_nomor.tgl_invoice;
                     }
                 }
-                if (s.dokumen_nomor.bl) {
+                if (s.dokumen_nomor.packing_list || s.dokumen_nomor.tgl_packing_list) {
+                    const plDoc = this.w.dokumen.find(d => d.kodeDokumen === '217');
+                    if (plDoc) {
+                        if (s.dokumen_nomor.packing_list) plDoc.nomorDokumen = s.dokumen_nomor.packing_list;
+                        if (s.dokumen_nomor.tgl_packing_list) plDoc.tanggalDokumen = s.dokumen_nomor.tgl_packing_list;
+                    }
+                }
+                if (s.dokumen_nomor.bl || s.dokumen_nomor.tgl_bl) {
                     const blDoc = this.w.dokumen.find(d => ['704', '705', '740', '741'].includes(d.kodeDokumen));
                     if (blDoc) {
-                        blDoc.nomorDokumen = s.dokumen_nomor.bl;
+                        if (s.dokumen_nomor.bl) blDoc.nomorDokumen = s.dokumen_nomor.bl;
                         if (s.dokumen_nomor.tgl_bl) blDoc.tanggalDokumen = s.dokumen_nomor.tgl_bl;
                     }
                 }
-                if (s.dokumen_nomor.coo) {
+                if (s.dokumen_nomor.coo || s.dokumen_nomor.tgl_coo) {
                     const cooDoc = this.w.dokumen.find(d => d.kodeDokumen === '861');
                     if (cooDoc) {
-                        cooDoc.nomorDokumen = s.dokumen_nomor.coo;
+                        if (s.dokumen_nomor.coo) cooDoc.nomorDokumen = s.dokumen_nomor.coo;
                         if (s.dokumen_nomor.tgl_coo) cooDoc.tanggalDokumen = s.dokumen_nomor.tgl_coo;
                     }
                 }
@@ -1303,6 +1320,118 @@ window.bc20WizardManager = function bc20WizardManager() {
             } catch (e) {
                 this.showToast('Gagal memeriksa pos tarif BTKI.', 'error');
             }
+        },
+        async searchModalHs(forceBrowse = false) {
+            const rawQ = String(this.barangForm.hs_code || '').trim();
+            const q = rawQ.length >= 2 ? rawQ : (forceBrowse ? String(this.barangForm.uraian || '').trim() : '');
+            if (!forceBrowse && q.length < 2) {
+                this.modalHsResults = [];
+                this.modalHsOpen = false;
+                return;
+            }
+            this.modalHsLoading = true;
+            this.modalHsOpen = true;
+            try {
+                const url = '{{ route("ceisa.hs-search") }}?q=' + encodeURIComponent(q) + (forceBrowse ? '&browse=1' : '');
+                const res = await fetch(url);
+                if (res.ok) {
+                    const data = await res.json();
+                    this.modalHsResults = data.data || [];
+                }
+            } catch (e) {
+                this.modalHsResults = [];
+            } finally {
+                this.modalHsLoading = false;
+            }
+        },
+        selectModalHsItem(item) {
+            const code = String(item.clean_code || item.code || '').replace(/\D/g, '');
+            this.barangForm.hs_code = code || String(item.code || '');
+            if (item.duty_bm !== undefined) this.barangForm.tarif_bm = parseFloat(item.duty_bm || 0);
+            if (item.duty_ppn !== undefined) this.barangForm.tarif_ppn = parseFloat(item.duty_ppn || 11);
+            if (item.duty_pph !== undefined) this.barangForm.tarif_pph = parseFloat(item.duty_pph || 2.5);
+            this.barangForm.pernyataan_lartas = item.has_lartas ? 'LARTAS' : 'NON';
+            this.barangForm.hs_info = 'BTKI ' + this.barangForm.hs_code + ': ' + (item.description || '').slice(0, 70);
+            this.modalHsOpen = false;
+            this.showToast('HS Code ' + this.barangForm.hs_code + ' dipilih.');
+        },
+        openInlineHsEditor(origIdx, event) {
+            const target = this.w.barang[origIdx];
+            if (!target) return;
+            const rect = event?.currentTarget?.getBoundingClientRect ? event.currentTarget.getBoundingClientRect() : { top: 180, bottom: 210, left: 120 };
+            const top = Math.max(12, Math.min(rect.bottom + 6, window.innerHeight - 340));
+            const left = Math.max(12, Math.min(rect.left, window.innerWidth - 356));
+            this.inlineHsStyle = 'top:' + top + 'px;left:' + left + 'px;';
+            this.inlineHsIndex = origIdx;
+            this.inlineHsQuery = String(target.hs_code || '').trim();
+            this.fetchInlineHsList(true);
+        },
+        closeInlineHsEditor() {
+            this.inlineHsIndex = null;
+            this.inlineHsResults = [];
+        },
+        async fetchInlineHsList(forceBrowse = false) {
+            const target = this.w.barang[this.inlineHsIndex] || {};
+            const typed = String(this.inlineHsQuery || '').trim();
+            const q = typed.length >= 2 ? typed : (forceBrowse ? String(target.uraian || '').trim() : '');
+            if (!forceBrowse && q.length < 2) {
+                this.inlineHsResults = [];
+                return;
+            }
+            this.inlineHsLoading = true;
+            try {
+                const url = '{{ route("ceisa.hs-search") }}?q=' + encodeURIComponent(q) + (forceBrowse ? '&browse=1' : '');
+                const res = await fetch(url);
+                if (res.ok) {
+                    const data = await res.json();
+                    this.inlineHsResults = data.data || [];
+                }
+            } catch (e) {
+                this.inlineHsResults = [];
+            } finally {
+                this.inlineHsLoading = false;
+            }
+        },
+        selectInlineHsItem(item) {
+            const idx = this.inlineHsIndex;
+            if (idx === null || !this.w.barang[idx]) return;
+            const code = String(item.clean_code || item.code || '').replace(/\D/g, '') || String(item.code || '');
+            this.w.barang[idx].hs_code = code;
+            if (item.duty_bm !== undefined) this.w.barang[idx].tarif_bm = parseFloat(item.duty_bm || 0);
+            if (item.duty_ppn !== undefined) this.w.barang[idx].tarif_ppn = parseFloat(item.duty_ppn || 11);
+            if (item.duty_pph !== undefined) this.w.barang[idx].tarif_pph = parseFloat(item.duty_pph || 2.5);
+            this.w.barang[idx].pernyataan_lartas = item.has_lartas ? 'LARTAS' : 'NON';
+            this.w.barang[idx].hs_info = item.description || '';
+            this.recalculatePungutan(false);
+            this.closeInlineHsEditor();
+            this.showToast('HS Code Seri #' + (idx + 1) + ' diperbarui ke ' + code + '.');
+        },
+        async commitInlineHsManual() {
+            const idx = this.inlineHsIndex;
+            if (idx === null || !this.w.barang[idx]) return;
+            const clean = String(this.inlineHsQuery || '').replace(/\D/g, '');
+            if (clean.length < 6) {
+                this.showToast('Masukkan minimal 6-8 digit angka HS Code atau pilih dari list.', 'warning');
+                return;
+            }
+            this.w.barang[idx].hs_code = clean;
+            try {
+                const res = await fetch('/ceisa/tarif-hs/' + clean);
+                if (res.ok) {
+                    const data = await res.json();
+                    const d = (data && data.data) ? data.data : data;
+                    if (data && data.success !== false && d) {
+                        if (d.bm !== undefined) this.w.barang[idx].tarif_bm = parseFloat(d.bm);
+                        if (d.ppn !== undefined) this.w.barang[idx].tarif_ppn = parseFloat(d.ppn);
+                        if (d.pph !== undefined) this.w.barang[idx].tarif_pph = parseFloat(d.pph);
+                        this.w.barang[idx].pernyataan_lartas = (d.has_lartas || d.is_lartas) ? 'LARTAS' : 'NON';
+                        if (d.desc) this.w.barang[idx].hs_info = d.desc;
+                    }
+                }
+            } catch (e) {}
+            this.recalculatePungutan(false);
+            this.closeInlineHsEditor();
+            this.showToast('HS Code Seri #' + (idx + 1) + ' diset ke ' + clean + '.');
         },
         async syncAllHsRates() {
             this.syncingRates = true;

@@ -114,7 +114,7 @@ class CeisaReference extends Model
             'pib_jenis', 'jenis_impor', 'cara_bayar', 'jenis_ekspor', 'kategori_ekspor',
             'cara_dagang', 'ukuran_kontainer', 'jenis_kontainer', 'tipe_kontainer',
             'jenis_transaksi', 'incoterm', 'fasilitas_tarif', 'jalur', 'hold_type',
-            'shipment_required_document',
+            'shipment_required_document', 'gudang_tps',
         ] as $cat) {
             Cache::forget("ceisa_ref_opts_{$cat}");
         }
@@ -249,6 +249,54 @@ class CeisaReference extends Model
                 $merged[$code] = $defaultLabel;
             } elseif (isset($hints[$code]) && stripos($merged[$code], $hints[$code]) === false) {
                 $merged[$code] .= ' (' . $hints[$code] . ')';
+            }
+        }
+
+        return $merged;
+    }
+
+    /**
+     * Katalog kode Tempat Penimbunan Sementara (TPS) / Terminal Pelabuhan & Bandara standar CEISA 4.0.
+     *
+     * @return array<string, string>
+     */
+    public static function defaultTpsCatalog(): array
+    {
+        return [
+            'JICT' => 'JICT - PT Jakarta International Container Terminal (Tanjung Priok)',
+            'KOJA' => 'KOJA - TPK Koja (Terminal Petikemas Koja Tanjung Priok)',
+            'NPCT1' => 'NPCT1 - New Priok Container Terminal One (Kalibaru)',
+            'MAL0' => 'MAL0 - Terminal 3 / Mustika Alam Lestari (Tanjung Priok)',
+            'TPK0' => 'TPK0 - Terminal Operasi III / Pelabuhan Tanjung Priok',
+            'TPK1' => 'TPK1 - Terminal Petikemas 1',
+            'TPK3' => 'TPK3 - Terminal Petikemas 3 (Domestik / Eks-Impor)',
+            'TPS1' => 'TPS1 - Tempat Penimbunan Sementara 1 (Pelabuhan Utama)',
+            'MTI1' => 'MTI1 - PT Multi Terminal Indonesia (IPC Logistics)',
+            'GRAHA' => 'GRAHA - PT Graha Segara (TPS / Pemeriksaan Pabean)',
+            'MBP1' => 'MBP1 - PT Mitra Bina Persada (TPS LCL / FCL)',
+            'UNTR' => 'UNTR - PT United Tractors / TPS Khusus Alat Berat',
+            'TPKS' => 'TPKS - Terminal Petikemas Semarang (Tanjung Emas)',
+            'TPSB' => 'TPSB - Terminal Petikemas Surabaya (Tanjung Perak)',
+            'BLW1' => 'BLW1 - Terminal Petikemas Belawan (Medan)',
+            'CGK1' => 'CGK1 - Gudang Kargo Lini 1 Bandara Soekarno-Hatta',
+            'AIRP' => 'AIRP - TPS Gudang Bandara Udara Internasional',
+        ];
+    }
+
+    /**
+     * Gabungkan opsi TPS dari database `ceisa_references` (kategori `gudang_tps`) dengan katalog standar CEISA.
+     *
+     * @return array<string, string>
+     */
+    public static function tpsOptions(): array
+    {
+        $catalog = static::defaultTpsCatalog();
+        $dbLabeled = static::labeledOptions('gudang_tps', $catalog);
+
+        $merged = $dbLabeled;
+        foreach ($catalog as $code => $defaultLabel) {
+            if (!isset($merged[$code])) {
+                $merged[$code] = $defaultLabel;
             }
         }
 

@@ -121,6 +121,16 @@ function bc30WizardManager() {
         btkiSearchLoading: false,
         btkiSearchResults: [],
 
+        modalHsOpen: false,
+        modalHsResults: [],
+        modalHsLoading: false,
+
+        inlineHsIndex: null,
+        inlineHsQuery: '',
+        inlineHsResults: [],
+        inlineHsLoading: false,
+        inlineHsStyle: '',
+
         init() {
             if (!Array.isArray(this.w.kemasan?.rows) || this.w.kemasan.rows.length === 0) {
                 this.w.kemasan.rows = [{ seri: 1, jumlah: this.w.kemasan?.jumlah_kemasan || 1, jenis: this.w.kemasan?.kode_kemasan || 'PK', merk: '-' }];
@@ -642,6 +652,121 @@ function bc30WizardManager() {
             } catch (e) {}
         },
 
+        async searchModalHs(forceBrowse = false) {
+            const rawQ = String(this.barangForm.hs_code || '').trim();
+            const q = rawQ.length >= 2 ? rawQ : (forceBrowse ? String(this.barangForm.uraian || '').trim() : '');
+            if (!forceBrowse && q.length < 2) {
+                this.modalHsResults = [];
+                this.modalHsOpen = false;
+                return;
+            }
+            this.modalHsLoading = true;
+            this.modalHsOpen = true;
+            try {
+                const url = '{{ route("ceisa.hs-search") }}?q=' + encodeURIComponent(q) + (forceBrowse ? '&browse=1' : '');
+                const res = await fetch(url);
+                if (res.ok) {
+                    const data = await res.json();
+                    this.modalHsResults = data.data || [];
+                }
+            } catch (e) {
+                this.modalHsResults = [];
+            } finally {
+                this.modalHsLoading = false;
+            }
+        },
+
+        selectModalHsItem(item) {
+            const code = String(item.clean_code || item.code || '').replace(/\D/g, '');
+            this.barangForm.hs_code = code || String(item.code || '');
+            this.barangForm.tarif_bk = parseFloat(item.duty_bk ?? 0);
+            this.barangForm.pernyataan_lartas = item.has_lartas ? 'Y' : 'T';
+            this.barangForm.has_lartas = !!item.has_lartas;
+            this.barangForm.hs_info = (item.has_lartas ? 'LARTAS' : 'Bebas Lartas') + ' | BK ' + this.barangForm.tarif_bk + '%';
+            this.modalHsOpen = false;
+            this.showToast('HS Code ' + this.barangForm.hs_code + ' dipilih.');
+        },
+
+        openInlineHsEditor(origIdx, event) {
+            if (this.isReadOnly) return;
+            const target = this.w.barang[origIdx];
+            if (!target) return;
+            const rect = event?.currentTarget?.getBoundingClientRect ? event.currentTarget.getBoundingClientRect() : { top: 180, bottom: 210, left: 120 };
+            const top = Math.max(12, Math.min(rect.bottom + 6, window.innerHeight - 340));
+            const left = Math.max(12, Math.min(rect.left, window.innerWidth - 356));
+            this.inlineHsStyle = 'top:' + top + 'px;left:' + left + 'px;';
+            this.inlineHsIndex = origIdx;
+            this.inlineHsQuery = String(target.hs_code || '').trim();
+            this.fetchInlineHsList(true);
+        },
+
+        closeInlineHsEditor() {
+            this.inlineHsIndex = null;
+            this.inlineHsResults = [];
+        },
+
+        async fetchInlineHsList(forceBrowse = false) {
+            const target = this.w.barang[this.inlineHsIndex] || {};
+            const typed = String(this.inlineHsQuery || '').trim();
+            const q = typed.length >= 2 ? typed : (forceBrowse ? String(target.uraian || '').trim() : '');
+            if (!forceBrowse && q.length < 2) {
+                this.inlineHsResults = [];
+                return;
+            }
+            this.inlineHsLoading = true;
+            try {
+                const url = '{{ route("ceisa.hs-search") }}?q=' + encodeURIComponent(q) + (forceBrowse ? '&browse=1' : '');
+                const res = await fetch(url);
+                if (res.ok) {
+                    const data = await res.json();
+                    this.inlineHsResults = data.data || [];
+                }
+            } catch (e) {
+                this.inlineHsResults = [];
+            } finally {
+                this.inlineHsLoading = false;
+            }
+        },
+
+        selectInlineHsItem(item) {
+            const idx = this.inlineHsIndex;
+            if (idx === null || !this.w.barang[idx]) return;
+            const code = String(item.clean_code || item.code || '').replace(/\D/g, '') || String(item.code || '');
+            this.w.barang[idx].hs_code = code;
+            this.w.barang[idx].tarif_bk = parseFloat(item.duty_bk ?? 0);
+            this.w.barang[idx].pernyataan_lartas = item.has_lartas ? 'Y' : 'T';
+            this.w.barang[idx].has_lartas = !!item.has_lartas;
+            this.w.barang[idx].hs_info = item.description || '';
+            this.recalculatePungutan();
+            this.closeInlineHsEditor();
+            this.showToast('HS Code Seri #' + (idx + 1) + ' diperbarui ke ' + code + '.');
+        },
+
+        async commitInlineHsManual() {
+            const idx = this.inlineHsIndex;
+            if (idx === null || !this.w.barang[idx]) return;
+            const clean = String(this.inlineHsQuery || '').replace(/\D/g, '');
+            if (clean.length < 4) {
+                this.showToast('Masukkan minimal 4-8 digit angka HS Code atau pilih dari list.', 'warning');
+                return;
+            }
+            this.w.barang[idx].hs_code = clean;
+            try {
+                const res = await fetch('/ceisa/tarif-hs/' + encodeURIComponent(clean));
+                if (res.ok) {
+                    const data = await res.json();
+                    if (data.success) {
+                        this.w.barang[idx].tarif_bk = parseFloat(data.tarif_bk ?? data.bk ?? this.w.barang[idx].tarif_bk ?? 0);
+                        this.w.barang[idx].pernyataan_lartas = data.has_lartas ? 'Y' : 'T';
+                        this.w.barang[idx].has_lartas = !!data.has_lartas;
+                    }
+                }
+            } catch (e) {}
+            this.recalculatePungutan();
+            this.closeInlineHsEditor();
+            this.showToast('HS Code Seri #' + (idx + 1) + ' diset ke ' + clean + '.');
+        },
+
         async syncAllHsRates() {
             if (!this.w.barang || this.w.barang.length === 0) return;
             this.syncingRates = true;
@@ -930,26 +1055,33 @@ function bc30WizardManager() {
                 if (sd.pengangkut.tanggal_ekspor) this.w.pengangkut.tanggal_ekspor = sd.pengangkut.tanggal_ekspor;
             }
 
-            // 4. Dokumen Pelengkap (Invoice, B/L, COO/SKA)
+            // 4. Dokumen Pelengkap (Invoice, Packing List, B/L, COO/SKA)
             if (sd.dokumen_nomor && Array.isArray(this.w.dokumen)) {
-                if (sd.dokumen_nomor.invoice) {
+                if (sd.dokumen_nomor.invoice || sd.dokumen_nomor.tgl_invoice) {
                     const invDoc = this.w.dokumen.find(d => d.kodeDokumen === '380');
                     if (invDoc) {
-                        invDoc.nomorDokumen = sd.dokumen_nomor.invoice;
+                        if (sd.dokumen_nomor.invoice) invDoc.nomorDokumen = sd.dokumen_nomor.invoice;
                         if (sd.dokumen_nomor.tgl_invoice) invDoc.tanggalDokumen = sd.dokumen_nomor.tgl_invoice;
                     }
                 }
-                if (sd.dokumen_nomor.bl) {
+                if (sd.dokumen_nomor.packing_list || sd.dokumen_nomor.tgl_packing_list) {
+                    const plDoc = this.w.dokumen.find(d => d.kodeDokumen === '217');
+                    if (plDoc) {
+                        if (sd.dokumen_nomor.packing_list) plDoc.nomorDokumen = sd.dokumen_nomor.packing_list;
+                        if (sd.dokumen_nomor.tgl_packing_list) plDoc.tanggalDokumen = sd.dokumen_nomor.tgl_packing_list;
+                    }
+                }
+                if (sd.dokumen_nomor.bl || sd.dokumen_nomor.tgl_bl) {
                     const blDoc = this.w.dokumen.find(d => ['704', '705', '740', '741'].includes(d.kodeDokumen));
                     if (blDoc) {
-                        blDoc.nomorDokumen = sd.dokumen_nomor.bl;
+                        if (sd.dokumen_nomor.bl) blDoc.nomorDokumen = sd.dokumen_nomor.bl;
                         if (sd.dokumen_nomor.tgl_bl) blDoc.tanggalDokumen = sd.dokumen_nomor.tgl_bl;
                     }
                 }
-                if (sd.dokumen_nomor.coo) {
+                if (sd.dokumen_nomor.coo || sd.dokumen_nomor.tgl_coo) {
                     const cooDoc = this.w.dokumen.find(d => d.kodeDokumen === '861');
                     if (cooDoc) {
-                        cooDoc.nomorDokumen = sd.dokumen_nomor.coo;
+                        if (sd.dokumen_nomor.coo) cooDoc.nomorDokumen = sd.dokumen_nomor.coo;
                         if (sd.dokumen_nomor.tgl_coo) cooDoc.tanggalDokumen = sd.dokumen_nomor.tgl_coo;
                     }
                 }
@@ -1729,11 +1861,35 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
 
             <div class="space-y-3 text-xs">
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <div>
+                    <div class="relative" @click.outside="modalHsOpen = false">
                         <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Pos Tarif (HS 8-Digit) <span class="text-rose-500">*</span></label>
                         <div class="flex gap-1.5">
-                            <input type="text" x-model="barangForm.hs_code" placeholder="8-digit HS Code" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono font-bold">
+                            <input type="text" x-model="barangForm.hs_code"
+                                   @input.debounce.200ms="searchModalHs(false)"
+                                   @focus="if(!modalHsResults.length && (barangForm.hs_code || barangForm.uraian)) searchModalHs(true)"
+                                   placeholder="8-digit HS Code / cari"
+                                   class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono font-bold">
+                            <button type="button" @click="searchModalHs(true)" class="px-2.5 py-2 rounded-xl bg-sky-50 dark:bg-sky-950/50 hover:bg-sky-100 text-[#0284c7] font-bold cursor-pointer">List</button>
                             <button type="button" @click="lookupHsForModal()" class="px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-white/10 hover:bg-slate-200 text-slate-700 dark:text-slate-200 font-bold cursor-pointer">Cek</button>
+                        </div>
+                        <div x-show="modalHsOpen" x-cloak
+                             class="absolute left-0 right-0 sm:w-[420px] mt-1 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] shadow-xl max-h-60 overflow-y-auto z-[260] divide-y divide-slate-100 dark:divide-white/[0.06]">
+                            <div class="px-3 py-1.5 bg-slate-50 dark:bg-white/[0.04] flex items-center justify-between text-[10px] text-slate-500">
+                                <span x-text="modalHsLoading ? 'Mencari BTKI...' : ('Hasil BTKI (' + modalHsResults.length + ')')"></span>
+                                <button type="button" @click="modalHsOpen = false" class="text-slate-400 hover:text-slate-700 dark:hover:text-white font-bold cursor-pointer">Tutup</button>
+                            </div>
+                            <template x-for="hsItem in modalHsResults" :key="hsItem.code">
+                                <button type="button" @click="selectModalHsItem(hsItem)"
+                                        class="w-full text-left px-3 py-2 hover:bg-sky-50 dark:hover:bg-sky-950/40 transition-colors cursor-pointer">
+                                    <div class="flex items-center justify-between gap-2">
+                                        <span class="font-mono font-bold text-xs text-[#0284c7]" x-text="hsItem.clean_code || hsItem.code"></span>
+                                        <span class="px-1.5 py-0.5 rounded text-[9px] font-bold"
+                                              :class="hsItem.has_lartas ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300' : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300'"
+                                              x-text="hsItem.has_lartas ? 'LARTAS' : 'NON'"></span>
+                                    </div>
+                                    <div class="text-[11px] text-slate-700 dark:text-slate-200 line-clamp-2 mt-0.5" x-text="hsItem.description"></div>
+                                </button>
+                            </template>
                         </div>
                         <div x-show="barangForm.hs_info" class="text-[10px] text-[#0284c7] mt-1 font-medium" x-text="barangForm.hs_info"></div>
                     </div>

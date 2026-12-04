@@ -124,9 +124,30 @@
                     </template>
                 </select>
             </div>
-            <div>
-                <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Tempat Penimbunan (TPS)</label>
-                <input type="text" x-model="w.pengangkut.kode_tps" placeholder="TPS1 / JICT / NPCT1" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono uppercase">
+            <div x-data="{ manualTps: false, tpsKeys: @js(array_keys($refOptions['tps'] ?? [])) }">
+                <div class="flex items-center justify-between mb-1">
+                    <label class="block font-semibold text-slate-600 dark:text-slate-300">Tempat Penimbunan (TPS)</label>
+                    <button type="button" @click="manualTps = !manualTps"
+                            class="text-[10px] font-semibold text-[#0284c7] hover:underline cursor-pointer"
+                            x-text="manualTps ? 'Pilih Daftar' : 'Ketik Manual'"></button>
+                </div>
+                <select x-show="!manualTps"
+                        :value="w.pengangkut.kode_tps || ''"
+                        @change="if ($event.target.value === '__CUSTOM__') { manualTps = true; } else { w.pengangkut.kode_tps = $event.target.value; }"
+                        class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white">
+                    <option value="">-- Pilih Gudang TPS / Terminal --</option>
+                    @foreach(($refOptions['tps'] ?? []) as $code => $label)
+                        <option value="{{ $code }}">{{ $label }}</option>
+                    @endforeach
+                    <template x-if="w.pengangkut.kode_tps && !tpsKeys.includes(w.pengangkut.kode_tps)">
+                        <option :value="w.pengangkut.kode_tps" x-text="w.pengangkut.kode_tps + ' (Kode Manual)'"></option>
+                    </template>
+                    <option value="__CUSTOM__">+ Ketik Kode TPS Lainnya...</option>
+                </select>
+                <input x-show="manualTps" x-cloak type="text" x-model="w.pengangkut.kode_tps"
+                       @input="w.pengangkut.kode_tps = ($event.target.value || '').toUpperCase()"
+                       placeholder="Ketik kode TPS (cth: TPS1 / JICT / NPCT1)"
+                       class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono uppercase">
             </div>
             <div>
                 <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Notice of Arrival (NOA)</label>
