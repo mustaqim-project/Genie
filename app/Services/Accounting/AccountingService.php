@@ -1001,6 +1001,7 @@ class AccountingService
         $totalBpjsKaryawan = 0.0;
         $totalBpjsPerusahaan = 0.0;
         $totalKasbon = 0.0;
+        $totalLateFine = 0.0;
 
         foreach ($payrollRun->payslips as $slip) {
             foreach ($slip->lines as $line) {
@@ -1011,6 +1012,8 @@ class AccountingService
                     $totalPph21 += $amount;
                 } elseif (str_contains($labelLower, 'kasbon')) {
                     $totalKasbon += $amount;
+                } elseif ($line->kind === 'DEDUCTION' && (str_contains($labelLower, 'denda') || str_contains($labelLower, 'keterlambatan'))) {
+                    $totalLateFine += $amount;
                 } elseif ($line->kind === 'DEDUCTION' && (str_contains($labelLower, 'bpjs') || str_contains($labelLower, 'jht') || str_contains($labelLower, 'jp'))) {
                     $totalBpjsKaryawan += $amount;
                 } elseif ($line->kind === 'COMPANY_BPJS') {
@@ -1022,10 +1025,11 @@ class AccountingService
         $totalBpjsCombined = $totalBpjsKaryawan + $totalBpjsPerusahaan;
         $pph21Debit = $totalPph21 < 0 ? abs($totalPph21) : 0.0;
         $pph21Credit = $totalPph21 > 0 ? $totalPph21 : 0.0;
+        $payrollSalaryExpenseDebit = max(0.0, round($totalGross - $totalLateFine, 2));
 
         $lines = [
             // DEBIT
-            ['account_id' => self::getCoaId('5-2100'), 'debit' => $totalGross, 'credit' => 0],
+            ['account_id' => self::getCoaId('5-2100'), 'debit' => $payrollSalaryExpenseDebit, 'credit' => 0],
             ['account_id' => self::getCoaId('5-2110'), 'debit' => $totalBpjsPerusahaan, 'credit' => 0],
             ['account_id' => self::getCoaId('2-1800'), 'debit' => $pph21Debit, 'credit' => $pph21Credit],
             // KREDIT

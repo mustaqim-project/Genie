@@ -8,6 +8,7 @@ use App\Models\Employee;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Support\Facades\Gate;
 
 class AssetManagementController extends Controller implements HasMiddleware
 {
@@ -41,6 +42,8 @@ class AssetManagementController extends Controller implements HasMiddleware
 
     public function index(Request $request)
     {
+        Gate::authorize('viewAny', Asset::class);
+
         $query = Asset::with(['currentAssignment.employee']);
 
         if ($request->filled('scope')) {
@@ -107,6 +110,8 @@ class AssetManagementController extends Controller implements HasMiddleware
 
     public function store(Request $request)
     {
+        Gate::authorize('create', Asset::class);
+
         $validated = $request->validate([
             'code' => 'required|string|max:60|unique:assets,code',
             'name' => 'required|string|max:255',

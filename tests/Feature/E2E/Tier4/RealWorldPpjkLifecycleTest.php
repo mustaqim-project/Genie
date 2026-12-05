@@ -304,6 +304,8 @@ class RealWorldPpjkLifecycleTest extends E2ETestCase
         $this->assertSame('DOC_COLLECTING', $shipment->status_tahap);
         $shipment->update([
             'shipping_vendor_id' => $vendor->id,
+            'nama_kapal' => 'MV MAERSK T401',
+            'voyage_no' => 'V.401E',
             'nomor_kontainer' => $containerNo,
             'total_nilai_valuta' => 25000.00,
             'ndbm_kurs' => 15850.00,
@@ -371,7 +373,8 @@ class RealWorldPpjkLifecycleTest extends E2ETestCase
         // ---------------------------------------------------------------------
         $this->actingAs($spvUser);
         $this->post("/bc-20/{$ceisaDoc->id}/check-schema")->assertStatus(302);
-        $this->assertTrue((bool) $ceisaDoc->fresh()->is_schema_valid);
+        $freshDoc = $ceisaDoc->fresh();
+        $this->assertTrue((bool) $freshDoc->is_schema_valid, 'Schema invalid: ' . (string) $freshDoc->schema_validation_message);
 
         $this->post("/core/document/{$shipment->id}/submit-ceisa")->assertStatus(302);
         $ceisaDoc->refresh();
@@ -1267,6 +1270,8 @@ class RealWorldPpjkLifecycleTest extends E2ETestCase
      */
     public function test_t4_05_hrm_uu_pdp_biometric_leave_transfer_kasbon_payroll_ter_1721a1_and_purge(): void
     {
+        $this->travelTo(\Carbon\Carbon::parse('2026-06-10 07:45:00'));
+        try {
         $this->seedRolesAndPermissions(true);
         $this->seedAccountingDefaults();
 
@@ -1483,6 +1488,9 @@ class RealWorldPpjkLifecycleTest extends E2ETestCase
 
         $this->assertSame('recent_valid_t405.png', $recentLog->fresh()->photo_url);
         Storage::disk('private')->assertExists('attendances/recent_valid_t405.png');
+        } finally {
+            $this->travelBack();
+        }
     }
 
     /**

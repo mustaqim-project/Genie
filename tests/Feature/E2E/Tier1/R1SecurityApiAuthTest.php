@@ -35,13 +35,15 @@ class R1SecurityApiAuthTest extends E2ETestCase
                 ],
                 'server' => ['name', 'version', 'status', 'total_tools'],
             ])
-            ->assertJsonPath('server.total_tools', 38)
+            ->assertJsonPath('server.total_tools', 41)
             ->assertJsonPath('server.status', 'ONLINE');
 
         $tools = $response->json('tools');
-        $this->assertCount(44, $tools); // 38 registered tools + 6 aliases
+        $this->assertCount(51, $tools); // 41 registered tools + 10 aliases
         $toolNames = array_column($tools, 'name');
         $this->assertContains('customs_check_hs_code', $toolNames);
+        $this->assertContains('customs_manage_bc20', $toolNames);
+        $this->assertContains('customs_match_product_hs', $toolNames);
         $this->assertContains('mcp_approve_action', $toolNames);
         $this->assertContains('master_data_manage', $toolNames);
         $this->assertContains('mcp_delete_record', $toolNames);

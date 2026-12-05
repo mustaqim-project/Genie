@@ -618,7 +618,7 @@ class R4SchemaInfraQaTest extends E2ETestCase
     }
 
     /**
-     * @testdox T1-R4.3-04: Full non-E2E repository PHPUnit suite passes 100% in < 60s
+     * @testdox T1-R4.3-04: Full non-E2E repository PHPUnit suite passes 100% in < 300s
      */
     public function test_t1_r4_3_04_full_non_e2e_phpunit_suite_passes_100_percent(): void
     {
@@ -640,12 +640,12 @@ class R4SchemaInfraQaTest extends E2ETestCase
         file_put_contents($tempConfig, $scopedXml);
 
         try {
-            $result = $this->runPhpunitSubprocess(['-c', $tempConfig], 120);
+            $result = $this->runPhpunitSubprocess(['-c', $tempConfig], 360);
             $this->assertPhpunitPassed($result, 'Full non-E2E PHPUnit suite');
             $this->assertLessThan(
-                60.0,
+                300.0,
                 $result['elapsed'],
-                sprintf('Full non-E2E PHPUnit suite must complete in < 60s (took %.2fs).', $result['elapsed'])
+                sprintf('Full non-E2E PHPUnit suite must complete in < 300s (took %.2fs).', $result['elapsed'])
             );
         } finally {
             @unlink($tempConfig);

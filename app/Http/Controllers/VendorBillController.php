@@ -239,6 +239,7 @@ class VendorBillController extends Controller implements HasMiddleware
         try {
             $approvedBill = DB::transaction(function () use ($id, $request) {
                 $bill = VendorBill::lockForUpdate()->findOrFail($id);
+                Gate::authorize('approve', $bill);
 
                 if ($bill->status !== 'PENDING') {
                     throw new \DomainException('Tagihan ini tidak dalam status menunggu persetujuan.');
@@ -304,6 +305,7 @@ class VendorBillController extends Controller implements HasMiddleware
         Gate::authorize('finance.pay');
 
         $bill = VendorBill::findOrFail($id);
+        Gate::authorize('pay', $bill);
 
         if ($bill->status === 'PENDING') {
             $msg = 'Tagihan vendor ini melebihi limit dan belum disetujui Pimpinan. Pencairan dana ditolak.';
@@ -451,6 +453,7 @@ class VendorBillController extends Controller implements HasMiddleware
         try {
             DB::transaction(function () use ($id, $validated) {
                 $bill = VendorBill::lockForUpdate()->findOrFail($id);
+                Gate::authorize('approve', $bill);
                 if (!in_array($bill->status, ['PENDING', 'APPROVED'], true) || (float) $bill->paid_amount > 0) {
                     throw new \DomainException("Tagihan vendor berstatus {$bill->status} tidak dapat ditolak.");
                 }

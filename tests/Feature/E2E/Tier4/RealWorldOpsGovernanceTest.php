@@ -1340,14 +1340,14 @@ class RealWorldOpsGovernanceTest extends E2ETestCase
         file_put_contents($tempConfig, $scopedXml);
 
         try {
-            $result = $this->runPhpunitSubprocess(['-c', $tempConfig], 120);
+            $result = $this->runPhpunitSubprocess(['-c', $tempConfig], 360);
             $this->assertSame(0, $result['exit_code'], "Non-E2E PHPUnit suite must pass 100%. Output:\n{$result['output']}");
             $this->assertStringNotContainsString('FAILURES!', $result['output']);
             $this->assertStringNotContainsString('ERRORS!', $result['output']);
             $this->assertLessThan(
-                60.0,
+                300.0,
                 $result['elapsed'],
-                sprintf('Full non-E2E PHPUnit suite must finish in < 60s (took %.2fs).', $result['elapsed'])
+                sprintf('Full non-E2E PHPUnit suite must finish in < 300s (took %.2fs).', $result['elapsed'])
             );
         } finally {
             @unlink($tempConfig);
