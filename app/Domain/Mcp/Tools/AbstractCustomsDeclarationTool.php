@@ -352,6 +352,7 @@ abstract class AbstractCustomsDeclarationTool implements McpToolInterface
             ];
         }
 
+        $data = $this->normalizePatchPayload($data);
         $input = $this->normalizeBuildInput($data, null, $shipment);
         if (empty($input['barang']) || !is_array($input['barang'])) {
             return [
@@ -426,48 +427,70 @@ abstract class AbstractCustomsDeclarationTool implements McpToolInterface
             return ['success' => false, 'error' => 'Dokumen telah terbit Kode Billing / SPPB / NPE resmi dan terkunci permanen.'];
         }
 
-        $patch = is_array($arguments['data'] ?? null) ? $arguments['data'] : [];
+        $patch = is_array($arguments['data'] ?? null)
+            ? $arguments['data']
+            : (is_array($arguments['payload'] ?? null) ? $arguments['payload'] : []);
+        if (empty($patch)) {
+            $metaKeys = [
+                'action', 'document_id', 'nomor_aju', 'shipment_id', 'client_id',
+                'reason', 'use_ai', 'ai_model', 'idempotency_key', 'data', 'payload',
+            ];
+            foreach ($arguments as $k => $v) {
+                if (!in_array((string) $k, $metaKeys, true)) {
+                    $patch[$k] = $v;
+                }
+            }
+        }
         if (empty($patch)) {
             return ['success' => false, 'error' => 'Parameter data wajib diisi untuk memperbarui dokumen ' . $this->getDocumentTitle() . '.'];
         }
 
+        $patch = $this->normalizePatchPayload($patch);
+
         $existingInput = $this->extractBuildInputFromDocument($doc);
         $mergedRaw = array_merge($existingInput, $patch);
 
-        // Sinkronisasi shorthand dokumen pelengkap pabean jika user mengirim invoice_no / bl_no / pl_no tanpa mengganti array dokumen[]
+        // Sinkronisasi shorthand dokumen pelengkap pabean (Invoice, B/L, Packing List, Form E / SKA 861)
         if (!array_key_exists('dokumen', $patch) && is_array($mergedRaw['dokumen'] ?? null)) {
             $shorthandDocs = [
-                '380' => ['no' => 'invoice_no', 'date' => 'invoice_date'],
-                (($mergedRaw['cara_angkut'] ?? '1') === '4' ? '740' : '705') => ['no' => 'bl_no', 'date' => 'bl_date'],
-                '217' => ['no' => 'pl_no', 'date' => 'pl_date'],
+                '380' => ['no' => 'invoice_no', 'date' => 'invoice_date', 'matchCodes' => ['380']],
+                (($mergedRaw['cara_angkut'] ?? '1') === '4' ? '740' : '705') => [
+                    'no' => 'bl_no',
+                    'date' => 'bl_date',
+                    'matchCodes' => ['704', '705', '740', '741'],
+                ],
+                '217' => ['no' => 'pl_no', 'date' => 'pl_date', 'matchCodes' => ['217']],
+                '861' => ['no' => 'form_e_no', 'date' => 'form_e_date', 'matchCodes' => ['861', '860', '862', '864', '865']],
             ];
             $dokRows = $mergedRaw['dokumen'];
-            foreach ($shorthandDocs as $kode => $keys) {
+            foreach ($shorthandDocs as $kode => $meta) {
                 $kodeStr = (string) $kode;
-                if (!array_key_exists($keys['no'], $patch) && !array_key_exists($keys['date'], $patch)) {
+                $noKey = $meta['no'];
+                $dateKey = $meta['date'];
+                if (!array_key_exists($noKey, $patch) && !array_key_exists($dateKey, $patch)) {
                     continue;
                 }
                 $foundIdx = null;
                 foreach ($dokRows as $idx => $dr) {
-                    $drCode = (string) ($dr['kodeDokumen'] ?? '');
-                    if ($drCode === $kodeStr || ($kodeStr === '705' && in_array($drCode, ['704', '705', '740', '741'], true))) {
+                    $drCode = (string) ($dr['kodeDokumen'] ?? ($dr['kode_dokumen'] ?? ''));
+                    if ($drCode === $kodeStr || in_array($drCode, $meta['matchCodes'], true)) {
                         $foundIdx = $idx;
                         break;
                     }
                 }
                 if ($foundIdx !== null) {
-                    if (array_key_exists($keys['no'], $patch)) {
-                        $dokRows[$foundIdx]['nomorDokumen'] = trim((string) $patch[$keys['no']]);
+                    if (array_key_exists($noKey, $patch) && $patch[$noKey] !== null && $patch[$noKey] !== '') {
+                        $dokRows[$foundIdx]['nomorDokumen'] = trim((string) $patch[$noKey]);
                     }
-                    if (array_key_exists($keys['date'], $patch)) {
-                        $dokRows[$foundIdx]['tanggalDokumen'] = (string) $patch[$keys['date']];
+                    if (array_key_exists($dateKey, $patch) && $patch[$dateKey] !== null && $patch[$dateKey] !== '') {
+                        $dokRows[$foundIdx]['tanggalDokumen'] = (string) $patch[$dateKey];
                     }
-                } elseif (!empty($patch[$keys['no']])) {
+                } elseif (!empty($patch[$noKey]) || !empty($patch[$dateKey])) {
                     $dokRows[] = [
                         'seriDokumen' => count($dokRows) + 1,
                         'kodeDokumen' => $kodeStr,
-                        'nomorDokumen' => trim((string) $patch[$keys['no']]),
-                        'tanggalDokumen' => (string) ($patch[$keys['date']] ?? date('Y-m-d')),
+                        'nomorDokumen' => trim((string) ($patch[$noKey] ?? ($kodeStr === '861' ? 'FORM-E' : ''))),
+                        'tanggalDokumen' => (string) ($patch[$dateKey] ?? date('Y-m-d')),
                     ];
                 }
             }
@@ -510,6 +533,16 @@ abstract class AbstractCustomsDeclarationTool implements McpToolInterface
             }
         }
 
+        $costChanged = array_key_exists('fob', $patch)
+            || array_key_exists('freight', $patch)
+            || array_key_exists('asuransi', $patch)
+            || array_key_exists('biaya_tambahan', $patch)
+            || array_key_exists('biaya_pengurang', $patch)
+            || array_key_exists('barang', $patch);
+        if ($costChanged && !array_key_exists('cif', $patch)) {
+            unset($mergedRaw['cif']);
+        }
+
         $saved = $this->persistUpdatedDocument(
             $doc,
             $mergedRaw,
@@ -523,6 +556,8 @@ abstract class AbstractCustomsDeclarationTool implements McpToolInterface
             'message' => 'Dokumen ' . $this->getDocumentTitle() . " ({$saved['doc']->nomor_aju}) berhasil diperbarui via MCP.",
             'document_id' => $saved['doc']->id,
             'nomor_aju' => $saved['doc']->nomor_aju,
+            'kode_valuta' => $saved['doc']->kode_valuta,
+            'ndbm_kurs' => (float) $saved['doc']->ndbm_kurs,
             'version_number' => (int) $saved['doc']->version_number,
             'total_nilai' => (float) $saved['doc']->total_nilai,
             'total_nilai_idr' => (float) $saved['doc']->total_nilai_idr,
@@ -547,7 +582,10 @@ abstract class AbstractCustomsDeclarationTool implements McpToolInterface
         $mergedRaw['nomor_aju'] = $doc->nomor_aju;
         $input = $this->normalizeBuildInput($mergedRaw, $doc, $doc->shipment);
 
-        CeisaReference::syncFromData($input);
+        try {
+            CeisaReference::syncFromData($input);
+        } catch (\Throwable) {
+        }
         $payload = $this->buildPayload($input);
         $compliance = $this->runCompliance($payload);
         $serialized = CeisaPayloadSerializer::serialize($payload, $this->getJenisDokumen());
@@ -597,19 +635,33 @@ abstract class AbstractCustomsDeclarationTool implements McpToolInterface
             return ['success' => false, 'error' => 'Dokumen telah terbit Kode Billing / SPPB / NPE resmi dan terkunci permanen.'];
         }
 
-        $itemData = is_array($arguments['item'] ?? null)
+        $rawItem = is_array($arguments['item'] ?? null)
             ? $arguments['item']
             : (is_array($arguments['data'] ?? null) ? $arguments['data'] : []);
-        if (empty($itemData)) {
+        if (empty($rawItem)) {
             return ['success' => false, 'error' => 'Parameter item wajib diisi untuk action=upsert_item.'];
         }
 
+        $seriArg = $arguments['seri_barang']
+            ?? $arguments['seriBarang']
+            ?? $rawItem['seri_barang']
+            ?? $rawItem['seriBarang']
+            ?? null;
+        $seriArg = $seriArg !== null ? (int) $seriArg : null;
+
+        $itemData = $this->normalizeItemPatch($rawItem);
+        unset($itemData['seri_barang'], $itemData['seriBarang']);
+
         $existingInput = $this->extractBuildInputFromDocument($doc);
         $barang = is_array($existingInput['barang'] ?? null) ? array_values($existingInput['barang']) : [];
-        $seriArg = isset($arguments['seri_barang']) ? (int) $arguments['seri_barang'] : (isset($itemData['seri_barang']) ? (int) $itemData['seri_barang'] : null);
         $targetIdx = ($seriArg !== null && $seriArg >= 1 && isset($barang[$seriArg - 1])) ? ($seriArg - 1) : null;
 
         $mergedItem = $targetIdx !== null ? array_merge($barang[$targetIdx], $itemData) : $itemData;
+        if (array_key_exists('cif', $itemData) && !array_key_exists('fob', $itemData)) {
+            $mergedItem['fob'] = (float) $itemData['cif'];
+        } elseif (array_key_exists('fob', $itemData) && !array_key_exists('cif', $itemData)) {
+            unset($mergedItem['cif']);
+        }
         $autoMatchHs = array_key_exists('auto_match_hs', $arguments) ? (bool) $arguments['auto_match_hs'] : true;
         $forceMatchHs = (bool) ($arguments['force_match_hs'] ?? false);
         $rawHs = preg_replace('/[^0-9]/', '', (string) ($mergedItem['hs_code'] ?? ($mergedItem['kode_hs'] ?? ($mergedItem['pos_tarif'] ?? ''))));
@@ -652,6 +704,7 @@ abstract class AbstractCustomsDeclarationTool implements McpToolInterface
         $existingInput['fob'] = 0;
         $existingInput['netto'] = 0;
         $existingInput['bruto'] = 0;
+        unset($existingInput['cif']);
 
         $saved = $this->persistUpdatedDocument(
             $doc,
@@ -1555,6 +1608,170 @@ abstract class AbstractCustomsDeclarationTool implements McpToolInterface
     }
 
     /**
+     * Normalisasi patch payload dari MCP client (camelCase CEISA maupun alias natural) ke key kanonik internal.
+     *
+     * @param  array<string, mixed>  $patch
+     * @return array<string, mixed>
+     */
+    protected function normalizePatchPayload(array $patch): array
+    {
+        if (is_array($patch['header'] ?? null)) {
+            $headerBlock = $patch['header'];
+            unset($patch['header']);
+            $patch = array_merge($headerBlock, $patch);
+        }
+
+        $out = $patch;
+
+        $headerAliases = [
+            'kodeValuta' => 'kode_valuta',
+            'valuta' => 'kode_valuta',
+            'currency' => 'kode_valuta',
+            'nilaiBarang' => 'cif',
+            'nilaiIncoterm' => 'cif',
+            'nilai_cif' => 'cif',
+            'nilaiFob' => 'fob',
+            'nilai_fob' => 'fob',
+            'biayaTambahan' => 'biaya_tambahan',
+            'biayaPengurang' => 'biaya_pengurang',
+            'beratBruto' => 'bruto',
+            'berat_bruto' => 'bruto',
+            'beratNetto' => 'netto',
+            'berat_netto' => 'netto',
+            'kodeKantor' => 'kode_kantor',
+            'kodeJenisImpor' => 'kode_jenis_impor',
+            'kodeJenisProsedur' => 'kode_jenis_prosedur',
+            'kodeCaraBayar' => 'kode_cara_bayar',
+            'kodeIncoterm' => 'kode_incoterm',
+            'kodeAsuransi' => 'kode_asuransi',
+            'kodeJenisNilai' => 'kode_jenis_nilai',
+            'kodeTps' => 'kode_tps',
+            'kodeTutupPu' => 'kode_tutup_pu',
+            'kodePelMuat' => 'pelabuhan_muat',
+            'kodePelTransit' => 'pelabuhan_transit',
+            'kodePelTujuan' => 'pelabuhan_bongkar',
+            'nomorBc11' => 'nomor_bc11',
+            'tanggalBc11' => 'tanggal_bc11',
+            'posBc11' => 'pos_bc11',
+            'pos' => 'pos_bc11',
+            'kode_pos_bc11' => 'pos_bc11',
+            'subposBc11' => 'subpos_bc11',
+            'subsubposBc11' => 'subsubpos_bc11',
+            'tanggalTiba' => 'tanggal_tiba',
+            'namaTtd' => 'nama_ttd',
+            'jabatanTtd' => 'jabatan_ttd',
+            'kotaTtd' => 'kota_ttd',
+            'tanggalTtd' => 'tanggal_ttd',
+            'nomor_form_e' => 'form_e_no',
+            'ska_no' => 'form_e_no',
+            'tanggal_form_e' => 'form_e_date',
+            'ska_date' => 'form_e_date',
+        ];
+
+        foreach ($headerAliases as $alias => $canonical) {
+            if (array_key_exists($alias, $patch) && !array_key_exists($canonical, $out)) {
+                $out[$canonical] = $patch[$alias];
+            }
+        }
+
+        foreach (['ndbm_kurs', 'ndpbm', 'ndbm', 'kurs', 'nilai_kurs', 'kurs_pajak'] as $kursKey) {
+            if (array_key_exists($kursKey, $patch) && $patch[$kursKey] !== null && $patch[$kursKey] !== '') {
+                $kursVal = (float) $patch[$kursKey];
+                $out['ndbm_kurs'] = $kursVal;
+                $out['ndpbm'] = $kursVal;
+                break;
+            }
+        }
+
+        if (!empty($out['dokumen']) && is_array($out['dokumen'])) {
+            $out['dokumen'] = array_values(array_map(function ($row, $idx) {
+                if (!is_array($row)) {
+                    return $row;
+                }
+                return [
+                    'seriDokumen' => (int) ($row['seriDokumen'] ?? ($row['seri_dokumen'] ?? ($idx + 1))),
+                    'kodeDokumen' => (string) ($row['kodeDokumen'] ?? ($row['kode_dokumen'] ?? '')),
+                    'nomorDokumen' => (string) ($row['nomorDokumen'] ?? ($row['nomor_dokumen'] ?? '')),
+                    'tanggalDokumen' => ($row['tanggalDokumen'] ?? ($row['tanggal_dokumen'] ?? null)) ?: null,
+                ];
+            }, $out['dokumen'], array_keys($out['dokumen'])));
+        }
+
+        if (!empty($out['barang']) && is_array($out['barang'])) {
+            $out['barang'] = array_values(array_map(
+                fn ($row) => is_array($row) ? $this->normalizeItemPatch($row) : $row,
+                $out['barang']
+            ));
+        }
+
+        return $out;
+    }
+
+    /**
+     * Normalisasi field 1 item barang (camelCase / natural alias -> snake_case internal buildPayload).
+     *
+     * @param  array<string, mixed>  $item
+     * @return array<string, mixed>
+     */
+    protected function normalizeItemPatch(array $item): array
+    {
+        $out = $item;
+
+        $itemAliases = [
+            'posTarif' => 'hs_code',
+            'pos_tarif' => 'hs_code',
+            'kode_hs' => 'hs_code',
+            'kode_pos' => 'hs_code',
+            'hsCode' => 'hs_code',
+            'uraianBarang' => 'uraian',
+            'uraian_barang' => 'uraian',
+            'nama_barang' => 'uraian',
+            'description' => 'uraian',
+            'jumlahSatuan' => 'jumlah',
+            'jumlah_satuan' => 'jumlah',
+            'qty' => 'jumlah',
+            'quantity' => 'jumlah',
+            'kodeSatuanBarang' => 'satuan',
+            'kode_satuan' => 'satuan',
+            'satuan_barang' => 'satuan',
+            'jumlahKemasan' => 'jumlah_kemasan',
+            'kodeJenisKemasan' => 'jenis_kemasan',
+            'kode_jenis_kemasan' => 'jenis_kemasan',
+            'beratNetto' => 'netto',
+            'berat_netto' => 'netto',
+            'beratBruto' => 'bruto',
+            'berat_bruto' => 'bruto',
+            'nilaiFob' => 'fob',
+            'nilai_fob' => 'fob',
+            'nilaiBarang' => 'fob',
+            'nilai_barang' => 'fob',
+            'kodeNegaraAsal' => 'negara_asal',
+            'kode_negara_asal' => 'negara_asal',
+            'tarifBm' => 'tarif_bm',
+            'tarifPpn' => 'tarif_ppn',
+            'tarifPph' => 'tarif_pph',
+            'tarifBk' => 'tarif_bk',
+            'kodeFasilitasBm' => 'kode_fasilitas_bm',
+            'kodeFasilitasPpn' => 'kode_fasilitas_ppn',
+            'kodeFasilitasPph' => 'kode_fasilitas_pph',
+            'pernyataanLartas' => 'pernyataan_lartas',
+            'spesifikasiLain' => 'spesifikasi',
+            'kodeBarang' => 'kode_barang',
+            'groupBarang' => 'group',
+            'kodeKondisiBarang' => 'kode_kondisi',
+            'barangDokumen' => 'barang_dokumen',
+        ];
+
+        foreach ($itemAliases as $alias => $canonical) {
+            if (array_key_exists($alias, $item) && !array_key_exists($canonical, $out)) {
+                $out[$canonical] = $item[$alias];
+            }
+        }
+
+        return $out;
+    }
+
+    /**
      * Lengkapi kurs, klasifikasi HS otomatis item tanpa kode HS, dan konsistensi bobot/nilai sebelum buildPayload().
      *
      * @param  array<string, mixed>  $data
@@ -1562,16 +1779,31 @@ abstract class AbstractCustomsDeclarationTool implements McpToolInterface
      */
     protected function normalizeBuildInput(array $data, ?CeisaDocument $existingDoc = null, ?Shipment $shipment = null): array
     {
-        $valuta = strtoupper(trim((string) ($data['kode_valuta'] ?? ($existingDoc?->kode_valuta ?? $shipment?->kode_valuta ?? 'USD'))));
+        $valuta = strtoupper(trim((string) ($data['kode_valuta'] ?? ($data['kodeValuta'] ?? ($existingDoc?->kode_valuta ?? $shipment?->kode_valuta ?? 'USD')))));
         $data['kode_valuta'] = $valuta;
 
-        $kurs = (float) ($data['ndbm_kurs'] ?? ($data['ndpbm'] ?? ($existingDoc?->ndbm_kurs ?? $shipment?->ndbm_kurs ?? 0)));
+        $kurs = (float) ($data['ndpbm'] ?? ($data['ndbm_kurs'] ?? ($data['kurs'] ?? ($existingDoc?->ndbm_kurs ?? $shipment?->ndbm_kurs ?? 0))));
         if ($kurs <= 0) {
             $kursInfo = app(CeisaKursService::class)->getActiveKurs($valuta);
             $kurs = (float) ($kursInfo['nilai_kurs'] ?? ($valuta === 'IDR' ? 1.0 : 15850.0));
         }
         $data['ndbm_kurs'] = $kurs;
+        $data['ndpbm'] = $kurs;
         $data['kode_kantor'] = (string) ($data['kode_kantor'] ?? ($existingDoc?->kode_kantor ?? config('ceisa.company.default_kode_kantor', '040300')));
+
+        if (!empty($data['dokumen']) && is_array($data['dokumen'])) {
+            $data['dokumen'] = array_values(array_map(function ($row, $idx) {
+                if (!is_array($row)) {
+                    return $row;
+                }
+                return [
+                    'seriDokumen' => (int) ($row['seriDokumen'] ?? ($row['seri_dokumen'] ?? ($idx + 1))),
+                    'kodeDokumen' => (string) ($row['kodeDokumen'] ?? ($row['kode_dokumen'] ?? '')),
+                    'nomorDokumen' => (string) ($row['nomorDokumen'] ?? ($row['nomor_dokumen'] ?? '')),
+                    'tanggalDokumen' => ($row['tanggalDokumen'] ?? ($row['tanggal_dokumen'] ?? null)) ?: null,
+                ];
+            }, $data['dokumen'], array_keys($data['dokumen'])));
+        }
 
         if (empty($data['invoice_no'])) {
             $data['invoice_no'] = 'INV-' . date('Ymd');
@@ -1974,16 +2206,16 @@ abstract class AbstractCustomsDeclarationTool implements McpToolInterface
             'npwp_perusahaan_lokal' => $lokalNpwp,
             'nama_mitra_luar_negeri' => $mitraNama,
             'negara_mitra_luar_negeri' => $mitraNegara,
-            'nomor_bc11' => $this->isExport() ? null : ($input['nomor_bc11'] ?? null),
-            'tanggal_bc11' => $this->isExport() ? null : ($input['tanggal_bc11'] ?? null),
-            'pos_bc11' => $this->isExport() ? null : ($input['pos_bc11'] ?? null),
-            'subpos_bc11' => $this->isExport() ? null : ($input['subpos_bc11'] ?? null),
-            'kode_tps' => $input['kode_tps'] ?? null,
-            'tanggal_tiba' => $this->isExport() ? null : ($input['tanggal_tiba'] ?? null),
+            'nomor_bc11' => $this->isExport() ? null : (($input['nomor_bc11'] ?? '') !== '' ? $input['nomor_bc11'] : null),
+            'tanggal_bc11' => $this->isExport() ? null : (($input['tanggal_bc11'] ?? '') !== '' ? $input['tanggal_bc11'] : null),
+            'pos_bc11' => $this->isExport() ? null : (($input['pos_bc11'] ?? '') !== '' ? $input['pos_bc11'] : null),
+            'subpos_bc11' => $this->isExport() ? null : (($input['subpos_bc11'] ?? '') !== '' ? $input['subpos_bc11'] : null),
+            'kode_tps' => ($input['kode_tps'] ?? '') !== '' ? $input['kode_tps'] : null,
+            'tanggal_tiba' => $this->isExport() ? null : (($input['tanggal_tiba'] ?? '') !== '' ? $input['tanggal_tiba'] : null),
             'pic_pembuat' => $this->isExport() ? ($payload['kesiapanBarang'][0]['namaPic'] ?? ($input['pic_pembuat'] ?? null)) : null,
             'telepon_pembuat' => $this->isExport() ? ($payload['kesiapanBarang'][0]['nomorTelpPic'] ?? ($input['telepon_pembuat'] ?? null)) : null,
             'lokasi_siap_periksa' => $this->isExport() ? ($payload['kesiapanBarang'][0]['lokasiSiapPeriksa'] ?? ($input['lokasi_siap_periksa'] ?? null)) : null,
-            'tanggal_periksa' => $this->isExport() ? ($payload['kesiapanBarang'][0]['tanggalPkb'] ?? ($input['tanggal_periksa'] ?? null)) : null,
+            'tanggal_periksa' => $this->isExport() ? (($payload['kesiapanBarang'][0]['tanggalPkb'] ?? ($input['tanggal_periksa'] ?? '')) !== '' ? ($payload['kesiapanBarang'][0]['tanggalPkb'] ?? $input['tanggal_periksa']) : null) : null,
             'bank_kode' => $this->isExport() ? ($payload['bankDevisa'][0]['kodeBank'] ?? null) : null,
             'bank_nama' => $this->isExport() ? ($payload['bankDevisa'][0]['namaBank'] ?? null) : null,
             'is_schema_valid' => $isValid,

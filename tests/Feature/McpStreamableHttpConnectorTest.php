@@ -299,11 +299,216 @@ class McpStreamableHttpConnectorTest extends TestCase
             ->assertJsonPath('error.code', -32003);
     }
 
+    public function test_bc20_write_operations_succeed_with_ops_preset_token_and_persist_kurs_valuta_form_e_pos_and_seri9(): void
+    {
+        // Token dengan preset Operasional lama (customs:read + customs:create, tanpa customs:write)
+        $opsToken = McpCredential::generateToken(
+            $this->admin,
+            'Ops Preset Token',
+            ['customs:read', 'customs:create'],
+            'openai'
+        )['token'];
+        $readOnlyToken = McpCredential::generateToken(
+            $this->admin,
+            'ReadOnly Customs Token',
+            ['customs:read'],
+            'openai'
+        )['token'];
+        $connectUri = "/api/mcp/connect/{$opsToken}";
+
+        $barang9 = [];
+        for ($i = 1; $i <= 9; $i++) {
+            $barang9[] = [
+                'hs_code' => '84306900',
+                'uraian' => "ITEM TEST SERI #{$i}",
+                'jumlah' => 10,
+                'satuan' => 'SET',
+                'netto' => 100,
+                'bruto' => 110,
+                'fob' => 1000,
+            ];
+        }
+
+        $originalEnv = $this->app['env'];
+        try {
+            $this->app['env'] = 'production';
+
+            // Create draft PIB 9 seri
+            $createRes = $this->postJson($connectUri, [
+                'jsonrpc' => '2.0',
+                'id' => 100,
+                'method' => 'tools/call',
+                'params' => [
+                    'name' => 'customs_manage_bc20',
+                    'arguments' => [
+                        'action' => 'create',
+                        'data' => [
+                            'kode_kantor' => '040300',
+                            'kode_valuta' => 'USD',
+                            'ndbm_kurs' => 15800,
+                            'pos_bc11' => '0001',
+                            'barang' => $barang9,
+                        ],
+                    ],
+                ],
+            ])->assertStatus(200)
+                ->assertJsonPath('result.structured_data.success', true);
+
+            $docId = (string) $createRes->json('result.structured_data.document_id');
+            $this->assertNotEmpty($docId);
+
+            // 1. Update lengkap (nilai, kurs, tanggal Form E, pos_bc11)
+            $updFull = $this->postJson($connectUri, [
+                'jsonrpc' => '2.0',
+                'id' => 101,
+                'method' => 'tools/call',
+                'params' => [
+                    'name' => 'customs_manage_bc20',
+                    'arguments' => [
+                        'action' => 'update',
+                        'document_id' => $docId,
+                        'data' => [
+                            'fob' => 12000,
+                            'freight' => 500,
+                            'asuransi' => 100,
+                            'kurs' => 2250,
+                            'kode_valuta' => 'CNY',
+                            'form_e_no' => 'FE-2026-8899',
+                            'form_e_date' => '2026-12-01',
+                            'pos_bc11' => '0042',
+                        ],
+                    ],
+                ],
+            ])->assertStatus(200)
+                ->assertJsonPath('result.structured_data.success', true)
+                ->assertJsonPath('result.structured_data.kode_valuta', 'CNY')
+                ->assertJsonPath('result.structured_data.ndbm_kurs', 2250);
+
+            $this->assertSame(12600.0, (float) $updFull->json('result.structured_data.total_nilai'));
+
+            $freshDoc = \App\Models\CeisaDocument::findOrFail($docId);
+            $this->assertSame('CNY', $freshDoc->kode_valuta);
+            $this->assertSame(2250.0, (float) $freshDoc->ndbm_kurs);
+            $this->assertSame(2250.0, (float) ($freshDoc->raw_payload['ndpbm'] ?? 0));
+            $this->assertSame('0042', $freshDoc->pos_bc11);
+            $dok861 = collect($freshDoc->raw_payload['dokumen'] ?? [])->firstWhere('kodeDokumen', '861');
+            $this->assertNotNull($dok861);
+            $this->assertSame('FE-2026-8899', $dok861['nomorDokumen']);
+            $this->assertSame('2026-12-01', $dok861['tanggalDokumen']);
+
+            // 2. Update hanya kurs & kodeValuta (camelCase)
+            $updKurs = $this->postJson($connectUri, [
+                'jsonrpc' => '2.0',
+                'id' => 102,
+                'method' => 'tools/call',
+                'params' => [
+                    'name' => 'customs_manage_bc20',
+                    'arguments' => [
+                        'action' => 'update',
+                        'document_id' => $docId,
+                        'data' => [
+                            'kodeValuta' => 'EUR',
+                            'ndpbm' => 17150,
+                        ],
+                    ],
+                ],
+            ])->assertStatus(200)
+                ->assertJsonPath('result.structured_data.success', true)
+                ->assertJsonPath('result.structured_data.kode_valuta', 'EUR')
+                ->assertJsonPath('result.structured_data.ndbm_kurs', 17150);
+
+            $freshDoc->refresh();
+            $this->assertSame('EUR', $freshDoc->kode_valuta);
+            $this->assertSame(17150.0, (float) ($freshDoc->raw_payload['ndpbm'] ?? 0));
+
+            // 3. Edit alias hanya kurs & kode_valuta
+            $this->postJson($connectUri, [
+                'jsonrpc' => '2.0',
+                'id' => 103,
+                'method' => 'tools/call',
+                'params' => [
+                    'name' => 'manage_pib',
+                    'arguments' => [
+                        'action' => 'edit',
+                        'document_id' => $docId,
+                        'data' => [
+                            'kode_valuta' => 'USD',
+                            'kurs' => 16125,
+                        ],
+                    ],
+                ],
+            ])->assertStatus(200)
+                ->assertJsonPath('result.structured_data.success', true)
+                ->assertJsonPath('result.structured_data.kode_valuta', 'USD')
+                ->assertJsonPath('result.structured_data.ndbm_kurs', 16125);
+
+            // 4. Koreksi langsung seri #9 (upsert_item seri_barang=9 + camelCase aliases)
+            $upsertRes = $this->postJson($connectUri, [
+                'jsonrpc' => '2.0',
+                'id' => 104,
+                'method' => 'tools/call',
+                'params' => [
+                    'name' => 'customs_manage_bc20',
+                    'arguments' => [
+                        'action' => 'upsert_item',
+                        'document_id' => $docId,
+                        'seri_barang' => 9,
+                        'item' => [
+                            'posTarif' => '84136090',
+                            'uraianBarang' => 'HYDRAULIC PUMP SERI 9 CORRECTED',
+                            'jumlahSatuan' => 25,
+                            'nilaiFob' => 4500,
+                        ],
+                    ],
+                ],
+            ])->assertStatus(200)
+                ->assertJsonPath('result.structured_data.success', true)
+                ->assertJsonPath('result.structured_data.operation', 'UPDATED')
+                ->assertJsonPath('result.structured_data.seri_barang', 9)
+                ->assertJsonPath('result.structured_data.total_barang', 9);
+
+            $this->assertSame('84136090', $upsertRes->json('result.structured_data.item.posTarif'));
+            $this->assertSame('HYDRAULIC PUMP SERI 9 CORRECTED', $upsertRes->json('result.structured_data.item.uraian'));
+            $this->assertSame(25, (int) $upsertRes->json('result.structured_data.item.jumlahSatuan'));
+
+            // Dual-Gate Negative: ReadOnly token ditolak 403 untuk semua aksi tulis
+            foreach (['update', 'edit', 'upsert_item', 'remove_item'] as $blockedAction) {
+                $this->postJson("/api/mcp/connect/{$readOnlyToken}", [
+                    'jsonrpc' => '2.0',
+                    'id' => 105,
+                    'method' => 'tools/call',
+                    'params' => [
+                        'name' => 'customs_manage_bc20',
+                        'arguments' => ['action' => $blockedAction, 'document_id' => $docId],
+                    ],
+                ])->assertStatus(403)
+                    ->assertJsonPath('error.code', -32003);
+            }
+
+            // Dual-Gate Negative: Ops token tanpa customs:submit ditolak 403 untuk submit & delete_draft
+            foreach (['submit', 'delete_draft'] as $restrictedAction) {
+                $this->postJson($connectUri, [
+                    'jsonrpc' => '2.0',
+                    'id' => 106,
+                    'method' => 'tools/call',
+                    'params' => [
+                        'name' => 'customs_manage_bc20',
+                        'arguments' => ['action' => $restrictedAction, 'document_id' => $docId],
+                    ],
+                ])->assertStatus(403)
+                    ->assertJsonPath('error.code', -32003);
+            }
+        } finally {
+            $this->app['env'] = $originalEnv;
+        }
+    }
+
     public function test_web_mcp_hub_displays_chatgpt_streamable_connect_url(): void
     {
         $response = $this->actingAs($this->admin)->get(route('settings.mcp'));
         $response->assertStatus(200)
             ->assertSee('/api/mcp/connect')
-            ->assertSee('ChatGPT / Remote Connector');
+            ->assertSee('ChatGPT / Remote Connector')
+            ->assertSee('customs:write');
     }
 }

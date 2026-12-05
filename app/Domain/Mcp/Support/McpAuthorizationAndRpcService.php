@@ -66,16 +66,18 @@ class McpAuthorizationAndRpcService
             'customs_generate_declaration', 'generate_customs_declaration', 'generate_declaration' => ['customs:create', 'customs:write', 'customs:*', '*'],
             'customs_manage_bc20', 'customs_manage_bc30', 'manage_pib', 'manage_peb' => match (strtolower((string) ($args['action'] ?? 'list'))) {
                 'list', 'get', 'detail', 'validate', 'audit', '' => ['customs:read', 'customs:*', '*'],
-                'match_hs_codes' => !empty($args['apply']) ? ['customs:write', 'customs:*', '*'] : ['customs:read', 'customs:*', '*'],
+                'match_hs_codes' => !empty($args['apply'])
+                    ? ['customs:create', 'customs:update', 'customs:write', 'customs:*', '*']
+                    : ['customs:read', 'customs:*', '*'],
                 'create', 'clone_draft', 'clone' => ['customs:create', 'customs:write', 'customs:*', '*'],
-                'update', 'edit', 'upsert_item', 'remove_item', 'reopen_draft', 'reopen' => ['customs:write', 'customs:*', '*'],
-                'sync_status', 'sync' => ['customs:read', 'customs:write', 'customs:*', '*'],
+                'update', 'edit', 'upsert_item', 'remove_item', 'reopen_draft', 'reopen' => ['customs:create', 'customs:update', 'customs:write', 'customs:*', '*'],
+                'sync_status', 'sync' => ['customs:read', 'customs:create', 'customs:write', 'customs:*', '*'],
                 'submit' => ['customs:submit', 'customs:write', 'customs:*', '*'],
                 'delete_draft', 'delete' => ['customs:delete', 'governance:delete', 'customs:*', '*'],
                 default => ['customs:read', 'customs:*', '*'],
             },
             'customs_match_product_hs', 'match_pib_peb_hs', 'match_product_hs' => !empty($args['apply'])
-                ? ['customs:write', 'customs:*', '*']
+                ? ['customs:create', 'customs:update', 'customs:write', 'customs:*', '*']
                 : ['customs:read', 'customs:*', '*'],
 
             // Shipment Operasional
@@ -124,7 +126,7 @@ class McpAuthorizationAndRpcService
             },
             'core_risk_and_pull' => match (strtolower((string) ($args['action'] ?? ''))) {
                 'system_sources', 'risk_overview', 'pull_preview', 'audit_summary', '' => ['shipment:read', 'shipment:*', '*'],
-                default => ['shipment:write', 'shipment:*', '*'],
+                default => ['shipment:update', 'shipment:write', 'shipment:*', '*'],
             },
             'accounting_reports' => ['accounting:read', 'accounting:*', 'finance:read', 'finance:*', '*'],
             'asset_manage' => match (strtolower((string) ($args['action'] ?? ''))) {
@@ -467,28 +469,34 @@ class McpAuthorizationAndRpcService
                 );
             $isWriteTool = !preg_match('/^(get_|list_|read_|search_|check_|verify_|customs_audit_|customs_check_|customs_get_)/i', (string) $toolName) && !$isReadAction;
 
-            if ($isWriteTool && $cleanIdem !== '' && Schema::hasTable('mcp_idempotency_keys')) {
-                $cachedKey = DB::table('mcp_idempotency_keys')
-                    ->where('idempotency_key', $cleanIdem)
-                    ->where('tool_name', (string) $toolName)
-                    ->first();
-                if ($cachedKey) {
-                    $cachedResult = json_decode((string) $cachedKey->response_json, true) ?? [];
-                    return [
-                        'status' => 200,
-                        'body' => [
-                            'jsonrpc' => '2.0',
-                            'id' => $id,
-                            'result' => [
-                                'content' => [
-                                    ['type' => 'text', 'text' => json_encode($cachedResult, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)],
+            if ($isWriteTool && $cleanIdem !== '') {
+                try {
+                    if (Schema::hasTable('mcp_idempotency_keys')) {
+                        $cachedKey = DB::table('mcp_idempotency_keys')
+                            ->where('idempotency_key', $cleanIdem)
+                            ->where('tool_name', (string) $toolName)
+                            ->first();
+                        if ($cachedKey) {
+                            $cachedResult = json_decode((string) $cachedKey->response_json, true) ?? [];
+                            return [
+                                'status' => 200,
+                                'body' => [
+                                    'jsonrpc' => '2.0',
+                                    'id' => $id,
+                                    'result' => [
+                                        'content' => [
+                                            ['type' => 'text', 'text' => json_encode($cachedResult, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)],
+                                        ],
+                                        'structured_data' => $cachedResult,
+                                        'idempotent_replay' => true,
+                                        'isError' => isset($cachedResult['error']) || (($cachedResult['success'] ?? true) === false),
+                                    ],
                                 ],
-                                'structured_data' => $cachedResult,
-                                'idempotent_replay' => true,
-                                'isError' => isset($cachedResult['error']) || (($cachedResult['success'] ?? true) === false),
-                            ],
-                        ],
-                    ];
+                            ];
+                        }
+                    }
+                } catch (\Throwable $e) {
+                    Log::warning("Gagal membaca cache mcp_idempotency_keys [{$toolName}]: " . $e->getMessage());
                 }
             }
 

@@ -142,7 +142,7 @@ window.mcpIntegrationApp = function mcpIntegrationApp() {
         selectedScopes: ['*'],
         scopePresets: {
             admin: ['*'],
-            ops: ['customs:read', 'customs:create', 'shipment:read', 'shipment:create', 'shipment:update', 'do:manage', 'traffic:read', 'traffic:update', 'crm:read', 'crm:communicate'],
+            ops: ['customs:read', 'customs:create', 'customs:write', 'shipment:read', 'shipment:create', 'shipment:update', 'do:manage', 'traffic:read', 'traffic:update', 'crm:read', 'crm:communicate'],
             finance: ['finance:read', 'finance:create', 'finance:approve', 'accounting:read', 'tax:read', 'approval:read'],
             readonly: ['customs:read', 'shipment:read', 'traffic:read', 'finance:read', 'accounting:read', 'tax:read', 'crm:read', 'hrm:read', 'approval:read']
         },
@@ -1276,7 +1276,25 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                                            class="rounded text-[#0284c7] focus:ring-[#0284c7] mt-0.5">
                                     <span class="text-[11px] text-slate-700 dark:text-slate-300">
                                         <strong>customs:create</strong>
-                                        <span class="block text-[10px] text-slate-500 dark:text-slate-400">Parse Packing List & Kelola Draft/Update PIB (BC 2.0) & PEB (BC 3.0)</span>
+                                        <span class="block text-[10px] text-slate-500 dark:text-slate-400">Parse Packing List &amp; Buat/Ubah Draft PIB (BC 2.0) &amp; PEB (BC 3.0)</span>
+                                    </span>
+                                </label>
+                                <label class="flex items-start gap-2 cursor-pointer p-1.5 rounded-lg hover:bg-black/[0.02] dark:hover:bg-white/[0.04] transition-colors">
+                                    <input type="checkbox" name="scope_roles[]" value="customs:write" 
+                                           :checked="isScopeChecked('customs:write')" @change="toggleScope('customs:write')"
+                                           class="rounded text-[#0284c7] focus:ring-[#0284c7] mt-0.5">
+                                    <span class="text-[11px] text-slate-700 dark:text-slate-300">
+                                        <strong>customs:write</strong>
+                                        <span class="block text-[10px] text-slate-500 dark:text-slate-400">Edit/Update PIB &amp; PEB, Item Barang (Seri), &amp; Terapkan HS Code</span>
+                                    </span>
+                                </label>
+                                <label class="flex items-start gap-2 cursor-pointer p-1.5 rounded-lg hover:bg-black/[0.02] dark:hover:bg-white/[0.04] transition-colors">
+                                    <input type="checkbox" name="scope_roles[]" value="customs:submit" 
+                                           :checked="isScopeChecked('customs:submit')" @change="toggleScope('customs:submit')"
+                                           class="rounded text-indigo-600 focus:ring-indigo-500 mt-0.5">
+                                    <span class="text-[11px] text-slate-700 dark:text-slate-300">
+                                        <strong class="text-indigo-700 dark:text-indigo-400">customs:submit</strong>
+                                        <span class="block text-[10px] text-slate-500 dark:text-slate-400">Kirim / Submit Dokumen PIB &amp; PEB ke CEISA 4.0</span>
                                     </span>
                                 </label>
                                 <label class="flex items-start gap-2 cursor-pointer p-1.5 rounded-lg hover:bg-black/[0.02] dark:hover:bg-white/[0.04] transition-colors">
