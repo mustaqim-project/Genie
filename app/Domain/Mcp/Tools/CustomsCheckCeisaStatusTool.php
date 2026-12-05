@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Domain\Mcp\Tools;
 
+use App\Models\CeisaDocument;
 use App\Models\Shipment;
+use App\Services\Ceisa\CeisaDocumentService;
 
 class CustomsCheckCeisaStatusTool implements McpToolInterface
 {
@@ -32,37 +34,76 @@ class CustomsCheckCeisaStatusTool implements McpToolInterface
                     'type' => 'string',
                     'description' => 'UUID atau nomor proyek pengapalan (misal: SHP-202610-0011).',
                 ],
+                'document_id' => [
+                    'type' => 'string',
+                    'description' => 'UUID dokumen CEISA PIB/PEB (opsional sebagai alternatif shipment_id).',
+                ],
+                'nomor_aju' => [
+                    'type' => 'string',
+                    'description' => 'Nomor Aju 26 digit CEISA 4.0 (opsional sebagai alternatif shipment_id).',
+                ],
+                'sync_live' => [
+                    'type' => 'boolean',
+                    'description' => 'Jika true, tarik status & respon terbaru dari gateway CEISA 4.0 DJBC terlebih dahulu.',
+                ],
             ],
-            'required' => ['shipment_id'],
         ];
     }
 
     public function execute(array $arguments = []): array
     {
         $id = $arguments['shipment_id'] ?? null;
-        if (!$id) {
-            return ['success' => false, 'error' => 'Parameter shipment_id wajib diisi.'];
+        $docId = $arguments['document_id'] ?? null;
+        $nomorAju = $arguments['nomor_aju'] ?? null;
+        if (!$id && !$docId && !$nomorAju) {
+            return ['success' => false, 'error' => 'Berikan minimal satu parameter: shipment_id, document_id, atau nomor_aju.'];
         }
 
-        $shipment = Shipment::with(['client', 'ceisaDocument'])
-            ->where('id', $id)
-            ->orWhere('project_no', $id)
-            ->first();
+        $doc = null;
+        $shipment = null;
 
-        if (!$shipment) {
-            return ['success' => false, 'error' => "Pengapalan dengan ID/Nomor '{$id}' tidak ditemukan."];
+        if ($docId) {
+            $doc = CeisaDocument::with('shipment.client')->find($docId);
+            $shipment = $doc?->shipment;
+        } elseif ($nomorAju) {
+            $doc = CeisaDocument::with('shipment.client')->where('nomor_aju', trim((string) $nomorAju))->first();
+            $shipment = $doc?->shipment;
         }
 
-        $doc = $shipment->ceisaDocument;
-        $channel = strtoupper((string) ($doc?->jalur ?: ($shipment->customs_channel ?: 'BELUM_PENJALURAN')));
+        if (!$shipment && $id) {
+            $shipment = Shipment::with(['client', 'ceisaDocument'])
+                ->where('id', $id)
+                ->orWhere('project_no', $id)
+                ->first();
+            $doc = $doc ?? $shipment?->ceisaDocument;
+        }
+
+        if (!$shipment && !$doc) {
+            $ref = $id ?: ($nomorAju ?: $docId);
+            return ['success' => false, 'error' => "Pengapalan atau dokumen CEISA '{$ref}' tidak ditemukan."];
+        }
+
+        if ($doc && !empty($arguments['sync_live'])) {
+            try {
+                $ceisaService = app(CeisaDocumentService::class);
+                $ceisaService->checkStatus($doc);
+                $ceisaService->fetchResponse($doc);
+                $doc->refresh();
+                $shipment?->refresh();
+            } catch (\Throwable) {
+            }
+        }
+
+        $channel = strtoupper((string) ($doc?->jalur ?: ($shipment?->customs_channel ?: 'BELUM_PENJALURAN')));
 
         return [
             'success' => true,
-            'shipment_no' => $shipment->project_no,
-            'client' => $shipment->client?->name ?? 'Importir/Eksportir',
-            'nomor_bl_awb' => $shipment->nomor_bl_awb,
+            'document_id' => $doc?->id,
+            'shipment_no' => $shipment?->project_no,
+            'client' => $shipment?->client?->name ?? ($doc?->nama_perusahaan_lokal ?: 'Importir/Eksportir'),
+            'nomor_bl_awb' => $shipment?->nomor_bl_awb,
             'customs_channel' => $channel,
-            'status_tahap' => $shipment->status_tahap,
+            'status_tahap' => $shipment?->status_tahap,
             'ceisa_status' => [
                 'is_registered' => (bool) $doc,
                 'jenis_dokumen' => $doc?->jenis_dokumen,

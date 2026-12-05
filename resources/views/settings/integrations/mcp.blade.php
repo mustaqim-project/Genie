@@ -22,6 +22,7 @@ window.mcpIntegrationApp = function mcpIntegrationApp() {
         samplePackingListDefault: {{ \Illuminate\Support\Js::from($samplePackingList) }},
         sseEndpointUrl: {{ \Illuminate\Support\Js::from($sseEndpoint) }},
         executeEndpointUrl: {{ \Illuminate\Support\Js::from($executeEndpoint) }},
+        projectBasePath: {{ \Illuminate\Support\Js::from(base_path()) }},
         batchLoading: false,
         batchResult: null,
         
@@ -37,6 +38,42 @@ window.mcpIntegrationApp = function mcpIntegrationApp() {
                 mcpServers: {
                     'genie-customs': {
                         url: this.sseEndpointUrl + '?token=' + this.getToken()
+                    }
+                }
+            }, null, 2);
+        },
+
+        stdioConfigJson() {
+            return JSON.stringify({
+                mcpServers: {
+                    'genie-customs-stdio': {
+                        command: 'php',
+                        args: [
+                            this.projectBasePath + '/artisan',
+                            'mcp:serve',
+                            '--token=' + this.getToken()
+                        ],
+                        cwd: this.projectBasePath
+                    }
+                }
+            }, null, 2);
+        },
+
+        pibPebExampleSnippet() {
+            return JSON.stringify({
+                jsonrpc: '2.0',
+                id: 101,
+                method: 'tools/call',
+                params: {
+                    name: 'customs_manage_bc20',
+                    arguments: {
+                        action: 'create',
+                        use_ai: 'auto',
+                        raw_text: 'INVOICE NO: INV-2026-001\nPOL: CNYTN | POD: IDTPP\n1. HYDRAULIC BREAKER DYB800 4 SET HS 84306900 NW 8000 KGS FOB USD 32000',
+                        data: {
+                            kode_kantor: '040300',
+                            kode_valuta: 'USD'
+                        }
                     }
                 }
             }, null, 2);
@@ -213,7 +250,8 @@ window.mcpIntegrationApp = function mcpIntegrationApp() {
                             name: 'parse_packing_list',
                             arguments: {
                                 raw_text: this.batchText,
-                                direction: 'IMPORT_BC20'
+                                direction: 'IMPORT_BC20',
+                                use_ai: 'auto'
                             }
                         }
                     })
@@ -284,8 +322,8 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
     <!-- Header & Status Server Bar -->
     <x-module-header
         title="MCP Server & Customs AI Agent Hub"
-        subtitle="Pusat integrasi Model Context Protocol (MCP) resmi untuk menghubungkan AI Assistant eksternal (Claude Desktop, Cursor, Antigravity, skrip Python) ke database pos tarif BTKI 2022, ekstraksi Packing List otomatis, dan gateway pabean CEISA 4.0."
-        badge="v2.5.0 · Online"
+        subtitle="Pusat integrasi Model Context Protocol (MCP) resmi via HTTP/SSE dan STDIO Lokal (php artisan mcp:serve) untuk mengelola penuh dokumen PIB (BC 2.0) & PEB (BC 3.0), ekstraksi Tanpa-AI / Auto-AI, pos tarif BTKI 2022, dan gateway CEISA 4.0."
+        badge="v3.1.0 · Online"
         badge-tone="emerald"
         :breadcrumbs="[
             ['label' => 'Dashboard', 'url' => route('dashboard')],
@@ -806,6 +844,13 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                     class="px-3 py-2 text-xs border-b-2 font-medium cursor-pointer">
                 cURL CLI
             </button>
+            <button type="button" 
+                    @click="activeProvider = 'stdio'" 
+                    :class="activeProvider === 'stdio' ? 'border-[#0284c7] text-[#0284c7] font-bold' : 'border-transparent text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'"
+                    class="px-3 py-2 text-xs border-b-2 font-medium cursor-pointer flex items-center gap-1.5">
+                <span>STDIO Local (CLI)</span>
+                <span class="px-1.5 py-0.2 rounded text-[9px] bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 font-bold">Baru</span>
+            </button>
         </div>
 
         <!-- Claude Desktop Guide -->
@@ -888,6 +933,39 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                     <i data-lucide="copy" class="w-3 h-3"></i>
                     <span>Salin cURL</span>
                 </button>
+            </div>
+        </div>
+
+        <!-- STDIO Local CLI Guide -->
+        <div x-show="activeProvider === 'stdio'" class="space-y-4">
+            <div class="text-xs text-slate-600 dark:text-slate-400 space-y-1">
+                <p>Hubungkan Claude Desktop, Cursor, Antigravity, atau agent lokal langsung lewat <strong>STDIO Transport</strong> tanpa membuka port HTTP publik:</p>
+                <p class="font-mono text-[11px] text-slate-700 dark:text-slate-300">php artisan mcp:serve --token=<span x-text="getToken()"></span></p>
+            </div>
+            <div class="relative">
+                <pre class="bg-slate-950 text-emerald-300 p-4 rounded-2xl text-xs font-mono overflow-x-auto"
+                     x-text="stdioConfigJson()"></pre>
+                <button type="button"
+                        @click="copyToClipboard(stdioConfigJson(), 'Konfigurasi MCP STDIO disalin!')"
+                        class="absolute top-3 right-3 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-[11px] font-semibold transition-colors cursor-pointer flex items-center gap-1.5">
+                    <i data-lucide="copy" class="w-3 h-3"></i>
+                    <span>Salin STDIO JSON</span>
+                </button>
+            </div>
+            <div class="space-y-2">
+                <div class="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                    Contoh JSON-RPC Kelola PIB / PEB &amp; Pencocokan HS Produk (<code>customs_manage_bc20</code> / <code>customs_manage_bc30</code> / <code>customs_match_product_hs</code>):
+                </div>
+                <div class="relative">
+                    <pre class="bg-slate-950 text-sky-300 p-4 rounded-2xl text-xs font-mono overflow-x-auto"
+                         x-text="pibPebExampleSnippet()"></pre>
+                    <button type="button"
+                            @click="copyToClipboard(pibPebExampleSnippet(), 'Contoh PIB/PEB MCP disalin!')"
+                            class="absolute top-3 right-3 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-[11px] font-semibold transition-colors cursor-pointer flex items-center gap-1.5">
+                        <i data-lucide="copy" class="w-3 h-3"></i>
+                        <span>Salin JSON-RPC</span>
+                    </button>
+                </div>
             </div>
         </div>
     </div>
@@ -1156,7 +1234,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                                            class="rounded text-[#0284c7] focus:ring-[#0284c7] mt-0.5">
                                     <span class="text-[11px] text-slate-700 dark:text-slate-300">
                                         <strong>customs:create</strong>
-                                        <span class="block text-[10px] text-slate-500 dark:text-slate-400">Parse Packing List & Generate Draft Deklarasi PIB/PEB</span>
+                                        <span class="block text-[10px] text-slate-500 dark:text-slate-400">Parse Packing List & Kelola Draft/Update PIB (BC 2.0) & PEB (BC 3.0)</span>
                                     </span>
                                 </label>
                                 <label class="flex items-start gap-2 cursor-pointer p-1.5 rounded-lg hover:bg-black/[0.02] dark:hover:bg-white/[0.04] transition-colors">

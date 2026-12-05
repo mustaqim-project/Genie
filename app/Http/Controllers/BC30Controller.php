@@ -1252,7 +1252,7 @@ class BC30Controller extends Controller implements HasMiddleware
                 'cara_angkut' => $extracted['cara_pengangkutan'] ?? '1',
                 'pelabuhan_muat' => $pol,
                 'pelabuhan_bongkar' => $pod,
-                'tanggal_ekspor' => $extracted['etd_date'] ?? ($extracted['eta'] ?? null),
+                'tanggal_ekspor' => $extracted['etd_date'] ?? ($extracted['tgl_bl'] ?? ($extracted['eta'] ?? null)),
             ],
             'transaksi' => [
                 'kode_valuta' => $extracted['currency'] ?? 'USD',
@@ -1284,7 +1284,10 @@ class BC30Controller extends Controller implements HasMiddleware
                 'coo_form_type' => $extracted['coo_form_type'] ?? null,
                 'sc_po' => $extracted['sc_po_number'] ?? null,
             ],
-            'items' => $extracted['items'] ?? [],
+            'items' => collect($extracted['items'] ?? [])
+                ->sortBy(fn ($it, $k) => (int) ($it['nomor_urut'] ?? ($k + 1)))
+                ->values()
+                ->all(),
         ];
         $syncData['ref_updates'] = \App\Models\CeisaReference::syncFromData(array_merge($syncData, [
             'port_of_loading_label' => $extracted['port_of_loading_label'] ?? ($extracted['port_of_loading'] ?? null),
@@ -1318,7 +1321,7 @@ class BC30Controller extends Controller implements HasMiddleware
     protected function buildWizardAiOptions(): array
     {
         $ai = app(\App\Services\Ai\OpenAiCustomsService::class);
-        $configured = trim($ai->getEndpoint()) !== '' && trim($ai->getApiKey()) !== '';
+        $configured = $ai->isAvailable();
         $models = collect(config('ai.models', []))
             ->map(fn ($m, $id) => [
                 'id' => (string) ($m['id'] ?? $id),
@@ -1359,7 +1362,9 @@ class BC30Controller extends Controller implements HasMiddleware
             'use_ai' => 'nullable',
             'ai_model' => 'nullable|string|max:100',
         ]);
-        $useAi = $request->boolean('use_ai', false);
+        $rawUseAi = $request->input('use_ai', false);
+        $isAutoAi = is_string($rawUseAi) && in_array(strtolower(trim($rawUseAi)), ['auto', 'if_available'], true);
+        $useAi = !$isAutoAi && $request->boolean('use_ai', false);
         $aiModel = trim((string) $request->input('ai_model', '')) ?: null;
 
         if ($useAi && !($this->buildWizardAiOptions()['configured'] ?? false)) {
@@ -1381,13 +1386,9 @@ class BC30Controller extends Controller implements HasMiddleware
         }
 
         try {
-            $extracted = $extractionService->extractFromDocuments(
-                $filePaths,
-                $shipment->client_id,
-                $aiModel,
-                $useAi,
-                'EXPORT'
-            );
+            $extracted = $isAutoAi
+                ? $extractionService->extractFromDocumentsAuto($filePaths, $shipment->client_id, $aiModel, 'auto', 'EXPORT')
+                : $extractionService->extractFromDocuments($filePaths, $shipment->client_id, $aiModel, $useAi, 'EXPORT');
 
             $payload = $this->buildBc30WizardSyncPayload($extracted);
             $this->persistExtractedSyncToDocument($bc30, $shipment, $payload['sync_data'], $extracted, null, null, true);
@@ -1885,7 +1886,7 @@ class BC30Controller extends Controller implements HasMiddleware
         if (!empty($tSync['kode_incoterm'])) {
             $payload['kodeIncoterm'] = (string) $tSync['kode_incoterm'];
         }
-        $fobVal = (float) ($tSync['fob'] ?? 0);
+        $fobVal = (float) ($tSync['fob'] ?? ($tSync['cif'] ?? 0));
         if ($fobVal > 0) {
             $payload['fob'] = $fobVal;
             if (is_array($payload['header'] ?? null)) {

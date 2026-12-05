@@ -47,6 +47,7 @@ function bc30FormManager() {
             if (blInput?.files?.[0]) formData.append('bl_file', blInput.files[0]);
             if (invInput?.files?.[0]) formData.append('invoice_file', invInput.files[0]);
             if (plInput?.files?.[0]) formData.append('packing_list_file', plInput.files[0]);
+            formData.append('type', 'EXPORT');
             formData.append('ai_model', this.selectedModel || 'cx/gpt-6-astra');
 
             try {
@@ -106,25 +107,25 @@ function bc30FormManager() {
                 const el = document.querySelector('[name="invoice_date"]');
                 if (el) el.value = d.invoice_date;
             }
-            if (d.port_of_loading) {
+            if (d.port_of_loading_code || d.port_of_loading) {
                 const el = document.querySelector('[name="pelabuhan_muat"]');
-                if (el) el.value = d.port_of_loading;
+                if (el) el.value = d.port_of_loading_code || d.port_of_loading;
             }
-            if (d.port_of_discharge) {
+            if (d.port_of_discharge_code || d.port_of_discharge) {
                 const el = document.querySelector('[name="pelabuhan_bongkar"]');
-                if (el) el.value = d.port_of_discharge;
+                if (el) el.value = d.port_of_discharge_code || d.port_of_discharge;
             }
-            if (d.buyer_name) {
+            if (d.buyer_nama || d.exporter_name || d.buyer_name) {
                 const el = document.querySelector('[name="buyer_nama"]');
-                if (el) el.value = d.buyer_name;
+                if (el) el.value = d.buyer_nama || d.exporter_name || d.buyer_name;
             }
-            if (d.buyer_country || d.buyer_negara) {
+            if (d.buyer_negara || d.exporter_country || d.buyer_country) {
                 const el = document.querySelector('[name="buyer_negara"]');
-                if (el) el.value = String(d.buyer_country || d.buyer_negara).toUpperCase().slice(0, 2);
+                if (el) el.value = String(d.buyer_negara || d.exporter_country || d.buyer_country).toUpperCase().slice(0, 2);
             }
-            if (d.buyer_address || d.buyer_alamat) {
+            if (d.buyer_alamat || d.exporter_address || d.buyer_address) {
                 const el = document.querySelector('[name="buyer_alamat"]');
-                if (el) el.value = d.buyer_address || d.buyer_alamat;
+                if (el) el.value = d.buyer_alamat || d.exporter_address || d.buyer_address;
             }
             if (d.currency) {
                 const el = document.querySelector('[name="kode_valuta"]');
@@ -142,7 +143,10 @@ function bc30FormManager() {
                 const el = document.querySelector('[name="freight"]');
                 if (el) el.value = parseFloat(d.freight).toFixed(2);
             }
-            if (d.asuransi !== undefined && d.asuransi !== null) {
+            if (d.insurance !== undefined && d.insurance !== null) {
+                const el = document.querySelector('[name="asuransi"]');
+                if (el) el.value = parseFloat(d.insurance).toFixed(2);
+            } else if (d.asuransi !== undefined && d.asuransi !== null) {
                 const el = document.querySelector('[name="asuransi"]');
                 if (el) el.value = parseFloat(d.asuransi).toFixed(2);
             }

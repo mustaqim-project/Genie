@@ -3,13 +3,90 @@
 @section('title', 'Detail Invoice ' . ($invoice->invoice_number ?? $invoice->invoice_no))
 
 @section('content')
-<div class="w-full px-4 sm:px-6 lg:px-8 space-y-6 pt-4 pb-28 lg:pb-12" x-data="{ showPayModal: false, showSendMailModal: false, showReviseModal: false, showAddItemModal: false }">
+<script>
+window.invoiceShowApp = function invoiceShowApp() {
+    return {
+        showPayModal: false,
+        showSendMailModal: false,
+        showReviseModal: false,
+        showAddItemModal: false,
+        showEditItemModal: false,
+        addTab: 'manual',
+
+        manualDesc: '',
+        manualKind: '{{ $invoice->isRembes() ? 'REMBES' : 'JASA' }}',
+        manualQty: 1,
+        manualPrice: 0,
+        manualHpp: 0,
+        selectedMasterId: '',
+
+        editLineUrl: '',
+        editDesc: '',
+        editKind: 'JASA',
+        editQty: 1,
+        editPrice: 0,
+        editHpp: 0,
+
+        masterCostItems: {{ \Illuminate\Support\Js::from(collect($masterCostItems ?? [])->map(fn ($m) => [
+            'id' => $m->id,
+            'name' => $m->name,
+            'category' => $m->category,
+            'default_price_idr' => (float) ($m->default_price_idr ?? 0),
+            'is_reimbursable' => (bool) ($m->is_reimbursable ?? false),
+        ])->values()) }},
+        projectExpenses: {{ \Illuminate\Support\Js::from($projectExpensesData['expenses'] ?? []) }},
+        selectedExpenseUids: [],
+
+        openEditItem(url, desc, kind, qty, price, hpp) {
+            this.editLineUrl = url;
+            this.editDesc = desc;
+            this.editKind = kind;
+            this.editQty = Number(qty || 1);
+            this.editPrice = Number(price || 0);
+            this.editHpp = Number(hpp || 0);
+            this.showEditItemModal = true;
+        },
+
+        fillFromMaster() {
+            if (!this.selectedMasterId) return;
+            const found = this.masterCostItems.find(m => m.id === this.selectedMasterId);
+            if (!found) return;
+            this.manualDesc = found.name;
+            this.manualPrice = Number(found.default_price_idr || 0);
+            @if(!$invoice->isRembes())
+                this.manualKind = (found.is_reimbursable || found.category === 'REIMBURSABLE_CUSTOMS') ? 'REMBES' : 'JASA';
+            @endif
+            this.selectedMasterId = '';
+        },
+
+        selectUnbilledExpenses() {
+            this.selectedExpenseUids = this.projectExpenses.filter(e => !e.already_billed).map(e => e.uid);
+        },
+
+        get pickedExpenses() {
+            return this.projectExpenses.filter(e => this.selectedExpenseUids.includes(e.uid));
+        }
+    };
+};
+</script>
+
+<div class="w-full px-4 sm:px-6 lg:px-8 space-y-6 pt-4 pb-28 lg:pb-12" x-data="invoiceShowApp()">
 
     @php
         $invNumber = $invoice->invoice_number ?? $invoice->invoice_no;
-        $invStatusText = $invoice->status === 'PAID' ? 'LUNAS (PAID)' : (($invoice->jatuh_tempo && $invoice->jatuh_tempo->isPast()) ? 'OVERDUE' : 'MENUNGGU PEMBAYARAN');
+        $invStatusText = match ($invoice->status) {
+            'PAID' => 'LUNAS (PAID)',
+            'VOID' => 'DIBATALKAN (VOID)',
+            'PARTIALLY_PAID' => 'DIBAYAR SEBAGIAN',
+            default => ($invoice->jatuh_tempo && $invoice->jatuh_tempo->isPast()) ? 'OVERDUE' : 'MENUNGGU PEMBAYARAN',
+        };
         $invBadge = ($invoice->invoice_type ?? 'JASA') . (($invoice->revision_number ?? 0) > 0 ? ' · Revisi #' . $invoice->revision_number : '') . ' · ' . $invStatusText;
-        $invTone = $invoice->status === 'PAID' ? 'emerald' : (($invoice->jatuh_tempo && $invoice->jatuh_tempo->isPast()) ? 'rose' : 'amber');
+        $invTone = match ($invoice->status) {
+            'PAID' => 'emerald',
+            'VOID' => 'slate',
+            'PARTIALLY_PAID' => 'sky',
+            default => ($invoice->jatuh_tempo && $invoice->jatuh_tempo->isPast()) ? 'rose' : 'amber',
+        };
     @endphp
     <x-module-header
         :title="$invNumber"
@@ -132,22 +209,44 @@
                         <tbody class="divide-y divide-slate-100 dark:divide-white/5">
                             @if($invoice->lines && $invoice->lines->isNotEmpty())
                                 @foreach($invoice->lines as $idx => $line)
+                                    @php
+                                        $isRembesLine = strtoupper((string) ($line->line_kind ?? 'JASA')) === 'REMBES';
+                                        $qtyVal = (float) ($line->qty ?? 1);
+                                        $unitVal = (float) ($line->unit_price_idr ?? $line->amount ?? 0);
+                                        $editUrl = route('finance.invoices.items.update', [$invoice->id, $line->id]);
+                                    @endphp
                                     <tr>
                                         <td class="py-2.5 px-4 text-center text-slate-400">{{ $idx + 1 }}</td>
                                         <td class="py-2.5 px-4">
                                             <div class="font-medium text-slate-900 dark:text-white">{{ $line->description }}</div>
+                                            <div class="text-[10px] text-slate-400 dark:text-slate-500 font-mono">
+                                                {{ number_format($qtyVal, $qtyVal == floor($qtyVal) ? 0 : 2, ',', '.') }} &times; Rp {{ number_format($unitVal, 0, ',', '.') }}
+                                                @if(!empty($line->cost_item_id))
+                                                    <span class="ml-1.5 text-emerald-600 dark:text-emerald-400 font-sans">&bull; Dari Pengeluaran Project</span>
+                                                @endif
+                                            </div>
                                         </td>
                                         <td class="py-2.5 px-4 text-center">
-                                            <span class="px-2 py-0.5 rounded text-[10px] font-medium bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-400 border border-sky-200 dark:border-sky-800">Item Tagihan</span>
+                                            @if($isRembesLine)
+                                                <span class="px-2 py-0.5 rounded text-[10px] font-semibold bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-800">Rembes (Non-PPN)</span>
+                                            @else
+                                                <span class="px-2 py-0.5 rounded text-[10px] font-semibold bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-400 border border-sky-200 dark:border-sky-800">Jasa (PPN)</span>
+                                            @endif
                                         </td>
                                         <td class="py-2.5 px-4 text-right font-mono font-semibold text-slate-800 dark:text-slate-200 tabular-nums">
                                             <div class="inline-flex items-center gap-2">
                                                 <span>Rp {{ number_format($line->amount, 0, ',', '.') }}</span>
                                                 @if($invoice->isEditableBeforePayment())
+                                                    <button type="button"
+                                                            @click="openEditItem(@js($editUrl), @js($line->description), @js($isRembesLine ? 'REMBES' : 'JASA'), {{ $qtyVal }}, {{ $unitVal }}, {{ (float) ($line->hpp_idr ?? 0) }})"
+                                                            class="text-sky-600 hover:text-sky-800 cursor-pointer"
+                                                            title="Edit Item">
+                                                        <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                                                    </button>
                                                     <form action="{{ route('finance.invoices.items.destroy', [$invoice->id, $line->id]) }}" method="POST" class="inline" onsubmit="return confirm('Hapus item ini?')">
                                                         @csrf
                                                         @method('DELETE')
-                                                        <button type="submit" class="text-rose-500 hover:text-rose-700" title="Hapus Item"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                                                        <button type="submit" class="text-rose-500 hover:text-rose-700 cursor-pointer" title="Hapus Item"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
                                                     </form>
                                                 @endif
                                             </div>
@@ -238,12 +337,22 @@
                             </tr>
                             <tr>
                                 <td colspan="3" class="py-2 px-4 text-right text-sky-700 dark:text-sky-400">
-                                    PPN Jasa Forwarding (1.1% atas Jasa C sesuai PMK 71/2022):
+                                    PPN Jasa Forwarding ({{ number_format((float) ($invoice->ppn_rate_pct ?? 1.1), 1) }}% atas Jasa sesuai PMK 71/2022):
                                 </td>
                                 <td class="py-2 px-4 text-right font-mono font-bold text-sky-700 dark:text-sky-400 tabular-nums">
                                     Rp {{ number_format($invoice->ppn_jasa_idr, 0, ',', '.') }}
                                 </td>
                             </tr>
+                            @if((float) ($invoice->pph_amount_idr ?? 0) > 0)
+                            <tr>
+                                <td colspan="3" class="py-2 px-4 text-right text-purple-700 dark:text-purple-400">
+                                    Estimasi Potongan {{ $invoice->pph_type ?? 'PPh' }} ({{ number_format((float) ($invoice->pph_rate_pct ?? 0), 1) }}%):
+                                </td>
+                                <td class="py-2 px-4 text-right font-mono font-bold text-purple-700 dark:text-purple-400 tabular-nums">
+                                    Rp {{ number_format($invoice->pph_amount_idr, 0, ',', '.') }}
+                                </td>
+                            </tr>
+                            @endif
                             <tr class="bg-slate-900 text-white font-bold text-sm">
                                 <td colspan="3" class="py-3 px-4 text-right">TOTAL TAGIHAN INVOICE (IDR):</td>
                                 <td class="py-3 px-4 text-right font-mono text-emerald-400 tabular-nums">
@@ -613,46 +722,169 @@
         </div>
     </div>
 
-    <!-- Modal Tambah Item Invoice (sebelum pembayaran) -->
+    <!-- Modal Tambah Item Invoice (Manual / Pilih dari Pengeluaran Project) -->
     <div x-show="showAddItemModal" x-cloak class="fixed inset-0 z-[210] flex items-end sm:items-center justify-center p-0 sm:p-6">
         <div class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md" @click="showAddItemModal = false"></div>
-        <div class="relative z-10 w-full sm:max-w-[94vw] lg:max-w-2xl max-h-[96vh] sm:max-h-[90vh] overflow-y-auto bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-[24px] border border-black/10 dark:border-white/10 shadow-2xl p-5 sm:p-6 pb-24 sm:pb-6 space-y-4 text-xs">
+        <div class="relative z-10 w-full sm:max-w-[94vw] lg:max-w-3xl max-h-[96vh] sm:max-h-[90vh] overflow-y-auto bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-[24px] border border-black/10 dark:border-white/10 shadow-2xl p-5 sm:p-6 pb-24 sm:pb-6 space-y-4 text-xs">
             <div class="flex items-center justify-between pb-2 border-b border-black/5 dark:border-white/10">
                 <h3 class="text-sm font-bold text-slate-900 dark:text-white">Tambah Item Tagihan</h3>
                 <button type="button" @click="showAddItemModal = false" class="btn-apple-gray !p-1 rounded-full"><i data-lucide="x" class="w-4 h-4"></i></button>
             </div>
-            <form action="{{ route('finance.invoices.items.store', $invoice->id) }}" method="POST" class="space-y-3">
+
+            @if(!empty($projectExpensesData['expenses']))
+            <div class="bg-black/[0.04] dark:bg-white/[0.05] p-1 rounded-2xl grid grid-cols-2 gap-1">
+                <button type="button" @click="addTab = 'manual'" :class="addTab === 'manual' ? 'bg-white dark:bg-[#2C2C2E] text-[#0284c7] shadow-xs font-bold' : 'text-slate-600 dark:text-slate-400'" class="py-1.5 px-3 rounded-xl text-xs cursor-pointer">
+                    Tambah Item Sendiri / Master
+                </button>
+                <button type="button" @click="addTab = 'project'" :class="addTab === 'project' ? 'bg-white dark:bg-[#2C2C2E] text-[#0284c7] shadow-xs font-bold' : 'text-slate-600 dark:text-slate-400'" class="py-1.5 px-3 rounded-xl text-xs cursor-pointer">
+                    Pilih dari Pengeluaran Project ({{ count($projectExpensesData['expenses']) }})
+                </button>
+            </div>
+            @endif
+
+            <form x-show="addTab === 'manual'" action="{{ route('finance.invoices.items.store', $invoice->id) }}" method="POST" class="space-y-3">
                 @csrf
+                @if(isset($masterCostItems) && $masterCostItems->isNotEmpty())
+                <div>
+                    <label class="block font-semibold mb-1">Ambil Cepat dari Master Biaya (Opsional)</label>
+                    <select x-model="selectedMasterId" @change="fillFromMaster()" class="input-apple !h-9 !text-xs w-full">
+                        <option value="">-- Pilih Komponen Master Biaya --</option>
+                        @foreach($masterCostItems as $mc)
+                            <option value="{{ $mc->id }}">{{ $mc->name }} — Rp {{ number_format($mc->default_price_idr ?? 0, 0, ',', '.') }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                @endif
                 <div>
                     <label class="block font-semibold mb-1">Deskripsi Item *</label>
-                    <input type="text" name="description" required class="input-apple !h-9 !text-xs w-full" placeholder="Contoh: Jasa Handling Tambahan / Sewa Gudang">
+                    <input type="text" name="description" x-model="manualDesc" required class="input-apple !h-9 !text-xs w-full" placeholder="Contoh: Jasa Handling Tambahan / Sewa Gudang">
                 </div>
                 <div class="grid grid-cols-2 gap-3">
                     <div>
                         <label class="block font-semibold mb-1">Jenis</label>
-                        <select name="line_kind" class="input-apple !h-9 !text-xs w-full">
-                            <option value="JASA">Jasa (Kena PPN)</option>
+                        <select name="line_kind" x-model="manualKind" class="input-apple !h-9 !text-xs w-full">
+                            @if(!$invoice->isRembes())
+                                <option value="JASA">Jasa (Kena PPN)</option>
+                            @endif
                             <option value="REMBES">Rembes (Cost-to-Cost)</option>
                         </select>
                     </div>
                     <div>
                         <label class="block font-semibold mb-1">Qty</label>
-                        <input type="number" step="0.01" name="qty" value="1" min="0.01" class="input-apple !h-9 !text-xs w-full font-mono">
+                        <input type="number" step="0.01" name="qty" x-model.number="manualQty" min="0.01" class="input-apple !h-9 !text-xs w-full font-mono">
                     </div>
                 </div>
                 <div class="grid grid-cols-2 gap-3">
                     <div>
                         <label class="block font-semibold mb-1">Harga Satuan (IDR) *</label>
-                        <input type="number" step="100" name="unit_price_idr" required min="0" class="input-apple !h-9 !text-xs w-full font-mono">
+                        <input type="number" step="any" name="unit_price_idr" x-model.number="manualPrice" required min="0" class="input-apple !h-9 !text-xs w-full font-mono">
                     </div>
                     <div>
                         <label class="block font-semibold mb-1">HPP Item (IDR)</label>
-                        <input type="number" step="100" name="hpp_idr" value="0" min="0" class="input-apple !h-9 !text-xs w-full font-mono">
+                        <input type="number" step="any" name="hpp_idr" x-model.number="manualHpp" min="0" class="input-apple !h-9 !text-xs w-full font-mono">
                     </div>
                 </div>
                 <div class="flex justify-end gap-2 pt-2">
                     <button type="button" @click="showAddItemModal = false" class="btn-apple-gray !h-8 !px-3">Batal</button>
                     <button type="submit" class="btn-apple-filled !h-8 !px-4">Simpan Item</button>
+                </div>
+            </form>
+
+            @if(!empty($projectExpensesData['expenses']))
+            <form x-show="addTab === 'project'" action="{{ route('finance.invoices.items.store', $invoice->id) }}" method="POST" class="space-y-3">
+                @csrf
+                <div class="flex items-center justify-between text-[11px]">
+                    <span class="font-semibold text-slate-700 dark:text-slate-300">Centang pengeluaran project yang akan ditambahkan ke invoice ini:</span>
+                    <button type="button" @click="selectUnbilledExpenses()" class="px-2.5 py-1 rounded-lg bg-sky-50 dark:bg-sky-950/40 text-[#0284c7] font-semibold cursor-pointer">
+                        Pilih yang Belum Ditagih
+                    </button>
+                </div>
+                <div class="max-h-60 overflow-y-auto rounded-xl border border-slate-200 dark:border-white/10 divide-y divide-slate-100 dark:divide-white/5">
+                    <template x-for="exp in projectExpenses" :key="exp.uid">
+                        <label class="flex items-center justify-between gap-2 p-2.5 hover:bg-slate-50 dark:hover:bg-white/[0.03] cursor-pointer">
+                            <div class="flex items-start gap-2 min-w-0">
+                                <input type="checkbox" :value="exp.uid" x-model="selectedExpenseUids" class="mt-0.5 rounded text-[#0284c7]">
+                                <div class="min-w-0">
+                                    <div class="font-semibold text-slate-800 dark:text-slate-100" x-text="exp.description"></div>
+                                    <div class="flex items-center gap-1.5 text-[10px] mt-0.5">
+                                        <span class="px-1.5 py-0.2 rounded bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-slate-300" x-text="exp.source_label"></span>
+                                        <span :class="exp.line_kind === 'REMBES' ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300' : 'bg-sky-500/15 text-sky-700 dark:text-sky-300'" class="px-1.5 py-0.2 rounded font-bold" x-text="exp.line_kind"></span>
+                                        <template x-if="exp.already_billed">
+                                            <span class="px-1.5 py-0.2 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 font-semibold" x-text="'Sudah di ' + exp.billed_invoice_no"></span>
+                                        </template>
+                                    </div>
+                                </div>
+                            </div>
+                            <span class="font-mono font-bold text-slate-900 dark:text-white shrink-0" x-text="'Rp ' + Number(exp.amount || 0).toLocaleString('id-ID')"></span>
+                        </label>
+                    </template>
+                </div>
+
+                <template x-for="(pExp, pIdx) in pickedExpenses" :key="pExp.uid">
+                    <div>
+                        <input type="hidden" :name="'items[' + pIdx + '][description]'" :value="pExp.description">
+                        <input type="hidden" :name="'items[' + pIdx + '][line_kind]'" :value="{{ $invoice->isRembes() ? "'REMBES'" : 'pExp.line_kind' }}">
+                        <input type="hidden" :name="'items[' + pIdx + '][qty]'" :value="pExp.qty || 1">
+                        <input type="hidden" :name="'items[' + pIdx + '][unit_price_idr]'" :value="pExp.unit_price_idr || pExp.amount">
+                        <input type="hidden" :name="'items[' + pIdx + '][hpp_idr]'" :value="pExp.hpp_idr || 0">
+                        <input type="hidden" :name="'items[' + pIdx + '][cost_item_id]'" :value="pExp.cost_item_id || ''">
+                    </div>
+                </template>
+
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" @click="showAddItemModal = false" class="btn-apple-gray !h-8 !px-3">Batal</button>
+                    <button type="submit" :disabled="pickedExpenses.length === 0" class="btn-apple-filled !h-8 !px-4 disabled:opacity-40">
+                        Tambahkan Terpilih (<span x-text="pickedExpenses.length"></span>)
+                    </button>
+                </div>
+            </form>
+            @endif
+        </div>
+    </div>
+
+    <!-- Modal Edit Item Invoice -->
+    <div x-show="showEditItemModal" x-cloak class="fixed inset-0 z-[210] flex items-end sm:items-center justify-center p-0 sm:p-6">
+        <div class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md" @click="showEditItemModal = false"></div>
+        <div class="relative z-10 w-full sm:max-w-lg bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-[24px] border border-black/10 dark:border-white/10 shadow-2xl p-5 sm:p-6 space-y-4 text-xs">
+            <div class="flex items-center justify-between pb-2 border-b border-black/5 dark:border-white/10">
+                <h3 class="text-sm font-bold text-slate-900 dark:text-white">Edit Item Invoice</h3>
+                <button type="button" @click="showEditItemModal = false" class="btn-apple-gray !p-1 rounded-full"><i data-lucide="x" class="w-4 h-4"></i></button>
+            </div>
+            <form :action="editLineUrl" method="POST" class="space-y-3">
+                @csrf
+                @method('PUT')
+                <div>
+                    <label class="block font-semibold mb-1">Deskripsi Item *</label>
+                    <input type="text" name="description" x-model="editDesc" required class="input-apple !h-9 !text-xs w-full">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-semibold mb-1">Jenis</label>
+                        <select name="line_kind" x-model="editKind" class="input-apple !h-9 !text-xs w-full">
+                            @if(!$invoice->isRembes())
+                                <option value="JASA">Jasa (Kena PPN)</option>
+                            @endif
+                            <option value="REMBES">Rembes (Cost-to-Cost)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block font-semibold mb-1">Qty</label>
+                        <input type="number" step="0.01" name="qty" x-model.number="editQty" min="0.01" required class="input-apple !h-9 !text-xs w-full font-mono">
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-semibold mb-1">Harga Satuan (IDR) *</label>
+                        <input type="number" step="any" name="unit_price_idr" x-model.number="editPrice" min="0" required class="input-apple !h-9 !text-xs w-full font-mono">
+                    </div>
+                    <div>
+                        <label class="block font-semibold mb-1">HPP Item (IDR)</label>
+                        <input type="number" step="any" name="hpp_idr" x-model.number="editHpp" min="0" class="input-apple !h-9 !text-xs w-full font-mono">
+                    </div>
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" @click="showEditItemModal = false" class="btn-apple-gray !h-8 !px-3">Batal</button>
+                    <button type="submit" class="btn-apple-filled !h-8 !px-4">Simpan Perubahan</button>
                 </div>
             </form>
         </div>

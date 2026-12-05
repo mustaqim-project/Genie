@@ -8,8 +8,10 @@ use App\Models\CashBankTransaction;
 use App\Models\Client;
 use App\Models\ClientInvoice;
 use App\Models\ClientInvoiceLine;
+use App\Models\MasterCostItem;
 use App\Models\Shipment;
 use App\Services\Accounting\AccountingService;
+use App\Services\Finance\ProjectExpenseCollectorService;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
@@ -24,8 +26,8 @@ class ClientInvoiceController extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
-            new Middleware('permission:finance.view|finance.invoice', only: ['index', 'show']),
-            new Middleware('permission:finance.manage|finance.invoice', except: ['index', 'show']),
+            new Middleware('permission:finance.view|finance.invoice', only: ['index', 'show', 'projectExpenses']),
+            new Middleware('permission:finance.manage|finance.invoice', except: ['index', 'show', 'projectExpenses']),
         ];
     }
     /**
@@ -76,10 +78,49 @@ class ClientInvoiceController extends Controller implements HasMiddleware
         ];
 
         $clients = Client::where('is_active', true)->orderBy('name')->get();
-        $shipments = Shipment::whereNull('closed_at')->latest()->take(50)->get();
-        $masterCostItems = \App\Models\MasterCostItem::where('is_active', true)->orderBy('category')->orderBy('name')->get();
+        $shipments = Shipment::with('client:id,name,npwp')->latest()->take(100)->get();
+        $masterCostItems = MasterCostItem::where('is_active', true)->orderBy('category')->orderBy('name')->get();
 
-        return view('finance.invoices_index', compact('invoices', 'stats', 'clients', 'shipments', 'taxConfig', 'masterCostItems'));
+        $preselectedProjectId = $request->query('create_from_project');
+        $preselectedProjectData = null;
+        if ($preselectedProjectId) {
+            $preShipment = Shipment::where('id', $preselectedProjectId)->orWhere('project_no', $preselectedProjectId)->first();
+            if ($preShipment) {
+                $preselectedProjectId = $preShipment->id;
+                $preselectedProjectData = app(ProjectExpenseCollectorService::class)->collectForShipment($preShipment);
+            } else {
+                $preselectedProjectId = null;
+            }
+        }
+
+        return view('finance.invoices_index', compact(
+            'invoices',
+            'stats',
+            'clients',
+            'shipments',
+            'taxConfig',
+            'masterCostItems',
+            'preselectedProjectId',
+            'preselectedProjectData'
+        ));
+    }
+
+    /**
+     * Endpoint JSON untuk memuat rincian pengeluaran dari sebuah Project/Shipment
+     * agar user dapat memilih item pengeluaran saat membuat atau melengkapi Invoice.
+     */
+    public function projectExpenses(string $shipmentId)
+    {
+        Gate::authorize('finance.view');
+
+        $shipment = Shipment::where('id', $shipmentId)
+            ->orWhere('project_no', $shipmentId)
+            ->firstOrFail();
+
+        return response()->json([
+            'success' => true,
+            ...app(ProjectExpenseCollectorService::class)->collectForShipment($shipment),
+        ]);
     }
 
     /**
@@ -90,8 +131,21 @@ class ClientInvoiceController extends Controller implements HasMiddleware
     {
         Gate::authorize('create', ClientInvoice::class);
 
+        // Bersihkan baris item yang benar-benar kosong sebelum validasi
+        if (is_array($request->input('items'))) {
+            $filteredItems = array_values(array_filter($request->input('items'), static function ($row) {
+                if (!is_array($row)) {
+                    return false;
+                }
+                $desc = trim((string) ($row['description'] ?? ''));
+                $price = (string) ($row['unit_price_idr'] ?? '');
+                return $desc !== '' || ($price !== '' && (float) $price > 0);
+            }));
+            $request->merge(['items' => $filteredItems]);
+        }
+
         $validated = $request->validate([
-            'client_id' => 'required|uuid|exists:clients,id',
+            'client_id' => 'required_without:shipment_id|nullable|uuid|exists:clients,id',
             'shipment_id' => 'nullable|uuid|exists:shipments,id',
             'invoice_type' => 'nullable|string|in:JASA,REMBES,GABUNGAN',
             'tanggal' => 'required|date',
@@ -108,12 +162,15 @@ class ClientInvoiceController extends Controller implements HasMiddleware
             'items' => 'nullable|array',
             'items.*.description' => 'required_with:items|string|max:255',
             'items.*.line_kind' => 'nullable|string|in:JASA,REMBES',
+            'items.*.cost_bucket' => 'nullable|string|in:REMBES,PELAYARAN,JASA_PPJK,TRUCKING',
+            'items.*.cost_item_id' => 'nullable|uuid|exists:cost_items,id',
             'items.*.qty' => 'nullable|numeric|min:0.01',
             'items.*.unit_price_idr' => 'required_with:items|numeric|min:0',
             'items.*.hpp_idr' => 'nullable|numeric|min:0',
         ]);
 
         $invoiceType = $validated['invoice_type'] ?? ClientInvoice::TYPE_JASA;
+        $linkedShipment = null;
         if (!empty($validated['shipment_id'])) {
             $linkedShipment = Shipment::find($validated['shipment_id']);
             if ($linkedShipment && $linkedShipment->requiresDocReviewApprovalBlocking()) {
@@ -123,6 +180,14 @@ class ClientInvoiceController extends Controller implements HasMiddleware
                     : back()->withInput()->with('error', $msg);
             }
         }
+
+        $resolvedClientId = $validated['client_id'] ?? $linkedShipment?->client_id;
+        if (empty($resolvedClientId)) {
+            return $request->expectsJson()
+                ? response()->json(['message' => 'Klien / Importir wajib dipilih atau terhubung ke Project.'], 422)
+                : back()->withInput()->with('error', 'Klien / Importir wajib dipilih atau terhubung ke Project yang memiliki Klien.');
+        }
+        $validated['client_id'] = $resolvedClientId;
         $invDate = $validated['tanggal'] ?? now()->toDateString();
         $ppnRatePct = \App\Models\TaxRule::activeRate('PPN_JASA', $invDate, (float) \App\Models\SystemSetting::get('finance_ppn_jasa_rate_pct', 1.1));
         $pphType = $validated['pph_type'] ?? 'NONE';
@@ -152,7 +217,14 @@ class ClientInvoiceController extends Controller implements HasMiddleware
                 if ($kind === 'REMBES') {
                     $talangan += $lineTotal;
                 } else {
-                    $jasaPpjk += $lineTotal;
+                    $bucket = $it['cost_bucket'] ?? $this->inferNonRembesBucket((string) $it['description']);
+                    if ($bucket === 'PELAYARAN') {
+                        $pelayaran += $lineTotal;
+                    } elseif ($bucket === 'TRUCKING') {
+                        $trucking += $lineTotal;
+                    } else {
+                        $jasaPpjk += $lineTotal;
+                    }
                 }
                 $hppTotal += (float) ($it['hpp_idr'] ?? 0);
             }
@@ -228,6 +300,7 @@ class ClientInvoiceController extends Controller implements HasMiddleware
                         'unit_price_idr' => $unit,
                         'hpp_idr' => (float) ($it['hpp_idr'] ?? 0),
                         'amount' => round($qty * $unit, 2),
+                        'cost_item_id' => $it['cost_item_id'] ?? null,
                     ]);
                 }
             } else {
@@ -297,10 +370,14 @@ class ClientInvoiceController extends Controller implements HasMiddleware
     {
         Gate::authorize('finance.view');
 
-        $invoice = ClientInvoice::with(['client', 'lines', 'shipment.ceisaDocument', 'shipment.items'])->findOrFail($id);
+        $invoice = ClientInvoice::with(['client', 'lines.costItem', 'shipment.ceisaDocument', 'shipment.items'])->findOrFail($id);
         $bankAccounts = CashBankAccount::all();
+        $masterCostItems = MasterCostItem::where('is_active', true)->orderBy('category')->orderBy('name')->get();
+        $projectExpensesData = $invoice->shipment
+            ? app(ProjectExpenseCollectorService::class)->collectForShipment($invoice->shipment)
+            : null;
 
-        return view('finance.invoices_show', compact('invoice', 'bankAccounts'));
+        return view('finance.invoices_show', compact('invoice', 'bankAccounts', 'masterCostItems', 'projectExpensesData'));
     }
 
     /**
@@ -455,12 +532,48 @@ class ClientInvoiceController extends Controller implements HasMiddleware
             return $request->expectsJson() ? response()->json(['message' => $msg], 422) : back()->with('error', $msg);
         }
 
+        // Dukung tambah banyak item sekaligus (mis. dari pilihan Pengeluaran Project) maupun 1 item tunggal
+        if (is_array($request->input('items')) && !empty($request->input('items'))) {
+            $validatedBulk = $request->validate([
+                'items' => 'required|array|min:1',
+                'items.*.description' => 'required|string|max:255',
+                'items.*.line_kind' => 'nullable|in:JASA,REMBES',
+                'items.*.qty' => 'nullable|numeric|min:0.01',
+                'items.*.unit_price_idr' => 'required|numeric|min:0',
+                'items.*.hpp_idr' => 'nullable|numeric|min:0',
+                'items.*.cost_item_id' => 'nullable|uuid|exists:cost_items,id',
+            ]);
+
+            foreach ($validatedBulk['items'] as $row) {
+                $qty = (float) ($row['qty'] ?? 1);
+                $unit = (float) $row['unit_price_idr'];
+                $kind = $invoice->isRembes() ? 'REMBES' : ($row['line_kind'] ?? 'JASA');
+
+                ClientInvoiceLine::create([
+                    'invoice_id' => $invoice->id,
+                    'description' => $row['description'],
+                    'line_kind' => $kind,
+                    'qty' => $qty,
+                    'unit_price_idr' => $unit,
+                    'hpp_idr' => (float) ($row['hpp_idr'] ?? 0),
+                    'amount' => round($qty * $unit, 2),
+                    'cost_item_id' => $row['cost_item_id'] ?? null,
+                ]);
+            }
+
+            $this->recalculateInvoiceTotals($invoice->fresh('lines.costItem'));
+            $addedCount = count($validatedBulk['items']);
+
+            return back()->with('success', "{$addedCount} item tagihan berhasil ditambahkan ke invoice dan total dikalkulasi ulang.");
+        }
+
         $validated = $request->validate([
             'description' => 'required|string|max:255',
             'line_kind' => 'nullable|in:JASA,REMBES',
             'qty' => 'nullable|numeric|min:0.01',
             'unit_price_idr' => 'required|numeric|min:0',
             'hpp_idr' => 'nullable|numeric|min:0',
+            'cost_item_id' => 'nullable|uuid|exists:cost_items,id',
         ]);
 
         $qty = (float) ($validated['qty'] ?? 1);
@@ -475,9 +588,10 @@ class ClientInvoiceController extends Controller implements HasMiddleware
             'unit_price_idr' => $unit,
             'hpp_idr' => (float) ($validated['hpp_idr'] ?? 0),
             'amount' => round($qty * $unit, 2),
+            'cost_item_id' => $validated['cost_item_id'] ?? null,
         ]);
 
-        $this->recalculateInvoiceTotals($invoice->fresh('lines'));
+        $this->recalculateInvoiceTotals($invoice->fresh('lines.costItem'));
 
         return back()->with('success', 'Item invoice berhasil ditambahkan dan total telah dikalkulasi ulang.');
     }
@@ -496,6 +610,7 @@ class ClientInvoiceController extends Controller implements HasMiddleware
         $line = ClientInvoiceLine::where('invoice_id', $invoice->id)->findOrFail($lineId);
         $validated = $request->validate([
             'description' => 'required|string|max:255',
+            'line_kind' => 'nullable|in:JASA,REMBES',
             'qty' => 'nullable|numeric|min:0.01',
             'unit_price_idr' => 'required|numeric|min:0',
             'hpp_idr' => 'nullable|numeric|min:0',
@@ -503,16 +618,18 @@ class ClientInvoiceController extends Controller implements HasMiddleware
 
         $qty = (float) ($validated['qty'] ?? 1);
         $unit = (float) $validated['unit_price_idr'];
+        $kind = $invoice->isRembes() ? 'REMBES' : ($validated['line_kind'] ?? $line->line_kind ?? 'JASA');
 
         $line->update([
             'description' => $validated['description'],
+            'line_kind' => $kind,
             'qty' => $qty,
             'unit_price_idr' => $unit,
             'hpp_idr' => (float) ($validated['hpp_idr'] ?? $line->hpp_idr ?? 0),
             'amount' => round($qty * $unit, 2),
         ]);
 
-        $this->recalculateInvoiceTotals($invoice->fresh('lines'));
+        $this->recalculateInvoiceTotals($invoice->fresh('lines.costItem'));
 
         return back()->with('success', 'Item invoice berhasil diperbarui.');
     }
@@ -529,7 +646,7 @@ class ClientInvoiceController extends Controller implements HasMiddleware
         }
 
         ClientInvoiceLine::where('invoice_id', $invoice->id)->where('id', $lineId)->delete();
-        $this->recalculateInvoiceTotals($invoice->fresh('lines'));
+        $this->recalculateInvoiceTotals($invoice->fresh('lines.costItem'));
 
         return back()->with('success', 'Item invoice berhasil dihapus dan total disesuaikan.');
     }
@@ -750,26 +867,72 @@ class ClientInvoiceController extends Controller implements HasMiddleware
         return back()->with('success', 'Pembayaran sebesar Rp ' . number_format($payAmt, 0, ',', '.') . ' berhasil dicatat.');
     }
 
+    protected function inferNonRembesBucket(string $description): string
+    {
+        $upper = strtoupper($description);
+        if (str_contains($upper, 'TRUCK') || str_contains($upper, 'TRAILER') || str_contains($upper, 'ANGKUTAN')) {
+            return 'TRUCKING';
+        }
+        if (
+            str_contains($upper, 'PELAYARAN')
+            || str_contains($upper, 'TERMINAL')
+            || str_contains($upper, 'THC')
+            || str_contains($upper, 'LOLO')
+            || preg_match('/\bDO\b/', $upper)
+        ) {
+            return 'PELAYARAN';
+        }
+
+        return 'JASA_PPJK';
+    }
+
     protected function recalculateInvoiceTotals(ClientInvoice $invoice): void
     {
+        $invoice->loadMissing('lines.costItem');
         $lines = $invoice->lines;
-        $talangan = (float) $lines->where('line_kind', 'REMBES')->sum('amount');
-        $jasa = (float) $lines->where('line_kind', '!=', 'REMBES')->sum('amount');
+        $talangan = 0.0;
+        $pelayaran = 0.0;
+        $trucking = 0.0;
+        $jasaPpjk = 0.0;
         $hpp = (float) $lines->sum('hpp_idr');
 
+        foreach ($lines as $line) {
+            $amt = (float) $line->amount;
+            if (strtoupper((string) $line->line_kind) === 'REMBES' || $invoice->isRembes()) {
+                $talangan += $amt;
+                continue;
+            }
+            $costCat = strtoupper((string) ($line->costItem?->category ?? ''));
+            if ($costCat === 'FREIGHT') {
+                $pelayaran += $amt;
+            } elseif ($costCat === 'TRUCKING') {
+                $trucking += $amt;
+            } else {
+                $bucket = $this->inferNonRembesBucket((string) $line->description);
+                if ($bucket === 'PELAYARAN') {
+                    $pelayaran += $amt;
+                } elseif ($bucket === 'TRUCKING') {
+                    $trucking += $amt;
+                } else {
+                    $jasaPpjk += $amt;
+                }
+            }
+        }
+
+        $dppJasa = $invoice->isRembes() ? 0.0 : ($pelayaran + $jasaPpjk + $trucking);
         $ppnRate = $invoice->isRembes() ? 0.0 : (float) ($invoice->ppn_rate_pct ?: \App\Models\SystemSetting::get('finance_ppn_jasa_rate_pct', 1.1));
         $pphRate = $invoice->isRembes() ? 0.0 : (float) ($invoice->pph_rate_pct ?? 0);
 
-        $ppnAmount = $jasa > 0 ? round($jasa * ($ppnRate / 100), 2) : 0.0;
-        $pphAmount = $jasa > 0 && $pphRate > 0 ? round($jasa * ($pphRate / 100), 2) : 0.0;
-        $subtotal = $talangan + $jasa;
+        $ppnAmount = $dppJasa > 0 ? round($dppJasa * ($ppnRate / 100), 2) : 0.0;
+        $pphAmount = $dppJasa > 0 && $pphRate > 0 ? round($dppJasa * ($pphRate / 100), 2) : 0.0;
+        $subtotal = $talangan + $pelayaran + $jasaPpjk + $trucking;
         $total = $subtotal + $ppnAmount;
 
         $invoice->update([
             'talangan_pabean_idr' => $talangan,
-            'jasa_ppjk_idr' => $jasa,
-            'biaya_pelayaran_idr' => 0,
-            'biaya_trucking_idr' => 0,
+            'jasa_ppjk_idr' => $jasaPpjk,
+            'biaya_pelayaran_idr' => $pelayaran,
+            'biaya_trucking_idr' => $trucking,
             'subtotal_idr' => $subtotal,
             'hpp_idr' => $hpp,
             'ppn_jasa_idr' => $ppnAmount,

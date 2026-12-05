@@ -329,7 +329,10 @@ class ShipmentProjectController extends Controller implements HasMiddleware
 
         $clientId = $request->input('client_id');
         $aiModel = $request->input('ai_model') ?? $request->input('model');
-        $useAi = filter_var($request->input('use_ai', false), FILTER_VALIDATE_BOOLEAN);
+        $rawUseAi = $request->input('use_ai', false);
+        $useAi = is_string($rawUseAi) && in_array(strtolower(trim($rawUseAi)), ['auto', 'if_available'], true)
+            ? 'auto'
+            : filter_var($rawUseAi, FILTER_VALIDATE_BOOLEAN);
         $preferredType = strtoupper(trim((string) $request->input('type', '')));
 
         if (!in_array($preferredType, ['IMPORT', 'EXPORT'], true)) {
@@ -434,7 +437,14 @@ class ShipmentProjectController extends Controller implements HasMiddleware
                 }
 
                 $shipment = $this->workflowService->createProjectFromUploadedDocuments($files, $validated, auth()->id());
-                $modeLabel = filter_var($validated['use_ai'] ?? false, FILTER_VALIDATE_BOOLEAN) ? 'AI + Rule Engine' : 'Rule Engine Offline (Tanpa AI)';
+                $rawAiOpt = strtolower(trim((string) ($validated['use_ai'] ?? '0')));
+                $modeLabel = in_array($rawAiOpt, ['auto', 'if_available'], true)
+                    ? (($shipment->ai_confidence_score ?? 0) > 0 && app(\App\Services\Ai\OpenAiCustomsService::class)->isAvailable()
+                        ? 'AI Otomatis + Rule Engine'
+                        : 'Rule Engine Offline (AI fallback aman)')
+                    : (filter_var($validated['use_ai'] ?? false, FILTER_VALIDATE_BOOLEAN)
+                        ? 'AI + Rule Engine'
+                        : 'Rule Engine Offline (Tanpa AI)');
                 $msg = "Proyek {$shipment->project_no} berhasil dibuat otomatis dari bundle dokumen ({$modeLabel}).";
             } else {
                 $shipment = $this->workflowService->createProject($validated, auth()->id());

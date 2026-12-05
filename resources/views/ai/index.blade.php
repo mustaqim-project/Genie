@@ -13,9 +13,10 @@
         :breadcrumbs="[['label' => 'AI Agent & MCP']]"
     >
         <x-slot name="actions">
-            <span class="inline-flex items-center px-3 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60 text-xs font-semibold whitespace-nowrap">
-                <span class="w-2 h-2 rounded-full bg-emerald-600 mr-2 animate-pulse"></span>
-                Gateway: ONLINE
+            @php $aiIsReady = !empty($aiAvailability['available']); @endphp
+            <span class="inline-flex items-center px-3 py-1.5 rounded-xl {{ $aiIsReady ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/60' : 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800/60' }} border text-xs font-semibold whitespace-nowrap">
+                <span class="w-2 h-2 rounded-full {{ $aiIsReady ? 'bg-emerald-600 animate-pulse' : 'bg-amber-500' }} mr-2"></span>
+                {{ $aiIsReady ? 'Gateway AI: SIAP AKTIF' : 'AI Belum Aktif (Rule Engine Offline Siap)' }}
             </span>
             <a href="{{ route('settings.mcp') }}" class="btn-apple-gray !h-9 !px-3.5 text-xs">
                 <i data-lucide="cpu" class="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400 shrink-0"></i>

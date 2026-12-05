@@ -8,12 +8,14 @@
     $subtitle = $subtitle ?? 'Unggah berkas kargo (B/L, Invoice, Packing List). Sistem mengekstrak informasi dan mencocokkan pos tarif HS Code secara otomatis.';
     $clients = $clients ?? \App\Models\Client::orderBy('name')->get();
     $vendors = $vendors ?? \App\Models\ShippingVendor::orderBy('name')->get();
+    $aiAvailability = app(\App\Services\Ai\OpenAiCustomsService::class)->getAvailabilitySummary();
 @endphp
 
 <script>
 // Safe global fallbacks agar template directives Alpine tidak pernah throw ReferenceError
 window.tab = 'ai';
 window.useAi = false;
+window.aiMode = '0';
 window.afterAction = 'fill_bc_form';
 window.scanning = false;
 window.scanned = false;
@@ -71,7 +73,10 @@ if (!window.createProjectModalManagerRegistered) {
 
         return {
             tab: 'ai',
-            useAi: false,
+            useAi: Boolean(cfg.aiAutoDefault),
+            aiMode: cfg.aiAutoDefault ? 'auto' : '0',
+            aiAvailable: Boolean(cfg.aiAvailable),
+            aiModelName: cfg.aiModelName || '',
             afterAction: defAfter,
             scanning: false,
             scanned: false,
@@ -172,7 +177,7 @@ if (!window.createProjectModalManagerRegistered) {
                 if (insInput?.files?.[0]) formData.append('insurance_file', insInput.files[0]);
                 if (lartasInput?.files?.[0]) formData.append('lartas_file', lartasInput.files[0]);
 
-                formData.append('use_ai', this.useAi ? '1' : '0');
+                formData.append('use_ai', this.aiMode || (this.useAi ? '1' : '0'));
                 const chosenType = this.detected.type;
                 formData.append('type', chosenType);
 
@@ -422,7 +427,7 @@ if (!window.createProjectModalManagerRegistered) {
 
 <!-- Modal Form Buat Dokumen Pabean (Sama dengan Core Document) -->
 <div id="{{ $modalId }}" class="hidden fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6"
-     x-data="createProjectModalManager({ defaultType: '{{ $defaultType }}', lockType: {{ $lockType ? 'true' : 'false' }}, defaultAfterAction: '{{ $defaultAfterAction }}', pfx: '{{ $pfx }}' })">
+     x-data="createProjectModalManager({ defaultType: '{{ $defaultType }}', lockType: {{ $lockType ? 'true' : 'false' }}, defaultAfterAction: '{{ $defaultAfterAction }}', pfx: '{{ $pfx }}', aiAvailable: {{ !empty($aiAvailability['available']) ? 'true' : 'false' }}, aiAutoDefault: {{ !empty($aiAvailability['available']) && !empty($aiAvailability['auto_enable']) ? 'true' : 'false' }}, aiModelName: '{{ e($aiAvailability['default_model'] ?? '') }}' })">
     <div onclick="document.getElementById('{{ $modalId }}').classList.add('hidden')" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
     <div class="relative z-10 w-full sm:max-w-[94vw] lg:max-w-5xl max-h-[96vh] sm:max-h-[90vh] overflow-y-auto rounded-t-[28px] sm:rounded-[24px] bg-white dark:bg-[#1C1C1E] border border-black/10 dark:border-white/10 shadow-2xl p-5 sm:p-6 pb-24 sm:pb-6 text-[13px]">
         
@@ -698,22 +703,28 @@ if (!window.createProjectModalManagerRegistered) {
                     </div>
                 </div>
 
-                <!-- Tombol Pemicu Ekstraksi (Mode Tanpa AI Default + Opsi AI) -->
+                <!-- Tombol Pemicu Ekstraksi (Mode Tanpa AI Default + Opsi AI Jika Tersedia) -->
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-[14px] bg-black/[0.02] dark:bg-white/[0.02] border border-black/5 dark:border-white/5">
                     <div class="flex items-center space-x-2.5">
                         <div class="w-8 h-8 rounded-[8px] bg-[#0284c7]/10 text-[#0284c7] flex items-center justify-center shrink-0">
                             <i data-lucide="cpu" class="w-4 h-4"></i>
                         </div>
                         <div>
-                            <div class="font-semibold text-black dark:text-white text-[13px] flex items-center gap-2">
+                            <div class="font-semibold text-black dark:text-white text-[13px] flex flex-wrap items-center gap-2">
                                 <span>Document Parser &amp; BTKI Classifier</span>
-                                <label class="inline-flex items-center gap-1.5 text-[11px] font-medium px-2 py-0.5 rounded-full bg-black/[0.04] dark:bg-white/[0.08] cursor-pointer">
-                                    <input type="checkbox" x-model="useAi" class="rounded border-black/20 text-[#0284c7]">
-                                    <span x-text="useAi ? 'Mode AI Aktif' : 'Tanpa AI (Rule Engine + DB BTKI)'"></span>
-                                </label>
+                                <select x-model="aiMode" @change="useAi = (aiMode !== '0')" class="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-black/[0.04] dark:bg-white/[0.08] border border-black/10 dark:border-white/10 text-black dark:text-white cursor-pointer">
+                                    <option value="0">Tanpa AI (100% Rule Engine + OCR Lokal)</option>
+                                    <option value="auto">AI Otomatis (Aktif Jika Tersedia + Fallback Aman)</option>
+                                    @if(!empty($aiAvailability['available']))
+                                        <option value="1">Paksa Mode AI ({{ $aiAvailability['default_model'] }})</option>
+                                    @endif
+                                </select>
+                                <span class="text-[10px] px-2 py-0.5 rounded-full font-semibold {{ !empty($aiAvailability['available']) ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : 'bg-slate-500/15 text-slate-600 dark:text-slate-300' }}">
+                                    {{ !empty($aiAvailability['available']) ? 'AI Siap: ' . ($aiAvailability['default_model'] ?? 'Active') : 'AI Belum Aktif (Mode Offline Siap)' }}
+                                </span>
                             </div>
                             <div class="text-[11px] text-black/50 dark:text-white/50">
-                                PDF, Excel, CSV &amp; ZIP diekstrak deterministik 100% tanpa AI; aktifkan AI hanya jika dokumen berupa foto/hasil scan gambar.
+                                PDF, Excel, CSV, Gambar &amp; ZIP tetap jalan optimal tanpa AI; pilih <strong>AI Otomatis</strong> agar AI Vision ikut membantu otomatis jika gateway tersedia.
                             </div>
                         </div>
                     </div>
@@ -825,7 +836,7 @@ if (!window.createProjectModalManagerRegistered) {
                 <input type="hidden" name="ndbm_kurs" :value="detected.ndbm_kurs" :disabled="tab === 'ai' && !scanned">
                 <input type="hidden" name="etd_date" :value="detected.etd_date" :disabled="tab === 'ai' && !scanned">
                 <input type="hidden" name="commodity_summary" :value="detected.commodity_summary" :disabled="tab === 'ai' && !scanned">
-                <input type="hidden" name="use_ai" :value="useAi ? '1' : '0'">
+                <input type="hidden" name="use_ai" :value="aiMode || (useAi ? '1' : '0')">
                 <input type="hidden" name="after_action" :value="afterAction">
 
                 <!-- COLLAPSIBLE FORM REVIEW / EDIT RINCIAN & TABEL ITEM -->

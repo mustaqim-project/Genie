@@ -40,9 +40,13 @@ class BatchImportService
         ?string $clientId = null,
         ?string $notes = null,
         ?string $type = null,
-        bool $useAi = false,
+        bool|string $useAi = false,
         ?string $aiModel = null
     ): ImportBatch {
+        $isAutoAi = is_string($useAi) && in_array(strtolower(trim($useAi)), ['auto', 'if_available'], true);
+        $resolvedUseAi = $isAutoAi
+            ? (class_exists(OpenAiCustomsService::class) && app(OpenAiCustomsService::class)->isAvailable())
+            : (bool) $useAi;
         $normalizedType = strtoupper(trim((string) $type));
         if (!in_array($normalizedType, ['IMPORT', 'EXPORT'], true)) {
             throw new \InvalidArgumentException('Tipe kepabeanan (IMPORT atau EXPORT) wajib dipilih terlebih dahulu.');
@@ -78,7 +82,7 @@ class BatchImportService
 
         // Proses seluruh berkas non-ZIP terlebih dahulu agar ImportFile & hitungan batch akurat sebelum job ZIP berjalan
         foreach ($nonZipFiles as $file) {
-            $this->processUploadedFile($batch, $file, $useAi, $aiModel);
+            $this->processUploadedFile($batch, $file, $resolvedUseAi, $aiModel, $isAutoAi);
         }
 
         // Simpan seluruh placeholder ZIP terlebih dahulu sebelum dispatch agar ExtractBatchZipJob mengetahui seluruh ZIP yang tertunda
@@ -109,7 +113,7 @@ class BatchImportService
         }
 
         foreach ($zipPaths as $storagePath) {
-            ExtractBatchZipJob::dispatch($batch, $storagePath, $useAi, $aiModel);
+            ExtractBatchZipJob::dispatch($batch, $storagePath, $resolvedUseAi, $aiModel);
         }
 
         $batch->refresh();
@@ -125,7 +129,8 @@ class BatchImportService
             'total_files' => $batch->total_files,
             'success' => $batch->success_count,
             'errors' => $batch->error_count,
-            'use_ai' => $useAi,
+            'use_ai' => $resolvedUseAi,
+            'use_ai_mode' => $isAutoAi ? 'auto' : ($resolvedUseAi ? 'force' : 'off'),
         ]);
 
         return $batch;
@@ -138,7 +143,8 @@ class BatchImportService
         ImportBatch $batch,
         UploadedFile $file,
         bool $useAi = false,
-        ?string $aiModel = null
+        ?string $aiModel = null,
+        bool $fallbackOnAiError = false
     ): ImportFile {
         $origName = $file->getClientOriginalName();
         $fileSizeKb = (int) round($file->getSize() / 1024);
@@ -173,15 +179,22 @@ class BatchImportService
             $aiBundle = null;
 
             if ($useAi) {
-                $aiBundle = $this->extractWithAiBundle(
-                    $file->getRealPath(),
-                    $origName,
-                    $mime,
-                    $text,
-                    $batch,
-                    $aiModel
-                );
-                $detectedType = $this->resolveAiClassifiedType($aiBundle, $origName, $detectedType);
+                try {
+                    $aiBundle = $this->extractWithAiBundle(
+                        $file->getRealPath(),
+                        $origName,
+                        $mime,
+                        $text,
+                        $batch,
+                        $aiModel
+                    );
+                    $detectedType = $this->resolveAiClassifiedType($aiBundle, $origName, $detectedType);
+                } catch (\Throwable $aiErr) {
+                    if (!$fallbackOnAiError) {
+                        throw $aiErr;
+                    }
+                    $aiBundle = null;
+                }
             }
 
             $importFile->update([
@@ -370,7 +383,18 @@ class BatchImportService
         ];
 
         if (str_starts_with($mime, 'image/') && File::exists($localPath)) {
-            $fileEntry['image_data_url'] = 'data:' . $mime . ';base64,' . base64_encode((string) File::get($localPath));
+            $dataUrl = 'data:' . $mime . ';base64,' . base64_encode((string) File::get($localPath));
+            $fileEntry['image_data_url'] = $dataUrl;
+            $fileEntry['image_data_urls'] = [$dataUrl];
+        } elseif ((str_ends_with(strtolower($origName), '.pdf') || str_contains(strtolower($mime), 'pdf')) && File::exists($localPath)) {
+            $trimmedText = trim($text);
+            if ($trimmedText === '' || str_starts_with($trimmedText, 'FILENAME:')) {
+                $pdfUrls = $this->extractionService->renderPdfPagesForAi($localPath, 4);
+                if (!empty($pdfUrls)) {
+                    $fileEntry['image_data_urls'] = $pdfUrls;
+                    $fileEntry['image_data_url'] = $pdfUrls[0];
+                }
+            }
         }
 
         $aiBundle = $aiService->analyzeDocumentBundle([$fileEntry], $aiModel, $batch->type);
@@ -508,8 +532,8 @@ class BatchImportService
                     'item_no' => (int) ($item['nomor_urut'] ?? ($idx + 1)),
                     'description' => $desc !== '' ? $desc : 'Item ' . ($idx + 1),
                     'hs_code' => $hs !== '' ? $hs : null,
-                    'quantity' => (float) ($item['jumlah_kemasan'] ?? $item['qty'] ?? $item['quantity'] ?? 1),
-                    'unit' => (string) ($item['jenis_kemasan'] ?? $item['unit'] ?? 'UNIT'),
+                    'quantity' => (float) ($item['jumlah_satuan'] ?? $item['qty'] ?? $item['quantity'] ?? $item['jumlah_kemasan'] ?? 1),
+                    'unit' => (string) ($item['satuan_barang'] ?? $item['satuan_cipl'] ?? $item['jenis_kemasan'] ?? $item['unit'] ?? 'UNIT'),
                     'unit_price' => (float) ($item['unit_price'] ?? 0),
                     'total_price' => (float) ($item['nilai_fob'] ?? $item['total_price'] ?? $item['value'] ?? 0),
                     'gross_weight' => (float) ($item['berat_bruto'] ?? $item['gross_weight'] ?? 0),
@@ -559,116 +583,77 @@ class BatchImportService
      */
     protected function extractDocumentFields(ImportDocument $doc, string $text, string $type): void
     {
-        $fields = [];
-        $text = (string) preg_replace(
+        $doc->loadMissing(['batch', 'file']);
+        $isExport = strtoupper((string) ($doc->batch?->type ?? 'IMPORT')) === 'EXPORT';
+        $clientId = $doc->batch?->client_id;
+        $origName = $doc->file?->original_name;
+
+        $normalized = (string) preg_replace(
             '/(?<!^)(?<!\s)(?=(?:COMMERCIAL\s+INVOICE|INVOICE\s*(?:NO|NUMBER)|B\/L\s*(?:NO|NUMBER|#)|BL\s*(?:NO|NUMBER|#)|BILL\s+OF\s+LADING|NPWP\s*:|CONTAINER\b|POL\s*:|POD\s*:|GROSS\s+WEIGHT|NET\s+WEIGHT|TOTAL\s+AMOUNT|HS\s*(?:CODE)?\s*[:\.]?\s*\d))/i',
             "\n",
             $text
         );
 
-        // Deteksi Nomor B/L
-        if (preg_match('/(?:B\/L|BL|WAYBILL)\s*(?:NO|NUMBER|#)?\s*[:\.#]?\s*([A-Z0-9\-\/]{6,30})/i', $text, $m)) {
+        $summary = $this->extractionService->extractSingleDocumentSummary($normalized, $origName, $isExport, $clientId);
+        $fields = [];
+        $seenKeys = [];
+
+        $addField = static function (string $key, string $label, string $val, float $conf, array $bbox) use (&$fields, &$seenKeys): void {
+            $cleanVal = trim($val);
+            if ($cleanVal === '' || isset($seenKeys[$key])) {
+                return;
+            }
+            $seenKeys[$key] = true;
             $fields[] = [
-                'field_key' => 'nomor_bl_awb',
-                'field_label' => 'Nomor Bill of Lading (B/L)',
-                'original_value' => trim($m[1]),
-                'confidence_score' => 98.0,
-                'bounding_box' => ['x' => 120, 'y' => 140, 'width' => 200, 'height' => 24],
+                'field_key' => $key,
+                'field_label' => $label,
+                'original_value' => $cleanVal,
+                'confidence_score' => $conf,
+                'bounding_box' => $bbox,
             ];
+        };
+
+        if (!empty($summary['bl_number'])) {
+            $addField('nomor_bl_awb', 'Nomor Bill of Lading (B/L)', (string) $summary['bl_number'], 98.0, ['x' => 120, 'y' => 140, 'width' => 200, 'height' => 24]);
+        }
+        if (!empty($summary['invoice_number'])) {
+            $addField('nomor_invoice', 'Nomor Commercial Invoice', (string) $summary['invoice_number'], 96.0, ['x' => 380, 'y' => 140, 'width' => 180, 'height' => 24]);
+        }
+        if (!empty($summary['total_value']) && (float) $summary['total_value'] > 0) {
+            $addField('kode_valuta', 'Mata Uang (Valuta)', (string) ($summary['currency'] ?? 'USD'), 94.0, ['x' => 450, 'y' => 680, 'width' => 60, 'height' => 20]);
+            $addField('total_nilai_valuta', 'Total Nilai Komersial (CIF/FOB)', (string) $summary['total_value'], 95.0, ['x' => 520, 'y' => 680, 'width' => 140, 'height' => 20]);
+        }
+        if (!empty($summary['nomor_kontainer'])) {
+            $addField('nomor_kontainer', 'Nomor Peti Kemas (Container)', (string) $summary['nomor_kontainer'], 97.0, ['x' => 120, 'y' => 320, 'width' => 160, 'height' => 22]);
+        }
+        if (!empty($summary['pol_code'])) {
+            $addField('pol', 'Port of Loading (POL)', (string) $summary['pol_code'], 94.0, ['x' => 120, 'y' => 240, 'width' => 120, 'height' => 20]);
+        }
+        if (!empty($summary['pod_code'])) {
+            $addField('pod', 'Port of Discharge (POD)', (string) $summary['pod_code'], 94.0, ['x' => 320, 'y' => 240, 'width' => 120, 'height' => 20]);
+        }
+        if (!empty($summary['importer_npwp'])) {
+            $addField('importer_npwp', 'NPWP Importir', (string) $summary['importer_npwp'], 95.0, ['x' => 120, 'y' => 190, 'width' => 180, 'height' => 20]);
+        }
+        if (!empty($summary['total_bruto']) && (float) $summary['total_bruto'] > 0) {
+            $addField('gross_weight', 'Gross Weight (KG)', (string) $summary['total_bruto'], 93.0, ['x' => 120, 'y' => 540, 'width' => 120, 'height' => 20]);
+        }
+        if (!empty($summary['total_netto']) && (float) $summary['total_netto'] > 0) {
+            $addField('net_weight', 'Net Weight (KG)', (string) $summary['total_netto'], 93.0, ['x' => 320, 'y' => 540, 'width' => 120, 'height' => 20]);
         }
 
-        // Deteksi Nomor Invoice
-        if (preg_match('/(?:INVOICE)\s*(?:NO|NUMBER)?\s*[:\.]?\s*([A-Z0-9\-\/]{4,30})/i', $text, $m)) {
-            $fields[] = [
-                'field_key' => 'nomor_invoice',
-                'field_label' => 'Nomor Commercial Invoice',
-                'original_value' => trim($m[1]),
-                'confidence_score' => 95.0,
-                'bounding_box' => ['x' => 380, 'y' => 140, 'width' => 180, 'height' => 24],
-            ];
+        // Pertahankan regex fallback ringan jika ada label singkat non-standar (mis. "POL: CNYTN", "INV-NO")
+        if (!isset($seenKeys['nomor_bl_awb']) && preg_match('/(?:B\/L|BL|WAYBILL)\s*(?:NO|NUMBER|#)?\s*[:\.#]?\s*([A-Z0-9\-\/]{6,30})/i', $normalized, $m)) {
+            $addField('nomor_bl_awb', 'Nomor Bill of Lading (B/L)', $m[1], 95.0, ['x' => 120, 'y' => 140, 'width' => 200, 'height' => 24]);
         }
-
-        // Deteksi Valuta & Nilai Total
-        if (preg_match('/(?:TOTAL\s*(?:AMOUNT)?|AMOUNT|CIF|FOB)\s*[:\.]?\s*(USD|CNY|EUR|SGD|IDR|JPY)?\s*([0-9\.\,]+)/i', $text, $m)) {
-            $currency = !empty($m[1]) ? strtoupper($m[1]) : 'USD';
-            $val = (float) str_replace(',', '', $m[2]);
-
-            $fields[] = [
-                'field_key' => 'kode_valuta',
-                'field_label' => 'Mata Uang (Valuta)',
-                'original_value' => $currency,
-                'confidence_score' => 92.0,
-                'bounding_box' => ['x' => 450, 'y' => 680, 'width' => 60, 'height' => 20],
-            ];
-            $fields[] = [
-                'field_key' => 'total_nilai_valuta',
-                'field_label' => 'Total Nilai Komersial (CIF/FOB)',
-                'original_value' => (string) $val,
-                'confidence_score' => 94.0,
-                'bounding_box' => ['x' => 520, 'y' => 680, 'width' => 140, 'height' => 20],
-            ];
+        if (!isset($seenKeys['nomor_invoice']) && preg_match('/(?:INVOICE)\s*(?:NO|NUMBER)?\s*[:\.]?\s*([A-Z0-9\-\/]{4,30})/i', $normalized, $m)) {
+            $addField('nomor_invoice', 'Nomor Commercial Invoice', $m[1], 94.0, ['x' => 380, 'y' => 140, 'width' => 180, 'height' => 24]);
         }
-
-        // Deteksi Kontainer
-        if (preg_match('/([A-Z]{4}\s*\d{7})/i', $text, $m)) {
-            $fields[] = [
-                'field_key' => 'nomor_kontainer',
-                'field_label' => 'Nomor Peti Kemas (Container)',
-                'original_value' => preg_replace('/\s+/', '', strtoupper($m[1])),
-                'confidence_score' => 96.0,
-                'bounding_box' => ['x' => 120, 'y' => 320, 'width' => 160, 'height' => 22],
-            ];
+        if (!isset($seenKeys['pol']) && preg_match('/\bPOL\s*[:\s]\s*([A-Z0-9]{3,15})/i', $normalized, $m)) {
+            $addField('pol', 'Port of Loading (POL)', strtoupper($m[1]), 91.0, ['x' => 120, 'y' => 240, 'width' => 120, 'height' => 20]);
         }
-
-        // Deteksi POL & POD
-        if (preg_match('/\bPOL\s*[:\s]\s*([A-Z0-9]{3,15})/i', $text, $m)) {
-            $fields[] = [
-                'field_key' => 'pol',
-                'field_label' => 'Port of Loading (POL)',
-                'original_value' => strtoupper(trim($m[1])),
-                'confidence_score' => 92.0,
-                'bounding_box' => ['x' => 120, 'y' => 240, 'width' => 120, 'height' => 20],
-            ];
-        }
-        if (preg_match('/\bPOD\s*[:\s]\s*([A-Z0-9]{3,15})/i', $text, $m)) {
-            $fields[] = [
-                'field_key' => 'pod',
-                'field_label' => 'Port of Discharge (POD)',
-                'original_value' => strtoupper(trim($m[1])),
-                'confidence_score' => 92.0,
-                'bounding_box' => ['x' => 320, 'y' => 240, 'width' => 120, 'height' => 20],
-            ];
-        }
-
-        // Deteksi NPWP Importir
-        if (preg_match('/\bNPWP\s*[:\s]\s*([0-9.\-]{15,22})/i', $text, $m)) {
-            $fields[] = [
-                'field_key' => 'importer_npwp',
-                'field_label' => 'NPWP Importir',
-                'original_value' => preg_replace('/[^0-9]/', '', $m[1]),
-                'confidence_score' => 94.0,
-                'bounding_box' => ['x' => 120, 'y' => 190, 'width' => 180, 'height' => 20],
-            ];
-        }
-
-        // Deteksi Berat Kotor / Bersih
-        if (preg_match('/GROSS\s*WEIGHT\s*[:\s]\s*([0-9.,]+)/i', $text, $m)) {
-            $fields[] = [
-                'field_key' => 'gross_weight',
-                'field_label' => 'Gross Weight (KG)',
-                'original_value' => (string) ((float) str_replace(',', '', $m[1])),
-                'confidence_score' => 91.0,
-                'bounding_box' => ['x' => 120, 'y' => 540, 'width' => 120, 'height' => 20],
-            ];
-        }
-        if (preg_match('/NET\s*WEIGHT\s*[:\s]\s*([0-9.,]+)/i', $text, $m)) {
-            $fields[] = [
-                'field_key' => 'net_weight',
-                'field_label' => 'Net Weight (KG)',
-                'original_value' => (string) ((float) str_replace(',', '', $m[1])),
-                'confidence_score' => 91.0,
-                'bounding_box' => ['x' => 320, 'y' => 540, 'width' => 120, 'height' => 20],
-            ];
+        if (!isset($seenKeys['pod']) && preg_match('/\bPOD\s*[:\s]\s*([A-Z0-9]{3,15})/i', $normalized, $m)) {
+            $addField('pod', 'Port of Discharge (POD)', strtoupper($m[1]), 91.0, ['x' => 320, 'y' => 240, 'width' => 120, 'height' => 20]);
         }
 
         foreach ($fields as $f) {
@@ -679,8 +664,28 @@ class BatchImportService
             ]));
         }
 
-        // Ekstraksi HS Code 8-digit ke import_items
-        if (preg_match_all('/\b(?:HS\s*(?:CODE)?\s*[:\.]?\s*)(\d{4}\.?\d{2}\.?\d{2})\b/i', $text, $hsMatches)) {
+        // Ekstraksi rincian item barang penuh (dari Invoice/PL/Generic Table + ClientHsCode + BTKI DB)
+        $extractedItems = $summary['items'] ?? [];
+        if (!empty($extractedItems)) {
+            foreach ($extractedItems as $idx => $item) {
+                $qty = max(0.0001, (float) ($item['jumlah_satuan'] ?? $item['jumlah_kemasan'] ?? 1));
+                $totalPrice = (float) ($item['nilai_fob'] ?? 0);
+                ImportItem::create([
+                    'document_id' => $doc->id,
+                    'item_no' => (int) ($item['nomor_urut'] ?? ($idx + 1)),
+                    'description' => (string) ($item['uraian_barang'] ?? ('Commodity Item ' . ($idx + 1))),
+                    'hs_code' => !empty($item['kode_hs']) ? (string) $item['kode_hs'] : null,
+                    'quantity' => $qty,
+                    'unit' => (string) ($item['satuan_barang'] ?? $item['satuan_cipl'] ?? 'PCE'),
+                    'unit_price' => $qty > 0 && $totalPrice > 0 ? round($totalPrice / $qty, 4) : 0,
+                    'total_price' => $totalPrice,
+                    'gross_weight' => (float) ($item['berat_bruto'] ?? 0),
+                    'net_weight' => (float) ($item['berat_netto'] ?? 0),
+                    'country_of_origin' => (string) ($item['negara_asal'] ?? ($isExport ? 'ID' : ($summary['exporter_country'] ?? 'CN'))),
+                    'confidence_score' => min(100.0, max(1.0, ((float) ($item['hs_confidence_score'] ?? 0.92)) * (((float) ($item['hs_confidence_score'] ?? 0.92)) <= 1.0 ? 100.0 : 1.0))),
+                ]);
+            }
+        } elseif (preg_match_all('/\b(?:HS\s*(?:CODE)?\s*[:\.]?\s*)(\d{4}\.?\d{2}\.?\d{2})\b/i', $normalized, $hsMatches)) {
             $uniqueHs = array_values(array_unique($hsMatches[1]));
             foreach ($uniqueHs as $idx => $hsCode) {
                 ImportItem::create([

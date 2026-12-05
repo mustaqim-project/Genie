@@ -23,6 +23,10 @@ class McpToolRegistry
         'generate_customs_declaration' => 'customs_generate_declaration',
         'detect_shipment' => 'customs_detect_shipment',
         'generate_declaration' => 'customs_generate_declaration',
+        'manage_pib' => 'customs_manage_bc20',
+        'manage_peb' => 'customs_manage_bc30',
+        'match_pib_peb_hs' => 'customs_match_product_hs',
+        'match_product_hs' => 'customs_match_product_hs',
     ];
 
     public function __construct()
@@ -36,6 +40,9 @@ class McpToolRegistry
         $this->register(new CustomsCheckCeisaStatusTool());
         $this->register(new CustomsAuditBc20Tool());
         $this->register(new CustomsAuditBc30Tool());
+        $this->register(new CustomsManageBc20Tool());
+        $this->register(new CustomsManageBc30Tool());
+        $this->register(new CustomsMatchProductHsTool());
 
         // 2. Operasional Pengapalan (P01)
         $this->register(new ShipmentListProjectsTool());

@@ -1162,37 +1162,33 @@ function bc30WizardManager() {
                 }
             }
 
-            // 7. Barang Ekspor
+            // 7. Barang Ekspor (perbarui sesuai urutan baris asli Invoice saat ekstraksi/resync)
             if (Array.isArray(sd.items) && sd.items.length > 0) {
-                if (this.w.barang.length === 1 && (!this.w.barang[0].uraian || !Number(this.w.barang[0].fob))) {
-                    this.w.barang = [];
-                }
-                if (this.w.barang.length === 0) {
-                    sd.items.forEach((it, idx) => {
-                        const rawHs = String(it.kode_hs ?? it.pos_tarif ?? '').replace(/\./g, '');
-                        this.w.barang.push({
-                            seri: idx + 1,
-                            hs_code: rawHs,
-                            uraian: it.uraian_barang || '',
-                            merk: it.merk || 'TANPA MEREK',
-                            tipe: it.tipe || 'TANPA TIPE',
-                            ukuran: it.ukuran || '-',
-                            jumlah: Number(it.jumlah_satuan ?? it.jumlah_kemasan ?? 1),
-                            satuan: it.satuan_barang || it.kode_satuan || 'PCE',
-                            satuan_cipl: it.satuan_cipl || '',
-                            jumlah_kemasan: Number(it.jumlah_kemasan ?? 1),
-                            kemasan: it.jenis_kemasan || sd.kemasan?.jenis_kemasan || 'PK',
-                            netto: Number(it.berat_netto ?? 0),
-                            fob: Number(it.nilai_fob ?? it.nilai_barang ?? 0),
-                            tarif_bk: Number(it.tarif_bk_persen ?? 0),
-                            nilai_dana_sawit: 0,
-                            daerah_asal: it.negara_asal || 'ID',
-                            pernyataan_lartas: it.has_lartas ? 'LARTAS' : 'NON',
-                            has_lartas: Boolean(it.has_lartas),
-                            barang_dokumen: [],
-                        });
-                    });
-                }
+                const orderedItems = [...sd.items].sort((a, b) => Number(a.nomor_urut ?? 0) - Number(b.nomor_urut ?? 0));
+                this.w.barang = orderedItems.map((it, idx) => {
+                    const rawHs = String(it.kode_hs ?? it.pos_tarif ?? '').replace(/\./g, '');
+                    return {
+                        seri: idx + 1,
+                        hs_code: rawHs,
+                        uraian: it.uraian_barang || '',
+                        merk: it.merk || 'TANPA MEREK',
+                        tipe: it.tipe || 'TANPA TIPE',
+                        ukuran: it.ukuran || '-',
+                        jumlah: Number(it.jumlah_satuan ?? it.jumlah_kemasan ?? 1),
+                        satuan: it.satuan_barang || it.kode_satuan || 'PCE',
+                        satuan_cipl: it.satuan_cipl || '',
+                        jumlah_kemasan: Number(it.jumlah_kemasan ?? 1),
+                        kemasan: it.jenis_kemasan || sd.kemasan?.jenis_kemasan || 'PK',
+                        netto: Number(it.berat_netto ?? 0),
+                        fob: Number(it.nilai_fob ?? it.nilai_barang ?? 0),
+                        tarif_bk: Number(it.tarif_bk_persen ?? 0),
+                        nilai_dana_sawit: 0,
+                        daerah_asal: it.negara_asal || 'ID',
+                        pernyataan_lartas: it.has_lartas ? 'LARTAS' : 'NON',
+                        has_lartas: Boolean(it.has_lartas),
+                        barang_dokumen: [],
+                    };
+                });
             }
 
             this.recalculatePungutan();

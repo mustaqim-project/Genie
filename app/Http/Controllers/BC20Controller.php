@@ -1267,7 +1267,7 @@ class BC20Controller extends Controller implements HasMiddleware
     protected function buildWizardAiOptions(): array
     {
         $ai = app(\App\Services\Ai\OpenAiCustomsService::class);
-        $configured = trim($ai->getEndpoint()) !== '' && trim($ai->getApiKey()) !== '';
+        $configured = $ai->isAvailable();
         $models = collect(config('ai.models', []))
             ->map(fn ($m, $id) => [
                 'id' => (string) ($m['id'] ?? $id),
@@ -1307,7 +1307,9 @@ class BC20Controller extends Controller implements HasMiddleware
             'use_ai' => 'nullable',
             'ai_model' => 'nullable|string|max:100',
         ]);
-        $useAi = $request->boolean('use_ai', false);
+        $rawUseAi = $request->input('use_ai', false);
+        $isAutoAi = is_string($rawUseAi) && in_array(strtolower(trim($rawUseAi)), ['auto', 'if_available'], true);
+        $useAi = !$isAutoAi && $request->boolean('use_ai', false);
         $aiModel = trim((string) $request->input('ai_model', '')) ?: null;
 
         if ($useAi && !($this->buildWizardAiOptions()['configured'] ?? false)) {
@@ -1329,13 +1331,9 @@ class BC20Controller extends Controller implements HasMiddleware
         }
 
         try {
-            $extracted = $extractionService->extractFromDocuments(
-                $filePaths,
-                $shipment->client_id,
-                $aiModel,
-                $useAi,
-                'IMPORT'
-            );
+            $extracted = $isAutoAi
+                ? $extractionService->extractFromDocumentsAuto($filePaths, $shipment->client_id, $aiModel, 'auto', 'IMPORT')
+                : $extractionService->extractFromDocuments($filePaths, $shipment->client_id, $aiModel, $useAi, 'IMPORT');
 
             $payload = $this->buildBc20WizardSyncPayload($extracted);
             $this->persistExtractedSyncToDocument($bc20, $shipment, $payload['sync_data'], $extracted, null, null, true);

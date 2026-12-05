@@ -189,6 +189,26 @@ class SystemSetting extends Model
             if (!empty($settings['radar_opensky_password'])) {
                 config(['services.radar.opensky_password' => $settings['radar_opensky_password']]);
             }
+
+            // 5. Konfigurasi AI Customs Gateway
+            if (isset($settings['ai_endpoint']) && $settings['ai_endpoint'] !== '') {
+                config(['ai.endpoint' => $settings['ai_endpoint']]);
+            }
+            if (!empty($settings['ai_api_key'])) {
+                config(['ai.api_key' => $settings['ai_api_key']]);
+            }
+            if (isset($settings['ai_default_model']) && $settings['ai_default_model'] !== '') {
+                config(['ai.default_model' => $settings['ai_default_model']]);
+            }
+            if (isset($settings['ai_timeout']) && (int) $settings['ai_timeout'] > 0) {
+                config(['ai.timeout' => (int) $settings['ai_timeout']]);
+            }
+            if (isset($settings['ai_enabled'])) {
+                config(['ai.enabled' => filter_var($settings['ai_enabled'], FILTER_VALIDATE_BOOLEAN)]);
+            }
+            if (isset($settings['ai_auto_enable'])) {
+                config(['ai.auto_enable' => filter_var($settings['ai_auto_enable'], FILTER_VALIDATE_BOOLEAN)]);
+            }
         } catch (\Throwable $e) {
             // Fail silently during initial migration or schema checks
         }

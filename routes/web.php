@@ -619,6 +619,7 @@ Route::middleware('auth')->group(function () {
     // Finance Invoices (P19)
     Route::prefix('finance/invoices')->name('finance.invoices.')->group(function () {
         Route::get('/', [\App\Http\Controllers\ClientInvoiceController::class, 'index'])->name('index');
+        Route::get('/project-expenses/{shipmentId}', [\App\Http\Controllers\ClientInvoiceController::class, 'projectExpenses'])->name('project-expenses');
         Route::post('/store', [\App\Http\Controllers\ClientInvoiceController::class, 'store'])->name('store');
         Route::get('/{id}', [\App\Http\Controllers\ClientInvoiceController::class, 'show'])->name('show');
         Route::post('/{id}/items', [\App\Http\Controllers\ClientInvoiceController::class, 'addItem'])->name('items.store');

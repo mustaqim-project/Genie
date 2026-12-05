@@ -46,6 +46,15 @@ class CustomsParsePackingListTool implements McpToolInterface
                     'type' => 'string',
                     'description' => 'Nama file dokumen (contoh: PACKING_LIST_SAMARINDA.pdf).',
                 ],
+                'use_ai' => [
+                    'type' => 'string',
+                    'enum' => ['auto', 'false', 'true'],
+                    'description' => 'Mode ekstraksi: false (100% Tanpa AI), auto (default: pakai AI jika tersedia & fallback aman ke Rule Engine), true (Wajib AI).',
+                ],
+                'ai_model' => [
+                    'type' => 'string',
+                    'description' => 'Opsional model AI spesifik jika AI aktif.',
+                ],
             ],
             'required' => [],
         ];
@@ -56,6 +65,12 @@ class CustomsParsePackingListTool implements McpToolInterface
         $extractionService = app(DocumentExtractionService::class);
         $rawText = $arguments['raw_text'] ?? null;
         $direction = $arguments['direction'] ?? 'IMPORT_BC20';
+        $aiModel = !empty($arguments['ai_model']) ? (string) $arguments['ai_model'] : null;
+        $rawUseAi = $arguments['use_ai'] ?? 'auto';
+        $useAi = is_bool($rawUseAi) ? $rawUseAi : strtolower(trim((string) $rawUseAi));
+        if (!in_array($useAi, [true, false, 'auto', 'false', 'true'], true)) {
+            $useAi = 'auto';
+        }
 
         if (!empty($arguments['file_base64'])) {
             $base64 = (string) $arguments['file_base64'];
@@ -99,7 +114,7 @@ class CustomsParsePackingListTool implements McpToolInterface
                     true
                 );
 
-                return $extractionService->parsePackingListContent($uploadedFile, $direction);
+                return $extractionService->parsePackingListContent($uploadedFile, $direction, $aiModel, $useAi);
             } finally {
                 if (is_file($tmpPath)) {
                     @unlink($tmpPath);
@@ -114,6 +129,6 @@ class CustomsParsePackingListTool implements McpToolInterface
             ];
         }
 
-        return $extractionService->parsePackingListText($rawText, $direction);
+        return $extractionService->parsePackingListText($rawText, $direction, $aiModel, $useAi);
     }
 }

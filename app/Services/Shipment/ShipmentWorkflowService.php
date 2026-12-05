@@ -40,16 +40,26 @@ class ShipmentWorkflowService
 
     /**
      * Parsing Berkas Dokumen untuk Pratinjau Langsung (Live Preview AJAX).
-     * Default $useAi = false (100% Rule Engine + BTKI DB tanpa biaya/ketergantungan AI).
+     * Default $useAi = false (100% Rule Engine + BTKI DB). Mendukung 'auto' untuk aktifkan AI jika tersedia.
      */
     public function parseDocumentsForPreview(
         array $files,
         ?string $clientId = null,
         ?string $aiModel = null,
-        bool $useAi = false,
+        bool|string $useAi = false,
         ?string $preferredType = null
     ): array {
-        return $this->extractionService->extractFromDocuments($files, $clientId, $aiModel, $useAi, $preferredType);
+        if (is_string($useAi) && in_array(strtolower(trim($useAi)), ['auto', 'if_available'], true)) {
+            return $this->extractionService->extractFromDocumentsAuto($files, $clientId, $aiModel, 'auto', $preferredType);
+        }
+
+        return $this->extractionService->extractFromDocuments(
+            $files,
+            $clientId,
+            $aiModel,
+            is_bool($useAi) ? $useAi : filter_var($useAi, FILTER_VALIDATE_BOOLEAN),
+            $preferredType
+        );
     }
 
     /**
@@ -168,21 +178,31 @@ class ShipmentWorkflowService
      */
     public function createProjectFromUploadedDocuments(array $files, array $overrides = [], int|string|null $userId = null): Shipment
     {
-        $useAi = filter_var($overrides['use_ai'] ?? false, FILTER_VALIDATE_BOOLEAN);
+        $rawUseAi = $overrides['use_ai'] ?? false;
+        $isAutoAi = is_string($rawUseAi) && in_array(strtolower(trim($rawUseAi)), ['auto', 'if_available'], true);
+        $useAi = !$isAutoAi && filter_var($rawUseAi, FILTER_VALIDATE_BOOLEAN);
         $preferredType = strtoupper(trim((string) ($overrides['type'] ?? '')));
         if (!in_array($preferredType, ['IMPORT', 'EXPORT'], true)) {
             throw new \InvalidArgumentException('Tipe kepabeanan (IMPORT atau EXPORT) wajib dipilih terlebih dahulu.');
         }
         $aiModel = !empty($overrides['ai_model']) ? (string) $overrides['ai_model'] : null;
 
-        // 1. Jalankan ekstraksi dokumen (default tanpa AI)
-        $extracted = $this->extractionService->extractFromDocuments(
-            $files,
-            $overrides['client_id'] ?? null,
-            $aiModel,
-            $useAi,
-            $preferredType
-        );
+        // 1. Jalankan ekstraksi dokumen (default tanpa AI, atau auto-AI jika tersedia)
+        $extracted = $isAutoAi
+            ? $this->extractionService->extractFromDocumentsAuto(
+                $files,
+                $overrides['client_id'] ?? null,
+                $aiModel,
+                'auto',
+                $preferredType
+            )
+            : $this->extractionService->extractFromDocuments(
+                $files,
+                $overrides['client_id'] ?? null,
+                $aiModel,
+                $useAi,
+                $preferredType
+            );
 
         // 2. Gabungkan data ekstraksi dengan input form (overrides jika user mengoreksi)
         $mergedData = array_merge($extracted, array_filter($overrides, fn($val) => !is_null($val) && $val !== '' && !is_array($val)));

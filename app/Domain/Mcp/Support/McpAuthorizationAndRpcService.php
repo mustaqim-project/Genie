@@ -1,0 +1,523 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Domain\Mcp\Support;
+
+use App\Domain\Mcp\Tools\McpToolRegistry;
+use App\Models\AuditLog;
+use App\Models\McpCallLog;
+use App\Models\McpCredential;
+use App\Models\User;
+use App\Services\MasterData\DynamicMasterService;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
+
+class McpAuthorizationAndRpcService
+{
+    public const PROTOCOL_VERSION = '2024-11-05';
+
+    public function __construct(
+        protected McpToolRegistry $toolRegistry
+    ) {
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function getToolsPayload(): array
+    {
+        return [
+            'tools' => $this->toolRegistry->getFormattedTools(),
+            'server' => [
+                'name' => 'GENIE AI Agent & Enterprise ERP MCP Server',
+                'version' => '3.1.0',
+                'ceisa_openapi_version' => 'v2.0',
+                'status' => 'ONLINE',
+                'total_tools' => count($this->toolRegistry->getAllTools()),
+            ],
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $args
+     * @return array<int, string>
+     */
+    public function getRequiredScopesForTool(string $toolName, array $args = []): array
+    {
+        return match ($toolName) {
+            // Customs (CEISA 4.0 & BTKI)
+            'customs_check_hs_code', 'check_hs_code' => ['customs:read', 'customs:*', '*'],
+            'customs_detect_shipment', 'detect_shipment', 'detect_shipment_customs' => ['customs:create', 'customs:write', 'customs:*', '*'],
+            'customs_get_kurs_pajak' => ['customs:read', 'customs:*', '*'],
+            'customs_check_ceisa_status' => ['customs:read', 'customs:*', '*'],
+            'customs_audit_bc20', 'customs_audit_bc30' => ['customs:read', 'customs:*', '*'],
+            'customs_parse_packing_list', 'parse_packing_list' => ['customs:create', 'customs:write', 'customs:*', '*'],
+            'customs_generate_declaration', 'generate_customs_declaration', 'generate_declaration' => ['customs:create', 'customs:write', 'customs:*', '*'],
+            'customs_manage_bc20', 'customs_manage_bc30', 'manage_pib', 'manage_peb' => match (strtolower((string) ($args['action'] ?? 'list'))) {
+                'list', 'get', 'detail', 'validate', 'audit', '' => ['customs:read', 'customs:*', '*'],
+                'match_hs_codes' => !empty($args['apply']) ? ['customs:write', 'customs:*', '*'] : ['customs:read', 'customs:*', '*'],
+                'create', 'clone_draft', 'clone' => ['customs:create', 'customs:write', 'customs:*', '*'],
+                'update', 'edit', 'upsert_item', 'remove_item', 'reopen_draft', 'reopen' => ['customs:write', 'customs:*', '*'],
+                'sync_status', 'sync' => ['customs:read', 'customs:write', 'customs:*', '*'],
+                'submit' => ['customs:submit', 'customs:write', 'customs:*', '*'],
+                'delete_draft', 'delete' => ['customs:delete', 'governance:delete', 'customs:*', '*'],
+                default => ['customs:read', 'customs:*', '*'],
+            },
+            'customs_match_product_hs', 'match_pib_peb_hs', 'match_product_hs' => !empty($args['apply'])
+                ? ['customs:write', 'customs:*', '*']
+                : ['customs:read', 'customs:*', '*'],
+
+            // Shipment Operasional
+            'shipment_list_projects' => ['shipment:read', 'shipment:*', '*'],
+            'shipment_get_detail' => ['shipment:read', 'shipment:*', '*'],
+            'shipment_create_project' => ['shipment:create', 'shipment:write', 'shipment:*', '*'],
+            'shipment_update_status' => ['shipment:update', 'shipment:write', 'shipment:*', '*'],
+
+            // DO & Pelayaran
+            'do_manage_workflow' => ['do:manage', 'do:write', 'do:*', '*'],
+
+            // Traffic & Armada
+            'traffic_track_containers' => ['traffic:read', 'traffic:*', '*'],
+            'traffic_assign_fleet' => ['traffic:update', 'traffic:write', 'traffic:*', '*'],
+
+            // Keuangan & Billing
+            'finance_get_summary' => ['finance:read', 'finance:*', '*'],
+            'finance_get_cash_bank_balances', 'cashbank_get_balances' => ['finance:read', 'finance:*', '*'],
+            'finance_manage_invoice' => match (strtolower((string) ($args['action'] ?? 'list'))) {
+                'list', 'get', 'project_expenses', '' => ['finance:read', 'finance:create', 'finance:write', 'finance:*', '*'],
+                default => ['finance:create', 'finance:write', 'finance:*', '*'],
+            },
+            'finance_manage_vendor_bill' => ['finance:create', 'finance:write', 'finance:*', '*'],
+            'finance_record_cash_mutation', 'cashbank_record_mutation' => ['finance:create', 'finance:write', 'finance:*', '*'],
+
+            // Akuntansi & Pajak
+            'accounting_get_profit_loss' => ['accounting:read', 'accounting:*', 'finance:read', 'finance:*', '*'],
+            'tax_get_summary' => ['tax:read', 'tax:*', 'finance:read', 'finance:*', '*'],
+
+            // CRM & Notifikasi
+            'crm_search_clients' => ['crm:read', 'crm:*', '*'],
+            'crm_send_whatsapp' => ['crm:communicate', 'crm:write', 'crm:*', '*'],
+
+            // HRM & Kepegawaian
+            'hrm_get_attendance_summary' => ['hrm:read', 'hrm:*', '*'],
+            'hrm_get_payroll_summary' => ['hrm:read', 'hrm:*', '*'],
+            'hrm_enterprise_manage' => match (strtolower((string) ($args['action'] ?? ''))) {
+                'workforce_analytics', 'list', 'summary', 'get_summary', '' => ['hrm:read', 'hrm:*', '*'],
+                default => ['hrm:write', 'hrm:approve', 'hrm:*', '*'],
+            },
+
+            // Enterprise Expansion Tools (dipisahkan ketat antara aksi read dan write)
+            'sales_tracking_manage' => match (strtolower((string) ($args['action'] ?? ''))) {
+                'live_status', 'targets', 'summary', 'dashboard', '' => ['crm:read', 'crm:*', '*'],
+                default => ['crm:write', 'crm:*', '*'],
+            },
+            'core_risk_and_pull' => match (strtolower((string) ($args['action'] ?? ''))) {
+                'system_sources', 'risk_overview', 'pull_preview', 'audit_summary', '' => ['shipment:read', 'shipment:*', '*'],
+                default => ['shipment:write', 'shipment:*', '*'],
+            },
+            'accounting_reports' => ['accounting:read', 'accounting:*', 'finance:read', 'finance:*', '*'],
+            'asset_manage' => match (strtolower((string) ($args['action'] ?? ''))) {
+                'list', 'summary', 'detail', '' => ['asset:read', 'asset:*', 'hrm:*', '*'],
+                default => ['asset:write', 'asset:*', 'hrm:*', '*'],
+            },
+            'project_todo_manage' => match (strtolower((string) ($args['action'] ?? ''))) {
+                'list', 'list_projects', 'list_todos', 'summary', '' => ['project:read', 'project:*', '*'],
+                default => ['project:write', 'project:*', '*'],
+            },
+            'calendar_manage' => match (strtolower((string) ($args['action'] ?? ''))) {
+                'list', 'list_events', 'upcoming', '' => ['calendar:read', 'calendar:*', '*'],
+                default => ['calendar:write', 'calendar:*', '*'],
+            },
+            'system_settings_manage' => match (strtolower((string) ($args['action'] ?? 'get_all'))) {
+                'get_all', 'ai_status' => ['settings:read', 'settings:*', '*'],
+                default => ['settings:write', 'settings:*', '*'],
+            },
+            'master_data_manage' => match (strtolower((string) ($args['action'] ?? 'list'))) {
+                'list', '' => ['master:read', 'master:*', 'settings:read', '*'],
+                default => ['master:write', 'master:*', 'settings:write', '*'],
+            },
+
+            // Persetujuan / Governance Actions
+            'mcp_list_pending_approvals' => ['approval:read', 'governance:approve', 'customs:approve', 'finance:approve', 'hrm:approve', '*'],
+            'mcp_approve_action' => match (strtoupper((string) ($args['target_type'] ?? ''))) {
+                'CUSTOMS_DECLARATION' => ['customs:approve', 'governance:approve', '*'],
+                'VENDOR_BILL', 'CLIENT_INVOICE', 'CASH_ADVANCE' => ['finance:approve', 'governance:approve', '*'],
+                'LEAVE_REQUEST' => ['hrm:approve', 'governance:approve', '*'],
+                default => ['governance:approve', '*'],
+            },
+
+            // Penghapusan Data / Void Record
+            'mcp_delete_record' => match (strtoupper((string) ($args['entity_type'] ?? ''))) {
+                'SHIPMENT' => ['shipment:delete', 'governance:delete', '*'],
+                'INVOICE', 'VENDOR_BILL' => ['finance:delete', 'governance:delete', '*'],
+                'CLIENT' => ['crm:delete', 'governance:delete', '*'],
+                default => ['governance:delete', '*'],
+            },
+
+            default => ['*'],
+        };
+    }
+
+    /**
+     * @param  array<string, mixed>  $args
+     * @return array<int, string>
+     */
+    public function getRequiredPermissionsForTool(string $toolName, array $args = []): array
+    {
+        return match ($toolName) {
+            'customs_check_hs_code', 'check_hs_code', 'customs_get_kurs_pajak', 'customs_check_ceisa_status',
+            'customs_audit_bc20', 'customs_audit_bc30' => ['document.view'],
+            'customs_manage_bc20', 'customs_manage_bc30', 'manage_pib', 'manage_peb' => match (strtolower((string) ($args['action'] ?? 'list'))) {
+                'list', 'get', 'detail', 'validate', 'audit', '' => ['document.view'],
+                'match_hs_codes' => !empty($args['apply']) ? ['document.edit'] : ['document.view'],
+                'create', 'clone_draft', 'clone' => ['document.create', 'document.edit'],
+                'update', 'edit', 'upsert_item', 'remove_item' => ['document.edit'],
+                'reopen_draft', 'reopen' => ['document.edit_after_ceisa', 'document.edit'],
+                'sync_status', 'sync' => ['document.view', 'document.edit', 'ceisa.submit'],
+                'submit' => ['ceisa.submit', 'document.submit'],
+                'delete_draft', 'delete' => ['document.delete', 'document.edit', 'setting.manage'],
+                default => ['document.view'],
+            },
+            'customs_match_product_hs', 'match_pib_peb_hs', 'match_product_hs' => !empty($args['apply'])
+                ? ['document.edit']
+                : ['document.view'],
+            'customs_parse_packing_list', 'parse_packing_list', 'customs_detect_shipment',
+            'detect_shipment', 'detect_shipment_customs' => ['document.create', 'document.edit', 'document.verify'],
+            'customs_generate_declaration', 'generate_customs_declaration', 'generate_declaration' => ['document.create', 'document.edit'],
+            'shipment_list_projects', 'shipment_get_detail' => ['document.view', 'do.view', 'traffic.view'],
+            'shipment_create_project' => ['document.create'],
+            'shipment_update_status' => ['document.edit', 'do.manage', 'traffic.manage'],
+            'do_manage_workflow' => ['do.manage', 'do.process', 'do.release'],
+            'traffic_track_containers' => ['traffic.view'],
+            'traffic_assign_fleet' => ['traffic.manage', 'traffic.process'],
+            'finance_get_summary', 'finance_get_cash_bank_balances', 'cashbank_get_balances' => ['finance.view'],
+            'finance_manage_invoice' => match (strtolower((string) ($args['action'] ?? 'list'))) {
+                'list', 'get', 'project_expenses', '' => ['finance.view', 'finance.invoice', 'finance.manage'],
+                default => ['finance.invoice', 'finance.manage'],
+            },
+            'finance_manage_vendor_bill' => ['finance.bill', 'finance.manage'],
+            'finance_record_cash_mutation', 'cashbank_record_mutation' => ['finance.manage', 'accounting.manage'],
+            'accounting_get_profit_loss', 'accounting_reports', 'tax_get_summary' => ['accounting.view', 'finance.view'],
+            'crm_search_clients' => ['crm.view'],
+            'crm_send_whatsapp' => ['crm.manage'],
+            'hrm_get_attendance_summary', 'hrm_get_payroll_summary' => ['hrm.view'],
+            'hrm_enterprise_manage' => match (strtolower((string) ($args['action'] ?? ''))) {
+                'workforce_analytics', 'list', 'summary', 'get_summary', '' => ['hrm.view'],
+                default => ['hrm.manage'],
+            },
+            'sales_tracking_manage' => match (strtolower((string) ($args['action'] ?? ''))) {
+                'live_status', 'targets', 'summary', 'dashboard', '' => ['crm.view'],
+                default => ['crm.manage'],
+            },
+            'core_risk_and_pull' => match (strtolower((string) ($args['action'] ?? ''))) {
+                'system_sources', 'risk_overview', 'pull_preview', 'audit_summary', '' => ['document.view'],
+                default => ['document.edit'],
+            },
+            'asset_manage' => match (strtolower((string) ($args['action'] ?? ''))) {
+                'list', 'summary', 'detail', '' => ['hrm.view', 'accounting.view'],
+                default => ['hrm.manage', 'setting.manage'],
+            },
+            'project_todo_manage' => match (strtolower((string) ($args['action'] ?? ''))) {
+                'list', 'list_projects', 'list_todos', 'summary', '' => ['dashboard.view', 'document.view'],
+                default => ['document.edit', 'setting.manage'],
+            },
+            'calendar_manage' => match (strtolower((string) ($args['action'] ?? ''))) {
+                'list', 'list_events', 'upcoming', '' => ['dashboard.view', 'document.view'],
+                default => ['dashboard.view', 'document.edit'],
+            },
+            'system_settings_manage' => match (strtolower((string) ($args['action'] ?? 'get_all'))) {
+                'ai_status' => ['setting.view', 'ai.view', 'setting.manage'],
+                default => ['setting.manage'],
+            },
+            'master_data_manage' => app(DynamicMasterService::class)->requiredPermissions(
+                (string) ($args['entity'] ?? 'clients'),
+                strtolower((string) ($args['action'] ?? 'list')) === 'list' ? 'read' : 'write'
+            ),
+            'mcp_list_pending_approvals' => ['document.approve', 'finance.ap_approve', 'hrm.manage', 'ai.approve'],
+            'mcp_approve_action' => match (strtoupper((string) ($args['target_type'] ?? ''))) {
+                'CUSTOMS_DECLARATION' => ['document.approve', 'ceisa.submit'],
+                'VENDOR_BILL' => ['finance.ap_approve'],
+                'CLIENT_INVOICE' => ['finance.manage', 'finance.invoice'],
+                'CASH_ADVANCE' => ['finance.ap_approve', 'finance.manage'],
+                'LEAVE_REQUEST' => ['hrm.manage'],
+                'AI_ACTION_QUEUE' => ['ai.approve'],
+                default => ['setting.manage'],
+            },
+            'mcp_delete_record' => match (strtoupper((string) ($args['entity_type'] ?? ''))) {
+                'SHIPMENT' => ['document.edit', 'document.approve', 'setting.manage'],
+                'INVOICE' => ['finance.manage', 'finance.invoice'],
+                'VENDOR_BILL' => ['finance.ap_approve', 'finance.manage'],
+                'CLIENT' => ['crm.manage', 'crm.deal'],
+                default => ['setting.manage'],
+            },
+            default => ['setting.manage'],
+        };
+    }
+
+    /**
+     * Eksekusi satu pesan JSON-RPC 2.0 MCP (dipakai bersama HTTP /api/mcp/execute dan CLI php artisan mcp:serve).
+     *
+     * @param  array<string, mixed>  $rpcRequest
+     * @return array{status:int, body:array<string,mixed>|null}
+     */
+    public function handleJsonRpc(
+        array $rpcRequest,
+        ?McpCredential $credential,
+        ?User $user,
+        string $idempotencyKey = '',
+        string $providerLabel = 'mcp'
+    ): array {
+        $id = $rpcRequest['id'] ?? null;
+        $method = $rpcRequest['method'] ?? (isset($rpcRequest['tool']) ? 'tools/call' : null);
+        $params = is_array($rpcRequest['params'] ?? null) ? $rpcRequest['params'] : [];
+
+        if ($method === 'notifications/initialized' || $method === 'notifications/cancelled') {
+            return ['status' => 204, 'body' => null];
+        }
+
+        if ($method === 'initialize') {
+            return [
+                'status' => 200,
+                'body' => [
+                    'jsonrpc' => '2.0',
+                    'id' => $id,
+                    'result' => [
+                        'protocolVersion' => self::PROTOCOL_VERSION,
+                        'serverInfo' => [
+                            'name' => 'genie-customs-mcp',
+                            'version' => '3.1.0',
+                        ],
+                        'capabilities' => [
+                            'tools' => [
+                                'listChanged' => false,
+                            ],
+                        ],
+                        'instructions' => 'GENIE Customs & Enterprise ERP MCP Server. Gunakan customs_manage_bc20 / customs_manage_bc30 untuk kelola penuh seluruh data PIB (BC 2.0) & PEB (BC 3.0) termasuk create, edit/update, upsert_item, remove_item, dan submit CEISA; gunakan customs_match_product_hs (atau action=match_hs_codes) untuk mencocokkan pos tarif HS Code dengan produk di PIB/PEB.',
+                    ],
+                ],
+            ];
+        }
+
+        if ($method === 'ping') {
+            return [
+                'status' => 200,
+                'body' => [
+                    'jsonrpc' => '2.0',
+                    'id' => $id,
+                    'result' => new \stdClass(),
+                ],
+            ];
+        }
+
+        if ($method === 'tools/list') {
+            $toolsData = $this->getToolsPayload();
+            return [
+                'status' => 200,
+                'body' => [
+                    'jsonrpc' => '2.0',
+                    'id' => $id,
+                    'result' => [
+                        'tools' => $toolsData['tools'] ?? [],
+                    ],
+                ],
+            ];
+        }
+
+        if ($method === 'tools/call') {
+            $toolName = $params['name'] ?? ($rpcRequest['tool'] ?? null);
+            $args = $params['arguments'] ?? ($rpcRequest['arguments'] ?? ($rpcRequest['params'] ?? []));
+
+            if (!$toolName || !$this->toolRegistry->hasTool((string) $toolName)) {
+                return [
+                    'status' => 404,
+                    'body' => [
+                        'jsonrpc' => '2.0',
+                        'id' => $id,
+                        'error' => [
+                            'code' => -32601,
+                            'message' => "Tool MCP '{$toolName}' tidak ditemukan dalam katalog sistem GENIE.",
+                        ],
+                    ],
+                ];
+            }
+
+            $argsArray = is_array($args) ? $args : [];
+            if ($credential !== null) {
+                $requiredScopes = $this->getRequiredScopesForTool((string) $toolName, $argsArray);
+                if (!$credential->hasAnyScope($requiredScopes)) {
+                    $joinedScopes = implode(', ', $requiredScopes);
+                    return [
+                        'status' => 403,
+                        'body' => [
+                            'jsonrpc' => '2.0',
+                            'id' => $id,
+                            'error' => [
+                                'code' => -32003,
+                                'message' => "Forbidden: Token MCP '{$credential->name}' tidak memiliki izin yang diperlukan untuk mengeksekusi '{$toolName}'. Izin yang dibutuhkan: [{$joinedScopes}]. Silakan perbarui hak akses token di Pengaturan MCP GENIE.",
+                            ],
+                        ],
+                    ];
+                }
+            }
+
+            $requiredPermissions = $this->getRequiredPermissionsForTool((string) $toolName, $argsArray);
+            if (!empty($requiredPermissions) && $user && !$user->isSuperAdmin() && !$user->hasRole(['R-OWN', 'R-ADM'])) {
+                $hasUserPerm = false;
+                foreach ($requiredPermissions as $perm) {
+                    if ($user->hasPermission($perm)) {
+                        $hasUserPerm = true;
+                        break;
+                    }
+                }
+                if (!$hasUserPerm) {
+                    return [
+                        'status' => 403,
+                        'body' => [
+                            'jsonrpc' => '2.0',
+                            'id' => $id,
+                            'error' => [
+                                'code' => -32003,
+                                'message' => "Forbidden: Akun pemilik token MCP tidak memiliki izin RBAC yang diperlukan untuk '{$toolName}'.",
+                            ],
+                        ],
+                    ];
+                }
+            }
+
+            if ($user) {
+                Auth::setUser($user);
+            }
+
+            $cleanIdem = trim($idempotencyKey !== '' ? $idempotencyKey : (string) ($argsArray['idempotency_key'] ?? ''));
+            $actionLower = strtolower((string) ($argsArray['action'] ?? ''));
+            $isReadAction = in_array($actionLower, ['list', 'get', 'detail', 'project_expenses', 'validate', 'audit', 'ai_status', 'get_all', 'live_status', 'targets', 'summary', 'dashboard', 'system_sources', 'risk_overview', 'pull_preview', 'audit_summary', 'upcoming'], true)
+                || (
+                    ($actionLower === 'match_hs_codes' || in_array((string) $toolName, ['customs_match_product_hs', 'match_pib_peb_hs', 'match_product_hs'], true))
+                    && empty($argsArray['apply'])
+                );
+            $isWriteTool = !preg_match('/^(get_|list_|read_|search_|check_|verify_|customs_audit_|customs_check_|customs_get_)/i', (string) $toolName) && !$isReadAction;
+
+            if ($isWriteTool && $cleanIdem !== '' && Schema::hasTable('mcp_idempotency_keys')) {
+                $cachedKey = DB::table('mcp_idempotency_keys')
+                    ->where('idempotency_key', $cleanIdem)
+                    ->where('tool_name', (string) $toolName)
+                    ->first();
+                if ($cachedKey) {
+                    $cachedResult = json_decode((string) $cachedKey->response_json, true) ?? [];
+                    return [
+                        'status' => 200,
+                        'body' => [
+                            'jsonrpc' => '2.0',
+                            'id' => $id,
+                            'result' => [
+                                'content' => [
+                                    ['type' => 'text', 'text' => json_encode($cachedResult, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)],
+                                ],
+                                'structured_data' => $cachedResult,
+                                'idempotent_replay' => true,
+                                'isError' => isset($cachedResult['error']) || (($cachedResult['success'] ?? true) === false),
+                            ],
+                        ],
+                    ];
+                }
+            }
+
+            try {
+                $tool = $this->toolRegistry->getTool((string) $toolName);
+                $toolResult = $tool->execute($argsArray);
+            } catch (AuthorizationException $e) {
+                return [
+                    'status' => 403,
+                    'body' => [
+                        'jsonrpc' => '2.0',
+                        'id' => $id,
+                        'error' => [
+                            'code' => -32003,
+                            'message' => $e->getMessage() ?: 'Forbidden: Anda tidak memiliki otorisasi untuk mengeksekusi aksi ini.',
+                        ],
+                    ],
+                ];
+            } catch (\Throwable $e) {
+                Log::error("MCP Tool Execution Error [{$toolName}]: " . $e->getMessage(), ['trace' => $e->getTraceAsString()]);
+                $toolResult = [
+                    'success' => false,
+                    'error' => "Eksekusi tool '{$toolName}' gagal: " . $e->getMessage(),
+                ];
+            }
+
+            $hasToolError = isset($toolResult['error']) || (($toolResult['success'] ?? true) === false);
+
+            if ($isWriteTool && !$hasToolError && $cleanIdem !== '' && Schema::hasTable('mcp_idempotency_keys')) {
+                try {
+                    DB::table('mcp_idempotency_keys')->insert([
+                        'id' => (string) Str::uuid(),
+                        'idempotency_key' => $cleanIdem,
+                        'tool_name' => (string) $toolName,
+                        'actor_user_id' => $user?->id,
+                        'response_json' => json_encode($toolResult, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+                        'created_at' => now(),
+                    ]);
+                } catch (\Throwable) {
+                }
+            }
+
+            try {
+                McpCallLog::create([
+                    'credential_id' => $credential?->id,
+                    'tool' => (string) $toolName,
+                    'args' => $argsArray,
+                    'result_status' => $hasToolError ? 'ERROR' : 'SUCCESS',
+                    'provider' => $credential?->provider_hint ?? $providerLabel,
+                    'created_at' => now(),
+                ]);
+                if ($isWriteTool) {
+                    AuditLog::record(
+                        "MCP_EXECUTE_{$toolName}",
+                        $credential ? 'McpCredential' : 'User',
+                        $credential?->id ?? $user?->id,
+                        null,
+                        ['tool' => $toolName, 'status' => $hasToolError ? 'ERROR' : 'SUCCESS'],
+                        $user?->id
+                    );
+                }
+            } catch (\Throwable $e) {
+                Log::warning('Gagal mencatat MCP call log: ' . $e->getMessage());
+            }
+
+            return [
+                'status' => 200,
+                'body' => [
+                    'jsonrpc' => '2.0',
+                    'id' => $id,
+                    'result' => [
+                        'content' => [
+                            [
+                                'type' => 'text',
+                                'text' => json_encode($toolResult, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE),
+                            ],
+                        ],
+                        'structured_data' => $toolResult,
+                        'isError' => $hasToolError,
+                    ],
+                ],
+            ];
+        }
+
+        return [
+            'status' => 400,
+            'body' => [
+                'jsonrpc' => '2.0',
+                'id' => $id,
+                'error' => [
+                    'code' => -32600,
+                    'message' => "Metode '{$method}' tidak didukung. Harap gunakan 'initialize', 'ping', 'tools/list', atau 'tools/call'.",
+                ],
+            ],
+        ];
+    }
+}

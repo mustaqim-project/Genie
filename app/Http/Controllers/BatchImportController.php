@@ -95,12 +95,17 @@ class BatchImportController extends Controller implements HasMiddleware
         ]);
 
         try {
+            $rawUseAi = $request->input('use_ai', false);
+            $useAiParam = is_string($rawUseAi) && in_array(strtolower(trim($rawUseAi)), ['auto', 'if_available'], true)
+                ? 'auto'
+                : $request->boolean('use_ai');
+
             $batch = $this->importService->createBatch(
                 $request->file('files'),
                 $request->client_id,
                 $request->notes,
                 $request->type,
-                $request->boolean('use_ai'),
+                $useAiParam,
                 $request->input('ai_model')
             );
         } catch (\InvalidArgumentException|\RuntimeException $e) {

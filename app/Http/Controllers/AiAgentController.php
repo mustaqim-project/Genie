@@ -51,6 +51,7 @@ class AiAgentController extends Controller implements HasMiddleware
         $aiEndpoint = $this->aiService->getEndpoint();
         $aiProvider = $this->aiService->getProvider();
         $aiApiKeyMasked = $this->aiService->getMaskedApiKey();
+        $aiAvailability = $this->aiService->getAvailabilitySummary();
 
         return view('ai.index', compact(
             'pendingApprovals',
@@ -60,7 +61,8 @@ class AiAgentController extends Controller implements HasMiddleware
             'defaultModel',
             'aiEndpoint',
             'aiProvider',
-            'aiApiKeyMasked'
+            'aiApiKeyMasked',
+            'aiAvailability'
         ));
     }
 
@@ -75,6 +77,8 @@ class AiAgentController extends Controller implements HasMiddleware
             'api_key' => 'nullable|string|max:500',
             'default_model' => 'required|string|max:100',
             'timeout' => 'nullable|integer|min:5|max:300',
+            'ai_enabled' => 'nullable|boolean',
+            'ai_auto_enable' => 'nullable|boolean',
         ]);
 
         $endpoint = rtrim($validated['endpoint'], '/');
@@ -90,6 +94,12 @@ class AiAgentController extends Controller implements HasMiddleware
         \App\Models\SystemSetting::set('ai_default_model', $validated['default_model'], 'ai', 'Default Model AI');
         if (!empty($validated['timeout'])) {
             \App\Models\SystemSetting::set('ai_timeout', (int) $validated['timeout'], 'ai', 'Timeout Request AI (detik)');
+        }
+        if (array_key_exists('ai_enabled', $validated)) {
+            \App\Models\SystemSetting::set('ai_enabled', (bool) $validated['ai_enabled'], 'ai', 'Aktifkan Gateway AI');
+        }
+        if (array_key_exists('ai_auto_enable', $validated)) {
+            \App\Models\SystemSetting::set('ai_auto_enable', (bool) $validated['ai_auto_enable'], 'ai', 'Aktifkan AI Otomatis Jika Tersedia');
         }
 
         // Simpan API Key terenkripsi di database system_settings jika diisi dan bukan placeholder bintang
@@ -140,6 +150,10 @@ class AiAgentController extends Controller implements HasMiddleware
         $direction = $request->input('direction', 'IMPORT_BC20');
         $shipmentId = $request->input('shipment_id');
         $rawText = $request->input('raw_text');
+        $rawUseAi = $request->input('use_ai', 'auto');
+        $useAiMode = is_string($rawUseAi) && in_array(strtolower(trim($rawUseAi)), ['auto', '0', 'false', 'off'], true)
+            ? strtolower(trim($rawUseAi))
+            : (filter_var($rawUseAi, FILTER_VALIDATE_BOOLEAN) ? true : false);
 
         if ($request->hasFile('file')) {
             $validator = Validator::make($request->all(), [
@@ -153,9 +167,9 @@ class AiAgentController extends Controller implements HasMiddleware
                 ], 422);
             }
             $file = $request->file('file');
-            $result = $this->extractionService->parsePackingListContent($file, $direction, $model);
+            $result = $this->extractionService->parsePackingListContent($file, $direction, $model, $useAiMode);
         } elseif (!empty($rawText)) {
-            $result = $this->extractionService->parsePackingListText($rawText, $direction, $model);
+            $result = $this->extractionService->parsePackingListText($rawText, $direction, $model, $useAiMode);
         } else {
             return response()->json([
                 'success' => false,
@@ -240,6 +254,7 @@ class AiAgentController extends Controller implements HasMiddleware
             'success' => true,
             'default_model' => $this->aiService->getDefaultModel(),
             'models' => $this->aiService->getSupportedModels(),
+            'ai_status' => $this->aiService->getAvailabilitySummary(),
         ]);
     }
 }

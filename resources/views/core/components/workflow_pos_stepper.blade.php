@@ -174,6 +174,15 @@ window.openRollbackModalForStage = function(stageCode) {
                 <span>Review {{ ($shipment->type === 'EXPORT' ? 'PEB' : 'PIB') }}</span>
             </a>
 
+            @can('create', \App\Models\ClientInvoice::class)
+                <a href="{{ route('finance.invoices.index', ['create_from_project' => $shipment->id]) }}"
+                   class="h-9 px-3 rounded-xl border border-emerald-300 dark:border-emerald-700 bg-emerald-50/80 dark:bg-emerald-950/40 hover:bg-emerald-100 text-emerald-700 dark:text-emerald-300 inline-flex items-center gap-1.5 text-xs font-bold transition-colors shadow-2xs"
+                   title="Buat Invoice Penagihan dari Pengeluaran Project ini">
+                    <i data-lucide="file-plus-2" class="w-3.5 h-3.5"></i>
+                    <span>Buat Invoice</span>
+                </a>
+            @endcan
+
             <!-- Matriks Tracing 11 Pos -->
             <a href="{{ route('core.tracking.index') }}" 
                class="w-9 h-9 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] hover:bg-slate-100 dark:hover:bg-white/10 text-slate-700 dark:text-slate-200 inline-flex items-center justify-center transition-colors shadow-2xs"

@@ -30,9 +30,9 @@ class SystemSettingsManageTool implements McpToolInterface
             'properties' => [
                 'action' => [
                     'type' => 'string',
-                    'enum' => ['get_all', 'update_setting'],
+                    'enum' => ['get_all', 'update_setting', 'ai_status'],
                 ],
-                'key' => ['type' => 'string', 'description' => 'Kunci pengaturan (misal: sales_geofence_radius_m).'],
+                'key' => ['type' => 'string', 'description' => 'Kunci pengaturan (misal: ai_enabled, ai_auto_enable, ai_default_model, sales_geofence_radius_m).'],
                 'value' => ['description' => 'Nilai pengaturan baru.'],
                 'group' => ['type' => 'string', 'description' => 'Grup pengaturan (default: features).'],
             ],
@@ -47,8 +47,11 @@ class SystemSettingsManageTool implements McpToolInterface
         'sales_work_end_hour',
         'google_calendar_sync_enabled',
         'ai_provider',
+        'ai_endpoint',
         'ai_default_model',
         'ai_timeout',
+        'ai_enabled',
+        'ai_auto_enable',
         'company_name',
         'app_timezone',
     ];
@@ -56,6 +59,14 @@ class SystemSettingsManageTool implements McpToolInterface
     public function execute(array $arguments = []): array
     {
         $action = (string) ($arguments['action'] ?? 'get_all');
+
+        if ($action === 'ai_status') {
+            $aiService = app(\App\Services\Ai\OpenAiCustomsService::class);
+            return [
+                'success' => true,
+                'ai_status' => $aiService->getAvailabilitySummary(),
+            ];
+        }
 
         if ($action === 'get_all') {
             $grouped = SystemSetting::getAllGrouped();
@@ -88,7 +99,15 @@ class SystemSettingsManageTool implements McpToolInterface
             if (!in_array($key, self::WRITABLE_ALLOWLIST, true) || SystemSetting::isSecretKey($key)) {
                 return ['success' => false, 'message' => "Pengaturan '{$key}' dilindungi dan tidak dapat diubah melalui MCP."];
             }
-            $record = SystemSetting::set($key, $arguments['value'] ?? null, (string) ($arguments['group'] ?? 'features'));
+            if ($key === 'ai_endpoint') {
+                $ep = rtrim((string) ($arguments['value'] ?? ''), '/');
+                if ($ep !== '' && !\App\Services\Ai\OpenAiCustomsService::isSafeExternalEndpoint($ep)) {
+                    return ['success' => false, 'message' => 'Endpoint AI ditolak oleh proteksi SSRF (wajib host publik HTTP/HTTPS yang valid).'];
+                }
+            }
+            $group = str_starts_with($key, 'ai_') ? 'ai' : (string) ($arguments['group'] ?? 'features');
+            $record = SystemSetting::set($key, $arguments['value'] ?? null, $group);
+            SystemSetting::loadIntoConfig();
             return ['success' => true, 'key' => $record->key, 'value' => SystemSetting::get($key)];
         }
 

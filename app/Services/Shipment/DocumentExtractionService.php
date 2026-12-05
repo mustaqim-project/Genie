@@ -4,6 +4,7 @@ namespace App\Services\Shipment;
 
 use App\Models\CeisaReference;
 use App\Models\Client;
+use App\Models\ClientHsCode;
 use App\Models\ShippingVendor;
 use App\Models\TaxRule;
 use App\Services\Ceisa\CeisaHsCodeService;
@@ -17,6 +18,9 @@ class DocumentExtractionService
 {
     protected CeisaHsCodeService $hsCodeService;
     protected CeisaKursService $kursService;
+
+    /** @var array<string, array<string, mixed>> */
+    protected static array $fileTextCache = [];
 
     public function __construct(CeisaHsCodeService $hsCodeService, CeisaKursService $kursService)
     {
@@ -48,6 +52,71 @@ class DocumentExtractionService
     }
 
     /**
+     * Ekstraksi cerdas dengan pilihan mode fleksibel:
+     * - false / '0' / 'off': 100% Rule Engine + BTKI DB (tanpa AI)
+     * - true / '1' / 'force': Paksa AI Hybrid (fail-closed jika AI tidak aktif/gagal)
+     * - 'auto' / 'if_available': Aktifkan AI secara otomatis jika tersedia, dan fallback aman ke Tanpa-AI jika belum dikonfigurasi/gagal.
+     */
+    public function extractFromDocumentsAuto(
+        array $files,
+        ?string $selectedClientId = null,
+        ?string $aiModel = null,
+        string|bool $aiMode = 'auto',
+        ?string $preferredType = null
+    ): array {
+        $modeStr = is_bool($aiMode) ? ($aiMode ? '1' : '0') : strtolower(trim((string) $aiMode));
+
+        if (in_array($modeStr, ['0', 'false', 'off', 'no_ai'], true)) {
+            $res = $this->extractFromDocuments($files, $selectedClientId, $aiModel, false, $preferredType);
+            $res['ai_available'] = $this->isAiServiceAvailable();
+            return $res;
+        }
+
+        if (in_array($modeStr, ['1', 'true', 'force', 'on'], true)) {
+            $res = $this->extractFromDocuments($files, $selectedClientId, $aiModel, true, $preferredType);
+            $res['ai_available'] = $this->isAiServiceAvailable();
+            return $res;
+        }
+
+        // Mode 'auto' (aktifkan AI jika tersedia, atau fallback mulus ke Rule Engine Tanpa-AI)
+        $aiAvailable = $this->isAiServiceAvailable();
+        if ($aiAvailable) {
+            try {
+                $res = $this->extractFromDocuments($files, $selectedClientId, $aiModel, true, $preferredType);
+                $res['ai_available'] = true;
+                $res['ai_auto_activated'] = true;
+                return $res;
+            } catch (\Throwable $e) {
+                $offline = $this->extractFromDocuments($files, $selectedClientId, null, false, $preferredType);
+                $offline['ai_available'] = true;
+                $offline['ai_auto_activated'] = false;
+                $offline['ai_warning'] = 'Gateway AI gagal (' . $e->getMessage() . '), fallback otomatis ke Rule Engine Tanpa-AI.';
+                return $offline;
+            }
+        }
+
+        $offline = $this->extractFromDocuments($files, $selectedClientId, null, false, $preferredType);
+        $offline['ai_available'] = false;
+        $offline['ai_auto_activated'] = false;
+        return $offline;
+    }
+
+    public function isAiServiceAvailable(): bool
+    {
+        if (!class_exists(\App\Services\Ai\OpenAiCustomsService::class)) {
+            return false;
+        }
+        try {
+            $aiService = app(\App\Services\Ai\OpenAiCustomsService::class);
+            return method_exists($aiService, 'isAvailable')
+                ? $aiService->isAvailable()
+                : ($aiService->getEndpoint() !== '' && $aiService->getApiKey() !== '');
+        } catch (\Throwable) {
+            return false;
+        }
+    }
+
+    /**
      * Ekstraksi cerdas dari seluruh dokumen yang diunggah (B/L, Invoice, Packing List, dll).
      * Tipe kepabeanan (IMPORT atau EXPORT) wajib dipilih eksplisit — tidak ada deteksi otomatis.
      */
@@ -59,7 +128,7 @@ class DocumentExtractionService
         }
 
         $this->ensurePdfParserAutoloaded();
-        $expanded = $this->expandAndClassifyBundle($files);
+        $expanded = $this->expandAndClassifyBundle($files, $useAi);
         $rawTextCombined = $expanded['combined_text'];
         $fileNames = $expanded['file_names'];
         $bundleFilesDetected = $expanded['bundle_files_detected'];
@@ -114,6 +183,9 @@ class DocumentExtractionService
         // 3. Deteksi Vendor Pelayaran (Shipping Line) — prioritaskan dokumen B/L
         $shippingVendor = $this->detectShippingVendor($blSource, $fileNames)
             ?? $this->detectShippingVendor($rawTextCombined, $fileNames);
+        if ($aiUsed && !$shippingVendor && !empty($aiBundle['shipping_line'])) {
+            $shippingVendor = $this->detectShippingVendor((string) $aiBundle['shipping_line'], []);
+        }
 
         // 4. Deteksi Client / Consignee / Exporter (hanya mencocokkan klien existing, tidak pernah auto-create)
         $clientText = $rawTextCombined;
@@ -148,6 +220,9 @@ class DocumentExtractionService
             $blNumber = (string) $aiBundle['bl_number'];
         }
         $blDate = $this->detectBlDate($blSource) ?? $this->detectBlDate($rawTextCombined);
+        if ($aiUsed && !empty($aiBundle['bl_date'])) {
+            $blDate = $this->parseFlexibleDate((string) $aiBundle['bl_date']) ?? (string) $aiBundle['bl_date'];
+        }
 
         // 7. Deteksi Nomor Invoice & Tanggal — khusus dari dokumen Invoice (fallback teks gabungan)
         $invoiceInfo = $this->detectInvoiceHeader($invoiceSource);
@@ -208,6 +283,9 @@ class DocumentExtractionService
                 $ports['pod'] = $podResolved['code'] ?? (string) $aiBundle['port_of_discharge'];
                 $ports['pod_code'] = $podResolved['code'] ?? $ports['pod_code'];
             }
+            if (empty($ports['pod_delivery']) && !empty($aiBundle['place_of_delivery'])) {
+                $ports['pod_delivery'] = Str::limit(trim((string) $aiBundle['place_of_delivery']), 100, '');
+            }
             if (empty($ports['kode_kantor'])) {
                 $localIdPort = $isExport ? ($ports['pol_code'] ?? null) : ($ports['pod_code'] ?? null);
                 $ports['kode_kantor'] = $this->resolveKantorByPort($localIdPort);
@@ -243,6 +321,9 @@ class DocumentExtractionService
 
         // Deteksi Cara Pengangkutan CEISA ('1' Laut, '4' Udara) — dari B/L
         $caraAngkut = $this->detectTransportMode($blSource, $fileNames, $ports, $blNumber);
+        if ($aiUsed && in_array((string) ($aiBundle['transport_mode'] ?? ''), ['1', '4'], true)) {
+            $caraAngkut = (string) $aiBundle['transport_mode'];
+        }
 
         // 10. Deteksi Tanggal ETA & ETD — prioritaskan B/L
         $etaDate = $this->detectEtaDate($blSource, $blDate ?: ($invoiceInfo['date'] ?? null))
@@ -272,6 +353,9 @@ class DocumentExtractionService
             }
             if (!empty($aiBundle['commodity_summary'])) {
                 $bundleExtras['commodity_summary'] = (string) $aiBundle['commodity_summary'];
+            }
+            if (empty($bundleExtras['sc_po_number']) && !empty($aiBundle['sc_po_number'])) {
+                $bundleExtras['sc_po_number'] = trim((string) $aiBundle['sc_po_number']);
             }
             if (empty($bundleExtras['coo_number']) && !empty($aiBundle['coo_number'])) {
                 $bundleExtras['coo_number'] = trim((string) $aiBundle['coo_number']);
@@ -305,7 +389,11 @@ class DocumentExtractionService
             $containerData['numbers'] = $cleanContainerList;
             $containerData['count'] = max((int) ($containerData['count'] ?? 0), count($normalizedContainers['valid_numbers']));
         }
-        $containerDetails = $this->buildContainerDetails($normalizedContainers['valid_numbers'] ?? [], $blSource ?: $rawTextCombined);
+        $containerContextText = $blSource ?: $rawTextCombined;
+        if ($aiUsed && !empty($aiBundle['ukuran_kontainer'])) {
+            $containerContextText = trim($containerContextText . ' ' . (string) $aiBundle['ukuran_kontainer']);
+        }
+        $containerDetails = $this->buildContainerDetails($normalizedContainers['valid_numbers'] ?? [], $containerContextText);
 
         // 12. Deteksi Kemasan & Bobot (Tab Kemasan & Petikemas -> prioritaskan B/L, lalu Packing List/Invoice)
         $packageData = $this->detectPackagingAndWeights($blSource);
@@ -334,6 +422,9 @@ class DocumentExtractionService
             }
             if (!empty($aiBundle['jenis_kemasan'])) {
                 $packageData['jenis_kemasan'] = $this->normalizeKemasanCode((string) $aiBundle['jenis_kemasan']);
+            }
+            if (!empty($aiBundle['merk_kemasan'])) {
+                $packageData['merk_kemasan'] = mb_substr(trim((string) $aiBundle['merk_kemasan']), 0, 50);
             }
             $aiBruto = $aiBundle['total_bruto'] ?? $aiBundle['gross_weight_kg'] ?? null;
             if ($aiBruto !== null && (float) $aiBruto > 0) {
@@ -471,6 +562,16 @@ class DocumentExtractionService
             $cargoItems = $this->enrichCargoItemsFromCooAndBl($cargoItems, $cooDetails, $blSource, $jenisLayanan);
         }
 
+        // Prioritaskan Kamus HS Code Klien (client_hs_codes) jika klien sudah teridentifikasi & item belum punya HS eksplisit
+        $resolvedClientId = $client?->id ?? $selectedClientId;
+        if (!empty($cargoItems) && $resolvedClientId) {
+            $cargoItems = $this->applyClientHsDictionary($cargoItems, $resolvedClientId, $isExport);
+        }
+        foreach ($cargoItems as &$ci) {
+            unset($ci['has_explicit_hs']);
+        }
+        unset($ci);
+
         // Deduplikasi item kargo agar tidak terjadi penghitungan ganda antar dokumen (Invoice vs Packing List)
         $dedupResult = $this->deduplicateCargoItems($cargoItems);
         $cargoItems = $dedupResult['items'];
@@ -510,12 +611,39 @@ class DocumentExtractionService
             }
         }
 
+        if ($packageData['total_netto'] > 0 && $packageData['total_bruto'] > 0 && $packageData['total_netto'] > $packageData['total_bruto']) {
+            // Amankan jika kolom Netto & Bruto tertukar saat ekstraksi OCR
+            [$packageData['total_netto'], $packageData['total_bruto']] = [$packageData['total_bruto'], $packageData['total_netto']];
+        }
+
         $commoditySummary = $bundleExtras['commodity_summary']
             ?: collect($cargoItems)->pluck('uraian_barang')->filter()->take(3)->implode(', ');
 
         $extractionMode = $aiUsed ? 'AI_HYBRID' : 'RULE_ENGINE_NO_AI';
 
         $pelabuhanOptsAll = CeisaReference::options('pelabuhan');
+
+        $blAccuracy = 0;
+        if ($blNumber) $blAccuracy += 40;
+        if (!empty($vesselData['name'])) $blAccuracy += 20;
+        if (!empty($ports['pol_code'])) $blAccuracy += 20;
+        if (!empty($ports['pod_code'])) $blAccuracy += 19;
+
+        $invAccuracy = 0;
+        if (!empty($invoiceInfo['number'])) $invAccuracy += 40;
+        if (!empty($invoiceInfo['date'])) $invAccuracy += 20;
+        if ((float) ($commercialData['value'] ?? 0) > 0) $invAccuracy += 25;
+        if (!empty($exporterData['name'])) $invAccuracy += 14;
+
+        $plAccuracy = 0;
+        if (!empty($cargoItems)) {
+            $plAccuracy += 50;
+            $withHs = collect($cargoItems)->filter(fn ($it) => !empty($it['kode_hs']))->count();
+            $plAccuracy += (int) round(($withHs / count($cargoItems)) * 28);
+            if ($packageData['total_bruto'] > 0 && $packageData['total_kemasan'] > 0) {
+                $plAccuracy += 20;
+            }
+        }
 
         $result = [
             'client_id' => $client?->id ?? $selectedClientId,
@@ -594,9 +722,10 @@ class DocumentExtractionService
             'items' => $cargoItems,
             'bundle_files_detected' => $bundleFilesDetected,
             'accuracy_scores' => [
-                'bl_accuracy' => $blNumber ? 99 : 0,
-                'invoice_accuracy' => $invoiceInfo['number'] ? 99 : 0,
-                'packing_list_accuracy' => !empty($cargoItems) ? 98 : 0,
+                'bl_accuracy' => $blAccuracy,
+                'invoice_accuracy' => $invAccuracy,
+                'packing_list_accuracy' => $plAccuracy,
+                'overall_accuracy' => (int) round(($blAccuracy + $invAccuracy + $plAccuracy) / 3),
             ],
             'files_processed' => $fileNames,
             'container_validation' => $normalizedContainers,
@@ -618,9 +747,9 @@ class DocumentExtractionService
     }
 
     /**
-     * Membaca teks mentah sekaligus daftar teks per halaman (khusus PDF multi-halaman agar tiap halaman bisa diklasifikasikan akurat).
+     * Membaca teks mentah sekaligus daftar teks per halaman (khusus PDF multi-halaman & Excel multi-sheet agar tiap halaman bisa diklasifikasikan akurat).
      *
-     * @return array{text:string,pages:array<int,string>}
+     * @return array{text:string,pages:array<int,string>,is_empty_text:bool,ocr_used:bool,needs_vision_render?:bool}
      */
     protected function extractTextAndPages(UploadedFile|string $file): array
     {
@@ -642,41 +771,77 @@ class DocumentExtractionService
             $origName = basename($file);
         }
 
-        // 1. Plain text formats
-        if (in_array($ext, ['txt', 'csv', 'tsv', 'json'])) {
-            $txt = (string) file_get_contents($path);
-            return ['text' => $txt, 'pages' => $txt !== '' ? [$txt] : [], 'is_empty_text' => trim($txt) === '', 'ocr_used' => false];
+        $cacheKey = null;
+        if ($path && @is_file($path)) {
+            $real = @realpath($path) ?: $path;
+            $fsize = @filesize($path);
+            $fmtime = @filemtime($path);
+            $sha = $fsize !== false && $fsize <= 25 * 1024 * 1024 ? @sha1_file($path) : false;
+            $cacheKey = ($sha ?: "{$real}|{$fsize}|{$fmtime}") . "|{$ext}";
+            if (isset(self::$fileTextCache[$cacheKey])) {
+                return self::$fileTextCache[$cacheKey];
+            }
         }
 
-        // 2. Spreadsheet Excel (XLSX / XLS) via PhpSpreadsheet
+        $storeCache = function (array $res) use ($cacheKey): array {
+            if ($cacheKey !== null) {
+                if (count(self::$fileTextCache) >= 40) {
+                    array_shift(self::$fileTextCache);
+                }
+                self::$fileTextCache[$cacheKey] = $res;
+            }
+            return $res;
+        };
+
+        // 1. Plain text formats
+        if (in_array($ext, ['txt', 'csv', 'tsv', 'json'])) {
+            $txt = $this->normalizeTextToUtf8((string) file_get_contents($path));
+            return $storeCache(['text' => $txt, 'pages' => $txt !== '' ? [$txt] : [], 'is_empty_text' => trim($txt) === '', 'ocr_used' => false]);
+        }
+
+        // 2. Spreadsheet Excel (XLSX / XLS) via PhpSpreadsheet — baca seluruh worksheet & nilai hasil kalkulasi formula
         if (in_array($ext, ['xlsx', 'xls']) && class_exists(\PhpOffice\PhpSpreadsheet\IOFactory::class)) {
             try {
                 $spreadsheet = \PhpOffice\PhpSpreadsheet\IOFactory::load($path);
-                $sheet = $spreadsheet->getActiveSheet();
-                $plainText = '';
-                foreach ($sheet->getRowIterator() as $row) {
-                    $cellIterator = $row->getCellIterator();
-                    $cellIterator->setIterateOnlyExistingCells(false);
-                    $cells = [];
-                    foreach ($cellIterator as $cell) {
-                        $val = trim((string) $cell->getValue());
-                        if ($val !== '') {
-                            $cells[] = $val;
+                $sheetTexts = [];
+                foreach ($spreadsheet->getWorksheetIterator() as $sheet) {
+                    $sheetTitle = trim((string) $sheet->getTitle());
+                    $sheetLines = [];
+                    foreach ($sheet->getRowIterator() as $row) {
+                        $cellIterator = $row->getCellIterator();
+                        $cellIterator->setIterateOnlyExistingCells(false);
+                        $cells = [];
+                        foreach ($cellIterator as $cell) {
+                            try {
+                                $val = trim((string) $cell->getFormattedValue());
+                            } catch (\Throwable) {
+                                $val = trim((string) $cell->getValue());
+                            }
+                            if ($val !== '') {
+                                $cells[] = $val;
+                            }
+                        }
+                        if (count($cells) === 2) {
+                            $sheetLines[] = $cells[0] . ': ' . $cells[1];
+                        } elseif (!empty($cells)) {
+                            $sheetLines[] = implode(' | ', $cells);
                         }
                     }
-                    if (!empty($cells)) {
-                        $plainText .= implode(" | ", $cells) . "\n";
+                    if (!empty($sheetLines)) {
+                        $sheetBody = ($sheetTitle !== '' ? "SHEET: {$sheetTitle}\n" : '') . implode("\n", $sheetLines);
+                        $sheetTexts[] = $sheetBody;
                     }
                 }
-                if (!empty(trim($plainText))) {
-                    return ['text' => $plainText, 'pages' => [$plainText], 'is_empty_text' => false, 'ocr_used' => false];
+                $plainText = trim(implode("\n\n", $sheetTexts));
+                if ($plainText !== '') {
+                    return $storeCache(['text' => $plainText, 'pages' => $sheetTexts, 'is_empty_text' => false, 'ocr_used' => false]);
                 }
             } catch (\Throwable $e) {
                 // Fallback
             }
         }
 
-        // 3. PDF Parsing (Smalot -> pdftotext -layout -> Pure-PHP RC4/Flate -> Local OCR)
+        // 3. PDF Parsing (Smalot -> pdftotext -layout -> Pure-PHP RC4/Flate -> Hybrid Per-Page OCR)
         if ($ext === 'pdf' || str_contains($mime, 'pdf')) {
             if (!file_exists($path) || filesize($path) === 0) {
                 return ['text' => "FILENAME: {$origName} (Empty or non-existent file)", 'pages' => [], 'is_empty_text' => true, 'ocr_used' => false];
@@ -692,26 +857,65 @@ class DocumentExtractionService
 
             $content = (string) @file_get_contents($path, false, null, 0, 12 * 1024 * 1024);
             $isEncryptedPdf = str_contains($content, '/Encrypt');
+            $ocrUsed = false;
+            $needsVisionRender = false;
 
-            // 3a. Smalot\PdfParser untuk PDF standar non-encrypted dengan text layer
+            // 3a. Smalot\PdfParser untuk PDF standar non-encrypted dengan text layer (periksa kecukupan teks PER HALAMAN)
+            $smalotPages = [];
             if (!$isEncryptedPdf && class_exists(\Smalot\PdfParser\Parser::class)) {
                 try {
                     $parser = new \Smalot\PdfParser\Parser();
                     $pdf = $parser->parseFile($path);
-                    $pageTexts = [];
-                    foreach ($pdf->getPages() as $page) {
-                        $pt = trim((string) $page->getText());
-                        if ($pt !== '') {
-                            $pageTexts[] = $pt;
+                    foreach ($pdf->getPages() as $pageIdx => $page) {
+                        $smalotPages[$pageIdx + 1] = $this->normalizeTextToUtf8(trim((string) $page->getText()));
+                    }
+                    $joinedPages = trim(implode("\n\n", array_filter($smalotPages, fn ($p) => $p !== '')));
+                    $missingPageNums = [];
+                    foreach ($smalotPages as $pNum => $pTxt) {
+                        if (!$this->isExtractedTextSufficient($pTxt)) {
+                            $missingPageNums[] = $pNum;
                         }
                     }
-                    $joinedPages = trim(implode("\n\n", $pageTexts));
-                    if ($this->isExtractedTextSufficient($joinedPages)) {
-                        return ['text' => $joinedPages, 'pages' => $pageTexts, 'is_empty_text' => false, 'ocr_used' => false];
+
+                    if (!empty($smalotPages) && empty($missingPageNums) && $this->isExtractedTextSufficient($joinedPages)) {
+                        return $storeCache([
+                            'text' => $joinedPages,
+                            'pages' => array_values($smalotPages),
+                            'is_empty_text' => false,
+                            'ocr_used' => false,
+                        ]);
                     }
-                    $parsedText = trim((string) $pdf->getText());
-                    if ($this->isExtractedTextSufficient($parsedText)) {
-                        return ['text' => $parsedText, 'pages' => [$parsedText], 'is_empty_text' => false, 'ocr_used' => false];
+
+                    // Jika hanya sebagian halaman kosong (PDF hybrid teks + scan), jalankan OCR khusus pada halaman kosong
+                    if (!empty($smalotPages) && !empty($missingPageNums) && count($missingPageNums) < count($smalotPages)) {
+                        $partialOcr = $this->extractTextViaLocalOcr($path, true, $missingPageNums);
+                        foreach ($missingPageNums as $idx => $pNum) {
+                            $ocrPageTxt = $partialOcr['pages_by_num'][$pNum] ?? ($partialOcr['pages'][$idx] ?? '');
+                            if ($this->isExtractedTextSufficient((string) $ocrPageTxt)) {
+                                $smalotPages[$pNum] = trim((string) $ocrPageTxt);
+                                $ocrUsed = true;
+                            } else {
+                                $needsVisionRender = true;
+                            }
+                        }
+                        $mergedPages = array_values(array_filter($smalotPages, fn ($p) => trim((string) $p) !== ''));
+                        $mergedText = trim(implode("\n\n", $mergedPages));
+                        if ($this->isExtractedTextSufficient($mergedText)) {
+                            return $storeCache([
+                                'text' => $mergedText,
+                                'pages' => $mergedPages,
+                                'is_empty_text' => false,
+                                'ocr_used' => $ocrUsed,
+                                'needs_vision_render' => $needsVisionRender,
+                            ]);
+                        }
+                    }
+
+                    if (empty($smalotPages)) {
+                        $parsedText = $this->normalizeTextToUtf8(trim((string) $pdf->getText()));
+                        if ($this->isExtractedTextSufficient($parsedText)) {
+                            return $storeCache(['text' => $parsedText, 'pages' => [$parsedText], 'is_empty_text' => false, 'ocr_used' => false]);
+                        }
                     }
                 } catch (\Throwable) {
                     // Lanjut ke pdftotext / dekriptor PHP / OCR
@@ -720,13 +924,45 @@ class DocumentExtractionService
 
             // 3b. Poppler pdftotext -layout (menangani PDF Secured/Encrypted, ObjStm, CMap CJK multi-bahasa, dan kolom tabel sejajar)
             $popplerRes = $this->extractTextWithPdftotext($path);
-            if (!empty($popplerRes['text']) && $this->isExtractedTextSufficient($popplerRes['text'])) {
-                return [
-                    'text' => $popplerRes['text'],
-                    'pages' => $popplerRes['pages'],
-                    'is_empty_text' => false,
-                    'ocr_used' => false,
-                ];
+            if (!empty($popplerRes['raw_pages'])) {
+                $popplerPages = $popplerRes['raw_pages'];
+                $missingPoppler = [];
+                foreach ($popplerPages as $pNum => $pTxt) {
+                    if (!$this->isExtractedTextSufficient($pTxt)) {
+                        $missingPoppler[] = $pNum;
+                    }
+                }
+                if (empty($missingPoppler) && !empty($popplerRes['text']) && $this->isExtractedTextSufficient($popplerRes['text'])) {
+                    return $storeCache([
+                        'text' => $popplerRes['text'],
+                        'pages' => $popplerRes['pages'],
+                        'is_empty_text' => false,
+                        'ocr_used' => false,
+                    ]);
+                }
+                if (!empty($missingPoppler) && count($missingPoppler) < count($popplerPages)) {
+                    $partialOcr = $this->extractTextViaLocalOcr($path, true, $missingPoppler);
+                    foreach ($missingPoppler as $idx => $pNum) {
+                        $ocrPageTxt = $partialOcr['pages_by_num'][$pNum] ?? ($partialOcr['pages'][$idx] ?? '');
+                        if ($this->isExtractedTextSufficient((string) $ocrPageTxt)) {
+                            $popplerPages[$pNum] = trim((string) $ocrPageTxt);
+                            $ocrUsed = true;
+                        } else {
+                            $needsVisionRender = true;
+                        }
+                    }
+                    $mergedPages = array_values(array_filter($popplerPages, fn ($p) => trim((string) $p) !== ''));
+                    $mergedText = trim(implode("\n\n", $mergedPages));
+                    if ($this->isExtractedTextSufficient($mergedText)) {
+                        return $storeCache([
+                            'text' => $mergedText,
+                            'pages' => $mergedPages,
+                            'is_empty_text' => false,
+                            'ocr_used' => $ocrUsed,
+                            'needs_vision_render' => $needsVisionRender,
+                        ]);
+                    }
+                }
             }
 
             // 3c. Pure-PHP PDF Stream & RC4 Standard Security Decryptor Fallback (tanpa binary eksternal)
@@ -735,19 +971,28 @@ class DocumentExtractionService
                 : $this->extractTextFromRawPdfStreams($content);
             $purePhpText = $this->normalizeTextToUtf8($purePhpText);
             if ($this->isExtractedTextSufficient($purePhpText)) {
-                return ['text' => $purePhpText, 'pages' => [$purePhpText], 'is_empty_text' => false, 'ocr_used' => false];
+                return $storeCache(['text' => $purePhpText, 'pages' => [$purePhpText], 'is_empty_text' => false, 'ocr_used' => false]);
             }
 
-            // 3d. Local OCR Fallback untuk PDF scan gambar & glyph vektor (misal Form E / SKA / B/L scan)
+            // 3d. Local OCR Fallback penuh untuk PDF scan gambar & glyph vektor (misal Form E / SKA / B/L scan)
             $ocrRes = $this->extractTextViaLocalOcr($path, true);
             if (!empty($ocrRes['text']) && $this->isExtractedTextSufficient($ocrRes['text'])) {
-                return [
+                return $storeCache([
                     'text' => $ocrRes['text'],
                     'pages' => $ocrRes['pages'],
                     'is_empty_text' => false,
                     'ocr_used' => true,
-                ];
+                    'needs_vision_render' => true,
+                ]);
             }
+
+            return $storeCache([
+                'text' => "FILENAME: {$origName}",
+                'pages' => ["FILENAME: {$origName}"],
+                'is_empty_text' => true,
+                'ocr_used' => false,
+                'needs_vision_render' => true,
+            ]);
         }
 
         // 4. File Gambar (JPG/PNG/WEBP/BMP) — jalankan OCR lokal bila tersedia sebelum fallback metadata
@@ -756,16 +1001,17 @@ class DocumentExtractionService
             $ocrText = trim((string) ($ocrImg['text'] ?? ''));
             $imgHeader = "IMAGE_FILE: {$origName} (OCR Image Parsing Active)";
             $fullImgText = $ocrText !== '' ? ($imgHeader . "\n" . $ocrText) : $imgHeader;
-            return [
+            return $storeCache([
                 'text' => $fullImgText,
                 'pages' => [$fullImgText],
                 'is_empty_text' => $ocrText === '',
                 'ocr_used' => $ocrText !== '',
-            ];
+                'needs_vision_render' => true,
+            ]);
         }
 
         $fallbackText = "FILENAME: {$origName}";
-        return ['text' => $fallbackText, 'pages' => [$fallbackText], 'is_empty_text' => true, 'ocr_used' => false];
+        return $storeCache(['text' => $fallbackText, 'pages' => [$fallbackText], 'is_empty_text' => true, 'ocr_used' => false]);
     }
 
     protected function normalizeTextToUtf8(string $text): string
@@ -792,13 +1038,24 @@ class DocumentExtractionService
     {
         $text = $this->normalizeTextToUtf8($text);
         $alphaNum = preg_replace('/[^\p{L}\p{N}]/u', '', $text) ?? '';
-        if (mb_strlen($alphaNum, 'UTF-8') < 25) {
+        $len = mb_strlen($alphaNum, 'UTF-8');
+        if ($len < 12) {
             return false;
         }
         // Tolak hasil dekode biner acak / font CID rusak
         $total = max(1, mb_strlen($text, 'UTF-8'));
         $replacementChars = substr_count($text, "\xEF\xBF\xBD") + substr_count($text, "\x00");
-        return ($replacementChars / $total) < 0.15;
+        if (($replacementChars / $total) >= 0.15) {
+            return false;
+        }
+        // Pastikan bukan sekadar string angka/watermark pendek tanpa kata bermakna jika panjangnya < 25
+        if ($len < 25) {
+            $words = preg_split('/\s+/u', trim($text), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+            if (count($words) < 2 && !preg_match('/\b(BL|INV|PEB|PIB|FORM|HS|TOTAL|WEIGHT|USD|CNY|EUR)\b/i', $text)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     protected function findExecutableBinary(array $candidates): ?string
@@ -847,17 +1104,24 @@ class DocumentExtractionService
             return ['text' => '', 'pages' => []];
         }
 
-        $rawPages = preg_split('/\f+/', $output) ?: [];
+        $rawPages = preg_split('/\f/', $output) ?: [];
         $pages = [];
-        foreach ($rawPages as $p) {
-            $pt = trim($p);
+        $indexedRaw = [];
+        foreach ($rawPages as $idx => $p) {
+            $pt = $this->normalizeTextToUtf8(trim($p));
+            $indexedRaw[$idx + 1] = $pt;
             if ($pt !== '') {
                 $pages[] = $pt;
             }
         }
+        // Hilangkan trailing form-feed kosong yang selalu muncul di akhir output pdftotext
+        if (count($indexedRaw) > 1 && end($indexedRaw) === '') {
+            array_pop($indexedRaw);
+        }
         return [
             'text' => trim(implode("\n\n", $pages)),
             'pages' => $pages,
+            'raw_pages' => $indexedRaw,
         ];
     }
 
@@ -1129,23 +1393,137 @@ class DocumentExtractionService
     }
 
     /**
+     * Preprocessing citra lokal (EXIF auto-orientation, upscaling teks kecil, grayscale & kontras)
+     * menggunakan ext-gd + ext-exif sebelum OCR WinRT/Tesseract agar foto miring/pudar terbaca maksimal tanpa AI.
+     */
+    protected function preprocessImageForOcr(string $path): ?string
+    {
+        if (!@is_file($path) || !extension_loaded('gd')) {
+            return null;
+        }
+
+        $info = @getimagesize($path);
+        if (!is_array($info) || empty($info[0]) || empty($info[1]) || empty($info[2])) {
+            return null;
+        }
+
+        $width = (int) $info[0];
+        $height = (int) $info[1];
+        $type = (int) $info[2];
+        if ($width <= 1 || $height <= 1 || $width > 8000 || $height > 8000) {
+            return null;
+        }
+
+        $img = match ($type) {
+            IMAGETYPE_JPEG => @imagecreatefromjpeg($path),
+            IMAGETYPE_PNG => @imagecreatefrompng($path),
+            IMAGETYPE_WEBP => function_exists('imagecreatefromwebp') ? @imagecreatefromwebp($path) : false,
+            IMAGETYPE_BMP => function_exists('imagecreatefrombmp') ? @imagecreatefrombmp($path) : false,
+            default => false,
+        };
+
+        if (!$img instanceof \GdImage) {
+            return null;
+        }
+
+        $modified = false;
+
+        try {
+            // 1. Koreksi orientasi EXIF (foto HP yang terputar 90/180/270 derajat)
+            if ($type === IMAGETYPE_JPEG && function_exists('exif_read_data')) {
+                $exif = @exif_read_data($path);
+                $orientation = (int) ($exif['Orientation'] ?? 1);
+                if ($orientation === 3) {
+                    $rot = @imagerotate($img, 180, 0);
+                    if ($rot instanceof \GdImage) {
+                        imagedestroy($img);
+                        $img = $rot;
+                        $modified = true;
+                    }
+                } elseif ($orientation === 6) {
+                    $rot = @imagerotate($img, -90, 0);
+                    if ($rot instanceof \GdImage) {
+                        imagedestroy($img);
+                        $img = $rot;
+                        $modified = true;
+                    }
+                } elseif ($orientation === 8) {
+                    $rot = @imagerotate($img, 90, 0);
+                    if ($rot instanceof \GdImage) {
+                        imagedestroy($img);
+                        $img = $rot;
+                        $modified = true;
+                    }
+                }
+            }
+
+            // 2. Ratakan transparansi PNG/WEBP ke latar putih agar OCR tidak membaca alpha hitam
+            $curW = imagesx($img);
+            $curH = imagesy($img);
+            $flat = imagecreatetruecolor($curW, $curH);
+            if ($flat instanceof \GdImage) {
+                $white = imagecolorallocate($flat, 255, 255, 255);
+                imagefilledrectangle($flat, 0, 0, $curW, $curH, $white);
+                imagecopy($flat, $img, 0, 0, 0, 0, $curW, $curH);
+                imagedestroy($img);
+                $img = $flat;
+            }
+
+            // 3. Upscale resolusi rendah (< 1500px lebar) agar huruf & digit tabel tajam
+            if ($curW < 1500) {
+                $targetW = min(2400, max(1600, $curW * 2));
+                $scaled = @imagescale($img, $targetW, -1, IMG_BICUBIC);
+                if ($scaled instanceof \GdImage) {
+                    imagedestroy($img);
+                    $img = $scaled;
+                    $modified = true;
+                }
+            }
+
+            // 4. Grayscale + penguatan kontras ringan agar teks dokumen pudar/berstempel lebih kontras
+            if (@imagefilter($img, IMG_FILTER_GRAYSCALE)) {
+                @imagefilter($img, IMG_FILTER_CONTRAST, -18);
+                $modified = true;
+            }
+
+            if (!$modified) {
+                return null;
+            }
+
+            $outPath = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'genie_pre_ocr_' . uniqid('', true) . '.png';
+            if (@imagepng($img, $outPath, 3) && @is_file($outPath)) {
+                return $outPath;
+            }
+            @unlink($outPath);
+            return null;
+        } finally {
+            imagedestroy($img);
+        }
+    }
+
+    /**
      * Ekstraksi OCR lokal untuk PDF scan / glyph vektor (misal Form E / B/L scan) & berkas gambar.
-     * Windows: WinRT Windows.Data.Pdf + Windows.Media.Ocr (tanpa dependensi eksternal).
+     * Windows: WinRT Windows.Data.Pdf + Windows.Media.Ocr dengan rekonstruksi baris tabel spasial.
      * Linux/macOS: pdftoppm + tesseract apabila tersedia.
      *
-     * @return array{text:string,pages:array<int,string>}
+     * @param  array<int, int>  $onlyPages  1-based page numbers (kosong = otomatis hingga 12 halaman)
+     * @return array{text:string,pages:array<int,string>,pages_by_num?:array<int,string>}
      */
-    protected function extractTextViaLocalOcr(string $path, bool $isPdf): array
+    protected function extractTextViaLocalOcr(string $path, bool $isPdf, array $onlyPages = []): array
     {
         if (!@is_file($path)) {
             return ['text' => '', 'pages' => []];
         }
 
+        $onlyPagesFilter = implode(',', array_values(array_unique(array_filter(array_map('intval', $onlyPages), fn ($p) => $p > 0))));
+        $preprocessedImg = !$isPdf ? $this->preprocessImageForOcr($path) : null;
+        $targetInputPath = $preprocessedImg ?: $path;
+
         if (PHP_OS_FAMILY === 'Windows') {
             $tmpPs1 = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'genie_winrt_ocr_' . uniqid('', true) . '.ps1';
             $isPdfFlag = $isPdf ? '1' : '0';
             $psScript = <<<'PS1'
-param([string]$TargetPath, [string]$IsPdf)
+param([string]$TargetPath, [string]$IsPdf, [string]$OnlyPages = "")
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 Add-Type -AssemblyName System.Runtime.WindowsRuntime
@@ -1161,6 +1539,70 @@ Function AwaitAction($WinRtAction) {
     $netTask = $asTaskAction.Invoke($null, @($WinRtAction))
     $netTask.Wait(20000) | Out-Null
 }
+Function Format-OcrResultSpatial($ocrRes) {
+    $words = New-Object System.Collections.Generic.List[object]
+    foreach ($ln in $ocrRes.Lines) {
+        if ($ln.Words -and $ln.Words.Count -gt 0) {
+            foreach ($w in $ln.Words) {
+                $r = $w.BoundingRect
+                $words.Add([PSCustomObject]@{
+                    Text = $w.Text
+                    X = [double]$r.X
+                    Y = [double]$r.Y
+                    W = [double]$r.Width
+                    H = [double]$r.Height
+                    Cy = ([double]$r.Y + ([double]$r.Height / 2.0))
+                })
+            }
+        } elseif ($ln.Text) {
+            $words.Add([PSCustomObject]@{ Text = $ln.Text; X = 0.0; Y = 0.0; W = 100.0; H = 12.0; Cy = 0.0 })
+        }
+    }
+    if ($words.Count -eq 0) { return @() }
+    $sortedByY = $words | Sort-Object Cy, X
+    $rows = New-Object System.Collections.Generic.List[object]
+    foreach ($w in $sortedByY) {
+        $placed = $false
+        if ($rows.Count -gt 0) {
+            $lastRow = $rows[$rows.Count - 1]
+            $tol = [Math]::Max(8.0, $lastRow.AvgH * 0.55)
+            if ([Math]::Abs($w.Cy - $lastRow.AvgCy) -le $tol) {
+                $lastRow.Words.Add($w)
+                $cnt = $lastRow.Words.Count
+                $lastRow.AvgCy = (($lastRow.AvgCy * ($cnt - 1)) + $w.Cy) / $cnt
+                $lastRow.AvgH = (($lastRow.AvgH * ($cnt - 1)) + $w.H) / $cnt
+                $placed = $true
+            }
+        }
+        if (-not $placed) {
+            $list = New-Object System.Collections.Generic.List[object]
+            $list.Add($w)
+            $rows.Add([PSCustomObject]@{ AvgCy = $w.Cy; AvgH = $w.H; Words = $list })
+        }
+    }
+    $outLines = @()
+    foreach ($row in $rows) {
+        $rowWords = $row.Words | Sort-Object X
+        $sb = New-Object System.Text.StringBuilder
+        $prevRight = $null
+        foreach ($rw in $rowWords) {
+            if ($null -ne $prevRight) {
+                $gap = $rw.X - $prevRight
+                $charW = [Math]::Max(4.0, $rw.W / [Math]::Max(1, $rw.Text.Length))
+                if ($gap -gt ($charW * 2.2)) {
+                    [void]$sb.Append("  ")
+                } else {
+                    [void]$sb.Append(" ")
+                }
+            }
+            [void]$sb.Append($rw.Text)
+            $prevRight = $rw.X + $rw.W
+        }
+        $lineStr = $sb.ToString().Trim()
+        if ($lineStr -ne "") { $outLines += $lineStr }
+    }
+    return $outLines
+}
 [Windows.Storage.StorageFile,Windows.Storage,ContentType=WindowsRuntime] | Out-Null
 [Windows.Media.Ocr.OcrEngine,Windows.Foundation,ContentType=WindowsRuntime] | Out-Null
 [Windows.Graphics.Imaging.BitmapDecoder,Windows.Foundation,ContentType=WindowsRuntime] | Out-Null
@@ -1175,19 +1617,27 @@ $file = Await ([Windows.Storage.StorageFile]::GetFileFromPathAsync($TargetPath))
 if ($IsPdf -eq '1') {
     [Windows.Data.Pdf.PdfDocument,Windows.Data.Pdf,ContentType=WindowsRuntime] | Out-Null
     $pdfDoc = Await ([Windows.Data.Pdf.PdfDocument]::LoadFromFileAsync($file)) ([Windows.Data.Pdf.PdfDocument])
-    $maxPages = [Math]::Min(4, [int]$pdfDoc.PageCount)
-    for ($i = 0; $i -lt $maxPages; $i++) {
-        $page = $pdfDoc.GetPage([uint32]$i)
+    $total = [int]$pdfDoc.PageCount
+    $pageList = @()
+    if ($OnlyPages -ne "") {
+        $pageList = $OnlyPages.Split(',') | ForEach-Object { [int]$_ } | Where-Object { $_ -ge 1 -and $_ -le $total }
+    } else {
+        $maxPages = [Math]::Min(12, $total)
+        for ($p = 1; $p -le $maxPages; $p++) { $pageList += $p }
+    }
+    foreach ($pNum in $pageList) {
+        $page = $pdfDoc.GetPage([uint32]($pNum - 1))
         $memStream = New-Object Windows.Storage.Streams.InMemoryRandomAccessStream
         $opts = New-Object Windows.Data.Pdf.PdfPageRenderOptions
-        $opts.DestinationWidth = 2200
+        $targetW = [Math]::Max(2400, [Math]::Min(3600, [int]($page.Size.Width * 2.5)))
+        $opts.DestinationWidth = [uint32]$targetW
         AwaitAction ($page.RenderToStreamAsync($memStream, $opts))
         $memStream.Seek(0)
         $decoder = Await ([Windows.Graphics.Imaging.BitmapDecoder]::CreateAsync($memStream)) ([Windows.Graphics.Imaging.BitmapDecoder])
         $bitmap = Await ($decoder.GetSoftwareBitmapAsync()) ([Windows.Graphics.Imaging.SoftwareBitmap])
         $res = Await ($engine.RecognizeAsync($bitmap)) ([Windows.Media.Ocr.OcrResult])
-        Write-Output "=== OCR_PAGE_$($i + 1) ==="
-        $res.Lines | ForEach-Object { Write-Output $_.Text }
+        Write-Output "=== OCR_PAGE_$($pNum) ==="
+        Format-OcrResultSpatial $res | ForEach-Object { Write-Output $_ }
         $memStream.Dispose()
         $page.Dispose()
     }
@@ -1197,7 +1647,7 @@ if ($IsPdf -eq '1') {
     $bitmap = Await ($decoder.GetSoftwareBitmapAsync()) ([Windows.Graphics.Imaging.SoftwareBitmap])
     $res = Await ($engine.RecognizeAsync($bitmap)) ([Windows.Media.Ocr.OcrResult])
     Write-Output "=== OCR_PAGE_1 ==="
-    $res.Lines | ForEach-Object { Write-Output $_.Text }
+    Format-OcrResultSpatial $res | ForEach-Object { Write-Output $_ }
     $stream.Dispose()
 }
 PS1;
@@ -1212,19 +1662,31 @@ PS1;
                     return ['text' => '', 'pages' => []];
                 }
                 @file_put_contents($tmpPs1, $psScript);
-                $winTarget = str_replace('/', '\\', realpath($path) ?: $path);
-                $cmd = escapeshellarg($psBin) . ' -NoProfile -ExecutionPolicy Bypass -File ' . escapeshellarg($tmpPs1) . ' ' . escapeshellarg($winTarget) . ' ' . escapeshellarg($isPdfFlag) . ' 2>NUL';
+                $winTarget = str_replace('/', '\\', realpath($targetInputPath) ?: $targetInputPath);
+                $cmd = escapeshellarg($psBin) . ' -NoProfile -ExecutionPolicy Bypass -File ' . escapeshellarg($tmpPs1) . ' ' . escapeshellarg($winTarget) . ' ' . escapeshellarg($isPdfFlag) . ' ' . escapeshellarg($onlyPagesFilter) . ' 2>NUL';
                 $rawOut = @shell_exec($cmd);
                 if (is_string($rawOut) && trim($rawOut) !== '') {
-                    $chunks = preg_split('/=== OCR_PAGE_\d+ ===\r?\n?/', $rawOut) ?: [];
-                    $pages = array_values(array_filter(array_map('trim', $chunks), fn ($c) => $c !== ''));
+                    preg_match_all('/=== OCR_PAGE_(\d+) ===\r?\n([\s\S]*?)(?=(?:=== OCR_PAGE_\d+ ===)|\z)/', $rawOut, $pageMatches, PREG_SET_ORDER);
+                    $pages = [];
+                    $pagesByNum = [];
+                    foreach ($pageMatches as $pm) {
+                        $pNum = (int) $pm[1];
+                        $pText = trim($pm[2]);
+                        if ($pText !== '') {
+                            $pagesByNum[$pNum] = $pText;
+                            $pages[] = $pText;
+                        }
+                    }
                     if (!empty($pages)) {
-                        return ['text' => implode("\n\n", $pages), 'pages' => $pages];
+                        return ['text' => implode("\n\n", $pages), 'pages' => $pages, 'pages_by_num' => $pagesByNum];
                     }
                 }
             } catch (\Throwable) {
             } finally {
                 @unlink($tmpPs1);
+                if ($preprocessedImg && @is_file($preprocessedImg)) {
+                    @unlink($preprocessedImg);
+                }
             }
             return ['text' => '', 'pages' => []];
         }
@@ -1232,43 +1694,56 @@ PS1;
         // Linux / macOS: tesseract (+ pdftoppm / ghostscript / mutool / JPEG-stream PDF extractor)
         $tesseract = $this->findExecutableBinary(['tesseract', '/usr/bin/tesseract', '/usr/local/bin/tesseract']);
         if (!$tesseract) {
+            if ($preprocessedImg && @is_file($preprocessedImg)) {
+                @unlink($preprocessedImg);
+            }
             return ['text' => '', 'pages' => []];
         }
         $runTesseractOnImage = static function (string $imgFile) use ($tesseract): string {
-            $out = trim((string) @shell_exec(escapeshellarg($tesseract) . ' ' . escapeshellarg($imgFile) . ' stdout --psm 4 2>/dev/null'));
+            $out = trim((string) @shell_exec(escapeshellarg($tesseract) . ' ' . escapeshellarg($imgFile) . ' stdout -l eng+ind --psm 6 2>/dev/null'));
+            if ($out === '') {
+                $out = trim((string) @shell_exec(escapeshellarg($tesseract) . ' ' . escapeshellarg($imgFile) . ' stdout --psm 4 2>/dev/null'));
+            }
             if ($out === '') {
                 $out = trim((string) @shell_exec(escapeshellarg($tesseract) . ' ' . escapeshellarg($imgFile) . ' stdout 2>/dev/null'));
             }
             return $out;
         };
         if (!$isPdf) {
-            $txt = $runTesseractOnImage($path);
-            return $txt !== '' ? ['text' => $txt, 'pages' => [$txt]] : ['text' => '', 'pages' => []];
+            try {
+                $txt = $runTesseractOnImage($targetInputPath);
+                return $txt !== '' ? ['text' => $txt, 'pages' => [$txt], 'pages_by_num' => [1 => $txt]] : ['text' => '', 'pages' => []];
+            } finally {
+                if ($preprocessedImg && @is_file($preprocessedImg)) {
+                    @unlink($preprocessedImg);
+                }
+            }
         }
 
         $tmpPrefix = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'genie_ocr_' . uniqid('', true);
         try {
+            $firstPage = !empty($onlyPages) ? min($onlyPages) : 1;
+            $lastPage = !empty($onlyPages) ? max($onlyPages) : 12;
             $pdftoppm = $this->findExecutableBinary(['pdftoppm', '/usr/bin/pdftoppm', '/usr/local/bin/pdftoppm']);
             if ($pdftoppm) {
-                @shell_exec(escapeshellarg($pdftoppm) . ' -png -r 200 -f 1 -l 10 ' . escapeshellarg($path) . ' ' . escapeshellarg($tmpPrefix) . ' 2>/dev/null');
+                @shell_exec(escapeshellarg($pdftoppm) . " -png -r 220 -f {$firstPage} -l {$lastPage} " . escapeshellarg($path) . ' ' . escapeshellarg($tmpPrefix) . ' 2>/dev/null');
             } else {
                 $gs = $this->findExecutableBinary(['gs', '/usr/bin/gs', '/usr/local/bin/gs']);
                 if ($gs) {
-                    @shell_exec(escapeshellarg($gs) . ' -dNOPAUSE -dBATCH -sDEVICE=png16m -r200 -dFirstPage=1 -dLastPage=10 -sOutputFile=' . escapeshellarg($tmpPrefix . '-%03d.png') . ' ' . escapeshellarg($path) . ' 2>/dev/null');
+                    @shell_exec(escapeshellarg($gs) . " -dNOPAUSE -dBATCH -sDEVICE=png16m -r220 -dFirstPage={$firstPage} -dLastPage={$lastPage} -sOutputFile=" . escapeshellarg($tmpPrefix . '-%03d.png') . ' ' . escapeshellarg($path) . ' 2>/dev/null');
                 } else {
                     $mutool = $this->findExecutableBinary(['mutool', '/usr/bin/mutool', '/usr/local/bin/mutool']);
                     if ($mutool) {
-                        @shell_exec(escapeshellarg($mutool) . ' draw -r 200 -o ' . escapeshellarg($tmpPrefix . '-%d.png') . ' ' . escapeshellarg($path) . ' 1-10 2>/dev/null');
+                        @shell_exec(escapeshellarg($mutool) . ' draw -r 220 -o ' . escapeshellarg($tmpPrefix . '-%d.png') . ' ' . escapeshellarg($path) . " {$firstPage}-{$lastPage} 2>/dev/null");
                     }
                 }
             }
 
             $imgs = glob($tmpPrefix . '*.png') ?: [];
             if (empty($imgs)) {
-                // Fallback Pure-PHP: ekstrak stream JPEG tertanam (/Filter /DCTDecode) bila tidak ada pdftoppm/gs/mutool
                 $pdfRaw = (string) @file_get_contents($path, false, null, 0, 15 * 1024 * 1024);
                 if (preg_match_all('/(\xff\xd8\xff[\s\S]{1000,}?\xff\xd9)/', $pdfRaw, $jpgMatches)) {
-                    foreach (array_slice($jpgMatches[1], 0, 10) as $jIdx => $jpgBytes) {
+                    foreach (array_slice($jpgMatches[1], 0, 12) as $jIdx => $jpgBytes) {
                         $jPath = $tmpPrefix . '_emb_' . ($jIdx + 1) . '.jpg';
                         if (@file_put_contents($jPath, $jpgBytes) !== false) {
                             $imgs[] = $jPath;
@@ -1279,13 +1754,21 @@ PS1;
 
             natsort($imgs);
             $pages = [];
+            $pagesByNum = [];
+            $pageIdx = 0;
             foreach ($imgs as $imgPath) {
+                $pageIdx++;
+                $actualPageNum = $firstPage + $pageIdx - 1;
+                if (!empty($onlyPages) && !in_array($actualPageNum, $onlyPages, true)) {
+                    continue;
+                }
                 $pOut = $runTesseractOnImage($imgPath);
                 if ($pOut !== '') {
+                    $pagesByNum[$actualPageNum] = $pOut;
                     $pages[] = $pOut;
                 }
             }
-            return !empty($pages) ? ['text' => implode("\n\n", $pages), 'pages' => $pages] : ['text' => '', 'pages' => []];
+            return !empty($pages) ? ['text' => implode("\n\n", $pages), 'pages' => $pages, 'pages_by_num' => $pagesByNum] : ['text' => '', 'pages' => []];
         } catch (\Throwable) {
             return ['text' => '', 'pages' => []];
         } finally {
@@ -1293,6 +1776,146 @@ PS1;
                 @unlink($tmpImg);
             }
         }
+    }
+
+    /**
+     * Render halaman PDF scan menjadi array Data URL JPEG/PNG untuk Vision AI.
+     *
+     * @return array<int, string>
+     */
+    public function renderPdfPagesForAi(string $path, int $maxPages = 4): array
+    {
+        return $this->renderPdfPagesAsDataUrls($path, $maxPages);
+    }
+
+    /**
+     * Render halaman PDF scan menjadi array Data URL JPEG/PNG untuk dikirim ke Vision AI (maks 4 halaman, <= 4MB/halaman).
+     *
+     * @return array<int, string>
+     */
+    protected function renderPdfPagesAsDataUrls(string $path, int $maxPages = 4): array
+    {
+        if (!@is_file($path) || $maxPages <= 0) {
+            return [];
+        }
+
+        if (PHP_OS_FAMILY === 'Windows') {
+            $tmpPs1 = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'genie_pdf_img_' . uniqid('', true) . '.ps1';
+            $psScript = <<<'PS1'
+param([string]$TargetPath, [int]$MaxPages = 4)
+$ErrorActionPreference = 'Stop'
+Add-Type -AssemblyName System.Runtime.WindowsRuntime
+$asTaskGeneric = ([System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object { $_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncOperation`1' })[0]
+$asTaskAction = ([System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object { $_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncAction' })[0]
+Function Await($WinRtTask, $ResultType) {
+    $asTask = $asTaskGeneric.MakeGenericMethod($ResultType)
+    $netTask = $asTask.Invoke($null, @($WinRtTask))
+    $netTask.Wait(20000) | Out-Null
+    $netTask.Result
+}
+Function AwaitAction($WinRtAction) {
+    $netTask = $asTaskAction.Invoke($null, @($WinRtAction))
+    $netTask.Wait(20000) | Out-Null
+}
+[Windows.Storage.StorageFile,Windows.Storage,ContentType=WindowsRuntime] | Out-Null
+[Windows.Data.Pdf.PdfDocument,Windows.Data.Pdf,ContentType=WindowsRuntime] | Out-Null
+[Windows.Graphics.Imaging.BitmapDecoder,Windows.Foundation,ContentType=WindowsRuntime] | Out-Null
+[Windows.Graphics.Imaging.BitmapEncoder,Windows.Foundation,ContentType=WindowsRuntime] | Out-Null
+$file = Await ([Windows.Storage.StorageFile]::GetFileFromPathAsync($TargetPath)) ([Windows.Storage.StorageFile])
+$pdfDoc = Await ([Windows.Data.Pdf.PdfDocument]::LoadFromFileAsync($file)) ([Windows.Data.Pdf.PdfDocument])
+$count = [Math]::Min($MaxPages, [int]$pdfDoc.PageCount)
+for ($i = 0; $i -lt $count; $i++) {
+    $page = $pdfDoc.GetPage([uint32]$i)
+    $pngStream = New-Object Windows.Storage.Streams.InMemoryRandomAccessStream
+    $opts = New-Object Windows.Data.Pdf.PdfPageRenderOptions
+    $opts.DestinationWidth = [uint32]1600
+    AwaitAction ($page.RenderToStreamAsync($pngStream, $opts))
+    $pngStream.Seek(0)
+    $decoder = Await ([Windows.Graphics.Imaging.BitmapDecoder]::CreateAsync($pngStream)) ([Windows.Graphics.Imaging.BitmapDecoder])
+    $bitmap = Await ($decoder.GetSoftwareBitmapAsync()) ([Windows.Graphics.Imaging.SoftwareBitmap])
+    $jpgStream = New-Object Windows.Storage.Streams.InMemoryRandomAccessStream
+    $encoder = Await ([Windows.Graphics.Imaging.BitmapEncoder]::CreateAsync([Windows.Graphics.Imaging.BitmapEncoder]::JpegEncoderId, $jpgStream)) ([Windows.Graphics.Imaging.BitmapEncoder])
+    $encoder.SetSoftwareBitmap($bitmap)
+    AwaitAction ($encoder.FlushAsync())
+    $size = [uint32]$jpgStream.Size
+    if ($size -gt 0 -and $size -le 4194304) {
+        $jpgStream.Seek(0)
+        $reader = New-Object Windows.Storage.Streams.DataReader($jpgStream)
+        [void](Await ($reader.LoadAsync($size)) ([uint32]))
+        $bytes = New-Object byte[] $size
+        $reader.ReadBytes($bytes)
+        Write-Output ("DATAURL:" + [Convert]::ToBase64String($bytes))
+        $reader.Dispose()
+    }
+    $jpgStream.Dispose()
+    $pngStream.Dispose()
+    $page.Dispose()
+}
+PS1;
+            try {
+                $psBin = $this->findExecutableBinary([
+                    'powershell',
+                    'C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe',
+                    'pwsh',
+                    'C:\\Program Files\\PowerShell\\7\\pwsh.exe',
+                ]);
+                if ($psBin) {
+                    @file_put_contents($tmpPs1, $psScript);
+                    $winTarget = str_replace('/', '\\', realpath($path) ?: $path);
+                    $cmd = escapeshellarg($psBin) . ' -NoProfile -ExecutionPolicy Bypass -File ' . escapeshellarg($tmpPs1) . ' ' . escapeshellarg($winTarget) . ' ' . $maxPages . ' 2>NUL';
+                    $out = @shell_exec($cmd);
+                    if (is_string($out) && preg_match_all('/^DATAURL:([A-Za-z0-9+\/=]+)$/m', $out, $m)) {
+                        return array_map(fn (string $b64) => 'data:image/jpeg;base64,' . $b64, array_slice($m[1], 0, $maxPages));
+                    }
+                }
+            } catch (\Throwable) {
+            } finally {
+                @unlink($tmpPs1);
+            }
+            return [];
+        }
+
+        $tmpPrefix = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'genie_vimg_' . uniqid('', true);
+        $urls = [];
+        try {
+            $pdftoppm = $this->findExecutableBinary(['pdftoppm', '/usr/bin/pdftoppm', '/usr/local/bin/pdftoppm']);
+            if ($pdftoppm) {
+                @shell_exec(escapeshellarg($pdftoppm) . " -jpeg -r 150 -f 1 -l {$maxPages} " . escapeshellarg($path) . ' ' . escapeshellarg($tmpPrefix) . ' 2>/dev/null');
+            } else {
+                $gs = $this->findExecutableBinary(['gs', '/usr/bin/gs', '/usr/local/bin/gs']);
+                if ($gs) {
+                    @shell_exec(escapeshellarg($gs) . " -dNOPAUSE -dBATCH -sDEVICE=jpeg -r150 -dFirstPage=1 -dLastPage={$maxPages} -sOutputFile=" . escapeshellarg($tmpPrefix . '-%03d.jpg') . ' ' . escapeshellarg($path) . ' 2>/dev/null');
+                }
+            }
+            $imgs = glob($tmpPrefix . '*.jpg') ?: [];
+            if (empty($imgs)) {
+                $pdfRaw = (string) @file_get_contents($path, false, null, 0, 15 * 1024 * 1024);
+                if (preg_match_all('/(\xff\xd8\xff[\s\S]{1000,}?\xff\xd9)/', $pdfRaw, $jpgMatches)) {
+                    foreach (array_slice($jpgMatches[1], 0, $maxPages) as $jIdx => $jpgBytes) {
+                        $jPath = $tmpPrefix . '_emb_' . ($jIdx + 1) . '.jpg';
+                        if (@file_put_contents($jPath, $jpgBytes) !== false) {
+                            $imgs[] = $jPath;
+                        }
+                    }
+                }
+            }
+            natsort($imgs);
+            foreach (array_slice($imgs, 0, $maxPages) as $imgPath) {
+                $rawBytes = @file_get_contents($imgPath);
+                if ($rawBytes !== false) {
+                    $u = $this->buildImageDataUrl('image/jpeg', $rawBytes);
+                    if ($u !== null) {
+                        $urls[] = $u;
+                    }
+                }
+            }
+        } catch (\Throwable) {
+        } finally {
+            foreach (glob($tmpPrefix . '*.jpg') ?: [] as $tmpImg) {
+                @unlink($tmpImg);
+            }
+        }
+        return $urls;
     }
 
     /**
@@ -1431,10 +2054,14 @@ PS1;
         $extractedName = $candidate['name'];
         $extractedNpwp = $candidate['npwp'];
 
+        $allClients = Client::query()
+            ->orderByDesc('is_active')
+            ->get(['id', 'name', 'npwp', 'address', 'email', 'pic_name', 'phone', 'is_active']);
+
         // 2. Cari di database lokal berdasarkan NPWP atau Nama
         if ($extractedNpwp) {
             $cleanNpwpDigits = preg_replace('/[^0-9]/', '', $extractedNpwp);
-            $existing = Client::all()->first(function ($c) use ($cleanNpwpDigits) {
+            $existing = $allClients->first(function ($c) use ($cleanNpwpDigits) {
                 return !empty($c->npwp) && preg_replace('/[^0-9]/', '', $c->npwp) === $cleanNpwpDigits;
             });
             if ($existing) {
@@ -1445,7 +2072,7 @@ PS1;
         if ($extractedName) {
             $cleanName = strtoupper((string) preg_replace('/\s+/', ' ', trim(preg_replace('/[^A-Z0-9\s]/i', ' ', $extractedName))));
             if ($cleanName !== '') {
-                $existing = Client::all()->first(function ($c) use ($cleanName) {
+                $existing = $allClients->first(function ($c) use ($cleanName) {
                     $dbClean = strtoupper((string) preg_replace('/\s+/', ' ', trim(preg_replace('/[^A-Z0-9\s]/i', ' ', $c->name))));
                     return $dbClean !== '' && (str_contains($dbClean, $cleanName) || str_contains($cleanName, $dbClean));
                 });
@@ -1456,8 +2083,7 @@ PS1;
         }
 
         // 3. Pencocokan klien existing berdasarkan kemunculan nama di teks
-        $clients = Client::all();
-        foreach ($clients as $c) {
+        foreach ($allClients as $c) {
             $nameClean = trim((string) preg_replace('/\s+/', ' ', preg_replace('/[^A-Z0-9\s]/i', ' ', strtoupper($c->name))));
             if ($nameClean !== '' && strlen($nameClean) >= 4 && str_contains($upper, $nameClean)) {
                 return $c;
@@ -1997,7 +2623,7 @@ PS1;
         $number = null;
         $date = null;
 
-        if (preg_match('/(?:COMMERCIAL\s+INVOICE\s*(?:NO\.?|NUMBER)|PROFORMA\s+INVOICE\s*(?:NO\.?|NUMBER)|INVOICE\s*(?:NO\.?|NUMBER)|INV\.?\s*NO\.?|NOMOR\s+(?:INVOICE|FAKTUR)|NO\.?\s*(?:INVOICE|FAKTUR)|FAKTUR\s*NO\.?|发票号码|发票号|発票番号|請求書番号|송장번호|인보이스\s*번호|RECHNUNG(?:SNUMMER|\s*NR\.?)|FACTURE\s*N°?|FACTURA\s*N°?|FATTURA\s*N\.?)[\s:：#\-]+([A-Z0-9\-\/]{4,30})/iu', $text, $m)) {
+        if (preg_match('/(?:COMMERCIAL\s+INVOICE\s*(?:NO\.?|NUMBER)|PROFORMA\s+INVOICE\s*(?:NO\.?|NUMBER)|INVOICE\s*(?:NO\.?|NUMBER)|INV\.?\s*NO\.?|NOMOR\s+(?:INVOICE|FAKTUR)|NO\.?\s*(?:INVOICE|FAKTUR)|FAKTUR\s*NO\.?|发票号码|发票号|発票番号|請求書番号|송장번호|인보이스\s*번호|RECHNUNG(?:SNUMMER|\s*NR\.?)|FACTURE\s*N°?|FACTURA\s*N°?|FATTURA\s*N\.?)[\s:：#\-\|]+([A-Z0-9\-\/]{4,30})/iu', $text, $m)) {
             $cand = trim($m[1]);
             if (!preg_match('/^(?:DATE|TANGGAL|OF|NO)$/i', $cand)) {
                 $number = $cand;
@@ -2939,6 +3565,22 @@ PS1;
             }
         }
 
+        // Deteksi & perbaiki typo OCR pada nomor kontainer (mis. 'O'->'0', 'I'/'L'->'1', 'S'->'5', 'B'->'8') hanya bila lulus check digit ISO 6346
+        if (preg_match_all('/(?<![A-Z0-9])([A-Z0-9]{3}[UJZ])[\s\-]?([0-9OQDISBZL]{6,7})(?![A-Z0-9])/', $allSource, $ocrContMatches, PREG_SET_ORDER)) {
+            foreach ($ocrContMatches as $m) {
+                $rawCode = $m[1] . $m[2];
+                if (strlen($rawCode) !== 11 || preg_match('/^[A-Z]{4}\d{7}$/', $rawCode)) {
+                    continue;
+                }
+                $prefix4 = strtr(substr($rawCode, 0, 4), ['0' => 'O', '1' => 'I', '5' => 'S', '8' => 'B', '2' => 'Z']);
+                $digits7 = strtr(substr($rawCode, 4, 7), ['O' => '0', 'Q' => '0', 'D' => '0', 'I' => '1', 'L' => '1', 'Z' => '2', 'S' => '5', 'B' => '8']);
+                $repaired = $prefix4 . $digits7;
+                if (preg_match('/^[A-Z]{3}[UJZ]\d{7}$/', $repaired) && $this->isValidIso6346Checksum($repaired)) {
+                    $numbers[$repaired] = $repaired;
+                }
+            }
+        }
+
         $uniqueNumbers = array_values($numbers);
         if (!empty($uniqueNumbers)) {
             return [
@@ -2956,7 +3598,7 @@ PS1;
     /**
      * Parsing angka terlokalisasi (format US "17,540.000" maupun Eropa/ID "150.980,12" / "15328,00").
      */
-    protected function parseLocalizedNumber(string $raw): float
+    public function parseLocalizedNumber(string $raw): float
     {
         $s = (string) preg_replace('/[^0-9,\.\-]/', '', trim($raw));
         if ($s === '' || $s === '-' || $s === '.' || $s === ',') {
@@ -3252,7 +3894,8 @@ PS1;
             }
         }
 
-        $lines = explode("\n", $text);
+        $rawLines = explode("\n", $text);
+        $lines = $this->mergeWrappedItemLines($rawLines);
         $invoiceItems = [];
         $packingItems = [];
         $defaultPpnRate = TaxRule::activeRate('PPN_UMUM', null, 11.0);
@@ -3267,7 +3910,8 @@ PS1;
             $text
         );
 
-        foreach ($lines as $line) {
+        $lineCount = count($lines);
+        foreach ($lines as $lineIdx => $line) {
             $trimmed = trim($line);
             if ($trimmed === '') {
                 continue;
@@ -3290,8 +3934,8 @@ PS1;
             $isPackingThreeNumericTail = (bool) preg_match('/\s+\d+[,\.]\d{1,3}\s+\d+[,\.]\d{1,3}\s+\d+[,\.]\d{1,3}$/', $trimmed) && !$hasCurrencyMarker;
 
             if ($hasCurrencyMarker || ($hasInvoicePriceHeader && !$isPackingThreeNumericTail)) {
-                // Dukung simbol valuta sebelum angka ("¥ 36,00  ¥ 285,12") maupun menempel sesudah angka ("36,00¥  285,12¥")
-                $rowRegex = '/^(\d+)\s+([\p{L}\p{N}].*?)\s+(?:' . $currToken . '\s*)?([0-9][0-9\.,]*)(?:\s*' . $currToken . ')?\s+(?:' . $currToken . '\s*)?([0-9][0-9\.,]*)(?:\s*' . $currToken . ')?$/iu';
+                // Dukung nomor urut "1 ", "1. ", "1) " serta simbol valuta sebelum/sesudah angka
+                $rowRegex = '/^(\d{1,3})[\.\)]?\s+([\p{L}\p{N}].*?)\s+(?:' . $currToken . '\s*)?([0-9][0-9\.,]*)(?:\s*' . $currToken . ')?\s+(?:' . $currToken . '\s*)?([0-9][0-9\.,]*)(?:\s*' . $currToken . ')?$/iu';
                 if (preg_match($rowRegex, $trimmed, $outer)) {
                     $no = (int) $outer[1];
                     if ($no >= 1 && $no <= 300) {
@@ -3303,10 +3947,31 @@ PS1;
                         $totalPrice = $trailingCurrencyReversed ? max($numA, $numB) : $numB;
                         $explicitHs = null;
 
-                        if (preg_match('/\b([0-9]{4}\.[0-9]{2}\.[0-9]{2}|[0-9]{8})\b/', $content, $hsM)) {
+                        if (preg_match('/(?:\bHS\s*(?:CODE)?\s*[:\.\-#]*\s*)?([0-9]{4}\.[0-9]{2}\.[0-9]{2}|[0-9]{8})\b/i', $content, $hsM)) {
                             $explicitHs = $hsM[1];
                             $content = trim(str_replace($hsM[0], '', $content));
+                        } elseif (preg_match('/\bHS\s*(?:CODE)?\s*[:\.\-#]*\s*([0-9Oo]{4})[\.\s]+([0-9Oo]{2})[\.\s]+([0-9Oo]{2})\b/i', $content, $hsSpaced)) {
+                            $d1 = str_ireplace(['O', 'o'], '0', $hsSpaced[1]);
+                            $d2 = str_ireplace(['O', 'o'], '0', $hsSpaced[2]);
+                            $d3 = str_ireplace(['O', 'o'], '0', $hsSpaced[3]);
+                            $explicitHs = "{$d1}.{$d2}.{$d3}";
+                            $content = trim(str_replace($hsSpaced[0], '', $content));
                         }
+                        // Cek baris lanjutan tepat di bawah baris item (mis. HS CODE: 8412.21.00 atau SPEC/MODEL tanpa nomor urut)
+                        if ($explicitHs === null && ($lineIdx + 1) < $lineCount) {
+                            $nextLine = trim((string) $lines[$lineIdx + 1]);
+                            if (
+                                $nextLine !== ''
+                                && !preg_match('/^\d{1,3}[\.\)]?\s+/', $nextLine)
+                                && preg_match('/\bHS\s*(?:CODE)?\s*[:\.\-#]*\s*([0-9Oo]{4})[\.\s]*([0-9Oo]{2})[\.\s]*([0-9Oo]{2})\b/i', $nextLine, $nextHs)
+                            ) {
+                                $d1 = str_ireplace(['O', 'o'], '0', $nextHs[1]);
+                                $d2 = str_ireplace(['O', 'o'], '0', $nextHs[2]);
+                                $d3 = str_ireplace(['O', 'o'], '0', $nextHs[3]);
+                                $explicitHs = "{$d1}.{$d2}.{$d3}";
+                            }
+                        }
+                        $content = trim((string) preg_replace('/\(\s*\)/', '', $content));
 
                         $parsedUnitQty = $this->extractInvoiceQuantityAndUnit($content, $unitPrice, $totalPrice);
 
@@ -3321,8 +3986,62 @@ PS1;
                             'explicit_hs' => $explicitHs,
                         ];
                     }
+                } elseif (
+                    $hasCurrencyMarker
+                    && preg_match('/^(\d{1,3})[\.\)]?\s+([\p{L}\p{N}].*?)\s+(?:(?:FOB|CIF|CNF|CFR)\s+)?' . $currToken . '\s*([0-9][0-9\.,]*)$/iu', $trimmed, $singleOuter)
+                ) {
+                    $no = (int) $singleOuter[1];
+                    if ($no >= 1 && $no <= 300) {
+                        $content = trim($singleOuter[2]);
+                        $totalPrice = $this->parseLocalizedNumber($singleOuter[3]);
+                        $explicitHs = null;
+                        $inlineNw = null;
+                        $inlineGw = null;
+
+                        if (preg_match('/\bN\.?W\.?\s*[:\.]?\s*([0-9][0-9\.,]*)\s*(?:KGS?|MT)?/i', $content, $nwM)) {
+                            $inlineNw = $this->parseLocalizedNumber($nwM[1]);
+                            $content = trim(str_replace($nwM[0], ' ', $content));
+                        }
+                        if (preg_match('/\bG\.?W\.?\s*[:\.]?\s*([0-9][0-9\.,]*)\s*(?:KGS?|MT)?/i', $content, $gwM)) {
+                            $inlineGw = $this->parseLocalizedNumber($gwM[1]);
+                            $content = trim(str_replace($gwM[0], ' ', $content));
+                        }
+                        if (preg_match('/(?:\bHS\s*(?:CODE)?\s*[:\.\-#]*\s*)?([0-9]{4}\.[0-9]{2}\.[0-9]{2}|[0-9]{8})\b/i', $content, $hsM)) {
+                            $explicitHs = $hsM[1];
+                            $content = trim(str_replace($hsM[0], ' ', $content));
+                        }
+                        $content = trim((string) preg_replace('/\b[0-9][0-9\.,]*\s*(?:KGS?|KG|CBM)\b/i', ' ', $content));
+                        $content = trim((string) preg_replace('/\s+/', ' ', $content));
+
+                        $parsedUnitQty = $this->extractInvoiceQuantityAndUnit($content, 0.0, $totalPrice);
+                        $qty = max(1.0, (float) ($parsedUnitQty['qty'] ?? 1.0));
+                        $invoiceItems[$no] = [
+                            'no' => $no,
+                            'desc' => $parsedUnitQty['desc'],
+                            'pkg' => $parsedUnitQty['pkg'],
+                            'qty' => $qty,
+                            'unit' => $parsedUnitQty['unit'],
+                            'unit_price' => $qty > 0 ? round($totalPrice / $qty, 4) : $totalPrice,
+                            'fob_total' => $totalPrice,
+                            'explicit_hs' => $explicitHs,
+                        ];
+                        if (($inlineNw !== null || $inlineGw !== null) && !isset($packingItems[$no])) {
+                            $nwVal = (float) ($inlineNw ?? $inlineGw ?? 0.0);
+                            $gwVal = max($nwVal, (float) ($inlineGw ?? $nwVal));
+                            $packingItems[$no] = [
+                                'desc' => $parsedUnitQty['desc'],
+                                'nw' => $nwVal,
+                                'gw' => $gwVal,
+                            ];
+                        }
+                    }
                 }
             }
+        }
+
+        // 1b. Fallback baris Invoice TANPA nomor urut (contoh: "HYDRAULIC BREAKER DYB800 4 SET USD 500.00 USD 2000.00")
+        if (empty($invoiceItems)) {
+            $invoiceItems = $this->extractUnnumberedInvoiceItems($lines, $currToken, $hasInvoicePriceHeader);
         }
 
         // 2. Ekstraksi Item dari Tabel Packing List (Mendapatkan Netto & Bruto per baris jika tersedia)
@@ -3339,7 +4058,7 @@ PS1;
                 continue;
             }
 
-            if (preg_match('/^(\d+)\s+([A-Za-z].*?)\s+(\d+)\s+([0-9\.,]+)\s+([A-Z]{1,6})\s+[0-9\.,]+\s+([0-9\.,]+)\s+([0-9\.,]+)$/i', $trimmed, $m)) {
+            if (preg_match('/^(\d{1,3})[\.\)]?\s+([A-Za-z].*?)\s+(\d+)\s+([0-9\.,]+)\s+([A-Z]{1,6})\s+[0-9\.,]+\s+([0-9\.,]+)\s+([0-9\.,]+)$/i', $trimmed, $m)) {
                 // Pola 7-kolom Packing List: "<no> <desc> <pkg> <qty> <unit> <cbm> <netto> <bruto>"
                 $no = (int) $m[1];
                 if ($no >= 1 && $no <= 300) {
@@ -3361,16 +4080,47 @@ PS1;
                         'explicit_hs' => $plHs,
                     ];
                 }
-            } elseif (preg_match('/^(\d+)\s+([A-Za-z].*?)\s+([\d,\.]+)\s+([\d,\.]+)$/', $trimmed, $m)) {
+            } elseif (preg_match('/^(\d{1,3})[\.\)]?\s+([A-Za-z].*?)\s+([\d,\.]+)\s+([\d,\.]+)$/', $trimmed, $m)) {
                 $no = (int) $m[1];
                 if ($no >= 1 && $no <= 300) {
                     $nw = $this->parseLocalizedNumber($m[3]);
                     $gw = $this->parseLocalizedNumber($m[4]);
                     if ($gw > 0 || $nw > 0) {
                         $packingItems[$no] = [
+                            'desc' => trim($m[2]),
                             'nw' => $nw,
                             'gw' => max($nw, $gw),
                         ];
+                    }
+                }
+            }
+        }
+
+        // 2b. Fallback baris Packing List 7-kolom tanpa nomor urut
+        if (empty($packingItems)) {
+            $plNo = 1;
+            foreach ($lines as $line) {
+                $trimmed = trim($line);
+                if ($trimmed === '' || preg_match('/^(?:TOTAL|SUBTOTAL|GRAND\s+TOTAL)\b/i', $trimmed)) {
+                    continue;
+                }
+                if (preg_match('/^([\p{L}][^\r\n]{2,120}?)\s+(\d+)\s+([0-9\.,]+)\s+([A-Z]{1,6})\s+[0-9\.,]+\s+([0-9\.,]+)\s+([0-9\.,]+)$/iu', $trimmed, $m)) {
+                    $plDesc = trim($m[1]);
+                    if (preg_match('/^(?:DESCRIPTION|ITEM|COMMODITY|MARKS|PORT|VESSEL|CONTAINER|DATE|INVOICE)\b/i', $plDesc)) {
+                        continue;
+                    }
+                    $nw = $this->parseLocalizedNumber($m[5]);
+                    $gw = $this->parseLocalizedNumber($m[6]);
+                    $packingItems[$plNo++] = [
+                        'desc' => $plDesc,
+                        'pkg' => (int) $m[2],
+                        'qty' => $this->parseLocalizedNumber($m[3]),
+                        'unit' => strtoupper(trim($m[4])),
+                        'nw' => $nw,
+                        'gw' => max($nw, $gw),
+                    ];
+                    if ($plNo > 300) {
+                        break;
                     }
                 }
             }
@@ -3392,20 +4142,22 @@ PS1;
                 $fob = $inv['fob_total'];
                 $share = $totalInvFob > 0 ? ($fob / $totalInvFob) : (1.0 / $itemCount);
 
-                $nw = isset($packingItems[$no]['nw'])
-                    ? (float) $packingItems[$no]['nw']
+                $plRow = $packingItems[$no] ?? $this->findMatchingPackingItem($desc, $packingItems);
+
+                $nw = isset($plRow['nw'])
+                    ? (float) $plRow['nw']
                     : ($headerNetto > 0 ? round($headerNetto * $share, 2) : 0.0);
-                $gw = isset($packingItems[$no]['gw'])
-                    ? (float) $packingItems[$no]['gw']
+                $gw = isset($plRow['gw'])
+                    ? (float) $plRow['gw']
                     : ($headerBruto > 0 ? round($headerBruto * $share, 2) : ($nw > 0 ? $nw : 0.0));
 
-                // Klasifikasi otomatis ke BTKI 2022 (prioritaskan HS eksplisit jika ada di dokumen)
-                $explicitHs = $inv['explicit_hs'] ?? null;
+                // Klasifikasi otomatis ke BTKI 2022 (prioritaskan HS eksplisit jika ada di dokumen atau di Packing List)
+                $explicitHs = $inv['explicit_hs'] ?? ($plRow['explicit_hs'] ?? null);
                 $classified = $explicitHs
                     ? $this->hsCodeService->getTariffAndLartas(preg_replace('/[^0-9]/', '', $explicitHs))
                     : $this->hsCodeService->classifyCommodity($desc, $jenisLayanan);
 
-                $rawCiplUnit = trim((string) ($inv['unit'] ?? ($packingItems[$no]['unit'] ?? '')));
+                $rawCiplUnit = trim((string) ($inv['unit'] ?? ($plRow['unit'] ?? '')));
                 $satuanBarang = $this->normalizeSatuanCode(
                     $rawCiplUnit !== '' ? $rawCiplUnit : null,
                     (string) ($classified['satuan'] ?? 'PCE')
@@ -3418,7 +4170,7 @@ PS1;
                     'hs_confidence_score' => $classified['confidence_score'] ?? 0.98,
                     'hs_legal_basis' => mb_substr((string) ($classified['legal'] ?? 'Rule Engine BTKI 2022'), 0, 250),
                     'negara_asal' => mb_substr($defaultOriginCountry, 0, 10),
-                    'jumlah_kemasan' => $packingItems[$no]['pkg'] ?? $inv['pkg'] ?? max(1, (int) round($qty)),
+                    'jumlah_kemasan' => $plRow['pkg'] ?? $inv['pkg'] ?? max(1, (int) round($qty)),
                     'jumlah_satuan' => (float) $qty,
                     'jenis_kemasan' => $defaultPkgCode,
                     'satuan_barang' => $satuanBarang,
@@ -3432,6 +4184,7 @@ PS1;
                     'has_lartas' => $classified['has_lartas'] ?? false,
                     'lartas_info' => $classified['lartas'] ?? 'Non-Lartas',
                     'required_documents' => $classified['required_documents'] ?? [],
+                    'has_explicit_hs' => $explicitHs !== null,
                 ];
             }
 
@@ -3495,14 +4248,116 @@ PS1;
     }
 
     /**
+     * Ekstrak baris item Commercial Invoice yang tidak memiliki nomor urut di awal baris.
+     *
+     * @param  array<int, string>  $lines
+     * @return array<int, array<string, mixed>>
+     */
+    protected function extractUnnumberedInvoiceItems(array $lines, string $currToken, bool $hasInvoicePriceHeader): array
+    {
+        $items = [];
+        $seq = 1;
+        $rowRegex = '/^([\p{L}][^\r\n]{2,140}?)\s+(?:' . $currToken . '\s*)?([0-9][0-9\.,]*)(?:\s*' . $currToken . ')?\s+(?:' . $currToken . '\s*)?([0-9][0-9\.,]*)(?:\s*' . $currToken . ')?$/iu';
+
+        foreach ($lines as $line) {
+            $trimmed = trim((string) $line);
+            if ($trimmed === '') {
+                continue;
+            }
+            if (preg_match('/\b(OCEAN\s*FREIGHT|AIR\s*FREIGHT|FREIGHT|INSURANCE|TOTAL|SUBTOTAL|AMOUNT\s+DUE|GRAND\s+TOTAL|INVOICE\s*NO|BL\s*NO|B\/L|BILL\s+OF\s+LADING|VESSEL|VOYAGE|PORT\s+OF|SHIPPER|CONSIGNEE|IMPORTER|EXPORTER|BANK|SWIFT|ACCOUNT|TAX\s*ID|NPWP)\b|总计|合計|합계/iu', $trimmed)) {
+                continue;
+            }
+
+            $hasCurrencyMarker = strpos($trimmed, '¥') !== false
+                || strpos($trimmed, '￥') !== false
+                || strpos($trimmed, '$') !== false
+                || strpos($trimmed, '€') !== false
+                || strpos($trimmed, '£') !== false
+                || strpos($trimmed, '₩') !== false
+                || (bool) preg_match('/\b(CNY|RMB|USD|EUR|SGD|JPY|AUD|GBP|MYR|KRW|IDR|RM)\b|[元円원]/iu', $trimmed);
+            $isPackingThreeNumericTail = (bool) preg_match('/\s+\d+[,\.]\d{1,3}\s+\d+[,\.]\d{1,3}\s+\d+[,\.]\d{1,3}$/', $trimmed) && !$hasCurrencyMarker;
+
+            if (!$hasCurrencyMarker && !($hasInvoicePriceHeader && !$isPackingThreeNumericTail)) {
+                continue;
+            }
+
+            if (!preg_match($rowRegex, $trimmed, $m)) {
+                $singleRowRegex = '/^([\p{L}\p{N}][^\r\n]{2,160}?)\s+(?:(?:FOB|CIF|CNF|CFR)\s+)?' . $currToken . '\s*([0-9][0-9\.,]*)$/iu';
+                if (!$hasCurrencyMarker || !preg_match($singleRowRegex, $trimmed, $sm)) {
+                    continue;
+                }
+                $m = [$sm[0], $sm[1], '0', $sm[2]];
+            }
+
+            $content = trim($m[1]);
+            if (preg_match('/^\d{1,3}[\.\)]?\s/', $content) || (preg_match('/:/', $content) && !preg_match('/\bHS\s*CODE\b/i', $content))) {
+                // Hindari salah tangkap baris metadata key:value (seperti "DATE: 2026-01-01 100 200")
+                if (!preg_match('/\b(PCS|PC|SET|SETS|UNT|UNIT|KG|KGS|MT|ROLL|ROLLS|CTN|CTNS|PK|PKG|BOX|BAG|DRUM|LTR|MTR)\b/i', $content)) {
+                    continue;
+                }
+            }
+
+            $numA = $this->parseLocalizedNumber($m[2]);
+            $numB = $this->parseLocalizedNumber($m[3]);
+            $trailingCurrencyReversed = (bool) preg_match('/[Â¥¥￥\$\€\£₩元円원]\s*$/u', $trimmed);
+            $unitPrice = $trailingCurrencyReversed ? min($numA, $numB) : $numA;
+            $totalPrice = $trailingCurrencyReversed ? max($numA, $numB) : $numB;
+            if ($totalPrice <= 0) {
+                continue;
+            }
+
+            $explicitHs = null;
+            if (preg_match('/(?:\bHS\s*(?:CODE)?\s*[:\.\-#]*\s*)([0-9]{4}\.[0-9]{2}\.[0-9]{2}|[0-9]{8})\b/i', $content, $hsM)) {
+                $explicitHs = $hsM[1];
+                $content = trim(str_replace($hsM[0], ' ', $content));
+            } elseif (preg_match('/\b([0-9]{4}\.[0-9]{2}\.[0-9]{2}|[0-9]{8})\b/i', $content, $hsM2)) {
+                $explicitHs = $hsM2[1];
+                $content = trim(str_replace($hsM2[0], ' ', $content));
+            } elseif (preg_match('/\bHS\s*(?:CODE)?\s*[:\.\-#]*\s*([0-9Oo]{4})[\.\s]+([0-9Oo]{2})[\.\s]+([0-9Oo]{2})\b/i', $content, $hsSpaced)) {
+                $d1 = str_ireplace(['O', 'o'], '0', $hsSpaced[1]);
+                $d2 = str_ireplace(['O', 'o'], '0', $hsSpaced[2]);
+                $d3 = str_ireplace(['O', 'o'], '0', $hsSpaced[3]);
+                $explicitHs = "{$d1}.{$d2}.{$d3}";
+                $content = trim(str_replace($hsSpaced[0], ' ', $content));
+            }
+            $content = trim((string) preg_replace('/\b[0-9][0-9\.,]*\s*(?:KGS?|KG|CBM)\b|\b(?:NW|GW|N\.W\.|G\.W\.)\s*[:\.]?\s*[0-9][0-9\.,]*\b/i', ' ', $content));
+            $content = trim((string) preg_replace('/\s+/', ' ', $content));
+
+            $parsedUnitQty = $this->extractInvoiceQuantityAndUnit($content, $unitPrice, $totalPrice);
+            // Untuk baris tanpa nomor urut, pastikan memiliki satuan / kuantitas yang masuk akal atau hitungan harga konsisten
+            if ($parsedUnitQty['unit'] === null && $unitPrice > 0 && abs(($parsedUnitQty['qty'] * $unitPrice) - $totalPrice) > max(1.0, $totalPrice * 0.1)) {
+                continue;
+            }
+
+            $items[$seq] = [
+                'no' => $seq,
+                'desc' => $parsedUnitQty['desc'],
+                'pkg' => $parsedUnitQty['pkg'],
+                'qty' => $parsedUnitQty['qty'],
+                'unit' => $parsedUnitQty['unit'],
+                'unit_price' => $unitPrice,
+                'fob_total' => $totalPrice,
+                'explicit_hs' => $explicitHs,
+            ];
+            $seq++;
+            if ($seq > 200) {
+                break;
+            }
+        }
+
+        return $items;
+    }
+
+    /**
      * Parsing dan pencocokan Packing List dari UploadedFile, path berkas, atau teks mentah.
      *
      * @param \Illuminate\Http\UploadedFile|string $fileOrContent
      * @param string $direction
      * @param string|null $model
+     * @param bool|string $useAi  true (strict AI), false (100% offline), 'auto' (AI jika tersedia, fallback offline)
      * @return array<string, mixed>
      */
-    public function parsePackingListContent(UploadedFile|string $fileOrContent, string $direction = 'IMPORT_BC20', ?string $model = null): array
+    public function parsePackingListContent(UploadedFile|string $fileOrContent, string $direction = 'IMPORT_BC20', ?string $model = null, bool|string $useAi = true): array
     {
         $this->ensurePdfParserAutoloaded();
         $text = '';
@@ -3516,7 +4371,7 @@ PS1;
             }
         }
 
-        return $this->parsePackingListText($text, $direction, $model);
+        return $this->parsePackingListText($text, $direction, $model, $useAi);
     }
 
     /**
@@ -3525,15 +4380,43 @@ PS1;
      * @param string $rawText
      * @param string $direction
      * @param string|null $model
+     * @param bool|string $useAi  true (fail-closed AI), false (100% offline), 'auto' (AI jika tersedia, fallback offline)
      * @return array<string, mixed>
      */
-    public function parsePackingListText(string $rawText, string $direction = 'IMPORT_BC20', ?string $model = null): array
+    public function parsePackingListText(string $rawText, string $direction = 'IMPORT_BC20', ?string $model = null, bool|string $useAi = true): array
     {
         if (empty(trim($rawText))) {
             return [
                 'success' => false,
                 'message' => 'Konten teks packing list kosong.',
             ];
+        }
+
+        $modeStr = is_bool($useAi) ? ($useAi ? 'true' : 'false') : strtolower(trim((string) $useAi));
+        if ($modeStr === 'false' || $modeStr === '0' || $modeStr === 'off') {
+            return $this->parsePackingListOffline($rawText, $direction);
+        }
+
+        if ($modeStr === 'auto') {
+            if (!$this->isAiServiceAvailable()) {
+                return $this->parsePackingListOffline($rawText, $direction);
+            }
+            try {
+                /** @var \App\Services\Ai\OpenAiCustomsService $aiService */
+                $aiService = app(\App\Services\Ai\OpenAiCustomsService::class);
+                $result = $aiService->matchPackingList($rawText, $model, $direction);
+                if (!empty($result['success'])) {
+                    $result['extraction_mode'] = 'AI_HYBRID';
+                    return $result;
+                }
+                $offline = $this->parsePackingListOffline($rawText, $direction);
+                $offline['ai_warning'] = $result['error'] ?? $result['message'] ?? 'AI gagal memproses, dialihkan ke Rule Engine Tanpa-AI.';
+                return $offline;
+            } catch (\Throwable $e) {
+                $offline = $this->parsePackingListOffline($rawText, $direction);
+                $offline['ai_warning'] = 'AI error (' . $e->getMessage() . '), dialihkan ke Rule Engine Tanpa-AI.';
+                return $offline;
+            }
         }
 
         /** @var \App\Services\Ai\OpenAiCustomsService $aiService */
@@ -3549,6 +4432,68 @@ PS1;
         }
 
         return $result;
+    }
+
+    /**
+     * Ekstraksi & pencocokan HS Code BTKI 2022 Packing List 100% offline tanpa AI.
+     *
+     * @return array<string, mixed>
+     */
+    protected function parsePackingListOffline(string $rawText, string $direction = 'IMPORT_BC20'): array
+    {
+        $isExport = str_contains(strtoupper($direction), 'EXPORT') || str_contains(strtoupper($direction), 'EKSPORT') || str_contains(strtoupper($direction), '30');
+        $jenisLayanan = $isExport ? 'EKSPORT_BC30' : 'IMPORT_BC20';
+
+        $packages = $this->detectPackagingAndWeights($rawText);
+        $commercial = $this->detectCommercialValues($rawText, $isExport);
+        $exporter = $this->detectExporter($rawText, $isExport);
+        $localClient = $this->detectLocalClientCandidate($rawText, $isExport);
+        $commercial['exporter_country'] = $exporter['country'] ?? ($isExport ? 'ID' : null);
+
+        $invHeader = $this->detectInvoiceHeader($rawText);
+        $ports = $this->detectPorts($rawText, $isExport);
+        $items = $this->detectCargoItems($rawText, $jenisLayanan, $packages, $commercial, null, false);
+
+        $hasAnyLartas = false;
+        $allDocs = [];
+        foreach ($items as $it) {
+            if (!empty($it['has_lartas'])) {
+                $hasAnyLartas = true;
+            }
+            foreach (($it['required_documents'] ?? []) as $d) {
+                $code = is_array($d) ? ($d['kode'] ?? $d['code'] ?? md5(json_encode($d))) : (string) $d;
+                $allDocs[$code] = $d;
+            }
+        }
+
+        $totalKemasan = collect($items)->sum(fn ($i) => (int) ($i['jumlah_kemasan'] ?? 0)) ?: (int) ($packages['total_kemasan'] ?? 0);
+        $totalBruto = round((float) (collect($items)->sum(fn ($i) => (float) ($i['berat_bruto'] ?? 0)) ?: ($packages['total_bruto'] ?? 0)), 2);
+        $totalNetto = round((float) (collect($items)->sum(fn ($i) => (float) ($i['berat_netto'] ?? 0)) ?: ($packages['total_netto'] ?? 0)), 2);
+        $totalFob = round((float) (collect($items)->sum(fn ($i) => (float) ($i['nilai_fob'] ?? 0)) ?: ($commercial['fob'] ?? $commercial['value'] ?? 0)), 2);
+
+        return [
+            'success' => true,
+            'extraction_mode' => 'RULE_ENGINE_NO_AI',
+            'detected_type' => $isExport ? 'EXPORT' : 'IMPORT',
+            'direction' => $jenisLayanan,
+            'shipper_name' => $isExport ? ($localClient['name'] ?? null) : ($exporter['name'] ?? null),
+            'consignee_name' => $isExport ? ($exporter['name'] ?? null) : ($localClient['name'] ?? null),
+            'invoice_number' => $invHeader['number'] ?? null,
+            'port_of_loading' => $ports['pol'] ?? $ports['pol_code'] ?? null,
+            'port_of_discharge' => $ports['pod'] ?? $ports['pod_code'] ?? null,
+            'analysis_summary' => 'Ekstraksi & klasifikasi BTKI 2022 dijalankan secara lokal menggunakan Rule Engine Offline (Tanpa AI).',
+            'items_count' => count($items),
+            'items' => $items,
+            'totals' => [
+                'total_kemasan' => $totalKemasan,
+                'total_bruto' => $totalBruto,
+                'total_netto' => $totalNetto,
+                'total_fob' => $totalFob,
+                'currency' => $commercial['currency'] ?? 'USD',
+            ],
+            'has_lartas' => $hasAnyLartas,
+            'required_customs_documents' => array_values($allDocs),
+        ];
     }
 
     /**
@@ -3681,7 +4626,7 @@ PS1;
      *
      * @return array{combined_text:string,file_names:array<int,string>,bundle_files_detected:array<int,array<string,mixed>>,has_image_only:bool}
      */
-    protected function expandAndClassifyBundle(array $files): array
+    protected function expandAndClassifyBundle(array $files, bool $includeVisionImages = false): array
     {
         $combinedText = '';
         $fileNames = [];
@@ -3789,6 +4734,12 @@ PS1;
                             }
                             $fileNames[] = $subName;
                             $combinedText .= "\n--- FILE: {$subName} ({$classified['doc_type']}) ---\n" . $text;
+                            $pdfPageUrls = ($includeVisionImages && $subExt === 'pdf' && (!empty($extractedRes['needs_vision_render']) || $isEmptyText || !empty($extractedRes['ocr_used'])))
+                                ? $this->renderPdfPagesAsDataUrls($extractedPath, 4)
+                                : [];
+                            $subImageUrl = in_array($subExt, ['jpg', 'jpeg', 'png', 'webp', 'bmp'], true)
+                                ? $this->buildImageDataUrl($subMime, $bytes)
+                                : ($pdfPageUrls[0] ?? null);
                             $filesData[] = [
                                 'filename' => $subName,
                                 'name' => $subName,
@@ -3797,7 +4748,8 @@ PS1;
                                 'text' => $text,
                                 'pages' => $extractedRes['pages'],
                                 'ocr_used' => !empty($extractedRes['ocr_used']),
-                                'image_data_url' => in_array($subExt, ['jpg', 'jpeg', 'png', 'webp', 'bmp'], true) ? $this->buildImageDataUrl($subMime, $bytes) : null,
+                                'image_data_url' => $subImageUrl,
+                                'image_data_urls' => !empty($pdfPageUrls) ? $pdfPageUrls : ($subImageUrl ? [$subImageUrl] : []),
                             ];
                             $bundleFilesDetected[] = array_merge($classified, [
                                 'filename' => $subName,
@@ -3836,12 +4788,19 @@ PS1;
                 }
 
                 $imageDataUrl = null;
+                $imageDataUrls = [];
                 if (in_array($ext, ['jpg', 'jpeg', 'png', 'webp', 'bmp'], true) && $filePath && is_file($filePath) && (filesize($filePath) ?: 0) <= 6 * 1024 * 1024) {
                     $rawBytes = @file_get_contents($filePath);
                     if ($rawBytes !== false) {
                         $detectedMime = @mime_content_type($filePath) ?: $mime;
                         $imageDataUrl = $this->buildImageDataUrl((string) $detectedMime, $rawBytes);
+                        if ($imageDataUrl !== null) {
+                            $imageDataUrls = [$imageDataUrl];
+                        }
                     }
+                } elseif ($includeVisionImages && $ext === 'pdf' && $filePath && is_file($filePath) && (!empty($extractedRes['needs_vision_render']) || $isEmptyText || !empty($extractedRes['ocr_used']))) {
+                    $imageDataUrls = $this->renderPdfPagesAsDataUrls($filePath, 4);
+                    $imageDataUrl = $imageDataUrls[0] ?? null;
                 }
 
                 $fileNames[] = $origName;
@@ -3855,6 +4814,7 @@ PS1;
                     'pages' => $pages,
                     'ocr_used' => !empty($extractedRes['ocr_used']),
                     'image_data_url' => $imageDataUrl,
+                    'image_data_urls' => $imageDataUrls,
                 ];
                 $bundleFilesDetected[] = array_merge($classified, [
                     'filename' => $origName,
@@ -4440,7 +5400,189 @@ PS1;
     }
 
     /**
-     * Normalisasi, deduplikasi, dan validasi format ISO 6346 nomor kontainer.
+     * Gabungkan baris item tabel Invoice/Packing List yang terbungkus 2 hingga 4 baris saat parsing PDF/OCR.
+     *
+     * @param  array<int, string>  $rawLines
+     * @return array<int, string>
+     */
+    protected function mergeWrappedItemLines(array $rawLines): array
+    {
+        $merged = [];
+        $count = count($rawLines);
+        $i = 0;
+
+        while ($i < $count) {
+            $cur = trim((string) $rawLines[$i]);
+            if ($cur === '') {
+                $merged[] = $rawLines[$i];
+                $i++;
+                continue;
+            }
+
+            if (
+                preg_match('/^\d{1,3}[\.\)]?\s+[\p{L}]/u', $cur)
+                && !preg_match('/\s+[0-9][0-9\.,]*\s+[0-9][0-9\.,]*$/', $cur)
+            ) {
+                $combined = $cur;
+                $consumed = 1;
+                while (($i + $consumed) < $count && $consumed <= 3) {
+                    $next = trim((string) $rawLines[$i + $consumed]);
+                    if (
+                        $next === ''
+                        || preg_match('/^\d{1,3}[\.\)]?\s+[\p{L}]/u', $next)
+                        || preg_match('/^(?:TOTAL|SUBTOTAL|GRAND\s+TOTAL|COMMERCIAL\s+INVOICE|PACKING\s+LIST|BILL\s+OF\s+LADING|CONSIGNEE|SHIPPER|EXPORTER|IMPORTER)\b/iu', $next)
+                    ) {
+                        break;
+                    }
+                    $combined .= ' ' . $next;
+                    $consumed++;
+                    if (preg_match('/[0-9][0-9\.,]*\s*(?:¥|￥|\$|€|£|USD|CNY|RMB|EUR|SGD|JPY|IDR|KGS?|PCS|MT|CTN|PK)$/iu', $next)
+                        || preg_match('/\s+[0-9][0-9\.,]*\s+[0-9][0-9\.,]*$/', $combined)) {
+                        break;
+                    }
+                }
+                if ($consumed > 1 && preg_match('/[0-9][0-9\.,]*\s*(?:¥|￥|\$|€|£|USD|CNY|RMB|EUR|SGD|JPY|IDR|KGS?|PCS|MT|CTN|PK)/iu', $combined)) {
+                    $merged[] = $combined;
+                    $i += $consumed;
+                    continue;
+                }
+            }
+
+            // Juga dukung baris item tanpa nomor urut yang terpecah menjadi 2-4 baris sebelum baris HS CODE / harga
+            if (
+                preg_match('/^[\p{L}][\p{L}0-9\s\-\/\(\),\.]{3,90}$/u', $cur)
+                && !str_contains($cur, ':')
+                && !preg_match('/^(?:BILL\s+OF\s+LADING|COMMERCIAL\s+INVOICE|PACKING\s+LIST|TOTAL|SUBTOTAL|GRAND\s+TOTAL|CONSIGNEE|SHIPPER|EXPORTER|IMPORTER|NOTIFY|PORT|VESSEL|VOYAGE|CONTAINER|DATE|UNIT\s+PRICE|DESCRIPTION|COMMODITY)\b/iu', $cur)
+                && !preg_match('/(?:¥|￥|\$|€|£|USD|CNY|RMB|EUR|SGD|JPY|IDR|[0-9][0-9\.,]*\s+[0-9][0-9\.,]*$)/iu', $cur)
+            ) {
+                $combined = $cur;
+                $consumed = 1;
+                $foundPriceTail = false;
+                while (($i + $consumed) < $count && $consumed <= 3) {
+                    $next = trim((string) $rawLines[$i + $consumed]);
+                    if (
+                        $next === ''
+                        || preg_match('/^\d{1,3}[\.\)]?\s+[\p{L}]/u', $next)
+                        || preg_match('/^(?:TOTAL|SUBTOTAL|GRAND\s+TOTAL|COMMERCIAL\s+INVOICE|PACKING\s+LIST|BILL\s+OF\s+LADING|CONSIGNEE|SHIPPER|EXPORTER|IMPORTER|DATE|PORT\s+OF)\b/iu', $next)
+                        || (str_contains($next, ':') && !preg_match('/\bHS\s*CODE\b/i', $next))
+                    ) {
+                        break;
+                    }
+                    $combined .= ' ' . $next;
+                    $consumed++;
+                    if (preg_match('/(?:¥|￥|\$|€|£|USD|CNY|RMB|EUR|SGD|JPY|IDR).*[0-9]/iu', $next)
+                        || preg_match('/\s+[0-9][0-9\.,]*\s+[0-9][0-9\.,]*$/', $next)) {
+                        $foundPriceTail = true;
+                        break;
+                    }
+                }
+                if ($foundPriceTail && $consumed > 1) {
+                    $merged[] = $combined;
+                    $i += $consumed;
+                    continue;
+                }
+            }
+
+            $merged[] = $rawLines[$i];
+            $i++;
+        }
+
+        return $merged;
+    }
+
+    /**
+     * Pencocokan fuzzy baris Packing List berdasarkan token uraian barang saat nomor baris berbeda dari Invoice.
+     *
+     * @param  array<int, array<string, mixed>>  $packingItems
+     * @return array<string, mixed>|null
+     */
+    protected function findMatchingPackingItem(string $invoiceDesc, array $packingItems): ?array
+    {
+        $tokens = array_values(array_filter(preg_split('/[^A-Z0-9]+/', strtoupper($invoiceDesc)) ?: [], fn ($t) => strlen($t) >= 2));
+        if (empty($tokens)) {
+            return null;
+        }
+
+        $best = null;
+        $bestScore = 0;
+        foreach ($packingItems as $pl) {
+            $plDesc = strtoupper(trim((string) ($pl['desc'] ?? '')));
+            if ($plDesc === '') {
+                continue;
+            }
+            $matches = 0;
+            foreach ($tokens as $tok) {
+                if (str_contains($plDesc, $tok)) {
+                    $matches++;
+                }
+            }
+            $score = (int) round(($matches / count($tokens)) * 100);
+            if ($score >= 60 && $score > $bestScore) {
+                $bestScore = $score;
+                $best = $pl;
+            }
+        }
+
+        return $best;
+    }
+
+    /**
+     * Terapkan Kamus HS Code per Klien (client_hs_codes) untuk komoditas rutin yang belum memiliki HS eksplisit dari dokumen.
+     *
+     * @param  array<int, array<string, mixed>>  $items
+     * @return array<int, array<string, mixed>>
+     */
+    protected function applyClientHsDictionary(array $items, string $clientId, bool $isExport): array
+    {
+        try {
+            $clientHsList = ClientHsCode::with('hsCode')
+                ->where('client_id', $clientId)
+                ->get();
+        } catch (\Throwable) {
+            return $items;
+        }
+
+        if ($clientHsList->isEmpty()) {
+            return $items;
+        }
+
+        foreach ($items as &$item) {
+            if (!empty($item['has_explicit_hs'])) {
+                continue;
+            }
+            $desc = mb_strtolower(trim((string) ($item['uraian_barang'] ?? '')), 'UTF-8');
+            if ($desc === '') {
+                continue;
+            }
+            foreach ($clientHsList as $ch) {
+                $clientDesc = mb_strtolower(trim((string) ($ch->uraian_barang_client ?? '')), 'UTF-8');
+                if ($clientDesc !== '' && ($desc === $clientDesc || str_contains($desc, $clientDesc) || str_contains($clientDesc, $desc))) {
+                    if ($ch->hsCode?->code) {
+                        $item['kode_hs'] = $ch->hsCode->code;
+                        $item['hs_confidence_score'] = 1.0;
+                        $item['hs_legal_basis'] = 'Kamus HS Code Klien (BTKI 2022)';
+                        if (!empty($ch->negara_asal_default) && !$isExport && empty($item['negara_asal'])) {
+                            $item['negara_asal'] = strtoupper((string) $ch->negara_asal_default);
+                        }
+                        $item['tarif_bm_persen'] = (float) ($ch->tarif_bm_persen ?? $ch->hsCode->duty_bm ?? $item['tarif_bm_persen'] ?? 0.0);
+                        $item['tarif_ppn_persen'] = (float) ($ch->tarif_ppn_persen ?? $ch->hsCode->duty_ppn ?? $item['tarif_ppn_persen'] ?? 11.0);
+                        $item['tarif_pph_persen'] = (float) ($ch->tarif_pph_persen ?? $ch->hsCode->duty_pph ?? $item['tarif_pph_persen'] ?? 2.5);
+                        if ($ch->hsCode->has_lartas !== null) {
+                            $item['has_lartas'] = (bool) $ch->hsCode->has_lartas;
+                            $item['lartas_info'] = $ch->hsCode->lartas_desc ?: ($item['has_lartas'] ? 'Lartas Terdaftar' : 'Non-Lartas');
+                        }
+                    }
+                    break;
+                }
+            }
+        }
+        unset($item);
+
+        return $items;
+    }
+
+    /**
+     * Normalisasi, deduplikasi, perbaikan typo OCR, dan validasi format + checksum ISO 6346 nomor kontainer.
      */
     protected function normalizeAndValidateContainers(string $rawNumbers): array
     {
@@ -4448,14 +5590,30 @@ PS1;
         $tokens = preg_split('/[\s,;|\/]+/', $stripped) ?: [];
         $unique = [];
         $invalid = [];
+        $checksumValid = [];
+        $checksumInvalid = [];
 
         foreach ($tokens as $token) {
-            $clean = preg_replace('/[^A-Z0-9]/', '', $token);
+            $clean = preg_replace('/[^A-Z0-9]/', '', $token) ?? '';
             if ($clean === '' || strlen($clean) < 10) {
                 continue;
             }
+            if (strlen($clean) === 11 && !preg_match('/^[A-Z]{4}\d{7}$/', $clean)) {
+                $prefix4 = strtr(substr($clean, 0, 4), ['0' => 'O', '1' => 'I', '5' => 'S', '8' => 'B', '2' => 'Z']);
+                $digits7 = strtr(substr($clean, 4, 7), ['O' => '0', 'Q' => '0', 'D' => '0', 'I' => '1', 'L' => '1', 'Z' => '2', 'S' => '5', 'B' => '8']);
+                $repaired = $prefix4 . $digits7;
+                if (preg_match('/^[A-Z]{3}[UJZ]\d{7}$/', $repaired) && $this->isValidIso6346Checksum($repaired)) {
+                    $clean = $repaired;
+                }
+            }
+
             if (preg_match('/^[A-Z]{4}\d{7}$/', $clean)) {
                 $unique[$clean] = $clean;
+                if ($this->isValidIso6346Checksum($clean)) {
+                    $checksumValid[$clean] = $clean;
+                } else {
+                    $checksumInvalid[$clean] = $clean;
+                }
             } else {
                 $invalid[$clean] = $clean;
             }
@@ -4464,7 +5622,34 @@ PS1;
         return [
             'valid_numbers' => array_values($unique),
             'invalid_numbers' => array_values($invalid),
+            'checksum_valid_numbers' => array_values($checksumValid),
+            'checksum_invalid_numbers' => array_values($checksumInvalid),
         ];
+    }
+
+    /**
+     * Verifikasi check digit ISO 6346 (digit ke-11) untuk nomor peti kemas 11 karakter.
+     */
+    protected function isValidIso6346Checksum(string $containerNo): bool
+    {
+        if (!preg_match('/^[A-Z]{4}\d{7}$/', $containerNo)) {
+            return false;
+        }
+        $letterValues = [
+            'A' => 10, 'B' => 12, 'C' => 13, 'D' => 14, 'E' => 15, 'F' => 16, 'G' => 17,
+            'H' => 18, 'I' => 19, 'J' => 20, 'K' => 21, 'L' => 23, 'M' => 24, 'N' => 25,
+            'O' => 26, 'P' => 27, 'Q' => 28, 'R' => 29, 'S' => 30, 'T' => 31, 'U' => 32,
+            'V' => 34, 'W' => 35, 'X' => 36, 'Y' => 37, 'Z' => 38,
+        ];
+        $weightedSum = 0;
+        for ($i = 0; $i < 10; $i++) {
+            $ch = $containerNo[$i];
+            $val = $i < 4 ? ($letterValues[$ch] ?? 0) : (int) $ch;
+            $weightedSum += $val * (1 << $i);
+        }
+        $expected = ($weightedSum % 11) % 10;
+
+        return $expected === (int) $containerNo[10];
     }
 
     /**
@@ -4722,7 +5907,7 @@ PS1;
                 continue;
             }
 
-            // Deteksi pemisah CSV / Pipe / Tab
+            // Deteksi pemisah CSV / Pipe / Tab / Multi-Space (pdftotext -layout & WinRT spatial OCR)
             $cols = [];
             if (substr_count($trimmed, "\t") >= 2) {
                 $cols = array_map('trim', explode("\t", $trimmed));
@@ -4732,6 +5917,15 @@ PS1;
                 $cols = array_map('trim', explode(';', $trimmed));
             } elseif (preg_match_all('/,(?!\d{2,3}(?:\s|$))/', $trimmed) >= 2) {
                 $cols = array_map('trim', str_getcsv($trimmed));
+            } else {
+                if (preg_match('/^(?:INVOICE|BL|B\/L|DATE|ETA|ETD|PORT|VESSEL|VOYAGE|SHIPPER|CONSIGNEE|IMPORTER|EXPORTER|NOTIFY|PAGE)\b\s*[:#]/iu', $trimmed)) {
+                    continue;
+                }
+                $spaceCols = preg_split('/\s{2,}/u', $trimmed) ?: [];
+                $isTableHeader = (bool) preg_match('/^(?:NO\.?|ITEM|POS|SEQ|DESCRIPTION|URAIAN|COMMODITY|GOODS|品名|品目|품명)\b/iu', $trimmed);
+                if (count($spaceCols) >= 3 && ($isTableHeader || !empty($headerMap) || preg_match('/\d/', (string) end($spaceCols)))) {
+                    $cols = array_map('trim', $spaceCols);
+                }
             }
 
             if (count($cols) < 3) {
@@ -4848,5 +6042,55 @@ PS1;
         }
 
         return $items;
+    }
+
+    /**
+     * Ekstraksi ringkas 1 dokumen secara penuh (100% Tanpa AI) untuk BatchImportService & MCP tools.
+     *
+     * @return array<string, mixed>
+     */
+    public function extractSingleDocumentSummary(string $text, ?string $origName = null, bool $isExport = false, ?string $clientId = null): array
+    {
+        $fileNames = $origName ? [$origName] : [];
+        $vendor = $this->detectShippingVendor($text, $fileNames);
+        $blNumber = $this->detectBlNumber($text, $fileNames, $vendor);
+        $invoiceHeader = $this->detectInvoiceHeader($text);
+        $ports = $this->detectPorts($text, $isExport);
+        $containers = $this->detectContainers($text, $fileNames, $vendor);
+        $normalizedCont = $this->normalizeAndValidateContainers((string) ($containers['numbers'] ?? ''));
+        $packages = $this->detectPackagingAndWeights($text);
+        if (($packages['total_netto'] ?? 0) > ($packages['total_bruto'] ?? 0) && ($packages['total_bruto'] ?? 0) > 0) {
+            [$packages['total_bruto'], $packages['total_netto']] = [$packages['total_netto'], $packages['total_bruto']];
+        }
+        $exporter = $this->detectExporter($text, $isExport);
+        $localClient = $this->detectLocalClientCandidate($text, $isExport);
+        $commercial = $this->detectCommercialValues($text, $isExport);
+        $commercial['exporter_country'] = $exporter['country'] ?? ($isExport ? 'ID' : null);
+
+        $jenisLayanan = $isExport ? 'EKSPORT_BC30' : 'IMPORT_BC20';
+        $items = $this->detectCargoItems($text, $jenisLayanan, $packages, $commercial, null, false);
+        if (!empty($items) && $clientId) {
+            $items = $this->applyClientHsDictionary($items, $clientId, $isExport);
+        }
+
+        return [
+            'bl_number' => $blNumber,
+            'invoice_number' => $invoiceHeader['number'] ?? null,
+            'invoice_date' => $invoiceHeader['date'] ?? null,
+            'pol_code' => $ports['pol_code'] ?? $ports['pol'] ?? null,
+            'pod_code' => $ports['pod_code'] ?? $ports['pod'] ?? null,
+            'nomor_kontainer' => !empty($normalizedCont['valid_numbers']) ? implode(', ', $normalizedCont['valid_numbers']) : ($containers['numbers'] ?? null),
+            'total_kontainer' => (int) ($containers['count'] ?? 0),
+            'importer_name' => $localClient['name'] ?? null,
+            'importer_npwp' => $localClient['npwp'] ?? null,
+            'exporter_name' => $exporter['name'] ?? null,
+            'exporter_country' => $exporter['country'] ?? null,
+            'currency' => $commercial['currency'] ?? 'USD',
+            'total_value' => (float) ($commercial['value'] ?? 0),
+            'total_bruto' => (float) ($packages['total_bruto'] ?? 0),
+            'total_netto' => (float) ($packages['total_netto'] ?? 0),
+            'total_kemasan' => (int) ($packages['total_kemasan'] ?? 0),
+            'items' => $items,
+        ];
     }
 }

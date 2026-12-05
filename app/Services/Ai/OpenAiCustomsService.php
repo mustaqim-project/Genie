@@ -38,6 +38,72 @@ class OpenAiCustomsService
         $this->hsCodeService = $hsCodeService;
     }
 
+    public function isEnabled(): bool
+    {
+        try {
+            if (Schema::hasTable('system_settings') && class_exists(\App\Models\SystemSetting::class)) {
+                $flag = \App\Models\SystemSetting::get('ai_enabled');
+                if ($flag !== null && $flag !== '') {
+                    return filter_var($flag, FILTER_VALIDATE_BOOLEAN);
+                }
+            }
+        } catch (\Throwable) {
+        }
+
+        $cfgEnabled = config('ai.enabled');
+        if ($cfgEnabled !== null) {
+            return filter_var($cfgEnabled, FILTER_VALIDATE_BOOLEAN);
+        }
+
+        return true;
+    }
+
+    public function isConfigured(): bool
+    {
+        return $this->endpoint !== ''
+            && $this->apiKey !== ''
+            && self::isSafeExternalEndpoint($this->endpoint);
+    }
+
+    public function isAvailable(): bool
+    {
+        return $this->isEnabled() && $this->isConfigured();
+    }
+
+    public function isAutoEnablePreferred(): bool
+    {
+        try {
+            if (Schema::hasTable('system_settings') && class_exists(\App\Models\SystemSetting::class)) {
+                $flag = \App\Models\SystemSetting::get('ai_auto_enable');
+                if ($flag !== null && $flag !== '') {
+                    return filter_var($flag, FILTER_VALIDATE_BOOLEAN);
+                }
+            }
+        } catch (\Throwable) {
+        }
+
+        return (bool) config('ai.auto_enable', false);
+    }
+
+    /**
+     * Ringkasan status ketersediaan Gateway AI untuk UI, Controller, dan MCP.
+     *
+     * @return array<string, mixed>
+     */
+    public function getAvailabilitySummary(): array
+    {
+        return [
+            'enabled' => $this->isEnabled(),
+            'configured' => $this->isConfigured(),
+            'available' => $this->isAvailable(),
+            'auto_enable' => $this->isAutoEnablePreferred(),
+            'provider' => $this->getProvider(),
+            'endpoint' => $this->endpoint,
+            'default_model' => $this->defaultModel,
+            'api_key_masked' => $this->getMaskedApiKey(),
+        ];
+    }
+
     public function getEndpoint(): string
     {
         return $this->endpoint;
@@ -364,29 +430,54 @@ class OpenAiCustomsService
             'temperature' => $temperature,
         ];
 
-        try {
-            $httpResponse = Http::withToken($this->apiKey)
-                ->withHeaders([
-                    'Accept' => 'application/json, text/event-stream',
-                ])
-                ->timeout($this->timeout)
-                ->post($url, $payload);
+        $hasImagePayload = false;
+        foreach ($messages as $msg) {
+            if (is_array($msg['content'] ?? null)) {
+                $hasImagePayload = true;
+                break;
+            }
+        }
+        $effectiveTimeout = $hasImagePayload ? max($this->timeout, 90) : $this->timeout;
+        $maxAttempts = 2;
+        $httpCode = 0;
+        $response = '';
 
-            $httpCode = $httpResponse->status();
-            $response = $httpResponse->body();
+        for ($attempt = 1; $attempt <= $maxAttempts; $attempt++) {
+            try {
+                $httpResponse = Http::withToken($this->apiKey)
+                    ->withHeaders([
+                        'Accept' => 'application/json, text/event-stream',
+                    ])
+                    ->timeout($effectiveTimeout)
+                    ->post($url, $payload);
 
-            if ($httpCode !== 200 || empty($response)) {
+                $httpCode = $httpResponse->status();
+                $response = $httpResponse->body();
+
+                if ($httpCode === 200 && !empty($response)) {
+                    break;
+                }
+
+                if (in_array($httpCode, [429, 502, 503, 504], true) && $attempt < $maxAttempts) {
+                    usleep(250000);
+                    continue;
+                }
+
                 $msg = "HTTP {$httpCode}: " . substr(strip_tags((string) $response), 0, 300);
                 return [
                     'success' => false,
                     'error' => $msg,
                 ];
+            } catch (\Throwable $e) {
+                if ($attempt < $maxAttempts && str_contains(strtolower($e->getMessage()), 'timed out')) {
+                    usleep(200000);
+                    continue;
+                }
+                return [
+                    'success' => false,
+                    'error' => 'HTTP Client Error: ' . $e->getMessage(),
+                ];
             }
-        } catch (\Throwable $e) {
-            return [
-                'success' => false,
-                'error' => 'HTTP Client Error: ' . $e->getMessage(),
-            ];
         }
 
         // 1. Coba decode respon standar JSON OpenAI
@@ -587,11 +678,21 @@ SYS;
                 $allLartasDocs[$rd['kode_dokumen']] = $rd;
             }
 
-            $kemasanQty = (int) ($item['jumlah_kemasan'] ?? 1);
+            $kemasanQty = max(1, (int) ($item['jumlah_kemasan'] ?? 1));
             $kemasanJenis = strtoupper(trim((string) ($item['jenis_kemasan'] ?? 'CTN')));
             $bruto = (float) ($item['berat_bruto'] ?? 0.0);
             $netto = (float) ($item['berat_netto'] ?? $bruto);
             $fob = (float) ($item['nilai_fob'] ?? 0.0);
+            $unitPrice = (float) ($item['unit_price'] ?? 0.0);
+            $qtySatuan = (float) ($item['jumlah_satuan'] ?? ($item['qty'] ?? $kemasanQty));
+            if ($unitPrice > 0 && $fob > 0 && $qtySatuan > 0) {
+                if (abs($qtySatuan * 1000.0 * $unitPrice - $fob) / max(1.0, $fob) <= 0.02 && abs($qtySatuan * $unitPrice - $fob) / max(1.0, $fob) > 0.15) {
+                    $qtySatuan *= 1000.0;
+                }
+            }
+            $satuanCipl = strtoupper(trim((string) ($item['satuan_cipl'] ?? ($item['unit'] ?? ''))));
+            $satuanBarang = strtoupper(trim((string) ($item['satuan_barang'] ?? ($officialTariff['satuan'] ?? 'PCE')))) ?: 'PCE';
+            $negaraAsal = strtoupper(trim((string) ($item['negara_asal'] ?? '')));
             $itemValuta = strtoupper(trim((string) ($item['kode_valuta'] ?? 'USD')));
             if ($itemValuta) {
                 $valuta = $itemValuta;
@@ -610,8 +711,13 @@ SYS;
                 'hs_confidence_score' => (float) ($item['hs_confidence_score'] ?? 0.98),
                 'hs_legal_basis' => $officialTariff['legal'] ?? ($item['hs_legal_basis'] ?? 'BTKI 2022 Pos Tarif DJBC'),
                 'hs_reasoning' => $item['hs_reasoning'] ?? ($officialTariff['desc'] ?? null),
-                'jumlah_kemasan' => max(1, $kemasanQty),
+                'negara_asal' => $negaraAsal !== '' ? mb_substr($negaraAsal, 0, 10) : null,
+                'jumlah_kemasan' => $kemasanQty,
                 'jenis_kemasan' => $kemasanJenis ?: 'CTN',
+                'jumlah_satuan' => round($qtySatuan, 4),
+                'satuan_barang' => $satuanBarang,
+                'satuan_cipl' => $satuanCipl !== '' ? $satuanCipl : null,
+                'unit_price' => round($unitPrice, 4),
                 'berat_bruto' => round($bruto, 2),
                 'berat_netto' => round($netto, 2),
                 'nilai_fob' => round($fob, 2),
@@ -784,13 +890,17 @@ OUTPUT HANYA JSON VALID MURNI:
       "vessel_flag": "Kode negara 2 huruf ISO bendera kapal (SG, PA, LR, ID, dll) jika tertera, atau null",
   "port_of_loading": "Kode atau nama pelabuhan muat (contoh: CNYTN / NINGBO)",
   "port_of_discharge": "Kode atau nama pelabuhan bongkar (contoh: IDTPP / TANJUNG PRIOK)",
+  "place_of_delivery": "Tempat penyerahan akhir jika tertera atau null",
+  "transport_mode": "1 untuk Laut / 4 untuk Udara",
   "eta": "YYYY-MM-DD atau null",
   "etd": "YYYY-MM-DD atau null",
+  "sc_po_number": "Nomor Sales Contract / Purchase Order jika ada atau null",
   "total_kontainer": 1,
   "nomor_kontainer": "Daftar nomor kontainer ISO dipisah koma (contoh: TGCU5494395)",
   "ukuran_kontainer": "40HQ / 40GP / 20GP / LCL",
   "total_kemasan": 100,
   "jenis_kemasan": "CTN / PKG / PLT / SET",
+  "merk_kemasan": "Marks & Numbers pada B/L/PL (mis. N/M atau kode merk)",
   "total_bruto": 1000.0,
   "total_netto": 900.0,
   "currency": "USD / CNY / EUR / IDR",
@@ -822,7 +932,7 @@ Aturan QTY: bedakan kolom PACKAGES (jumlah_kemasan) dengan kolom QTY (jumlah_sat
 SYS;
 
         $contentParts = [];
-        $promptText = "Analisis bundle dokumen berikut" . ($preferredType ? " (Konteks arah layanan: {$preferredType})" : "") . ":\n";
+        $promptText = "Analisis bundle dokumen berikut" . ($preferredType ? " (Konteks arah layanan WAJIB: {$preferredType} — " . (strtoupper($preferredType) === 'EXPORT' ? 'PEB / BC 3.0 EKSPOR' : 'PIB / BC 2.0 IMPOR') . ')' : "") . ":\n";
 
         foreach ($filesData as $idx => $fileInfo) {
             $num = $idx + 1;
@@ -830,19 +940,36 @@ SYS;
             $txt = trim((string) ($fileInfo['text'] ?? ''));
             $promptText .= "\n=== BERKAS #{$num}: {$fname} ===\n";
             if ($txt !== '') {
-                $promptText .= mb_substr($txt, 0, 6000) . "\n";
+                if (mb_strlen($txt, 'UTF-8') > 20000) {
+                    $txt = mb_substr($txt, 0, 13000, 'UTF-8') . "\n... [bagian tengah dipersingkat] ...\n" . mb_substr($txt, -6500, null, 'UTF-8');
+                }
+                $promptText .= $txt . "\n";
             } else {
                 $promptText .= "(Dokumen berupa gambar/scan - lihat lampiran gambar di bawah)\n";
             }
         }
 
         $contentParts[] = ['type' => 'text', 'text' => $promptText];
+        $seenUrls = [];
         foreach ($filesData as $fileInfo) {
-            if (!empty($fileInfo['image_data_url'])) {
+            $urls = [];
+            if (!empty($fileInfo['image_data_urls']) && is_array($fileInfo['image_data_urls'])) {
+                $urls = $fileInfo['image_data_urls'];
+            } elseif (!empty($fileInfo['image_data_url'])) {
+                $urls = [$fileInfo['image_data_url']];
+            }
+            foreach ($urls as $imgUrl) {
+                if (!is_string($imgUrl) || $imgUrl === '' || isset($seenUrls[$imgUrl])) {
+                    continue;
+                }
+                $seenUrls[$imgUrl] = true;
                 $contentParts[] = [
                     'type' => 'image_url',
-                    'image_url' => ['url' => $fileInfo['image_data_url']],
+                    'image_url' => ['url' => $imgUrl],
                 ];
+                if (count($seenUrls) >= 8) {
+                    break 2;
+                }
             }
         }
 
@@ -878,7 +1005,7 @@ SYS;
     }
 
     /**
-     * Ekstrak JSON array/object dari teks mentah respon LLM secara aman.
+     * Ekstrak JSON array/object dari teks mentah respon LLM secara aman (toleran markdown & trailing comma).
      */
     protected function extractJsonFromText(string $text): ?array
     {
@@ -901,6 +1028,11 @@ SYS;
         if ($firstBrace !== false && $lastBrace !== false && $lastBrace > $firstBrace) {
             $sub = substr($clean, $firstBrace, $lastBrace - $firstBrace + 1);
             $data = json_decode($sub, true);
+            if (is_array($data)) {
+                return $data;
+            }
+            $repaired = (string) preg_replace('/,\s*([}\]])/', '$1', $sub);
+            $data = json_decode($repaired, true);
             if (is_array($data)) {
                 return $data;
             }

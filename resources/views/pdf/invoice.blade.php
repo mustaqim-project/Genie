@@ -165,11 +165,11 @@
             <td width="45%">
                 <div class="client-box">
                     <strong>RUJUKAN PENGIRIMAN (SHIPMENT DETAILS):</strong><br>
-                    <strong>Job Order:</strong> {{ $invoice->shipment?->shipment_number ?? '-' }}<br>
-                    <strong>B/L No:</strong> {{ $invoice->shipment?->bl_number ?? '-' }}<br>
-                    <strong>Kapal / Voyage:</strong> {{ $invoice->shipment?->vessel_name ?? '-' }} / {{ $invoice->shipment?->voyage_number ?? '-' }}<br>
-                    <strong>Pelabuhan:</strong> {{ $invoice->shipment?->port_of_loading ?? '-' }} &rarr; {{ $invoice->shipment?->port_of_discharge ?? '-' }}<br>
-                    <strong>Status Operasional:</strong> {{ $invoice->shipment?->status ?? '-' }}
+                    <strong>Job Order:</strong> {{ $invoice->shipment?->project_no ?? $invoice->shipment?->shipment_number ?? '-' }}<br>
+                    <strong>B/L No:</strong> {{ $invoice->shipment?->nomor_bl_awb ?? $invoice->shipment?->bl_number ?? '-' }}<br>
+                    <strong>Kapal / Voyage:</strong> {{ $invoice->shipment?->nama_kapal ?? $invoice->shipment?->vessel_name ?? '-' }} / {{ $invoice->shipment?->voyage_no ?? $invoice->shipment?->voyage_number ?? '-' }}<br>
+                    <strong>Pelabuhan:</strong> {{ $invoice->shipment?->pelabuhan_muat ?? $invoice->shipment?->port_of_loading ?? '-' }} &rarr; {{ $invoice->shipment?->pelabuhan_bongkar ?? $invoice->shipment?->port_of_discharge ?? '-' }}<br>
+                    <strong>Status Operasional:</strong> {{ $invoice->shipment?->status_tahap ?? $invoice->shipment?->status ?? '-' }}
                 </div>
             </td>
         </tr>
@@ -189,14 +189,22 @@
             @if($invoice->lines && $invoice->lines->isNotEmpty())
                 @foreach($invoice->lines as $idx => $line)
                     @php
+                        $kindUpper = strtoupper((string) ($line->line_kind ?? ''));
                         $descLower = strtolower((string) $line->description);
-                        $categoryLabel = str_contains($descLower, 'talangan') || str_contains($descLower, 'mpn') || str_contains($descLower, 'bea masuk')
-                            ? 'Talangan'
-                            : (str_contains($descLower, 'truck') ? 'Transport' : (str_contains($descLower, 'pelayaran') || str_contains($descLower, 'do') || str_contains($descLower, 'lolo') || str_contains($descLower, 'tps') ? 'Pelayaran' : 'Jasa PPJK'));
+                        $categoryLabel = $kindUpper === 'REMBES'
+                            ? 'Rembes'
+                            : (str_contains($descLower, 'truck') ? 'Transport' : (str_contains($descLower, 'pelayaran') || str_contains($descLower, 'lolo') || str_contains($descLower, 'tps') ? 'Pelayaran' : 'Jasa PPJK'));
+                        $qtyLine = (float) ($line->qty ?? 1);
+                        $unitLine = (float) ($line->unit_price_idr ?? $line->amount ?? 0);
                     @endphp
                     <tr>
                         <td class="text-center">{{ $idx + 1 }}</td>
-                        <td>{{ $line->description }}</td>
+                        <td>
+                            {{ $line->description }}
+                            @if($qtyLine != 1.0)
+                                <br><small style="color:#64748b;">{{ number_format($qtyLine, 2, ',', '.') }} &times; Rp {{ number_format($unitLine, 0, ',', '.') }}</small>
+                            @endif
+                        </td>
                         <td class="text-center"><small>{{ $categoryLabel }}</small></td>
                         <td class="text-right">{{ number_format($line->amount, 0, ',', '.') }}</td>
                     </tr>
@@ -275,7 +283,7 @@
                         <td class="text-right font-bold">Rp {{ number_format($invoice->jasa_ppjk_idr + $invoice->biaya_trucking_idr, 0, ',', '.') }}</td>
                     </tr>
                     <tr>
-                        <td class="font-bold">PPN Jasa (1.1% DPP Nilai Lain):</td>
+                        <td class="font-bold">PPN Jasa ({{ number_format((float) ($invoice->ppn_rate_pct ?? 1.1), 1) }}% DPP Nilai Lain):</td>
                         <td class="text-right">Rp {{ number_format($invoice->ppn_jasa_idr, 0, ',', '.') }}</td>
                     </tr>
                     <tr class="grand-total">

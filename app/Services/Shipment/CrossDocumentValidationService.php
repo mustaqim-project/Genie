@@ -181,8 +181,8 @@ class CrossDocumentValidationService
 
     protected function ruleV04ContainerChecksum(ImportDocument $doc, array $fields): array
     {
-        $containerNo = strtoupper(trim((string) ($fields['container_number'] ?? $fields['nomor_kontainer'] ?? '')));
-        if (!$containerNo) {
+        $rawContainer = strtoupper(trim((string) ($fields['container_number'] ?? $fields['nomor_kontainer'] ?? '')));
+        if (!$rawContainer) {
             return [
                 'rule_code' => 'V04',
                 'rule_name' => 'Validasi Checksum Kontainer ISO 6346',
@@ -193,19 +193,7 @@ class CrossDocumentValidationService
             ];
         }
 
-        // Cek format standar 4 huruf + 7 angka (contoh: TGHU1234567)
-        if (!preg_match('/^[A-Z]{4}[0-9]{7}$/', $containerNo)) {
-            return [
-                'rule_code' => 'V04',
-                'rule_name' => 'Validasi Checksum Kontainer ISO 6346',
-                'severity' => 'WARNING',
-                'status' => 'FAILED',
-                'message' => "Format nomor kontainer '{$containerNo}' tidak memenuhi standar ISO 6346 (4 huruf diikuti 7 angka).",
-                'field_references' => ['container_number'],
-            ];
-        }
-
-        // Verifikasi check digit ISO 6346 (weighted modulo-11, digit ke-11)
+        $containerList = preg_split('/[\s,;|]+/', $rawContainer, -1, PREG_SPLIT_NO_EMPTY) ?: [];
         $letterValues = [
             'A' => 10, 'B' => 12, 'C' => 13, 'D' => 14, 'E' => 15, 'F' => 16, 'G' => 17,
             'H' => 18, 'I' => 19, 'J' => 20, 'K' => 21, 'L' => 23, 'M' => 24, 'N' => 25,
@@ -213,32 +201,49 @@ class CrossDocumentValidationService
             'V' => 34, 'W' => 35, 'X' => 36, 'Y' => 37, 'Z' => 38,
         ];
 
-        $weightedSum = 0;
-        for ($i = 0; $i < 10; $i++) {
-            $ch = $containerNo[$i];
-            $val = $i < 4 ? ($letterValues[$ch] ?? 0) : (int) $ch;
-            $weightedSum += $val * (1 << $i);
-        }
-        $expectedCheckDigit = ($weightedSum % 11) % 10;
-        $actualCheckDigit = (int) $containerNo[10];
+        $validatedNumbers = [];
+        foreach ($containerList as $containerNo) {
+            if (!preg_match('/^[A-Z]{4}[0-9]{7}$/', $containerNo)) {
+                return [
+                    'rule_code' => 'V04',
+                    'rule_name' => 'Validasi Checksum Kontainer ISO 6346',
+                    'severity' => 'WARNING',
+                    'status' => 'FAILED',
+                    'message' => "Format nomor kontainer '{$containerNo}' tidak memenuhi standar ISO 6346 (4 huruf diikuti 7 angka).",
+                    'field_references' => ['container_number'],
+                ];
+            }
 
-        if ($actualCheckDigit !== $expectedCheckDigit) {
-            return [
-                'rule_code' => 'V04',
-                'rule_name' => 'Validasi Checksum Kontainer ISO 6346',
-                'severity' => 'WARNING',
-                'status' => 'FAILED',
-                'message' => "Nomor kontainer '{$containerNo}' gagal checksum ISO 6346: check digit {$actualCheckDigit} tidak cocok (seharusnya {$expectedCheckDigit}).",
-                'field_references' => ['container_number'],
-            ];
+            $weightedSum = 0;
+            for ($i = 0; $i < 10; $i++) {
+                $ch = $containerNo[$i];
+                $val = $i < 4 ? ($letterValues[$ch] ?? 0) : (int) $ch;
+                $weightedSum += $val * (1 << $i);
+            }
+            $expectedCheckDigit = ($weightedSum % 11) % 10;
+            $actualCheckDigit = (int) $containerNo[10];
+
+            if ($actualCheckDigit !== $expectedCheckDigit) {
+                return [
+                    'rule_code' => 'V04',
+                    'rule_name' => 'Validasi Checksum Kontainer ISO 6346',
+                    'severity' => 'WARNING',
+                    'status' => 'FAILED',
+                    'message' => "Nomor kontainer '{$containerNo}' gagal checksum ISO 6346: check digit {$actualCheckDigit} tidak cocok (seharusnya {$expectedCheckDigit}).",
+                    'field_references' => ['container_number'],
+                ];
+            }
+            $validatedNumbers[] = $containerNo;
         }
+
+        $joined = implode(', ', $validatedNumbers);
 
         return [
             'rule_code' => 'V04',
             'rule_name' => 'Validasi Checksum Kontainer ISO 6346',
             'severity' => 'WARNING',
             'status' => 'PASSED',
-            'message' => "Nomor kontainer '{$containerNo}' valid memenuhi standar dan check digit ISO 6346.",
+            'message' => "Nomor kontainer '{$joined}' valid memenuhi standar dan check digit ISO 6346.",
             'field_references' => ['container_number'],
         ];
     }
@@ -280,7 +285,11 @@ class CrossDocumentValidationService
     protected function ruleV06CurrencyAndKmk(ImportDocument $doc, array $fields): array
     {
         $currency = strtoupper(trim((string) ($fields['currency'] ?? $fields['kode_valuta'] ?? 'USD')));
-        $validCurrencies = ['USD', 'EUR', 'CNY', 'SGD', 'JPY', 'IDR', 'GBP', 'AUD', 'MYR'];
+        $refCurrencies = array_keys(\App\Models\CeisaReference::options('valuta'));
+        $validCurrencies = array_unique(array_merge(
+            ['USD', 'EUR', 'CNY', 'SGD', 'JPY', 'IDR', 'GBP', 'AUD', 'MYR', 'KRW', 'TWD', 'HKD', 'THB', 'VND', 'CHF', 'CAD', 'NZD', 'AED', 'SAR', 'PLN'],
+            $refCurrencies
+        ));
 
         if (!in_array($currency, $validCurrencies)) {
             return [

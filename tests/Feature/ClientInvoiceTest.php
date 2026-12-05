@@ -2,10 +2,18 @@
 
 namespace Tests\Feature;
 
+use App\Models\CeisaDocument;
 use App\Models\Client;
 use App\Models\ClientInvoice;
+use App\Models\ClientInvoiceLine;
+use App\Models\CostItem;
+use App\Models\DoPaymentRequest;
+use App\Models\ExpenseRequest;
+use App\Models\McpCredential;
 use App\Models\Shipment;
+use App\Models\ShipmentOperationCost;
 use App\Models\User;
+use App\Models\VendorBill;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -82,5 +90,329 @@ class ClientInvoiceTest extends TestCase
             'jasa_ppjk_idr' => 1000000,
             'biaya_trucking_idr' => 2000000,
         ]);
+    }
+
+    public function test_can_create_standalone_invoice_with_custom_item_list_and_edit_lines(): void
+    {
+        $admin = User::where('email', 'admin@agungtrans.co.id')->firstOrFail();
+        $this->actingAs($admin);
+
+        $client = Client::create([
+            'code' => 'CL-INV-MAN',
+            'name' => 'PT Mandiri Invoice Jaya',
+            'client_type' => 'IMPORTIR_UMUM',
+        ]);
+
+        // Buat invoice mandiri (tanpa shipment_id) dengan list item custom campuran JASA & REMBES
+        $response = $this->post(route('finance.invoices.store'), [
+            'client_id' => $client->id,
+            'invoice_type' => 'GABUNGAN',
+            'pph_type' => 'PPH_23',
+            'tanggal' => now()->format('Y-m-d'),
+            'jatuh_tempo' => now()->addDays(14)->format('Y-m-d'),
+            'items' => [
+                [
+                    'description' => 'Jasa Pengurusan Dokumen Ekspor Custom',
+                    'line_kind' => 'JASA',
+                    'qty' => 2,
+                    'unit_price_idr' => 1000000,
+                    'hpp_idr' => 400000,
+                ],
+                [
+                    'description' => 'Talangan Reimburse Karantina',
+                    'line_kind' => 'REMBES',
+                    'qty' => 1,
+                    'unit_price_idr' => 500000,
+                    'hpp_idr' => 0,
+                ],
+                // Baris trailing kosong tidak boleh menggagalkan validasi
+                [
+                    'description' => '',
+                    'line_kind' => 'JASA',
+                    'qty' => 1,
+                    'unit_price_idr' => '',
+                ],
+            ],
+        ]);
+        $response->assertStatus(302);
+
+        $invoice = ClientInvoice::with('lines')->where('client_id', $client->id)->firstOrFail();
+        $this->assertCount(2, $invoice->lines);
+        $this->assertEqualsWithDelta(500000.0, (float) $invoice->talangan_pabean_idr, 0.01);
+        $this->assertEqualsWithDelta(2000000.0, (float) $invoice->jasa_ppjk_idr, 0.01);
+        // PPN 1.1% hanya atas JASA 2.000.000 = 22.000
+        $this->assertEqualsWithDelta(22000.0, (float) $invoice->ppn_jasa_idr, 0.01);
+        // PPh 23 2.0% atas JASA 2.000.000 = 40.000
+        $this->assertEqualsWithDelta(40000.0, (float) $invoice->pph_amount_idr, 0.01);
+        $this->assertEqualsWithDelta(2522000.0, (float) $invoice->total_tagihan_idr, 0.01);
+
+        // Edit item ke-1 (ubah qty menjadi 3 dan harga tetap 1.000.000 => total JASA 3.000.000)
+        $line1 = $invoice->lines->firstWhere('line_kind', 'JASA');
+        $this->put(route('finance.invoices.items.update', [$invoice->id, $line1->id]), [
+            'description' => 'Jasa Pengurusan Dokumen Ekspor (Revisi)',
+            'line_kind' => 'JASA',
+            'qty' => 3,
+            'unit_price_idr' => 1000000,
+        ])->assertStatus(302);
+
+        $invoice->refresh();
+        $this->assertEqualsWithDelta(3000000.0, (float) $invoice->jasa_ppjk_idr, 0.01);
+        $this->assertEqualsWithDelta(33000.0, (float) $invoice->ppn_jasa_idr, 0.01);
+        $this->assertEqualsWithDelta(3533000.0, (float) $invoice->total_tagihan_idr, 0.01);
+
+        // Hapus item ke-2 (REMBES)
+        $line2 = $invoice->lines->firstWhere('line_kind', 'REMBES');
+        $this->delete(route('finance.invoices.items.destroy', [$invoice->id, $line2->id]))->assertStatus(302);
+
+        $invoice->refresh();
+        $this->assertEqualsWithDelta(0.0, (float) $invoice->talangan_pabean_idr, 0.01);
+        $this->assertEqualsWithDelta(3033000.0, (float) $invoice->total_tagihan_idr, 0.01);
+
+        // Halaman detail & PDF render sukses
+        $this->get(route('finance.invoices.show', $invoice->id))->assertOk()->assertSee('Jasa Pengurusan Dokumen Ekspor (Revisi)');
+        $this->get(route('pdf.invoice', $invoice->id))->assertOk()->assertSee('Jasa Pengurusan Dokumen Ekspor (Revisi)');
+    }
+
+    public function test_can_fetch_project_expenses_create_invoice_from_project_and_append_more_expenses(): void
+    {
+        $admin = User::where('email', 'admin@agungtrans.co.id')->firstOrFail();
+        $this->actingAs($admin);
+
+        $client = Client::create([
+            'code' => 'CL-PRJ-INV',
+            'name' => 'PT Proyek Sumber Makmur',
+            'client_type' => 'IMPORTIR_UMUM',
+        ]);
+
+        $ceisaDoc = CeisaDocument::create([
+            'nomor_aju' => '04032001234520261205000101',
+            'jenis_dokumen' => '20',
+            'kode_kantor' => '040300',
+            'status' => 'BILLING',
+            'kode_billing' => '820261205999001',
+            'total_billing' => 12000000,
+        ]);
+
+        $shipment = Shipment::create([
+            'project_no' => 'SHP-INV-PROJ-01',
+            'client_id' => $client->id,
+            'jenis_layanan' => 'IMPORT_BC20',
+            'nomor_bl_awb' => 'BL-PRJ-888',
+            'ceisa_document_id' => $ceisaDoc->id,
+            'doc_review_status' => 'APPROVED',
+            'status_tahap' => 'BILLING_ISSUED',
+            'created_by_user_id' => $admin->id,
+        ]);
+
+        $opCost = ShipmentOperationCost::create([
+            'shipment_id' => $shipment->id,
+            'cost_category' => 'TRUCKING',
+            'vendor_name' => 'PT Truk Cepat',
+            'invoice_number' => 'TRK-001',
+            'amount' => 2500000,
+            'status' => 'APPROVED',
+            'cost_date' => now()->toDateString(),
+            'created_by' => $admin->id,
+        ]);
+
+        $expReq = ExpenseRequest::create([
+            'request_no' => 'EXP-PRJ-001',
+            'shipment_id' => $shipment->id,
+            'requester_division' => 'OPERATIONAL',
+            'category' => 'STORAGE_TPS',
+            'description' => 'Biaya Penumpukan TPS Lapangan',
+            'amount_idr' => 750000,
+            'status' => 'APPROVED',
+            'requested_by_user_id' => $admin->id,
+        ]);
+
+        DoPaymentRequest::create([
+            'shipment_id' => $shipment->id,
+            'request_no' => 'DOP-PRJ-001',
+            'payment_option' => DoPaymentRequest::OPTION_FINANCE_PAY,
+            'amount_idr' => 1500000,
+            'vendor_name' => 'Maersk Line',
+            'status' => 'PAID',
+            'requested_by_user_id' => $admin->id,
+        ]);
+
+        VendorBill::create([
+            'vendor_type' => 'TPS',
+            'shipment_id' => $shipment->id,
+            'ref_no' => 'VB-TPS-009',
+            'amount' => 450000,
+            'due_date' => now()->addDays(7)->toDateString(),
+            'status' => 'APPROVED',
+            'created_by_user_id' => $admin->id,
+        ]);
+
+        $costItem = CostItem::create([
+            'shipment_id' => $shipment->id,
+            'category' => 'HANDLING',
+            'source_type' => 'MANUAL',
+            'source_id' => 'M-001',
+            'amount' => 600000,
+        ]);
+
+        // 1. Ambil daftar pengeluaran project via JSON endpoint
+        $jsonRes = $this->getJson(route('finance.invoices.project-expenses', $shipment->id))
+            ->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('shipment.client_id', $client->id)
+            ->assertJsonPath('summary.total_count', 6)
+            ->assertJsonPath('summary.unbilled_count', 6);
+
+        $expenses = $jsonRes->json('expenses');
+        $truckingExp = collect($expenses)->firstWhere('source_type', 'OPERATION_COST');
+        $tpsExp = collect($expenses)->firstWhere('source_type', 'EXPENSE_REQUEST');
+        $handlingCiExp = collect($expenses)->firstWhere('source_type', 'COST_ITEM');
+        $this->assertNotNull($truckingExp);
+        $this->assertNotNull($tpsExp);
+        $this->assertNotNull($handlingCiExp);
+
+        // 2. Terbitkan invoice dari project (tanpa mengirim client_id -> otomatis ambil dari project) dengan gabungan pengeluaran + item sendiri
+        $this->post(route('finance.invoices.store'), [
+            'shipment_id' => $shipment->id,
+            'invoice_type' => 'GABUNGAN',
+            'tanggal' => now()->format('Y-m-d'),
+            'jatuh_tempo' => now()->addDays(14)->format('Y-m-d'),
+            'items' => [
+                [
+                    'description' => $truckingExp['description'],
+                    'line_kind' => $truckingExp['line_kind'],
+                    'cost_bucket' => $truckingExp['cost_bucket'],
+                    'qty' => 1,
+                    'unit_price_idr' => $truckingExp['amount'],
+                ],
+                [
+                    'description' => $handlingCiExp['description'],
+                    'line_kind' => $handlingCiExp['line_kind'],
+                    'cost_bucket' => $handlingCiExp['cost_bucket'],
+                    'cost_item_id' => $handlingCiExp['cost_item_id'],
+                    'qty' => 1,
+                    'unit_price_idr' => $handlingCiExp['amount'],
+                ],
+                [
+                    'description' => 'Fee Manajemen PPJK Custom',
+                    'line_kind' => 'JASA',
+                    'cost_bucket' => 'JASA_PPJK',
+                    'qty' => 1,
+                    'unit_price_idr' => 1000000,
+                ],
+            ],
+        ])->assertStatus(302);
+
+        $inv = ClientInvoice::with('lines')->where('shipment_id', $shipment->id)->firstOrFail();
+        $this->assertSame($client->id, $inv->client_id);
+        $this->assertCount(3, $inv->lines);
+        // JASA total: 2.500.000 (trucking) + 600.000 (handling) + 1.000.000 (PPJK) = 4.100.000; PPN 1.1% = 45.100
+        $this->assertEqualsWithDelta(2500000.0, (float) $inv->biaya_trucking_idr, 0.01);
+        $this->assertEqualsWithDelta(1600000.0, (float) $inv->jasa_ppjk_idr, 0.01);
+        $this->assertEqualsWithDelta(45100.0, (float) $inv->ppn_jasa_idr, 0.01);
+
+        // Pengeluaran yang sudah dipilih harus terdeteksi already_billed = true
+        $afterJson = $this->getJson(route('finance.invoices.project-expenses', $shipment->id))->assertOk();
+        $this->assertSame(2, $afterJson->json('summary.already_billed_count'));
+        $this->assertSame(4, $afterJson->json('summary.unbilled_count'));
+
+        // 3. Tambahkan pengeluaran project lain secara bulk pada invoice yang sudah dibuat
+        $this->post(route('finance.invoices.items.store', $inv->id), [
+            'items' => [
+                [
+                    'description' => $tpsExp['description'],
+                    'line_kind' => $tpsExp['line_kind'],
+                    'qty' => 1,
+                    'unit_price_idr' => $tpsExp['amount'],
+                ],
+            ],
+        ])->assertStatus(302);
+
+        $inv->refresh();
+        $this->assertCount(4, $inv->lines()->get());
+        $this->assertEqualsWithDelta(750000.0, (float) $inv->talangan_pabean_idr, 0.01);
+
+        // 4. Test halaman create_from_project ter-preload dan MCP finance_manage_invoice (project_expenses + items[] + add/update/remove)
+        $this->get(route('finance.invoices.index', ['create_from_project' => $shipment->id]))
+            ->assertOk()
+            ->assertSee('SHP-INV-PROJ-01');
+
+        $token = McpCredential::generateToken($admin, 'Finance Invoice MCP Test', ['*'])['token'];
+        $this->withToken($token)->postJson('/api/mcp/execute', [
+            'jsonrpc' => '2.0',
+            'id' => 101,
+            'method' => 'tools/call',
+            'params' => [
+                'name' => 'finance_manage_invoice',
+                'arguments' => [
+                    'action' => 'project_expenses',
+                    'shipment_id' => $shipment->id,
+                ],
+            ],
+        ])->assertOk()
+            ->assertJsonPath('result.structured_data.success', true)
+            ->assertJsonPath('result.structured_data.summary.already_billed_count', 3);
+
+        $mcpCreate = $this->withToken($token)->postJson('/api/mcp/execute', [
+            'jsonrpc' => '2.0',
+            'id' => 102,
+            'method' => 'tools/call',
+            'params' => [
+                'name' => 'finance_manage_invoice',
+                'arguments' => [
+                    'action' => 'create',
+                    'client_id' => $client->id,
+                    'invoice_type' => 'GABUNGAN',
+                    'items' => [
+                        ['description' => 'Item Mandiri MCP A', 'line_kind' => 'JASA', 'qty' => 1, 'unit_price_idr' => 1000000],
+                        ['description' => 'Item Rembes MCP B', 'line_kind' => 'REMBES', 'qty' => 1, 'unit_price_idr' => 500000],
+                    ],
+                ],
+            ],
+        ])->assertOk()
+            ->assertJsonPath('result.structured_data.success', true)
+            ->assertJsonPath('result.structured_data.invoice.lines_count', 2);
+
+        $mcpInvNo = $mcpCreate->json('result.structured_data.invoice.invoice_no');
+        $mcpAdd = $this->withToken($token)->postJson('/api/mcp/execute', [
+            'jsonrpc' => '2.0',
+            'id' => 103,
+            'method' => 'tools/call',
+            'params' => [
+                'name' => 'finance_manage_invoice',
+                'arguments' => [
+                    'action' => 'add_item',
+                    'invoice_no' => $mcpInvNo,
+                    'item' => ['description' => 'Tambahan MCP C', 'line_kind' => 'JASA', 'qty' => 2, 'unit_price_idr' => 250000],
+                ],
+            ],
+        ])->assertOk()
+            ->assertJsonPath('result.structured_data.success', true)
+            ->assertJsonPath('result.structured_data.lines_count', 3);
+
+        $mcpGet = $this->withToken($token)->postJson('/api/mcp/execute', [
+            'jsonrpc' => '2.0',
+            'id' => 104,
+            'method' => 'tools/call',
+            'params' => [
+                'name' => 'finance_manage_invoice',
+                'arguments' => ['action' => 'get', 'invoice_no' => $mcpInvNo],
+            ],
+        ])->assertOk();
+
+        $lineToEdit = collect($mcpGet->json('result.structured_data.invoice.lines'))->firstWhere('description', 'Tambahan MCP C');
+        $this->withToken($token)->postJson('/api/mcp/execute', [
+            'jsonrpc' => '2.0',
+            'id' => 105,
+            'method' => 'tools/call',
+            'params' => [
+                'name' => 'finance_manage_invoice',
+                'arguments' => [
+                    'action' => 'update_item',
+                    'invoice_no' => $mcpInvNo,
+                    'line_id' => $lineToEdit['id'],
+                    'item' => ['unit_price_idr' => 400000],
+                ],
+            ],
+        ])->assertOk()->assertJsonPath('result.structured_data.subtotal_idr', 2300000);
     }
 }

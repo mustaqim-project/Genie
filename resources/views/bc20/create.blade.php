@@ -39,6 +39,7 @@ function bc20FormManager() {
             if (blInput?.files?.[0]) formData.append('bl_file', blInput.files[0]);
             if (invInput?.files?.[0]) formData.append('invoice_file', invInput.files[0]);
             if (plInput?.files?.[0]) formData.append('packing_list_file', plInput.files[0]);
+            formData.append('type', 'IMPORT');
             formData.append('ai_model', this.selectedModel || 'cx/gpt-6-astra');
 
             try {
@@ -94,21 +95,21 @@ function bc20FormManager() {
                 const el = document.querySelector('[name="invoice_date"]');
                 if (el) el.value = d.invoice_date;
             }
-            if (d.port_of_loading) {
+            if (d.port_of_loading_code || d.port_of_loading) {
                 const el = document.querySelector('[name="pelabuhan_muat"]');
-                if (el) el.value = d.port_of_loading;
+                if (el) el.value = d.port_of_loading_code || d.port_of_loading;
             }
-            if (d.port_of_discharge) {
+            if (d.port_of_discharge_code || d.port_of_discharge) {
                 const el = document.querySelector('[name="pelabuhan_bongkar"]');
-                if (el) el.value = d.port_of_discharge;
+                if (el) el.value = d.port_of_discharge_code || d.port_of_discharge;
             }
-            if (d.supplier_name) {
+            if (d.supplier_nama || d.exporter_name || d.supplier_name) {
                 const el = document.querySelector('[name="supplier_nama"]');
-                if (el) el.value = d.supplier_name;
+                if (el) el.value = d.supplier_nama || d.exporter_name || d.supplier_name;
             }
-            if (d.supplier_country) {
+            if (d.supplier_negara || d.exporter_country || d.supplier_country) {
                 const el = document.querySelector('[name="supplier_negara"]');
-                if (el) el.value = d.supplier_country;
+                if (el) el.value = String(d.supplier_negara || d.exporter_country || d.supplier_country).toUpperCase().slice(0, 2);
             }
             if (d.currency) {
                 const el = document.querySelector('[name="kode_valuta"]');
@@ -126,9 +127,9 @@ function bc20FormManager() {
                 const el = document.getElementById('freight');
                 if (el) el.value = parseFloat(d.freight).toFixed(2);
             }
-            if (d.asuransi) {
+            if (d.insurance || d.asuransi) {
                 const el = document.getElementById('asuransi');
-                if (el) el.value = parseFloat(d.asuransi).toFixed(2);
+                if (el) el.value = parseFloat(d.insurance ?? d.asuransi).toFixed(2);
             }
             if (d.total_bruto) {
                 const el = document.querySelector('[name="bruto"]');
@@ -147,7 +148,7 @@ function bc20FormManager() {
                     d.items.forEach((item, idx) => {
                         const cleanHs = (item.kode_hs || item.hs_code || '').replace(/[^0-9]/g, '');
                         const desc = item.uraian_barang || item.description || item.uraian || 'KOMODITAS IMPOR';
-                        const qty = item.jumlah_kemasan || item.qty || 1;
+                        const qty = item.jumlah_satuan || item.jumlah_kemasan || item.qty || 1;
                         const kemasan = item.jenis_kemasan || item.kemasan || 'CTN';
                         const fob = parseFloat(item.nilai_fob || item.fob || item.cif_price || 0).toFixed(2);
                         const bm = parseFloat(item.tarif_bm_persen ?? item.tarif_bm ?? 5.0).toFixed(1);
