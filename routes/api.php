@@ -25,10 +25,40 @@ Route::prefix('v1/ceisa')->middleware(['throttle:webhook-api'])->group(function 
 
 // MCP (Model Context Protocol) Server & Customs AI Agent Endpoints
 Route::prefix('mcp')->middleware(['throttle:mcp-api'])->group(function () {
+    // Streamable HTTP Transport (MCP 2025-03-26+) & Unified Entrypoint
+    Route::get('/', [\App\Http\Controllers\Api\McpCustomsAgentController::class, 'sse'])->name('api.mcp.index');
+    Route::post('/', [\App\Http\Controllers\Api\McpCustomsAgentController::class, 'execute'])->name('api.mcp.rpc');
+    Route::delete('/', [\App\Http\Controllers\Api\McpCustomsAgentController::class, 'closeSession'])->name('api.mcp.session.delete');
+    Route::options('/', [\App\Http\Controllers\Api\McpCustomsAgentController::class, 'preflight'])->name('api.mcp.options');
+
+    // Tokenized Remote Connector URL (ChatGPT Custom Connector / Claude / Remote Clients)
+    Route::get('/connect/{mcpToken}', [\App\Http\Controllers\Api\McpCustomsAgentController::class, 'sse'])
+        ->where('mcpToken', '[A-Za-z0-9_\-\.]+')
+        ->name('api.mcp.connect.sse');
+    Route::post('/connect/{mcpToken}', [\App\Http\Controllers\Api\McpCustomsAgentController::class, 'execute'])
+        ->where('mcpToken', '[A-Za-z0-9_\-\.]+')
+        ->name('api.mcp.connect.rpc');
+    Route::delete('/connect/{mcpToken}', [\App\Http\Controllers\Api\McpCustomsAgentController::class, 'closeSession'])
+        ->where('mcpToken', '[A-Za-z0-9_\-\.]+')
+        ->name('api.mcp.connect.delete');
+    Route::options('/connect/{mcpToken}', [\App\Http\Controllers\Api\McpCustomsAgentController::class, 'preflight'])
+        ->where('mcpToken', '[A-Za-z0-9_\-\.]+')
+        ->name('api.mcp.connect.options');
+
+    // Legacy SSE & Execute endpoints (mendukung GET/POST/DELETE/OPTIONS agar tidak memicu 405 Method Not Allowed)
     Route::get('/sse', [\App\Http\Controllers\Api\McpCustomsAgentController::class, 'sse'])->name('api.mcp.sse');
+    Route::post('/sse', [\App\Http\Controllers\Api\McpCustomsAgentController::class, 'execute']);
+    Route::delete('/sse', [\App\Http\Controllers\Api\McpCustomsAgentController::class, 'closeSession']);
+    Route::options('/sse', [\App\Http\Controllers\Api\McpCustomsAgentController::class, 'preflight']);
+
     Route::get('/tools', [\App\Http\Controllers\Api\McpCustomsAgentController::class, 'tools'])->name('api.mcp.tools');
     Route::get('/manifest', [\App\Http\Controllers\Api\McpCustomsAgentController::class, 'tools']);
+
     Route::post('/execute', [\App\Http\Controllers\Api\McpCustomsAgentController::class, 'execute'])->name('api.mcp.execute');
+    Route::get('/execute', [\App\Http\Controllers\Api\McpCustomsAgentController::class, 'sse']);
+    Route::delete('/execute', [\App\Http\Controllers\Api\McpCustomsAgentController::class, 'closeSession']);
+    Route::options('/execute', [\App\Http\Controllers\Api\McpCustomsAgentController::class, 'preflight']);
+
     Route::post('/parse-packing-list', [\App\Http\Controllers\Api\McpCustomsAgentController::class, 'parsePackingList'])->name('api.mcp.parse-packing-list');
     Route::post('/check-hs', [\App\Http\Controllers\Api\McpCustomsAgentController::class, 'checkHs'])->name('api.mcp.check-hs');
     Route::post('/shipments/{id}/detect-hs', [\App\Http\Controllers\Api\McpCustomsAgentController::class, 'detectShipmentCustoms'])->name('api.mcp.shipments.detect-hs');

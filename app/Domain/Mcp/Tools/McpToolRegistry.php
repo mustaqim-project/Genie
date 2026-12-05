@@ -135,7 +135,7 @@ class McpToolRegistry
                 'name' => $tool->getName(),
                 'description' => $tool->getDescription(),
                 'category' => $tool->getCategory(),
-                'inputSchema' => $tool->getInputSchema(),
+                'inputSchema' => $this->normalizeInputSchema($tool->getInputSchema()),
             ];
         }
 
@@ -147,12 +147,47 @@ class McpToolRegistry
                     'name' => $alias,
                     'description' => "[Legacy Alias] " . $targetTool->getDescription(),
                     'category' => $targetTool->getCategory(),
-                    'inputSchema' => $targetTool->getInputSchema(),
+                    'inputSchema' => $this->normalizeInputSchema($targetTool->getInputSchema()),
                 ];
             }
         }
 
         return $formatted;
+    }
+
+    /**
+     * Normalisasi JSON Schema agar selalu valid menurut draft JSON Schema / OpenAI MCP Connector:
+     * - properties kosong pada object diserialisasi sebagai {} (stdClass), bukan []
+     * - setiap node array wajib memiliki definisi items
+     *
+     * @param  array<string, mixed>  $schema
+     * @return array<string, mixed>
+     */
+    protected function normalizeInputSchema(array $schema): array
+    {
+        $type = $schema['type'] ?? null;
+
+        if ($type === 'object') {
+            if (array_key_exists('properties', $schema) && $schema['properties'] === []) {
+                $schema['properties'] = new \stdClass();
+            } elseif (isset($schema['properties']) && is_array($schema['properties'])) {
+                foreach ($schema['properties'] as $propKey => $propSchema) {
+                    if (is_array($propSchema)) {
+                        $schema['properties'][$propKey] = $this->normalizeInputSchema($propSchema);
+                    }
+                }
+            }
+        }
+
+        if ($type === 'array') {
+            if (!isset($schema['items']) || !is_array($schema['items']) || $schema['items'] === []) {
+                $schema['items'] = ['type' => 'object'];
+            } else {
+                $schema['items'] = $this->normalizeInputSchema($schema['items']);
+            }
+        }
+
+        return $schema;
     }
 
     /**

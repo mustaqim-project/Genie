@@ -21,6 +21,12 @@ class McpAuthorizationAndRpcService
 {
     public const PROTOCOL_VERSION = '2024-11-05';
 
+    public const SUPPORTED_PROTOCOL_VERSIONS = [
+        '2025-06-18',
+        '2025-03-26',
+        '2024-11-05',
+    ];
+
     public function __construct(
         protected McpToolRegistry $toolRegistry
     ) {
@@ -276,18 +282,27 @@ class McpAuthorizationAndRpcService
         $method = $rpcRequest['method'] ?? (isset($rpcRequest['tool']) ? 'tools/call' : null);
         $params = is_array($rpcRequest['params'] ?? null) ? $rpcRequest['params'] : [];
 
-        if ($method === 'notifications/initialized' || $method === 'notifications/cancelled') {
-            return ['status' => 204, 'body' => null];
+        if (is_string($method) && str_starts_with($method, 'notifications/')) {
+            return ['status' => 202, 'body' => null];
         }
 
         if ($method === 'initialize') {
+            $requestedVersion = trim((string) ($params['protocolVersion'] ?? ''));
+            if ($requestedVersion === '') {
+                $negotiatedVersion = self::PROTOCOL_VERSION;
+            } elseif (in_array($requestedVersion, self::SUPPORTED_PROTOCOL_VERSIONS, true)) {
+                $negotiatedVersion = $requestedVersion;
+            } else {
+                $negotiatedVersion = self::SUPPORTED_PROTOCOL_VERSIONS[0];
+            }
+
             return [
                 'status' => 200,
                 'body' => [
                     'jsonrpc' => '2.0',
                     'id' => $id,
                     'result' => [
-                        'protocolVersion' => self::PROTOCOL_VERSION,
+                        'protocolVersion' => $negotiatedVersion,
                         'serverInfo' => [
                             'name' => 'genie-customs-mcp',
                             'version' => '3.1.0',
@@ -304,6 +319,56 @@ class McpAuthorizationAndRpcService
         }
 
         if ($method === 'ping') {
+            return [
+                'status' => 200,
+                'body' => [
+                    'jsonrpc' => '2.0',
+                    'id' => $id,
+                    'result' => new \stdClass(),
+                ],
+            ];
+        }
+
+        if ($method === 'resources/list') {
+            return [
+                'status' => 200,
+                'body' => [
+                    'jsonrpc' => '2.0',
+                    'id' => $id,
+                    'result' => [
+                        'resources' => [],
+                    ],
+                ],
+            ];
+        }
+
+        if ($method === 'resources/templates/list') {
+            return [
+                'status' => 200,
+                'body' => [
+                    'jsonrpc' => '2.0',
+                    'id' => $id,
+                    'result' => [
+                        'resourceTemplates' => [],
+                    ],
+                ],
+            ];
+        }
+
+        if ($method === 'prompts/list') {
+            return [
+                'status' => 200,
+                'body' => [
+                    'jsonrpc' => '2.0',
+                    'id' => $id,
+                    'result' => [
+                        'prompts' => [],
+                    ],
+                ],
+            ];
+        }
+
+        if ($method === 'logging/setLevel') {
             return [
                 'status' => 200,
                 'body' => [

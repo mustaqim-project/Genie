@@ -20,6 +20,8 @@ return [
     */
     'mcp_rotation_days' => (int) env('SECURITY_MCP_ROTATION_DAYS', 90),
 
+    'mcp_allow_query_token' => (bool) env('MCP_ALLOW_QUERY_TOKEN', false),
+
     'failed_jobs_alert_threshold' => (int) env('OPS_FAILED_JOBS_ALERT_THRESHOLD', 5),
 
     'disk_free_min_mb' => (int) env('OPS_DISK_FREE_MIN_MB', 512),

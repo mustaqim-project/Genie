@@ -42,7 +42,7 @@ class AppServiceProvider extends ServiceProvider
         });
 
         RateLimiter::for('mcp-api', function (Request $request) {
-            $rawToken = $request->header('X-MCP-Token') ?: $request->bearerToken();
+            $rawToken = $request->header('X-MCP-Token') ?: $request->bearerToken() ?: $request->route('mcpToken');
             $key = $rawToken ? hash('sha256', (string) $rawToken) : $request->ip();
             return Limit::perMinute(90)->by($key);
         });

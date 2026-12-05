@@ -20,6 +20,8 @@ window.mcpIntegrationApp = function mcpIntegrationApp() {
         
         batchText: {{ \Illuminate\Support\Js::from($samplePackingList) }},
         samplePackingListDefault: {{ \Illuminate\Support\Js::from($samplePackingList) }},
+        streamableEndpointUrl: {{ \Illuminate\Support\Js::from($streamableEndpoint ?? url('/api/mcp')) }},
+        connectEndpointBase: {{ \Illuminate\Support\Js::from($connectEndpointBase ?? url('/api/mcp/connect')) }},
         sseEndpointUrl: {{ \Illuminate\Support\Js::from($sseEndpoint) }},
         executeEndpointUrl: {{ \Illuminate\Support\Js::from($executeEndpoint) }},
         projectBasePath: {{ \Illuminate\Support\Js::from(base_path()) }},
@@ -33,11 +35,18 @@ window.mcpIntegrationApp = function mcpIntegrationApp() {
             this.batchText = this.samplePackingListDefault;
         },
 
+        connectUrl() {
+            return this.connectEndpointBase + '/' + this.getToken();
+        },
+
         mcpClientConfigJson() {
             return JSON.stringify({
                 mcpServers: {
                     'genie-customs': {
-                        url: this.sseEndpointUrl + '?token=' + this.getToken()
+                        url: this.streamableEndpointUrl,
+                        headers: {
+                            Authorization: 'Bearer ' + this.getToken()
+                        }
                     }
                 }
             }, null, 2);
@@ -347,7 +356,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                 <span class="font-bold text-xs text-slate-800 dark:text-white">MCP Online</span>
             </div>
             <span class="text-slate-300 dark:text-slate-700">|</span>
-            <span class="text-[11px] font-mono text-slate-500 dark:text-slate-400">Spec: 2024-11-05</span>
+            <span class="text-[11px] font-mono text-slate-500 dark:text-slate-400">Spec: 2025-06-18 / 2025-03-26 / 2024-11-05</span>
             <span class="text-slate-300 dark:text-slate-700">|</span>
             <span class="text-[11px] font-mono text-[#0284c7] font-bold">{{ $activeTokensCount }} Token Aktif</span>
             <span class="text-slate-300 dark:text-slate-700">|</span>
@@ -815,6 +824,13 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
         <!-- Client Selector Tabs -->
         <div class="flex border-b border-black/[0.06] dark:border-white/[0.06] gap-2 overflow-x-auto">
             <button type="button" 
+                    @click="activeProvider = 'chatgpt'" 
+                    :class="activeProvider === 'chatgpt' ? 'border-[#0284c7] text-[#0284c7] font-bold' : 'border-transparent text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'"
+                    class="px-3 py-2 text-xs border-b-2 font-medium cursor-pointer flex items-center gap-1.5">
+                <span>ChatGPT / Remote Connector</span>
+                <span class="px-1.5 py-0.2 rounded text-[9px] bg-[#0284c7]/15 text-[#0284c7] font-bold">Streamable HTTP</span>
+            </button>
+            <button type="button" 
                     @click="activeProvider = 'claude'" 
                     :class="activeProvider === 'claude' ? 'border-[#0284c7] text-[#0284c7] font-bold' : 'border-transparent text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'"
                     class="px-3 py-2 text-xs border-b-2 font-medium cursor-pointer">
@@ -851,6 +867,29 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                 <span>STDIO Local (CLI)</span>
                 <span class="px-1.5 py-0.2 rounded text-[9px] bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 font-bold">Baru</span>
             </button>
+        </div>
+
+        <!-- ChatGPT / Custom Remote Connector Guide -->
+        <div x-show="activeProvider === 'chatgpt'" class="space-y-4">
+            <div class="text-xs text-slate-600 dark:text-slate-400 space-y-1.5">
+                <p>Untuk <strong>ChatGPT Custom Connector</strong> atau remote MCP client (Streamable HTTP <code>2025-03-26</code> / <code>2025-06-18</code>) yang tidak mendukung custom HTTP header manual:</p>
+                <ol class="list-decimal list-inside space-y-1">
+                    <li>Jika sebelumnya konektor gagal dengan <code>status 405</code> atau error sign-in, <strong>hapus konektor lama terlebih dahulu</strong> lalu tambahkan ulang.</li>
+                    <li>Masukkan <strong>MCP Server URL</strong> di bawah ini dengan format <code class="font-mono">{{ $connectEndpointBase ?? url('/api/mcp/connect') }}/&lt;token&gt;</code> (jangan pakai <code>?token=</code> di production karena parameter query token diblokir demi keamanan log proxy).</li>
+                    <li>Pada pilihan <strong>Authentication</strong>, pilih <strong>No authentication</strong> karena token akses RBAC GENIE sudah terikat aman pada URL konektor di bawah.</li>
+                </ol>
+            </div>
+            <div class="p-3.5 bg-black/[0.02] dark:bg-white/[0.04] rounded-2xl border border-black/[0.06] dark:border-white/[0.06] font-mono text-xs text-slate-800 dark:text-white flex items-center justify-between gap-3">
+                <span class="break-all" x-text="connectUrl()"></span>
+                <button type="button" 
+                        @click="copyToClipboard(connectUrl(), 'URL ChatGPT Remote Connector disalin!')" 
+                        class="text-[#0284c7] hover:underline font-bold cursor-pointer shrink-0">
+                    Salin URL
+                </button>
+            </div>
+            <div class="text-[11px] text-slate-500 dark:text-slate-400">
+                Untuk klien yang mendukung header HTTP kustom, gunakan endpoint standar <code class="font-mono text-slate-700 dark:text-slate-300" x-text="streamableEndpointUrl"></code> dengan header <code class="font-mono text-slate-700 dark:text-slate-300">Authorization: Bearer &lt;token&gt;</code>.
+            </div>
         </div>
 
         <!-- Claude Desktop Guide -->
@@ -890,13 +929,13 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
         <!-- Antigravity AI Guide -->
         <div x-show="activeProvider === 'antigravity'" class="space-y-4">
             <div class="text-xs text-slate-600 dark:text-slate-400">
-                Server MCP GENIE mendukung Model Context Protocol standard 2024-11-05. Anda dapat mendaftarkan endpoint SSE langsung pada konfigurasi MCP Antigravity:
+                Server MCP GENIE mendukung Model Context Protocol Streamable HTTP (<code>2025-06-18</code> / <code>2025-03-26</code> / <code>2024-11-05</code>). Gunakan URL konektor bertoken di bawah ini (aman di production tanpa <code>?token=</code>) atau endpoint standar <code class="font-mono" x-text="streamableEndpointUrl"></code> dengan header <code>Authorization: Bearer</code>:
             </div>
-            <div class="p-3.5 bg-black/[0.02] dark:bg-white/[0.04] rounded-2xl border border-black/[0.06] dark:border-white/[0.06] font-mono text-xs text-slate-800 dark:text-white flex items-center justify-between">
-                <span x-text="'{{ $sseEndpoint }}?token=' + getToken()"></span>
+            <div class="p-3.5 bg-black/[0.02] dark:bg-white/[0.04] rounded-2xl border border-black/[0.06] dark:border-white/[0.06] font-mono text-xs text-slate-800 dark:text-white flex items-center justify-between gap-3">
+                <span class="break-all" x-text="connectUrl()"></span>
                 <button type="button" 
-                        @click="copyToClipboard('{{ $sseEndpoint }}?token=' + getToken())" 
-                        class="text-[#0284c7] hover:underline font-bold cursor-pointer">
+                        @click="copyToClipboard(connectUrl(), 'URL Connector MCP disalin!')" 
+                        class="text-[#0284c7] hover:underline font-bold cursor-pointer shrink-0">
                     Salin URL
                 </button>
             </div>
@@ -1024,9 +1063,12 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                         </p>
                     </div>
                     <div class="pt-3 border-t border-black/[0.06] dark:border-white/[0.06] flex items-center justify-between">
+                        @php
+                            $schemaProps = (array) ($tool['inputSchema']['properties'] ?? []);
+                        @endphp
                         <div class="flex flex-wrap gap-1 font-mono text-[10px]">
-                            @if(!empty($tool['inputSchema']['properties']))
-                                @foreach($tool['inputSchema']['properties'] as $propName => $prop)
+                            @if(!empty($schemaProps))
+                                @foreach($schemaProps as $propName => $prop)
                                     <span class="px-2 py-0.5 bg-black/5 dark:bg-white/10 rounded text-slate-700 dark:text-slate-300">
                                         {{ $propName }} ({{ $prop['type'] ?? 'any' }})
                                     </span>

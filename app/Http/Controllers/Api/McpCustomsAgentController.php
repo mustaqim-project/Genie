@@ -75,9 +75,10 @@ class McpCustomsAgentController extends Controller
     protected function authenticateMcpToken(Request $request): false|null|McpCredential|JsonResponse
     {
         $rawToken = $request->bearerToken()
-            ?? $request->header('X-MCP-Token');
+            ?? $request->header('X-MCP-Token')
+            ?? $request->route('mcpToken');
 
-        if (!$rawToken && !app()->isProduction()) {
+        if (!$rawToken && (!app()->isProduction() || (bool) config('security.mcp_allow_query_token', false))) {
             $rawToken = $request->query('token')
                 ?? $request->query('api_key')
                 ?? $request->input('token');
@@ -142,7 +143,9 @@ class McpCustomsAgentController extends Controller
             return response()->json([
                 'error' => 'Unauthorized: Token MCP wajib disertakan, valid, dan aktif.',
                 'status' => 401,
-            ], 401);
+            ], 401)->withHeaders([
+                'WWW-Authenticate' => 'Bearer realm="GENIE MCP"',
+            ]);
         }
 
         if (!empty($requiredScopes) && !$auth->hasAnyScope($requiredScopes)) {
@@ -197,8 +200,11 @@ class McpCustomsAgentController extends Controller
             return $auth;
         }
 
-        $sessionId = (string) \Illuminate\Support\Str::uuid();
-        $postEndpoint = url("/api/mcp/execute?sessionId={$sessionId}");
+        $sessionId = (string) ($request->header('Mcp-Session-Id') ?: \Illuminate\Support\Str::uuid());
+        $routeToken = $request->route('mcpToken');
+        $postEndpoint = $routeToken
+            ? url("/api/mcp/connect/{$routeToken}?sessionId={$sessionId}")
+            : url("/api/mcp/execute?sessionId={$sessionId}");
 
         $response = new \Symfony\Component\HttpFoundation\StreamedResponse(function () use ($postEndpoint) {
             echo "event: endpoint\n";
@@ -211,14 +217,15 @@ class McpCustomsAgentController extends Controller
         $response->headers->set('Cache-Control', 'no-cache, no-transform');
         $response->headers->set('Connection', 'keep-alive');
         $response->headers->set('X-Accel-Buffering', 'no');
+        $response->headers->set('Mcp-Session-Id', $sessionId);
 
         return $response;
     }
 
     /**
-     * Generic MCP JSON-RPC Protocol Router
+     * Generic MCP JSON-RPC Protocol Router (Streamable HTTP + Legacy POST Execute)
      */
-    public function execute(Request $request): JsonResponse
+    public function execute(Request $request): \Symfony\Component\HttpFoundation\Response
     {
         $id = $request->input('id');
         $auth = $this->authenticateMcpToken($request);
@@ -242,22 +249,106 @@ class McpCustomsAgentController extends Controller
                     'code' => -32001,
                     'message' => 'Unauthorized: Token MCP wajib disertakan, valid, dan aktif.',
                 ],
-            ], 401);
+            ], 401)->withHeaders([
+                'WWW-Authenticate' => 'Bearer realm="GENIE MCP"',
+            ]);
+        }
+
+        $sessionId = (string) ($request->header('Mcp-Session-Id') ?: $request->query('sessionId') ?: \Illuminate\Support\Str::uuid());
+        $idempotencyKey = (string) $request->header('Idempotency-Key', '');
+        $providerLabel = $auth->provider_hint ?: 'http-mcp';
+
+        $jsonPayload = $request->json()->all();
+        if (is_array($jsonPayload) && $jsonPayload !== [] && array_is_list($jsonPayload) && is_array($jsonPayload[0] ?? null)) {
+            $batchResponses = [];
+            $negotiatedProtocol = $request->header('MCP-Protocol-Version') ?: McpAuthorizationAndRpcService::PROTOCOL_VERSION;
+
+            foreach ($jsonPayload as $rpcItem) {
+                if (!is_array($rpcItem)) {
+                    continue;
+                }
+                $itemResult = $this->mcpRpcService->handleJsonRpc(
+                    $rpcItem,
+                    $auth,
+                    $auth->user,
+                    $idempotencyKey,
+                    $providerLabel
+                );
+                $itemBodyResult = $itemResult['body']['result'] ?? null;
+                if (is_array($itemBodyResult) && isset($itemBodyResult['protocolVersion'])) {
+                    $negotiatedProtocol = (string) $itemBodyResult['protocolVersion'];
+                }
+                if ($itemResult['body'] !== null) {
+                    $batchResponses[] = $itemResult['body'];
+                }
+            }
+
+            if ($batchResponses === []) {
+                return response('', 202)->withHeaders([
+                    'Mcp-Session-Id' => $sessionId,
+                    'MCP-Protocol-Version' => (string) $negotiatedProtocol,
+                ]);
+            }
+
+            return response()->json($batchResponses, 200)->withHeaders([
+                'Mcp-Session-Id' => $sessionId,
+                'MCP-Protocol-Version' => (string) $negotiatedProtocol,
+            ]);
         }
 
         $rpcResult = $this->mcpRpcService->handleJsonRpc(
             $request->all(),
             $auth,
             $auth->user,
-            (string) $request->header('Idempotency-Key', ''),
-            $auth->provider_hint ?: 'http-mcp'
+            $idempotencyKey,
+            $providerLabel
         );
 
+        $rpcBodyResult = $rpcResult['body']['result'] ?? null;
+        $protocolVersion = (string) ((is_array($rpcBodyResult) ? ($rpcBodyResult['protocolVersion'] ?? null) : null)
+            ?? ($request->header('MCP-Protocol-Version') ?: McpAuthorizationAndRpcService::PROTOCOL_VERSION));
+
+        $headers = [
+            'Mcp-Session-Id' => $sessionId,
+            'MCP-Protocol-Version' => $protocolVersion,
+        ];
+
         if ($rpcResult['body'] === null) {
-            return response()->json(null, $rpcResult['status']);
+            return response('', 202)->withHeaders($headers);
         }
 
-        return response()->json($rpcResult['body'], $rpcResult['status']);
+        return response()->json($rpcResult['body'], $rpcResult['status'])->withHeaders($headers);
+    }
+
+    /**
+     * MCP Streamable HTTP Session Termination (DELETE)
+     */
+    public function closeSession(Request $request): \Symfony\Component\HttpFoundation\Response
+    {
+        $auth = $this->requireMcpAuth($request);
+        if ($auth instanceof JsonResponse) {
+            return $auth;
+        }
+
+        $response = response('', 204);
+        if ($sessionId = $request->header('Mcp-Session-Id')) {
+            $response->headers->set('Mcp-Session-Id', (string) $sessionId);
+        }
+
+        return $response;
+    }
+
+    /**
+     * CORS & Transport Discovery Preflight (OPTIONS) untuk Klien MCP Remote
+     */
+    public function preflight(Request $request): \Symfony\Component\HttpFoundation\Response
+    {
+        return response('', 204)->withHeaders([
+            'Allow' => 'GET, POST, DELETE, OPTIONS',
+            'Access-Control-Allow-Methods' => 'GET, POST, DELETE, OPTIONS',
+            'Access-Control-Allow-Headers' => 'Authorization, Content-Type, Accept, X-MCP-Token, Mcp-Session-Id, MCP-Protocol-Version, Idempotency-Key',
+            'Access-Control-Expose-Headers' => 'Mcp-Session-Id, MCP-Protocol-Version',
+        ]);
     }
 
     /**

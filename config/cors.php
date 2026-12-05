@@ -20,12 +20,14 @@ return [
         'X-Requested-With',
         'X-CSRF-TOKEN',
         'X-MCP-Token',
+        'Mcp-Session-Id',
+        'MCP-Protocol-Version',
         'X-Mobile-Token',
         'X-CEISA-Api-Key',
         'X-Correlation-ID',
     ],
 
-    'exposed_headers' => ['X-RateLimit-Limit', 'X-RateLimit-Remaining', 'X-Correlation-ID'],
+    'exposed_headers' => ['X-RateLimit-Limit', 'X-RateLimit-Remaining', 'X-Correlation-ID', 'Mcp-Session-Id', 'MCP-Protocol-Version'],
 
     'max_age' => 3600,
 

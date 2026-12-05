@@ -49,6 +49,8 @@ class McpIntegrationController extends Controller implements HasMiddleware
             'status' => 'ONLINE',
         ];
 
+        $streamableEndpoint = url('/api/mcp');
+        $connectEndpointBase = url('/api/mcp/connect');
         $sseEndpoint = url('/api/mcp/sse');
         $executeEndpoint = url('/api/mcp/execute');
         $toolsEndpoint = url('/api/mcp/tools');
@@ -95,6 +97,8 @@ COMMODITY & PACKING LIST:
         return view('settings.integrations.mcp', compact(
             'tools',
             'serverInfo',
+            'streamableEndpoint',
+            'connectEndpointBase',
             'sseEndpoint',
             'executeEndpoint',
             'toolsEndpoint',
