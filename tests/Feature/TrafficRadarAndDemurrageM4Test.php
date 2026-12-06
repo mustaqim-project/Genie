@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Mail\DemurrageAlertMail;
 use App\Models\CeisaApiLog;
+use App\Models\CeisaDocument;
 use App\Models\Client;
 use App\Models\CrmConversation;
 use App\Models\CrmMessage;
@@ -21,6 +22,7 @@ use App\Services\Tracking\LiveRadarTrackingService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Http;
@@ -618,5 +620,260 @@ class TrafficRadarAndDemurrageM4Test extends TestCase
             ->assertJsonPath('data.arrival_date_ymd', '2026-12-06');
 
         $this->assertNotNull($shipment->fresh()->actual_arrival_date);
+    }
+
+    public function test_daily_0700_cron_auto_syncs_and_updates_eta_for_released_pib_and_peb_only(): void
+    {
+        Cache::flush();
+        Config::set('services.radar.ais_provider', 'openwaters');
+        Config::set('services.radar.ais_api_key', '');
+
+        // 1. Pastikan jadwal cron harian 07:00 WIB terdaftar di scheduler
+        Artisan::call('schedule:list');
+        $scheduleOutput = preg_replace('/\s+/', ' ', (string) Artisan::output());
+        $this->assertStringContainsString('ceisa:sync-released-eta', $scheduleOutput);
+        $this->assertMatchesRegularExpression('/0\s+7\s+\*\s+\*\s+\*.*ceisa:sync-released-eta/', $scheduleOutput);
+
+        Http::fake([
+            'ais.openwaters.io/v1/vessels*' => Http::response([
+                'type' => 'FeatureCollection',
+                'attribution' => ['Open Waters AIS'],
+                'features' => [[
+                    'type' => 'Feature',
+                    'geometry' => ['type' => 'Point', 'coordinates' => [106.9196, -6.0913]],
+                    'properties' => [
+                        'mmsi' => 416036000,
+                        'imo' => 9784128,
+                        'name' => 'EVER BEFIT',
+                        'flag' => 'TW',
+                        'eta' => '12-05 16:00',
+                        'nav_status' => 5,
+                        'sog' => 0,
+                        'seen' => '2026-12-06T12:20:00Z',
+                        'kind' => 'vessel',
+                        'type' => 70,
+                    ],
+                ]],
+            ], 200),
+            'nominatim.openstreetmap.org/*' => Http::response([
+                ['lat' => '-6.1038', 'lon' => '106.8825', 'address' => ['city' => 'Jakarta', 'country' => 'Indonesia']],
+            ], 200),
+            'www.marineregions.org/*' => Http::response([
+                ['placeType' => 'Sea', 'preferredGazetteerName' => 'Java Sea'],
+            ], 200),
+        ]);
+
+        $client = $this->makeClient();
+
+        // Dokumen 1: PIB Rilis (SPPB) aktif -> WAJIB tersinkron
+        $releasedPib = CeisaDocument::create([
+            'nomor_aju' => '00002004030020261206000101',
+            'jenis_dokumen' => '20',
+            'kode_kantor' => '040300',
+            'nama_kantor' => 'KPU BC Tanjung Priok',
+            'status' => 'SPPB',
+            'nomor_daftar' => '001122',
+            'nomor_sppb_npe' => 'SPPB-001122',
+            'tanggal_tiba' => '2026-12-01',
+            'raw_payload' => [
+                'kodePelMuat' => 'CNNSH',
+                'kodePelTujuan' => 'IDTPP',
+                'tanggalTiba' => '2026-12-01',
+                'pengangkut' => [[
+                    'seriPengangkut' => 1,
+                    'kodeCaraAngkut' => '1',
+                    'namaPengangkut' => 'EVER BEFIT',
+                    'nomorPengangkut' => '1219-083A',
+                    'kodeBendera' => '',
+                ]],
+            ],
+        ]);
+        $pibShipment = Shipment::create([
+            'project_no' => 'SHP-CRON-PIB-01',
+            'client_id' => $client->id,
+            'ceisa_document_id' => $releasedPib->id,
+            'jenis_layanan' => 'IMPORT_BC20',
+            'nomor_bl_awb' => 'BL-CRON-PIB-01',
+            'nama_kapal' => 'EVER BEFIT',
+            'voyage_no' => '1219-083A',
+            'pelabuhan_muat' => 'CNNSH',
+            'pelabuhan_bongkar' => 'IDTPP',
+            'status_tahap' => 'DO_PROCESSING',
+        ]);
+
+        // Dokumen 2: PEB Rilis (NPE) aktif -> WAJIB tersinkron, tanggalEkspor tetap terjaga
+        $releasedPeb = CeisaDocument::create([
+            'nomor_aju' => '00003004030020261206000201',
+            'jenis_dokumen' => '30',
+            'kode_kantor' => '040300',
+            'nama_kantor' => 'KPU BC Tanjung Priok',
+            'status' => 'NPE',
+            'nomor_daftar' => '003344',
+            'nomor_sppb_npe' => 'NPE-003344',
+            'tanggal_tiba' => null,
+            'raw_payload' => [
+                'kodePelMuat' => 'IDTPP',
+                'kodePelTujuan' => 'CNNSH',
+                'tanggalEkspor' => '2026-12-04',
+                'pengangkut' => [[
+                    'seriPengangkut' => 1,
+                    'kodeCaraAngkut' => '1',
+                    'namaPengangkut' => 'EVER BEFIT',
+                    'nomorPengangkut' => '1219-083A',
+                    'kodeBendera' => '',
+                ]],
+            ],
+        ]);
+        $pebShipment = Shipment::create([
+            'project_no' => 'SHP-CRON-PEB-01',
+            'client_id' => $client->id,
+            'ceisa_document_id' => $releasedPeb->id,
+            'jenis_layanan' => 'EKSPORT_BC30',
+            'nomor_bl_awb' => 'BL-CRON-PEB-01',
+            'nama_kapal' => 'EVER BEFIT',
+            'voyage_no' => '1219-083A',
+            'pelabuhan_muat' => 'IDTPP',
+            'pelabuhan_bongkar' => 'CNNSH',
+            'status_tahap' => 'CEISA_SUBMITTED',
+        ]);
+
+        // Dokumen 3: PIB masih DRAFT -> TIDAK boleh ikut cron rilis
+        $draftPib = CeisaDocument::create([
+            'nomor_aju' => '00002004030020261206000301',
+            'jenis_dokumen' => '20',
+            'kode_kantor' => '040300',
+            'nama_kantor' => 'KPU BC Tanjung Priok',
+            'status' => 'DRAFT',
+            'tanggal_tiba' => '2026-12-01',
+            'raw_payload' => [
+                'pengangkut' => [[
+                    'kodeCaraAngkut' => '1',
+                    'namaPengangkut' => 'EVER BEFIT',
+                ]],
+            ],
+        ]);
+        Shipment::create([
+            'project_no' => 'SHP-CRON-DRAFT-01',
+            'client_id' => $client->id,
+            'ceisa_document_id' => $draftPib->id,
+            'jenis_layanan' => 'IMPORT_BC20',
+            'nomor_bl_awb' => 'BL-CRON-DRAFT-01',
+            'nama_kapal' => 'EVER BEFIT',
+            'pelabuhan_muat' => 'CNNSH',
+            'pelabuhan_bongkar' => 'IDTPP',
+            'status_tahap' => 'DRAFT_REVIEW',
+        ]);
+
+        // Dokumen 4: PIB Rilis tapi shipment sudah COMPLETED -> TIDAK boleh tersinkron
+        $completedPib = CeisaDocument::create([
+            'nomor_aju' => '00002004030020261206000401',
+            'jenis_dokumen' => '20',
+            'kode_kantor' => '040300',
+            'nama_kantor' => 'KPU BC Tanjung Priok',
+            'status' => 'SPPB',
+            'nomor_daftar' => '009988',
+            'tanggal_tiba' => '2026-01-15',
+            'raw_payload' => [
+                'pengangkut' => [[
+                    'kodeCaraAngkut' => '1',
+                    'namaPengangkut' => 'EVER BEFIT',
+                ]],
+            ],
+        ]);
+        Shipment::create([
+            'project_no' => 'SHP-CRON-DONE-01',
+            'client_id' => $client->id,
+            'ceisa_document_id' => $completedPib->id,
+            'jenis_layanan' => 'IMPORT_BC20',
+            'nomor_bl_awb' => 'BL-CRON-DONE-01',
+            'nama_kapal' => 'EVER BEFIT',
+            'pelabuhan_muat' => 'CNNSH',
+            'pelabuhan_bongkar' => 'IDTPP',
+            'status_tahap' => 'COMPLETED',
+        ]);
+
+        // Dry-run tidak boleh mengubah DB
+        $this->artisan('ceisa:sync-released-eta --dry-run')->assertExitCode(0);
+        $this->assertSame('2026-12-01', $releasedPib->fresh()->tanggal_tiba?->format('Y-m-d'));
+        $this->assertNull($releasedPeb->fresh()->tanggal_tiba);
+
+        // Eksekusi riil cron jam 07:00
+        $this->artisan('ceisa:sync-released-eta')->assertExitCode(0);
+
+        $releasedPib->refresh();
+        $pibPayload = $releasedPib->raw_payload;
+        $this->assertSame('2026-12-06', $releasedPib->tanggal_tiba?->format('Y-m-d'));
+        $this->assertSame('2026-12-06', $pibPayload['tanggalTiba'] ?? null);
+        $this->assertSame('TW', $pibPayload['pengangkut'][0]['kodeBendera'] ?? null);
+        $this->assertFalse((bool) ($pibPayload['live_tracking']['is_estimated'] ?? true));
+        $this->assertNotNull($pibShipment->fresh()->eta_date);
+        $this->assertNotNull($pibShipment->fresh()->actual_arrival_date);
+
+        $releasedPeb->refresh();
+        $pebPayload = $releasedPeb->raw_payload;
+        $this->assertSame('2026-12-06', $releasedPeb->tanggal_tiba?->format('Y-m-d'));
+        $this->assertSame('2026-12-04', $pebPayload['tanggalEkspor'] ?? null);
+        $this->assertSame('TW', $pebPayload['pengangkut'][0]['kodeBendera'] ?? null);
+        $this->assertNotNull($pebShipment->fresh()->eta_date);
+
+        // Draft & Completed tetap tidak tersentuh
+        $this->assertSame('2026-12-01', $draftPib->fresh()->tanggal_tiba?->format('Y-m-d'));
+        $this->assertSame('2026-01-15', $completedPib->fresh()->tanggal_tiba?->format('Y-m-d'));
+    }
+
+    public function test_daily_0700_cron_does_not_overwrite_real_eta_with_estimated_fallback(): void
+    {
+        Cache::flush();
+        Config::set('services.radar.ais_provider', 'openwaters');
+        Config::set('services.radar.ais_api_key', '');
+
+        Http::fake([
+            'ais.openwaters.io/*' => Http::response(['message' => 'Service Unavailable'], 503),
+            'nominatim.openstreetmap.org/*' => Http::response([
+                ['lat' => '-6.1038', 'lon' => '106.8825', 'address' => ['city' => 'Jakarta', 'country' => 'Indonesia']],
+            ], 200),
+            'www.marineregions.org/*' => Http::response([], 503),
+        ]);
+
+        $client = $this->makeClient();
+        $doc = CeisaDocument::create([
+            'nomor_aju' => '00002004030020261206000501',
+            'jenis_dokumen' => '20',
+            'kode_kantor' => '040300',
+            'nama_kantor' => 'KPU BC Tanjung Priok',
+            'status' => 'SPPB',
+            'nomor_daftar' => '007777',
+            'tanggal_tiba' => '2026-12-06',
+            'raw_payload' => [
+                'kodePelMuat' => 'CNNSH',
+                'kodePelTujuan' => 'IDTPP',
+                'tanggalTiba' => '2026-12-06',
+                'pengangkut' => [[
+                    'seriPengangkut' => 1,
+                    'kodeCaraAngkut' => '1',
+                    'namaPengangkut' => 'EVER BEFIT',
+                ]],
+            ],
+        ]);
+        $shipment = Shipment::create([
+            'project_no' => 'SHP-CRON-REAL-KEEP-01',
+            'client_id' => $client->id,
+            'ceisa_document_id' => $doc->id,
+            'jenis_layanan' => 'IMPORT_BC20',
+            'nomor_bl_awb' => 'BL-CRON-REAL-KEEP-01',
+            'nama_kapal' => 'EVER BEFIT',
+            'pelabuhan_muat' => 'CNNSH',
+            'pelabuhan_bongkar' => 'IDTPP',
+            'eta_date' => '2026-12-06 19:23:00',
+            'status_tahap' => 'DO_PROCESSING',
+        ]);
+
+        $this->artisan('ceisa:sync-released-eta')->assertExitCode(0);
+
+        $doc->refresh();
+        $shipment->refresh();
+        $this->assertSame('2026-12-06', $doc->tanggal_tiba?->format('Y-m-d'));
+        $this->assertSame('2026-12-06', $doc->raw_payload['tanggalTiba'] ?? null);
+        $this->assertSame('2026-12-06', $shipment->eta_date?->format('Y-m-d'));
     }
 }

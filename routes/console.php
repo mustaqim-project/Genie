@@ -17,6 +17,9 @@ Schedule::command('biometric:purge-expired')->dailyAt('02:00')->withoutOverlappi
 // Jadwal Rutin: Otomatis buat & kirim To-Do List kegiatan harian sesuai role akses setiap jam 07:00 pagi WIB
 Schedule::command('todos:send-daily-briefing')->dailyAt('07:00')->withoutOverlapping()->timezone(config('app.timezone', 'Asia/Jakarta'));
 
+// Jadwal Rutin: Auto-sync & update ETA/ATA realtime semua PIB (BC 2.0) & PEB (BC 3.0) yang sudah rilis setiap jam 07:00 pagi WIB
+Schedule::command('ceisa:sync-released-eta')->dailyAt('07:00')->withoutOverlapping()->timezone(config('app.timezone', 'Asia/Jakarta'));
+
 // Jadwal Rutin: Peringatan dini denda Demurrage kontainer (H-3, H-2, H-1)
 Schedule::command('shipment:check-demurrage')->dailyAt('07:30')->withoutOverlapping()->timezone(config('app.timezone', 'Asia/Jakarta'));
 

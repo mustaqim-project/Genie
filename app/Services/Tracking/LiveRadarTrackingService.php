@@ -439,7 +439,8 @@ class LiveRadarTrackingService
             $refUpdates['negara'] = [$flagIso => $flagName];
         }
 
-        if ($linkedShipment && !empty($res['success'])) {
+        $shouldPersist = array_key_exists('persist', $params) ? (bool) $params['persist'] : true;
+        if ($shouldPersist && $linkedShipment && !empty($res['success'])) {
             $dirty = false;
             $parsedEta = $this->parseCarbonSafe($res['eta_date'] ?? null);
             if ($parsedEta) {
