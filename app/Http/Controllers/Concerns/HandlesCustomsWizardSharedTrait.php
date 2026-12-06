@@ -431,6 +431,8 @@ trait HandlesCustomsWizardSharedTrait
             'flag' => $result['flag'] ?? null,
             'flag_name' => $result['flag_name'] ?? null,
             'eta_date_ymd' => $result['eta_date_ymd'] ?? null,
+            'actual_arrival_date_ymd' => $result['actual_arrival_date_ymd'] ?? null,
+            'arrival_date_ymd' => $result['arrival_date_ymd'] ?? ($result['eta_date_ymd'] ?? null),
             'eta_date' => $result['eta_date'] ?? null,
             'eta_display' => $result['eta_display'] ?? null,
             'ref_updates' => $result['ref_updates'] ?? [],

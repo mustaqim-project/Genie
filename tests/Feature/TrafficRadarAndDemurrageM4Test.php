@@ -597,7 +597,12 @@ class TrafficRadarAndDemurrageM4Test extends TestCase
             ->assertStatus(200)
             ->assertJsonPath('success', true)
             ->assertJsonPath('flag', 'TW')
-            ->assertJsonPath('data.eta_date_ymd', '2026-12-05');
+            ->assertJsonPath('eta_date_ymd', '2026-12-05')
+            ->assertJsonPath('actual_arrival_date_ymd', '2026-12-06')
+            ->assertJsonPath('arrival_date_ymd', '2026-12-06')
+            ->assertJsonPath('data.eta_date_ymd', '2026-12-05')
+            ->assertJsonPath('data.actual_arrival_date_ymd', '2026-12-06')
+            ->assertJsonPath('data.arrival_date_ymd', '2026-12-06');
 
         // Call 2: Sync ETA Live ulang dari database cache -> tidak boleh melempar TypeError / 500
         $this->actingAs($docEditor)
@@ -605,7 +610,12 @@ class TrafficRadarAndDemurrageM4Test extends TestCase
             ->assertStatus(200)
             ->assertJsonPath('success', true)
             ->assertJsonPath('flag', 'TW')
-            ->assertJsonPath('data.eta_date_ymd', '2026-12-05');
+            ->assertJsonPath('eta_date_ymd', '2026-12-05')
+            ->assertJsonPath('actual_arrival_date_ymd', '2026-12-06')
+            ->assertJsonPath('arrival_date_ymd', '2026-12-06')
+            ->assertJsonPath('data.eta_date_ymd', '2026-12-05')
+            ->assertJsonPath('data.actual_arrival_date_ymd', '2026-12-06')
+            ->assertJsonPath('data.arrival_date_ymd', '2026-12-06');
 
         $this->assertNotNull($shipment->fresh()->actual_arrival_date);
     }

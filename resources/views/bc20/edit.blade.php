@@ -1147,9 +1147,10 @@ window.bc20WizardManager = function bc20WizardManager() {
                     this.w.pengangkut.bendera_kapal = data.flag;
                     updatedFields.push('Bendera ' + data.flag + (data.flag_name ? ' (' + data.flag_name + ')' : ''));
                 }
-                if (data.eta_date_ymd) {
-                    this.w.pengangkut.tanggal_tiba = data.eta_date_ymd;
-                    updatedFields.push('ETA ' + data.eta_date_ymd);
+                const apiDateYmd = data.arrival_date_ymd || data.actual_arrival_date_ymd || data.eta_date_ymd || '';
+                if (apiDateYmd) {
+                    this.applyCarrierEta(apiDateYmd, null, true);
+                    updatedFields.push((data.data?.is_arrived ? 'ATA ' : 'ETA ') + apiDateYmd);
                 }
 
                 this.carrierRadar = data.data || null;
@@ -1165,6 +1166,31 @@ window.bc20WizardManager = function bc20WizardManager() {
                 this.carrierDetecting = false;
                 this.$nextTick(() => { if (window.lucide) window.lucide.createIcons(); });
             }
+        },
+
+        applyCarrierEta(dateYmd, label = 'API Live', silent = false) {
+            const clean = String(dateYmd || '').trim().slice(0, 10);
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(clean)) {
+                if (!silent) {
+                    this.showToast('Format tanggal ETA/ATA dari API tidak valid.', 'error');
+                }
+                return;
+            }
+            this.w.pengangkut.tanggal_tiba = clean;
+            this.$nextTick(() => {
+                if (this.$refs.tanggalTibaInput) {
+                    this.$refs.tanggalTibaInput.value = clean;
+                    this.$refs.tanggalTibaInput.dispatchEvent(new Event('input', { bubbles: true }));
+                }
+            });
+            if (!silent) {
+                this.showToast('Perkiraan Tanggal Tiba diubah ke ' + this.formatYmdToId(clean) + (label ? ' (' + label + ')' : '') + '.');
+            }
+        },
+
+        formatYmdToId(ymd) {
+            const m = String(ymd || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+            return m ? `${m[3]}/${m[2]}/${m[1]}` : (ymd || '-');
         },
 
         // Stage 5: Kemasan & Kontainer

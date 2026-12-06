@@ -682,6 +682,8 @@ class LiveRadarTrackingService
             'eta_date' => $effectiveEta?->format('Y-m-d H:i'),
             'eta_date_ymd' => ($effectiveEta ?: $shipment->actual_arrival_date)?->format('Y-m-d'),
             'actual_arrival_date' => $shipment->actual_arrival_date?->format('Y-m-d H:i'),
+            'actual_arrival_date_ymd' => $shipment->actual_arrival_date?->format('Y-m-d'),
+            'arrival_date_ymd' => (($isArrived && $shipment->actual_arrival_date) ? $shipment->actual_arrival_date : ($effectiveEta ?: $shipment->actual_arrival_date))?->format('Y-m-d'),
             'eta_display' => $displayEta,
             'source' => $source,
             'position' => [
@@ -714,8 +716,11 @@ class LiveRadarTrackingService
     protected function runFlightDetectionOnly(Shipment $shipment): array
     {
         $res = $this->detectFlightArrival($shipment);
-        $etaStr = $res['eta_date'] ?? ($res['actual_arrival_date'] ?? null);
-        $res['eta_date_ymd'] = $etaStr ? Carbon::parse((string) $etaStr)->format('Y-m-d') : null;
+        $etaCarbon = $this->parseCarbonSafe($res['eta_date'] ?? null);
+        $ataCarbon = $this->parseCarbonSafe($res['actual_arrival_date'] ?? null);
+        $res['eta_date_ymd'] = ($etaCarbon ?: $ataCarbon)?->format('Y-m-d');
+        $res['actual_arrival_date_ymd'] = $ataCarbon?->format('Y-m-d');
+        $res['arrival_date_ymd'] = ((!empty($res['is_arrived']) && $ataCarbon) ? $ataCarbon : ($etaCarbon ?: $ataCarbon))?->format('Y-m-d');
         $res['flag'] = null;
         $res['flag_name'] = null;
 
