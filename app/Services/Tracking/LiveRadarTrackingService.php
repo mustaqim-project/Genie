@@ -405,7 +405,9 @@ class LiveRadarTrackingService
 
         $linkedShipment = null;
         if (!empty($shipmentId)) {
-            $linkedShipment = Shipment::with('shippingVendor')->find($shipmentId);
+            $linkedShipment = Shipment::withoutGlobalScope('client_access')
+                ->with('shippingVendor')
+                ->find($shipmentId);
         }
 
         $temp = new Shipment();
@@ -439,12 +441,14 @@ class LiveRadarTrackingService
 
         if ($linkedShipment && !empty($res['success'])) {
             $dirty = false;
-            if (!empty($res['eta_date'])) {
-                $linkedShipment->eta_date = Carbon::parse((string) $res['eta_date']);
+            $parsedEta = $this->parseCarbonSafe($res['eta_date'] ?? null);
+            if ($parsedEta) {
+                $linkedShipment->eta_date = $parsedEta;
                 $dirty = true;
             }
-            if (!empty($res['actual_arrival_date'])) {
-                $linkedShipment->actual_arrival_date = Carbon::parse((string) $res['actual_arrival_date']);
+            $parsedAta = $this->parseCarbonSafe($res['actual_arrival_date'] ?? null);
+            if ($parsedAta) {
+                $linkedShipment->actual_arrival_date = $parsedAta;
                 $dirty = true;
             }
             if ($dirty) {
@@ -562,8 +566,11 @@ class LiveRadarTrackingService
                 || ($reportedSpeed !== null && $reportedSpeed < 0.8);
             $mooredNearPod = $remainingNm <= 15 && $isMooredStatus;
 
-            if (!empty($liveAis['eta'])) {
-                $shipment->eta_date = $liveAis['eta'];
+            $liveEta = $this->parseCarbonSafe($liveAis['eta'] ?? null);
+            $liveSeen = $this->parseCarbonSafe($liveAis['seen_at_carbon'] ?? ($liveAis['seen_at'] ?? null));
+
+            if ($liveEta) {
+                $shipment->eta_date = $liveEta;
             }
 
             if ($ataDate || $remainingNm <= 5 || $mooredNearPod) {
@@ -571,14 +578,14 @@ class LiveRadarTrackingService
                 $progressPct = 100;
                 $remainingNm = 0;
                 if (!$shipment->actual_arrival_date) {
-                    $shipment->actual_arrival_date = $liveAis['seen_at_carbon'] ?? $liveAis['eta'] ?? $now;
+                    $shipment->actual_arrival_date = $liveSeen ?? $liveEta ?? $now;
                 }
                 if (!$shipment->eta_date) {
-                    $shipment->eta_date = $liveAis['eta'] ?? $shipment->actual_arrival_date;
+                    $shipment->eta_date = $liveEta ?? $shipment->actual_arrival_date;
                 }
             } else {
                 $progressPct = (int) min(98, max(5, round((($distNm - $remainingNm) / $distNm) * 100)));
-                if (empty($liveAis['eta']) && $reportedSpeed !== null && $reportedSpeed > 1.0) {
+                if (!$liveEta && $reportedSpeed !== null && $reportedSpeed > 1.0) {
                     $hoursLeft = $remainingNm / $reportedSpeed;
                     $shipment->eta_date = $now->copy()->addMinutes((int) round($hoursLeft * 60));
                 }
@@ -737,7 +744,13 @@ class LiveRadarTrackingService
         $cacheKey = 'openwaters_ais_' . md5(($mmsi ?: '') . '|' . $cleanName . '|' . round((float) ($pod['lat'] ?? 0), 2));
         $cached = Cache::get($cacheKey);
         if (is_array($cached) && !empty($cached['lat'])) {
-            return $cached;
+            $hasIncompleteObject = (isset($cached['eta']) && is_object($cached['eta']) && !($cached['eta'] instanceof \DateTimeInterface))
+                || (isset($cached['seen_at_carbon']) && is_object($cached['seen_at_carbon']) && !($cached['seen_at_carbon'] instanceof \DateTimeInterface));
+            if ($hasIncompleteObject) {
+                Cache::forget($cacheKey);
+            } else {
+                return $cached;
+            }
         }
 
         try {
@@ -785,7 +798,7 @@ class LiveRadarTrackingService
 
             $lon = (float) $coords[0];
             $lat = (float) $coords[1];
-            $resolvedMmsi = isset($props['mmsi']) ? (string) $props['mmsi'] : ($best['id'] ? (string) $best['id'] : null);
+            $resolvedMmsi = isset($props['mmsi']) ? (string) $props['mmsi'] : (!empty($best['id']) ? (string) $best['id'] : null);
             $flag = !empty($props['flag']) ? strtoupper(substr(trim((string) $props['flag']), 0, 2)) : null;
             if (!$flag && $resolvedMmsi) {
                 $flag = $this->resolveFlagFromMmsi($resolvedMmsi)['iso'] ?? null;
@@ -802,16 +815,20 @@ class LiveRadarTrackingService
             }
 
             $parsedEta = $this->parseAisEta($props['eta'] ?? null, $seenCarbon);
-            $attributionParts = is_array($json['attribution'] ?? null) ? array_values($json['attribution']) : [];
+            $attributionParts = is_array($json['attribution'] ?? null)
+                ? array_values(array_filter($json['attribution'], 'is_scalar'))
+                : [];
             $attributionText = !empty($attributionParts) ? implode(' | ', $attributionParts) : 'Open Waters AIS (https://openwaters.io/ais/)';
 
+            // Cache hanya primitif/ISO string agar Laravel Cache store (database/redis dengan allowed_classes=false)
+            // tidak pernah menghasilkan __PHP_Incomplete_Class saat cache hit.
             $result = [
                 'lat' => $lat,
                 'lon' => $lon,
                 'speed_knots' => isset($props['sog']) ? round((float) $props['sog'], 1) : null,
                 'cog' => isset($props['cog']) ? round((float) $props['cog'], 1) : null,
                 'heading' => $props['heading'] ?? null,
-                'eta' => $parsedEta,
+                'eta' => $parsedEta?->toIso8601String(),
                 'eta_raw' => $props['eta'] ?? null,
                 'nav_status' => $navParsed['code'],
                 'nav_status_label' => $navParsed['label'],
@@ -823,7 +840,6 @@ class LiveRadarTrackingService
                 'flag' => $flag,
                 'near' => !empty($props['near']) ? trim((string) $props['near']) : null,
                 'seen_at' => $seenCarbon?->toIso8601String() ?? ($props['seen'] ?? null),
-                'seen_at_carbon' => $seenCarbon,
                 'attribution' => $attributionText,
                 'source' => 'Live Open API (Open Waters AIS / AISHub)',
             ];
@@ -1032,6 +1048,37 @@ class LiveRadarTrackingService
             'imo' => $imo,
             'mmsi' => $mmsi,
         ];
+    }
+
+    /**
+     * Parse nilai tanggal/waktu (Carbon, DateTimeInterface, atau string ISO) secara aman.
+     * Menjaga dari objek tak terhidrasi (__PHP_Incomplete_Class) atau string tanggal korup.
+     */
+    protected function parseCarbonSafe(mixed $value): ?Carbon
+    {
+        $tz = (string) config('app.timezone', 'Asia/Jakarta');
+
+        if ($value instanceof Carbon) {
+            return $value->copy()->setTimezone($tz);
+        }
+
+        if ($value instanceof \DateTimeInterface) {
+            return Carbon::instance($value)->setTimezone($tz);
+        }
+
+        if (is_string($value)) {
+            $trimmed = trim($value);
+            if ($trimmed === '') {
+                return null;
+            }
+            try {
+                return Carbon::parse($trimmed)->setTimezone($tz);
+            } catch (\Throwable) {
+                return null;
+            }
+        }
+
+        return null;
     }
 
     /**

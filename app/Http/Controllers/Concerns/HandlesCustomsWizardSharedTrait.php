@@ -403,7 +403,20 @@ trait HandlesCustomsWizardSharedTrait
             'shipment_id' => 'nullable|uuid',
         ]);
 
-        $result = $radarService->detectCarrierDetails($validated);
+        try {
+            $result = $radarService->detectCarrierDetails($validated);
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::error('Carrier detection error: ' . $e->getMessage(), [
+                'exception' => get_class($e),
+                'file' => $e->getFile(),
+                'line' => $e->getLine(),
+            ]);
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Gagal mendeteksi posisi & ETA pengangkut secara live. Silakan coba beberapa saat lagi.',
+            ], 500);
+        }
         if (!($result['success'] ?? false)) {
             return response()->json([
                 'success' => false,

@@ -21,6 +21,7 @@ use App\Services\Tracking\LiveRadarTrackingService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
@@ -519,5 +520,93 @@ class TrafficRadarAndDemurrageM4Test extends TestCase
         $resp30->assertStatus(200)
             ->assertJsonPath('success', true)
             ->assertJsonPath('flag', 'TW');
+    }
+
+    public function test_openwaters_sync_eta_repeat_calls_with_database_cache_never_throw_incomplete_class_error(): void
+    {
+        Config::set('cache.default', 'database');
+        Cache::setDefaultDriver('database');
+        Config::set('services.radar.ais_provider', 'openwaters');
+        Config::set('services.radar.ais_api_key', '');
+
+        Http::fake([
+            'ais.openwaters.io/v1/vessels*' => Http::response([
+                'type' => 'FeatureCollection',
+                'attribution' => ['Open Waters AIS'],
+                'features' => [[
+                    'type' => 'Feature',
+                    'geometry' => ['type' => 'Point', 'coordinates' => [106.9196, -6.0913]],
+                    'properties' => [
+                        'mmsi' => 416036000,
+                        'imo' => 9784128,
+                        'name' => 'EVER BEFIT',
+                        'flag' => 'TW',
+                        'eta' => '12-05 16:00',
+                        'nav_status' => 5,
+                        'sog' => 0,
+                        'seen' => '2026-12-06T12:20:00Z',
+                        'kind' => 'vessel',
+                        'type' => 70,
+                    ],
+                ]],
+            ], 200),
+            'nominatim.openstreetmap.org/*' => Http::response([
+                ['lat' => '-6.1038', 'lon' => '106.8825', 'address' => ['city' => 'Jakarta', 'country' => 'Indonesia']],
+            ], 200),
+            'www.marineregions.org/*' => Http::response([
+                ['placeType' => 'Sea', 'preferredGazetteerName' => 'Java Sea'],
+            ], 200),
+        ]);
+
+        $docEditor = $this->makeRoleUser('R-DOC-CACHE', ['document.view', 'document.edit'], ['email' => 'doccache@m4.test']);
+        $client = $this->makeClient();
+        $shipment = Shipment::create([
+            'project_no' => 'SHP-OW-CACHE-01',
+            'client_id' => $client->id,
+            'jenis_layanan' => 'IMPORT_BC20',
+            'nomor_bl_awb' => 'BL-EVER-BEFIT-CACHE',
+            'nama_kapal' => 'EVER BEFIT',
+            'voyage_no' => '1219-083A',
+            'pelabuhan_muat' => 'CNNSH',
+            'pelabuhan_bongkar' => 'IDTPP',
+            'status_tahap' => 'DRAFT_REVIEW',
+        ]);
+
+        // Simulasikan stale cache lama yang menyimpan objek Carbon (__PHP_Incomplete_Class saat unserialize)
+        $cacheKey = 'openwaters_ais_' . md5('|EVER BEFIT|-6.1');
+        Cache::store('database')->put($cacheKey, [
+            'lat' => -6.0913,
+            'lon' => 106.9196,
+            'eta' => now(),
+            'seen_at_carbon' => now(),
+            'flag' => 'TW',
+        ], 120);
+
+        $payload = [
+            'cara_angkut' => '1',
+            'nama_sarana_pengangkut' => 'EVER BEFIT',
+            'nomor_voyage' => '1219-083A',
+            'pelabuhan_muat' => 'CNNSH',
+            'pelabuhan_bongkar' => 'IDTPP',
+            'shipment_id' => $shipment->id,
+        ];
+
+        // Call 1: auto-heals stale cache entry & writes scalar-only cache
+        $this->actingAs($docEditor)
+            ->postJson(route('bc20.detect-carrier'), $payload)
+            ->assertStatus(200)
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('flag', 'TW')
+            ->assertJsonPath('data.eta_date_ymd', '2026-12-05');
+
+        // Call 2: Sync ETA Live ulang dari database cache -> tidak boleh melempar TypeError / 500
+        $this->actingAs($docEditor)
+            ->postJson(route('bc20.detect-carrier'), $payload)
+            ->assertStatus(200)
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('flag', 'TW')
+            ->assertJsonPath('data.eta_date_ymd', '2026-12-05');
+
+        $this->assertNotNull($shipment->fresh()->actual_arrival_date);
     }
 }
