@@ -66,6 +66,8 @@ function bc30WizardManager() {
         previewZoom: 100,
         saving: false,
         resyncing: false,
+        carrierDetecting: false,
+        carrierRadar: null,
         aiConfigured: Boolean(aiOptions.configured),
         useAiExtraction: Boolean(aiOptions.configured) && (localStorage.getItem('genie_wizard_use_ai') === '1'),
         aiModel: aiOptions.default_model || 'ag/gemini-3.8-flash-high',
@@ -1194,6 +1196,61 @@ function bc30WizardManager() {
             this.recalculatePungutan();
             if (this.showPreview && this.pdfMode === 'canvas') {
                 this.$nextTick(() => this.refreshPdfHighlights());
+            }
+        },
+
+        async detectCarrierLive() {
+            const namaKapal = (this.w.pengangkut.nama_sarana_pengangkut || '').trim();
+            const voyageNo = (this.w.pengangkut.voyage_no || '').trim();
+            if (!namaKapal && !voyageNo) {
+                this.showToast('Isi Nama Sarana Pengangkut atau Nomor Voyage terlebih dahulu.', 'error');
+                return;
+            }
+            if (this.carrierDetecting) return;
+            this.carrierDetecting = true;
+
+            try {
+                const res = await fetch('{{ route("bc30.detect-carrier") }}', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                    },
+                    body: JSON.stringify({
+                        cara_angkut: this.w.pengangkut.cara_angkut || '1',
+                        nama_sarana_pengangkut: namaKapal,
+                        nomor_voyage: voyageNo,
+                        pelabuhan_muat: this.w.header?.pelabuhan_muat || 'IDTPP',
+                        pelabuhan_bongkar: this.w.header?.pelabuhan_tujuan || '',
+                        shipment_id: @json($bc30->shipment?->id)
+                    })
+                });
+                const data = await res.json();
+                if (!res.ok || !data.success) {
+                    throw new Error(data.message || 'Gagal mendeteksi data pengangkut.');
+                }
+
+                if (data.ref_updates) {
+                    this.mergeRefUpdates(data.ref_updates);
+                }
+
+                if (data.flag) {
+                    this.w.pengangkut.bendera_sarana_pengangkut = data.flag;
+                }
+
+                this.carrierRadar = data.data || null;
+                const modeNote = (data.data && data.data.is_estimated) ? 'Estimasi Rute' : 'Live Open API';
+                this.showToast(
+                    data.flag
+                        ? `Terdeteksi (${modeNote}): Bendera ${data.flag}${data.flag_name ? ' (' + data.flag_name + ')' : ''}`
+                        : `Posisi kapal diperiksa (${modeNote}), bendera belum tersedia.`
+                );
+            } catch (err) {
+                this.showToast(err.message || 'Gagal menghubungi Open API pengangkut.', 'error');
+            } finally {
+                this.carrierDetecting = false;
+                this.$nextTick(() => { if (window.lucide) window.lucide.createIcons(); });
             }
         },
 

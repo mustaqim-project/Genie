@@ -2,10 +2,12 @@
 
 namespace App\Services\Tracking;
 
+use App\Models\CeisaReference;
 use App\Models\Shipment;
 use App\Models\ShipmentEvent;
 use App\Services\Ai\OpenAiCustomsService;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
@@ -53,6 +55,112 @@ class LiveRadarTrackingService
         'BA' => 'BAW', // British Airways
         'TK' => 'THY', // Turkish Airlines
         'SV' => 'SVA', // Saudia Cargo
+    ];
+
+    /**
+     * Pemetaan ITU-R M.585 MID (3 digit pertama MMSI) -> Kode Negara ISO 3166-1 alpha-2.
+     */
+    public const ITU_MID_TO_ISO = [
+        '209' => 'CY', '210' => 'CY', '212' => 'CY',
+        '211' => 'DE', '218' => 'DE',
+        '215' => 'MT', '229' => 'MT', '248' => 'MT', '249' => 'MT', '256' => 'MT',
+        '219' => 'DK', '220' => 'DK',
+        '224' => 'ES', '225' => 'ES',
+        '226' => 'FR', '227' => 'FR', '228' => 'FR',
+        '230' => 'FI',
+        '232' => 'GB', '233' => 'GB', '234' => 'GB', '235' => 'GB',
+        '236' => 'GI',
+        '237' => 'GR', '239' => 'GR', '240' => 'GR', '241' => 'GR',
+        '244' => 'NL', '245' => 'NL', '246' => 'NL',
+        '247' => 'IT',
+        '250' => 'IE',
+        '253' => 'LU',
+        '255' => 'PT', '263' => 'PT',
+        '257' => 'NO', '258' => 'NO', '259' => 'NO',
+        '261' => 'PL',
+        '265' => 'SE', '266' => 'SE',
+        '271' => 'TR',
+        '273' => 'RU',
+        '303' => 'US', '338' => 'US', '366' => 'US', '367' => 'US', '368' => 'US', '369' => 'US',
+        '304' => 'AG', '305' => 'AG',
+        '306' => 'CW',
+        '308' => 'BS', '309' => 'BS', '311' => 'BS',
+        '310' => 'BM',
+        '312' => 'BZ',
+        '314' => 'BB',
+        '316' => 'CA',
+        '319' => 'KY',
+        '339' => 'JM',
+        '341' => 'KN',
+        '345' => 'MX',
+        '351' => 'PA', '352' => 'PA', '353' => 'PA', '354' => 'PA', '355' => 'PA', '356' => 'PA', '357' => 'PA',
+        '370' => 'PA', '371' => 'PA', '372' => 'PA', '373' => 'PA', '374' => 'PA',
+        '375' => 'VC', '376' => 'VC', '377' => 'VC',
+        '378' => 'VG',
+        '403' => 'SA',
+        '405' => 'BD',
+        '412' => 'CN', '413' => 'CN', '414' => 'CN',
+        '416' => 'TW',
+        '417' => 'LK',
+        '419' => 'IN',
+        '422' => 'IR',
+        '431' => 'JP', '432' => 'JP',
+        '440' => 'KR', '441' => 'KR',
+        '447' => 'KW',
+        '466' => 'QA',
+        '470' => 'AE', '471' => 'AE',
+        '477' => 'HK',
+        '503' => 'AU',
+        '506' => 'MM',
+        '512' => 'NZ',
+        '514' => 'KH', '515' => 'KH',
+        '518' => 'CK',
+        '525' => 'ID',
+        '533' => 'MY',
+        '538' => 'MH',
+        '548' => 'PH',
+        '563' => 'SG', '564' => 'SG', '565' => 'SG', '566' => 'SG',
+        '567' => 'TH',
+        '572' => 'TV',
+        '574' => 'VN',
+        '576' => 'VU', '577' => 'VU',
+        '601' => 'ZA',
+        '622' => 'EG',
+        '636' => 'LR', '637' => 'LR',
+        '710' => 'BR',
+        '725' => 'CL',
+    ];
+
+    public const COUNTRY_NAMES = [
+        'ID' => 'Indonesia', 'SG' => 'Singapore', 'MY' => 'Malaysia', 'CN' => 'China',
+        'TW' => 'Taiwan', 'HK' => 'Hong Kong', 'JP' => 'Japan', 'KR' => 'South Korea',
+        'TH' => 'Thailand', 'VN' => 'Vietnam', 'PH' => 'Philippines', 'IN' => 'India',
+        'BD' => 'Bangladesh', 'LK' => 'Sri Lanka', 'MM' => 'Myanmar', 'KH' => 'Cambodia',
+        'PA' => 'Panama', 'LR' => 'Liberia', 'MH' => 'Marshall Islands', 'BS' => 'Bahamas',
+        'MT' => 'Malta', 'CY' => 'Cyprus', 'AG' => 'Antigua and Barbuda', 'VC' => 'Saint Vincent and the Grenadines',
+        'GB' => 'United Kingdom', 'DE' => 'Germany', 'NL' => 'Netherlands', 'NO' => 'Norway',
+        'DK' => 'Denmark', 'SE' => 'Sweden', 'FR' => 'France', 'IT' => 'Italy',
+        'ES' => 'Spain', 'GR' => 'Greece', 'PT' => 'Portugal', 'TR' => 'Turkey',
+        'US' => 'United States', 'CA' => 'Canada', 'AU' => 'Australia', 'NZ' => 'New Zealand',
+        'AE' => 'United Arab Emirates', 'SA' => 'Saudi Arabia', 'QA' => 'Qatar', 'KW' => 'Kuwait',
+        'KY' => 'Cayman Islands', 'BM' => 'Bermuda', 'VG' => 'British Virgin Islands', 'BZ' => 'Belize',
+        'BB' => 'Barbados', 'LU' => 'Luxembourg', 'CW' => 'Curacao', 'GI' => 'Gibraltar',
+        'ZA' => 'South Africa', 'EG' => 'Egypt', 'BR' => 'Brazil', 'CL' => 'Chile',
+        'VU' => 'Vanuatu', 'TV' => 'Tuvalu', 'CK' => 'Cook Islands',
+    ];
+
+    public const AIS_NAV_STATUS_LABELS = [
+        '0' => 'Under way using engine',
+        '1' => 'At anchor',
+        '2' => 'Not under command',
+        '3' => 'Restricted manoeuvrability',
+        '4' => 'Constrained by her draught',
+        '5' => 'Moored (Sandar)',
+        '6' => 'Aground',
+        '7' => 'Engaged in fishing',
+        '8' => 'Under way sailing',
+        '14' => 'AIS-SART',
+        '15' => 'Not defined',
     ];
 
     protected OpenAiCustomsService $aiService;
@@ -273,9 +381,94 @@ class LiveRadarTrackingService
     }
 
     /**
-     * 2. Deteksi Posisi & ETA Kapal Pelayaran Laut (Live AIS Multi-Provider, atau Estimated Schedule Model)
+     * Deteksi Bendera, Posisi Realtime, & ETA pengangkut (untuk Wizard BC 2.0 / BC 3.0 maupun Pengapalan).
+     * Memakai Open API gratis tanpa API key wajib (`ais.openwaters.io`, `api.adsb.lol`, `opensky-network.org`).
+     *
+     * @param  array<string, mixed>  $params
+     * @return array<string, mixed>
+     */
+    public function detectCarrierDetails(array $params): array
+    {
+        $caraAngkut = (string) ($params['cara_angkut'] ?? '1');
+        $vesselName = strtoupper(trim((string) ($params['nama_sarana_pengangkut'] ?? ($params['nama_kapal'] ?? ''))));
+        $voyageNo = trim((string) ($params['nomor_voyage'] ?? ($params['voyage_no'] ?? '')));
+        $polInput = trim((string) ($params['pelabuhan_muat'] ?? ($params['pol'] ?? '')));
+        $podInput = trim((string) ($params['pelabuhan_bongkar'] ?? ($params['pod'] ?? 'IDTPP')));
+        $shipmentId = $params['shipment_id'] ?? null;
+
+        if ($vesselName === '' && $voyageNo === '' && !$shipmentId) {
+            return [
+                'success' => false,
+                'message' => 'Isi Nama Sarana Pengangkut (kapal) atau Nomor Voy/Flight terlebih dahulu untuk mendeteksi bendera dan ETA live.',
+            ];
+        }
+
+        $linkedShipment = null;
+        if (!empty($shipmentId)) {
+            $linkedShipment = Shipment::with('shippingVendor')->find($shipmentId);
+        }
+
+        $temp = new Shipment();
+        $temp->nama_kapal = $vesselName !== '' ? $vesselName : (string) ($linkedShipment?->nama_kapal ?? '');
+        $temp->voyage_no = $voyageNo !== '' ? $voyageNo : (string) ($linkedShipment?->voyage_no ?? '');
+        $temp->pelabuhan_muat = $polInput !== '' ? $polInput : (string) ($linkedShipment?->pelabuhan_muat ?? ($caraAngkut === '4' ? 'SIN' : 'SGSIN'));
+        $temp->pelabuhan_bongkar = $podInput !== '' ? $podInput : (string) ($linkedShipment?->pelabuhan_bongkar ?? ($caraAngkut === '4' ? 'CGK' : 'IDTPP'));
+        $temp->nomor_bl_awb = (string) ($params['nomor_bl_awb'] ?? $linkedShipment?->nomor_bl_awb ?? '');
+        $temp->catatan = (string) ($linkedShipment?->catatan ?? '');
+        $temp->eta_date = $linkedShipment?->eta_date;
+        $temp->etd_date = $linkedShipment?->etd_date;
+        $temp->actual_arrival_date = $linkedShipment?->actual_arrival_date;
+        $temp->jenis_layanan = $caraAngkut === '4' ? 'IMPORT_AIR' : 'IMPORT_BC20';
+
+        if ($caraAngkut === '4') {
+            $res = $this->runFlightDetectionOnly($temp);
+        } else {
+            $res = $this->runVesselDetectionCore($temp, false);
+        }
+
+        $refUpdates = [];
+        $flagIso = strtoupper(trim((string) ($res['flag'] ?? '')));
+        if ($flagIso !== '' && preg_match('/^[A-Z]{2}$/', $flagIso)) {
+            $flagName = $res['flag_name'] ?? $this->resolveCountryName($flagIso);
+            try {
+                CeisaReference::ensureExists('negara', $flagIso, $flagName);
+            } catch (\Throwable) {
+            }
+            $refUpdates['negara'] = [$flagIso => $flagName];
+        }
+
+        if ($linkedShipment && !empty($res['success'])) {
+            $dirty = false;
+            if (!empty($res['eta_date'])) {
+                $linkedShipment->eta_date = Carbon::parse((string) $res['eta_date']);
+                $dirty = true;
+            }
+            if (!empty($res['actual_arrival_date'])) {
+                $linkedShipment->actual_arrival_date = Carbon::parse((string) $res['actual_arrival_date']);
+                $dirty = true;
+            }
+            if ($dirty) {
+                $linkedShipment->save();
+            }
+        }
+
+        $res['ref_updates'] = $refUpdates;
+
+        return $res;
+    }
+
+    /**
+     * 2. Deteksi Posisi & ETA Kapal Pelayaran Laut (Open Waters Free AIS + Live Multi-Provider + Estimated Schedule Model)
      */
     protected function detectVesselArrival(Shipment $shipment): array
+    {
+        return $this->runVesselDetectionCore($shipment, true);
+    }
+
+    /**
+     * Inti deteksi posisi, bendera, & ETA kapal laut.
+     */
+    protected function runVesselDetectionCore(Shipment $shipment, bool $persistShipment): array
     {
         $vesselName = strtoupper(trim($shipment->nama_kapal ?: 'KAPAL BELUM DISET'));
         $voyage = trim($shipment->voyage_no ?: '');
@@ -289,30 +482,44 @@ class LiveRadarTrackingService
         $etaDate = $shipment->eta_date;
         $ataDate = $shipment->actual_arrival_date;
 
-        // Cek apakah Live Maritime AIS provider terkonfigurasi secara eksplisit (via Setting / .env)
-        $aisProvider = strtolower(trim((string) config('services.radar.ais_provider', 'aisstream')));
+        $aisProvider = strtolower(trim((string) config('services.radar.ais_provider', 'openwaters')));
         $aisUrl = trim((string) config('services.radar.ais_api_url', ''));
         $aisKey = trim((string) config('services.radar.ais_api_key', ''));
+
         $liveAis = null;
-        if ($aisKey !== '' && $aisProvider === 'aisstream') {
+        if ($aisProvider === 'openwaters') {
+            $liveAis = $this->queryOpenWatersVessel($identifiers, $pol, $pod, $aisKey);
+        } elseif ($aisKey !== '' && $aisProvider === 'aisstream') {
             $liveAis = $this->queryAisStreamWebSocket($identifiers, $pol, $pod, $aisKey);
         } elseif ($aisUrl !== '' && $aisKey !== '') {
             $liveAis = $this->queryLiveAisPosition($identifiers, $aisUrl, $aisKey, $aisProvider);
+        }
+
+        // Fallback otomatis ke Open Waters Free Open AIS apabila provider berbayar belum dikonfigurasi atau tidak menemukan kapal
+        if (!$liveAis && $aisProvider !== 'openwaters') {
+            $liveAis = $this->queryOpenWatersVessel($identifiers, $pol, $pod, '');
         }
 
         // Hitung total jarak rute laut (Nautical Miles & Kilometer)
         $distKm = $this->calculateHaversineDistance($pol['lat'], $pol['lon'], $pod['lat'], $pod['lon']);
         $distNm = max(1, $distKm / 1.852); // 1 NM = 1.852 km
 
-        // Kecepatan estimasi jadwal standar hanya untuk fallback bila ETA & AIS tidak tersedia
         $scheduleModelKnots = 16.0;
         $totalVoyageHours = max(1, $distNm / $scheduleModelKnots);
 
-        // Tanggal keberangkatan ETD / BL
         $departureDate = $shipment->etd_date ?? ($shipment->tgl_bl_awb ? Carbon::parse($shipment->tgl_bl_awb) : $now->copy()->subDays(4));
 
         $isArrived = false;
         $progressPct = 50;
+        $flagIso = null;
+        $flagName = null;
+        $imo = $identifiers['imo'];
+        $mmsi = $identifiers['mmsi'];
+        $callsign = null;
+        $aisDestination = null;
+        $navStatusLabel = null;
+        $seenAt = null;
+        $attribution = null;
 
         if ($liveAis) {
             $currentLat = $liveAis['lat'];
@@ -323,28 +530,64 @@ class LiveRadarTrackingService
             $source = $liveAis['source'] ?? ('Live Telemetry (' . strtoupper($aisProvider) . ' Maritime AIS)');
             $isEstimated = false;
 
+            $mmsi = $liveAis['mmsi'] ?? $mmsi;
+            $imo = $liveAis['imo'] ?? $imo;
+            $callsign = $liveAis['callsign'] ?? null;
+            $aisDestination = $liveAis['destination'] ?? null;
+            $navStatusLabel = $liveAis['nav_status_label'] ?? null;
+            $seenAt = $liveAis['seen_at'] ?? null;
+            $attribution = $liveAis['attribution'] ?? null;
+
+            $flagIso = !empty($liveAis['flag']) ? strtoupper(substr(trim((string) $liveAis['flag']), 0, 2)) : null;
+            if ((!$flagIso || !preg_match('/^[A-Z]{2}$/', $flagIso)) && $mmsi) {
+                $flagFromMid = $this->resolveFlagFromMmsi((string) $mmsi);
+                if ($flagFromMid) {
+                    $flagIso = $flagFromMid['iso'];
+                }
+            }
+            if ($flagIso && preg_match('/^[A-Z]{2}$/', $flagIso)) {
+                $flagName = $this->resolveCountryName($flagIso);
+                try {
+                    CeisaReference::ensureExists('negara', $flagIso, $flagName);
+                } catch (\Throwable) {
+                }
+            } else {
+                $flagIso = null;
+            }
+
             $navStatusUpper = strtoupper((string) ($liveAis['nav_status'] ?? ''));
-            $mooredNearPod = $remainingNm <= 15 && (str_contains($navStatusUpper, 'MOOR') || str_contains($navStatusUpper, 'ANCHOR') || ($reportedSpeed !== null && $reportedSpeed < 0.8));
+            $isMooredStatus = !empty($liveAis['is_moored'])
+                || str_contains($navStatusUpper, 'MOOR')
+                || str_contains($navStatusUpper, 'ANCHOR')
+                || ($reportedSpeed !== null && $reportedSpeed < 0.8);
+            $mooredNearPod = $remainingNm <= 15 && $isMooredStatus;
+
+            if (!empty($liveAis['eta'])) {
+                $shipment->eta_date = $liveAis['eta'];
+            }
 
             if ($ataDate || $remainingNm <= 5 || $mooredNearPod) {
                 $isArrived = true;
                 $progressPct = 100;
                 $remainingNm = 0;
                 if (!$shipment->actual_arrival_date) {
-                    $shipment->actual_arrival_date = $now;
+                    $shipment->actual_arrival_date = $liveAis['seen_at_carbon'] ?? $liveAis['eta'] ?? $now;
+                }
+                if (!$shipment->eta_date) {
+                    $shipment->eta_date = $liveAis['eta'] ?? $shipment->actual_arrival_date;
                 }
             } else {
                 $progressPct = (int) min(98, max(5, round((($distNm - $remainingNm) / $distNm) * 100)));
-                if (!empty($liveAis['eta'])) {
-                    $shipment->eta_date = $liveAis['eta'];
-                } elseif ($reportedSpeed !== null && $reportedSpeed > 1.0) {
+                if (empty($liveAis['eta']) && $reportedSpeed !== null && $reportedSpeed > 1.0) {
                     $hoursLeft = $remainingNm / $reportedSpeed;
                     $shipment->eta_date = $now->copy()->addMinutes((int) round($hoursLeft * 60));
                 }
             }
 
             $shipment->catatan = trim("Posisi AIS terkini ({$source}): {$currentLat}, {$currentLon}" . ($reportedSpeed !== null ? " • Kecepatan {$reportedSpeed} Knots" : '') . " • Sisa {$remainingNm} NM.");
-            $shipment->save();
+            if ($persistShipment && $shipment->exists) {
+                $shipment->save();
+            }
             $etaDate = $shipment->eta_date;
         } else {
             if ($ataDate) {
@@ -360,14 +603,28 @@ class LiveRadarTrackingService
                 $progressPct = 100;
                 if (!$shipment->actual_arrival_date) {
                     $shipment->actual_arrival_date = $etaDate;
-                    $shipment->save();
+                    if ($persistShipment && $shipment->exists) {
+                        $shipment->save();
+                    }
                 }
             } else {
                 $calculatedEta = $departureDate->copy()->addHours((int) round($totalVoyageHours));
                 $shipment->eta_date = $calculatedEta;
                 $elapsedHours = max(0, $departureDate->diffInHours($now));
                 $progressPct = min(96, max(15, (int) round(($elapsedHours / $totalVoyageHours) * 100)));
-                $shipment->save();
+                if ($persistShipment && $shipment->exists) {
+                    $shipment->save();
+                }
+                $etaDate = $calculatedEta;
+            }
+
+            // Fallback flag from MMSI if embedded in vessel string/notes
+            if ($mmsi) {
+                $flagFromMid = $this->resolveFlagFromMmsi((string) $mmsi);
+                if ($flagFromMid) {
+                    $flagIso = $flagFromMid['iso'];
+                    $flagName = $flagFromMid['name'];
+                }
             }
 
             // Koordinat posisi perkiraan di laut (Interpolasi rute pelayaran maritim)
@@ -375,24 +632,27 @@ class LiveRadarTrackingService
             $currentLon = $pol['lon'] + (($pod['lon'] - $pol['lon']) * ($progressPct / 100));
             $reportedSpeed = null;
             $remainingNm = round($distNm * (1 - ($progressPct / 100)));
-            $source = ($aisKey !== '' && ($aisProvider === 'aisstream' || $aisUrl !== ''))
+            $source = ($aisProvider !== 'openwaters' && $aisKey !== '')
                 ? 'Estimated (Port Coordinate & Schedule Model — Sinyal AIS kapal tidak ditemukan)'
-                : 'Estimated (Port Coordinate & Schedule Model — AIS API Key belum dikonfigurasi di Setting)';
+                : 'Estimated (Port Coordinate & Schedule Model — Sinyal Open AIS belum merespons)';
             $isEstimated = true;
         }
 
         // Resolusi Nama Laut/Samudra Resmi Dunia via MarineRegions IHO API
         $locationLabel = $this->geoService->resolveSeaLocation($currentLat, $currentLon, $pod, $progressPct);
+        $effectiveEta = $shipment->eta_date ?: $etaDate ?: $shipment->actual_arrival_date;
 
         $displayEta = $isArrived
-            ? 'Tiba / Sandar ' . ($shipment->actual_arrival_date ?: $etaDate ?: $now)->format('d/m H:i')
-            : ($shipment->eta_date ?: $now)->format('d M Y, H:i');
+            ? 'Tiba / Sandar ' . ($shipment->actual_arrival_date ?: $effectiveEta ?: $now)->format('d/m H:i')
+            : ($effectiveEta ?: $now)->format('d M Y, H:i');
 
-        $eventCode = $isArrived ? 'VESSEL_ARRIVED' : ($isEstimated ? 'RADAR_SEA_ESTIMATE' : 'REALTIME_ETA_DETECTED');
-        $eventNote = $isArrived
-            ? "Kapal {$vesselName} sandar di {$pod['name']} ({$source})"
-            : "Pemantauan rute kapal {$vesselName} ({$progressPct}%, sisa {$remainingNm} NM) - {$source}";
-        $this->recordEvent($shipment, $eventCode, $eventNote);
+        if ($persistShipment && $shipment->exists) {
+            $eventCode = $isArrived ? 'VESSEL_ARRIVED' : ($isEstimated ? 'RADAR_SEA_ESTIMATE' : 'REALTIME_ETA_DETECTED');
+            $eventNote = $isArrived
+                ? "Kapal {$vesselName} sandar di {$pod['name']} ({$source})"
+                : "Pemantauan rute kapal {$vesselName} ({$progressPct}%, sisa {$remainingNm} NM) - {$source}";
+            $this->recordEvent($shipment, $eventCode, $eventNote);
+        }
 
         return [
             'success' => true,
@@ -400,9 +660,20 @@ class LiveRadarTrackingService
             'is_estimated' => $isEstimated,
             'mode' => 'SEA',
             'flight_or_vessel' => $vesselName . ($voyage ? " / {$voyage}" : ''),
+            'vessel_name' => $vesselName,
+            'flag' => $flagIso,
+            'flag_name' => $flagName,
+            'imo' => $imo,
+            'mmsi' => $mmsi,
+            'callsign' => $callsign,
+            'destination' => $aisDestination,
+            'nav_status_label' => $navStatusLabel,
+            'seen_at' => $seenAt,
+            'attribution' => $attribution,
             'status' => $isArrived ? 'SANDAR / TIBA (ATA)' : "DALAM PELAYARAN LAUT ({$progressPct}%)",
             'badge' => $isArrived ? 'ATA Sandar' : ($isEstimated ? 'Estimasi Rute' : 'Live AIS'),
-            'eta_date' => $shipment->eta_date?->format('Y-m-d H:i'),
+            'eta_date' => $effectiveEta?->format('Y-m-d H:i'),
+            'eta_date_ymd' => ($effectiveEta ?: $shipment->actual_arrival_date)?->format('Y-m-d'),
             'actual_arrival_date' => $shipment->actual_arrival_date?->format('Y-m-d H:i'),
             'eta_display' => $displayEta,
             'source' => $source,
@@ -425,9 +696,311 @@ class LiveRadarTrackingService
                 'location_label' => $locationLabel,
             ],
             'explanation' => $isArrived
-                ? "Kapal {$vesselName} telah tiba dan terverifikasi sandar di area {$pod['name']} ({$source}). Kontainer siap ditebus DO dan diteruskan ke penjaluran pabean."
-                : "Kapal {$vesselName} dipantau pada rute {$locationLabel} menuju {$pod['name']} (Sisa jarak: {$remainingNm} NM, {$source}). Perkiraan sandar dermaga: {$displayEta} WIB.",
+                ? "Kapal {$vesselName}" . ($flagIso ? " (Bendera {$flagIso}" . ($flagName ? " - {$flagName}" : '') . ")" : '') . " terdeteksi sandar/tiba di area {$pod['name']} ({$source})."
+                : "Kapal {$vesselName}" . ($flagIso ? " (Bendera {$flagIso}" . ($flagName ? " - {$flagName}" : '') . ")" : '') . " dipantau pada rute {$locationLabel} menuju {$pod['name']} (Sisa jarak: {$remainingNm} NM, {$source}). Perkiraan sandar: {$displayEta} WIB.",
         ];
+    }
+
+    /**
+     * Wrapper deteksi penerbangan read-only untuk form Pengangkut (tanpa menulis ShipmentEvent DB).
+     */
+    protected function runFlightDetectionOnly(Shipment $shipment): array
+    {
+        $res = $this->detectFlightArrival($shipment);
+        $etaStr = $res['eta_date'] ?? ($res['actual_arrival_date'] ?? null);
+        $res['eta_date_ymd'] = $etaStr ? Carbon::parse((string) $etaStr)->format('Y-m-d') : null;
+        $res['flag'] = null;
+        $res['flag_name'] = null;
+
+        return $res;
+    }
+
+    /**
+     * Query Free Open Maritime AIS API via Open Waters (https://ais.openwaters.io/v1/vessels)
+     * Tidak wajib API key untuk pemakaian standar; mematuhi User-Agent & menyertakan attribution.
+     *
+     * @param  array{vessel_name: string, clean_name: string, imo: ?string, mmsi: ?string}  $identifiers
+     */
+    public function queryOpenWatersVessel(array $identifiers, array $pol = [], array $pod = [], string $apiKey = ''): ?array
+    {
+        $baseUrl = rtrim((string) config('services.radar.openwaters_url', 'https://ais.openwaters.io'), '/');
+        if ($baseUrl === '') {
+            return null;
+        }
+
+        $mmsi = $identifiers['mmsi'] ?? null;
+        $cleanName = strtoupper(trim((string) ($identifiers['clean_name'] ?? ($identifiers['vessel_name'] ?? ''))));
+        if (!$mmsi && mb_strlen($cleanName) < 2) {
+            return null;
+        }
+
+        $cacheKey = 'openwaters_ais_' . md5(($mmsi ?: '') . '|' . $cleanName . '|' . round((float) ($pod['lat'] ?? 0), 2));
+        $cached = Cache::get($cacheKey);
+        if (is_array($cached) && !empty($cached['lat'])) {
+            return $cached;
+        }
+
+        try {
+            $timeout = max(3, min(10, (int) config('services.radar.timeout', 6)));
+            $request = Http::withHeaders([
+                'User-Agent' => 'GENIE-Customs-ERP/2.0 (https://bo.agungtranssolusindo.co.id)',
+                'Accept' => 'application/json',
+            ])->timeout($timeout);
+
+            if ($apiKey !== '') {
+                $request = $request->withToken($apiKey);
+            }
+
+            $params = ['max_age' => 'all'];
+            if ($mmsi) {
+                $params['mmsi'] = $mmsi;
+            } else {
+                $params['q'] = $cleanName;
+                if (isset($pod['lat'], $pod['lon'])) {
+                    $params['around'] = round((float) $pod['lat'], 4) . ',' . round((float) $pod['lon'], 4);
+                }
+            }
+
+            $response = $request->get("{$baseUrl}/v1/vessels", $params);
+            if (!$response->successful()) {
+                return null;
+            }
+
+            $json = $response->json();
+            $features = is_array($json['features'] ?? null) ? $json['features'] : [];
+            if (empty($features)) {
+                return null;
+            }
+
+            $best = $this->selectBestOpenWatersFeature($features, $mmsi, $cleanName);
+            if (!$best) {
+                return null;
+            }
+
+            $coords = $best['geometry']['coordinates'] ?? [];
+            $props = $best['properties'] ?? [];
+            if (!is_array($coords) || count($coords) < 2) {
+                return null;
+            }
+
+            $lon = (float) $coords[0];
+            $lat = (float) $coords[1];
+            $resolvedMmsi = isset($props['mmsi']) ? (string) $props['mmsi'] : ($best['id'] ? (string) $best['id'] : null);
+            $flag = !empty($props['flag']) ? strtoupper(substr(trim((string) $props['flag']), 0, 2)) : null;
+            if (!$flag && $resolvedMmsi) {
+                $flag = $this->resolveFlagFromMmsi($resolvedMmsi)['iso'] ?? null;
+            }
+
+            $navParsed = $this->parseAisNavStatus($props['nav_status'] ?? null);
+            $seenCarbon = null;
+            if (!empty($props['seen'])) {
+                try {
+                    $seenCarbon = Carbon::parse((string) $props['seen'])->setTimezone(config('app.timezone', 'Asia/Jakarta'));
+                } catch (\Throwable) {
+                    $seenCarbon = null;
+                }
+            }
+
+            $parsedEta = $this->parseAisEta($props['eta'] ?? null, $seenCarbon);
+            $attributionParts = is_array($json['attribution'] ?? null) ? array_values($json['attribution']) : [];
+            $attributionText = !empty($attributionParts) ? implode(' | ', $attributionParts) : 'Open Waters AIS (https://openwaters.io/ais/)';
+
+            $result = [
+                'lat' => $lat,
+                'lon' => $lon,
+                'speed_knots' => isset($props['sog']) ? round((float) $props['sog'], 1) : null,
+                'cog' => isset($props['cog']) ? round((float) $props['cog'], 1) : null,
+                'heading' => $props['heading'] ?? null,
+                'eta' => $parsedEta,
+                'eta_raw' => $props['eta'] ?? null,
+                'nav_status' => $navParsed['code'],
+                'nav_status_label' => $navParsed['label'],
+                'is_moored' => $navParsed['is_moored'],
+                'destination' => !empty($props['destination']) ? trim((string) $props['destination']) : null,
+                'mmsi' => $resolvedMmsi,
+                'imo' => isset($props['imo']) ? (string) $props['imo'] : null,
+                'callsign' => !empty($props['callsign']) ? trim((string) $props['callsign']) : null,
+                'flag' => $flag,
+                'near' => !empty($props['near']) ? trim((string) $props['near']) : null,
+                'seen_at' => $seenCarbon?->toIso8601String() ?? ($props['seen'] ?? null),
+                'seen_at_carbon' => $seenCarbon,
+                'attribution' => $attributionText,
+                'source' => 'Live Open API (Open Waters AIS / AISHub)',
+            ];
+
+            Cache::put($cacheKey, $result, 120);
+
+            return $result;
+        } catch (\Throwable $e) {
+            Log::warning('Open Waters AIS query failed: ' . $e->getMessage());
+            return null;
+        }
+    }
+
+    /**
+     * Pilih feature kapal paling akurat dari GeoJSON Open Waters.
+     *
+     * @param  array<int, array<string, mixed>>  $features
+     * @return array<string, mixed>|null
+     */
+    protected function selectBestOpenWatersFeature(array $features, ?string $targetMmsi, string $cleanName): ?array
+    {
+        $normalizedTarget = preg_replace('/[^A-Z0-9]/', '', strtoupper($cleanName)) ?? '';
+        $bestFeature = null;
+        $bestScore = -1;
+
+        foreach ($features as $feature) {
+            if (!is_array($feature) || empty($feature['geometry']['coordinates'])) {
+                continue;
+            }
+            $props = $feature['properties'] ?? [];
+            $score = 0;
+
+            $fMmsi = isset($props['mmsi']) ? (string) $props['mmsi'] : (string) ($feature['id'] ?? '');
+            if ($targetMmsi && $fMmsi === $targetMmsi) {
+                $score += 1000;
+            }
+
+            $fNameRaw = strtoupper(trim((string) ($props['name'] ?? '')));
+            $fNameNorm = preg_replace('/[^A-Z0-9]/', '', $fNameRaw) ?? '';
+            if ($normalizedTarget !== '' && $fNameNorm === $normalizedTarget) {
+                $score += 500;
+            } elseif ($cleanName !== '' && $fNameRaw !== '' && str_contains($fNameRaw, $cleanName)) {
+                $score += 200;
+            }
+
+            if (($props['kind'] ?? 'vessel') === 'vessel') {
+                $score += 50;
+            }
+            $shipType = (int) ($props['type'] ?? 0);
+            if ($shipType >= 70 && $shipType <= 89) {
+                $score += 30;
+            }
+            if (!empty($props['imo'])) {
+                $score += 15;
+            }
+            if (!empty($props['flag'])) {
+                $score += 10;
+            }
+
+            if ($score > $bestScore) {
+                $bestScore = $score;
+                $bestFeature = $feature;
+            }
+        }
+
+        return $bestFeature;
+    }
+
+    /**
+     * Parse AIS ETA (format "MM-DD HH:MM" UTC tanpa tahun atau ISO 8601) menjadi Carbon WIB.
+     */
+    public function parseAisEta(mixed $etaRaw, ?Carbon $referenceTime = null): ?Carbon
+    {
+        $raw = trim((string) ($etaRaw ?? ''));
+        if ($raw === '' || str_starts_with($raw, '00-00')) {
+            return null;
+        }
+
+        $appTz = (string) config('app.timezone', 'Asia/Jakarta');
+
+        if (preg_match('/^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])(?:\s+(\d{2}):(\d{2}))?$/', $raw, $m)) {
+            $month = (int) $m[1];
+            $day = (int) $m[2];
+            $hour = isset($m[3]) ? (int) $m[3] : 0;
+            $minute = isset($m[4]) ? (int) $m[4] : 0;
+            if ($hour >= 24 || $minute >= 60) {
+                $hour = 0;
+                $minute = 0;
+            }
+
+            $ref = ($referenceTime ? $referenceTime->copy() : Carbon::now('UTC'))->setTimezone('UTC');
+            $year = $ref->year;
+            if ($ref->month >= 11 && $month <= 2) {
+                $year++;
+            } elseif ($ref->month <= 2 && $month >= 11) {
+                $year--;
+            }
+
+            try {
+                return Carbon::create($year, $month, $day, $hour, $minute, 0, 'UTC')->setTimezone($appTz);
+            } catch (\Throwable) {
+                return null;
+            }
+        }
+
+        try {
+            return Carbon::parse($raw)->setTimezone($appTz);
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
+    /**
+     * Normalisasi kode atau teks Navigational Status AIS.
+     *
+     * @return array{code: ?string, label: string, is_moored: bool}
+     */
+    public function parseAisNavStatus(mixed $raw): array
+    {
+        if ($raw === null || $raw === '') {
+            return ['code' => null, 'label' => 'Active AIS', 'is_moored' => false];
+        }
+
+        $str = trim((string) $raw);
+        if (is_numeric($str)) {
+            $code = (string) ((int) $str);
+            $label = self::AIS_NAV_STATUS_LABELS[$code] ?? "AIS Status {$code}";
+            return [
+                'code' => $code,
+                'label' => $label,
+                'is_moored' => in_array($code, ['1', '5'], true),
+            ];
+        }
+
+        $upper = strtoupper($str);
+        $isMoored = str_contains($upper, 'MOOR') || str_contains($upper, 'ANCHOR') || str_contains($upper, 'SANDAR');
+
+        return [
+            'code' => $str,
+            'label' => $str,
+            'is_moored' => $isMoored,
+        ];
+    }
+
+    /**
+     * Resolusi kode negara bendera kapal (ISO 2 huruf) dari 3 digit MID pada MMSI.
+     *
+     * @return array{iso: string, name: string}|null
+     */
+    public function resolveFlagFromMmsi(?string $mmsi): ?array
+    {
+        $digits = preg_replace('/[^0-9]/', '', (string) $mmsi) ?? '';
+        if (strlen($digits) !== 9) {
+            return null;
+        }
+
+        $mid = substr($digits, 0, 3);
+        $iso = self::ITU_MID_TO_ISO[$mid] ?? null;
+        if (!$iso) {
+            return null;
+        }
+
+        return [
+            'iso' => $iso,
+            'name' => $this->resolveCountryName($iso),
+        ];
+    }
+
+    public function resolveCountryName(string $iso): string
+    {
+        $code = strtoupper(trim($iso));
+        $refs = CeisaReference::options('negara');
+        if (!empty($refs[$code])) {
+            return $refs[$code];
+        }
+
+        return self::COUNTRY_NAMES[$code] ?? $code;
     }
 
     /**
@@ -588,12 +1161,23 @@ class LiveRadarTrackingService
             return null;
         }
 
+        $parsedEta = null;
+        if (!empty($meta['time_utc'])) {
+            $parsedEta = null;
+        }
+        $flagIso = $msgMmsi ? ($this->resolveFlagFromMmsi($msgMmsi)['iso'] ?? null) : null;
+        $navParsed = $this->parseAisNavStatus($report['NavigationalStatus'] ?? null);
+
         return [
             'lat' => (float) $lat,
             'lon' => (float) $lon,
             'speed_knots' => isset($report['Sog']) ? round((float) $report['Sog'], 1) : null,
-            'eta' => null,
-            'nav_status' => isset($report['NavigationalStatus']) ? (string) $report['NavigationalStatus'] : null,
+            'eta' => $parsedEta,
+            'nav_status' => $navParsed['code'],
+            'nav_status_label' => $navParsed['label'],
+            'is_moored' => $navParsed['is_moored'],
+            'mmsi' => $msgMmsi,
+            'flag' => $flagIso,
             'destination' => null,
             'source' => 'Live Telemetry (AISStream.io Free Global AIS)',
         ];
@@ -731,22 +1315,25 @@ class LiveRadarTrackingService
 
             $speedRaw = $row['speed_knots'] ?? $row['speed'] ?? $row['SPEED'] ?? $row['sog'] ?? null;
             $etaRaw = $row['eta_UTC'] ?? $row['eta'] ?? $row['ETA'] ?? null;
-            $parsedEta = null;
-            if (!empty($etaRaw)) {
-                try {
-                    $parsedEta = Carbon::parse((string) $etaRaw);
-                } catch (\Throwable) {
-                    $parsedEta = null;
-                }
-            }
+            $parsedEta = $this->parseAisEta($etaRaw);
+            $navParsed = $this->parseAisNavStatus($row['nav_status'] ?? $row['NAVSTAT'] ?? $row['status'] ?? null);
+            $rowMmsi = isset($row['mmsi']) || isset($row['MMSI']) ? (string) ($row['mmsi'] ?? $row['MMSI']) : ($identifiers['mmsi'] ?? null);
+            $rowFlagRaw = trim((string) ($row['country_iso'] ?? ($row['flag'] ?? ($row['FLAG'] ?? ''))));
+            $rowFlag = preg_match('/^[A-Za-z]{2}$/', $rowFlagRaw) ? strtoupper($rowFlagRaw) : ($rowMmsi ? ($this->resolveFlagFromMmsi($rowMmsi)['iso'] ?? null) : null);
 
             return [
                 'lat' => (float) $lat,
                 'lon' => (float) $lon,
                 'speed_knots' => $speedRaw !== null ? round((float) $speedRaw, 1) : null,
                 'eta' => $parsedEta,
-                'nav_status' => $row['nav_status'] ?? $row['NAVSTAT'] ?? $row['status'] ?? null,
+                'nav_status' => $navParsed['code'],
+                'nav_status_label' => $navParsed['label'],
+                'is_moored' => $navParsed['is_moored'],
                 'destination' => $row['destination'] ?? $row['DESTINATION'] ?? null,
+                'mmsi' => $rowMmsi,
+                'imo' => isset($row['imo']) || isset($row['IMO']) ? (string) ($row['imo'] ?? $row['IMO']) : ($identifiers['imo'] ?? null),
+                'callsign' => $row['callsign'] ?? $row['CALLSIGN'] ?? null,
+                'flag' => $rowFlag,
                 'source' => 'Live Telemetry (' . ucfirst($provider) . ' Maritime AIS)',
             ];
         } catch (\Throwable $e) {

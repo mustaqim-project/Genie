@@ -4,9 +4,16 @@
             <h3 class="font-bold text-sm text-slate-900 dark:text-white">Sarana Pengangkut, TPS &amp; Jadwal Ekspor</h3>
             <p class="text-[11px] text-slate-500 dark:text-slate-400">Informasi moda pengangkutan sesuai referensi resmi CEISA 4.0 DJBC dan jadwal keberangkatan.</p>
         </div>
-        <span class="px-2 py-0.5 rounded-lg bg-sky-50 dark:bg-sky-950/40 text-[#0284c7] font-bold font-mono text-[10px]">
-            TRANSPORT &amp; ROUTING
-        </span>
+        <div class="flex items-center gap-2">
+            <button type="button" @click="detectCarrierLive()" :disabled="carrierDetecting || isReadOnly"
+                    class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 text-white text-[11px] font-semibold inline-flex items-center gap-1.5 shadow-xs cursor-pointer">
+                <i data-lucide="radar" class="w-3.5 h-3.5" :class="{ 'animate-spin': carrierDetecting }"></i>
+                <span x-text="carrierDetecting ? 'Mendeteksi...' : 'Deteksi Bendera &amp; Posisi Live'"></span>
+            </button>
+            <span class="px-2 py-0.5 rounded-lg bg-sky-50 dark:bg-sky-950/40 text-[#0284c7] font-bold font-mono text-[10px]">
+                TRANSPORT &amp; ROUTING
+            </span>
+        </div>
     </div>
 
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -30,7 +37,12 @@
         </div>
 
         <div>
-            <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Bendera Sarana Pengangkut</label>
+            <div class="flex items-center justify-between mb-1">
+                <label class="block font-semibold text-slate-600 dark:text-slate-300">Bendera Sarana Pengangkut</label>
+                <button type="button" :disabled="carrierDetecting || isReadOnly" @click="detectCarrierLive()"
+                        class="text-[10px] font-semibold text-emerald-600 dark:text-emerald-400 hover:underline cursor-pointer disabled:opacity-40"
+                        x-text="carrierDetecting ? 'Mencari...' : 'Deteksi Auto'"></button>
+            </div>
             <input type="text" x-model="w.pengangkut.bendera_sarana_pengangkut"
                    @input="w.pengangkut.bendera_sarana_pengangkut = ($event.target.value || '').toUpperCase().slice(0, 2)"
                    :disabled="isReadOnly" placeholder="ISO 2 Huruf: ID, SG, PA, LR"
@@ -71,4 +83,28 @@
                    class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono uppercase">
         </div>
     </div>
+
+    <template x-if="carrierRadar">
+        <div class="p-3 rounded-xl border text-[11px] space-y-1"
+             :class="carrierRadar.is_estimated ? 'bg-amber-50/70 dark:bg-amber-950/25 border-amber-200 dark:border-amber-800/50' : 'bg-emerald-50/70 dark:bg-emerald-950/25 border-emerald-200 dark:border-emerald-800/50'">
+            <div class="flex items-center justify-between gap-2">
+                <span class="font-bold text-slate-800 dark:text-white" x-text="carrierRadar.status"></span>
+                <span class="px-2 py-0.5 rounded-full text-[9px] font-bold uppercase"
+                      :class="carrierRadar.is_estimated ? 'bg-amber-200/80 text-amber-900' : 'bg-emerald-200/80 text-emerald-900'"
+                      x-text="carrierRadar.badge"></span>
+            </div>
+            <div class="text-slate-600 dark:text-slate-300 flex flex-wrap gap-x-4 gap-y-0.5">
+                <template x-if="carrierRadar.flag">
+                    <span>Bendera: <strong class="font-mono" x-text="carrierRadar.flag + (carrierRadar.flag_name ? ' - ' + carrierRadar.flag_name : '')"></strong></span>
+                </template>
+                <template x-if="carrierRadar.imo"><span>IMO: <strong class="font-mono" x-text="carrierRadar.imo"></strong></span></template>
+                <template x-if="carrierRadar.mmsi"><span>MMSI: <strong class="font-mono" x-text="carrierRadar.mmsi"></strong></span></template>
+                <template x-if="carrierRadar.position">
+                    <span>Posisi: <span class="font-mono" x-text="carrierRadar.position.lat + ', ' + carrierRadar.position.lon"></span></span>
+                </template>
+                <span x-text="'ETA/ATA: ' + (carrierRadar.eta_display || '-')"></span>
+                <span class="text-[10px] text-slate-500" x-text="'Sumber: ' + (carrierRadar.source || '-')"></span>
+            </div>
+        </div>
+    </template>
 </div>

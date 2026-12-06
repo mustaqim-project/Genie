@@ -403,4 +403,121 @@ class TrafficRadarAndDemurrageM4Test extends TestCase
             'user_id' => $docOnLeave->id,
         ]);
     }
+
+    public function test_openwaters_free_ais_detects_vessel_flag_position_and_eta_on_bc20_and_bc30(): void
+    {
+        Config::set('services.radar.ais_provider', 'openwaters');
+        Config::set('services.radar.ais_api_key', '');
+
+        Http::fake([
+            'ais.openwaters.io/v1/vessels*' => Http::response([
+                'type' => 'FeatureCollection',
+                'attribution' => [
+                    'aishub' => 'Open Waters AIS (https://openwaters.io/ais/). AISHub (https://www.aishub.net)',
+                ],
+                'features' => [
+                    [
+                        'type' => 'Feature',
+                        'id' => 416036000,
+                        'geometry' => [
+                            'type' => 'Point',
+                            'coordinates' => [106.9196, -6.0914],
+                        ],
+                        'properties' => [
+                            'mmsi' => 416036000,
+                            'imo' => 9784128,
+                            'name' => 'EVER BEFIT',
+                            'callsign' => 'BKLN',
+                            'flag' => 'TW',
+                            'destination' => 'ID TPP > MY TPP',
+                            'eta' => '12-09 10:00',
+                            'nav_status' => 5,
+                            'sog' => 0,
+                            'cog' => 112.9,
+                            'kind' => 'vessel',
+                            'type' => 74,
+                            'seen' => '2026-12-06T12:08:44Z',
+                        ],
+                    ],
+                ],
+            ], 200),
+            'nominatim.openstreetmap.org/*' => Http::response([
+                ['lat' => '-6.1038', 'lon' => '106.8825', 'address' => ['city' => 'Jakarta', 'country' => 'Indonesia']],
+            ], 200),
+            'www.marineregions.org/*' => Http::response([
+                ['placeType' => 'Sea', 'preferredGazetteerName' => 'Java Sea'],
+            ], 200),
+        ]);
+
+        // 1. ITU MMSI MID fallback flag check
+        $radar = app(LiveRadarTrackingService::class);
+        $this->assertSame('TW', $radar->resolveFlagFromMmsi('416036000')['iso'] ?? null);
+        $this->assertSame('ID', $radar->resolveFlagFromMmsi('525019201')['iso'] ?? null);
+        $this->assertSame('SG', $radar->resolveFlagFromMmsi('563012345')['iso'] ?? null);
+
+        // 2. Unauthenticated rejected & user without document permission gets 403
+        $this->postJson(route('bc20.detect-carrier'), [
+            'nama_sarana_pengangkut' => 'EVER BEFIT',
+        ])->assertStatus(401);
+
+        $noDocUser = $this->makeRoleUser('R-NO-DOC', ['dashboard.view'], ['email' => 'nodoc@m4.test']);
+        $this->actingAs($noDocUser)->postJson(route('bc20.detect-carrier'), [
+            'nama_sarana_pengangkut' => 'EVER BEFIT',
+        ])->assertStatus(403);
+
+        // 3. Authorized Document Editor calls POST /bc-20/detect-carrier -> returns TW flag + real coordinates + ETA
+        $docEditor = $this->makeRoleUser('R-DOC-EDIT', ['document.view', 'document.edit'], ['email' => 'docedit@m4.test']);
+
+        $client = $this->makeClient();
+        $shipment = Shipment::create([
+            'project_no' => 'SHP-OW-2026',
+            'client_id' => $client->id,
+            'jenis_layanan' => 'IMPORT_BC20',
+            'nomor_bl_awb' => 'BL-EVER-BEFIT',
+            'nama_kapal' => 'EVER BEFIT',
+            'voyage_no' => '1219-083A',
+            'pelabuhan_muat' => 'CNNSA',
+            'pelabuhan_bongkar' => 'IDTPP',
+            'status_tahap' => 'DRAFT_REVIEW',
+        ]);
+
+        $resp20 = $this->actingAs($docEditor)->postJson(route('bc20.detect-carrier'), [
+            'cara_angkut' => '1',
+            'nama_sarana_pengangkut' => 'EVER BEFIT',
+            'nomor_voyage' => '1219-083A',
+            'pelabuhan_muat' => 'CNNSA',
+            'pelabuhan_bongkar' => 'IDTPP',
+            'shipment_id' => $shipment->id,
+        ]);
+
+        $resp20->assertStatus(200)
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('flag', 'TW')
+            ->assertJsonPath('flag_name', 'Taiwan')
+            ->assertJsonPath('data.is_estimated', false)
+            ->assertJsonPath('data.imo', '9784128')
+            ->assertJsonPath('data.mmsi', '416036000')
+            ->assertJsonPath('data.callsign', 'BKLN')
+            ->assertJsonPath('data.is_arrived', true)
+            ->assertJsonPath('data.eta_date_ymd', '2026-12-09');
+
+        $this->assertStringContainsString('Open Waters AIS', (string) $resp20->json('data.source'));
+        $this->assertDatabaseHas('ceisa_references', [
+            'category' => 'negara',
+            'code' => 'TW',
+        ]);
+        $this->assertNotNull($shipment->fresh()->eta_date);
+
+        // 4. BC 3.0 detect-carrier shares the same endpoint logic
+        $resp30 = $this->actingAs($docEditor)->postJson(route('bc30.detect-carrier'), [
+            'cara_angkut' => '1',
+            'nama_sarana_pengangkut' => 'EVER BEFIT',
+            'pelabuhan_muat' => 'IDTPP',
+            'pelabuhan_bongkar' => 'MYTPP',
+        ]);
+
+        $resp30->assertStatus(200)
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('flag', 'TW');
+    }
 }

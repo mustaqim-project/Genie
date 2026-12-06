@@ -3,6 +3,9 @@
 namespace App\Http\Controllers\Concerns;
 
 use App\Models\Shipment;
+use App\Services\Tracking\LiveRadarTrackingService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 
 trait HandlesCustomsWizardSharedTrait
@@ -383,6 +386,42 @@ trait HandlesCustomsWizardSharedTrait
         }
 
         return true;
+    }
+
+    /**
+     * Deteksi bendera kapal, posisi realtime, & ETA pengangkut via Open API gratis
+     * (Open Waters AIS untuk laut, adsb.lol + OpenSky ADS-B untuk udara).
+     */
+    public function detectCarrier(Request $request, LiveRadarTrackingService $radarService): JsonResponse
+    {
+        $validated = $request->validate([
+            'cara_angkut' => 'nullable|string|max:5',
+            'nama_sarana_pengangkut' => 'nullable|string|max:255',
+            'nomor_voyage' => 'nullable|string|max:100',
+            'pelabuhan_muat' => 'nullable|string|max:50',
+            'pelabuhan_bongkar' => 'nullable|string|max:50',
+            'shipment_id' => 'nullable|uuid',
+        ]);
+
+        $result = $radarService->detectCarrierDetails($validated);
+        if (!($result['success'] ?? false)) {
+            return response()->json([
+                'success' => false,
+                'message' => $result['message'] ?? 'Nama sarana pengangkut atau nomor voyage wajib diisi.',
+            ], 422);
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => $result['explanation'] ?? 'Deteksi sarana pengangkut selesai.',
+            'data' => $result,
+            'flag' => $result['flag'] ?? null,
+            'flag_name' => $result['flag_name'] ?? null,
+            'eta_date_ymd' => $result['eta_date_ymd'] ?? null,
+            'eta_date' => $result['eta_date'] ?? null,
+            'eta_display' => $result['eta_display'] ?? null,
+            'ref_updates' => $result['ref_updates'] ?? [],
+        ]);
     }
 
 }

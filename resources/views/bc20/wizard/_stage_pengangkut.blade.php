@@ -1,5 +1,10 @@
 <div class="space-y-4">
-    <div class="flex items-center justify-end">
+    <div class="flex flex-wrap items-center justify-end gap-2">
+        <button type="button" @click="detectCarrierLive()" :disabled="carrierDetecting"
+                class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-semibold inline-flex items-center gap-1.5 shadow-xs cursor-pointer">
+            <i data-lucide="radar" class="w-3.5 h-3.5" :class="{ 'animate-spin': carrierDetecting }"></i>
+            <span x-text="carrierDetecting ? 'Mendeteksi AIS/ADS-B...' : 'Deteksi Bendera &amp; ETA Live (Open API)'"></span>
+        </button>
         <button type="button" @click="smartSyncBc11()"
                 class="px-3.5 py-2 rounded-xl bg-[#0284c7] hover:bg-[#0066D6] text-white text-xs font-semibold inline-flex items-center gap-1.5 shadow-xs cursor-pointer">
             <i data-lucide="wand-2" class="w-3.5 h-3.5"></i>
@@ -68,7 +73,12 @@
                 <input type="text" x-model="w.pengangkut.nomor_voyage" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono uppercase">
             </div>
             <div>
-                <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Bendera <span class="text-rose-500">*</span></label>
+                <div class="flex items-center justify-between mb-1">
+                    <label class="block font-semibold text-slate-600 dark:text-slate-300">Bendera <span class="text-rose-500">*</span></label>
+                    <button type="button" @click="detectCarrierLive()" :disabled="carrierDetecting"
+                            class="text-[10px] font-semibold text-emerald-600 dark:text-emerald-400 hover:underline cursor-pointer disabled:opacity-40"
+                            x-text="carrierDetecting ? 'Mencari...' : 'Deteksi Auto'"></button>
+                </div>
                 <select x-model="w.pengangkut.bendera_kapal" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white">
                     <option value="">-- Pilih Bendera Kapal --</option>
                     @foreach($refOptions['negara'] as $code => $label)
@@ -83,9 +93,46 @@
                 </select>
             </div>
             <div>
-                <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Perkiraan Tanggal Tiba</label>
+                <div class="flex items-center justify-between mb-1">
+                    <label class="block font-semibold text-slate-600 dark:text-slate-300">Perkiraan Tanggal Tiba</label>
+                    <button type="button" @click="detectCarrierLive()" :disabled="carrierDetecting"
+                            class="text-[10px] font-semibold text-[#0284c7] hover:underline cursor-pointer disabled:opacity-40"
+                            x-text="carrierDetecting ? 'Mencari...' : 'Sync ETA Live'"></button>
+                </div>
                 <input type="date" x-model="w.pengangkut.tanggal_tiba" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white">
             </div>
+
+            <!-- Live AIS / Radar Telemetry Card -->
+            <template x-if="carrierRadar">
+                <div class="p-3 rounded-xl border text-[11px] space-y-1.5"
+                     :class="carrierRadar.is_estimated ? 'bg-amber-50/70 dark:bg-amber-950/25 border-amber-200 dark:border-amber-800/50' : 'bg-emerald-50/70 dark:bg-emerald-950/25 border-emerald-200 dark:border-emerald-800/50'">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="font-bold text-slate-800 dark:text-white" x-text="carrierRadar.status"></span>
+                        <span class="px-2 py-0.5 rounded-full text-[9px] font-bold uppercase"
+                              :class="carrierRadar.is_estimated ? 'bg-amber-200/80 text-amber-900' : 'bg-emerald-200/80 text-emerald-900'"
+                              x-text="carrierRadar.badge"></span>
+                    </div>
+                    <div class="text-slate-600 dark:text-slate-300 space-y-0.5">
+                        <template x-if="carrierRadar.flag">
+                            <div>Bendera: <strong class="font-mono" x-text="carrierRadar.flag + (carrierRadar.flag_name ? ' - ' + carrierRadar.flag_name : '')"></strong>
+                                <template x-if="carrierRadar.imo"><span class="ml-1.5 font-mono text-[10px] text-slate-500" x-text="'IMO ' + carrierRadar.imo"></span></template>
+                                <template x-if="carrierRadar.mmsi"><span class="ml-1.5 font-mono text-[10px] text-slate-500" x-text="'MMSI ' + carrierRadar.mmsi"></span></template>
+                            </div>
+                        </template>
+                        <template x-if="carrierRadar.position">
+                            <div>Posisi: <span class="font-mono" x-text="carrierRadar.position.lat + ', ' + carrierRadar.position.lon"></span>
+                                <span x-show="carrierRadar.position.location_label" x-text="' • ' + carrierRadar.position.location_label"></span>
+                            </div>
+                        </template>
+                        <div>
+                            <span x-show="carrierRadar.nav_status_label" x-text="carrierRadar.nav_status_label + ' • '"></span>
+                            <span x-show="carrierRadar.position?.speed_knots !== null && carrierRadar.position?.speed_knots !== undefined" x-text="carrierRadar.position.speed_knots + ' Knots • '"></span>
+                            <span x-text="'ETA/ATA: ' + (carrierRadar.eta_display || '-')"></span>
+                        </div>
+                        <div class="text-[10px] text-slate-500 dark:text-slate-400" x-text="'Sumber: ' + (carrierRadar.source || '-')"></div>
+                    </div>
+                </div>
+            </template>
         </div>
 
         <!-- Card 3: Pelabuhan & Tempat Penimbunan -->

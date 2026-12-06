@@ -76,6 +76,8 @@ window.bc20WizardManager = function bc20WizardManager() {
         previewZoom: 100,
         saving: false,
         resyncing: false,
+        carrierDetecting: false,
+        carrierRadar: null,
         aiConfigured: Boolean(aiOptions.configured),
         useAiExtraction: Boolean(aiOptions.configured) && (localStorage.getItem('genie_wizard_use_ai') === '1'),
         aiModel: aiOptions.default_model || 'ag/gemini-3.8-flash-high',
@@ -1102,6 +1104,67 @@ window.bc20WizardManager = function bc20WizardManager() {
                 return;
             }
             this.showToast('Data manifest BC 1.1, pengangkut & peti kemas sudah terisi.');
+        },
+
+        async detectCarrierLive() {
+            const namaKapal = (this.w.pengangkut.nama_sarana_pengangkut || '').trim();
+            const voyageNo = (this.w.pengangkut.nomor_voyage || '').trim();
+            if (!namaKapal && !voyageNo) {
+                this.showToast('Isi Nama Sarana Pengangkut atau Nomor Voy/Flight terlebih dahulu.', 'error');
+                return;
+            }
+            if (this.carrierDetecting) return;
+            this.carrierDetecting = true;
+
+            try {
+                const res = await fetch('{{ route("bc20.detect-carrier") }}', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                    },
+                    body: JSON.stringify({
+                        cara_angkut: this.w.pengangkut.cara_angkut || '1',
+                        nama_sarana_pengangkut: namaKapal,
+                        nomor_voyage: voyageNo,
+                        pelabuhan_muat: this.w.pengangkut.pelabuhan_muat || '',
+                        pelabuhan_bongkar: this.w.pengangkut.pelabuhan_bongkar || 'IDTPP',
+                        shipment_id: @json($bc20->shipment?->id)
+                    })
+                });
+                const data = await res.json();
+                if (!res.ok || !data.success) {
+                    throw new Error(data.message || 'Gagal mendeteksi data pengangkut.');
+                }
+
+                if (data.ref_updates) {
+                    this.mergeRefUpdates(data.ref_updates);
+                }
+
+                const updatedFields = [];
+                if (data.flag) {
+                    this.w.pengangkut.bendera_kapal = data.flag;
+                    updatedFields.push('Bendera ' + data.flag + (data.flag_name ? ' (' + data.flag_name + ')' : ''));
+                }
+                if (data.eta_date_ymd) {
+                    this.w.pengangkut.tanggal_tiba = data.eta_date_ymd;
+                    updatedFields.push('ETA ' + data.eta_date_ymd);
+                }
+
+                this.carrierRadar = data.data || null;
+                const modeNote = (data.data && data.data.is_estimated) ? 'Estimasi Rute' : 'Live Open API';
+                this.showToast(
+                    updatedFields.length > 0
+                        ? `Terdeteksi (${modeNote}): ${updatedFields.join(' • ')}`
+                        : `Posisi terpantau (${modeNote}), namun bendera belum tersedia di AIS.`
+                );
+            } catch (err) {
+                this.showToast(err.message || 'Gagal menghubungi Open API pengangkut.', 'error');
+            } finally {
+                this.carrierDetecting = false;
+                this.$nextTick(() => { if (window.lucide) window.lucide.createIcons(); });
+            }
         },
 
         // Stage 5: Kemasan & Kontainer

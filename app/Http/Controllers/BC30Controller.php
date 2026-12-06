@@ -29,6 +29,7 @@ class BC30Controller extends Controller implements HasMiddleware
             new Middleware('permission:document.view', only: ['index', 'show', 'exportJson', 'complianceCheck']),
             new Middleware('permission:document.create', only: ['create', 'store', 'cloneDraft']),
             new Middleware('permission:document.create|document.edit|document.delete', only: ['destroy']),
+            new Middleware('permission:document.create|document.edit|document.edit_after_ceisa', only: ['detectCarrier']),
             new Middleware('permission:document.edit|document.edit_after_ceisa', only: ['edit', 'update', 'uploadWizardDocument', 'uploadWizardBundle', 'resyncExtraction']),
             new Middleware('permission:document.edit_after_ceisa', only: ['reopenDraft']),
             new Middleware('permission:ceisa.submit', only: ['submit', 'retrySubmit', 'checkSchema', 'checkStatus', 'fetchResponse']),

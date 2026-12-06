@@ -2312,12 +2312,13 @@
                 <!-- Integrasi Radar Live Pelayaran (AIS) & Penerbangan (ADS-B / Flight Status) -->
                 <div class="p-4 rounded-2xl bg-slate-50/70 border border-slate-200/60 space-y-3 md:col-span-2">
                     <h4 class="font-bold text-slate-900">6. Live Radar Tracking Pelayaran (AIS) &amp; Penerbangan (ADS-B / Flight API)</h4>
-                    <p class="text-[11px] text-slate-500">Penerbangan otomatis menggunakan <code class="bg-slate-200/70 px-1 rounded">api.adsb.lol</code> &amp; <code class="bg-slate-200/70 px-1 rounded">OpenSky Network</code> realtime tanpa kunci. Untuk posisi satelit AIS kapal laut realtime, pilih provider AIS dan isi API Key.</p>
+                    <p class="text-[11px] text-slate-500">Pelayaran laut menggunakan <code class="bg-slate-200/70 px-1 rounded">ais.openwaters.io</code> (Open API gratis tanpa kunci untuk bendera kapal, posisi &amp; ETA) dan penerbangan menggunakan <code class="bg-slate-200/70 px-1 rounded">api.adsb.lol</code> &amp; <code class="bg-slate-200/70 px-1 rounded">OpenSky Network</code> tanpa kunci.</p>
                     <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
                         <div>
                             <label class="block text-[11px] font-semibold text-slate-600 mb-1">Provider Marine AIS</label>
                             <select name="radar_ais_provider" class="w-full px-3 py-1.5 rounded-xl border border-slate-200 bg-white">
-                                <option value="aisstream" {{ $featureSettings['radar_ais_provider'] === 'aisstream' ? 'selected' : '' }}>AISStream.io (GRATIS — Real-Time WebSocket)</option>
+                                <option value="openwaters" {{ $featureSettings['radar_ais_provider'] === 'openwaters' ? 'selected' : '' }}>Open Waters AIS (GRATIS — Tanpa API Key)</option>
+                                <option value="aisstream" {{ $featureSettings['radar_ais_provider'] === 'aisstream' ? 'selected' : '' }}>AISStream.io (Legacy WebSocket)</option>
                                 <option value="datalastic" {{ $featureSettings['radar_ais_provider'] === 'datalastic' ? 'selected' : '' }}>Datalastic Maritime API</option>
                                 <option value="vesselfinder" {{ $featureSettings['radar_ais_provider'] === 'vesselfinder' ? 'selected' : '' }}>VesselFinder API</option>
                                 <option value="myshiptracking" {{ $featureSettings['radar_ais_provider'] === 'myshiptracking' ? 'selected' : '' }}>MyShipTracking API</option>
@@ -2326,7 +2327,7 @@
                         </div>
                         <div>
                             <label class="block text-[11px] font-semibold text-slate-600 mb-1">Endpoint URL Marine AIS</label>
-                            <input type="url" name="radar_ais_api_url" value="{{ $featureSettings['radar_ais_api_url'] }}" placeholder="https://stream.aisstream.io/v0/stream (AISStream Gratis)" class="w-full px-3 py-1.5 rounded-xl border border-slate-200 font-mono">
+                            <input type="url" name="radar_ais_api_url" value="{{ $featureSettings['radar_ais_api_url'] }}" placeholder="https://ais.openwaters.io (Gratis Tanpa Key)" class="w-full px-3 py-1.5 rounded-xl border border-slate-200 font-mono">
                         </div>
                         <div>
                             <label class="block text-[11px] font-semibold text-slate-600 mb-1">Marine AIS API Key / Token</label>
