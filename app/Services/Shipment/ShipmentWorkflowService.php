@@ -146,13 +146,14 @@ class ShipmentWorkflowService
             'SC_PO' => 'Sales Contract / Purchase Order (SC / PO)',
             'INSURANCE' => 'Polis Sertifikat Asuransi Pengangkutan',
             'PERIJINAN_LARTAS' => 'Persetujuan Impor / LS Surveyor / BPOM / LRT',
-            'DO_ORIGINAL' => 'Delivery Order (DO) Pelayaran Rilis Resmi',
+            'DO_ORIGINAL' => $jenisLayanan === 'EKSPORT_BC30'
+                ? 'Delivery Order (DO) Ekspor / Empty Container Release'
+                : 'Delivery Order (DO) Pelayaran Rilis Resmi',
             'BUKTI_BAYAR_BILLING' => 'Bukti Penerimaan Negara (BPN) Billing MPN G3',
             'POD_SURAT_JALAN' => 'Bukti Pengantaran Gudang / Surat Jalan (POD)',
             'ETC' => 'Dokumen Pendukung Lainnya (ETC)',
         ];
         if ($jenisLayanan === 'EKSPORT_BC30') {
-            unset($slots['DO_ORIGINAL']);
             $slots['BOOKING_RECEIPT'] = 'Booking Confirmation / Shipping Instruction / NPE';
         }
 
@@ -169,7 +170,73 @@ class ShipmentWorkflowService
         // Otomatis tetapkan PIC 11 tahapan berdasarkan beban terendah (autoPic)
         $this->autoAssignPics($shipment);
 
+        // Otomatis inisialisasi data Delivery Order (DO) untuk proyek PIB & PEB
+        $this->ensureDoInitializedForShipment($shipment);
+
         return $shipment;
+    }
+
+    /**
+     * Pastikan antrian & kelengkapan Delivery Order (DO) otomatis terbuat untuk shipment PIB/PEB.
+     */
+    public function ensureDoInitializedForShipment(Shipment $shipment): void
+    {
+        $dirty = false;
+        if (empty($shipment->status_do)) {
+            $shipment->status_do = 'PENDING_REQUEST';
+            $dirty = true;
+        }
+        if (empty($shipment->free_time_expired_at)) {
+            $baseEta = $shipment->eta_date ? $shipment->eta_date->copy() : now()->addDays(3);
+            $freeDays = max(1, (int) ($shipment->free_time_days ?: 7));
+            $shipment->free_time_expired_at = $baseEta->addDays($freeDays);
+            $dirty = true;
+        }
+        if (empty($shipment->do_email_recipient) && !empty($shipment->shipping_vendor_id)) {
+            $vendor = $shipment->relationLoaded('shippingVendor')
+                ? $shipment->shippingVendor
+                : ShippingVendor::find($shipment->shipping_vendor_id);
+            $vendorEmail = $vendor?->pic_email ?: $vendor?->email;
+            if (!empty($vendorEmail)) {
+                $shipment->do_email_recipient = $vendorEmail;
+                $dirty = true;
+            }
+        }
+        if ($dirty) {
+            $shipment->save();
+        }
+
+        ShipmentDocument::firstOrCreate(
+            [
+                'shipment_id' => $shipment->id,
+                'jenis_dokumen' => 'DO_ORIGINAL',
+            ],
+            [
+                'nama_file' => null,
+                'status' => 'MISSING',
+                'catatan' => $shipment->jenis_layanan === 'EKSPORT_BC30'
+                    ? 'Delivery Order (DO) Ekspor / Empty Container Release'
+                    : 'Delivery Order (DO) Pelayaran Rilis Resmi',
+            ]
+        );
+
+        try {
+            $alreadyLogged = \App\Models\ShipmentEvent::where('shipment_id', $shipment->id)
+                ->where('process_code', 'DO_AUTO_CREATED')
+                ->exists();
+            if (!$alreadyLogged) {
+                \App\Models\ShipmentEvent::create([
+                    'shipment_id' => $shipment->id,
+                    'process_code' => 'DO_AUTO_CREATED',
+                    'from_status' => $shipment->status_tahap ?: 'DOC_COLLECTING',
+                    'to_status' => $shipment->status_tahap ?: 'DOC_COLLECTING',
+                    'actor_id' => auth()->id(),
+                    'note' => 'Antrian Delivery Order (DO) otomatis dibuat saat pembuatan proyek ' . ($shipment->jenis_layanan === 'EKSPORT_BC30' ? 'PEB (BC 3.0)' : 'PIB (BC 2.0)') . '.',
+                    'created_at' => now(),
+                ]);
+            }
+        } catch (\Throwable) {
+        }
     }
 
     /**
@@ -1433,6 +1500,7 @@ class ShipmentWorkflowService
             if ($existing->trashed()) {
                 $existing->restore();
             }
+            $this->ensureDoInitializedForShipment($existing);
             return $existing;
         }
 
@@ -1464,6 +1532,7 @@ class ShipmentWorkflowService
         $totalIdr = (float) ($doc->total_nilai_idr ?? ($totalValuta * $kurs));
 
         $header = $doc->raw_payload['header'] ?? [];
+        $angkut = is_array($doc->raw_payload['pengangkut'][0] ?? null) ? $doc->raw_payload['pengangkut'][0] : [];
         $firstContainer = $doc->raw_payload['kontainer'][0]['nomorKontainer'] ?? null;
 
         $shipment = Shipment::create([
@@ -1473,10 +1542,10 @@ class ShipmentWorkflowService
             'nomor_bl_awb' => $header['nomorBl'] ?? $doc->nomor_bc11 ?? ('AJU-' . substr($doc->nomor_aju, -8)),
             'tgl_bl_awb' => $doc->tanggal_daftar ?? null,
             'shipping_vendor_id' => $vendor?->id,
-            'nama_kapal' => $header['namaSaranaPengangkut'] ?? $doc->nama_sarana_pengangkut ?? null,
-            'voyage_no' => $header['nomorVoyFlight'] ?? $doc->nomor_voyage ?? null,
-            'pelabuhan_muat' => $header['kodePelMuat'] ?? null,
-            'pelabuhan_bongkar' => $header['kodePelBongkar'] ?? '',
+            'nama_kapal' => $header['namaSaranaPengangkut'] ?? ($angkut['namaPengangkut'] ?? ($doc->nama_sarana_pengangkut ?? null)),
+            'voyage_no' => $header['nomorVoyFlight'] ?? ($angkut['nomorPengangkut'] ?? ($doc->nomor_voyage ?? null)),
+            'pelabuhan_muat' => $header['kodePelMuat'] ?? ($doc->raw_payload['kodePelMuat'] ?? null),
+            'pelabuhan_bongkar' => $header['kodePelBongkar'] ?? ($doc->raw_payload['kodePelTujuan'] ?? ''),
             'eta_date' => $doc->tanggal_tiba ? Carbon::parse($doc->tanggal_tiba) : null,
             'free_time_days' => 7,
             'free_time_expired_at' => now()->addDays(7),
@@ -1549,8 +1618,9 @@ class ShipmentWorkflowService
             }
         }
 
-        // Tetapkan PIC 11 Pos
+        // Tetapkan PIC 11 Pos & otomatis buat antrian Delivery Order (DO)
         $this->autoAssignPics($shipment);
+        $this->ensureDoInitializedForShipment($shipment);
 
         return $shipment;
     }

@@ -154,8 +154,10 @@ class DocumentBC20Service
             }
             $itemCifRupiah = round($itemCif * $kurs);
             $itemJumlah = (float) ($item['jumlah'] ?? ($item['jumlah_satuan'] ?? ($item['jumlahSatuan'] ?? 1)));
-            $itemNetto = (float) ($item['netto'] ?? 1);
-            $itemBruto = (float) ($item['bruto'] ?? $itemNetto);
+            $rawNetto = $item['netto'] ?? ($item['berat_netto'] ?? null);
+            $itemNetto = ($rawNetto !== null && $rawNetto !== '') ? (float) $rawNetto : 1.0;
+            $rawBruto = $item['bruto'] ?? ($item['berat_bruto'] ?? null);
+            $itemBruto = ($rawBruto !== null && $rawBruto !== '') ? (float) $rawBruto : $itemNetto;
             $itemVolume = (float) ($item['volume'] ?? 0);
             $satuan = $item['satuan'] ?? ($item['kode_satuan'] ?? ($item['kodeSatuanBarang'] ?? 'C62'));
             $jenisKemasan = $item['jenis_kemasan'] ?? ($item['kode_jenis_kemasan'] ?? ($item['kodeJenisKemasan'] ?? ($item['kemasan'] ?? ($data['kode_kemasan'] ?? 'CT'))));
@@ -208,14 +210,18 @@ class DocumentBC20Service
             $isLartas = strtoupper((string) ($item['pernyataan_lartas'] ?? ($item['pernyataanLartas'] ?? 'NON')));
             $lartasFlag = in_array($isLartas, ['Y', 'YA', 'LARTAS', '1', 'TRUE'], true) ? 'Y' : 'T';
 
+            $rawUraian = (string) ($item['uraian'] ?? ($item['uraian_barang'] ?? 'Barang Impor'));
+            $sanitizedUraian = CustomsItemSanitizer::sanitizeUraianAndUnit($rawUraian, (string) $satuan);
+
             $formattedBarang[] = [
                 'seriBarang' => $seri,
                 'groupBarang' => (int) ($item['group'] ?? ($item['groupBarang'] ?? 1)),
                 'kodeBarang' => $item['kode_barang'] ?? ('BRG-' . str_pad((string) $seri, 3, '0', STR_PAD_LEFT)),
                 'posTarif' => $posTarif,
-                'uraian' => $item['uraian'] ?? ($item['uraian_barang'] ?? 'Barang Impor'),
+                'uraian' => $sanitizedUraian['uraian'] !== '' ? $sanitizedUraian['uraian'] : 'Barang Impor',
                 'merk' => $merk,
                 'tipe' => $tipe,
+                'ukuran' => trim((string) ($item['ukuran'] ?? '-')) ?: '-',
                 'spesifikasiLain' => $item['spesifikasi'] ?? ($item['spesifikasiLain'] ?? '-'),
                 'kodeKondisiBarang' => $item['kode_kondisi'] ?? '1', // 1: Baik, 2: Baru
                 'kodeNegaraAsal' => $item['negara_asal'] ?? ($item['kodeNegaraAsal'] ?? $supplierNegara),

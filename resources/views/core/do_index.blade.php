@@ -37,7 +37,12 @@
                 <span>Antrian Shipment Tim DO</span>
                 <span class="px-2 py-0.5 rounded-full text-[11px] bg-black/[0.05] dark:bg-white/[0.08] text-black/70 dark:text-white/70 font-mono">{{ $shipments->total() }} Data</span>
             </div>
-            <form method="GET" action="{{ route('core.do.index') }}" class="flex items-center space-x-2 text-[12px]">
+            <form method="GET" action="{{ route('core.do.index') }}" class="flex flex-wrap items-center gap-2 text-[12px]">
+                <select name="jenis" onchange="this.form.submit()" class="px-3 py-1.5 rounded-[10px] bg-black/[0.03] dark:bg-white/[0.06] border border-black/10 dark:border-white/10 text-black dark:text-white text-[12px]">
+                    <option value="">-- Semua Jenis (PIB &amp; PEB) --</option>
+                    <option value="IMPORT" {{ request('jenis') === 'IMPORT' ? 'selected' : '' }}>PIB Impor (BC 2.0)</option>
+                    <option value="EXPORT" {{ request('jenis') === 'EXPORT' ? 'selected' : '' }}>PEB Ekspor (BC 3.0)</option>
+                </select>
                 <select name="vendor_id" onchange="this.form.submit()" class="px-3 py-1.5 rounded-[10px] bg-black/[0.03] dark:bg-white/[0.06] border border-black/10 dark:border-white/10 text-black dark:text-white text-[12px]">
                     <option value="">-- Semua Maskapai Pelayaran --</option>
                     @foreach($vendors as $v)
@@ -67,7 +72,14 @@
                         @endphp
                         <tr class="hover:bg-black/[0.02] dark:hover:bg-white/[0.02] transition-colors">
                             <td class="py-3 px-4 font-mono">
-                                <a href="{{ route('core.document.show', $shp->id) }}" class="font-bold text-[#0284c7] hover:underline">{{ $shp->project_no }}</a>
+                                <div class="flex flex-wrap items-center gap-1.5">
+                                    <a href="{{ route('core.document.show', $shp->id) }}" class="font-bold text-[#0284c7] hover:underline">{{ $shp->project_no }}</a>
+                                    @if($shp->jenis_layanan === 'EKSPORT_BC30')
+                                        <span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-indigo-50 text-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-800/50">BC 3.0 PEB</span>
+                                    @else
+                                        <span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-sky-50 text-[#0284c7] dark:bg-sky-950/50 dark:text-sky-300 border border-sky-200/70 dark:border-sky-800/50">BC 2.0 PIB</span>
+                                    @endif
+                                </div>
                                 <div class="text-[11px] text-black/55 dark:text-white/55 font-sans mt-0.5">BL: {{ $shp->nomor_bl_awb ?? '-' }}</div>
                                 <div class="text-[10px] text-black/45 dark:text-white/45 font-sans">{{ $shp->client?->nama_perusahaan ?? $shp->client?->name ?? '-' }}</div>
                             </td>

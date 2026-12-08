@@ -124,11 +124,8 @@
 
 @php
     $items = $shipment->items;
-    $itemCount = $items->count();
-    $chunkSize = 9;
-    $itemChunks = $items->chunk($chunkSize);
-    $totalItemSheets = $itemCount > 1 ? $itemChunks->count() : 0;
-    $totalPages = 1 + $totalItemSheets + 1;
+    $itemsValues = $items->values();
+    $itemsBySeri = $items->keyBy('nomor_urut');
 
     $client = $shipment->client;
     $ceisa = $shipment->ceisaDocument;
@@ -148,6 +145,110 @@
     $invShipDoc = $shipmentDocs->firstWhere('jenis_dokumen', 'INVOICE');
     $plShipDoc = $shipmentDocs->firstWhere('jenis_dokumen', 'PACKING_LIST');
     $cooShipDoc = $shipmentDocs->firstWhere('jenis_dokumen', 'COO_FORME');
+
+    $fasilitasLabelMap = [
+        '1' => 'BYR',
+        '2' => 'DTP',
+        '3' => 'TND',
+        '4' => 'TDK',
+        '5' => 'BBS',
+        '6' => 'LNS',
+    ];
+
+    $buildRenderRow = static function (int $idx, ?array $pbRow, ?\App\Models\ShipmentItem $si, string $defaultNegara) use ($fasilitasLabelMap): array {
+        $seri = (int) ($pbRow['seriBarang'] ?? ($si?->nomor_urut ?? ($idx + 1)));
+        $satUnit = strtoupper(trim((string) ($pbRow['kodeSatuanBarang'] ?? ($si?->satuan_barang ?? ($si?->jenis_kemasan ?: 'PCE')))));
+        $satQty = (float) ($pbRow['jumlahSatuan'] ?? ($si?->jumlah_satuan ?? ($si?->jumlah_kemasan ?? 1)));
+        $kmQty = (float) ($pbRow['jumlahKemasan'] ?? ($si?->jumlah_kemasan ?? $satQty));
+        $kmUnit = strtoupper(trim((string) ($pbRow['kodeJenisKemasan'] ?? ($si?->jenis_kemasan ?: 'PK'))));
+
+        $pbNetto = isset($pbRow['netto']) && is_numeric($pbRow['netto']) ? (float) $pbRow['netto'] : null;
+        $siNetto = $si !== null ? (float) $si->berat_netto : 0.0;
+        $itemNetto = ($pbNetto !== null && $pbNetto > 0) ? $pbNetto : ($siNetto > 0 ? $siNetto : ($pbNetto ?? 0.0));
+
+        $pbBruto = isset($pbRow['bruto']) && is_numeric($pbRow['bruto']) ? (float) $pbRow['bruto'] : null;
+        $siBruto = $si !== null ? (float) $si->berat_bruto : 0.0;
+        $itemBruto = ($pbBruto !== null && $pbBruto > 0) ? $pbBruto : ($siBruto > 0 ? $siBruto : $itemNetto);
+
+        $rawUraian = (string) ($pbRow['uraian'] ?? ($si?->uraian_barang ?? '-'));
+        $sanitized = \App\Services\Ceisa\CustomsItemSanitizer::sanitizeUraianAndUnit($rawUraian, $satUnit);
+        $uraianClean = $sanitized['uraian'] !== '' ? $sanitized['uraian'] : trim($rawUraian);
+
+        $tarifMap = [];
+        foreach (($pbRow['barangTarif'] ?? []) as $tRow) {
+            $kJenis = strtoupper(trim((string) ($tRow['kodeJenisPungutan'] ?? '')));
+            if ($kJenis !== '') {
+                $kFas = (string) ($tRow['kodeFasilitasTarif'] ?? '1');
+                $tarifMap[$kJenis] = [
+                    'tarif' => (float) ($tRow['tarif'] ?? 0),
+                    'persen' => (float) ($tRow['tarifFasilitas'] ?? 100),
+                    'fas' => $fasilitasLabelMap[$kFas] ?? 'BYR',
+                ];
+            }
+        }
+
+        $bmInfo = $tarifMap['BM'] ?? ['tarif' => (float) ($si?->tarif_bm_persen ?? 0), 'persen' => 100.0, 'fas' => 'BYR'];
+        $ppnInfo = $tarifMap['PPN'] ?? ['tarif' => (float) ($si?->tarif_ppn_persen ?? 11), 'persen' => 100.0, 'fas' => 'BYR'];
+        $pphInfo = $tarifMap['PPH'] ?? ['tarif' => (float) ($si?->tarif_pph_persen ?? 2.5), 'persen' => 100.0, 'fas' => 'BYR'];
+
+        $hasAcfta = ($bmInfo['tarif'] == 0.0 || str_contains(strtolower((string) ($si?->hs_legal_basis ?? '')), 'acfta'));
+        $lartasFlag = strtoupper((string) ($pbRow['pernyataanLartas'] ?? ''));
+        $kondisiRaw = strtoupper(trim((string) ($pbRow['kodeKondisiBarang'] ?? '1')));
+        $kondisiLabel = match ($kondisiRaw) {
+            '3', 'BUKAN BARU', 'BEKAS' => 'BUKAN BARU',
+            default => 'BARU',
+        };
+
+        $kodeHsRaw = (string) ($pbRow['posTarif'] ?? ($si?->kode_hs ?? ''));
+        $kodeHs = str_replace('.', '', trim($kodeHsRaw)) ?: '-';
+
+        return [
+            'seri' => $seri,
+            'kode_hs' => $kodeHs,
+            'kode_barang' => trim((string) ($pbRow['kodeBarang'] ?? '')) ?: '-',
+            'uraian' => $uraianClean,
+            'merk' => trim((string) ($pbRow['merk'] ?? '')) ?: 'TANPA MEREK',
+            'tipe' => trim((string) ($pbRow['tipe'] ?? '')) ?: 'TANPA TIPE',
+            'ukuran' => trim((string) ($pbRow['ukuran'] ?? '')) ?: '-',
+            'spesifikasi' => trim((string) ($pbRow['spesifikasiLain'] ?? '')) ?: '-',
+            'kondisi' => $kondisiLabel,
+            'negara' => strtoupper(trim((string) ($pbRow['kodeNegaraAsal'] ?? ($si?->negara_asal ?? $defaultNegara)))) ?: '-',
+            'sat_qty' => $satQty,
+            'sat_unit' => $satUnit,
+            'sat_label' => \App\Services\Ceisa\CustomsItemSanitizer::formatSatuanLabel($satUnit),
+            'netto' => $itemNetto,
+            'bruto' => $itemBruto,
+            'km_qty' => $kmQty,
+            'km_unit' => $kmUnit,
+            'cif' => (float) ($pbRow['cif'] ?? ($pbRow['fob'] ?? ($si?->nilai_fob ?? 0))),
+            'bm' => $bmInfo,
+            'ppn' => $ppnInfo,
+            'pph' => $pphInfo,
+            'has_acfta' => $hasAcfta,
+            'is_lartas' => $lartasFlag === 'Y' || (bool) ($si?->has_lartas ?? false),
+        ];
+    };
+
+    $defaultOrigin = (string) ($shipment->country_of_loading ?: ($ceisa?->negara_mitra_luar_negeri ?: ($pengirimEntitas['kodeNegara'] ?? '-')));
+    if ($payloadBarangList->isNotEmpty()) {
+        $renderItems = $payloadBarangList->sortBy(fn ($r, $i) => (int) ($r['seriBarang'] ?? ($i + 1)))->values()->map(function ($pbRow, $idx) use ($itemsBySeri, $itemsValues, $defaultOrigin, $buildRenderRow) {
+            $seri = (int) ($pbRow['seriBarang'] ?? ($idx + 1));
+            $si = $itemsBySeri->get($seri) ?? $itemsValues->get($idx);
+            return $buildRenderRow($idx, $pbRow, $si, $defaultOrigin);
+        });
+    } else {
+        $renderItems = $itemsValues->map(function ($si, $idx) use ($payloadBarangBySeri, $payloadBarangList, $defaultOrigin, $buildRenderRow) {
+            $seri = (int) ($si->nomor_urut ?: ($idx + 1));
+            $pbRow = $payloadBarangBySeri->get($seri) ?? ($payloadBarangList->get($idx) ?? null);
+            return $buildRenderRow($idx, is_array($pbRow) ? $pbRow : null, $si, $defaultOrigin);
+        });
+    }
+
+    $itemCount = $renderItems->count();
+    $chunkSize = 9;
+    $itemChunks = $renderItems->chunk($chunkSize);
+    $totalItemSheets = $itemCount > 1 ? $itemChunks->count() : 0;
+    $totalPages = 1 + $totalItemSheets + 1;
 
     $cleanAddress = static function (?string $addr): string {
         $s = trim((string) $addr);
@@ -194,7 +295,7 @@
     $valutaLabel = $valutaNames[$valuta] ?? $valuta;
 
     $kursNdbm = (float) ($shipment->ndbm_kurs ?: ($ceisa?->ndbm_kurs ?? 0));
-    $itemsSumFob = (float) $items->sum('nilai_fob');
+    $itemsSumFob = (float) $renderItems->sum('cif');
     $fobValuta = isset($rawPayload['fob']) && is_numeric($rawPayload['fob']) && (float) $rawPayload['fob'] > 0
         ? (float) $rawPayload['fob']
         : ($itemsSumFob > 0 ? $itemsSumFob : (float) ($shipment->total_nilai_valuta ?: ($ceisa?->total_nilai ?? 0)));
@@ -204,6 +305,17 @@
         ? (float) $rawPayload['cif']
         : (float) ($shipment->total_nilai_valuta ?: ($ceisa?->total_nilai ?? ($fobValuta + $asuransiValuta + $freightValuta)));
     $totalCifIdr = (float) ($shipment->total_nilai_idr ?: ($ceisa?->total_nilai_idr ?? ($totalCifValuta * $kursNdbm)));
+
+    $itemsSumNetto = (float) $renderItems->sum('netto');
+    $itemsSumBruto = (float) $renderItems->sum('bruto');
+    $payloadBruto = (float) ($rawPayload['bruto'] ?? ($rawPayload['header']['bruto'] ?? 0));
+    $payloadNetto = (float) ($rawPayload['netto'] ?? ($rawPayload['header']['netto'] ?? 0));
+    $headerBruto = $payloadBruto > 0 ? $payloadBruto
+        : ((float) ($ceisa?->total_bruto ?? 0) > 0 ? (float) $ceisa->total_bruto
+        : ((float) ($shipment->total_bruto ?? 0) > 0 ? (float) $shipment->total_bruto : $itemsSumBruto));
+    $headerNetto = $payloadNetto > 0 ? $payloadNetto
+        : ((float) ($ceisa?->total_netto ?? 0) > 0 ? (float) $ceisa->total_netto
+        : ((float) ($shipment->total_netto ?? 0) > 0 ? (float) $shipment->total_netto : $itemsSumNetto));
 
     $supplierName = $shipment->supplier_name ?? ($ceisa?->nama_mitra_luar_negeri ?? ($pengirimEntitas['namaEntitas'] ?? '-'));
     $supplierAddress = $cleanAddress($shipment->supplier_address ?? ($pengirimEntitas['alamatEntitas'] ?? '-'));
@@ -347,17 +459,15 @@
         }
     }
 
-    $signName = $rawPayload['namaTtd'] ?? (auth()->user()?->name ?? config('ceisa.company.name', '-'));
-    $signTitle = $rawPayload['jabatanTtd'] ?? 'Importir/PPJK';
+    $signName = $rawPayload['namaTtd'] ?? ($rawPayload['pernyataan']['namaTtd'] ?? (auth()->user()?->name ?? config('ceisa.company.name', '-')));
+    $signTitle = $rawPayload['jabatanTtd'] ?? ($rawPayload['pernyataan']['jabatanTtd'] ?? 'Importir/PPJK');
 
     $tax = $shipment->estimated_taxes ?? [];
-    $bmBayar = (float) ($tax['bea_masuk'] ?? 0);
-    $ppnBayar = (float) ($tax['ppn'] ?? 0);
-    $pphBayar = (float) ($tax['pph'] ?? 0);
+    $pungutanPayload = is_array($rawPayload['pungutan'] ?? null) ? $rawPayload['pungutan'] : [];
+    $bmBayar = (float) ($pungutanPayload['BM']['dibayar'] ?? ($tax['bea_masuk'] ?? 0));
+    $ppnBayar = (float) ($pungutanPayload['PPN']['dibayar'] ?? ($tax['ppn'] ?? 0));
+    $pphBayar = (float) ($pungutanPayload['PPH']['dibayar'] ?? ($tax['pph'] ?? 0));
     $totalBayar = $bmBayar + $ppnBayar + $pphBayar;
-
-    $payloadBarangBySeri = collect($rawPayload['barang'] ?? [])->keyBy('seriBarang');
-    $payloadBarangList = collect($rawPayload['barang'] ?? [])->values();
 @endphp
 
 @if(empty($isPdf))
@@ -660,11 +770,11 @@
                             </td>
                             <td style="width: 17%;" class="border-r">
                                 <strong>29. Berat Kotor (Kg)</strong><br>
-                                <span class="font-bold">{{ number_format((float) ($shipment->total_bruto ?? 0), 4) }}</span>
+                                <span class="font-bold">{{ number_format($headerBruto, 4) }} Kg</span>
                             </td>
                             <td style="width: 17%;">
                                 <strong>30. Berat Bersih (Kg)</strong><br>
-                                <span class="font-bold">{{ number_format((float) ($shipment->total_netto ?? 0), 4) }}</span>
+                                <span class="font-bold">{{ number_format($headerNetto, 4) }} Kg</span>
                             </td>
                         </tr>
                     </table>
@@ -706,37 +816,34 @@
                                 </tr>
                             @elseif($itemCount === 1)
                                 @php
-                                    $single = $items->first();
-                                    $singlePb = $payloadBarangBySeri->get($single->nomor_urut ?? 1, $payloadBarangList->get(0, []));
-                                    $sSatQty = (float) ($singlePb['jumlahSatuan'] ?? ($single->jumlah_satuan ?: $single->jumlah_kemasan));
-                                    $sSatUnit = strtoupper((string) ($singlePb['kodeSatuanBarang'] ?? ($single->satuan_barang ?: $single->jenis_kemasan ?: 'PCE')));
-                                    $sKmQty = (float) ($singlePb['jumlahKemasan'] ?? $single->jumlah_kemasan);
-                                    $sKmUnit = strtoupper((string) ($singlePb['kodeJenisKemasan'] ?? ($single->jenis_kemasan ?: 'PK')));
-                                    $sHasAcfta = ($single->tarif_bm_persen == 0 || str_contains(strtolower($single->hs_legal_basis ?? ''), 'acfta'));
+                                    $r = $renderItems->first();
                                 @endphp
                                 <tr>
-                                    <td style="text-align: center; font-weight: bold;">1</td>
+                                    <td style="text-align: center; font-weight: bold;">{{ $r['seri'] }}</td>
                                     <td>
-                                        <strong>Pos Tarif : {{ str_replace('.', '', (string) $single->kode_hs) }}</strong> &nbsp; Kode Brg : -<br>
-                                        <strong>Uraian :</strong> {{ $single->uraian_barang }}<br>
+                                        <strong>Pos Tarif : {{ $r['kode_hs'] }}</strong> &nbsp; Kode Brg : {{ $r['kode_barang'] }}<br>
+                                        <strong>Uraian :</strong> {{ $r['uraian'] }}<br>
                                         <span style="font-size: 6.4pt; color: #333;">
-                                            Merk: -, Tipe: -, Ukuran: -, Spesifikasi lain: -,<br>
-                                            Kondisi Brg : BARU &nbsp;|&nbsp; Negara : {{ $single->negara_asal ?: ($supplierCountry ?: '-') }}
+                                            Merk: {{ $r['merk'] }}, Tipe: {{ $r['tipe'] }}, Ukuran: {{ $r['ukuran'] }}, Spesifikasi lain: {{ $r['spesifikasi'] }},<br>
+                                            Kondisi Brg : {{ $r['kondisi'] }} &nbsp;|&nbsp; Negara : {{ $r['negara'] }}
                                         </span>
                                     </td>
-                                    <td>{{ $sHasAcfta ? '- PREFERENSI TARIF IMPORTASI ASEAN-CHINA (ACFTA) (4)' : '-' }}</td>
+                                    <td>{{ $r['has_acfta'] ? '- PREFERENSI TARIF IMPORTASI ASEAN-CHINA (ACFTA) (4)' : ($r['is_lartas'] ? '- WAJIB PEMENUHAN LARTAS' : '-') }}</td>
                                     <td>
-                                        BM {{ number_format((float) $single->tarif_bm_persen, 2) }}% 100% BYR<br>
-                                        PPH {{ number_format((float) $single->tarif_pph_persen, 2) }}% 100% BYR<br>
-                                        PPN {{ number_format((float) $single->tarif_ppn_persen, 2) }}% 100% BYR
+                                        BM {{ number_format($r['bm']['tarif'], 2) }}% {{ number_format($r['bm']['persen'], 0) }}% {{ $r['bm']['fas'] }}<br>
+                                        PPH {{ number_format($r['pph']['tarif'], 2) }}% {{ number_format($r['pph']['persen'], 0) }}% {{ $r['pph']['fas'] }}<br>
+                                        PPN {{ number_format($r['ppn']['tarif'], 2) }}% {{ number_format($r['ppn']['persen'], 0) }}% {{ $r['ppn']['fas'] }}
                                     </td>
                                     <td>
-                                        {{ number_format($sSatQty, 4) }} {{ $sSatUnit }}<br>
-                                        <strong>{{ number_format((float) $single->berat_netto, 4) }}</strong><br>
-                                        {{ number_format($sKmQty, 2) }} {{ $sKmUnit }}
+                                        {{ number_format($r['sat_qty'], 4) }} {{ $r['sat_label'] }}<br>
+                                        <strong>Berat Bersih: {{ number_format($r['netto'], 4) }} Kg</strong><br>
+                                        @if($r['bruto'] > 0 && abs($r['bruto'] - $r['netto']) > 0.0001)
+                                            <span style="font-size: 6.2pt; color: #444;">Bruto: {{ number_format($r['bruto'], 4) }} Kg</span><br>
+                                        @endif
+                                        <span style="font-size: 6.4pt;">Kemasan: {{ number_format($r['km_qty'], 2) }} {{ $r['km_unit'] }}</span>
                                     </td>
                                     <td>
-                                        - {{ number_format((float) $single->nilai_fob, 2) }}<br>
+                                        - {{ number_format($r['cif'], 2) }}<br>
                                         - NTR<br>
                                         - 0
                                     </td>
@@ -944,48 +1051,44 @@
                         </tr>
                     </thead>
                     <tbody>
-                        @foreach($chunkItems->values() as $itIdx => $it)
-                            @php
-                                $globalIdx = ($chunkIndex * $chunkSize) + $itIdx + 1;
-                                $hasAcfta = ($it->tarif_bm_persen == 0 || str_contains(strtolower($it->hs_legal_basis ?? ''), 'acfta'));
-                                $pbRow = $payloadBarangBySeri->get($globalIdx) ?? ($payloadBarangList->get($globalIdx - 1) ?? []);
-                                $satQty = (float) ($pbRow['jumlahSatuan'] ?? ($it->jumlah_satuan ?? $it->jumlah_kemasan));
-                                $satUnit = strtoupper((string) ($pbRow['kodeSatuanBarang'] ?? ($it->satuan_barang ?? ($it->jenis_kemasan ?: 'PCE'))));
-                                $kmQty = (float) ($pbRow['jumlahKemasan'] ?? $it->jumlah_kemasan);
-                                $kmUnit = strtoupper((string) ($pbRow['kodeJenisKemasan'] ?? ($it->jenis_kemasan ?: 'PK')));
-                            @endphp
+                        @foreach($chunkItems->values() as $r)
                             <tr>
-                                <td style="text-align: center; font-weight: bold;">{{ $globalIdx }}</td>
+                                <td style="text-align: center; font-weight: bold;">{{ $r['seri'] }}</td>
                                 <td>
-                                    <strong>Pos Tarif : {{ str_replace('.', '', (string) $it->kode_hs) }}</strong> &nbsp;&nbsp; Kode Brg : -<br>
-                                    <strong>Uraian :</strong> {{ $it->uraian_barang }}<br>
+                                    <strong>Pos Tarif : {{ $r['kode_hs'] }}</strong> &nbsp;&nbsp; Kode Brg : {{ $r['kode_barang'] }}<br>
+                                    <strong>Uraian :</strong> {{ $r['uraian'] }}<br>
                                     <span style="font-size: 6.4pt; color: #333;">
-                                        Merk: -, Tipe: -, Ukuran: -, Spesifikasi lain: -,<br>
-                                        Kondisi Brg : BARU &nbsp;|&nbsp; Negara : {{ $it->negara_asal ?: ($supplierCountry ?: '-') }}
+                                        Merk: {{ $r['merk'] }}, Tipe: {{ $r['tipe'] }}, Ukuran: {{ $r['ukuran'] }}, Spesifikasi lain: {{ $r['spesifikasi'] }},<br>
+                                        Kondisi Brg : {{ $r['kondisi'] }} &nbsp;|&nbsp; Negara : {{ $r['negara'] }}
                                     </span>
                                 </td>
                                 <td>
-                                    @if($hasAcfta)
+                                    @if($r['has_acfta'])
                                         <div style="font-size: 6.4pt;">
                                             - PREFERENSI TARIF IMPORTASI ASEAN-CHINA (ACFTA) (4)
                                         </div>
+                                    @elseif($r['is_lartas'])
+                                        <div style="font-size: 6.4pt;">- WAJIB PEMENUHAN LARTAS</div>
                                     @else
                                         -
                                     @endif
                                 </td>
                                 <td>
-                                    BM {{ number_format((float) $it->tarif_bm_persen, 2) }}% 100% BYR<br>
-                                    PPH {{ number_format((float) $it->tarif_pph_persen, 2) }}% 100% BYR<br>
-                                    PPN {{ number_format((float) $it->tarif_ppn_persen, 2) }}% 100% BYR
+                                    BM {{ number_format($r['bm']['tarif'], 2) }}% {{ number_format($r['bm']['persen'], 0) }}% {{ $r['bm']['fas'] }}<br>
+                                    PPH {{ number_format($r['pph']['tarif'], 2) }}% {{ number_format($r['pph']['persen'], 0) }}% {{ $r['pph']['fas'] }}<br>
+                                    PPN {{ number_format($r['ppn']['tarif'], 2) }}% {{ number_format($r['ppn']['persen'], 0) }}% {{ $r['ppn']['fas'] }}
                                 </td>
                                 <td>
-                                    {{ number_format($satQty, 4) }}<br>
-                                    {{ $satUnit }} ({{ $satUnit }})<br>
-                                    <strong>{{ number_format((float) $it->berat_netto, 4) }}</strong><br>
-                                    <span style="font-size: 6.4pt;">{{ number_format($kmQty, 2) }} {{ $kmUnit }}</span>
+                                    {{ number_format($r['sat_qty'], 4) }}<br>
+                                    {{ $r['sat_label'] }}<br>
+                                    <strong>Berat Bersih: {{ number_format($r['netto'], 4) }} Kg</strong><br>
+                                    @if($r['bruto'] > 0 && abs($r['bruto'] - $r['netto']) > 0.0001)
+                                        <span style="font-size: 6.2pt; color: #444;">Bruto: {{ number_format($r['bruto'], 4) }} Kg</span><br>
+                                    @endif
+                                    <span style="font-size: 6.4pt;">Kemasan: {{ number_format($r['km_qty'], 2) }} {{ $r['km_unit'] }}</span>
                                 </td>
                                 <td>
-                                    - {{ number_format((float) $it->nilai_fob, 2) }}<br>
+                                    - {{ number_format($r['cif'], 2) }}<br>
                                     - NTR<br>
                                     - 0
                                 </td>

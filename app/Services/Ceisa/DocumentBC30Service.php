@@ -171,7 +171,8 @@ class DocumentBC30Service
             $itemFob = (float) ($item['fob'] ?? ($fob / max(1, count($rawBarang))));
             $itemFobRupiah = round($itemFob * $kurs);
             $itemJumlah = (float) ($item['jumlah'] ?? ($item['jumlah_satuan'] ?? ($item['jumlahSatuan'] ?? 1)));
-            $itemNetto = (float) ($item['netto'] ?? 0);
+            $itemNetto = (float) ($item['netto'] ?? ($item['berat_netto'] ?? 0));
+            $itemBruto = (float) ($item['bruto'] ?? ($item['berat_bruto'] ?? $itemNetto));
             $satuan = strtoupper(trim((string) ($item['satuan'] ?? ($item['kode_satuan'] ?? ($item['kodeSatuan'] ?? ($item['kodeSatuanBarang'] ?? 'KGM'))))));
             $itemKemasanCount = (int) ($item['jumlah_kemasan'] ?? ($item['jumlahKemasan'] ?? 1));
             $totalItemKemasan += max(0, $itemKemasanCount);
@@ -209,11 +210,14 @@ class DocumentBC30Service
             $hargaEkspor = (float) ($item['harga_ekspor'] ?? ($item['hargaEkspor'] ?? $itemFobRupiah));
             $hargaPatokan = (float) ($item['harga_patokan'] ?? ($item['hargaPatokan'] ?? 0.0));
 
+            $rawUraian = trim((string) ($item['uraian'] ?? ($item['uraian_barang'] ?? '')));
+            $sanitizedUraian = CustomsItemSanitizer::sanitizeUraianAndUnit($rawUraian, $satuan);
+
             $formattedBarang[] = [
                 'seriBarang' => $seri,
                 'kodeBarang' => $item['kode_barang'] ?? ($item['kodeBarang'] ?? ('BRG-EXP-' . str_pad((string) $seri, 3, '0', STR_PAD_LEFT))),
                 'posTarif' => $posTarif,
-                'uraian' => trim((string) ($item['uraian'] ?? ($item['uraian_barang'] ?? ''))),
+                'uraian' => $sanitizedUraian['uraian'],
                 'merk' => $merk !== '' ? $merk : '-',
                 'tipe' => $tipe !== '' ? $tipe : '-',
                 'ukuran' => $ukuran !== '' ? $ukuran : '-',
@@ -224,6 +228,7 @@ class DocumentBC30Service
                 'jumlahKemasan' => (float) max(1, $itemKemasanCount),
                 'kodeJenisKemasan' => $jenisKemasan !== '' ? $jenisKemasan : 'PK',
                 'netto' => $itemNetto,
+                'bruto' => $itemBruto,
                 'fob' => $itemFob,
                 'fobRupiah' => $itemFobRupiah,
                 'hargaSatuan' => $itemJumlah > 0 ? round($itemFob / $itemJumlah, 4) : 0.0,

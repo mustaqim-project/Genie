@@ -41,11 +41,12 @@ class DoWorkflowController extends Controller implements HasMiddleware
         Gate::authorize('do.view');
 
         $query = Shipment::with(['client', 'shippingVendor', 'ceisaDocument', 'doDocuments', 'doPaymentRequests'])
-            ->where(function ($q) {
-                $q->where('jenis_layanan', '!=', 'EKSPORT_BC30')
-                    ->orWhereNull('jenis_layanan');
-            })
             ->whereIn('status_tahap', [
+                'DOC_COLLECTING',
+                'DOC_READY',
+                'HS_DETECTED',
+                'DRAFT_REVIEW',
+                'CEISA_SUBMITTED',
                 'BILLING_ISSUED',
                 'DO_PROCESSING',
                 'DO_REQUESTED',
@@ -54,11 +55,21 @@ class DoWorkflowController extends Controller implements HasMiddleware
                 'TRAFFIC_SPPB',
                 'TRAFFIC_HOLD',
                 'TRAFFIC_GATE_OUT',
+                'NPE_ISSUED',
                 'DELIVERED_POD',
             ]);
 
         if ($request->filled('vendor_id')) {
             $query->where('shipping_vendor_id', $request->vendor_id);
+        }
+
+        if ($request->filled('jenis')) {
+            $jenis = strtoupper(trim((string) $request->jenis));
+            if ($jenis === 'IMPORT') {
+                $query->whereIn('jenis_layanan', ['IMPORT_BC20', 'IMPORT_AIR']);
+            } elseif ($jenis === 'EXPORT') {
+                $query->where('jenis_layanan', 'EKSPORT_BC30');
+            }
         }
 
         $shipments = $query->latest()->paginate(10);

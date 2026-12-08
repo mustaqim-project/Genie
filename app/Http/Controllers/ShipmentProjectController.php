@@ -445,10 +445,10 @@ class ShipmentProjectController extends Controller implements HasMiddleware
                     : (filter_var($validated['use_ai'] ?? false, FILTER_VALIDATE_BOOLEAN)
                         ? 'AI + Rule Engine'
                         : 'Rule Engine Offline (Tanpa AI)');
-                $msg = "Proyek {$shipment->project_no} berhasil dibuat otomatis dari bundle dokumen ({$modeLabel}).";
+                $msg = "Proyek {$shipment->project_no} & antrian DO otomatis dibuat dari bundle dokumen ({$modeLabel}).";
             } else {
                 $shipment = $this->workflowService->createProject($validated, auth()->id());
-                $msg = "Proyek {$shipment->project_no} berhasil dibuat. Slot checklist dokumen wajib telah diinisialisasi.";
+                $msg = "Proyek {$shipment->project_no} & antrian DO berhasil dibuat. Slot checklist dokumen wajib telah diinisialisasi.";
             }
         } catch (\InvalidArgumentException|\DomainException|\RuntimeException $e) {
             if ($request->expectsJson()) {

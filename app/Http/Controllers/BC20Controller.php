@@ -317,11 +317,14 @@ class BC20Controller extends Controller implements HasMiddleware
                     'ceisa_document_id' => $doc->id,
                     'status_tahap' => 'DRAFT_REVIEW',
                 ]);
+                $this->workflowService->ensureDoInitializedForShipment($shipment);
             }
+        } else {
+            $this->workflowService->ensureShipmentForCeisaDocument($doc);
         }
 
         return redirect()->route('bc20.show', $doc->id)
-            ->with('success', "Dokumen BC 2.0 (PIB) berhasil dibuat dengan Nomor Aju: {$nomorAju}");
+            ->with('success', "Dokumen BC 2.0 (PIB) & Delivery Order (DO) otomatis berhasil dibuat dengan Nomor Aju: {$nomorAju}");
     }
 
     public function checkSchema(CeisaDocument $bc20)
@@ -696,6 +699,7 @@ class BC20Controller extends Controller implements HasMiddleware
                 'pelabuhan_muat' => $inputData['pelabuhan_muat'] ?? $bc20->shipment->pelabuhan_muat,
                 'pelabuhan_bongkar' => $inputData['pelabuhan_bongkar'] ?? $bc20->shipment->pelabuhan_bongkar,
             ]);
+            \App\Services\Ceisa\ShipmentItemSyncService::syncFromPayload($bc20->shipment, $payload, 'BC20');
         }
 
         if ($request->wantsJson() || $request->ajax()) {

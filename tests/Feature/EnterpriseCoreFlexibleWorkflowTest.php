@@ -187,9 +187,14 @@ class EnterpriseCoreFlexibleWorkflowTest extends TestCase
         $ceisaService->syncLinkedShipmentStage($bc30);
         $this->assertSame('BILLING_ISSUED', $expShipment->fresh()->status_tahap);
 
-        // Antrean DO hanya menampilkan Impor (PRJ-WF-IMP-01 ada jika masih BILLING, EKSPORT tidak ada)
+        // Antrean DO sekarang otomatis menampilkan baik PIB Impor maupun PEB Ekspor
         $this->actingAs($this->admin)
             ->get(route('core.do.index'))
+            ->assertOk()
+            ->assertSee('PRJ-WF-EXP-01');
+
+        $this->actingAs($this->admin)
+            ->get(route('core.do.index', ['jenis' => 'IMPORT']))
             ->assertOk()
             ->assertDontSee('PRJ-WF-EXP-01');
 

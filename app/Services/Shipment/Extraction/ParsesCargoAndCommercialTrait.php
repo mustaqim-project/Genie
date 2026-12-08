@@ -9,6 +9,7 @@ use App\Models\ShippingVendor;
 use App\Models\TaxRule;
 use App\Services\Ceisa\CeisaHsCodeService;
 use App\Services\Ceisa\CeisaKursService;
+use App\Services\Ceisa\CustomsItemSanitizer;
 use App\Services\Security\DocumentUploadGuard;
 use Carbon\Carbon;
 use Illuminate\Http\UploadedFile;
@@ -502,8 +503,13 @@ trait ParsesCargoAndCommercialTrait
                     $nw = $this->parseLocalizedNumber($m[3]);
                     $gw = $this->parseLocalizedNumber($m[4]);
                     if ($gw > 0 || $nw > 0) {
+                        $plParsed = $this->extractInvoiceQuantityAndUnit(trim($m[2]));
+                        $plDescClean = CustomsItemSanitizer::sanitizeUraianAndUnit($plParsed['desc'], $plParsed['unit']);
                         $packingItems[$no] = [
-                            'desc' => trim($m[2]),
+                            'desc' => $plDescClean['uraian'],
+                            'pkg' => $plParsed['pkg'],
+                            'qty' => $plParsed['qty'] > 0 && $plParsed['unit'] !== null ? $plParsed['qty'] : null,
+                            'unit' => $plDescClean['detected_unit'] ?? $plParsed['unit'],
                             'nw' => $nw,
                             'gw' => max($nw, $gw),
                         ];
@@ -574,14 +580,17 @@ trait ParsesCargoAndCommercialTrait
                     : $this->hsCodeService->classifyCommodity($desc, $jenisLayanan);
 
                 $rawCiplUnit = trim((string) ($inv['unit'] ?? ($plRow['unit'] ?? '')));
+                $sanitizedDesc = CustomsItemSanitizer::sanitizeUraianAndUnit((string) $desc, $rawCiplUnit !== '' ? $rawCiplUnit : null);
+                $cleanDesc = $sanitizedDesc['uraian'] !== '' ? $sanitizedDesc['uraian'] : (string) $desc;
+                $effectiveRawUnit = $rawCiplUnit !== '' ? $rawCiplUnit : (string) ($sanitizedDesc['detected_unit'] ?? '');
                 $satuanBarang = $this->normalizeSatuanCode(
-                    $rawCiplUnit !== '' ? $rawCiplUnit : null,
+                    $effectiveRawUnit !== '' ? $effectiveRawUnit : null,
                     (string) ($classified['satuan'] ?? 'PCE')
                 );
 
                 $detectedItems[] = [
                     'nomor_urut' => $no,
-                    'uraian_barang' => strtoupper($desc),
+                    'uraian_barang' => strtoupper($cleanDesc),
                     'kode_hs' => mb_substr((string) ($explicitHs ?: ($classified['code'] ?? '')), 0, 20) ?: null,
                     'hs_confidence_score' => $classified['confidence_score'] ?? 0.98,
                     'hs_legal_basis' => mb_substr((string) ($classified['legal'] ?? 'Rule Engine BTKI 2022'), 0, 250),
@@ -590,7 +599,7 @@ trait ParsesCargoAndCommercialTrait
                     'jumlah_satuan' => (float) $qty,
                     'jenis_kemasan' => $defaultPkgCode,
                     'satuan_barang' => $satuanBarang,
-                    'satuan_cipl' => $rawCiplUnit !== '' ? mb_strtoupper($rawCiplUnit, 'UTF-8') : null,
+                    'satuan_cipl' => $effectiveRawUnit !== '' ? mb_strtoupper($effectiveRawUnit, 'UTF-8') : null,
                     'berat_netto' => $nw,
                     'berat_bruto' => $gw,
                     'nilai_fob' => $fob,
@@ -626,9 +635,12 @@ trait ParsesCargoAndCommercialTrait
                     : $this->hsCodeService->classifyCommodity($desc, $jenisLayanan);
 
                 $rawPlUnit = trim((string) ($pl['unit'] ?? ''));
+                $sanitizedPl = CustomsItemSanitizer::sanitizeUraianAndUnit((string) $desc, $rawPlUnit !== '' ? $rawPlUnit : null);
+                $cleanPlDesc = $sanitizedPl['uraian'] !== '' ? $sanitizedPl['uraian'] : (string) $desc;
+                $effectivePlUnit = $rawPlUnit !== '' ? $rawPlUnit : (string) ($sanitizedPl['detected_unit'] ?? '');
                 $detectedItems[] = [
                     'nomor_urut' => $no,
-                    'uraian_barang' => strtoupper($desc),
+                    'uraian_barang' => strtoupper($cleanPlDesc),
                     'kode_hs' => mb_substr((string) ($explicitHs ?: ($classified['code'] ?? '')), 0, 20) ?: null,
                     'hs_confidence_score' => $classified['confidence_score'] ?? 0.94,
                     'hs_legal_basis' => mb_substr((string) ($classified['legal'] ?? 'Rule Engine BTKI 2022'), 0, 250),
@@ -636,8 +648,8 @@ trait ParsesCargoAndCommercialTrait
                     'jumlah_kemasan' => (int) ($pl['pkg'] ?? 1),
                     'jumlah_satuan' => (float) ($pl['qty'] ?? $pl['pkg'] ?? 1),
                     'jenis_kemasan' => $defaultPkgCode,
-                    'satuan_barang' => $this->normalizeSatuanCode($rawPlUnit !== '' ? $rawPlUnit : null, (string) ($classified['satuan'] ?? 'PCE')),
-                    'satuan_cipl' => $rawPlUnit !== '' ? mb_strtoupper($rawPlUnit, 'UTF-8') : null,
+                    'satuan_barang' => $this->normalizeSatuanCode($effectivePlUnit !== '' ? $effectivePlUnit : null, (string) ($classified['satuan'] ?? 'PCE')),
+                    'satuan_cipl' => $effectivePlUnit !== '' ? mb_strtoupper($effectivePlUnit, 'UTF-8') : null,
                     'berat_netto' => $nw,
                     'berat_bruto' => $gw,
                     'nilai_fob' => $headerFob > 0 ? round($headerFob * $share, 2) : 0.0,
@@ -1230,6 +1242,11 @@ trait ParsesCargoAndCommercialTrait
             '打' => 'DZN', 'ダース' => 'DZN', '다스' => 'DZN',
             'PRS' => 'NPR', 'PR' => 'NPR', 'PAIR' => 'NPR', 'PAIRS' => 'NPR', 'NPR' => 'NPR', 'PASANG' => 'NPR', 'PSG' => 'NPR',
             '双' => 'NPR', '雙' => 'NPR', '足' => 'NPR', '켤레' => 'NPR', 'PAAR' => 'NPR', 'PAR' => 'NPR',
+            'BALE' => 'BL', 'BALES' => 'BL', 'SACK' => 'BG', 'SACKS' => 'BG',
+            'SHEET' => 'ST', 'SHEETS' => 'ST', 'BUNDLE' => 'BE', 'BUNDLES' => 'BE',
+            'CASE' => 'CS', 'CASES' => 'CS', 'CRATE' => 'CR', 'CRATES' => 'CR',
+            'COIL' => 'CL', 'COILS' => 'CL', 'PAIL' => 'PL', 'PAILS' => 'PL',
+            'TUBE' => 'TU', 'TUBES' => 'TU', 'BAR' => 'BR', 'BARS' => 'BR',
         ];
     }
 
@@ -1244,52 +1261,79 @@ trait ParsesCargoAndCommercialTrait
         usort($unitKeys, fn (string $a, string $b) => mb_strlen($b) <=> mb_strlen($a));
         $unitAlt = implode('|', array_map(fn (string $k) => preg_quote($k, '/'), $unitKeys));
 
+        $finalize = function (string $desc, ?int $pkg, float $qty, ?string $unit): array {
+            $sanitized = CustomsItemSanitizer::sanitizeUraianAndUnit($desc, $unit);
+            return [
+                'desc' => $sanitized['uraian'],
+                'pkg' => $pkg,
+                'qty' => $qty,
+                'unit' => $sanitized['detected_unit'] ?? $unit,
+            ];
+        };
+
+        // 0. "<desc> <packages> <pkgUnit> <qty> <unit>" (contoh: "WIDGET ABC 10 CTNS 200 PCS")
+        if (preg_match('/^(.*?)\s+(\d+)\s*(?:' . $unitAlt . ')\s+([0-9][0-9\.,]*)\s*(' . $unitAlt . ')(?=$|\s|[\p{P}])/iu', $content, $m)) {
+            return $finalize(
+                trim($m[1]),
+                (int) $m[2],
+                $this->resolveInvoiceQtyWithPriceCheck($m[3], $unitPrice, $totalPrice),
+                strtoupper(trim($m[4]))
+            );
+        }
+
         // 1. "<desc> <packages> <qty> <unit>" (contoh: "JOSS PAPER 317 7,920 MT" / "PARAFFIN OIL 750 4.500 PCS" / "BARANG 20 100件")
         if (preg_match('/^(.*?)\s+(\d+)\s+([0-9][0-9\.,]*)\s*(' . $unitAlt . ')(?=$|\s|[\p{P}])/iu', $content, $m)) {
-            return [
-                'desc' => trim($m[1]),
-                'pkg' => (int) $m[2],
-                'qty' => $this->resolveInvoiceQtyWithPriceCheck($m[3], $unitPrice, $totalPrice),
-                'unit' => strtoupper(trim($m[4])),
-            ];
+            return $finalize(
+                trim($m[1]),
+                (int) $m[2],
+                $this->resolveInvoiceQtyWithPriceCheck($m[3], $unitPrice, $totalPrice),
+                strtoupper(trim($m[4]))
+            );
         }
 
         // 2. "<desc> <qty> <unit> <packages>" (jika Qty & Unit berada di depan jumlah kemasan)
         if (preg_match('/^(.*?)\s+([0-9][0-9\.,]*)\s*(' . $unitAlt . ')\s+(\d+)$/iu', $content, $m)) {
-            return [
-                'desc' => trim($m[1]),
-                'pkg' => (int) $m[4],
-                'qty' => $this->resolveInvoiceQtyWithPriceCheck($m[2], $unitPrice, $totalPrice),
-                'unit' => strtoupper(trim($m[3])),
-            ];
+            return $finalize(
+                trim($m[1]),
+                (int) $m[4],
+                $this->resolveInvoiceQtyWithPriceCheck($m[2], $unitPrice, $totalPrice),
+                strtoupper(trim($m[3]))
+            );
         }
 
         // 3. "<desc> <qty> <unit>" (tanpa kolom packages terpisah)
         if (preg_match('/^(.*?)\s+([0-9][0-9\.,]*)\s*(' . $unitAlt . ')(?=$|\s|[\p{P}])/iu', $content, $m)) {
-            return [
-                'desc' => trim($m[1]),
-                'pkg' => null,
-                'qty' => $this->resolveInvoiceQtyWithPriceCheck($m[2], $unitPrice, $totalPrice),
-                'unit' => strtoupper(trim($m[3])),
-            ];
+            return $finalize(
+                trim($m[1]),
+                null,
+                $this->resolveInvoiceQtyWithPriceCheck($m[2], $unitPrice, $totalPrice),
+                strtoupper(trim($m[3]))
+            );
+        }
+
+        // 3b. "<desc> (<unit>) <qty>" / "<desc> /<unit> <qty>" / "<desc> <unambiguous_unit> <qty>" (urutan terbalik)
+        $strictReversedUnits = 'PCS|PC|PCE|CTN|CTNS|PKG|PKGS|PK|KGS|KG|KGM|MT|M\/T|TNE|BTL|BTLS|PLT|PLTS|DZN|DOZ|PRS|CBM|MTQ|SQM|MTK|NOS|EA|UNT|MTR|LTR|MLT|GRM|LBR|C62|NMB|YRD|FOT';
+        if (preg_match('/^(.*?)\s*(?:[\(\[\/]\s*(' . $unitAlt . ')\s*[\)\]]?|\b(' . $strictReversedUnits . '))\s+([0-9][0-9\.,]*)$/iu', $content, $m)) {
+            $unitFound = strtoupper(trim((string) ($m[2] ?: ($m[3] ?? ''))));
+            return $finalize(
+                trim($m[1]),
+                null,
+                $this->resolveInvoiceQtyWithPriceCheck($m[4], $unitPrice, $totalPrice),
+                $unitFound !== '' ? $unitFound : null
+            );
         }
 
         // 4. Fallback: hanya angka Qty di akhir segmen tengah
         if (preg_match('/^(.*?)(?:[\t\s]+)(\d+(?:[.,]\d+)?)$/', $content, $qm)) {
-            return [
-                'desc' => trim($qm[1]),
-                'pkg' => null,
-                'qty' => $this->resolveInvoiceQtyWithPriceCheck($qm[2], $unitPrice, $totalPrice),
-                'unit' => null,
-            ];
+            return $finalize(
+                trim($qm[1]),
+                null,
+                $this->resolveInvoiceQtyWithPriceCheck($qm[2], $unitPrice, $totalPrice),
+                null
+            );
         }
 
-        return [
-            'desc' => trim($content),
-            'pkg' => null,
-            'qty' => 1.0,
-            'unit' => null,
-        ];
+        return $finalize(trim($content), null, 1.0, null);
     }
 
     /**
@@ -1513,9 +1557,13 @@ trait ParsesCargoAndCommercialTrait
                 ? 'ID'
                 : strtoupper(trim((string) ($commercial['exporter_country'] ?? '')));
 
+            $sanitizedTab = CustomsItemSanitizer::sanitizeUraianAndUnit((string) $desc, $detectedUnit);
+            $cleanTabDesc = $sanitizedTab['uraian'] !== '' ? $sanitizedTab['uraian'] : (string) $desc;
+            $detectedUnit = $detectedUnit ?: $sanitizedTab['detected_unit'];
+
             $items[] = [
                 'nomor_urut' => $idx++,
-                'uraian_barang' => strtoupper($desc),
+                'uraian_barang' => strtoupper($cleanTabDesc),
                 'kode_hs' => mb_substr((string) ($explicitHs ?: ($classified['code'] ?? '')), 0, 20) ?: null,
                 'hs_confidence_score' => $classified['confidence_score'] ?? 0.90,
                 'hs_legal_basis' => mb_substr((string) ($classified['legal'] ?? 'Rule Engine BTKI 2022'), 0, 250),

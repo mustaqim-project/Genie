@@ -44,6 +44,7 @@ function bc30WizardManager() {
 
     return {
         activeStep: 1,
+        editorMode: 'wizard',
         isReadOnly: {{ $isReadOnly ? 'true' : 'false' }},
         canSubmitCeisa: {{ $canSubmitCeisa ? 'true' : 'false' }},
         isBillingLocked: {{ $isBillingLocked ? 'true' : 'false' }},
@@ -202,6 +203,55 @@ function bc30WizardManager() {
 
         togglePreview() {
             this.showPreview = !this.showPreview;
+        },
+
+        toggleEditorMode(mode = null) {
+            this.editorMode = mode || (this.editorMode === 'pdf' ? 'wizard' : 'pdf');
+            if (this.editorMode === 'pdf') {
+                if (!Array.isArray(this.w.barang) || this.w.barang.length === 0) {
+                    this.addQuickBarangRow();
+                }
+                this.recalculatePungutan();
+            }
+            this.$nextTick(() => { if (window.lucide) window.lucide.createIcons(); });
+        },
+
+        addQuickDokumenRow() {
+            if (!Array.isArray(this.w.dokumen)) this.w.dokumen = [];
+            this.w.dokumen.push({
+                seriDokumen: this.w.dokumen.length + 1,
+                kodeDokumen: '380',
+                nomorDokumen: '',
+                tanggalDokumen: new Date().toISOString().slice(0, 10),
+                shipmentDocumentId: ''
+            });
+            this.$nextTick(() => { if (window.lucide) window.lucide.createIcons(); });
+        },
+
+        addQuickBarangRow() {
+            if (!Array.isArray(this.w.barang)) this.w.barang = [];
+            this.w.barang.push({
+                seri: this.w.barang.length + 1,
+                hs_code: '',
+                uraian: '',
+                merk: '-',
+                tipe: '-',
+                ukuran: '-',
+                jumlah: 1,
+                satuan: 'KGM',
+                satuan_cipl: '',
+                jumlah_kemasan: 1,
+                kemasan: 'PK',
+                netto: 0,
+                fob: 0,
+                tarif_bk: 0,
+                nilai_dana_sawit: 0,
+                daerah_asal: '3171',
+                pernyataan_lartas: 'T',
+                has_lartas: false,
+                barang_dokumen: []
+            });
+            this.$nextTick(() => { if (window.lucide) window.lucide.createIcons(); });
         },
 
         nextPreviewDoc() {
@@ -1545,6 +1595,15 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                 <template x-if="saving"><div class="w-4 h-4 border-2 border-[#0284c7] border-t-transparent rounded-full animate-spin"></div></template>
             </button>
 
+            <!-- Tombol Toggle Preview PDF PEB (Edit Langsung Formulir) -->
+            <button type="button" @click="toggleEditorMode()"
+                    :class="editorMode === 'pdf' ? 'bg-emerald-600 text-white border-emerald-600 shadow-xs' : 'bg-white dark:bg-[#2C2C2E] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-white/15 hover:bg-slate-50'"
+                    class="h-9 px-2.5 rounded-xl border text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors shadow-2xs"
+                    title="Lihat &amp; Edit langsung di tampilan formulir PDF BC 3.0 (PEB)">
+                <i data-lucide="file-pen-line" class="w-3.5 h-3.5"></i>
+                <span x-text="editorMode === 'pdf' ? 'Mode Wizard' : 'Preview PDF PEB'"></span>
+            </button>
+
             <!-- Tombol Toggle Preview PDF / Dokumen Fisik -->
             <button type="button" @click="togglePreview()"
                     :class="showPreview ? 'bg-[#0284c7]/10 text-[#0284c7] border-[#0284c7]/30' : 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-white/10 dark:text-slate-200 dark:border-white/15'"
@@ -1804,39 +1863,45 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                 </div>
             </div>
 
-            <!-- RIGHT PANE: 9-STAGE WIZARD FORM -->
+            <!-- RIGHT PANE: 9-STAGE WIZARD FORM / EDITABLE PDF PREVIEW -->
             <div :class="showPreview ? 'lg:col-span-7 min-w-0' : 'lg:col-span-12 min-w-0'" class="space-y-4">
-                <!-- 9-Stage Horizontal Stepper (Parity with BC 2.0) -->
-                <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-2 border border-black/[0.06] dark:border-white/[0.08] shadow-xs overflow-x-auto">
-                    <div class="flex items-center gap-1 min-w-max">
-                        <template x-for="s in steps" :key="s.id">
-                            <button type="button" @click="setStep(s.id)"
-                                    :class="activeStep === s.id
-                                        ? 'bg-[#0284c7]/10 border-[#0284c7]/40 text-[#0284c7] font-bold shadow-xs'
-                                        : 'border-transparent text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-white/[0.04] font-medium'"
-                                    class="px-3 py-2 rounded-xl border text-xs flex items-center gap-2 transition-all whitespace-nowrap cursor-pointer">
-                                <span :class="activeStep === s.id
-                                        ? 'bg-[#0284c7] text-white border-[#0284c7]'
-                                        : (isStepComplete(s.id) ? 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-500 text-emerald-600 dark:text-emerald-400' : 'bg-slate-100 dark:bg-white/10 border-slate-300 dark:border-white/20 text-slate-500')"
-                                      class="w-5 h-5 rounded-full border text-[10px] font-bold flex items-center justify-center shrink-0">
-                                    <span x-show="isStepComplete(s.id) && activeStep !== s.id">&check;</span>
-                                    <span x-show="!isStepComplete(s.id) || activeStep === s.id" x-text="s.id"></span>
-                                </span>
-                                <span x-text="s.label"></span>
-                            </button>
-                        </template>
-                    </div>
+                <div x-show="editorMode === 'pdf'" x-cloak>
+                    @include('bc30.wizard._pdf_editable_preview')
                 </div>
 
-                <div x-show="activeStep === 1" x-cloak>@include('bc30.wizard._stage_header')</div>
-                <div x-show="activeStep === 2" x-cloak>@include('bc30.wizard._stage_entitas')</div>
-                <div x-show="activeStep === 3" x-cloak>@include('bc30.wizard._stage_dokumen')</div>
-                <div x-show="activeStep === 4" x-cloak>@include('bc30.wizard._stage_pengangkut')</div>
-                <div x-show="activeStep === 5" x-cloak>@include('bc30.wizard._stage_kemasan')</div>
-                <div x-show="activeStep === 6" x-cloak>@include('bc30.wizard._stage_transaksi')</div>
-                <div x-show="activeStep === 7" x-cloak>@include('bc30.wizard._stage_barang')</div>
-                <div x-show="activeStep === 8" x-cloak>@include('bc30.wizard._stage_pungutan')</div>
-                <div x-show="activeStep === 9" x-cloak>@include('bc30.wizard._stage_pernyataan')</div>
+                <div x-show="editorMode === 'wizard'" class="space-y-4">
+                    <!-- 9-Stage Horizontal Stepper (Parity with BC 2.0) -->
+                    <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-2 border border-black/[0.06] dark:border-white/[0.08] shadow-xs overflow-x-auto">
+                        <div class="flex items-center gap-1 min-w-max">
+                            <template x-for="s in steps" :key="s.id">
+                                <button type="button" @click="setStep(s.id)"
+                                        :class="activeStep === s.id
+                                            ? 'bg-[#0284c7]/10 border-[#0284c7]/40 text-[#0284c7] font-bold shadow-xs'
+                                            : 'border-transparent text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-white/[0.04] font-medium'"
+                                        class="px-3 py-2 rounded-xl border text-xs flex items-center gap-2 transition-all whitespace-nowrap cursor-pointer">
+                                    <span :class="activeStep === s.id
+                                            ? 'bg-[#0284c7] text-white border-[#0284c7]'
+                                            : (isStepComplete(s.id) ? 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-500 text-emerald-600 dark:text-emerald-400' : 'bg-slate-100 dark:bg-white/10 border-slate-300 dark:border-white/20 text-slate-500')"
+                                          class="w-5 h-5 rounded-full border text-[10px] font-bold flex items-center justify-center shrink-0">
+                                        <span x-show="isStepComplete(s.id) && activeStep !== s.id">&check;</span>
+                                        <span x-show="!isStepComplete(s.id) || activeStep === s.id" x-text="s.id"></span>
+                                    </span>
+                                    <span x-text="s.label"></span>
+                                </button>
+                            </template>
+                        </div>
+                    </div>
+
+                    <div x-show="activeStep === 1" x-cloak>@include('bc30.wizard._stage_header')</div>
+                    <div x-show="activeStep === 2" x-cloak>@include('bc30.wizard._stage_entitas')</div>
+                    <div x-show="activeStep === 3" x-cloak>@include('bc30.wizard._stage_dokumen')</div>
+                    <div x-show="activeStep === 4" x-cloak>@include('bc30.wizard._stage_pengangkut')</div>
+                    <div x-show="activeStep === 5" x-cloak>@include('bc30.wizard._stage_kemasan')</div>
+                    <div x-show="activeStep === 6" x-cloak>@include('bc30.wizard._stage_transaksi')</div>
+                    <div x-show="activeStep === 7" x-cloak>@include('bc30.wizard._stage_barang')</div>
+                    <div x-show="activeStep === 8" x-cloak>@include('bc30.wizard._stage_pungutan')</div>
+                    <div x-show="activeStep === 9" x-cloak>@include('bc30.wizard._stage_pernyataan')</div>
+                </div>
             </div>
         </div>
 

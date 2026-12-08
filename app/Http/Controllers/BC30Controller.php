@@ -393,11 +393,14 @@ class BC30Controller extends Controller implements HasMiddleware
                     'ceisa_document_id' => $doc->id,
                     'status_tahap' => 'DRAFT_REVIEW',
                 ]);
+                $this->workflowService->ensureDoInitializedForShipment($shipment);
             }
+        } else {
+            $this->workflowService->ensureShipmentForCeisaDocument($doc);
         }
 
         return redirect()->route('bc30.edit', $doc->id)
-            ->with('success', "Dokumen BC 3.0 (PEB) berhasil dibuat dengan Nomor Aju: {$nomorAju}. Silakan tinjau pada wizard 9 tahap.");
+            ->with('success', "Dokumen BC 3.0 (PEB) & Delivery Order (DO) otomatis berhasil dibuat dengan Nomor Aju: {$nomorAju}. Silakan tinjau pada wizard 9 tahap.");
     }
 
     public function checkSchema(CeisaDocument $bc30)
@@ -763,6 +766,7 @@ class BC30Controller extends Controller implements HasMiddleware
                 'total_kontainer' => $totalKontainer,
                 'nomor_kontainer' => $containerJoined !== '' ? $containerJoined : $bc30->shipment->nomor_kontainer,
             ]);
+            \App\Services\Ceisa\ShipmentItemSyncService::syncFromPayload($bc30->shipment, $payload, 'BC30');
         }
 
         if ($request->wantsJson()) {
