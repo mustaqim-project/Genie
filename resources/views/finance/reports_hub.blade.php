@@ -25,23 +25,23 @@
     <!-- Ringkasan 9 Laporan KPI (Horizontal Snap Slider Mobile + Grid Desktop) -->
     <div class="flex gap-3 overflow-x-auto snap-x snap-mandatory no-scrollbar -mx-4 px-4 pb-1 sm:grid sm:grid-cols-2 lg:grid-cols-4 sm:overflow-visible sm:mx-0 sm:px-0 sm:pb-0 sm:gap-4 text-xs">
         <div class="p-4 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/10">
-            <div class="text-slate-400 font-bold uppercase text-[10px]">1. Cash Flow (In vs Out)</div>
-            <div class="text-lg font-black font-mono text-emerald-600 mt-1">+Rp {{ number_format($cashIn, 0, ',', '.') }}</div>
+            <div class="text-slate-400 font-bold uppercase text-[11px]">1. Cash Flow (In vs Out)</div>
+            <div class="text-lg font-semibold font-mono text-emerald-600 mt-1">+Rp {{ number_format($cashIn, 0, ',', '.') }}</div>
             <div class="text-xs font-mono text-rose-600">-Rp {{ number_format($cashOut, 0, ',', '.') }}</div>
         </div>
         <div class="p-4 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/10">
-            <div class="text-slate-400 font-bold uppercase text-[10px]">2 &amp; 7. Piutang AR / Belum Lunas</div>
-            <div class="text-lg font-black font-mono text-[#0284c7] mt-1">Rp {{ number_format((float) $outstandingInvoices->sum('sisa_tagihan_idr'), 0, ',', '.') }}</div>
+            <div class="text-slate-400 font-bold uppercase text-[11px]">2 &amp; 7. Piutang AR / Belum Lunas</div>
+            <div class="text-lg font-semibold font-mono text-[#0284c7] mt-1">Rp {{ number_format((float) $outstandingInvoices->sum('sisa_tagihan_idr'), 0, ',', '.') }}</div>
             <div class="text-[11px] text-slate-500">{{ $outstandingInvoices->count() }} Invoice Outstanding</div>
         </div>
         <div class="p-4 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/10">
-            <div class="text-slate-400 font-bold uppercase text-[10px]">3. Hutang AP Belum Lunas</div>
-            <div class="text-lg font-black font-mono text-rose-600 mt-1">Rp {{ number_format((float) $apBills->where('status', '!=', 'PAID')->sum('remaining_amount'), 0, ',', '.') }}</div>
+            <div class="text-slate-400 font-bold uppercase text-[11px]">3. Hutang AP Belum Lunas</div>
+            <div class="text-lg font-semibold font-mono text-rose-600 mt-1">Rp {{ number_format((float) $apBills->where('status', '!=', 'PAID')->sum('remaining_amount'), 0, ',', '.') }}</div>
             <div class="text-[11px] text-slate-500">{{ $apBills->where('status', '!=', 'PAID')->count() }} Tagihan Vendor</div>
         </div>
         <div class="p-4 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/10">
-            <div class="text-slate-400 font-bold uppercase text-[10px]">4, 5, 6. Expense &amp; Realisasi</div>
-            <div class="text-lg font-black font-mono text-slate-900 dark:text-white mt-1">Rp {{ number_format((float) $expenses->where('status', 'PAID')->sum('amount_idr'), 0, ',', '.') }}</div>
+            <div class="text-slate-400 font-bold uppercase text-[11px]">4, 5, 6. Expense &amp; Realisasi</div>
+            <div class="text-lg font-semibold font-mono text-slate-900 dark:text-white mt-1">Rp {{ number_format((float) $expenses->where('status', 'PAID')->sum('amount_idr'), 0, ',', '.') }}</div>
             <div class="text-[11px] text-slate-500">Vendor Paid: Rp {{ number_format((float) $vendorPayments->sum('amount'), 0, ',', '.') }}</div>
         </div>
     </div>
@@ -52,7 +52,7 @@
             <div class="p-4 border-b border-black/[0.06] dark:border-white/10 font-bold text-sm">7. Laporan Invoice Belum Lunas (AR Aging)</div>
             <div class="overflow-x-auto max-h-72">
                 <table class="w-full text-left">
-                    <thead class="bg-black/[0.02] text-[10px] uppercase text-slate-500">
+                    <thead class="bg-black/[0.02] text-[11px] uppercase text-slate-500">
                         <tr><th class="p-3">No. Invoice</th><th class="p-3">Klien</th><th class="p-3">Jatuh Tempo</th><th class="p-3 text-right">Sisa Tagihan</th></tr>
                     </thead>
                     <tbody class="divide-y divide-black/[0.05]">
@@ -74,7 +74,7 @@
             <div class="p-4 border-b border-black/[0.06] dark:border-white/10 font-bold text-sm">9. Laporan Biaya per Project (Lapangan + AP)</div>
             <div class="overflow-x-auto max-h-72">
                 <table class="w-full text-left">
-                    <thead class="bg-black/[0.02] text-[10px] uppercase text-slate-500">
+                    <thead class="bg-black/[0.02] text-[11px] uppercase text-slate-500">
                         <tr><th class="p-3">Project</th><th class="p-3">Klien</th><th class="p-3 text-right">Ops</th><th class="p-3 text-right">AP</th><th class="p-3 text-right">Total</th></tr>
                     </thead>
                     <tbody class="divide-y divide-black/[0.05]">

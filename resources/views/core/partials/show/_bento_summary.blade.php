@@ -9,46 +9,46 @@
                         <i data-lucide="ship" class="w-4 h-4 text-[#0284c7]"></i>
                         <span>Identitas Kargo &amp; Pengangkutan</span>
                     </span>
-                    <span class="px-2 py-0.5 bg-[#0284c7]/10 text-[#0284c7] rounded-md text-[10px] font-bold font-mono">
+                    <span class="px-2 py-0.5 bg-[#0284c7]/10 text-[#0284c7] rounded-md text-[11px] font-bold font-mono">
                         {{ $shipment->bl_number ?? '-' }}
                     </span>
                 </div>
                 <div class="grid grid-cols-2 gap-3 pt-3 text-[11px]">
                     <div>
-                        <span class="text-slate-400 dark:text-slate-500 block text-[10px]">Vendor Pelayaran:</span>
+                        <span class="text-slate-400 dark:text-slate-500 block text-[11px]">Vendor Pelayaran:</span>
                         <div class="font-semibold text-slate-800 dark:text-slate-200 truncate">{{ $shipment->shippingVendor?->name ?? 'MAERSK LINE INDONESIA' }}</div>
                     </div>
                     <div>
-                        <span class="text-slate-400 dark:text-slate-500 block text-[10px]">Sarana Pengangkut:</span>
+                        <span class="text-slate-400 dark:text-slate-500 block text-[11px]">Sarana Pengangkut:</span>
                         <div class="font-semibold text-slate-800 dark:text-slate-200 truncate">{{ $shipment->vessel_name ?? '-' }} (Voy: {{ $shipment->voyage_number ?? '-' }})</div>
                     </div>
                     <div>
-                        <span class="text-slate-400 dark:text-slate-500 block text-[10px]">Pelabuhan Muat (POL):</span>
+                        <span class="text-slate-400 dark:text-slate-500 block text-[11px]">Pelabuhan Muat (POL):</span>
                         <div class="font-medium text-slate-700 dark:text-slate-300 truncate">{{ $shipment->port_of_loading ?? '-' }}</div>
                     </div>
                     <div>
-                        <span class="text-slate-400 dark:text-slate-500 block text-[10px]">Pelabuhan Bongkar (POD):</span>
+                        <span class="text-slate-400 dark:text-slate-500 block text-[11px]">Pelabuhan Bongkar (POD):</span>
                         <div class="font-medium text-slate-700 dark:text-slate-300 truncate">{{ $shipment->port_of_discharge ?? '-' }}</div>
                     </div>
                     <div>
-                        <span class="text-slate-400 dark:text-slate-500 block text-[10px]">Kontainer:</span>
+                        <span class="text-slate-400 dark:text-slate-500 block text-[11px]">Kontainer:</span>
                         <div class="font-semibold font-mono text-slate-800 dark:text-slate-200">{{ $shipment->nomor_kontainer ?? '1x40HC' }}</div>
                     </div>
                     <div>
-                        <span class="text-slate-400 dark:text-slate-500 block text-[10px]">Kemasan &amp; Paket:</span>
+                        <span class="text-slate-400 dark:text-slate-500 block text-[11px]">Kemasan &amp; Paket:</span>
                         <div class="font-semibold font-mono text-slate-800 dark:text-slate-200">{{ $shipment->total_kemasan }} {{ $shipment->jenis_kemasan ?? 'CTN' }}</div>
                     </div>
                     <div>
-                        <span class="text-slate-400 dark:text-slate-500 block text-[10px]">Bruto / Netto (Kg):</span>
+                        <span class="text-slate-400 dark:text-slate-500 block text-[11px]">Bruto / Netto (Kg):</span>
                         <div class="font-semibold font-mono text-slate-800 dark:text-slate-200 tabular-nums">{{ number_format($shipment->total_bruto, 2) }} / {{ number_format($shipment->total_netto, 2) }}</div>
                     </div>
                     <div>
-                        <span class="text-slate-400 dark:text-slate-500 block text-[10px]">Nilai CIF Deklarasi:</span>
+                        <span class="text-slate-400 dark:text-slate-500 block text-[11px]">Nilai CIF Deklarasi:</span>
                         <div class="font-bold font-mono text-emerald-600 dark:text-emerald-400 tabular-nums">{{ $shipment->currency }} {{ number_format($shipment->total_cif, 2) }}</div>
                     </div>
                 </div>
             </div>
-            <div class="mt-3 pt-3 border-t border-black/[0.06] dark:border-white/[0.06] flex items-center justify-between text-[10px] text-slate-400 dark:text-slate-500">
+            <div class="mt-3 pt-3 border-t border-black/[0.06] dark:border-white/[0.06] flex items-center justify-between text-[11px] text-slate-400 dark:text-slate-500">
                 <span>Free Time: <strong class="text-slate-700 dark:text-slate-300">{{ $shipment->free_time_days ?? 7 }} Hari</strong></span>
                 <span>ETA: <strong class="text-slate-700 dark:text-slate-300">{{ $shipment->eta ? $shipment->eta->format('d/m/Y') : '-' }}</strong></span>
             </div>
@@ -66,7 +66,7 @@
                 </div>
                 <div class="mt-3">
                     <div class="w-full bg-slate-100 dark:bg-white/10 rounded-full h-2 overflow-hidden">
-                        <div class="h-2 rounded-full transition-all duration-500 {{ $completionRate >= 100 ? 'bg-emerald-500' : ($completionRate >= 50 ? 'bg-[#0284c7]' : 'bg-amber-500') }}" 
+                        <div class="h-2 rounded-full transition-colors duration-500 {{ $completionRate >= 100 ? 'bg-emerald-500' : ($completionRate >= 50 ? 'bg-[#0284c7]' : 'bg-amber-500') }}" 
                              style="width: {{ $completionRate }}%"></div>
                     </div>
                 </div>
@@ -89,7 +89,7 @@
                             {{ $shipment->documents->where('jenis_dokumen', 'BL_AWB')->where('status', 'VERIFIED')->isNotEmpty() ? 'VERIFIED' : 'Belum Diverifikasi' }}
                         </span>
                     </div>
-                    <div class="pt-2 border-t border-black/[0.06] dark:border-white/[0.06] flex items-center justify-between text-[10px]">
+                    <div class="pt-2 border-t border-black/[0.06] dark:border-white/[0.06] flex items-center justify-between text-[11px]">
                         <span>Kesesuaian Tiga Dokumen:</span>
                         <span class="font-semibold font-mono {{ $threeWay['is_matched'] ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400' }}">
                             {{ $threeWay['is_matched'] ? 'MATCH (Sesuai)' : 'Ada Selisih' }}
@@ -127,7 +127,7 @@
                         <i data-lucide="landmark" class="w-4 h-4 text-purple-600"></i>
                         <span>Gateway Pabean CEISA 4.0</span>
                     </span>
-                    <span class="px-2.5 py-0.5 rounded-full text-[10px] font-semibold font-mono
+                    <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold font-mono
                         @if($shipment->ceisaDocument?->status === 'SPPB') bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-200/80
                         @elseif($shipment->ceisaDocument?->status === 'SUBMITTED' || $shipment->ceisaDocument?->status === 'BILLING') bg-[#0284c7]/10 text-[#0284c7] border border-[#0284c7]/20
                         @else bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-white/10 @endif">
@@ -136,18 +136,18 @@
                 </div>
                 <div class="space-y-3 pt-3 text-[11px]">
                     <div>
-                        <span class="text-slate-400 dark:text-slate-500 block text-[10px]">Nomor Aju Pabean (26 Digit):</span>
+                        <span class="text-slate-400 dark:text-slate-500 block text-[11px]">Nomor Aju Pabean (26 Digit):</span>
                         <div class="font-mono font-semibold text-slate-800 dark:text-slate-200 text-[11px] break-all bg-black/[0.02] dark:bg-white/[0.04] p-2.5 rounded-xl border border-black/[0.06] dark:border-white/[0.06] mt-1">
                             {{ $shipment->ceisaDocument->nomor_aju ?? 'Belum ada pengajuan pabean dibuat' }}
                         </div>
                     </div>
                     <div>
-                        <span class="text-slate-400 dark:text-slate-500 block text-[10px]">Kode Billing MPN G3 (15 Digit):</span>
+                        <span class="text-slate-400 dark:text-slate-500 block text-[11px]">Kode Billing MPN G3 (15 Digit):</span>
                         @if($shipment->billing_code || $shipment->ceisaDocument?->kode_billing)
                             <div class="font-mono font-bold text-purple-600 dark:text-purple-400 text-base tracking-wider mt-0.5 tabular-nums">
                                 {{ $shipment->billing_code ?? $shipment->ceisaDocument?->kode_billing }}
                             </div>
-                            <div class="text-[10px] text-slate-400 dark:text-slate-500 mt-0.5">
+                            <div class="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">
                                 Total: <strong class="text-slate-800 dark:text-white tabular-nums">Rp {{ number_format($shipment->ceisaDocument?->total_billing ?? $taxes['total_billing'], 0, ',', '.') }}</strong>
                                 <span class="text-black/20 dark:text-white/20 mx-1">/</span> Jatuh Tempo: {{ $shipment->ceisaDocument?->tgl_jatuh_tempo_billing?->format('d/m/Y') ?? '3 Hari Kerja' }}
                             </div>
@@ -195,7 +195,7 @@
                     <button type="button"
                             onclick="openLazyShowModal('submit-ceisa', 'modal-submit-ceisa')"
                             {{ !$shipment->is_all_mandatory_documents_verified ? 'disabled' : '' }}
-                            class="w-full py-2.5 px-4 rounded-xl font-semibold text-xs transition-all flex items-center justify-center gap-2
+                            class="w-full py-2.5 px-4 rounded-xl font-semibold text-xs transition-colors flex items-center justify-center gap-2
                                 {{ $shipment->is_all_mandatory_documents_verified 
                                     ? 'btn-apple-filled' 
                                     : 'bg-black/5 dark:bg-white/5 text-slate-400 dark:text-slate-600 cursor-not-allowed' }}">

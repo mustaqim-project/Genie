@@ -105,7 +105,7 @@
                 <span class="text-emerald-700 font-semibold">{{ $users->where('is_active', true)->count() }} Aktif</span>
             </div>
             <div>
-                <button type="button" @click="showAddUserModal = true" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shadow-xs flex items-center space-x-1.5 transition-all active:scale-95 cursor-pointer">
+                <button type="button" @click="showAddUserModal = true" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shadow-xs flex items-center space-x-1.5 transition-colors active:scale-95 cursor-pointer">
                     <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
                     </svg>
@@ -140,7 +140,7 @@
                                             <div class="font-bold text-slate-900 flex items-center space-x-1.5">
                                                 <span>{{ $u->name }}</span>
                                                 @if($u->id === auth()->id())
-                                                    <span class="px-1.5 py-0.2 rounded text-[9px] font-bold bg-blue-100 text-blue-700">Anda</span>
+                                                    <span class="px-1.5 py-0.2 rounded text-[11px] font-bold bg-blue-100 text-blue-700">Anda</span>
                                                 @endif
                                             </div>
                                             <div class="text-[11px] text-slate-400 font-mono">{{ $u->email }}</div>
@@ -149,7 +149,7 @@
                                 </td>
                                 <td class="py-3.5 px-4">
                                     <div class="font-medium text-slate-800">{{ $u->job_title ?? '-' }}</div>
-                                    <div class="text-[10px] text-slate-400">{{ $u->department ?? '-' }}</div>
+                                    <div class="text-[11px] text-slate-400">{{ $u->department ?? '-' }}</div>
                                 </td>
                                 <td class="py-3.5 px-4 font-mono text-slate-600">
                                     {{ $u->phone ?? '-' }}
@@ -168,11 +168,11 @@
                                 </td>
                                 <td class="py-3.5 px-4 text-center">
                                     @if($u->is_active)
-                                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
                                             Aktif
                                         </span>
                                     @else
-                                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
+                                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
                                             Nonaktif
                                         </span>
                                     @endif
@@ -270,7 +270,7 @@
                 <!-- Role Selector Badges -->
                 <div class="flex flex-wrap gap-2 pb-4 border-b border-slate-100">
                     @foreach($roles as $role)
-                        <button type="button" @click="selectedRole = '{{ $role->code }}'" :class="selectedRole === '{{ $role->code }}' ? 'bg-slate-900 text-white shadow-xs' : 'bg-slate-50 text-slate-700 border border-slate-200 hover:bg-slate-100'" class="px-3 py-1.5 rounded-xl text-xs font-bold font-mono transition-all active:scale-95 cursor-pointer">
+                        <button type="button" @click="selectedRole = '{{ $role->code }}'" :class="selectedRole === '{{ $role->code }}' ? 'bg-slate-900 text-white shadow-xs' : 'bg-slate-50 text-slate-700 border border-slate-200 hover:bg-slate-100'" class="px-3 py-1.5 rounded-xl text-xs font-bold font-mono transition-colors active:scale-95 cursor-pointer">
                             [{{ $role->code }}] {{ $role->name }}
                         </button>
                     @endforeach
@@ -299,7 +299,7 @@
                                 <div class="p-4 rounded-2xl border border-slate-200 bg-white shadow-sm">
                                     <div class="font-bold text-xs text-slate-900 border-b border-slate-100 pb-2 mb-3 flex items-center justify-between">
                                         <span>{{ $moduleName }}</span>
-                                        <span class="text-[10px] text-slate-400 font-mono">{{ count($perms) }} izin</span>
+                                        <span class="text-[11px] text-slate-400 font-mono">{{ count($perms) }} izin</span>
                                     </div>
                                     <div class="space-y-2">
                                         @foreach($perms as $perm)
@@ -310,7 +310,7 @@
                                                     class="mt-0.5 rounded border-slate-300 text-brand-600 focus:ring-brand-500">
                                                 <div>
                                                     <div class="font-semibold">{{ $perm->name }}</div>
-                                                    <div class="text-[10px] text-slate-400 font-mono">{{ $perm->code }}</div>
+                                                    <div class="text-[11px] text-slate-400 font-mono">{{ $perm->code }}</div>
                                                 </div>
                                             </label>
                                         @endforeach
@@ -320,7 +320,7 @@
                         </div>
 
                         <div class="mt-8 pt-4 border-t border-slate-100 flex justify-end">
-                            <button type="submit" class="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shadow-xs transition-all active:scale-95 cursor-pointer">
+                            <button type="submit" class="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shadow-xs transition-colors active:scale-95 cursor-pointer">
                                 Simpan Perubahan Matriks Izin [<span x-text="currentRole.code"></span>]
                             </button>
                         </div>
@@ -342,7 +342,7 @@
                 <div class="flex flex-wrap items-center gap-2 shrink-0">
                     <form action="{{ route('config.sync-all-active') }}" method="POST">
                         @csrf
-                        <button type="submit" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-bold text-xs shadow-xs transition-all active:scale-95 flex items-center space-x-1.5 cursor-pointer">
+                        <button type="submit" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-bold text-xs shadow-xs transition-colors active:scale-95 flex items-center space-x-1.5 cursor-pointer">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
                             </svg>
@@ -351,7 +351,7 @@
                     </form>
                     <form action="{{ route('config.sync-all') }}" method="POST">
                         @csrf
-                        <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs transition-all active:scale-95 flex items-center space-x-1.5 cursor-pointer">
+                        <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs transition-colors active:scale-95 flex items-center space-x-1.5 cursor-pointer">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
                             </svg>
@@ -375,7 +375,7 @@
                     </label>
                 </div>
                 <div class="md:col-span-3">
-                    <button type="submit" class="w-full px-4 py-2.5 rounded-xl bg-[#0284c7] hover:bg-[#0066D6] text-white font-bold text-xs shadow-xs transition-all active:scale-95 cursor-pointer">
+                    <button type="submit" class="w-full px-4 py-2.5 rounded-xl bg-[#0284c7] hover:bg-[#0066D6] text-white font-bold text-xs shadow-xs transition-colors active:scale-95 cursor-pointer">
                         Tarik Data CEISA Sekarang
                     </button>
                 </div>
@@ -387,7 +387,7 @@
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 pb-4 border-b border-slate-100">
                 <div>
                     <div class="flex items-center space-x-2">
-                        <span class="w-2.5 h-2.5 rounded-full {{ ($config['api']['mock_mode'] ?? true) ? 'bg-amber-500 animate-pulse' : 'bg-emerald-500 animate-pulse' }}"></span>
+                        <span class="w-2.5 h-2.5 rounded-full {{ ($config['api']['mock_mode'] ?? true) ? 'bg-amber-500' : 'bg-emerald-500' }}"></span>
                         <h2 class="text-base font-bold text-slate-900">Konfigurasi Gateway CEISA 4.0 & Profil Entitas DJBC</h2>
                     </div>
                     <p class="text-xs text-slate-500 mt-1">Seluruh pengaturan tersimpan aman di basis data (<code class="font-mono text-slate-700 bg-slate-100 px-1 py-0.5 rounded">system_settings</code>) tanpa bergantung pada file <code class="font-mono text-slate-700 bg-slate-100 px-1 py-0.5 rounded">.env</code>. Anda dapat mengganti ke Live Production kapan saja.</p>
@@ -395,7 +395,7 @@
                 <div class="flex items-center space-x-2">
                     <form action="{{ route('config.test-auth') }}" method="POST">
                         @csrf
-                        <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shadow-xs transition-all active:scale-95 flex items-center space-x-1.5 cursor-pointer">
+                        <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shadow-xs transition-colors active:scale-95 flex items-center space-x-1.5 cursor-pointer">
                             <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
                             </svg>
@@ -410,9 +410,9 @@
 
                 <!-- 1. Pemilihan Mode Lingkungan (Segmented Switcher) -->
                 <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200" x-data="{ currentMode: '{{ old('ceisa_mode', ($config['api']['mock_mode'] ?? true) ? 'sandbox' : 'production') }}' }">
-                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Mode Lingkungan Gateway CEISA 4.0</label>
+                    <label class="block text-xs font-bold text-slate-700 tracking-normal mb-2">Mode Lingkungan Gateway CEISA 4.0</label>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                        <label class="p-3.5 rounded-xl border-2 transition-all flex items-start space-x-3 cursor-pointer"
+                        <label class="p-3.5 rounded-xl border-2 transition-colors flex items-start space-x-3 cursor-pointer"
                                :class="currentMode === 'sandbox' ? 'border-amber-500 bg-white shadow-xs' : 'border-slate-200 bg-slate-100/60 opacity-70 hover:opacity-100'">
                             <input type="radio" name="ceisa_mode" value="sandbox" x-model="currentMode" class="mt-0.5 text-amber-600 focus:ring-amber-500">
                             <div>
@@ -426,7 +426,7 @@
                             </div>
                         </label>
 
-                        <label class="p-3.5 rounded-xl border-2 transition-all flex items-start space-x-3 cursor-pointer"
+                        <label class="p-3.5 rounded-xl border-2 transition-colors flex items-start space-x-3 cursor-pointer"
                                :class="currentMode === 'production' ? 'border-emerald-500 bg-white shadow-xs' : 'border-slate-200 bg-slate-100/60 opacity-70 hover:opacity-100'">
                             <input type="radio" name="ceisa_mode" value="production" x-model="currentMode" class="mt-0.5 text-emerald-600 focus:ring-emerald-500">
                             <div>
@@ -462,7 +462,7 @@
                 <div class="p-5 rounded-2xl border border-slate-200 bg-white space-y-4">
                     <div class="flex items-center space-x-2 border-b border-slate-100 pb-2">
                         <span class="w-6 h-6 rounded-lg bg-sky-100 text-[#0284c7] flex items-center justify-center text-xs font-bold">1</span>
-                        <h3 class="font-bold text-xs text-slate-900 uppercase tracking-wider">Kredensial Gateway Host to Host (H2H)</h3>
+                        <h3 class="font-bold text-xs text-slate-900 tracking-normal">Kredensial Gateway Host to Host (H2H)</h3>
                     </div>
 
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs font-mono">
@@ -528,7 +528,7 @@
                 <div class="p-5 rounded-2xl border border-slate-200 bg-white space-y-4">
                     <div class="flex items-center space-x-2 border-b border-slate-100 pb-2">
                         <span class="w-6 h-6 rounded-lg bg-indigo-100 text-indigo-700 flex items-center justify-center text-xs font-bold">2</span>
-                        <h3 class="font-bold text-xs text-slate-900 uppercase tracking-wider">Profil Entitas Perusahaan Terdaftar DJBC</h3>
+                        <h3 class="font-bold text-xs text-slate-900 tracking-normal">Profil Entitas Perusahaan Terdaftar DJBC</h3>
                     </div>
 
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs font-mono">
@@ -583,7 +583,7 @@
                 <div class="p-5 rounded-2xl border border-slate-200 bg-slate-50/50 space-y-4">
                     <div class="flex items-center space-x-2 border-b border-slate-200/60 pb-2">
                         <span class="w-6 h-6 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center text-xs font-bold">3</span>
-                        <h3 class="font-bold text-xs text-slate-900 uppercase tracking-wider">Integrasi Server & Webhook DJBC</h3>
+                        <h3 class="font-bold text-xs text-slate-900 tracking-normal">Integrasi Server & Webhook DJBC</h3>
                     </div>
 
                     @php
@@ -605,7 +605,7 @@
                         <div class="p-3.5 rounded-xl bg-white border border-slate-200">
                             <span class="text-slate-400 block font-sans text-[11px] mb-1 font-semibold">IP Public Server (Untuk Form Whitelist DJBC):</span>
                             <span class="font-bold text-slate-900 text-sm block">125.161.95.178</span>
-                            <p class="text-[10px] font-sans text-slate-500 mt-1">Masukkan IP ini (atau IP Statis VPS Anda jika sudah di Cloud) ke kolom whitelist portal DJBC.</p>
+                            <p class="text-[11px] font-sans text-slate-500 mt-1">Masukkan IP ini (atau IP Statis VPS Anda jika sudah di Cloud) ke kolom whitelist portal DJBC.</p>
                         </div>
 
                         <div class="p-3.5 rounded-xl bg-white border border-slate-200" x-data="{ copied: false }">
@@ -613,18 +613,18 @@
                             <div class="flex items-center space-x-2">
                                 <span class="font-bold text-[#0284c7] text-xs truncate select-all">{{ $callbackFullUrl }}</span>
                                 <button type="button" @click="navigator.clipboard.writeText('{{ $callbackFullUrl }}'); copied = true; setTimeout(() => copied = false, 2000)" 
-                                        class="px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-bold font-sans cursor-pointer shrink-0">
+                                        class="px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold font-sans cursor-pointer shrink-0">
                                     <span x-text="copied ? '✓ Tersalin' : 'Salin'">Salin</span>
                                 </button>
                             </div>
-                            <p class="text-[10px] font-sans text-slate-500 mt-1">Salin URL ini ke kolom <em>Webhook / Callback URL</em> pada portal CEISA 4.0 untuk menerima notifikasi status/SPPB/NPE otomatis.</p>
+                            <p class="text-[11px] font-sans text-slate-500 mt-1">Salin URL ini ke kolom <em>Webhook / Callback URL</em> pada portal CEISA 4.0 untuk menerima notifikasi status/SPPB/NPE otomatis.</p>
                         </div>
                     </div>
                 </div>
 
                 <!-- Submit Button -->
                 <div class="flex items-center justify-end space-x-3 pt-4 border-t border-slate-100">
-                    <button type="submit" class="px-6 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shadow-xs transition-all active:scale-95 flex items-center space-x-2 cursor-pointer">
+                    <button type="submit" class="px-6 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shadow-xs transition-colors active:scale-95 flex items-center space-x-2 cursor-pointer">
                         <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
                         </svg>
@@ -637,7 +637,7 @@
         <!-- Audit Logs Table -->
         <div class="bg-white rounded-3xl border border-slate-200/80 shadow-sm overflow-hidden">
             <div class="p-4 border-b border-slate-100 flex items-center justify-between">
-                <h2 class="font-bold text-xs text-slate-800 uppercase tracking-wider">
+                <h2 class="font-bold text-xs text-slate-800 tracking-normal">
                     Log Audit Interaksi Gateway CEISA Terbaru
                 </h2>
                 <span class="text-xs text-slate-400">10 Log Terakhir</span>
@@ -660,7 +660,7 @@
                                 <td class="py-3 px-4 text-slate-800">{{ $log->endpoint }}</td>
                                 <td class="py-3 px-4 font-bold text-slate-600">{{ $log->method }}</td>
                                 <td class="py-3 px-4">
-                                    <span class="px-2 py-0.5 rounded text-[10px] font-bold {{ $log->response_status >= 200 && $log->response_status < 300 ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800' }}">
+                                    <span class="px-2 py-0.5 rounded text-[11px] font-bold {{ $log->response_status >= 200 && $log->response_status < 300 ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800' }}">
                                         {{ $log->response_status }}
                                     </span>
                                 </td>
@@ -680,22 +680,21 @@
     <!-- TAB 4: WHATSAPP WABA GATEWAY -->
     <div x-show="activeTab === 'waba'" class="space-y-6" x-cloak>
         <!-- Status Card Meta Cloud API -->
-        <div class="bg-gradient-to-r from-emerald-900 via-slate-900 to-slate-900 rounded-3xl p-6 sm:p-8 text-white shadow-xl relative overflow-hidden">
-            <div class="absolute -right-12 -bottom-12 w-64 h-64 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none"></div>
+        <div class="bg-[#1C1C1E] border border-white/10 rounded-3xl p-6 sm:p-8 text-white shadow-sm relative overflow-hidden">
             <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6 relative z-10">
                 <div class="flex items-start sm:items-center space-x-4">
-                    <div class="w-14 h-14 rounded-2xl bg-emerald-500/20 border border-emerald-400/30 flex items-center justify-center text-emerald-400 shadow-inner flex-shrink-0">
+                    <div class="w-14 h-14 rounded-2xl bg-emerald-500/15 border border-emerald-400/25 flex items-center justify-center text-emerald-400 flex-shrink-0">
                         <svg class="w-8 h-8" fill="currentColor" viewBox="0 0 24 24">
                             <path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.711 2.598 2.664-.698c.97.53 1.951.815 2.796.815 3.183 0 5.767-2.586 5.768-5.766 0-3.18-2.585-5.766-5.768-5.766zm3.376 8.21c-.14.394-.71.724-1.015.768-.29.043-.664.068-2.148-.546-1.898-.786-3.119-2.73-3.214-2.857-.095-.127-.771-1.026-.771-1.955 0-.928.487-1.385.66-1.574.173-.189.378-.236.504-.236.126 0 .252.001.362.006.116.006.27-.044.423.323.158.378.539 1.314.587 1.408.047.095.079.205.016.331-.063.126-.095.205-.189.315-.094.11-.198.246-.283.33-.095.095-.194.198-.083.388.11.19.49 8.08 1.05 1.306.721.643 1.33.842 1.519.936.19.095.3.079.41-.047.11-.126.473-.551.6-.74.126-.19.252-.158.425-.095.174.063 1.103.52 1.292.615.19.095.316.142.363.22.047.079.047.457-.094.851z"/>
                         </svg>
                     </div>
                     <div>
                         <div class="flex items-center space-x-2">
-                            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
-                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse mr-1.5"></span>
+                            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
+                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 mr-1.5"></span>
                                 Meta Official Cloud API v20.0
                             </span>
-                            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-500/20 text-blue-300 border border-blue-400/30">
+                            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-blue-500/20 text-blue-300 border border-blue-400/30">
                                 Single-System Forwarder ERP
                             </span>
                         </div>
@@ -713,11 +712,11 @@
 
                 <div class="flex flex-wrap items-center gap-3">
                     <div class="bg-white/10 backdrop-blur-md px-3.5 py-2 rounded-2xl border border-white/10 text-right">
-                        <div class="text-[10px] text-slate-400 uppercase tracking-wider font-semibold">Tier Pengiriman</div>
+                        <div class="text-[11px] text-slate-400 tracking-normal font-semibold">Tier Pengiriman</div>
                         <div class="text-xs font-bold text-white font-mono">{{ $waSetting->messaging_limit_tier ?? 'TIER_10K' }} (10.000/hari)</div>
                     </div>
                     <div class="bg-white/10 backdrop-blur-md px-3.5 py-2 rounded-2xl border border-white/10 text-right">
-                        <div class="text-[10px] text-slate-400 uppercase tracking-wider font-semibold">Quality Rating</div>
+                        <div class="text-[11px] text-slate-400 tracking-normal font-semibold">Quality Rating</div>
                         <div class="text-xs font-bold text-emerald-400 flex items-center justify-end space-x-1">
                             <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
                             <span>{{ $waSetting->quality_rating ?? 'GREEN (Sangat Baik)' }}</span>
@@ -859,7 +858,7 @@
 
                 <div class="pt-6 mt-6 border-t border-slate-100 flex items-center justify-between">
                     <p class="text-xs text-slate-400">Template pesan resmi yang dikirimkan mengacu pada template yang disetujui Meta di menu WhatsApp WABA.</p>
-                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shadow-xs transition-all active:scale-95 flex items-center space-x-2 cursor-pointer">
+                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shadow-xs transition-colors active:scale-95 flex items-center space-x-2 cursor-pointer">
                         <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
                         <span>Simpan Konfigurasi WhatsApp WABA</span>
                     </button>
@@ -880,7 +879,7 @@
                     <span>Buka Komposer & Feed</span>
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
                 </a>
-                <button type="button" @click="showAddSocialModal = true" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shadow-xs transition-all active:scale-95 flex items-center space-x-1.5 cursor-pointer">
+                <button type="button" @click="showAddSocialModal = true" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shadow-xs transition-colors active:scale-95 flex items-center space-x-1.5 cursor-pointer">
                     <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/>
                     </svg>
@@ -896,26 +895,26 @@
                     $isLinked = $acc->status === 'active';
                     $platformColors = [
                         'linkedin' => ['bg' => 'bg-sky-50 text-sky-700 border-sky-200', 'badge' => 'bg-sky-600'],
-                        'instagram' => ['bg' => 'bg-pink-50 text-pink-700 border-pink-200', 'badge' => 'bg-gradient-to-r from-purple-500 to-pink-500'],
+                        'instagram' => ['bg' => 'bg-pink-50 text-pink-700 border-pink-200', 'badge' => 'bg-pink-600'],
                         'facebook' => ['bg' => 'bg-blue-50 text-blue-700 border-blue-200', 'badge' => 'bg-blue-600'],
                         'tiktok' => ['bg' => 'bg-slate-900 text-white border-slate-800', 'badge' => 'bg-slate-800'],
                         'youtube' => ['bg' => 'bg-red-50 text-red-700 border-red-200', 'badge' => 'bg-red-600'],
                     ];
                     $theme = $platformColors[$acc->platform] ?? ['bg' => 'bg-slate-50 text-slate-700 border-slate-200', 'badge' => 'bg-slate-600'];
                 @endphp
-                <div class="bg-white rounded-3xl border border-slate-200/80 p-5 shadow-sm flex flex-col justify-between hover:border-slate-300 transition-all">
+                <div class="bg-white rounded-3xl border border-slate-200/80 p-5 shadow-sm flex flex-col justify-between hover:border-slate-300 transition-colors">
                     <div>
                         <div class="flex items-center justify-between mb-4">
-                            <span class="inline-flex items-center px-2.5 py-1 rounded-xl text-[10px] font-bold uppercase tracking-wider {{ $acc->platform === 'tiktok' ? 'bg-slate-900 text-white' : $theme['bg'] }}">
+                            <span class="inline-flex items-center px-2.5 py-1 rounded-xl text-[11px] font-bold tracking-normal {{ $acc->platform === 'tiktok' ? 'bg-slate-900 text-white' : $theme['bg'] }}">
                                 {{ $acc->platform }}
                             </span>
                             @if($isLinked)
-                                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">
-                                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 mr-1.5 animate-pulse"></span>
+                                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 mr-1.5"></span>
                                     Terhubung
                                 </span>
                             @else
-                                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600">
+                                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600">
                                     Terputus
                                 </span>
                             @endif
@@ -926,11 +925,11 @@
 
                         <div class="grid grid-cols-2 gap-2 mt-4 pt-4 border-t border-slate-100">
                             <div>
-                                <div class="text-[10px] text-slate-400">Pengikut / Audiens</div>
+                                <div class="text-[11px] text-slate-400">Pengikut / Audiens</div>
                                 <div class="text-xs font-bold text-slate-800 font-mono">{{ number_format($acc->followers_count) }}</div>
                             </div>
                             <div>
-                                <div class="text-[10px] text-slate-400">Sinkronisasi</div>
+                                <div class="text-[11px] text-slate-400">Sinkronisasi</div>
                                 <div class="text-[11px] font-bold text-slate-700">{{ $acc->updated_at ? $acc->updated_at->diffForHumans() : 'Hari ini' }}</div>
                             </div>
                         </div>
@@ -973,13 +972,13 @@
     <!-- TAB 6: KEBIJAKAN SESI & KEAMANAN SISTEM (RESET SENIN) -->
     <div x-show="activeTab === 'security'" class="space-y-6" x-cloak>
         <!-- Policy Banner Card -->
-        <div class="bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 rounded-3xl p-6 sm:p-8 text-white shadow-xl relative overflow-hidden">
+        <div class="bg-[#1C1C1E] border border-white/10 rounded-3xl p-6 sm:p-8 text-white shadow-sm relative overflow-hidden">
             <div class="relative z-10">
-                <div class="flex items-center space-x-2 text-xs font-mono text-amber-400 font-bold mb-2 uppercase tracking-wider">
-                    <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+                <div class="flex items-center space-x-2 text-xs font-mono text-amber-400 font-semibold mb-2">
+                    <span class="w-2 h-2 rounded-full bg-amber-400"></span>
                     <span>Kebijakan Keamanan Sesi 7 Hari</span>
                 </div>
-                <h3 class="text-xl sm:text-2xl font-extrabold tracking-tight">
+                <h3 class="text-xl sm:text-2xl font-semibold tracking-tight">
                     Reset Sesi Otomatis 1x Seminggu (Setiap Hari Senin)
                 </h3>
                 <p class="text-xs sm:text-sm text-slate-300 mt-2 max-w-3xl leading-relaxed">
@@ -1044,7 +1043,7 @@
                 </div>
 
                 <div class="pt-4 flex items-center justify-end border-t border-slate-100">
-                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shadow-xs transition-all active:scale-95 cursor-pointer">
+                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shadow-xs transition-colors active:scale-95 cursor-pointer">
                         Simpan Kebijakan Sesi ke Database
                     </button>
                 </div>
@@ -1065,7 +1064,7 @@
 
             <form action="{{ route('setting.session.force-reset') }}" method="POST" onsubmit="return confirmSweetAlert(event, 'PERINGATAN: Seluruh pengguna yang sedang login akan dipaksa logout seketika. Lanjutkan?', { isDanger: true, confirmText: 'Ya, Reset Semua Sesi' });">
                 @csrf
-                <button type="submit" class="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs shadow-xs transition-all active:scale-95 whitespace-nowrap cursor-pointer">
+                <button type="submit" class="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs shadow-xs transition-colors active:scale-95 whitespace-nowrap cursor-pointer">
                     Force Reset Semua Sesi
                 </button>
             </form>
@@ -1141,7 +1140,7 @@
                     <button type="button" @click="showAddUserModal = false" class="px-4 py-2 rounded-xl border border-slate-200 dark:border-white/15 text-slate-600 dark:text-slate-300 font-bold text-xs hover:bg-slate-50 dark:hover:bg-white/10 transition-colors cursor-pointer">
                         Batal
                     </button>
-                    <button type="submit" class="px-5 py-2 rounded-xl bg-[#0284c7] hover:bg-[#0071E3] text-white font-bold text-xs shadow-xs transition-all active:scale-95 cursor-pointer">
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-[#0284c7] hover:bg-[#0071E3] text-white font-bold text-xs shadow-xs transition-colors active:scale-95 cursor-pointer">
                         Simpan Pengguna
                     </button>
                 </div>
@@ -1197,7 +1196,7 @@
                     <button type="button" @click="showAddSocialModal = false" class="px-4 py-2 rounded-xl border border-slate-200 dark:border-white/15 text-slate-600 dark:text-slate-300 font-bold text-xs hover:bg-slate-50 dark:hover:bg-white/5 transition-colors cursor-pointer">
                         Batal
                     </button>
-                    <button type="submit" class="px-5 py-2 rounded-xl bg-slate-900 dark:bg-[#0A84FF] hover:bg-slate-800 dark:hover:bg-[#0071E3] text-white font-bold text-xs shadow-xs transition-all active:scale-95 cursor-pointer">
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-slate-900 dark:bg-[#0A84FF] hover:bg-slate-800 dark:hover:bg-[#0071E3] text-white font-bold text-xs shadow-xs transition-colors active:scale-95 cursor-pointer">
                         Hubungkan Akun
                     </button>
                 </div>
@@ -1207,10 +1206,10 @@
 
     <!-- TAB 7: PARAMETER SISTEM TERPUSAT (ZERO HARDCODING) -->
     <div x-show="activeTab === 'parameters'" class="space-y-6" x-cloak>
-        <div class="bg-gradient-to-r from-slate-900 via-sky-950 to-slate-900 rounded-3xl p-6 sm:p-8 text-white shadow-xl relative overflow-hidden">
+        <div class="bg-[#1C1C1E] border border-white/10 rounded-3xl p-6 sm:p-8 text-white shadow-sm relative overflow-hidden">
             <div class="relative z-10 max-w-2xl">
-                <div class="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-sky-500/20 border border-sky-400/30 text-sky-300 text-xs font-semibold mb-3">
-                    <span class="w-2 h-2 rounded-full bg-sky-400 animate-pulse"></span>
+                <div class="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-sky-500/15 border border-sky-400/30 text-sky-300 text-xs font-semibold mb-3">
+                    <span class="w-2 h-2 rounded-full bg-sky-400"></span>
                     <span>Arsitektur Bebas Hardcode (Zero Hardcoding Compliance)</span>
                 </div>
                 <h3 class="text-xl sm:text-2xl font-bold tracking-tight text-white mb-2">Parameterisasi Basis Data Terpusat</h3>
@@ -1229,7 +1228,7 @@
                 <div class="bg-white rounded-3xl border border-slate-200/80 p-6 shadow-sm">
                     <div class="flex items-center justify-between border-b border-slate-100 pb-4 mb-4">
                         <div class="flex items-center space-x-2">
-                            <span class="px-2.5 py-1 rounded-lg text-xs font-bold uppercase tracking-wider bg-sky-50 text-sky-700 border border-sky-200">
+                            <span class="px-2.5 py-1 rounded-lg text-xs font-bold tracking-normal bg-sky-50 text-sky-700 border border-sky-200">
                                 Grup: {{ strtoupper($groupName) }}
                             </span>
                             <span class="text-xs text-slate-400">({{ $groupItems->count() }} Parameter)</span>
@@ -1261,7 +1260,7 @@
                                     <div>
                                         <textarea name="value" rows="{{ $isJson ? 6 : 2 }}" class="w-full text-xs font-mono rounded-xl border-slate-300 focus:border-sky-500 focus:ring-sky-500 bg-white p-3 shadow-inner">{{ $isJson ? json_encode($decoded, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) : $item->value }}</textarea>
                                         @if($isJson)
-                                            <p class="text-[10px] text-slate-400 mt-1">Format JSON terstruktur. Pastikan sintaks JSON valid saat menyimpan.</p>
+                                            <p class="text-[11px] text-slate-400 mt-1">Format JSON terstruktur. Pastikan sintaks JSON valid saat menyimpan.</p>
                                         @endif
                                     </div>
                                 </form>
@@ -1280,10 +1279,10 @@
     <!-- TAB 8: KONFIGURASI MOM ERP, TEMPLATE SURAT JALAN & RETENSI 10 TAHUN -->
     <div x-show="activeTab === 'mom_config'" class="space-y-6" x-cloak>
         <!-- Hero Banner MoM Compliance -->
-        <div class="bg-gradient-to-r from-emerald-950 via-slate-900 to-slate-900 rounded-3xl p-6 sm:p-8 text-white shadow-xl relative overflow-hidden flex flex-col md:flex-row md:items-center justify-between gap-6">
+        <div class="bg-[#1C1C1E] border border-white/10 rounded-3xl p-6 sm:p-8 text-white shadow-sm relative overflow-hidden flex flex-col md:flex-row md:items-center justify-between gap-6">
             <div class="relative z-10 max-w-2xl">
-                <div class="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 text-xs font-semibold mb-3">
-                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                <div class="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 text-xs font-semibold mb-3">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
                     <span>Minutes of Meeting (MoM) ERP Import Export Standards</span>
                 </div>
                 <h3 class="text-xl sm:text-2xl font-bold tracking-tight text-white mb-2">Pusat Konfigurasi Operasional &amp; Master Data MoM</h3>
@@ -1292,7 +1291,7 @@
                 </p>
             </div>
             <div class="relative z-10 shrink-0">
-                <a href="{{ route('settings.templates.index') }}" class="px-5 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs shadow-lg inline-flex items-center gap-2 transition-all active:scale-95">
+                <a href="{{ route('settings.templates.index') }}" class="px-5 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs shadow-lg inline-flex items-center gap-2 transition-colors active:scale-95">
                     <i data-lucide="layout-template" class="w-4 h-4"></i>
                     <span>Kelola CRUD Master Template</span>
                 </a>
@@ -1428,7 +1427,7 @@
                                     <p class="text-[11px] text-slate-500">Kirim Penawaran Harga (Quotation) &amp; Sales Inquiries</p>
                                 </div>
                             </div>
-                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">SMTP 1 &bull; Marketing</span>
+                            <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">SMTP 1 &bull; Marketing</span>
                         </div>
                         <div class="space-y-2.5 text-xs">
                             <div>
@@ -1468,7 +1467,7 @@
                                         <input type="checkbox" name="email_marketing_smtp_custom" value="1" x-model="showSmtp" class="w-4 h-4 rounded text-amber-600 focus:ring-amber-500 border-slate-300">
                                         <span class="font-bold text-slate-800 text-[11px]">Dedicated SMTP Server Divisi Marketing</span>
                                     </label>
-                                    <span class="text-[10px] font-semibold" :class="showSmtp ? 'text-amber-700' : 'text-slate-400'" x-text="showSmtp ? 'Dedicated SMTP Aktif' : 'Default .env'"></span>
+                                    <span class="text-[11px] font-semibold" :class="showSmtp ? 'text-amber-700' : 'text-slate-400'" x-text="showSmtp ? 'Dedicated SMTP Aktif' : 'Default .env'"></span>
                                 </div>
 
                                 <div x-show="showSmtp" x-transition class="mt-3 space-y-2.5 p-3.5 rounded-xl bg-white/95 border border-amber-200/80 shadow-xs">
@@ -1507,7 +1506,7 @@
                                                        placeholder="Kata sandi / App Password" 
                                                        class="w-full px-2.5 py-1.5 pr-8 rounded-lg border border-slate-200 bg-white font-mono text-[11px] focus:ring-2 focus:ring-amber-500 focus:outline-none">
                                                 <button type="button" @click="showPass = !showPass" class="absolute inset-y-0 right-0 pr-2 flex items-center text-slate-400 hover:text-slate-600">
-                                                    <span class="text-[10px] font-mono" x-text="showPass ? 'Hide' : 'Show'"></span>
+                                                    <span class="text-[11px] font-mono" x-text="showPass ? 'Hide' : 'Show'"></span>
                                                 </button>
                                             </div>
                                         </div>
@@ -1516,10 +1515,10 @@
                                     <!-- Bar Uji Coba Real-Time -->
                                     <div class="pt-2 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                                         <div class="flex items-center gap-1.5 flex-1">
-                                            <span class="text-[10px] text-slate-500 shrink-0">Tes Kirim Ke:</span>
-                                            <input type="email" x-model="testRecipient" placeholder="Email tujuan uji coba" class="flex-1 max-w-xs px-2 py-1 rounded border border-slate-200 font-mono text-[10px] bg-slate-50 focus:bg-white focus:outline-none">
+                                            <span class="text-[11px] text-slate-500 shrink-0">Tes Kirim Ke:</span>
+                                            <input type="email" x-model="testRecipient" placeholder="Email tujuan uji coba" class="flex-1 max-w-xs px-2 py-1 rounded border border-slate-200 font-mono text-[11px] bg-slate-50 focus:bg-white focus:outline-none">
                                         </div>
-                                        <button type="button" @click="testConn()" :disabled="isTesting" class="px-3 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 disabled:opacity-50 text-white font-bold text-[11px] inline-flex items-center gap-1.5 transition-all shrink-0">
+                                        <button type="button" @click="testConn()" :disabled="isTesting" class="px-3 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 disabled:opacity-50 text-white font-bold text-[11px] inline-flex items-center gap-1.5 transition-colors shrink-0">
                                             <span x-show="isTesting" class="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
                                             <i data-lucide="send" class="w-3 h-3" x-show="!isTesting"></i>
                                             <span x-text="isTesting ? 'Menguji...' : 'Tes Koneksi SMTP 1'"></span>
@@ -1527,7 +1526,7 @@
                                     </div>
                                     <div x-show="testMsg" x-transition class="p-2.5 rounded-lg text-[11px] leading-relaxed" :class="testSuccess ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-rose-50 text-rose-800 border border-rose-200'">
                                         <p class="font-bold" x-text="testSuccess ? '✓ Koneksi SMTP Marketing Sukses' : '✗ Gagal Terhubung ke SMTP'"></p>
-                                        <p class="text-[10px] mt-0.5" x-text="testMsg"></p>
+                                        <p class="text-[11px] mt-0.5" x-text="testMsg"></p>
                                     </div>
                                 </div>
                             </div>
@@ -1593,7 +1592,7 @@
                                     <p class="text-[11px] text-slate-500">Kirim Tagihan (Invoice Klien), Kwitansi, Deposit</p>
                                 </div>
                             </div>
-                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">SMTP 2 &bull; Finance</span>
+                            <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">SMTP 2 &bull; Finance</span>
                         </div>
                         <div class="space-y-2.5 text-xs">
                             <div>
@@ -1633,7 +1632,7 @@
                                         <input type="checkbox" name="email_finance_smtp_custom" value="1" x-model="showSmtp" class="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 border-slate-300">
                                         <span class="font-bold text-slate-800 text-[11px]">Dedicated SMTP Server Divisi Finance</span>
                                     </label>
-                                    <span class="text-[10px] font-semibold" :class="showSmtp ? 'text-emerald-700' : 'text-slate-400'" x-text="showSmtp ? 'Dedicated SMTP Aktif' : 'Default .env'"></span>
+                                    <span class="text-[11px] font-semibold" :class="showSmtp ? 'text-emerald-700' : 'text-slate-400'" x-text="showSmtp ? 'Dedicated SMTP Aktif' : 'Default .env'"></span>
                                 </div>
 
                                 <div x-show="showSmtp" x-transition class="mt-3 space-y-2.5 p-3.5 rounded-xl bg-white/95 border border-emerald-200/80 shadow-xs">
@@ -1672,7 +1671,7 @@
                                                        placeholder="Kata sandi / App Password" 
                                                        class="w-full px-2.5 py-1.5 pr-8 rounded-lg border border-slate-200 bg-white font-mono text-[11px] focus:ring-2 focus:ring-emerald-500 focus:outline-none">
                                                 <button type="button" @click="showPass = !showPass" class="absolute inset-y-0 right-0 pr-2 flex items-center text-slate-400 hover:text-slate-600">
-                                                    <span class="text-[10px] font-mono" x-text="showPass ? 'Hide' : 'Show'"></span>
+                                                    <span class="text-[11px] font-mono" x-text="showPass ? 'Hide' : 'Show'"></span>
                                                 </button>
                                             </div>
                                         </div>
@@ -1681,10 +1680,10 @@
                                     <!-- Bar Uji Coba Real-Time -->
                                     <div class="pt-2 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                                         <div class="flex items-center gap-1.5 flex-1">
-                                            <span class="text-[10px] text-slate-500 shrink-0">Tes Kirim Ke:</span>
-                                            <input type="email" x-model="testRecipient" placeholder="Email tujuan uji coba" class="flex-1 max-w-xs px-2 py-1 rounded border border-slate-200 font-mono text-[10px] bg-slate-50 focus:bg-white focus:outline-none">
+                                            <span class="text-[11px] text-slate-500 shrink-0">Tes Kirim Ke:</span>
+                                            <input type="email" x-model="testRecipient" placeholder="Email tujuan uji coba" class="flex-1 max-w-xs px-2 py-1 rounded border border-slate-200 font-mono text-[11px] bg-slate-50 focus:bg-white focus:outline-none">
                                         </div>
-                                        <button type="button" @click="testConn()" :disabled="isTesting" class="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-bold text-[11px] inline-flex items-center gap-1.5 transition-all shrink-0">
+                                        <button type="button" @click="testConn()" :disabled="isTesting" class="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-bold text-[11px] inline-flex items-center gap-1.5 transition-colors shrink-0">
                                             <span x-show="isTesting" class="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
                                             <i data-lucide="send" class="w-3 h-3" x-show="!isTesting"></i>
                                             <span x-text="isTesting ? 'Menguji...' : 'Tes Koneksi SMTP 2'"></span>
@@ -1692,7 +1691,7 @@
                                     </div>
                                     <div x-show="testMsg" x-transition class="p-2.5 rounded-lg text-[11px] leading-relaxed" :class="testSuccess ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-rose-50 text-rose-800 border border-rose-200'">
                                         <p class="font-bold" x-text="testSuccess ? '✓ Koneksi SMTP Finance Sukses' : '✗ Gagal Terhubung ke SMTP'"></p>
-                                        <p class="text-[10px] mt-0.5" x-text="testMsg"></p>
+                                        <p class="text-[11px] mt-0.5" x-text="testMsg"></p>
                                     </div>
                                 </div>
                             </div>
@@ -1758,7 +1757,7 @@
                                     <p class="text-[11px] text-slate-500">Review &amp; Approval Draft PIB/PEB &amp; Billing Bea Cukai</p>
                                 </div>
                             </div>
-                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-100 text-indigo-800">SMTP 3 &bull; Dokumen</span>
+                            <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-indigo-100 text-indigo-800">SMTP 3 &bull; Dokumen</span>
                         </div>
                         <div class="space-y-2.5 text-xs">
                             <div>
@@ -1798,7 +1797,7 @@
                                         <input type="checkbox" name="email_document_smtp_custom" value="1" x-model="showSmtp" class="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500 border-slate-300">
                                         <span class="font-bold text-slate-800 text-[11px]">Dedicated SMTP Server Divisi Dokumen</span>
                                     </label>
-                                    <span class="text-[10px] font-semibold" :class="showSmtp ? 'text-indigo-700' : 'text-slate-400'" x-text="showSmtp ? 'Dedicated SMTP Aktif' : 'Default .env'"></span>
+                                    <span class="text-[11px] font-semibold" :class="showSmtp ? 'text-indigo-700' : 'text-slate-400'" x-text="showSmtp ? 'Dedicated SMTP Aktif' : 'Default .env'"></span>
                                 </div>
 
                                 <div x-show="showSmtp" x-transition class="mt-3 space-y-2.5 p-3.5 rounded-xl bg-white/95 border border-indigo-200/80 shadow-xs">
@@ -1837,7 +1836,7 @@
                                                        placeholder="Kata sandi / App Password" 
                                                        class="w-full px-2.5 py-1.5 pr-8 rounded-lg border border-slate-200 bg-white font-mono text-[11px] focus:ring-2 focus:ring-indigo-500 focus:outline-none">
                                                 <button type="button" @click="showPass = !showPass" class="absolute inset-y-0 right-0 pr-2 flex items-center text-slate-400 hover:text-slate-600">
-                                                    <span class="text-[10px] font-mono" x-text="showPass ? 'Hide' : 'Show'"></span>
+                                                    <span class="text-[11px] font-mono" x-text="showPass ? 'Hide' : 'Show'"></span>
                                                 </button>
                                             </div>
                                         </div>
@@ -1846,10 +1845,10 @@
                                     <!-- Bar Uji Coba Real-Time -->
                                     <div class="pt-2 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                                         <div class="flex items-center gap-1.5 flex-1">
-                                            <span class="text-[10px] text-slate-500 shrink-0">Tes Kirim Ke:</span>
-                                            <input type="email" x-model="testRecipient" placeholder="Email tujuan uji coba" class="flex-1 max-w-xs px-2 py-1 rounded border border-slate-200 font-mono text-[10px] bg-slate-50 focus:bg-white focus:outline-none">
+                                            <span class="text-[11px] text-slate-500 shrink-0">Tes Kirim Ke:</span>
+                                            <input type="email" x-model="testRecipient" placeholder="Email tujuan uji coba" class="flex-1 max-w-xs px-2 py-1 rounded border border-slate-200 font-mono text-[11px] bg-slate-50 focus:bg-white focus:outline-none">
                                         </div>
-                                        <button type="button" @click="testConn()" :disabled="isTesting" class="px-3 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white font-bold text-[11px] inline-flex items-center gap-1.5 transition-all shrink-0">
+                                        <button type="button" @click="testConn()" :disabled="isTesting" class="px-3 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white font-bold text-[11px] inline-flex items-center gap-1.5 transition-colors shrink-0">
                                             <span x-show="isTesting" class="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
                                             <i data-lucide="send" class="w-3 h-3" x-show="!isTesting"></i>
                                             <span x-text="isTesting ? 'Menguji...' : 'Tes Koneksi SMTP 3'"></span>
@@ -1857,7 +1856,7 @@
                                     </div>
                                     <div x-show="testMsg" x-transition class="p-2.5 rounded-lg text-[11px] leading-relaxed" :class="testSuccess ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-rose-50 text-rose-800 border border-rose-200'">
                                         <p class="font-bold" x-text="testSuccess ? '✓ Koneksi SMTP Dokumen Sukses' : '✗ Gagal Terhubung ke SMTP'"></p>
-                                        <p class="text-[10px] mt-0.5" x-text="testMsg"></p>
+                                        <p class="text-[11px] mt-0.5" x-text="testMsg"></p>
                                     </div>
                                 </div>
                             </div>
@@ -1923,7 +1922,7 @@
                                     <p class="text-[11px] text-slate-500">Notifikasi Armada, Posisi Kargo, ETA, SPPB, &amp; Dispatch</p>
                                 </div>
                             </div>
-                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-100 text-sky-800">SMTP 4 &bull; Traffic</span>
+                            <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-sky-100 text-sky-800">SMTP 4 &bull; Traffic</span>
                         </div>
                         <div class="space-y-2.5 text-xs">
                             <div>
@@ -1963,7 +1962,7 @@
                                         <input type="checkbox" name="email_traffic_smtp_custom" value="1" x-model="showSmtp" class="w-4 h-4 rounded text-sky-600 focus:ring-sky-500 border-slate-300">
                                         <span class="font-bold text-slate-800 text-[11px]">Dedicated SMTP Server Divisi Traffic</span>
                                     </label>
-                                    <span class="text-[10px] font-semibold" :class="showSmtp ? 'text-sky-700' : 'text-slate-400'" x-text="showSmtp ? 'Dedicated SMTP Aktif' : 'Default .env'"></span>
+                                    <span class="text-[11px] font-semibold" :class="showSmtp ? 'text-sky-700' : 'text-slate-400'" x-text="showSmtp ? 'Dedicated SMTP Aktif' : 'Default .env'"></span>
                                 </div>
 
                                 <div x-show="showSmtp" x-transition class="mt-3 space-y-2.5 p-3.5 rounded-xl bg-white/95 border border-sky-200/80 shadow-xs">
@@ -2002,7 +2001,7 @@
                                                        placeholder="Kata sandi / App Password" 
                                                        class="w-full px-2.5 py-1.5 pr-8 rounded-lg border border-slate-200 bg-white font-mono text-[11px] focus:ring-2 focus:ring-sky-500 focus:outline-none">
                                                 <button type="button" @click="showPass = !showPass" class="absolute inset-y-0 right-0 pr-2 flex items-center text-slate-400 hover:text-slate-600">
-                                                    <span class="text-[10px] font-mono" x-text="showPass ? 'Hide' : 'Show'"></span>
+                                                    <span class="text-[11px] font-mono" x-text="showPass ? 'Hide' : 'Show'"></span>
                                                 </button>
                                             </div>
                                         </div>
@@ -2011,10 +2010,10 @@
                                     <!-- Bar Uji Coba Real-Time -->
                                     <div class="pt-2 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                                         <div class="flex items-center gap-1.5 flex-1">
-                                            <span class="text-[10px] text-slate-500 shrink-0">Tes Kirim Ke:</span>
-                                            <input type="email" x-model="testRecipient" placeholder="Email tujuan uji coba" class="flex-1 max-w-xs px-2 py-1 rounded border border-slate-200 font-mono text-[10px] bg-slate-50 focus:bg-white focus:outline-none">
+                                            <span class="text-[11px] text-slate-500 shrink-0">Tes Kirim Ke:</span>
+                                            <input type="email" x-model="testRecipient" placeholder="Email tujuan uji coba" class="flex-1 max-w-xs px-2 py-1 rounded border border-slate-200 font-mono text-[11px] bg-slate-50 focus:bg-white focus:outline-none">
                                         </div>
-                                        <button type="button" @click="testConn()" :disabled="isTesting" class="px-3 py-1 rounded-lg bg-sky-600 hover:bg-sky-700 disabled:opacity-50 text-white font-bold text-[11px] inline-flex items-center gap-1.5 transition-all shrink-0">
+                                        <button type="button" @click="testConn()" :disabled="isTesting" class="px-3 py-1 rounded-lg bg-sky-600 hover:bg-sky-700 disabled:opacity-50 text-white font-bold text-[11px] inline-flex items-center gap-1.5 transition-colors shrink-0">
                                             <span x-show="isTesting" class="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
                                             <i data-lucide="send" class="w-3 h-3" x-show="!isTesting"></i>
                                             <span x-text="isTesting ? 'Menguji...' : 'Tes Koneksi SMTP 4'"></span>
@@ -2022,7 +2021,7 @@
                                     </div>
                                     <div x-show="testMsg" x-transition class="p-2.5 rounded-lg text-[11px] leading-relaxed" :class="testSuccess ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-rose-50 text-rose-800 border border-rose-200'">
                                         <p class="font-bold" x-text="testSuccess ? '✓ Koneksi SMTP Traffic Sukses' : '✗ Gagal Terhubung ke SMTP'"></p>
-                                        <p class="text-[10px] mt-0.5" x-text="testMsg"></p>
+                                        <p class="text-[11px] mt-0.5" x-text="testMsg"></p>
                                     </div>
                                 </div>
                             </div>
@@ -2078,7 +2077,7 @@
                         <div class="p-2.5 rounded-xl bg-purple-50/60 border border-purple-100 text-purple-800 text-xs font-mono">
                             Retensi s/d: <strong>{{ date('d F Y', strtotime('+10 years')) }}</strong>
                         </div>
-                        <p class="text-[10px] text-slate-400 mt-1">storage/app/backups/archive_10yr/</p>
+                        <p class="text-[11px] text-slate-400 mt-1">storage/app/backups/archive_10yr/</p>
                     </div>
                 </div>
             </div>
@@ -2109,7 +2108,7 @@
 
             <!-- Tombol Simpan -->
             <div class="flex items-center justify-end gap-3 pt-2">
-                <button type="submit" class="px-6 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shadow-xs transition-all active:scale-95 flex items-center gap-2 cursor-pointer">
+                <button type="submit" class="px-6 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shadow-xs transition-colors active:scale-95 flex items-center gap-2 cursor-pointer">
                     <i data-lucide="save" class="w-4 h-4 text-emerald-400"></i>
                     <span>Simpan Seluruh Konfigurasi MoM</span>
                 </button>
@@ -2130,7 +2129,7 @@
 
             <form action="{{ route('setting.backup-now') }}" method="POST" data-confirm="Mulai proses backup database dan pengindeksan dokumen 10 tahun sekarang?">
                 @csrf
-                <button type="submit" class="px-5 py-2.5 rounded-xl bg-purple-700 hover:bg-purple-800 text-white font-bold text-xs shadow-xs transition-all active:scale-95 whitespace-nowrap cursor-pointer flex items-center gap-1.5">
+                <button type="submit" class="px-5 py-2.5 rounded-xl bg-purple-700 hover:bg-purple-800 text-white font-bold text-xs shadow-xs transition-colors active:scale-95 whitespace-nowrap cursor-pointer flex items-center gap-1.5">
                     <i data-lucide="play" class="w-3.5 h-3.5"></i>
                     <span>Backup Database Sekarang</span>
                 </button>

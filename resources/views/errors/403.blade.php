@@ -61,7 +61,7 @@
             <i data-lucide="shield-alert" class="w-8 h-8"></i>
         </div>
 
-        <div class="inline-flex items-center space-x-1.5 px-3 py-1 rounded-full bg-rose-100 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800 text-[11px] font-bold uppercase tracking-wider mb-3">
+        <div class="inline-flex items-center space-x-1.5 px-3 py-1 rounded-full bg-rose-100 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800 text-[11px] font-bold tracking-normal mb-3">
             <span>HTTP 403 — Akses Terbatas</span>
         </div>
 
@@ -88,7 +88,7 @@
                 </div>
                 <div class="flex items-start justify-between pt-1">
                     <span class="text-slate-500 dark:text-slate-400 font-medium flex-shrink-0 mr-2">Izin Dimiliki:</span>
-                    <span class="font-mono text-[10px] text-slate-600 dark:text-slate-300 text-right leading-tight">
+                    <span class="font-mono text-[11px] text-slate-600 dark:text-slate-300 text-right leading-tight">
                         {{ auth()->user()->isSuperAdmin() ? 'Semua Hak Akses (Bypass SuperAdmin)' : (auth()->user()->allPermissions()->pluck('code')->take(5)->implode(', ') . (auth()->user()->allPermissions()->count() > 5 ? ' +' . (auth()->user()->allPermissions()->count() - 5) . ' lainnya' : '')) }}
                     </span>
                 </div>

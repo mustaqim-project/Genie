@@ -54,7 +54,7 @@
 
         <div class="table-responsive overflow-x-auto flex-1">
             <table class="w-full text-left text-[13px]">
-                <thead class="text-[11px] font-semibold text-black/50 dark:text-white/50 uppercase tracking-wider bg-black/[0.02] dark:bg-white/[0.02] border-b border-black/5 dark:border-white/10">
+                <thead class="text-[11px] font-semibold text-black/50 dark:text-white/50 tracking-normal bg-black/[0.02] dark:bg-white/[0.02] border-b border-black/5 dark:border-white/10">
                     <tr>
                         <th class="py-3 px-4">No. Proyek &amp; B/L</th>
                         <th class="py-3 px-4">Pelayaran &amp; ETA</th>
@@ -75,13 +75,13 @@
                                 <div class="flex flex-wrap items-center gap-1.5">
                                     <a href="{{ route('core.document.show', $shp->id) }}" class="font-bold text-[#0284c7] hover:underline">{{ $shp->project_no }}</a>
                                     @if($shp->jenis_layanan === 'EKSPORT_BC30')
-                                        <span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-indigo-50 text-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-800/50">BC 3.0 PEB</span>
+                                        <span class="px-1.5 py-0.5 rounded text-[11px] font-semibold bg-indigo-50 text-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-800/50">BC 3.0 PEB</span>
                                     @else
-                                        <span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-sky-50 text-[#0284c7] dark:bg-sky-950/50 dark:text-sky-300 border border-sky-200/70 dark:border-sky-800/50">BC 2.0 PIB</span>
+                                        <span class="px-1.5 py-0.5 rounded text-[11px] font-semibold bg-sky-50 text-[#0284c7] dark:bg-sky-950/50 dark:text-sky-300 border border-sky-200/70 dark:border-sky-800/50">BC 2.0 PIB</span>
                                     @endif
                                 </div>
                                 <div class="text-[11px] text-black/55 dark:text-white/55 font-sans mt-0.5">BL: {{ $shp->nomor_bl_awb ?? '-' }}</div>
-                                <div class="text-[10px] text-black/45 dark:text-white/45 font-sans">{{ $shp->client?->nama_perusahaan ?? $shp->client?->name ?? '-' }}</div>
+                                <div class="text-[11px] text-black/45 dark:text-white/45 font-sans">{{ $shp->client?->nama_perusahaan ?? $shp->client?->name ?? '-' }}</div>
                             </td>
                             <td class="py-3 px-4">
                                 <div class="font-semibold text-black dark:text-white">{{ $shp->shippingVendor?->name ?? ($shp->nama_kapal ?? 'Pelayaran') }}</div>
@@ -90,7 +90,7 @@
                                     <span class="font-mono text-slate-700 dark:text-slate-300">ETA: {{ $shp->eta_date?->format('d/m/Y H:i') ?? 'TBA' }}</span>
                                     <button type="button"
                                             onclick="openEtaModal('{{ $shp->id }}', '{{ $etaInputVal }}')"
-                                            class="text-[10px] font-bold text-[#0284c7] hover:underline cursor-pointer">Edit ETA</button>
+                                            class="text-[11px] font-semibold text-[#0284c7] dark:text-[#0A84FF] hover:underline cursor-pointer">Edit ETA</button>
                                 </div>
                             </td>
                             <td class="py-3 px-4 space-y-1">
@@ -110,7 +110,7 @@
                                 @endif
                                 @if($isSpjm)
                                     <div>
-                                        <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300">
+                                        <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300">
                                             WAJIB SPJM
                                         </span>
                                     </div>
@@ -124,7 +124,7 @@
                                     @endif
                                 </div>
                                 @foreach($shp->doPaymentRequests->take(2) as $dpr)
-                                    <div class="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-100 dark:bg-white/10 inline-block">
+                                    <div class="text-[11px] font-mono px-2 py-0.5 rounded bg-slate-100 dark:bg-white/10 inline-block">
                                         {{ $dpr->request_no }} ({{ $dpr->payment_option === 'CLIENT_PAY' ? 'Client' : 'Finance' }}): <strong>{{ $dpr->status }}</strong>
                                     </div>
                                 @endforeach
@@ -162,9 +162,9 @@
                                     @endif
                                 </div>
                                 <div class="flex flex-wrap justify-end gap-1">
-                                    <a href="{{ route('pdf.do-request', $shp->id) }}" target="_blank" class="btn-apple-gray !h-7 !px-2 !text-[10px]">Surat DO</a>
-                                    <a href="{{ route('pdf.surat-tugas-do', $shp->id) }}" target="_blank" class="btn-apple-gray !h-7 !px-2 !text-[10px]">Surat Tugas DO</a>
-                                    <a href="{{ route('pdf.surat-tugas-spjm', $shp->id) }}" target="_blank" class="btn-apple-gray !h-7 !px-2 !text-[10px] {{ $isSpjm ? '!border-rose-400 !text-rose-600' : '' }}">Surat Tugas SPJM</a>
+                                    <a href="{{ route('pdf.do-request', $shp->id) }}" target="_blank" class="btn-apple-gray !h-7 !px-2 !text-[11px]">Surat DO</a>
+                                    <a href="{{ route('pdf.surat-tugas-do', $shp->id) }}" target="_blank" class="btn-apple-gray !h-7 !px-2 !text-[11px]">Surat Tugas DO</a>
+                                    <a href="{{ route('pdf.surat-tugas-spjm', $shp->id) }}" target="_blank" class="btn-apple-gray !h-7 !px-2 !text-[11px] {{ $isSpjm ? '!border-rose-400 !text-rose-600' : '' }}">Surat Tugas SPJM</a>
                                 </div>
                             </td>
                         </tr>

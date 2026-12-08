@@ -3,7 +3,7 @@
     <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-4 border border-black/[0.06] dark:border-white/[0.08] shadow-xs space-y-3">
         <div class="flex items-center justify-between pb-2 border-b border-black/[0.06] dark:border-white/[0.06]">
             <h3 class="font-bold text-sm text-slate-900 dark:text-white">Harga</h3>
-            <span class="px-2 py-0.5 rounded-lg bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border border-amber-200/80 text-[10px] font-semibold">
+            <span class="px-2 py-0.5 rounded-lg bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border border-amber-200/80 text-[11px] font-semibold">
                 &#9888; Pastikan valuta sesuai
             </span>
         </div>
@@ -30,7 +30,7 @@
                         <span>NDPBM (Kurs) <span class="text-rose-500">*</span></span>
                     </label>
                     <button type="button" @click="fetchActiveKurs(true, true)" :disabled="kursLoading || isReadOnly"
-                            class="text-[10px] font-bold text-[#0284c7] hover:underline inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                            class="text-[11px] font-bold text-[#0284c7] hover:underline inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
                             title="Sinkronkan Kurs KMK resmi (terkunci dari edit manual untuk mencegah human error)">
                         <span x-text="kursLoading ? 'Memuat...' : '↻ Sync KMK'"></span>
                     </button>
@@ -38,8 +38,8 @@
                 <input type="number" step="0.01" x-model.number="w.transaksi.ndbm_kurs" readonly tabindex="-1"
                        title="Terkunci — gunakan tombol Sync KMK atau ubah Valuta untuk sinkronisasi kurs resmi"
                        class="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-slate-100/90 dark:bg-white/[0.04] text-slate-700 dark:text-slate-200 font-mono tabular-nums cursor-not-allowed select-none">
-                <div class="text-[9px] text-slate-400 mt-0.5 truncate" x-show="kmkInfo?.nomor_kmk" x-text="(kmkInfo?.nomor_kmk || '') + (kmkInfo?.periode ? ' (' + kmkInfo.periode + ')' : '')"></div>
-                <div class="text-[9px] text-slate-400 dark:text-slate-500 mt-0.5">Terkunci · hanya diperbarui via Sync KMK</div>
+                <div class="text-[11px] text-slate-400 mt-0.5 truncate" x-show="kmkInfo?.nomor_kmk" x-text="(kmkInfo?.nomor_kmk || '') + (kmkInfo?.periode ? ' (' + kmkInfo.periode + ')' : '')"></div>
+                <div class="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">Terkunci · hanya diperbarui via Sync KMK</div>
             </div>
         </div>
 
@@ -72,7 +72,7 @@
                 <label class="block font-semibold text-slate-600 dark:text-slate-300">Harga Barang (<span x-text="w.transaksi.kode_valuta"></span>) <span class="text-rose-500">*</span></label>
                 <button type="button" x-show="totalBarangFob() > 0 && Math.abs(Number(w.transaksi.fob || 0) - totalBarangFob()) > 0.01"
                         @click="applyHeaderFobFromBarang()"
-                        class="text-[10px] font-bold text-[#0284c7] hover:underline cursor-pointer">
+                        class="text-[11px] font-bold text-[#0284c7] hover:underline cursor-pointer">
                     Samakan Barang (<span x-text="formatDecimal(totalBarangFob())"></span>)
                 </button>
             </div>
@@ -80,7 +80,7 @@
         </div>
 
         <div class="p-3 rounded-xl bg-slate-50 dark:bg-white/[0.04] border border-black/[0.06] dark:border-white/10">
-            <span class="block text-[10px] font-semibold text-slate-500 dark:text-slate-400">Nilai Pabean dalam Rupiah (CIF &times; NDPBM)</span>
+            <span class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400">Nilai Pabean dalam Rupiah (CIF &times; NDPBM)</span>
             <div class="font-mono font-bold text-base text-[#0284c7] tabular-nums mt-0.5" x-text="'Rp ' + formatInt(computedCifRupiah())"></div>
         </div>
     </div>
@@ -113,7 +113,7 @@
             </div>
             <div class="min-w-0">
                 <div class="font-bold text-slate-800 dark:text-white text-[11px]">Unggah screenshot atau PDF freight</div>
-                <div class="text-[10px] text-slate-500 dark:text-slate-400">Klik untuk memilih gambar / PDF bukti biaya freight</div>
+                <div class="text-[11px] text-slate-500 dark:text-slate-400">Klik untuk memilih gambar / PDF bukti biaya freight</div>
             </div>
             <input type="file" x-ref="freightUploadInput" class="hidden" accept=".pdf,.png,.jpg,.jpeg,.webp" @change="handleWizardDocUpload($event, 'freight')">
         </div>
@@ -136,7 +136,7 @@
                     <label class="block font-semibold text-slate-600 dark:text-slate-300" x-text="'Asuransi - ' + w.transaksi.kode_valuta"></label>
                     <button type="button" x-show="w.transaksi.kode_asuransi === 'LN' && Number(w.transaksi.fob || 0) > 0"
                             @click="applyDefaultInsuranceHalfPercent()"
-                            class="text-[10px] font-bold text-[#0284c7] hover:underline cursor-pointer"
+                            class="text-[11px] font-bold text-[#0284c7] hover:underline cursor-pointer"
                             title="Hitung estimasi asuransi 0,5% dari FOB jika tanpa polis DN">
                         Est. 0,5%
                     </button>
@@ -169,10 +169,10 @@
                     class="mt-2 text-[11px] font-semibold text-[#0284c7] hover:underline cursor-pointer">
                 Samakan ke berat kotor
             </button>
-            <p x-show="Number(w.transaksi.bruto || 0) < Number(w.transaksi.netto || 0)" x-cloak class="text-[10px] font-bold text-rose-600 dark:text-rose-400 mt-1">
+            <p x-show="Number(w.transaksi.bruto || 0) < Number(w.transaksi.netto || 0)" x-cloak class="text-[11px] font-bold text-rose-600 dark:text-rose-400 mt-1">
                 ⚠ Berat Kotor (Bruto) wajib lebih besar atau sama dengan Berat Bersih (Netto)!
             </p>
-            <p x-show="Number(w.transaksi.bruto || 0) >= Number(w.transaksi.netto || 0) && parseFloat(w.transaksi.netto) !== parseFloat(w.transaksi.bruto)" class="text-[10px] text-amber-600 dark:text-amber-400 mt-1">
+            <p x-show="Number(w.transaksi.bruto || 0) >= Number(w.transaksi.netto || 0) && parseFloat(w.transaksi.netto) !== parseFloat(w.transaksi.bruto)" class="text-[11px] text-amber-600 dark:text-amber-400 mt-1">
                 Berat bersih berbeda dari berat kotor. Gunakan tombol di atas jika ingin menyamakan.
             </p>
         </div>

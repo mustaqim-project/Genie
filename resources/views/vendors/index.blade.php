@@ -49,22 +49,22 @@
     <!-- 2. Bento KPI Cards (Horizontal Snap Slider Mobile + Grid Desktop) -->
     <div class="flex gap-3 overflow-x-auto snap-x snap-mandatory no-scrollbar -mx-4 px-4 pb-1 sm:grid sm:grid-cols-2 lg:grid-cols-4 sm:overflow-visible sm:mx-0 sm:px-0 sm:pb-0 sm:gap-3.5">
         <div class="snap-start shrink-0 w-[220px] sm:w-auto bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] p-4 shadow-xs">
-            <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Total Vendor</div>
+            <div class="text-[11px] font-bold tracking-normal text-slate-400">Total Vendor</div>
             <div class="text-2xl font-bold font-mono text-slate-900 dark:text-white mt-1 tabular-nums">{{ $stats['total'] ?? $vendors->total() }}</div>
             <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Mitra terdaftar di sistem</div>
         </div>
         <div class="snap-start shrink-0 w-[220px] sm:w-auto bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] p-4 shadow-xs">
-            <div class="text-[11px] font-bold uppercase tracking-wider text-sky-600 dark:text-sky-400">Vendor Pelayaran</div>
+            <div class="text-[11px] font-bold tracking-normal text-sky-600 dark:text-sky-400">Vendor Pelayaran</div>
             <div class="text-2xl font-bold font-mono text-sky-600 dark:text-sky-400 mt-1 tabular-nums">{{ $stats['shipping'] ?? 0 }}</div>
             <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Shipping Line &amp; Penebusan DO</div>
         </div>
         <div class="snap-start shrink-0 w-[220px] sm:w-auto bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] p-4 shadow-xs">
-            <div class="text-[11px] font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">Vendor Pengiriman Truk</div>
+            <div class="text-[11px] font-bold tracking-normal text-amber-600 dark:text-amber-400">Vendor Pengiriman Truk</div>
             <div class="text-2xl font-bold font-mono text-amber-600 dark:text-amber-400 mt-1 tabular-nums">{{ $stats['trucking'] ?? 0 }}</div>
             <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Trailer, Wingbox, Fuso &amp; Inland</div>
         </div>
         <div class="snap-start shrink-0 w-[220px] sm:w-auto bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] p-4 shadow-xs">
-            <div class="text-[11px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">Vendor Aktif</div>
+            <div class="text-[11px] font-bold tracking-normal text-emerald-600 dark:text-emerald-400">Vendor Aktif</div>
             <div class="text-2xl font-bold font-mono text-emerald-600 dark:text-emerald-400 mt-1 tabular-nums">{{ $stats['active'] ?? 0 }}</div>
             <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Siap dipilih di DO &amp; Traffic</div>
         </div>
@@ -74,15 +74,15 @@
     <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] p-3.5 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div class="flex flex-wrap items-center gap-1.5">
             <a href="{{ route('vendors.index', array_filter(['search' => $search, 'status' => $statusFilter])) }}"
-               class="px-3 py-1.5 rounded-xl text-xs font-semibold transition-all {{ empty($vendorType) ? 'bg-sky-600 text-white shadow-xs' : 'bg-slate-100 dark:bg-white/[0.06] text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-white/[0.1]' }}">
+               class="px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors {{ empty($vendorType) ? 'bg-sky-600 text-white shadow-xs' : 'bg-slate-100 dark:bg-white/[0.06] text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-white/[0.1]' }}">
                 Semua ({{ $stats['total'] ?? 0 }})
             </a>
             <a href="{{ route('vendors.index', array_filter(['vendor_type' => 'SHIPPING_LINE', 'search' => $search, 'status' => $statusFilter])) }}"
-               class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all {{ $vendorType === 'SHIPPING_LINE' ? 'bg-sky-600 text-white shadow-xs' : 'bg-slate-100 dark:bg-white/[0.06] text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-white/[0.1]' }}">
+               class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors {{ $vendorType === 'SHIPPING_LINE' ? 'bg-sky-600 text-white shadow-xs' : 'bg-slate-100 dark:bg-white/[0.06] text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-white/[0.1]' }}">
                 <i data-lucide="ship" class="w-3.5 h-3.5"></i> Vendor Pelayaran ({{ $stats['shipping'] ?? 0 }})
             </a>
             <a href="{{ route('vendors.index', array_filter(['vendor_type' => 'TRUCKING', 'search' => $search, 'status' => $statusFilter])) }}"
-               class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all {{ $vendorType === 'TRUCKING' ? 'bg-amber-600 text-white shadow-xs' : 'bg-slate-100 dark:bg-white/[0.06] text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-white/[0.1]' }}">
+               class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors {{ $vendorType === 'TRUCKING' ? 'bg-amber-600 text-white shadow-xs' : 'bg-slate-100 dark:bg-white/[0.06] text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-white/[0.1]' }}">
                 <i data-lucide="truck" class="w-3.5 h-3.5"></i> Vendor Pengiriman Truk ({{ $stats['trucking'] ?? 0 }})
             </a>
         </div>
@@ -109,7 +109,7 @@
     <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] overflow-hidden shadow-xs">
         <div class="overflow-x-auto custom-scrollbar relative">
             <table class="w-full text-left text-xs text-slate-700 dark:text-slate-200 border-separate border-spacing-0 min-w-max whitespace-nowrap">
-                <thead class="bg-slate-50 dark:bg-white/[0.04] text-[10px] uppercase tracking-wider text-slate-500 dark:text-slate-400 font-bold border-b border-black/5 dark:border-white/10">
+                <thead class="bg-slate-50 dark:bg-white/[0.04] text-[11px] tracking-normal text-slate-500 dark:text-slate-400 font-bold border-b border-black/5 dark:border-white/10">
                     <tr>
                         <th class="px-5 py-3.5">Tipe &amp; Vendor</th>
                         <th class="px-5 py-3.5">PIC &amp; Kontak</th>
@@ -126,7 +126,7 @@
                         <tr class="hover:bg-slate-50/70 dark:hover:bg-white/[0.03] transition-colors">
                             <td class="px-5 py-3.5">
                                 <div class="flex items-center gap-2">
-                                    <span class="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase {{ $isTruck ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300' : 'bg-sky-500/15 text-sky-700 dark:text-sky-300' }}">
+                                    <span class="px-2 py-0.5 rounded-md text-[11px] font-bold uppercase {{ $isTruck ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300' : 'bg-sky-500/15 text-sky-700 dark:text-sky-300' }}">
                                         {{ $isTruck ? 'Truk' : 'Pelayaran' }}
                                     </span>
                                     <a href="{{ route('vendors.show', $vendor->id) }}" class="font-bold text-slate-900 dark:text-white hover:text-sky-600 dark:hover:text-sky-400 transition-colors">
@@ -160,9 +160,9 @@
                             </td>
                             <td class="px-5 py-3.5 text-center">
                                 @if($vendor->is_active)
-                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">Aktif</span>
+                                    <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">Aktif</span>
                                 @else
-                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/15 text-rose-700 dark:text-rose-300">Nonaktif</span>
+                                    <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-500/15 text-rose-700 dark:text-rose-300">Nonaktif</span>
                                 @endif
                             </td>
                             <td class="px-5 py-3.5 text-right whitespace-nowrap sticky right-0 z-10 bg-white/95 dark:bg-[#1C1C1E]/95 backdrop-blur-md border-l border-black/5 dark:border-white/10">
@@ -308,7 +308,7 @@
                 </div>
 
                 <div class="rounded-xl bg-slate-50 dark:bg-white/[0.04] border border-black/[0.05] dark:border-white/[0.08] p-3 space-y-2">
-                    <div class="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">Rekening Bank Pembayaran</div>
+                    <div class="text-[11px] font-bold tracking-normal text-slate-600 dark:text-slate-300">Rekening Bank Pembayaran</div>
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
                         <input type="text" name="bank_name" x-model="form.bank_name" placeholder="Nama Bank (BCA/Mandiri)" class="input-apple !h-8 !text-xs">
                         <input type="text" name="bank_account_no" x-model="form.bank_account_no" placeholder="Nomor Rekening" class="input-apple !h-8 !text-xs font-mono sm:col-span-2">

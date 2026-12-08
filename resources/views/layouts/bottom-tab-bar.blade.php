@@ -3,68 +3,68 @@
 <!-- Active on Mobile Screens (lg:hidden) - Thumb Zone Ergonomics   -->
 <!-- ============================================================== -->
 
-<nav class="lg:hidden fixed bottom-0 inset-x-0 bg-white/90 dark:bg-[#1C1C1E]/90 backdrop-blur-2xl border-t border-black/[0.08] dark:border-white/[0.08] z-40 px-2 py-1 flex items-center justify-around select-none safe-bottom transition-colors"
+<nav class="lg:hidden fixed bottom-0 inset-x-0 bg-white/90 dark:bg-[#1C1C1E]/90 backdrop-blur-2xl border-t border-black/[0.08] dark:border-white/[0.08] z-30 px-2 py-1 flex items-center justify-around select-none safe-bottom transition-colors"
      style="min-height: 56px;">
     
     <!-- 1. Dashboard -->
     <a href="{{ route('dashboard') }}" 
-       class="flex flex-col items-center justify-center flex-1 min-h-[44px] py-1 text-center transition-transform active:scale-95 group relative {{ request()->routeIs('dashboard') ? 'text-[#0284c7] font-semibold' : 'text-black/45 dark:text-white/45 hover:text-black dark:hover:text-white font-medium' }}">
+       class="flex flex-col items-center justify-center flex-1 min-h-[44px] py-1 text-center transition-colors active:scale-95 group relative {{ request()->routeIs('dashboard') ? 'text-[#0284c7] dark:text-[#0A84FF] font-semibold' : 'text-black/50 dark:text-white/50 hover:text-black dark:hover:text-white font-medium' }}">
         @if(request()->routeIs('dashboard'))
-            <span class="absolute -top-1 w-5 h-0.5 rounded-full bg-[#0284c7]"></span>
+            <span class="absolute -top-1 w-5 h-0.5 rounded-full bg-[#0284c7] dark:bg-[#0A84FF]"></span>
         @endif
         <i data-lucide="layout-grid" class="w-4 h-4 mb-0.5"></i>
-        <span class="text-[10px] tracking-tight">Beranda</span>
+        <span class="text-[11px]">Beranda</span>
     </a>
 
     <!-- 2. Dokumen Pabean (BC 2.0 / 3.0 / P01) -->
     @if(!auth()->check() || auth()->user()->hasPermission('document.view'))
     <a href="{{ route('core.document.index') }}" 
-       class="flex flex-col items-center justify-center flex-1 min-h-[44px] py-1 text-center transition-transform active:scale-95 group relative {{ request()->routeIs('core.document.*', 'bc20.*', 'bc30.*') ? 'text-[#0284c7] font-semibold' : 'text-black/45 dark:text-white/45 hover:text-black dark:hover:text-white font-medium' }}">
+       class="flex flex-col items-center justify-center flex-1 min-h-[44px] py-1 text-center transition-colors active:scale-95 group relative {{ request()->routeIs('core.document.*', 'bc20.*', 'bc30.*') ? 'text-[#0284c7] dark:text-[#0A84FF] font-semibold' : 'text-black/50 dark:text-white/50 hover:text-black dark:hover:text-white font-medium' }}">
         @if(request()->routeIs('core.document.*', 'bc20.*', 'bc30.*'))
-            <span class="absolute -top-1 w-5 h-0.5 rounded-full bg-[#0284c7]"></span>
+            <span class="absolute -top-1 w-5 h-0.5 rounded-full bg-[#0284c7] dark:bg-[#0A84FF]"></span>
         @endif
         <i data-lucide="file-text" class="w-4 h-4 mb-0.5"></i>
-        <span class="text-[10px] tracking-tight">Dokumen</span>
+        <span class="text-[11px]">Dokumen</span>
     </a>
     @endif
 
     <!-- 3. DO & Pelabuhan -->
     @if(!auth()->check() || auth()->user()->hasPermission('do.view') || auth()->user()->hasPermission('traffic.view'))
     <a href="{{ auth()->user()?->hasPermission('do.view') ? route('core.do.index') : route('core.traffic.index') }}" 
-       class="flex flex-col items-center justify-center flex-1 min-h-[44px] py-1 text-center transition-transform active:scale-95 group relative {{ request()->routeIs('core.do.*', 'core.traffic.*', 'do.*', 'traffic.*') ? 'text-[#0284c7] font-semibold' : 'text-black/45 dark:text-white/45 hover:text-black dark:hover:text-white font-medium' }}">
+       class="flex flex-col items-center justify-center flex-1 min-h-[44px] py-1 text-center transition-colors active:scale-95 group relative {{ request()->routeIs('core.do.*', 'core.traffic.*', 'do.*', 'traffic.*') ? 'text-[#0284c7] dark:text-[#0A84FF] font-semibold' : 'text-black/50 dark:text-white/50 hover:text-black dark:hover:text-white font-medium' }}">
         @if(request()->routeIs('core.do.*', 'core.traffic.*', 'do.*', 'traffic.*'))
-            <span class="absolute -top-1 w-5 h-0.5 rounded-full bg-[#0284c7]"></span>
+            <span class="absolute -top-1 w-5 h-0.5 rounded-full bg-[#0284c7] dark:bg-[#0A84FF]"></span>
         @endif
         <i data-lucide="truck" class="w-4 h-4 mb-0.5"></i>
-        <span class="text-[10px] tracking-tight">DO &amp; Traffic</span>
+        <span class="text-[11px]">DO &amp; Traffic</span>
     </a>
     @endif
 
     <!-- 4. Finance & Kas -->
     @if(!auth()->check() || auth()->user()->hasPermission('finance.view'))
     <a href="{{ route('finance.invoices.index') }}" 
-       class="flex flex-col items-center justify-center flex-1 min-h-[44px] py-1 text-center transition-transform active:scale-95 group relative {{ request()->routeIs('finance.*', 'accounting.*') ? 'text-[#0284c7] font-semibold' : 'text-black/45 dark:text-white/45 hover:text-black dark:hover:text-white font-medium' }}">
+       class="flex flex-col items-center justify-center flex-1 min-h-[44px] py-1 text-center transition-colors active:scale-95 group relative {{ request()->routeIs('finance.*', 'accounting.*') ? 'text-[#0284c7] dark:text-[#0A84FF] font-semibold' : 'text-black/50 dark:text-white/50 hover:text-black dark:hover:text-white font-medium' }}">
         @if(request()->routeIs('finance.*', 'accounting.*'))
-            <span class="absolute -top-1 w-5 h-0.5 rounded-full bg-[#0284c7]"></span>
+            <span class="absolute -top-1 w-5 h-0.5 rounded-full bg-[#0284c7] dark:bg-[#0A84FF]"></span>
         @endif
         <i data-lucide="wallet" class="w-4 h-4 mb-0.5"></i>
-        <span class="text-[10px] tracking-tight">Finance</span>
+        <span class="text-[11px]">Finance</span>
     </a>
     @endif
 
     <!-- 5. Native iOS Bottom Sheet Menu Trigger (FIX-27) -->
     <button type="button" 
             @click="mobileMenuOpen = true"
-            class="flex flex-col items-center justify-center flex-1 min-h-[44px] py-1 text-center text-black/45 dark:text-white/45 hover:text-black dark:hover:text-white transition-transform active:scale-95 cursor-pointer">
+            class="flex flex-col items-center justify-center flex-1 min-h-[44px] py-1 text-center text-black/50 dark:text-white/50 hover:text-black dark:hover:text-white transition-colors active:scale-95 cursor-pointer">
         <i data-lucide="grid" class="w-4 h-4 mb-0.5"></i>
-        <span class="text-[10px] tracking-tight">Modul</span>
+        <span class="text-[11px]">Modul</span>
     </button>
 </nav>
 
 <!-- iOS Native Bottom Sheet Menu Modal (FIX-27) -->
 <div x-show="mobileMenuOpen"
      x-cloak
-     class="fixed inset-0 z-50 lg:hidden flex flex-col justify-end"
+     class="fixed inset-0 z-[200] lg:hidden flex flex-col justify-end"
      @keydown.escape.window="mobileMenuOpen = false">
     <!-- Backdrop -->
     <div x-show="mobileMenuOpen"
@@ -100,46 +100,46 @@
         <!-- Quick Grid Modules -->
         <div class="grid grid-cols-4 gap-3 text-center">
             @if(!auth()->check() || auth()->user()->hasPermission('crm.view'))
-            <a href="{{ route('crm.index') }}" class="flex flex-col items-center gap-1.5 p-2.5 rounded-2xl bg-black/5 dark:bg-white/5 hover:bg-sky-50 dark:hover:bg-sky-950/40 transition">
-                <i data-lucide="users" class="w-5 h-5 text-sky-600 dark:text-sky-400"></i>
+            <a href="{{ route('crm.index') }}" class="flex flex-col items-center gap-1.5 p-2.5 rounded-2xl bg-black/[0.04] dark:bg-white/[0.06] hover:bg-black/[0.08] dark:hover:bg-white/[0.1] transition-colors">
+                <i data-lucide="users" class="w-5 h-5 text-black/75 dark:text-white/80"></i>
                 <span class="text-[11px] font-medium">CRM</span>
             </a>
             @endif
             @if(!auth()->check() || auth()->user()->hasPermission('hrm.view'))
-            <a href="{{ route('hrm.index') }}" class="flex flex-col items-center gap-1.5 p-2.5 rounded-2xl bg-black/5 dark:bg-white/5 hover:bg-sky-50 dark:hover:bg-sky-950/40 transition">
-                <i data-lucide="user-check" class="w-5 h-5 text-sky-600 dark:text-sky-400"></i>
+            <a href="{{ route('hrm.index') }}" class="flex flex-col items-center gap-1.5 p-2.5 rounded-2xl bg-black/[0.04] dark:bg-white/[0.06] hover:bg-black/[0.08] dark:hover:bg-white/[0.1] transition-colors">
+                <i data-lucide="user-check" class="w-5 h-5 text-black/75 dark:text-white/80"></i>
                 <span class="text-[11px] font-medium">HRM</span>
             </a>
             @endif
             @if(!auth()->check() || auth()->user()->hasAnyPermission(['crm.view', 'do.view', 'traffic.view', 'setting.view']))
-            <a href="{{ route('vendors.index') }}" class="flex flex-col items-center gap-1.5 p-2.5 rounded-2xl bg-black/5 dark:bg-white/5 hover:bg-sky-50 dark:hover:bg-sky-950/40 transition">
-                <i data-lucide="anchor" class="w-5 h-5 text-sky-600 dark:text-sky-400"></i>
+            <a href="{{ route('vendors.index') }}" class="flex flex-col items-center gap-1.5 p-2.5 rounded-2xl bg-black/[0.04] dark:bg-white/[0.06] hover:bg-black/[0.08] dark:hover:bg-white/[0.1] transition-colors">
+                <i data-lucide="anchor" class="w-5 h-5 text-black/75 dark:text-white/80"></i>
                 <span class="text-[11px] font-medium">Vendor</span>
             </a>
             @endif
             @if(!auth()->check() || auth()->user()->hasPermission('finance.view'))
-            <a href="{{ route('finance.cash-bank.index') }}" class="flex flex-col items-center gap-1.5 p-2.5 rounded-2xl bg-black/5 dark:bg-white/5 hover:bg-sky-50 dark:hover:bg-sky-950/40 transition">
-                <i data-lucide="landmark" class="w-5 h-5 text-sky-600 dark:text-sky-400"></i>
+            <a href="{{ route('finance.cash-bank.index') }}" class="flex flex-col items-center gap-1.5 p-2.5 rounded-2xl bg-black/[0.04] dark:bg-white/[0.06] hover:bg-black/[0.08] dark:hover:bg-white/[0.1] transition-colors">
+                <i data-lucide="landmark" class="w-5 h-5 text-black/75 dark:text-white/80"></i>
                 <span class="text-[11px] font-medium">Bank/Kas</span>
             </a>
             @endif
             @if(!auth()->check() || auth()->user()->hasPermission('crm.view'))
-            <a href="{{ route('whatsapp.index') }}" class="flex flex-col items-center gap-1.5 p-2.5 rounded-2xl bg-black/5 dark:bg-white/5 hover:bg-sky-50 dark:hover:bg-sky-950/40 transition">
-                <i data-lucide="message-circle" class="w-5 h-5 text-emerald-600 dark:text-emerald-400"></i>
+            <a href="{{ route('whatsapp.index') }}" class="flex flex-col items-center gap-1.5 p-2.5 rounded-2xl bg-black/[0.04] dark:bg-white/[0.06] hover:bg-black/[0.08] dark:hover:bg-white/[0.1] transition-colors">
+                <i data-lucide="message-circle" class="w-5 h-5 text-black/75 dark:text-white/80"></i>
                 <span class="text-[11px] font-medium">WhatsApp</span>
             </a>
-            <a href="{{ route('social-media.index') }}" class="flex flex-col items-center gap-1.5 p-2.5 rounded-2xl bg-black/5 dark:bg-white/5 hover:bg-sky-50 dark:hover:bg-sky-950/40 transition">
-                <i data-lucide="share-2" class="w-5 h-5 text-purple-600 dark:text-purple-400"></i>
+            <a href="{{ route('social-media.index') }}" class="flex flex-col items-center gap-1.5 p-2.5 rounded-2xl bg-black/[0.04] dark:bg-white/[0.06] hover:bg-black/[0.08] dark:hover:bg-white/[0.1] transition-colors">
+                <i data-lucide="share-2" class="w-5 h-5 text-black/75 dark:text-white/80"></i>
                 <span class="text-[11px] font-medium">Sosmed</span>
             </a>
             @endif
-            <a href="{{ route('todos.index') }}" class="flex flex-col items-center gap-1.5 p-2.5 rounded-2xl bg-black/5 dark:bg-white/5 hover:bg-sky-50 dark:hover:bg-sky-950/40 transition">
-                <i data-lucide="check-square" class="w-5 h-5 text-amber-600 dark:text-amber-400"></i>
+            <a href="{{ route('todos.index') }}" class="flex flex-col items-center gap-1.5 p-2.5 rounded-2xl bg-black/[0.04] dark:bg-white/[0.06] hover:bg-black/[0.08] dark:hover:bg-white/[0.1] transition-colors">
+                <i data-lucide="check-square" class="w-5 h-5 text-black/75 dark:text-white/80"></i>
                 <span class="text-[11px] font-medium">To-Do List</span>
             </a>
             @if(!auth()->check() || auth()->user()->hasPermission('setting.view') || auth()->user()->hasPermission('setting.manage'))
-            <a href="{{ route('settings.roles.index') }}" class="flex flex-col items-center gap-1.5 p-2.5 rounded-2xl bg-black/5 dark:bg-white/5 hover:bg-sky-50 dark:hover:bg-sky-950/40 transition">
-                <i data-lucide="shield" class="w-5 h-5 text-slate-600 dark:text-slate-400"></i>
+            <a href="{{ route('settings.roles.index') }}" class="flex flex-col items-center gap-1.5 p-2.5 rounded-2xl bg-black/[0.04] dark:bg-white/[0.06] hover:bg-black/[0.08] dark:hover:bg-white/[0.1] transition-colors">
+                <i data-lucide="shield" class="w-5 h-5 text-black/75 dark:text-white/80"></i>
                 <span class="text-[11px] font-medium">Akses</span>
             </a>
             @endif

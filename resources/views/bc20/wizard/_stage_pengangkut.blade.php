@@ -76,7 +76,7 @@
                 <div class="flex items-center justify-between mb-1">
                     <label class="block font-semibold text-slate-600 dark:text-slate-300">Bendera <span class="text-rose-500">*</span></label>
                     <button type="button" @click="detectCarrierLive()" :disabled="carrierDetecting"
-                            class="text-[10px] font-semibold text-emerald-600 dark:text-emerald-400 hover:underline cursor-pointer disabled:opacity-40"
+                            class="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 hover:underline cursor-pointer disabled:opacity-40"
                             x-text="carrierDetecting ? 'Mencari...' : 'Deteksi Auto'"></button>
                 </div>
                 <select x-model="w.pengangkut.bendera_kapal" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white">
@@ -96,7 +96,7 @@
                 <div class="flex items-center justify-between mb-1">
                     <label class="block font-semibold text-slate-600 dark:text-slate-300">Perkiraan Tanggal Tiba</label>
                     <button type="button" @click="detectCarrierLive()" :disabled="carrierDetecting"
-                            class="text-[10px] font-semibold text-[#0284c7] hover:underline cursor-pointer disabled:opacity-40"
+                            class="text-[11px] font-semibold text-[#0284c7] hover:underline cursor-pointer disabled:opacity-40"
                             x-text="carrierDetecting ? 'Mencari...' : 'Sync ETA Live'"></button>
                 </div>
                 <input type="date" x-ref="tanggalTibaInput" x-model="w.pengangkut.tanggal_tiba" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white">
@@ -108,15 +108,15 @@
                      :class="carrierRadar.is_estimated ? 'bg-amber-50/70 dark:bg-amber-950/25 border-amber-200 dark:border-amber-800/50' : 'bg-emerald-50/70 dark:bg-emerald-950/25 border-emerald-200 dark:border-emerald-800/50'">
                     <div class="flex items-center justify-between gap-2">
                         <span class="font-bold text-slate-800 dark:text-white" x-text="carrierRadar.status"></span>
-                        <span class="px-2 py-0.5 rounded-full text-[9px] font-bold uppercase"
+                        <span class="px-2 py-0.5 rounded-full text-[11px] font-bold uppercase"
                               :class="carrierRadar.is_estimated ? 'bg-amber-200/80 text-amber-900' : 'bg-emerald-200/80 text-emerald-900'"
                               x-text="carrierRadar.badge"></span>
                     </div>
                     <div class="text-slate-600 dark:text-slate-300 space-y-0.5">
                         <template x-if="carrierRadar.flag">
                             <div>Bendera: <strong class="font-mono" x-text="carrierRadar.flag + (carrierRadar.flag_name ? ' - ' + carrierRadar.flag_name : '')"></strong>
-                                <template x-if="carrierRadar.imo"><span class="ml-1.5 font-mono text-[10px] text-slate-500" x-text="'IMO ' + carrierRadar.imo"></span></template>
-                                <template x-if="carrierRadar.mmsi"><span class="ml-1.5 font-mono text-[10px] text-slate-500" x-text="'MMSI ' + carrierRadar.mmsi"></span></template>
+                                <template x-if="carrierRadar.imo"><span class="ml-1.5 font-mono text-[11px] text-slate-500" x-text="'IMO ' + carrierRadar.imo"></span></template>
+                                <template x-if="carrierRadar.mmsi"><span class="ml-1.5 font-mono text-[11px] text-slate-500" x-text="'MMSI ' + carrierRadar.mmsi"></span></template>
                             </div>
                         </template>
                         <template x-if="carrierRadar.position">
@@ -129,7 +129,7 @@
                             <span x-show="carrierRadar.position?.speed_knots !== null && carrierRadar.position?.speed_knots !== undefined" x-text="carrierRadar.position.speed_knots + ' Knots • '"></span>
                             <span x-text="'ETA/ATA: ' + (carrierRadar.eta_display || '-')"></span>
                         </div>
-                        <div class="text-[10px] text-slate-500 dark:text-slate-400" x-text="'Sumber: ' + (carrierRadar.source || '-')"></div>
+                        <div class="text-[11px] text-slate-500 dark:text-slate-400" x-text="'Sumber: ' + (carrierRadar.source || '-')"></div>
                         <template x-if="carrierRadar.arrival_date_ymd || carrierRadar.eta_date_ymd || carrierRadar.actual_arrival_date_ymd">
                             <div class="pt-1.5 flex flex-wrap items-center gap-1.5"
                                  x-data="{ get primaryDate() { return carrierRadar.arrival_date_ymd || carrierRadar.eta_date_ymd || carrierRadar.actual_arrival_date_ymd; } }">
@@ -139,7 +139,7 @@
                                         :class="w.pengangkut.tanggal_tiba === primaryDate
                                             ? 'bg-emerald-600 text-white border-emerald-600 shadow-2xs'
                                             : 'bg-white dark:bg-[#2C2C2E] text-emerald-700 dark:text-emerald-300 border-emerald-300 dark:border-emerald-700 hover:bg-emerald-100/70 dark:hover:bg-emerald-900/40'"
-                                        class="px-2.5 py-1 rounded-lg border text-[10px] font-semibold inline-flex items-center gap-1 cursor-pointer disabled:opacity-40 transition-colors"
+                                        class="px-2.5 py-1 rounded-lg border text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer disabled:opacity-40 transition-colors"
                                         x-text="w.pengangkut.tanggal_tiba === primaryDate
                                             ? ('Terpasang: ' + formatYmdToId(primaryDate))
                                             : ((carrierRadar.is_arrived && carrierRadar.actual_arrival_date_ymd ? 'Pakai ATA API (' : 'Pakai ETA API (') + formatYmdToId(primaryDate) + ')')">
@@ -151,7 +151,7 @@
                                             :class="w.pengangkut.tanggal_tiba === carrierRadar.eta_date_ymd
                                                 ? 'bg-[#0284c7] text-white border-[#0284c7] shadow-2xs'
                                                 : 'bg-white dark:bg-[#2C2C2E] text-[#0284c7] dark:text-sky-300 border-sky-300 dark:border-sky-700 hover:bg-sky-50 dark:hover:bg-sky-900/30'"
-                                            class="px-2.5 py-1 rounded-lg border text-[10px] font-semibold inline-flex items-center gap-1 cursor-pointer disabled:opacity-40 transition-colors"
+                                            class="px-2.5 py-1 rounded-lg border text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer disabled:opacity-40 transition-colors"
                                             x-text="w.pengangkut.tanggal_tiba === carrierRadar.eta_date_ymd
                                                 ? ('Terpasang ETA AIS: ' + formatYmdToId(carrierRadar.eta_date_ymd))
                                                 : ('Pakai ETA AIS (' + formatYmdToId(carrierRadar.eta_date_ymd) + ')')">
@@ -216,7 +216,7 @@
                 <div class="flex items-center justify-between mb-1">
                     <label class="block font-semibold text-slate-600 dark:text-slate-300">Tempat Penimbunan (TPS)</label>
                     <button type="button" @click="manualTps = !manualTps"
-                            class="text-[10px] font-semibold text-[#0284c7] hover:underline cursor-pointer"
+                            class="text-[11px] font-semibold text-[#0284c7] hover:underline cursor-pointer"
                             x-text="manualTps ? 'Pilih Daftar' : 'Ketik Manual'"></button>
                 </div>
                 <select x-show="!manualTps"
@@ -245,11 +245,11 @@
                 <div class="flex items-center gap-2 p-2 rounded-xl border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-[#2C2C2E]">
                     <input type="file" accept=".pdf,.png,.jpg,.jpeg" @change="handleWizardDocUpload($event, 'noa')" class="text-[11px] w-full text-slate-600 dark:text-slate-300">
                     <button type="button" x-show="w.pengangkut.noa_document_id" @click="previewByDocId(w.pengangkut.noa_document_id)"
-                            class="px-2 py-1 rounded-lg bg-[#0284c7]/10 text-[#0284c7] font-semibold text-[10px] shrink-0 cursor-pointer">
+                            class="px-2 py-1 rounded-lg bg-[#0284c7]/10 text-[#0284c7] font-semibold text-[11px] shrink-0 cursor-pointer">
                         Preview NOA
                     </button>
                 </div>
-                <span class="text-[10px] text-slate-400">Ukuran file maksimum: 10MB</span>
+                <span class="text-[11px] text-slate-400">Ukuran file maksimum: 10MB</span>
             </div>
         </div>
     </div>

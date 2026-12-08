@@ -9,7 +9,7 @@
 <body class="bg-slate-50 text-slate-800 min-h-screen py-8 px-4">
     <div class="max-w-2xl mx-auto bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-5">
         <div class="border-b border-slate-100 pb-4">
-            <span class="text-xs font-bold uppercase tracking-wider text-sky-600">GENIE Trucking Vendor Portal</span>
+            <span class="text-xs font-bold tracking-normal text-sky-600">GENIE Trucking Vendor Portal</span>
             <h1 class="text-xl font-bold text-slate-900 mt-1">Penugasan Armada &amp; Upload Berkas</h1>
             <p class="text-xs text-slate-500 mt-1">
                 Vendor: <strong>{{ $portal->vendor_name }}</strong> • Proyek: <strong>{{ $portal->shipment?->project_no }}</strong> • B/L: {{ $portal->shipment?->nomor_bl_awb ?? '-' }}

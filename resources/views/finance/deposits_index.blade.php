@@ -24,7 +24,7 @@
     <div class="flex gap-3 overflow-x-auto snap-x snap-mandatory no-scrollbar -mx-4 px-4 pb-1 sm:grid sm:grid-cols-3 sm:overflow-visible sm:mx-0 sm:px-0 sm:pb-0 sm:gap-4">
         <div class="bg-white dark:bg-[#1C1C1E] p-5 rounded-2xl border border-black/[0.06] dark:border-white/[0.08] shadow-xs">
             <div class="flex items-center justify-between mb-2">
-                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Saldo Deposit Aktif</span>
+                <span class="text-[11px] font-bold tracking-normal text-slate-500">Saldo Deposit Aktif</span>
                 <span class="p-2 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
                     <i data-lucide="wallet" class="w-4 h-4"></i>
                 </span>
@@ -37,7 +37,7 @@
 
         <div class="bg-white dark:bg-[#1C1C1E] p-5 rounded-2xl border border-black/[0.06] dark:border-white/[0.08] shadow-xs">
             <div class="flex items-center justify-between mb-2">
-                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Total Akumulasi Deposit Masuk</span>
+                <span class="text-[11px] font-bold tracking-normal text-slate-500">Total Akumulasi Deposit Masuk</span>
                 <span class="p-2 rounded-xl bg-sky-500/10 text-[#0284c7]">
                     <i data-lucide="arrow-down-circle" class="w-4 h-4"></i>
                 </span>
@@ -50,7 +50,7 @@
 
         <div class="bg-white dark:bg-[#1C1C1E] p-5 rounded-2xl border border-black/[0.06] dark:border-white/[0.08] shadow-xs">
             <div class="flex items-center justify-between mb-2">
-                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Total Deposit Terpakai</span>
+                <span class="text-[11px] font-bold tracking-normal text-slate-500">Total Deposit Terpakai</span>
                 <span class="p-2 rounded-xl bg-indigo-500/10 text-indigo-600">
                     <i data-lucide="arrow-up-right" class="w-4 h-4"></i>
                 </span>
@@ -105,7 +105,7 @@
                             <td class="py-3 px-4 font-mono font-bold text-[#0284c7]">{{ $d->deposit_no }}</td>
                             <td class="py-3 px-4 font-semibold text-slate-900 dark:text-white">
                                 {{ $d->client->name ?? '-' }}
-                                <div class="text-[10px] text-slate-400 font-normal">NPWP: {{ $d->client->npwp ?? '-' }}</div>
+                                <div class="text-[11px] text-slate-400 font-normal">NPWP: {{ $d->client->npwp ?? '-' }}</div>
                             </td>
                             <td class="py-3 px-4 text-slate-600 dark:text-slate-300">{{ $d->tanggal->format('d/m/Y') }}</td>
                             <td class="py-3 px-4 text-right font-mono font-bold text-slate-900 dark:text-white">
@@ -116,10 +116,10 @@
                             </td>
                             <td class="py-3 px-4 text-slate-600 dark:text-slate-300">
                                 <div>{{ $d->metode_pembayaran }} {{ $d->bank_name ? "({$d->bank_name})" : '' }}</div>
-                                <div class="font-mono text-[10px] text-slate-400">{{ $d->nomor_referensi_bank ?: '-' }}</div>
+                                <div class="font-mono text-[11px] text-slate-400">{{ $d->nomor_referensi_bank ?: '-' }}</div>
                             </td>
                             <td class="py-3 px-4 text-center">
-                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold font-mono {{ $d->status === 'CONFIRMED' ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400' : 'bg-slate-500/10 text-slate-500' }}">
+                                <span class="px-2 py-0.5 rounded-full text-[11px] font-bold font-mono {{ $d->status === 'CONFIRMED' ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400' : 'bg-slate-500/10 text-slate-500' }}">
                                     {{ $d->status }}
                                 </span>
                             </td>

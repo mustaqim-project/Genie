@@ -15,7 +15,7 @@
 
                 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                     @foreach($shipment->documents as $doc)
-                        <div class="p-4 rounded-2xl border transition-all flex flex-col justify-between
+                        <div class="p-4 rounded-2xl border transition-colors flex flex-col justify-between
                             @if($doc->status === 'VERIFIED') bg-emerald-50/40 dark:bg-emerald-950/20 border-emerald-200/80 dark:border-emerald-800/40
                             @elseif($doc->status === 'UPLOADED') bg-[#0284c7]/5 dark:bg-[#0284c7]/10 border-[#0284c7]/20
                             @elseif($doc->status === 'REJECTED') bg-rose-50/40 dark:bg-rose-950/20 border-rose-200/80 dark:border-rose-900/40
@@ -26,7 +26,7 @@
                                     <span class="font-mono font-bold text-xs text-slate-800 dark:text-white">
                                         {{ $doc->jenis_dokumen }}
                                     </span>
-                                    <span class="px-2.5 py-0.5 rounded-full text-[10px] font-semibold font-mono
+                                    <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold font-mono
                                         @if($doc->status === 'VERIFIED') bg-emerald-100 dark:bg-emerald-900/40 text-emerald-800 dark:text-emerald-300 border border-emerald-300/60
                                         @elseif($doc->status === 'UPLOADED') bg-[#0284c7]/15 text-[#0284c7] border border-[#0284c7]/30
                                         @elseif($doc->status === 'REJECTED') bg-rose-100 dark:bg-rose-900/40 text-rose-800 dark:text-rose-300 border border-rose-300/60
@@ -55,7 +55,7 @@
                                 <form action="{{ route('core.document.upload-document', $shipment->id) }}" method="POST" enctype="multipart/form-data" class="flex items-center gap-2">
                                     @csrf
                                     <input type="hidden" name="document_type" value="{{ $doc->jenis_dokumen }}">
-                                    <input type="file" name="document_file" required class="text-[10px] text-slate-500 dark:text-slate-400 w-full file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-[10px] file:font-semibold file:bg-black/5 dark:file:bg-white/10 file:text-slate-700 dark:file:text-slate-200 hover:file:bg-black/10">
+                                    <input type="file" name="document_file" required class="text-[11px] text-slate-500 dark:text-slate-400 w-full file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-[11px] file:font-semibold file:bg-black/5 dark:file:bg-white/10 file:text-slate-700 dark:file:text-slate-200 hover:file:bg-black/10">
                                     <button type="submit" class="btn-apple-filled px-2.5 py-1 text-[11px] shrink-0">
                                         Upload
                                     </button>
@@ -89,7 +89,7 @@
                                         @if($doc->status === 'UPLOADED')
                                         <form action="{{ route('core.document.verify-document', [$shipment->id, $doc->id]) }}" method="POST">
                                             @csrf
-                                            <button type="submit" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-[10px] transition-colors flex items-center gap-1 shadow-2xs">
+                                            <button type="submit" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-[11px] transition-colors flex items-center gap-1 shadow-2xs">
                                                 <i data-lucide="check" class="w-3 h-3"></i>
                                                 <span>Setujui</span>
                                             </button>
@@ -122,7 +122,7 @@
                 @if($shipment->itemCustomsDocuments->isNotEmpty())
                     <div class="border border-black/[0.06] dark:border-white/[0.08] rounded-2xl overflow-x-auto">
                         <table class="w-full text-left text-xs">
-                            <thead class="bg-black/[0.02] dark:bg-white/[0.02] text-slate-500 dark:text-slate-400 font-semibold uppercase text-[10px] tracking-wider border-b border-black/[0.06] dark:border-white/[0.06]">
+                            <thead class="bg-black/[0.02] dark:bg-white/[0.02] text-slate-500 dark:text-slate-400 font-semibold text-[11px] tracking-normal border-b border-black/[0.06] dark:border-white/[0.06]">
                                 <tr>
                                     <th class="p-3.5">Kode &amp; Nama Dokumen</th>
                                     <th class="p-3.5">Item Kargo Terkait</th>
@@ -147,11 +147,11 @@
                                         <td class="p-3.5 font-mono text-slate-800 dark:text-slate-200">
                                             {{ $customDoc->nomor_dokumen ?? 'Belum ada nomor' }}
                                             @if($customDoc->tanggal_dokumen)
-                                                <div class="text-[10px] text-slate-400 dark:text-slate-500 font-sans tabular-nums">{{ $customDoc->tanggal_dokumen->format('d/m/Y') }}</div>
+                                                <div class="text-[11px] text-slate-400 dark:text-slate-500 font-sans tabular-nums">{{ $customDoc->tanggal_dokumen->format('d/m/Y') }}</div>
                                             @endif
                                         </td>
                                         <td class="p-3.5">
-                                            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-semibold font-mono
+                                            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold font-mono
                                                 @if($customDoc->status === 'VERIFIED') bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-200/80
                                                 @elseif($customDoc->status === 'UPLOADED') bg-[#0284c7]/10 text-[#0284c7] border border-[#0284c7]/20
                                                 @else bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-400 border border-amber-200/80 @endif">

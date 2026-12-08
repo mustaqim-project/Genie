@@ -33,7 +33,7 @@
         <!-- Total Omzet (Termasuk Jasa + Rembes Masuk) -->
         <div class="bg-white dark:bg-[#1C1C1E] p-5 rounded-2xl border border-black/[0.06] dark:border-white/[0.08] shadow-xs">
             <div class="flex items-center justify-between mb-3">
-                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Total Omzet (Jasa + Rembes)</span>
+                <span class="text-[11px] font-bold tracking-normal text-slate-500 dark:text-slate-400">Total Omzet (Jasa + Rembes)</span>
                 <span class="p-2 rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400">
                     <i data-lucide="trending-up" class="w-4 h-4"></i>
                 </span>
@@ -49,7 +49,7 @@
         <!-- Rincian Rembes Masuk -->
         <div class="bg-amber-50/60 dark:bg-amber-950/20 p-5 rounded-2xl border border-amber-200/80 dark:border-amber-800/30 shadow-xs">
             <div class="flex items-center justify-between mb-3">
-                <span class="text-[10px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-300">Rincian Rembes Masuk</span>
+                <span class="text-[11px] font-bold tracking-normal text-amber-700 dark:text-amber-300">Rincian Rembes Masuk</span>
                 <span class="p-2 rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400">
                     <i data-lucide="repeat" class="w-4 h-4"></i>
                 </span>
@@ -65,7 +65,7 @@
         <!-- Total Beban Biaya Dikeluarkan + HPP -->
         <div class="bg-white dark:bg-[#1C1C1E] p-5 rounded-2xl border border-black/[0.06] dark:border-white/[0.08] shadow-xs">
             <div class="flex items-center justify-between mb-3">
-                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Total Biaya Dikeluarkan</span>
+                <span class="text-[11px] font-bold tracking-normal text-slate-500 dark:text-slate-400">Total Biaya Dikeluarkan</span>
                 <span class="p-2 rounded-xl bg-rose-500/10 text-rose-600 dark:text-rose-400">
                     <i data-lucide="credit-card" class="w-4 h-4"></i>
                 </span>
@@ -81,7 +81,7 @@
         <!-- Total Gross Profit -->
         <div class="bg-white dark:bg-[#1C1C1E] p-5 rounded-2xl border border-black/[0.06] dark:border-white/[0.08] shadow-xs">
             <div class="flex items-center justify-between mb-3">
-                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Gross / Net Profit</span>
+                <span class="text-[11px] font-bold tracking-normal text-slate-500 dark:text-slate-400">Gross / Net Profit</span>
                 <span class="p-2 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
                     <i data-lucide="coins" class="w-4 h-4"></i>
                 </span>
@@ -97,7 +97,7 @@
         <!-- Margin Rata-rata -->
         <div class="bg-white dark:bg-[#1C1C1E] p-5 rounded-2xl border border-black/[0.06] dark:border-white/[0.08] shadow-xs">
             <div class="flex items-center justify-between mb-3">
-                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Margin Laba</span>
+                <span class="text-[11px] font-bold tracking-normal text-slate-500 dark:text-slate-400">Margin Laba</span>
                 <span class="p-2 rounded-xl bg-purple-500/10 text-purple-600 dark:text-purple-400">
                     <i data-lucide="percent" class="w-4 h-4"></i>
                 </span>
@@ -177,7 +177,7 @@
         <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse text-xs">
                 <thead>
-                    <tr class="border-b border-black/[0.06] dark:border-white/[0.08] bg-slate-50/60 dark:bg-neutral-800/40 text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                    <tr class="border-b border-black/[0.06] dark:border-white/[0.08] bg-slate-50/60 dark:bg-neutral-800/40 text-[11px] font-semibold text-slate-500 dark:text-slate-400 tracking-normal">
                         <th class="py-3 px-4">No. Job & Tanggal</th>
                         <th class="py-3 px-4">Klien & Layanan</th>
                         <th class="py-3 px-4">B/L / AWB & No Aju</th>
@@ -210,19 +210,19 @@
                         <tr class="hover:bg-slate-50/80 dark:hover:bg-neutral-800/30 transition-colors">
                             <td class="py-3 px-4">
                                 <span class="font-bold text-slate-900 dark:text-white">{{ $shipment->project_no ?? 'SHIP-'.$shipment->id }}</span>
-                                <div class="text-[10px] text-slate-400 mt-0.5">{{ $shipment->created_at ? $shipment->created_at->format('d M Y') : '-' }}</div>
+                                <div class="text-[11px] text-slate-400 mt-0.5">{{ $shipment->created_at ? $shipment->created_at->format('d M Y') : '-' }}</div>
                             </td>
                             <td class="py-3 px-4">
                                 <span class="font-semibold text-slate-800 dark:text-slate-200">{{ $shipment->client->nama_perusahaan ?? 'Non-Client' }}</span>
                                 <div class="mt-0.5">
-                                    <span class="text-[9px] font-bold px-1.5 py-0.5 rounded {{ $shipment->type == 'IMPORT' ? 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300' : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300' }}">
+                                    <span class="text-[11px] font-bold px-1.5 py-0.5 rounded {{ $shipment->type == 'IMPORT' ? 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300' : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300' }}">
                                         {{ $shipment->type ?? 'IMPORT' }}
                                     </span>
                                 </div>
                             </td>
                             <td class="py-3 px-4 font-mono text-[11px]">
                                 <div>{{ $shipment->bl_number ?? $shipment->m_awb ?? '-' }}</div>
-                                <div class="text-[10px] text-slate-400">{{ $shipment->nomor_aju ?? 'Aju: -' }}</div>
+                                <div class="text-[11px] text-slate-400">{{ $shipment->nomor_aju ?? 'Aju: -' }}</div>
                             </td>
                             <td class="py-3 px-4 text-right font-semibold text-blue-600 dark:text-blue-400">
                                 Rp {{ number_format($rev, 0, ',', '.') }}
@@ -243,7 +243,7 @@
                                 Rp {{ number_format($profit, 0, ',', '.') }}
                             </td>
                             <td class="py-3 px-4 text-center">
-                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold {{ $margin >= 20 ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400' : ($margin >= 5 ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400' : 'bg-rose-100 text-rose-700 dark:bg-rose-900/30 dark:text-rose-400') }}">
+                                <span class="px-2 py-0.5 rounded-full text-[11px] font-bold {{ $margin >= 20 ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400' : ($margin >= 5 ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400' : 'bg-rose-100 text-rose-700 dark:bg-rose-900/30 dark:text-rose-400') }}">
                                     {{ $margin }}%
                                 </span>
                             </td>

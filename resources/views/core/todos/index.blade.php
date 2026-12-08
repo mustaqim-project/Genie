@@ -61,7 +61,7 @@
         <div class="bg-white dark:bg-neutral-900/60 backdrop-blur-xl border border-slate-200 dark:border-neutral-800/80 rounded-2xl p-4 flex flex-col">
             <div class="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-neutral-800 mb-4">
                 <div class="flex items-center gap-2">
-                    <span class="w-2.5 h-2.5 rounded-full bg-blue-400 animate-pulse"></span>
+                    <span class="w-2.5 h-2.5 rounded-full bg-blue-400"></span>
                     <h3 class="font-semibold text-sm text-slate-800 dark:text-neutral-200">Sedang Dikerjakan</h3>
                 </div>
                 <span class="text-xs px-2 py-0.5 rounded-md bg-slate-100 dark:bg-neutral-800 text-slate-600 dark:text-neutral-400 font-mono">{{ $kanban['IN_PROGRESS']->count() }}</span>

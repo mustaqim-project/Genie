@@ -1,6 +1,6 @@
 <div class="bg-slate-50 dark:bg-neutral-950/70 border border-slate-200 dark:border-neutral-800/80 rounded-xl p-3.5 space-y-3 hover:border-slate-300 dark:hover:border-neutral-700 transition">
     <div class="flex items-start justify-between gap-2">
-        <span class="px-2 py-0.5 rounded text-[10px] font-semibold tracking-wide uppercase
+        <span class="px-2 py-0.5 rounded text-[11px] font-semibold tracking-wide uppercase
             @if($todo->priority === 'URGENT') bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20
             @elseif($todo->priority === 'HIGH') bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20
             @elseif($todo->priority === 'LOW') bg-slate-200 dark:bg-neutral-800 text-slate-600 dark:text-neutral-400
@@ -24,7 +24,7 @@
     </div>
 
     @if($todo->shipment)
-        <div class="inline-flex items-center gap-1.5 px-2 py-1 rounded bg-white dark:bg-neutral-900 border border-slate-200 dark:border-neutral-800 text-[10px] text-indigo-600 dark:text-indigo-400">
+        <div class="inline-flex items-center gap-1.5 px-2 py-1 rounded bg-white dark:bg-neutral-900 border border-slate-200 dark:border-neutral-800 text-[11px] text-indigo-600 dark:text-indigo-400">
             <span class="w-1.5 h-1.5 rounded-full bg-indigo-500"></span>
             {{ $todo->shipment->project_no }}
         </div>
@@ -38,12 +38,12 @@
             $pct = round(($doneCount / $totalCount) * 100);
         @endphp
         <div class="space-y-1.5" data-todo-checklist-box="{{ $todo->id }}">
-            <div class="flex items-center justify-between text-[10px] text-slate-500 dark:text-neutral-400">
+            <div class="flex items-center justify-between text-[11px] text-slate-500 dark:text-neutral-400">
                 <span>Checklist</span>
                 <span class="font-mono" data-checklist-counter>{{ $doneCount }}/{{ $totalCount }} ({{ $pct }}%)</span>
             </div>
             <div class="w-full h-1.5 bg-slate-200 dark:bg-neutral-900 rounded-full overflow-hidden">
-                <div class="h-full bg-emerald-500 rounded-full transition-all" data-checklist-bar style="width: {{ $pct }}%"></div>
+                <div class="h-full bg-emerald-500 rounded-full transition-colors" data-checklist-bar style="width: {{ $pct }}%"></div>
             </div>
             <div class="space-y-1 pt-1">
                 @foreach($todo->checklists as $chk)
@@ -62,7 +62,7 @@
     <!-- Footer Card: Assignee, Delegate & Action -->
     <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-200 dark:border-neutral-800/80">
         <div class="flex items-center gap-1.5 min-w-0">
-            <div class="w-5 h-5 rounded-full bg-slate-200 dark:bg-neutral-800 text-slate-700 dark:text-neutral-300 text-[10px] flex items-center justify-center font-bold shrink-0">
+            <div class="w-5 h-5 rounded-full bg-slate-200 dark:bg-neutral-800 text-slate-700 dark:text-neutral-300 text-[11px] flex items-center justify-center font-bold shrink-0">
                 {{ substr($todo->assignee?->name ?? 'U', 0, 1) }}
             </div>
             <span class="text-[11px] text-slate-700 dark:text-neutral-300 font-medium truncate">{{ $todo->assignee?->name ?? 'Belum Ditugaskan' }}</span>

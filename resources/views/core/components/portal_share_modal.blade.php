@@ -20,7 +20,7 @@
         <div class="p-3.5 rounded-[14px] bg-slate-50 dark:bg-white/[0.04] border border-black/5 dark:border-white/5 text-[12px] space-y-1.5">
             <div class="flex items-center justify-between">
                 <span class="text-black/50 dark:text-white/50">Status Akses:</span>
-                <span id="sps_status_badge" class="font-bold px-2 py-0.5 rounded-full text-[10px] font-mono bg-black/10 text-black/60">BELUM DIBUAT</span>
+                <span id="sps_status_badge" class="font-bold px-2 py-0.5 rounded-full text-[11px] font-mono bg-black/10 text-black/60">BELUM DIBUAT</span>
             </div>
             <div class="flex items-center justify-between">
                 <span class="text-black/50 dark:text-white/50">Masa Berlaku Timer:</span>
@@ -47,12 +47,12 @@
 
         <div class="grid grid-cols-2 gap-2.5 pt-1">
             <a id="sps_wa_link" href="#" target="_blank"
-               class="flex items-center justify-center gap-2 h-9 rounded-[10px] bg-[#34C759] hover:bg-[#2EB84F] text-white text-[12px] font-semibold transition-all">
+               class="flex items-center justify-center gap-2 h-9 rounded-[10px] bg-[#34C759] hover:bg-[#2EB84F] text-white text-[12px] font-semibold transition-colors">
                 <i data-lucide="message-circle" class="w-4 h-4"></i>
                 <span>Kirim WhatsApp</span>
             </a>
             <a id="sps_preview_link" href="#" target="_blank"
-               class="flex items-center justify-center gap-2 h-9 rounded-[10px] bg-black/[0.05] dark:bg-white/[0.08] hover:bg-black/[0.1] text-black dark:text-white text-[12px] font-semibold transition-all">
+               class="flex items-center justify-center gap-2 h-9 rounded-[10px] bg-black/[0.05] dark:bg-white/[0.08] hover:bg-black/[0.1] text-black dark:text-white text-[12px] font-semibold transition-colors">
                 <i data-lucide="external-link" class="w-4 h-4"></i>
                 <span>Buka Pratinjau</span>
             </a>
@@ -112,13 +112,13 @@
         const badge = document.getElementById('sps_status_badge');
         if (state.isActive) {
             badge.textContent = 'AKTIF';
-            badge.className = 'font-bold px-2 py-0.5 rounded-full text-[10px] font-mono bg-[#34C759]/15 text-[#248A3D] dark:text-[#30D158]';
+            badge.className = 'font-bold px-2 py-0.5 rounded-full text-[11px] font-mono bg-[#34C759]/15 text-[#248A3D] dark:text-[#30D158]';
         } else if (state.portalStatus === 'EXPIRED') {
             badge.textContent = 'KEDALUWARSA';
-            badge.className = 'font-bold px-2 py-0.5 rounded-full text-[10px] font-mono bg-[#FF3B30]/15 text-[#C41E17] dark:text-[#FF453A]';
+            badge.className = 'font-bold px-2 py-0.5 rounded-full text-[11px] font-mono bg-[#FF3B30]/15 text-[#C41E17] dark:text-[#FF453A]';
         } else {
             badge.textContent = 'BELUM DIBUAT';
-            badge.className = 'font-bold px-2 py-0.5 rounded-full text-[10px] font-mono bg-black/10 dark:bg-white/10 text-black/60 dark:text-white/60';
+            badge.className = 'font-bold px-2 py-0.5 rounded-full text-[11px] font-mono bg-black/10 dark:bg-white/10 text-black/60 dark:text-white/60';
         }
 
         document.getElementById('sps_expires_text').textContent = state.expiresAt || 'Belum diatur';

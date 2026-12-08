@@ -34,7 +34,7 @@
         </div>
 
         <div class="space-y-2">
-            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#FF3B30]/10 text-[#FF3B30] uppercase tracking-wider font-mono">
+            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#FF3B30]/10 text-[#FF3B30] tracking-normal font-mono">
                 Akses Kedaluwarsa
             </span>
             <h1 class="text-[20px] font-bold text-slate-900 dark:text-white tracking-tight">
@@ -58,7 +58,7 @@
         <div class="pt-2 space-y-2.5">
             <a href="https://wa.me/6281234567890?text={{ urlencode('Halo Tim Agung Trans Solusindo, mohon bantuan untuk menerbitkan link portal pelacakan baru untuk pengapalan kargo kami karena tautan sebelumnya telah kedaluwarsa. Terima kasih.') }}"
                target="_blank"
-               class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-[12px] bg-[#34C759] hover:bg-[#2EB84F] text-white text-[13px] font-semibold transition-all shadow-sm active:scale-98">
+               class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-[12px] bg-[#34C759] hover:bg-[#2EB84F] text-white text-[13px] font-semibold transition-colors shadow-sm active:scale-98">
                 <i data-lucide="message-circle" class="w-4 h-4"></i>
                 <span>Minta Tautan Baru via WhatsApp</span>
             </a>

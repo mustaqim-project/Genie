@@ -42,16 +42,16 @@
     <!-- 2. QUICK ACCESS HUB (OMNICHANNEL DEDICATED MODULES) -->
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4 mb-6">
         <!-- Module 1: Kotak Masuk Terpadu -->
-        <a href="{{ route('inbox.index') }}" class="group p-4 sm:p-5 rounded-3xl bg-white border border-slate-200/80 shadow-xs hover:border-emerald-300 hover:shadow-md transition-all flex flex-col justify-between">
+        <a href="{{ route('inbox.index') }}" class="group p-4 sm:p-5 rounded-3xl bg-white border border-slate-200/80 shadow-xs hover:border-emerald-300 hover:shadow-md transition-colors flex flex-col justify-between">
             <div>
                 <div class="flex items-center justify-between mb-3">
-                    <div class="w-10 h-10 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center group-hover:scale-105 transition-transform">
+                    <div class="w-10 h-10 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center group- transition-transform">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/>
                         </svg>
                     </div>
-                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">
-                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse mr-1"></span>
+                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 mr-1"></span>
                         Live Omnichannel
                     </span>
                 </div>
@@ -65,15 +65,15 @@
         </a>
 
         <!-- Module 2: WhatsApp WABA -->
-        <a href="{{ route('whatsapp.index') }}" class="group p-4 sm:p-5 rounded-3xl bg-white border border-slate-200/80 shadow-xs hover:border-emerald-300 hover:shadow-md transition-all flex flex-col justify-between">
+        <a href="{{ route('whatsapp.index') }}" class="group p-4 sm:p-5 rounded-3xl bg-white border border-slate-200/80 shadow-xs hover:border-emerald-300 hover:shadow-md transition-colors flex flex-col justify-between">
             <div>
                 <div class="flex items-center justify-between mb-3">
-                    <div class="w-10 h-10 rounded-2xl bg-emerald-500/10 text-emerald-600 flex items-center justify-center group-hover:scale-105 transition-transform">
+                    <div class="w-10 h-10 rounded-2xl bg-emerald-500/10 text-emerald-600 flex items-center justify-center group- transition-transform">
                         <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
                             <path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.711 2.598 2.664-.698c.97.53 1.951.815 2.796.815 3.183 0 5.767-2.586 5.768-5.766 0-3.18-2.585-5.766-5.768-5.766zm3.376 8.21c-.14.394-.71.724-1.015.768-.29.043-.664.068-2.148-.546-1.898-.786-3.119-2.73-3.214-2.857-.095-.127-.771-1.026-.771-1.955 0-.928.487-1.385.66-1.574.173-.189.378-.236.504-.236.126 0 .252.001.362.006.116.006.27-.044.423.323.158.378.539 1.314.587 1.408.047.095.079.205.016.331-.063.126-.095.205-.189.315-.094.11-.198.246-.283.33-.095.095-.194.198-.083.388.11.19.49 8.08 1.05 1.306.721.643 1.33.842 1.519.936.19.095.3.079.41-.047.11-.126.473-.551.6-.74.126-.19.252-.158.425-.095.174.063 1.103.52 1.292.615.19.095.316.142.363.22.047.079.047.457-.094.851z"/>
                         </svg>
                     </div>
-                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">
+                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">
                         Tier 10K / Day
                     </span>
                 </div>
@@ -87,15 +87,15 @@
         </a>
 
         <!-- Module 3: Media Sosial -->
-        <a href="{{ route('social-media.index') }}" class="group p-4 sm:p-5 rounded-3xl bg-white border border-slate-200/80 shadow-xs hover:border-blue-300 hover:shadow-md transition-all flex flex-col justify-between">
+        <a href="{{ route('social-media.index') }}" class="group p-4 sm:p-5 rounded-3xl bg-white border border-slate-200/80 shadow-xs hover:border-blue-300 hover:shadow-md transition-colors flex flex-col justify-between">
             <div>
                 <div class="flex items-center justify-between mb-3">
-                    <div class="w-10 h-10 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center group-hover:scale-105 transition-transform">
+                    <div class="w-10 h-10 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center group- transition-transform">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/>
                         </svg>
                     </div>
-                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-blue-800">
+                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-blue-100 text-blue-800">
                         Multi-Channel
                     </span>
                 </div>
@@ -109,16 +109,16 @@
         </a>
 
         <!-- Module 4: Pengaturan & Gateway -->
-        <a href="{{ route('setting.index', ['tab' => 'waba']) }}" class="group p-4 sm:p-5 rounded-3xl bg-white border border-slate-200/80 shadow-xs hover:border-slate-400 hover:shadow-md transition-all flex flex-col justify-between">
+        <a href="{{ route('setting.index', ['tab' => 'waba']) }}" class="group p-4 sm:p-5 rounded-3xl bg-white border border-slate-200/80 shadow-xs hover:border-slate-400 hover:shadow-md transition-colors flex flex-col justify-between">
             <div>
                 <div class="flex items-center justify-between mb-3">
-                    <div class="w-10 h-10 rounded-2xl bg-slate-100 text-slate-700 flex items-center justify-center group-hover:scale-105 transition-transform">
+                    <div class="w-10 h-10 rounded-2xl bg-slate-100 text-slate-700 flex items-center justify-center group- transition-transform">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
                         </svg>
                     </div>
-                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700">
+                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700">
                         Config Hub
                     </span>
                 </div>
@@ -135,22 +135,22 @@
     <!-- 3. PIPELINE STAGES OVERVIEW -->
     <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
         <div class="p-4 rounded-3xl bg-white border border-slate-200/80 shadow-xs">
-            <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">1. Lead Masuk (Inquiry)</span>
+            <span class="text-[11px] font-bold text-slate-400 tracking-normal block">1. Lead Masuk (Inquiry)</span>
             <div class="text-xl font-bold text-slate-900 mt-1">4 Calon Importir</div>
             <p class="text-[11px] text-slate-500 mt-1">Tanya freight rate FCL Shanghai-Jkt & izin Lartas</p>
         </div>
         <div class="p-4 rounded-3xl bg-blue-50/70 border border-blue-100 shadow-xs">
-            <span class="text-[10px] font-bold text-blue-500 uppercase tracking-wider block">2. Kualifikasi & Cek Lartas</span>
+            <span class="text-[11px] font-bold text-blue-500 tracking-normal block">2. Kualifikasi & Cek Lartas</span>
             <div class="text-xl font-bold text-blue-900 mt-1">2 Dokumen Aju</div>
             <p class="text-[11px] text-blue-700 mt-1">Komoditas kosmetik & mesin presisi (Verifikasi LS)</p>
         </div>
         <div class="p-4 rounded-3xl bg-amber-50/70 border border-amber-100 shadow-xs">
-            <span class="text-[10px] font-bold text-amber-600 uppercase tracking-wider block">3. Penawaran (Quotation)</span>
+            <span class="text-[11px] font-bold text-amber-600 tracking-normal block">3. Penawaran (Quotation)</span>
             <div class="text-xl font-bold text-amber-900 mt-1">3 Penawaran Aktif</div>
             <p class="text-[11px] text-amber-700 mt-1"><a href="{{ route('crm.quotations.index') }}" class="underline font-semibold">Buka modul penawaran harga &rarr;</a></p>
         </div>
         <div class="p-4 rounded-3xl bg-emerald-50/70 border border-emerald-100 shadow-xs">
-            <span class="text-[10px] font-bold text-emerald-600 uppercase tracking-wider block">4. Surat Kuasa PPJK Terbit</span>
+            <span class="text-[11px] font-bold text-emerald-600 tracking-normal block">4. Surat Kuasa PPJK Terbit</span>
             <div class="text-xl font-bold text-emerald-900 mt-1">6 Klien Aktif</div>
             <p class="text-[11px] text-emerald-700 mt-1">Siap order kontainer & PIB/PEB terhubung CEISA</p>
         </div>
@@ -243,7 +243,7 @@
                                     {{ $client->code }} &bull; NPWP: {{ $client->npwp ?: '-' }}
                                 </div>
                                 @if($client->city)
-                                    <div class="text-[10px] text-slate-400 mt-0.5">{{ $client->city }}</div>
+                                    <div class="text-[11px] text-slate-400 mt-0.5">{{ $client->city }}</div>
                                 @endif
                             </td>
                             <td class="py-3 px-4">
@@ -252,7 +252,7 @@
                                 <div class="text-[11px] font-mono text-emerald-600 dark:text-emerald-400 mt-0.5">{{ $client->phone ?: '-' }}</div>
                             </td>
                             <td class="py-3 px-4">
-                                <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 dark:bg-white/10 text-slate-700 dark:text-slate-200">
+                                <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-slate-100 dark:bg-white/10 text-slate-700 dark:text-slate-200">
                                     {{ $client->client_type_label }}
                                 </span>
                                 <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-1 font-mono">
@@ -264,18 +264,18 @@
                             </td>
                             <td class="py-3 px-4">
                                 @if($client->surat_kuasa_expired_at)
-                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold {{ $skOk ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : ($skDays !== null && $skDays >= 0 ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300' : 'bg-rose-500/15 text-rose-700 dark:text-rose-300') }}">
+                                    <span class="px-2 py-0.5 rounded-full text-[11px] font-bold {{ $skOk ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : ($skDays !== null && $skDays >= 0 ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300' : 'bg-rose-500/15 text-rose-700 dark:text-rose-300') }}">
                                         SK: {{ $client->surat_kuasa_expired_at->format('d/m/Y') }} ({{ $skDays }} hr)
                                     </span>
                                 @else
-                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/15 text-rose-700 dark:text-rose-300">SK Belum Ada</span>
+                                    <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-500/15 text-rose-700 dark:text-rose-300">SK Belum Ada</span>
                                 @endif
                                 <div class="text-[11px] font-mono text-slate-600 dark:text-slate-300 mt-1">
                                     {{ $client->shipments_count ?? 0 }} Job &bull; CLV Rp {{ number_format((float) ($client->clv_idr ?? 0), 0, ',', '.') }}
                                 </div>
                             </td>
                             <td class="py-3 px-4">
-                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold {{ $client->is_active ? 'bg-emerald-100 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300' : 'bg-rose-100 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300' }}">
+                                <span class="px-2 py-0.5 rounded-full text-[11px] font-bold {{ $client->is_active ? 'bg-emerald-100 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300' : 'bg-rose-100 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300' }}">
                                     {{ $client->is_active ? 'Aktif (PPJK)' : 'Nonaktif' }}
                                 </span>
                             </td>
@@ -388,10 +388,10 @@
 
                     <div class="flex items-center space-x-3 text-right">
                         <div>
-                            <span class="px-2.5 py-1 rounded-full text-[10px] font-bold {{ str_contains(strtolower($shipment->status_terakhir ?? ''), 'sppb') ? 'bg-emerald-100 text-emerald-800' : 'bg-blue-100 text-blue-800' }}">
+                            <span class="px-2.5 py-1 rounded-full text-[11px] font-bold {{ str_contains(strtolower($shipment->status_terakhir ?? ''), 'sppb') ? 'bg-emerald-100 text-emerald-800' : 'bg-blue-100 text-blue-800' }}">
                                 {{ $shipment->status_terakhir ?: 'Billing Terbit' }}
                             </span>
-                            <div class="text-[10px] text-slate-400 font-mono mt-1">
+                            <div class="text-[11px] text-slate-400 font-mono mt-1">
                                 {{ $shipment->created_at ? $shipment->created_at->diffForHumans() : 'Hari ini' }}
                             </div>
                         </div>
@@ -524,7 +524,7 @@
 
     <!-- 7. MODAL EDIT KLIEN -->
     @can('crm.manage')
-    <div x-show="showEditClientModal" x-cloak class="fixed inset-0 z-[205] overflow-y-auto flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div x-show="showEditClientModal" x-cloak class="fixed inset-0 z-[210] overflow-y-auto flex items-end sm:items-center justify-center p-0 sm:p-4">
         <div class="fixed inset-0 bg-black/60 backdrop-blur-sm" @click="showEditClientModal = false"></div>
         <div class="relative z-10 bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-3xl border border-slate-200/90 dark:border-white/10 shadow-2xl w-full sm:max-w-[94vw] lg:max-w-3xl p-6 text-xs max-h-[92vh] overflow-y-auto space-y-4 pb-24 sm:pb-6">
             <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-white/10">
@@ -608,7 +608,7 @@
     @endcan
 
     <!-- 8. MODAL DETAIL & LEGALITAS KLIEN -->
-    <div x-show="showDetailClientModal" x-cloak class="fixed inset-0 z-[206] overflow-y-auto flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div x-show="showDetailClientModal" x-cloak class="fixed inset-0 z-[210] overflow-y-auto flex items-end sm:items-center justify-center p-0 sm:p-4">
         <div class="fixed inset-0 bg-black/60 backdrop-blur-sm" @click="showDetailClientModal = false"></div>
         <div class="relative z-10 bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-3xl border border-slate-200/90 dark:border-white/10 shadow-2xl w-full sm:max-w-[94vw] lg:max-w-3xl p-6 text-xs max-h-[92vh] overflow-y-auto space-y-4 pb-24 sm:pb-6">
             <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-white/10">
@@ -625,21 +625,21 @@
                 <div class="space-y-4">
                     <div class="grid grid-cols-3 gap-2.5">
                         <div class="p-3 rounded-xl bg-slate-50 dark:bg-white/[0.04]">
-                            <div class="text-[10px] uppercase font-bold text-slate-400">Shipment</div>
+                            <div class="text-[11px] uppercase font-bold text-slate-400">Shipment</div>
                             <div class="text-lg font-bold font-mono text-slate-900 dark:text-white" x-text="detailClient.shipments_count || 0"></div>
                         </div>
                         <div class="p-3 rounded-xl bg-slate-50 dark:bg-white/[0.04]">
-                            <div class="text-[10px] uppercase font-bold text-slate-400">Invoice</div>
+                            <div class="text-[11px] uppercase font-bold text-slate-400">Invoice</div>
                             <div class="text-lg font-bold font-mono text-slate-900 dark:text-white" x-text="detailClient.invoices_count || 0"></div>
                         </div>
                         <div class="p-3 rounded-xl bg-slate-50 dark:bg-white/[0.04]">
-                            <div class="text-[10px] uppercase font-bold text-slate-400">TOP</div>
+                            <div class="text-[11px] uppercase font-bold text-slate-400">TOP</div>
                             <div class="text-lg font-bold font-mono text-sky-600" x-text="(detailClient.payment_terms_days || 14) + ' hr'"></div>
                         </div>
                     </div>
 
                     <div class="rounded-xl border border-black/[0.06] dark:border-white/[0.08] p-3.5 space-y-2">
-                        <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Dokumen Legalitas Terunggah (Private Vault)</div>
+                        <div class="text-[11px] font-bold tracking-normal text-slate-500">Dokumen Legalitas Terunggah (Private Vault)</div>
                         <template x-if="!detailClient.legal_files || detailClient.legal_files.length === 0">
                             <div class="text-slate-400 italic">Belum ada file NIB/NPWP/Surat Kuasa yang diunggah.</div>
                         </template>
@@ -656,7 +656,7 @@
                     @can('crm.manage')
                     <form :action="'/crm/clients/' + detailClient.id + '/upload-legal'" method="POST" enctype="multipart/form-data" class="rounded-xl bg-slate-50 dark:bg-white/[0.04] p-3.5 space-y-2.5">
                         @csrf
-                        <div class="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">Unggah Legalitas Baru (PDF/JPG/PNG)</div>
+                        <div class="text-[11px] font-bold tracking-normal text-slate-600 dark:text-slate-300">Unggah Legalitas Baru (PDF/JPG/PNG)</div>
                         <div class="flex flex-wrap items-center gap-2">
                             <select name="doc_type" class="input-apple !h-8 !py-1 !text-xs w-36" required>
                                 <option value="SURAT_KUASA">Surat Kuasa</option>
@@ -672,7 +672,7 @@
                     <!-- Daftar PIC Kontak Klien (crm_contacts) -->
                     <div class="rounded-xl border border-black/[0.06] dark:border-white/[0.08] p-3.5 space-y-2.5">
                         <div class="flex items-center justify-between">
-                            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">Kontak PIC Klien (<span x-text="(detailClient.contacts || []).length"></span>)</span>
+                            <span class="text-[11px] font-bold tracking-normal text-slate-600 dark:text-slate-300">Kontak PIC Klien (<span x-text="(detailClient.contacts || []).length"></span>)</span>
                         </div>
                         <template x-if="!(detailClient.contacts || []).length">
                             <div class="text-[11px] text-slate-400 italic">Belum ada PIC tambahan terdaftar.</div>
@@ -682,13 +682,13 @@
                                 <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-lg bg-slate-50 dark:bg-white/[0.03] text-xs">
                                     <div>
                                         <span class="font-semibold text-slate-900 dark:text-white" x-text="ct.name"></span>
-                                        <span x-show="ct.is_primary" class="ml-1 px-1.5 py-0.5 rounded bg-sky-100 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 text-[9px] font-bold">UTAMA</span>
-                                        <div class="text-[10px] text-slate-500" x-text="[ct.position, ct.phone, ct.email].filter(Boolean).join(' • ') || '-'"></div>
+                                        <span x-show="ct.is_primary" class="ml-1 px-1.5 py-0.5 rounded bg-sky-100 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 text-[11px] font-bold">UTAMA</span>
+                                        <div class="text-[11px] text-slate-500" x-text="[ct.position, ct.phone, ct.email].filter(Boolean).join(' • ') || '-'"></div>
                                     </div>
                                     <form :action="'/crm/contacts/' + ct.id" method="POST" onsubmit="return confirm('Hapus PIC ini?');">
                                         @csrf
                                         @method('DELETE')
-                                        <button type="submit" class="btn-apple-gray !py-1 !px-2 !text-[10px] text-rose-600">Hapus</button>
+                                        <button type="submit" class="btn-apple-gray !py-1 !px-2 !text-[11px] text-rose-600">Hapus</button>
                                     </form>
                                 </div>
                             </template>
@@ -699,14 +699,17 @@
                             <input type="text" name="position" placeholder="Jabatan" class="input-apple !h-8 !text-xs">
                             <input type="text" name="phone" placeholder="No. WA/Telp" class="input-apple !h-8 !text-xs">
                             <input type="email" name="email" placeholder="Email" class="input-apple !h-8 !text-xs">
-                            <button type="submit" class="btn-apple-filled !h-8 !text-xs">+ Tambah PIC</button>
+                            <button type="submit" class="btn-apple-filled !h-8 !text-xs">
+                        <i data-lucide="plus" class="w-3.5 h-3.5 shrink-0"></i>
+                        <span>Tambah PIC</span>
+                    </button>
                         </form>
                     </div>
 
                     <!-- Daftar Gudang / Alamat Bongkar Muat (client_warehouses) -->
                     <div class="rounded-xl border border-black/[0.06] dark:border-white/[0.08] p-3.5 space-y-2.5">
                         <div class="flex items-center justify-between">
-                            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">Gudang & Alamat Kirim (<span x-text="(detailClient.warehouses || []).length"></span>)</span>
+                            <span class="text-[11px] font-bold tracking-normal text-slate-600 dark:text-slate-300">Gudang & Alamat Kirim (<span x-text="(detailClient.warehouses || []).length"></span>)</span>
                         </div>
                         <template x-if="!(detailClient.warehouses || []).length">
                             <div class="text-[11px] text-slate-400 italic">Belum ada gudang/alamat bongkar terdaftar.</div>
@@ -715,15 +718,15 @@
                             <template x-for="wh in (detailClient.warehouses || [])" :key="wh.id">
                                 <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-lg bg-slate-50 dark:bg-white/[0.03] text-xs">
                                     <div>
-                                        <span class="font-mono text-[10px] text-slate-400 mr-1" x-text="wh.code"></span>
+                                        <span class="font-mono text-[11px] text-slate-400 mr-1" x-text="wh.code"></span>
                                         <span class="font-semibold text-slate-900 dark:text-white" x-text="wh.name"></span>
-                                        <span x-show="wh.is_default" class="ml-1 px-1.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 text-[9px] font-bold">DEFAULT</span>
-                                        <div class="text-[10px] text-slate-500" x-text="[wh.address, wh.city].filter(Boolean).join(', ')"></div>
+                                        <span x-show="wh.is_default" class="ml-1 px-1.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 text-[11px] font-bold">DEFAULT</span>
+                                        <div class="text-[11px] text-slate-500" x-text="[wh.address, wh.city].filter(Boolean).join(', ')"></div>
                                     </div>
                                     <form :action="'/crm/warehouses/' + wh.id" method="POST" onsubmit="return confirm('Hapus gudang ini?');">
                                         @csrf
                                         @method('DELETE')
-                                        <button type="submit" class="btn-apple-gray !py-1 !px-2 !text-[10px] text-rose-600">Hapus</button>
+                                        <button type="submit" class="btn-apple-gray !py-1 !px-2 !text-[11px] text-rose-600">Hapus</button>
                                     </form>
                                 </div>
                             </template>
@@ -733,7 +736,10 @@
                             <input type="text" name="name" required placeholder="Nama Gudang *" class="input-apple !h-8 !text-xs">
                             <input type="text" name="address" required placeholder="Alamat Lengkap *" class="input-apple !h-8 !text-xs sm:col-span-2">
                             <input type="text" name="city" placeholder="Kota" class="input-apple !h-8 !text-xs">
-                            <button type="submit" class="btn-apple-filled !h-8 !text-xs">+ Tambah Gudang</button>
+                            <button type="submit" class="btn-apple-filled !h-8 !text-xs">
+                        <i data-lucide="plus" class="w-3.5 h-3.5 shrink-0"></i>
+                        <span>Tambah Gudang</span>
+                    </button>
                         </form>
                     </div>
                     @endcan

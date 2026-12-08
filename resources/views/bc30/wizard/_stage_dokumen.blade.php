@@ -20,7 +20,7 @@
             <!-- Re-Sync OCR Ekstraksi Dokumen -->
             <button type="button" @click="resyncExtraction()"
                     :disabled="resyncing || isReadOnly"
-                    class="px-3 py-1.5 rounded-xl border border-emerald-500/30 bg-emerald-50 hover:bg-emerald-100/80 dark:bg-emerald-950/30 dark:hover:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300 font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 transition-all"
+                    class="px-3 py-1.5 rounded-xl border border-emerald-500/30 bg-emerald-50 hover:bg-emerald-100/80 dark:bg-emerald-950/30 dark:hover:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300 font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 transition-colors"
                     title="Baca ulang berkas PDF/Dokumen tersimpan dan sinkronkan otomatis ke seluruh tahapan Wizard PEB">
                 <i data-lucide="scan-text" class="w-3.5 h-3.5" :class="resyncing ? 'animate-spin' : ''"></i>
                 <span x-text="resyncing ? 'Membaca Dokumen...' : (useAiExtraction ? 'Re-Sync AI Vision' : 'Re-Sync Ekstraksi')"></span>
@@ -29,7 +29,7 @@
             <!-- Unggah PDF / Bundle Ekspor (Multi-File / ZIP) Cerdas -->
             <button type="button" @click="$refs.wizardBundleUploadInput.click()"
                     :disabled="bundleUploading"
-                    class="px-3.5 py-1.5 rounded-xl border border-indigo-500/30 bg-indigo-50 hover:bg-indigo-100/80 dark:bg-indigo-950/40 dark:hover:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 font-semibold inline-flex items-center gap-1.5 cursor-pointer shadow-xs disabled:opacity-50 transition-all"
+                    class="px-3.5 py-1.5 rounded-xl border border-indigo-500/30 bg-indigo-50 hover:bg-indigo-100/80 dark:bg-indigo-950/40 dark:hover:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 font-semibold inline-flex items-center gap-1.5 cursor-pointer shadow-xs disabled:opacity-50 transition-colors"
                     title="Unggah satu atau banyak berkas ekspor sekaligus (Commercial Invoice, Packing List, Booking, e-COO) atau 1 file ZIP. Sistem otomatis memetakan ke tabel pabean.">
                 <template x-if="bundleUploading">
                     <i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin"></i>
@@ -60,7 +60,7 @@
     </div>
 
     <!-- Smart Bundle Info Banner -->
-    <div class="p-3 rounded-xl bg-gradient-to-r from-blue-50/80 via-indigo-50/60 to-purple-50/60 dark:from-blue-950/20 dark:via-indigo-950/20 dark:to-purple-950/20 border border-blue-200/60 dark:border-blue-800/40 text-xs flex flex-wrap items-center justify-between gap-2">
+    <div class="p-3 rounded-xl bg-black/[0.02] dark:bg-white/[0.03] border border-black/[0.06] dark:border-white/[0.08] text-xs flex flex-wrap items-center justify-between gap-2">
         <div class="flex items-center gap-2 text-slate-700 dark:text-slate-300">
             <i data-lucide="sparkles" class="w-4 h-4 text-[#0284c7] shrink-0"></i>
             <span><strong>Deteksi Bundle Ekspor:</strong> Unggah beberapa berkas (Commercial Invoice, Packing List, Booking Confirmation/SI, e-COO, Sertifikat) atau 1 file ZIP. Sistem otomatis mengklasifikasikan jenis dokumen & mencocokkan ke baris pabean. Jika ada revisi, Anda dapat <strong>upload ulang langsung per baris</strong>.</span>
@@ -100,7 +100,7 @@
                         <td class="px-3 py-3">
                             <div class="flex items-center gap-2">
                                 <span class="font-semibold text-slate-800 dark:text-white" x-text="getDocTypeLabel(doc.kodeDokumen)"></span>
-                                <span class="px-1.5 py-0.2 rounded bg-black/5 dark:bg-white/10 font-mono text-[10px] text-slate-500" x-text="doc.kodeDokumen"></span>
+                                <span class="px-1.5 py-0.2 rounded bg-black/5 dark:bg-white/10 font-mono text-[11px] text-slate-500" x-text="doc.kodeDokumen"></span>
                             </div>
                         </td>
 
@@ -114,14 +114,14 @@
                         <td class="px-3 py-3 text-center">
                             <template x-if="doc.shipmentDocumentId">
                                 <button type="button" @click.stop="selectDocForPreview(doc)"
-                                        class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/50 hover:bg-emerald-100 transition-colors cursor-pointer"
+                                        class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/50 hover:bg-emerald-100 transition-colors cursor-pointer"
                                         title="Klik untuk membuka preview di panel kiri">
                                     <i data-lucide="file-check" class="w-3 h-3 text-emerald-600"></i>
                                     <span>PDF Tersedia</span>
                                 </button>
                             </template>
                             <template x-if="!doc.shipmentDocumentId">
-                                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-medium bg-amber-50 dark:bg-amber-950/30 text-amber-700 dark:text-amber-400 border border-amber-200/80"
+                                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-amber-50 dark:bg-amber-950/30 text-amber-700 dark:text-amber-400 border border-amber-200/80"
                                       title="Belum ada berkas PDF terhubung. Klik tombol upload di samping untuk melampirkan.">
                                     <i data-lucide="file-warning" class="w-3 h-3 text-amber-600"></i>
                                     <span>Metadata Saja</span>
@@ -234,7 +234,7 @@
                 <div>
                     <div class="flex items-center justify-between mb-1">
                         <label class="font-semibold text-slate-700 dark:text-slate-300">Nomor Dokumen <span class="text-rose-500">*</span></label>
-                        <div class="flex items-center gap-1.5 text-[10px]">
+                        <div class="flex items-center gap-1.5 text-[11px]">
                             @if(isset($shipment) && $shipment->nomor_bl_awb)
                             <button type="button" @click="docForm.nomorDokumen = '{{ addslashes($shipment->nomor_bl_awb) }}'" class="text-[#0284c7] font-semibold hover:underline cursor-pointer" title="Gunakan nomor B/L atau Booking pengapalan">
                                 + BL/BKG: {{ $shipment->nomor_bl_awb }}
@@ -258,7 +258,7 @@
                 <div>
                     <div class="flex items-center justify-between mb-1">
                         <label class="font-semibold text-slate-700 dark:text-slate-300">Tanggal Dokumen <span class="text-rose-500">*</span></label>
-                        <div class="flex gap-1.5 text-[10px]">
+                        <div class="flex gap-1.5 text-[11px]">
                             <button type="button" @click="setDocDateToday()" class="text-[#0284c7] hover:underline font-medium cursor-pointer">Hari Ini</button>
                             <span class="text-slate-300">|</span>
                             <button type="button" @click="setDocDateYesterday()" class="text-[#0284c7] hover:underline font-medium cursor-pointer">Kemarin</button>

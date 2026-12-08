@@ -60,7 +60,7 @@
                         <div class="text-xs font-mono text-slate-400">{{ $prj->code }} &bull; {{ $prj->category }}</div>
                         <div class="text-sm font-bold text-slate-900 dark:text-white truncate">{{ $prj->name }}</div>
                     </div>
-                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-500/10 text-[#0284c7] shrink-0">{{ $prj->status }}</span>
+                    <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-sky-500/10 text-[#0284c7] shrink-0">{{ $prj->status }}</span>
                 </div>
                 <div class="mt-3">
                     <div class="flex items-center justify-between text-[11px] text-slate-500 mb-1">

@@ -58,7 +58,7 @@
                         class="btn-apple-gray cursor-pointer">
                     <span>Lainnya</span>
                     @if($canManageAccounts && ($pendingApprovalCount ?? 0) > 0)
-                        <span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-500 text-white">{{ $pendingApprovalCount }}</span>
+                        <span class="px-1.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500 text-white">{{ $pendingApprovalCount }}</span>
                     @endif
                     <i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>
                 </button>
@@ -78,7 +78,7 @@
                            class="flex items-center justify-between gap-2 px-3.5 py-2 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10">
                             <span class="inline-flex items-center gap-2"><i data-lucide="workflow" class="w-3.5 h-3.5 text-purple-600"></i> Automation Rules</span>
                             @if(($pendingApprovalCount ?? 0) > 0)
-                                <span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-500 text-white">{{ $pendingApprovalCount }}</span>
+                                <span class="px-1.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500 text-white">{{ $pendingApprovalCount }}</span>
                             @endif
                         </a>
                     @endif
@@ -90,11 +90,11 @@
     <!-- Account Switcher (5 Isolated Accounts based on User Permissions) -->
     <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] p-3.5 shadow-sm">
         <div class="flex flex-wrap items-center gap-2">
-            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 mr-1">Akun Divisi:</span>
+            <span class="text-[11px] font-bold tracking-normal text-slate-400 dark:text-slate-500 mr-1">Akun Divisi:</span>
             @foreach($accounts as $acc)
                 <a href="{{ route('email-center.index', ['account' => $acc->code, 'folder' => $folder]) }}"
-                   class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all border {{ $acc->id === $activeAccount->id ? 'bg-sky-600 text-white border-sky-600 shadow-sm' : 'bg-slate-50 dark:bg-white/[0.04] text-slate-700 dark:text-slate-200 border-black/[0.06] dark:border-white/[0.08] hover:bg-slate-100 dark:hover:bg-white/[0.08]' }}">
-                    <span class="uppercase text-[10px] font-bold px-1.5 py-0.5 rounded {{ $acc->id === $activeAccount->id ? 'bg-white/20 text-white' : 'bg-black/5 dark:bg-white/10 text-slate-600 dark:text-slate-300' }}">
+                   class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors border {{ $acc->id === $activeAccount->id ? 'bg-sky-600 text-white border-sky-600 shadow-sm' : 'bg-slate-50 dark:bg-white/[0.04] text-slate-700 dark:text-slate-200 border-black/[0.06] dark:border-white/[0.08] hover:bg-slate-100 dark:hover:bg-white/[0.08]' }}">
+                    <span class="uppercase text-[11px] font-bold px-1.5 py-0.5 rounded {{ $acc->id === $activeAccount->id ? 'bg-white/20 text-white' : 'bg-black/5 dark:bg-white/10 text-slate-600 dark:text-slate-300' }}">
                         {{ $acc->code }}
                     </span>
                     <span class="truncate max-w-[170px]">{{ $acc->email_address }}</span>
@@ -121,19 +121,19 @@
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
         <!-- Pane 1: Folders -->
         <div class="lg:col-span-2 bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] p-2.5 space-y-1 shadow-sm">
-            <div class="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+            <div class="px-2.5 py-1 text-[11px] font-bold tracking-normal text-slate-400 dark:text-slate-500">
                 Folder ({{ strtoupper($activeAccount->code) }})
             </div>
             @foreach($folders as $key => $meta)
                 @php $cnt = $folderCounts[$key] ?? 0; @endphp
                 <a href="{{ route('email-center.index', ['account' => $activeAccount->code, 'folder' => $key, 'search' => $search]) }}"
-                   class="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl text-xs font-semibold transition-all {{ $folder === $key ? 'bg-sky-600 text-white shadow-sm' : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/[0.06]' }}">
+                   class="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl text-xs font-semibold transition-colors {{ $folder === $key ? 'bg-sky-600 text-white shadow-sm' : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/[0.06]' }}">
                     <span class="flex items-center gap-2 min-w-0">
                         <i data-lucide="{{ $meta['icon'] }}" class="w-3.5 h-3.5 shrink-0"></i>
                         <span class="truncate">{{ $meta['label'] }}</span>
                     </span>
                     @if($cnt > 0)
-                        <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-full {{ $folder === $key ? 'bg-white/25 text-white' : 'bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-slate-300' }}">
+                        <span class="text-[11px] font-bold px-1.5 py-0.5 rounded-full {{ $folder === $key ? 'bg-white/25 text-white' : 'bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-slate-300' }}">
                             {{ $cnt }}
                         </span>
                     @endif
@@ -149,7 +149,7 @@
                 </div>
                 <div class="flex items-center justify-between">
                     <span>Sync Terakhir:</span>
-                    <span class="font-mono text-[10px]">
+                    <span class="font-mono text-[11px]">
                         {{ $activeAccount->last_synced_at ? $activeAccount->last_synced_at->diffForHumans() : 'Belum' }}
                     </span>
                 </div>
@@ -189,7 +189,7 @@
                                     {{ $partyLabel }}
                                 </span>
                             </div>
-                            <span class="text-[10px] text-slate-400 shrink-0 font-mono">
+                            <span class="text-[11px] text-slate-400 shrink-0 font-mono">
                                 {{ optional($msg->sent_at ?? $msg->received_at ?? $msg->created_at)->format('d M H:i') }}
                             </span>
                         </div>
@@ -200,11 +200,11 @@
                             {{ $msg->snippet ?: '-' }}
                         </div>
                         <div class="flex flex-wrap items-center gap-1.5 mt-2">
-                            <span class="px-1.5 py-0.5 rounded text-[9px] font-bold uppercase {{ $msg->status === 'DRAFT' ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300' : ($msg->status === 'FAILED' ? 'bg-rose-500/15 text-rose-700 dark:text-rose-300' : ($msg->status === 'QUEUED' ? 'bg-purple-500/15 text-purple-700 dark:text-purple-300' : 'bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-slate-300')) }}">
+                            <span class="px-1.5 py-0.5 rounded text-[11px] font-bold uppercase {{ $msg->status === 'DRAFT' ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300' : ($msg->status === 'FAILED' ? 'bg-rose-500/15 text-rose-700 dark:text-rose-300' : ($msg->status === 'QUEUED' ? 'bg-purple-500/15 text-purple-700 dark:text-purple-300' : 'bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-slate-300')) }}">
                                 {{ $msg->status }}
                             </span>
                             @if($msg->linked_module)
-                                <span class="px-1.5 py-0.5 rounded text-[9px] font-bold uppercase bg-blue-500/10 text-blue-700 dark:text-blue-300">
+                                <span class="px-1.5 py-0.5 rounded text-[11px] font-bold uppercase bg-blue-500/10 text-blue-700 dark:text-blue-300">
                                     {{ $msg->linked_module }}
                                 </span>
                             @endif
@@ -215,7 +215,7 @@
                                 <i data-lucide="flag" class="w-3 h-3 text-rose-500"></i>
                             @endif
                             @if($msg->attachments->isNotEmpty())
-                                <span class="inline-flex items-center gap-0.5 text-[10px] text-slate-400">
+                                <span class="inline-flex items-center gap-0.5 text-[11px] text-slate-400">
                                     <i data-lucide="paperclip" class="w-3 h-3"></i> {{ $msg->attachments->count() }}
                                 </span>
                             @endif
@@ -252,7 +252,7 @@
                             <span>&bull;</span>
                             <span>Thread #{{ \Illuminate\Support\Str::limit($selectedMessage->thread_id, 12, '') }}</span>
                             @if($selectedMessage->linked_module)
-                                <span class="px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-700 dark:text-blue-300 font-semibold text-[10px]">
+                                <span class="px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-700 dark:text-blue-300 font-semibold text-[11px]">
                                     Modul: {{ strtoupper($selectedMessage->linked_module) }}
                                 </span>
                             @endif
@@ -297,7 +297,7 @@
                         @method('PUT')
                         <div class="flex items-center justify-between">
                             <span class="text-xs font-bold text-amber-800 dark:text-amber-300">Mode Edit Draft Email</span>
-                            <span class="text-[10px] text-slate-500">Simpan perubahan atau langsung kirim</span>
+                            <span class="text-[11px] text-slate-500">Simpan perubahan atau langsung kirim</span>
                         </div>
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                             <div>
@@ -344,13 +344,13 @@
                         <div class="rounded-xl border border-black/[0.06] dark:border-white/[0.08] p-3.5 {{ $tMsg->direction === 'OUTBOUND' ? 'bg-blue-50/40 dark:bg-[#0A84FF]/[0.07]' : 'bg-slate-50/70 dark:bg-white/[0.03]' }}">
                             <div class="flex flex-wrap items-center justify-between gap-2 pb-2 mb-2 border-b border-black/[0.05] dark:border-white/[0.06] text-[11px]">
                                 <div class="flex flex-wrap items-center gap-2">
-                                    <span class="px-1.5 py-0.5 rounded text-[9px] font-bold uppercase {{ $tMsg->direction === 'OUTBOUND' ? 'bg-blue-500/15 text-blue-700 dark:text-blue-300' : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' }}">
+                                    <span class="px-1.5 py-0.5 rounded text-[11px] font-bold uppercase {{ $tMsg->direction === 'OUTBOUND' ? 'bg-blue-500/15 text-blue-700 dark:text-blue-300' : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' }}">
                                         {{ $tMsg->direction }}
                                     </span>
                                     <strong class="text-slate-900 dark:text-white">{{ $tMsg->from_address }}</strong>
                                     <span class="text-slate-400">&rarr; {{ $tRecipients ?: '-' }}</span>
                                 </div>
-                                <span class="font-mono text-[10px] text-slate-400">
+                                <span class="font-mono text-[11px] text-slate-400">
                                     {{ optional($tMsg->sent_at ?? $tMsg->received_at ?? $tMsg->created_at)->format('d M Y H:i') }}
                                 </span>
                             </div>
@@ -376,7 +376,7 @@
                                            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white dark:bg-white/[0.06] border border-black/[0.08] dark:border-white/[0.1] text-[11px] font-medium text-slate-700 dark:text-slate-200 hover:border-sky-600 dark:hover:border-sky-400">
                                             <i data-lucide="paperclip" class="w-3 h-3 text-sky-600 dark:text-sky-400"></i>
                                             <span class="truncate max-w-[160px]">{{ $att->filename }}</span>
-                                            <span class="text-[10px] text-slate-400">({{ number_format(($att->size_bytes ?? 0) / 1024, 1) }} KB)</span>
+                                            <span class="text-[11px] text-slate-400">({{ number_format(($att->size_bytes ?? 0) / 1024, 1) }} KB)</span>
                                         </a>
                                     @endforeach
                                 </div>

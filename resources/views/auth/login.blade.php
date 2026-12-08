@@ -154,7 +154,7 @@
 
             <!-- Value Proposition & Cargo Illustration -->
             <div class="my-auto py-6 w-full max-w-2xl">
-                <h1 class="text-3xl lg:text-4xl font-extrabold tracking-tight leading-tight text-white mb-3">
+                <h1 class="text-3xl lg:text-4xl font-semibold tracking-tight leading-tight text-white mb-3">
                     Satu sistem untuk seluruh proses import-export.
                 </h1>
 
@@ -718,7 +718,7 @@
 
                 <!-- Judul Form -->
                 <div class="mb-8">
-                    <h2 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">Masuk ke Genie</h2>
+                    <h2 class="text-2xl sm:text-3xl font-semibold text-white tracking-tight">Masuk ke Genie</h2>
                     <p class="text-slate-400 text-sm mt-1.5">Gunakan akun resmi perusahaan Anda.</p>
                 </div>
 
@@ -789,7 +789,7 @@
                         <input id="email" type="email" name="email" value="{{ old('email', app()->isProduction() ? '' : 'admin@agungtrans.co.id') }}" required autofocus
                             autocomplete="username"
                             placeholder="nama@perusahaan.com"
-                            class="w-full px-4 py-3 rounded-xl bg-slate-800/90 border border-slate-700/80 text-white placeholder-slate-500 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-transparent transition-all">
+                            class="w-full px-4 py-3 rounded-xl bg-slate-800/90 border border-slate-700/80 text-white placeholder-slate-500 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-transparent transition-colors">
                     </div>
 
                     <div>
@@ -798,7 +798,7 @@
                             <input id="password" type="password" name="password" value="{{ app()->isProduction() ? '' : 'password' }}" required
                                 autocomplete="current-password"
                                 placeholder="{{ app()->isProduction() ? 'Masukkan kata sandi' : 'password' }}"
-                                class="w-full px-4 py-3 pr-24 rounded-xl bg-slate-800/90 border border-slate-700/80 text-white placeholder-slate-500 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-transparent transition-all">
+                                class="w-full px-4 py-3 pr-24 rounded-xl bg-slate-800/90 border border-slate-700/80 text-white placeholder-slate-500 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-transparent transition-colors">
                             <button type="button" id="togglePasswordBtn"
                                 class="absolute right-2.5 top-1/2 -translate-y-1/2 px-2.5 py-1 text-xs font-medium text-slate-400 hover:text-white bg-slate-700/60 rounded-md transition-colors">
                                 Tampilkan
@@ -817,7 +817,7 @@
                     </div>
 
                     <button type="submit"
-                        class="btn-apple w-full py-3.5 px-6 bg-white hover:bg-slate-100 text-slate-950 text-sm font-bold shadow-xs active:scale-95 transition-all mt-2 cursor-pointer">
+                        class="btn-apple w-full py-3.5 px-6 bg-white hover:bg-slate-100 text-slate-950 text-sm font-bold shadow-xs active:scale-95 transition-colors mt-2 cursor-pointer">
                         Masuk ke Sistem ERP &rarr;
                     </button>
                 </form>
@@ -827,8 +827,8 @@
                 <details class="mt-6 pt-5 border-t border-slate-800/80 group" open>
                     <summary class="cursor-pointer text-xs font-semibold text-slate-400 hover:text-slate-200 transition-colors list-none flex items-center justify-between">
                         <span class="flex items-center gap-2">
-                            <span>⚡ Persona Akun Demo (Uji Cepat)</span>
-                            <span class="px-2 py-0.5 rounded-full bg-sky-950 text-sky-400 border border-sky-800 text-[10px] font-mono">Dev / Testing</span>
+                            <span>Persona Akun Demo (Uji Cepat)</span>
+                            <span class="px-2 py-0.5 rounded-full bg-sky-950 text-sky-400 border border-sky-800 text-[11px] font-mono">Dev / Testing</span>
                         </span>
                         <span class="text-slate-500 group-open:rotate-180 transition-transform text-xs">&darr;</span>
                     </summary>
@@ -840,38 +840,38 @@
                         </div>
 
                         <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                            <a href="{{ route('quick-login', 'R-OWN') }}" class="p-2.5 rounded-xl bg-slate-800/70 hover:bg-slate-700/80 border border-slate-700/60 text-left transition-all hover:scale-[1.02]">
+                            <a href="{{ route('quick-login', 'R-OWN') }}" class="p-2.5 rounded-xl bg-slate-800/70 hover:bg-slate-700/80 border border-slate-700/60 text-left transition-colors">
                                 <div class="flex items-center justify-between">
                                     <span class="font-bold text-xs text-amber-400">Pimpinan</span>
-                                    <span class="text-[9px] px-1 py-0.2 rounded bg-amber-950 text-amber-300 border border-amber-600/40 font-mono">2FA</span>
+                                    <span class="text-[11px] px-1 py-0.2 rounded bg-amber-950 text-amber-300 border border-amber-600/40 font-mono">2FA</span>
                                 </div>
                                 <div class="text-[11px] text-slate-300 mt-0.5 truncate">Soehartono</div>
                             </a>
 
-                            <a href="{{ route('quick-login', 'R-DOC-SPV') }}" class="p-2.5 rounded-xl bg-slate-800/70 hover:bg-slate-700/80 border border-slate-700/60 text-left transition-all hover:scale-[1.02]">
+                            <a href="{{ route('quick-login', 'R-DOC-SPV') }}" class="p-2.5 rounded-xl bg-slate-800/70 hover:bg-slate-700/80 border border-slate-700/60 text-left transition-colors">
                                 <div class="font-bold text-xs text-emerald-400">SPV Dokumen</div>
                                 <div class="text-[11px] text-slate-300 mt-0.5 truncate">Rian Hidayat</div>
                             </a>
 
-                            <a href="{{ route('quick-login', 'R-DOC') }}" class="p-2.5 rounded-xl bg-slate-800/70 hover:bg-slate-700/80 border border-slate-700/60 text-left transition-all hover:scale-[1.02]">
+                            <a href="{{ route('quick-login', 'R-DOC') }}" class="p-2.5 rounded-xl bg-slate-800/70 hover:bg-slate-700/80 border border-slate-700/60 text-left transition-colors">
                                 <div class="font-bold text-xs text-sky-400">Staf Dokumen</div>
                                 <div class="text-[11px] text-slate-300 mt-0.5 truncate">Dewi Anggraini</div>
                             </a>
 
-                            <a href="{{ route('quick-login', 'R-DO') }}" class="p-2.5 rounded-xl bg-slate-800/70 hover:bg-slate-700/80 border border-slate-700/60 text-left transition-all hover:scale-[1.02]">
+                            <a href="{{ route('quick-login', 'R-DO') }}" class="p-2.5 rounded-xl bg-slate-800/70 hover:bg-slate-700/80 border border-slate-700/60 text-left transition-colors">
                                 <div class="font-bold text-xs text-indigo-400">Pelayaran (DO)</div>
                                 <div class="text-[11px] text-slate-300 mt-0.5 truncate">Dimas Pratama</div>
                             </a>
 
-                            <a href="{{ route('quick-login', 'R-TRF') }}" class="p-2.5 rounded-xl bg-slate-800/70 hover:bg-slate-700/80 border border-slate-700/60 text-left transition-all hover:scale-[1.02]">
+                            <a href="{{ route('quick-login', 'R-TRF') }}" class="p-2.5 rounded-xl bg-slate-800/70 hover:bg-slate-700/80 border border-slate-700/60 text-left transition-colors">
                                 <div class="font-bold text-xs text-rose-400">Traffic Lapangan</div>
                                 <div class="text-[11px] text-slate-300 mt-0.5 truncate">Budi Hartanto</div>
                             </a>
 
-                            <a href="{{ route('quick-login', 'R-FIN') }}" class="p-2.5 rounded-xl bg-slate-800/70 hover:bg-slate-700/80 border border-slate-700/60 text-left transition-all hover:scale-[1.02]">
+                            <a href="{{ route('quick-login', 'R-FIN') }}" class="p-2.5 rounded-xl bg-slate-800/70 hover:bg-slate-700/80 border border-slate-700/60 text-left transition-colors">
                                 <div class="flex items-center justify-between">
                                     <span class="font-bold text-xs text-yellow-400">Keuangan</span>
-                                    <span class="text-[9px] px-1 py-0.2 rounded bg-amber-950 text-amber-300 border border-amber-600/40 font-mono">2FA</span>
+                                    <span class="text-[11px] px-1 py-0.2 rounded bg-amber-950 text-amber-300 border border-amber-600/40 font-mono">2FA</span>
                                 </div>
                                 <div class="text-[11px] text-slate-300 mt-0.5 truncate">Sinta Wulandari</div>
                             </a>

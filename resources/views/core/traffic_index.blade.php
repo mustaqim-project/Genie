@@ -76,39 +76,39 @@
         </button>
     </div>
 
-    <!-- 2. 4 CUSTOMS CHANNEL FILTER PILLS (Apple HIG Status Indicators) -->
-    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-[12px] font-semibold">
+    <!-- 2. 4 CUSTOMS CHANNEL FILTER PILLS (Horizontal Snap Slider Mobile + Grid Desktop) -->
+    <div class="flex gap-3 overflow-x-auto snap-x snap-mandatory no-scrollbar -mx-4 px-4 pb-1 sm:grid sm:grid-cols-2 lg:grid-cols-4 sm:overflow-visible sm:mx-0 sm:px-0 sm:pb-0 text-[12px] font-semibold">
         <a href="{{ route('core.traffic.index', ['channel' => 'HIJAU']) }}" 
-           class="p-3.5 rounded-[14px] border {{ request('channel') === 'HIJAU' ? 'bg-[#34C759]/15 border-[#34C759]/30 text-[#248A3D] dark:text-[#30D158] shadow-xs' : 'bg-white dark:bg-[#1C1C1E] border-black/5 dark:border-white/5 text-black/70 dark:text-white/70 hover:bg-black/[0.02] dark:hover:bg-white/[0.02]' }} flex items-center justify-between transition-all active:scale-[0.99]">
+           class="snap-start shrink-0 w-[220px] sm:w-auto p-3.5 rounded-[14px] border {{ request('channel') === 'HIJAU' ? 'bg-[#34C759]/15 border-[#34C759]/30 text-[#248A3D] dark:text-[#30D158] shadow-xs' : 'bg-white dark:bg-[#1C1C1E] border-black/[0.06] dark:border-white/[0.08] text-black/75 dark:text-white/75 hover:bg-black/[0.02] dark:hover:bg-white/[0.02]' }} flex items-center justify-between transition-colors active:scale-[0.99]">
             <span class="inline-flex items-center gap-2">
-                <span class="w-2.5 h-2.5 rounded-full bg-[#34C759] animate-pulse"></span>
+                <span class="w-2.5 h-2.5 rounded-full bg-[#34C759]"></span>
                 <span>Jalur Hijau (SPPB)</span>
             </span>
-            <span class="text-[10px] px-2 py-0.5 rounded-full bg-[#34C759]/20 text-[#248A3D] dark:text-[#30D158] font-bold">Siap Gate Out</span>
+            <span class="text-[11px] px-2 py-0.5 rounded-full bg-[#34C759]/20 text-[#248A3D] dark:text-[#30D158] font-semibold">Siap Gate Out</span>
         </a>
         <a href="{{ route('core.traffic.index', ['channel' => 'KUNING']) }}" 
-           class="p-3.5 rounded-[14px] border {{ request('channel') === 'KUNING' ? 'bg-[#FF9500]/15 border-[#FF9500]/30 text-[#B25E00] dark:text-[#FF9F0A] shadow-xs' : 'bg-white dark:bg-[#1C1C1E] border-black/5 dark:border-white/5 text-black/70 dark:text-white/70 hover:bg-black/[0.02] dark:hover:bg-white/[0.02]' }} flex items-center justify-between transition-all active:scale-[0.99]">
+           class="snap-start shrink-0 w-[220px] sm:w-auto p-3.5 rounded-[14px] border {{ request('channel') === 'KUNING' ? 'bg-[#FF9500]/15 border-[#FF9500]/30 text-[#B25E00] dark:text-[#FF9F0A] shadow-xs' : 'bg-white dark:bg-[#1C1C1E] border-black/[0.06] dark:border-white/[0.08] text-black/75 dark:text-white/75 hover:bg-black/[0.02] dark:hover:bg-white/[0.02]' }} flex items-center justify-between transition-colors active:scale-[0.99]">
             <span class="inline-flex items-center gap-2">
                 <span class="w-2.5 h-2.5 rounded-full bg-[#FF9500]"></span>
                 <span>Jalur Kuning (SPJK)</span>
             </span>
-            <span class="text-[10px] px-2 py-0.5 rounded-full bg-[#FF9500]/20 text-[#B25E00] dark:text-[#FF9F0A] font-bold">Periksa Dok</span>
+            <span class="text-[11px] px-2 py-0.5 rounded-full bg-[#FF9500]/20 text-[#B25E00] dark:text-[#FF9F0A] font-semibold">Periksa Dok</span>
         </a>
         <a href="{{ route('core.traffic.index', ['channel' => 'MERAH']) }}" 
-           class="p-3.5 rounded-[14px] border {{ request('channel') === 'MERAH' ? 'bg-[#FF3B30]/15 border-[#FF3B30]/30 text-[#C41E17] dark:text-[#FF453A] shadow-xs' : 'bg-white dark:bg-[#1C1C1E] border-black/5 dark:border-white/5 text-black/70 dark:text-white/70 hover:bg-black/[0.02] dark:hover:bg-white/[0.02]' }} flex items-center justify-between transition-all active:scale-[0.99]">
+           class="snap-start shrink-0 w-[220px] sm:w-auto p-3.5 rounded-[14px] border {{ request('channel') === 'MERAH' ? 'bg-[#FF3B30]/15 border-[#FF3B30]/30 text-[#C41E17] dark:text-[#FF453A] shadow-xs' : 'bg-white dark:bg-[#1C1C1E] border-black/[0.06] dark:border-white/[0.08] text-black/75 dark:text-white/75 hover:bg-black/[0.02] dark:hover:bg-white/[0.02]' }} flex items-center justify-between transition-colors active:scale-[0.99]">
             <span class="inline-flex items-center gap-2">
                 <span class="w-2.5 h-2.5 rounded-full bg-[#FF3B30]"></span>
                 <span>Jalur Merah (SPJM)</span>
             </span>
-            <span class="text-[10px] px-2 py-0.5 rounded-full bg-[#FF3B30]/20 text-[#C41E17] dark:text-[#FF453A] font-bold">Behandle Fisik</span>
+            <span class="text-[11px] px-2 py-0.5 rounded-full bg-[#FF3B30]/20 text-[#C41E17] dark:text-[#FF453A] font-semibold">Behandle Fisik</span>
         </a>
         <a href="{{ route('core.traffic.index', ['channel' => 'HOLD']) }}" 
-           class="p-3.5 rounded-[14px] border {{ request('channel') === 'HOLD' ? 'bg-[#AF52DE]/15 border-[#AF52DE]/30 text-[#8E44AD] dark:text-[#BF5AF2] shadow-xs' : 'bg-white dark:bg-[#1C1C1E] border-black/5 dark:border-white/5 text-black/70 dark:text-white/70 hover:bg-black/[0.02] dark:hover:bg-white/[0.02]' }} flex items-center justify-between transition-all active:scale-[0.99]">
+           class="snap-start shrink-0 w-[220px] sm:w-auto p-3.5 rounded-[14px] border {{ request('channel') === 'HOLD' ? 'bg-[#AF52DE]/15 border-[#AF52DE]/30 text-[#8E44AD] dark:text-[#BF5AF2] shadow-xs' : 'bg-white dark:bg-[#1C1C1E] border-black/[0.06] dark:border-white/[0.08] text-black/75 dark:text-white/75 hover:bg-black/[0.02] dark:hover:bg-white/[0.02]' }} flex items-center justify-between transition-colors active:scale-[0.99]">
             <span class="inline-flex items-center gap-2">
                 <span class="w-2.5 h-2.5 rounded-full bg-[#AF52DE]"></span>
                 <span>Sengketa / Notul</span>
             </span>
-            <span class="text-[10px] px-2 py-0.5 rounded-full bg-[#AF52DE]/20 text-[#8E44AD] dark:text-[#BF5AF2] font-bold">SPTNP / NPD</span>
+            <span class="text-[11px] px-2 py-0.5 rounded-full bg-[#AF52DE]/20 text-[#8E44AD] dark:text-[#BF5AF2] font-semibold">SPTNP / NPD</span>
         </a>
     </div>
 
@@ -124,7 +124,7 @@
 
         <div class="table-responsive overflow-x-auto flex-1">
             <table class="w-full text-left text-[13px]">
-                <thead class="text-[11px] font-semibold text-black/50 dark:text-white/50 uppercase tracking-wider bg-black/[0.02] dark:bg-white/[0.02] border-b border-black/5 dark:border-white/10">
+                <thead class="text-[11px] font-semibold text-black/50 dark:text-white/50 tracking-normal bg-black/[0.02] dark:bg-white/[0.02] border-b border-black/5 dark:border-white/10">
                     <tr>
                         <th class="py-3 px-4">No. Shipment &amp; B/L</th>
                         <th class="py-3 px-4">Importir</th>
@@ -159,7 +159,7 @@
                                             {{ $shp->nama_kapal ?: ($isAir ? 'Penerbangan' : 'Kapal Belum Diset') }}
                                         </span>
                                         @if($shp->voyage_no)
-                                            <span class="px-1.5 py-0.2 rounded bg-black/5 dark:bg-white/10 font-mono text-[10px] text-black/60 dark:text-white/60">
+                                            <span class="px-1.5 py-0.2 rounded bg-black/5 dark:bg-white/10 font-mono text-[11px] text-black/60 dark:text-white/60">
                                                 {{ $shp->voyage_no }}
                                             </span>
                                         @endif
@@ -168,7 +168,7 @@
                                         {{ $shp->shippingVendor?->name ?? 'Carrier Belum Ditautkan' }}
                                     </div>
                                     <div class="flex flex-wrap items-center gap-1.5 pt-0.5">
-                                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold font-mono {{ $etaInfo['badge_class'] }}">
+                                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold font-mono {{ $etaInfo['badge_class'] }}">
                                             @if($etaInfo['is_arrived'])
                                                 <i data-lucide="check-circle" class="w-3 h-3 text-emerald-600"></i>
                                             @elseif($etaInfo['status'] === 'TODAY')
@@ -181,7 +181,7 @@
                                             <span>{{ $etaInfo['detail'] }}</span>
                                         </span>
                                         @if($shp->tps_location)
-                                            <span class="text-[10px] text-black/45 dark:text-white/45 font-mono">
+                                            <span class="text-[11px] text-black/45 dark:text-white/45 font-mono">
                                                 {{ $shp->tps_location }}
                                             </span>
                                         @endif
@@ -222,20 +222,20 @@
                                         JALUR {{ $channel }}
                                     </span>
                                     @if($shp->spjm_received)
-                                        <span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-[#FF3B30]/15 text-[#FF3B30]">SPJM</span>
+                                        <span class="px-1.5 py-0.5 rounded text-[11px] font-bold bg-[#FF3B30]/15 text-[#FF3B30]">SPJM</span>
                                     @endif
                                     @if($shp->npd_received)
-                                        <span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-[#FF9500]/15 text-[#FF9500]">NPD</span>
+                                        <span class="px-1.5 py-0.5 rounded text-[11px] font-bold bg-[#FF9500]/15 text-[#FF9500]">NPD</span>
                                     @endif
                                     @if($shp->dnp_received)
-                                        <span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-[#FF9500]/15 text-[#FF9500]">DNP</span>
+                                        <span class="px-1.5 py-0.5 rounded text-[11px] font-bold bg-[#FF9500]/15 text-[#FF9500]">DNP</span>
                                     @endif
                                 </div>
-                                <div class="text-[10px] font-mono text-black/50 dark:text-white/50 mt-1 flex items-center gap-2">
+                                <div class="text-[11px] font-mono text-black/50 dark:text-white/50 mt-1 flex items-center gap-2">
                                     <span>{{ $photoCnt }} Foto {{ $shp->new_seal_number ? '/ Segel: ' . $shp->new_seal_number : '' }}</span>
                                     <button type="button"
                                             onclick="openCustomsStatusModal('{{ route('core.traffic.customs-status', $shp->id) }}', '{{ $shp->shipment_number ?? $shp->project_no }}', '{{ $channel }}')"
-                                            class="text-[10px] font-sans font-semibold text-[#0284c7] hover:underline cursor-pointer">
+                                            class="text-[11px] font-sans font-semibold text-[#0284c7] hover:underline cursor-pointer">
                                         Atur Jalur
                                     </button>
                                 </div>
@@ -280,7 +280,7 @@
                                          x-transition:leave-start="transform opacity-100 scale-100"
                                          x-transition:leave-end="transform opacity-0 scale-95"
                                          class="origin-top-right absolute right-0 mt-1 w-64 rounded-xl shadow-xl bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/10 ring-1 ring-black ring-opacity-5 z-50 py-1.5 text-left text-xs divide-y divide-slate-100 dark:divide-white/5">
-                                        <div class="px-3 py-1.5 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                                        <div class="px-3 py-1.5 text-[11px] font-bold text-slate-400 tracking-normal">
                                             Pilih Format Surat Jalan:
                                         </div>
                                         <a href="{{ route('pdf.surat-jalan', $shp->id) }}?template=fcl" target="_blank"
@@ -288,7 +288,7 @@
                                             <i data-lucide="container" class="w-4 h-4 text-blue-500 shrink-0"></i>
                                             <div>
                                                 <div class="font-bold text-[11px]">Template 1: Kontainer FCL</div>
-                                                <div class="text-[10px] text-slate-400">Pelabuhan ke Gudang Klien</div>
+                                                <div class="text-[11px] text-slate-400">Pelabuhan ke Gudang Klien</div>
                                             </div>
                                         </a>
                                         <a href="{{ route('pdf.surat-jalan', $shp->id) }}?template=lcl" target="_blank"
@@ -296,7 +296,7 @@
                                             <i data-lucide="package" class="w-4 h-4 text-amber-500 shrink-0"></i>
                                             <div>
                                                 <div class="font-bold text-[11px]">Template 2: LCL / Air Freight</div>
-                                                <div class="text-[10px] text-slate-400">Kargo Parsial, CFS & Kargo Udara</div>
+                                                <div class="text-[11px] text-slate-400">Kargo Parsial, CFS & Kargo Udara</div>
                                             </div>
                                         </a>
                                         <a href="{{ route('pdf.surat-jalan', $shp->id) }}?template=inter_factory" target="_blank"
@@ -304,7 +304,7 @@
                                             <i data-lucide="factory" class="w-4 h-4 text-emerald-500 shrink-0"></i>
                                             <div>
                                                 <div class="font-bold text-[11px]">Template 3: Antar Pabrik KB</div>
-                                                <div class="text-[10px] text-slate-400">BC 2.7 / BC 4.0 Kawasan Berikat</div>
+                                                <div class="text-[11px] text-slate-400">BC 2.7 / BC 4.0 Kawasan Berikat</div>
                                             </div>
                                         </a>
                                         <a href="{{ route('pdf.surat-jalan', $shp->id) }}?template=empty_depo" target="_blank"
@@ -312,7 +312,7 @@
                                             <i data-lucide="archive-restore" class="w-4 h-4 text-purple-500 shrink-0"></i>
                                             <div>
                                                 <div class="font-bold text-[11px]">Template 4: Pengembalian Empty</div>
-                                                <div class="text-[10px] text-slate-400">Balik Kontainer Kosong ke Depo</div>
+                                                <div class="text-[11px] text-slate-400">Balik Kontainer Kosong ke Depo</div>
                                             </div>
                                         </a>
                                     </div>
@@ -422,9 +422,9 @@
                 <div id="vessel_live_leaflet_map" class="w-full h-[250px] bg-slate-950" style="z-index: 1;"></div>
                 
                 <!-- Map Top-Left Overlay Pill: Status Live Sensor -->
-                <div class="absolute top-2.5 left-2.5 z-[10] flex items-center gap-2 px-3 py-1 rounded-full bg-slate-900/90 backdrop-blur-md border border-white/10 text-white shadow-lg">
-                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                    <span class="font-mono text-[10px] font-bold tracking-wider text-emerald-300" id="radar_overlay_mode_badge">LIVE AIS RADAR</span>
+                <div class="absolute top-2.5 left-2.5 z-[10] flex items-center gap-2 px-3 py-1 rounded-full bg-slate-900/90 backdrop-blur-md border border-white/10 text-white shadow-sm">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                    <span class="font-mono text-[11px] font-semibold text-emerald-300" id="radar_overlay_mode_badge">LIVE AIS RADAR</span>
                 </div>
 
                 <!-- Map Top-Right Button: Re-Ping Transponder -->
@@ -432,7 +432,7 @@
                     <button type="button" 
                             id="btn_live_detect_arrival" 
                             onclick="triggerLiveArrivalDetection()" 
-                            class="px-3 py-1 rounded-full bg-slate-900/90 hover:bg-slate-800 text-sky-400 hover:text-white backdrop-blur-md border border-white/10 text-[11px] font-semibold flex items-center gap-1.5 transition-all cursor-pointer shadow-lg active:scale-95">
+                            class="px-3 py-1 rounded-full bg-slate-900/90 hover:bg-slate-800 text-sky-400 hover:text-white backdrop-blur-md border border-white/10 text-[11px] font-semibold flex items-center gap-1.5 transition-colors cursor-pointer shadow-lg active:scale-95">
                         <i data-lucide="radio" class="w-3.5 h-3.5" id="icon_live_detect_btn"></i>
                         <span id="text_live_detect_btn">Re-Ping Posisi</span>
                     </button>
@@ -444,13 +444,13 @@
                         <i data-lucide="map-pin" class="w-3.5 h-3.5 text-rose-400 shrink-0"></i>
                         <span class="font-semibold text-slate-200 truncate" id="radar_overlay_location_label">Mendeteksi koordinat kapal/pesawat...</span>
                     </div>
-                    <div class="font-mono text-[10px] text-sky-300 shrink-0 ml-2 font-bold" id="radar_overlay_coordinates">Scanning transponder...</div>
+                    <div class="font-mono text-[11px] text-sky-300 shrink-0 ml-2 font-bold" id="radar_overlay_coordinates">Scanning transponder...</div>
                 </div>
             </div>
         </div>
 
-        <!-- 2. KARTU TELEMETRI STATUS SARANA PENGANGKUT (Apple HIG Glassmorphism) -->
-        <div id="box_live_detect_result" class="p-4 rounded-2xl bg-gradient-to-br from-slate-900 via-slate-900 to-indigo-950 text-white space-y-3.5 border border-indigo-900/60 shadow-md">
+        <!-- 2. KARTU TELEMETRI STATUS SARANA PENGANGKUT (Apple HIG Neutral Dark Telemetry) -->
+        <div id="box_live_detect_result" class="p-4 rounded-2xl bg-[#1C1C1E] text-white space-y-3.5 border border-white/10 shadow-sm">
             <!-- Header Kartu: Status Operasional & Badge -->
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <div class="flex items-center gap-2.5">
@@ -466,7 +466,7 @@
                         </div>
                     </div>
                 </div>
-                <span id="res_live_badge" class="px-2.5 py-1 rounded-full text-[10px] font-bold font-mono bg-sky-500/20 text-sky-300 border border-sky-500/40">
+                <span id="res_live_badge" class="px-2.5 py-1 rounded-full text-[11px] font-bold font-mono bg-sky-500/20 text-sky-300 border border-sky-500/40">
                     Scanning Radar
                 </span>
             </div>
@@ -485,26 +485,26 @@
                     </span>
                 </div>
                 <div class="w-full h-2 rounded-full bg-slate-800/90 overflow-hidden border border-white/10">
-                    <div id="res_live_progress_bar" class="h-full bg-gradient-to-r from-sky-500 via-indigo-500 to-emerald-400 transition-all duration-700 rounded-full" style="width: 0%"></div>
+                    <div id="res_live_progress_bar" class="h-full bg-[#0A84FF] transition-[width] duration-700 rounded-full" style="width: 0%"></div>
                 </div>
             </div>
 
             <!-- 4 Indikator Telemetri Kunci -->
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-0.5 font-mono text-[11px]">
                 <div class="p-2.5 rounded-xl bg-white/[0.04] border border-white/5">
-                    <div class="text-slate-400 text-[10px]">Sarana Pengangkut</div>
+                    <div class="text-slate-400 text-[11px]">Sarana Pengangkut</div>
                     <div id="res_live_vessel_name" class="font-bold text-white truncate">-</div>
                 </div>
                 <div class="p-2.5 rounded-xl bg-white/[0.04] border border-white/5">
-                    <div class="text-slate-400 text-[10px]">Kecepatan Terkini</div>
+                    <div class="text-slate-400 text-[11px]">Kecepatan Terkini</div>
                     <div id="res_live_speed" class="font-bold text-sky-300">-</div>
                 </div>
                 <div class="p-2.5 rounded-xl bg-white/[0.04] border border-white/5">
-                    <div class="text-slate-400 text-[10px]">Sisa Jarak ke Tujuan</div>
+                    <div class="text-slate-400 text-[11px]">Sisa Jarak ke Tujuan</div>
                     <div id="res_live_dist" class="font-bold text-indigo-300">-</div>
                 </div>
                 <div class="p-2.5 rounded-xl bg-white/[0.04] border border-white/5">
-                    <div class="text-slate-400 text-[10px]">Estimasi Tiba (ETA)</div>
+                    <div class="text-slate-400 text-[11px]">Estimasi Tiba (ETA)</div>
                     <div id="res_live_eta" class="font-bold text-emerald-400 truncate">-</div>
                 </div>
             </div>
@@ -517,7 +517,7 @@
                     <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
                     <span>Tautan Satelit Eksternal (MarineTraffic, VesselFinder, Official Carrier)</span>
                 </span>
-                <span class="text-[10px] text-black/40 dark:text-white/40 group-open:rotate-180 transition-transform">▼</span>
+                <span class="text-[11px] text-black/40 dark:text-white/40 group-open:rotate-180 transition-transform">▼</span>
             </summary>
             <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-2.5" id="trk_radar_buttons_container">
                 <!-- Dynamic Radar Buttons generated by JS -->
@@ -532,11 +532,11 @@
             <div>
                 <label class="block font-semibold text-black dark:text-white mb-1.5 text-[12px]">Moda Pengangkutan Utama</label>
                 <div class="grid grid-cols-2 gap-2 text-xs font-semibold">
-                    <button type="button" id="trk_btn_mode_sea" onclick="switchTrkMode(false)" class="p-2.5 rounded-xl border flex items-center justify-center gap-2 transition-all cursor-pointer">
+                    <button type="button" id="trk_btn_mode_sea" onclick="switchTrkMode(false)" class="p-2.5 rounded-xl border flex items-center justify-center gap-2 transition-colors cursor-pointer">
                         <i data-lucide="anchor" class="w-4 h-4"></i>
                         <span>Pelayaran (Laut / Kapal)</span>
                     </button>
-                    <button type="button" id="trk_btn_mode_air" onclick="switchTrkMode(true)" class="p-2.5 rounded-xl border flex items-center justify-center gap-2 transition-all cursor-pointer">
+                    <button type="button" id="trk_btn_mode_air" onclick="switchTrkMode(true)" class="p-2.5 rounded-xl border flex items-center justify-center gap-2 transition-colors cursor-pointer">
                         <i data-lucide="plane" class="w-4 h-4"></i>
                         <span>Penerbangan (Udara / Pesawat)</span>
                     </button>
@@ -598,7 +598,7 @@
                                 <i data-lucide="calendar" class="w-3.5 h-3.5 text-[#0284c7]"></i>
                                 <span>Perkiraan Waktu Tiba (ETA)</span>
                             </label>
-                            <span class="text-[10px] text-slate-400">Jadwal Est.</span>
+                            <span class="text-[11px] text-slate-400">Jadwal Est.</span>
                         </div>
                         <input type="datetime-local" name="eta_date" id="trk_input_eta" class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] text-black dark:text-white text-[13px] font-mono focus:outline-none focus:border-[#0284c7]">
                     </div>
@@ -609,7 +609,7 @@
                                 <i data-lucide="check-circle" class="w-3.5 h-3.5 text-emerald-600"></i>
                                 <span>Kedatangan Aktual (ATA / Sandar)</span>
                             </label>
-                            <button type="button" onclick="setArrivalNow()" class="text-[10px] font-semibold text-emerald-600 hover:text-emerald-700 hover:underline cursor-pointer">
+                            <button type="button" onclick="setArrivalNow()" class="text-[11px] font-semibold text-emerald-600 hover:text-emerald-700 hover:underline cursor-pointer">
                                 + Tiba / Sandar Sekarang
                             </button>
                         </div>
@@ -700,14 +700,14 @@
                 <div>
                     <label class="block font-semibold text-black dark:text-white mb-1 text-[12px]">Biaya Trucking (IDR)</label>
                     <input type="number" step="1000" name="trucking_cost" placeholder="Contoh: 3500000" class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] text-black dark:text-white font-mono text-[13px] focus:outline-none focus:border-[#0284c7]">
-                    <span class="text-[10px] text-black/40 dark:text-white/40">Otomatis dicatat ke rekapan biaya</span>
+                    <span class="text-[11px] text-black/40 dark:text-white/40">Otomatis dicatat ke rekapan biaya</span>
                 </div>
             </div>
 
             <div>
                 <label class="block font-semibold text-black dark:text-white mb-1 text-[12px]">Waktu Gate Out Aktual (Opsional)</label>
                 <input type="datetime-local" name="gate_out_at" class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] text-black dark:text-white font-mono text-[13px] focus:outline-none focus:border-[#0284c7]">
-                <span class="text-[10px] text-black/40 dark:text-white/40">Kosongkan untuk menggunakan stempel waktu TPS Online / saat ini</span>
+                <span class="text-[11px] text-black/40 dark:text-white/40">Kosongkan untuk menggunakan stempel waktu TPS Online / saat ini</span>
             </div>
 
             <div class="pt-3 border-t border-black/5 dark:border-white/5 flex items-center justify-end space-x-2">
@@ -883,8 +883,8 @@ function renderLeafletRadar(pos, isAir, vesselName, statusText, locationLabel) {
     // 1. Marker Asal (Origin / POL / Origin Airport)
     if (pos.origin_lat && pos.origin_lon) {
         const originHtml = `
-            <div style="background: rgba(15,23,42,0.92); color: #94a3b8; padding: 2px 8px; border-radius: 8px; font-size: 10px; font-weight: bold; border: 1px solid rgba(255,255,255,0.15); white-space: nowrap; box-shadow: 0 4px 10px rgba(0,0,0,0.5); display: flex; align-items: center; gap: 4px;">
-                <span>${isAir ? '🛫' : '⚓'}</span>
+            <div style="background: rgba(28,28,30,0.94); color: #cbd5e1; padding: 2px 8px; border-radius: 8px; font-size: 11px; font-weight: 600; border: 1px solid rgba(255,255,255,0.16); white-space: nowrap; box-shadow: 0 4px 10px rgba(0,0,0,0.4); display: flex; align-items: center; gap: 4px;">
+                <span style="color:#38bdf8;font-family:monospace;">POL</span>
                 <span>${pos.origin || 'Asal'}</span>
             </div>
         `;
@@ -899,8 +899,8 @@ function renderLeafletRadar(pos, isAir, vesselName, statusText, locationLabel) {
     // 2. Marker Tujuan (POD / Dest Airport)
     if (pos.dest_lat && pos.dest_lon) {
         const destHtml = `
-            <div style="background: rgba(15,23,42,0.92); color: #34d399; padding: 2px 8px; border-radius: 8px; font-size: 10px; font-weight: bold; border: 1px solid rgba(52,211,153,0.3); white-space: nowrap; box-shadow: 0 4px 10px rgba(0,0,0,0.5); display: flex; align-items: center; gap: 4px;">
-                <span>${isAir ? '🛬' : '🏁'}</span>
+            <div style="background: rgba(28,28,30,0.94); color: #34d399; padding: 2px 8px; border-radius: 8px; font-size: 11px; font-weight: 600; border: 1px solid rgba(52,211,153,0.3); white-space: nowrap; box-shadow: 0 4px 10px rgba(0,0,0,0.4); display: flex; align-items: center; gap: 4px;">
+                <span style="font-family:monospace;">POD</span>
                 <span>${pos.destination || 'Tujuan'}</span>
             </div>
         `;
@@ -913,12 +913,12 @@ function renderLeafletRadar(pos, isAir, vesselName, statusText, locationLabel) {
     }
 
     // 3. Live Marker Kapal / Pesawat
-    const vesselSymbol = isAir ? '✈️' : '🚢';
+    const vesselSymbol = isAir ? 'AIR' : 'AIS';
     const vesselColor = isAir ? '#818cf8' : '#38bdf8';
     const vesselHtml = `
         <div style="position: relative; display: flex; align-items: center; justify-content: center; width: 44px; height: 44px;">
-            <div style="position: absolute; width: 42px; height: 42px; border-radius: 50%; background: ${isAir ? 'rgba(129,140,248,0.35)' : 'rgba(56,189,248,0.35)'}; animation: radar-ping 1.6s cubic-bezier(0,0,0.2,1) infinite;"></div>
-            <div style="width: 32px; height: 32px; border-radius: 50%; background: #0f172a; border: 2.5px solid ${vesselColor}; display: flex; align-items: center; justify-content: center; font-size: 15px; box-shadow: 0 6px 16px rgba(0,0,0,0.6); z-index: 2;">
+            <div style="position: absolute; width: 42px; height: 42px; border-radius: 50%; background: ${isAir ? 'rgba(129,140,248,0.28)' : 'rgba(56,189,248,0.28)'}; animation: radar-ping 1.6s cubic-bezier(0,0,0.2,1) infinite;"></div>
+            <div style="width: 32px; height: 32px; border-radius: 50%; background: #1C1C1E; color: #fff; border: 2px solid ${vesselColor}; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 700; font-family: monospace; box-shadow: 0 6px 16px rgba(0,0,0,0.5); z-index: 2;">
                 ${vesselSymbol}
             </div>
         </div>
@@ -930,10 +930,10 @@ function renderLeafletRadar(pos, isAir, vesselName, statusText, locationLabel) {
 
     mVessel.bindPopup(`
         <div style="font-size: 12px; line-height: 1.4;">
-            <div style="font-weight: bold; color: #0284c7;">${vesselSymbol} ${vesselName || 'Armada Kargo'}</div>
+            <div style="font-weight: 600; color: #0284c7;">${vesselName || 'Armada Kargo'}</div>
             <div style="color: #64748b; font-size: 11px;">Status: <b>${statusText || 'Dalam Pelayaran'}</b></div>
             <div style="color: #64748b; font-size: 11px;">Lokasi: ${locationLabel || '-'}</div>
-            <div style="font-mono; font-size: 10px; color: #94a3b8; margin-top: 3px;">${currLat.toFixed(4)}, ${currLon.toFixed(4)}</div>
+            <div style="font-family: monospace; font-size: 11px; color: #94a3b8; margin-top: 3px;">${currLat.toFixed(4)}, ${currLon.toFixed(4)}</div>
         </div>
     `);
     leafletRadarMarkers.push(mVessel);
@@ -975,15 +975,15 @@ function switchTrkMode(isAir) {
     const inputVoyage = document.getElementById('trk_input_voyage');
 
     if (isAir) {
-        btnAir.className = 'p-2.5 rounded-xl border border-indigo-500 bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 flex items-center justify-center gap-2 transition-all cursor-pointer font-bold shadow-xs';
-        btnSea.className = 'p-2.5 rounded-xl border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] text-black/60 dark:text-white/60 flex items-center justify-center gap-2 transition-all cursor-pointer';
+        btnAir.className = 'p-2.5 rounded-xl border border-indigo-500 bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 flex items-center justify-center gap-2 transition-colors cursor-pointer font-bold shadow-xs';
+        btnSea.className = 'p-2.5 rounded-xl border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] text-black/60 dark:text-white/60 flex items-center justify-center gap-2 transition-colors cursor-pointer';
         lblVessel.textContent = 'Nama Maskapai / Pesawat Udara';
         lblVoyage.textContent = 'Nomor Penerbangan (Flight No)';
         inputVessel.placeholder = 'Contoh: GARUDA INDONESIA atau SINGAPORE AIRLINES';
         inputVoyage.placeholder = 'Contoh: GA-872 atau SQ-951';
     } else {
-        btnSea.className = 'p-2.5 rounded-xl border border-[#0284c7] bg-[#0284c7]/10 text-[#0284c7] flex items-center justify-center gap-2 transition-all cursor-pointer font-bold shadow-xs';
-        btnAir.className = 'p-2.5 rounded-xl border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] text-black/60 dark:text-white/60 flex items-center justify-center gap-2 transition-all cursor-pointer';
+        btnSea.className = 'p-2.5 rounded-xl border border-[#0284c7] bg-[#0284c7]/10 text-[#0284c7] flex items-center justify-center gap-2 transition-colors cursor-pointer font-bold shadow-xs';
+        btnAir.className = 'p-2.5 rounded-xl border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] text-black/60 dark:text-white/60 flex items-center justify-center gap-2 transition-colors cursor-pointer';
         lblVessel.textContent = 'Nama Kapal / Sarana Pengangkut';
         lblVoyage.textContent = 'Nomor Voyage Kapal';
         inputVessel.placeholder = 'Contoh: MV WAN HAI 315 atau EVER GIVEN';
@@ -1037,11 +1037,11 @@ function openVesselTrackingModal(shipmentId, shipmentNumber, vessel = '', voyage
             a.href = item.url;
             a.target = '_blank';
             a.rel = 'noopener noreferrer';
-            a.className = 'p-2 rounded-xl bg-black/[0.03] dark:bg-white/[0.05] hover:bg-black/[0.06] dark:hover:bg-white/[0.1] border border-black/10 dark:border-white/10 text-black dark:text-white flex items-center justify-between gap-1.5 transition-all text-xs font-semibold group';
+            a.className = 'p-2 rounded-xl bg-black/[0.03] dark:bg-white/[0.05] hover:bg-black/[0.06] dark:hover:bg-white/[0.1] border border-black/10 dark:border-white/10 text-black dark:text-white flex items-center justify-between gap-1.5 transition-colors text-xs font-semibold group';
             a.innerHTML = `
                 <div class="truncate">
                     <div class="truncate font-bold">${item.name}</div>
-                    <div class="text-[9px] text-[#0284c7] font-mono">${item.badge}</div>
+                    <div class="text-[11px] text-[#0284c7] font-mono">${item.badge}</div>
                 </div>
                 <i data-lucide="external-link" class="w-3.5 h-3.5 text-[#0284c7] group-hover:translate-x-0.5 transition-transform shrink-0"></i>
             `;
@@ -1054,7 +1054,7 @@ function openVesselTrackingModal(shipmentId, shipmentNumber, vessel = '', voyage
     modal.classList.remove('hidden');
     if (window.lucide) window.lucide.createIcons();
 
-    // ⚡ LANGSUNG OTOMATIS PICU DETEKSI REAL-TIME TANPA HARUS KLIK TOMBOL
+    // Langsung picu deteksi real-time saat modal dibuka
     setTimeout(() => {
         triggerLiveArrivalDetection();
     }, 100);
@@ -1101,7 +1101,7 @@ function triggerLiveArrivalDetection() {
 
             const locLabel = pos.location_label || (isAir ? 'Ruang Udara Kargo Internasional' : 'Perairan Terbuka');
             const overlayLocEl = document.getElementById('radar_overlay_location_label');
-            if (overlayLocEl) overlayLocEl.textContent = `📍 ${locLabel}`;
+            if (overlayLocEl) overlayLocEl.textContent = locLabel;
 
             const overlayCoordsEl = document.getElementById('radar_overlay_coordinates');
             if (overlayCoordsEl) {
@@ -1111,8 +1111,7 @@ function triggerLiveArrivalDetection() {
             // 2. Status Title & Explanation
             const titleEl = document.getElementById('res_live_status_title');
             if (titleEl) {
-                const iconSymbol = isAir ? '✈️' : (d.is_arrived ? '⚓' : '🚢');
-                titleEl.innerHTML = `<span>${iconSymbol} ${d.status}</span>`;
+                titleEl.textContent = d.status || '';
             }
 
             const expEl = document.getElementById('res_live_explanation');
@@ -1122,8 +1121,8 @@ function triggerLiveArrivalDetection() {
             if (badgeEl) {
                 badgeEl.textContent = d.badge || d.status;
                 badgeEl.className = d.is_arrived 
-                    ? 'px-2.5 py-1 rounded-full text-[10px] font-bold font-mono bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' 
-                    : 'px-2.5 py-1 rounded-full text-[10px] font-bold font-mono bg-sky-500/20 text-sky-300 border border-sky-500/40';
+                    ? 'px-2.5 py-1 rounded-full text-[11px] font-bold font-mono bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' 
+                    : 'px-2.5 py-1 rounded-full text-[11px] font-bold font-mono bg-sky-500/20 text-sky-300 border border-sky-500/40';
             }
 
             // 3. Progress Perjalanan
@@ -1146,9 +1145,9 @@ function triggerLiveArrivalDetection() {
 
             const speedEl = document.getElementById('res_live_speed');
             if (speedEl) {
-                if (pos.speed_knots) speedEl.textContent = `⚡ ${pos.speed_knots} Knots`;
-                else if (pos.speed_kmh) speedEl.textContent = `⚡ ${pos.speed_kmh} km/h`;
-                else if (pos.speed) speedEl.textContent = `⚡ ${pos.speed} ${pos.speed_unit || ''}`;
+                if (pos.speed_knots) speedEl.textContent = `${pos.speed_knots} Knots`;
+                else if (pos.speed_kmh) speedEl.textContent = `${pos.speed_kmh} km/h`;
+                else if (pos.speed) speedEl.textContent = `${pos.speed} ${pos.speed_unit || ''}`;
                 else speedEl.textContent = d.is_arrived ? '0 Knots (Sandar)' : 'Estimasi Rute (N/A)';
             }
 
@@ -1247,7 +1246,7 @@ function openCostRecapModal(shipmentId, shipmentNumber, costs = [], vendorName =
             tr.className = 'hover:bg-slate-50/50 dark:hover:bg-white/[0.02] transition-colors';
             tr.innerHTML = `
                 <td class="py-2 px-3 font-semibold text-slate-800 dark:text-slate-200">
-                    <span class="px-2 py-0.5 rounded bg-black/5 dark:bg-white/10 font-mono text-[10px]">${c.cost_category}</span>
+                    <span class="px-2 py-0.5 rounded bg-black/5 dark:bg-white/10 font-mono text-[11px]">${c.cost_category}</span>
                     <span class="ml-1">${c.category_label || c.cost_category}</span>
                 </td>
                 <td class="py-2 px-3 text-slate-600 dark:text-slate-400">${c.vendor_name || '-'}</td>
@@ -1378,7 +1377,7 @@ function openTrafficEmailModal(shipmentId, shipmentNumber, vesselName, clientEma
                     <i data-lucide="badge-check" class="w-3.5 h-3.5 text-sky-600"></i>
                     <span>Divisi Pengirim: <strong>Traffic &amp; Dispatch Lapangan</strong></span>
                 </span>
-                <span class="px-2 py-0.5 rounded-md font-mono text-[10px] font-bold bg-sky-200/80 dark:bg-sky-900/60 text-sky-900 dark:text-sky-200">
+                <span class="px-2 py-0.5 rounded-md font-mono text-[11px] font-bold bg-sky-200/80 dark:bg-sky-900/60 text-sky-900 dark:text-sky-200">
                     {{ \App\Models\SystemSetting::get('email_traffic_from_address', 'traffic@genie-logistics.id') }}
                 </span>
             </div>

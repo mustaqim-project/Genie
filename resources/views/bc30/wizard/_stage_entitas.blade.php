@@ -6,7 +6,7 @@
                 <h3 class="font-bold text-sm text-slate-900 dark:text-white">Eksportir (Perusahaan Lokal)</h3>
                 <p class="text-[11px] text-slate-500 dark:text-slate-400">Identitas entitas eksportir pabean di Indonesia.</p>
             </div>
-            <span class="px-2 py-0.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 font-bold font-mono text-[10px]">
+            <span class="px-2 py-0.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 font-bold font-mono text-[11px]">
                 ENTITAS 1 (EKSPORTIR)
             </span>
         </div>
@@ -62,7 +62,7 @@
             </div>
             <button type="button" @click="copyEksportirToPemilik()"
                     :disabled="isReadOnly"
-                    class="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-white/5 hover:bg-slate-100 text-slate-700 dark:text-slate-300 font-semibold text-[10px] cursor-pointer">
+                    class="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-white/5 hover:bg-slate-100 text-slate-700 dark:text-slate-300 font-semibold text-[11px] cursor-pointer">
                 Sama dengan Eksportir
             </button>
         </div>
@@ -90,7 +90,7 @@
                 <h3 class="font-bold text-sm text-slate-900 dark:text-white">Pembeli / Penerima Luar Negeri (Buyer/Consignee)</h3>
                 <p class="text-[11px] text-slate-500 dark:text-slate-400">Mitra dagang internasional penerima kargo ekspor.</p>
             </div>
-            <span class="px-2 py-0.5 rounded-lg bg-sky-50 dark:bg-sky-950/40 text-[#0284c7] font-bold font-mono text-[10px]">
+            <span class="px-2 py-0.5 rounded-lg bg-sky-50 dark:bg-sky-950/40 text-[#0284c7] font-bold font-mono text-[11px]">
                 BUYER / CONSIGNEE
             </span>
         </div>
@@ -118,7 +118,7 @@
                 <h3 class="font-bold text-sm text-slate-900 dark:text-white">PPJK (Pengusaha Pengurusan Jasa Kepabeanan)</h3>
                 <p class="text-[11px] text-slate-500 dark:text-slate-400">Diisi jika pengurusan PEB dikuasakan ke perusahaan PPJK.</p>
             </div>
-            <span class="text-[10px] font-mono text-slate-400">OPSIONAL</span>
+            <span class="text-[11px] font-mono text-slate-400">OPSIONAL</span>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">

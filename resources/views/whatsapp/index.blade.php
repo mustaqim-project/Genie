@@ -72,8 +72,8 @@
     <div class="flex gap-3 overflow-x-auto snap-x snap-mandatory no-scrollbar -mx-4 px-4 pb-1 sm:grid sm:grid-cols-2 lg:grid-cols-4 sm:overflow-visible sm:mx-0 sm:px-0 sm:pb-0 sm:gap-4 mb-6">
         <div class="snap-start shrink-0 w-[230px] sm:w-auto p-4 sm:p-5 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-slate-200/80 dark:border-white/10 shadow-xs flex flex-col justify-between">
             <div class="flex items-center justify-between mb-2">
-                <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Meta WABA Status</span>
-                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300">
+                <span class="text-[11px] font-bold tracking-normal text-slate-400">Meta WABA Status</span>
+                <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300">
                     {{ $stats['quality_rating'] }}
                 </span>
             </div>
@@ -86,14 +86,14 @@
 
         <div class="snap-start shrink-0 w-[230px] sm:w-auto p-4 sm:p-5 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-slate-200/80 dark:border-white/10 shadow-xs flex flex-col justify-between">
             <div class="flex items-center justify-between mb-2">
-                <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Pesan Siaran Terkirim</span>
+                <span class="text-[11px] font-bold tracking-normal text-slate-400">Pesan Siaran Terkirim</span>
                 <div class="w-7 h-7 rounded-lg bg-emerald-100 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/>
                     </svg>
                 </div>
             </div>
-            <div class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tabular-nums">{{ number_format($stats['total_sent']) }}</div>
+            <div class="text-2xl sm:text-3xl font-semibold text-slate-900 dark:text-white tabular-nums">{{ number_format($stats['total_sent']) }}</div>
             <div class="mt-2 text-[11px] text-slate-500 dark:text-slate-400 flex items-center justify-between">
                 <span>{{ $stats['total_campaigns'] }} Kampanye</span>
                 <span class="text-emerald-600 dark:text-emerald-400 font-bold">{{ $stats['success_rate'] }}% Berhasil</span>
@@ -102,14 +102,14 @@
 
         <div class="snap-start shrink-0 w-[230px] sm:w-auto p-4 sm:p-5 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-slate-200/80 dark:border-white/10 shadow-xs flex flex-col justify-between">
             <div class="flex items-center justify-between mb-2">
-                <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Target Kontak Klien</span>
+                <span class="text-[11px] font-bold tracking-normal text-slate-400">Target Kontak Klien</span>
                 <div class="w-7 h-7 rounded-lg bg-blue-100 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400 flex items-center justify-center">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/>
                     </svg>
                 </div>
             </div>
-            <div class="text-2xl sm:text-3xl font-extrabold text-blue-600 dark:text-blue-400 tabular-nums">{{ $clients->count() }}</div>
+            <div class="text-2xl sm:text-3xl font-semibold text-blue-600 dark:text-blue-400 tabular-nums">{{ $clients->count() }}</div>
             <div class="mt-2 text-[11px] text-slate-500 dark:text-slate-400 flex items-center justify-between">
                 <span>Klien Terverifikasi</span>
                 <span class="text-blue-600 dark:text-blue-400 font-semibold">Siap Terima Blast</span>
@@ -118,14 +118,14 @@
 
         <div class="snap-start shrink-0 w-[230px] sm:w-auto p-4 sm:p-5 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-slate-200/80 dark:border-white/10 shadow-xs flex flex-col justify-between">
             <div class="flex items-center justify-between mb-2">
-                <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Template Meta Resmi</span>
+                <span class="text-[11px] font-bold tracking-normal text-slate-400">Template Meta Resmi</span>
                 <div class="w-7 h-7 rounded-lg bg-purple-100 text-purple-600 flex items-center justify-center">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
                     </svg>
                 </div>
             </div>
-            <div class="text-2xl sm:text-3xl font-extrabold text-purple-600 tabular-nums">{{ $templates->count() }}</div>
+            <div class="text-2xl sm:text-3xl font-semibold text-purple-600 tabular-nums">{{ $templates->count() }}</div>
             <div class="mt-2 text-[11px] text-slate-500 flex items-center justify-between">
                 <span>Notifikasi Otomatis</span>
                 <span class="text-purple-600 font-semibold">Meta Approved</span>
@@ -137,7 +137,7 @@
     <div class="flex items-center space-x-1.5 p-1 bg-slate-200/60 rounded-2xl mb-6 overflow-x-auto">
         <button type="button" @click="activeTab = 'broadcasts'"
             :class="activeTab === 'broadcasts' ? 'bg-white text-slate-900 shadow-xs font-bold' : 'text-slate-600 hover:text-slate-900 font-medium'"
-            class="px-4 py-2 rounded-xl text-xs sm:text-sm transition-all whitespace-nowrap flex items-center space-x-2">
+            class="px-4 py-2 rounded-xl text-xs sm:text-sm transition-colors whitespace-nowrap flex items-center space-x-2">
             <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z"/>
             </svg>
@@ -146,7 +146,7 @@
 
         <button type="button" @click="activeTab = 'templates'"
             :class="activeTab === 'templates' ? 'bg-white text-slate-900 shadow-xs font-bold' : 'text-slate-600 hover:text-slate-900 font-medium'"
-            class="px-4 py-2 rounded-xl text-xs sm:text-sm transition-all whitespace-nowrap flex items-center space-x-2">
+            class="px-4 py-2 rounded-xl text-xs sm:text-sm transition-colors whitespace-nowrap flex items-center space-x-2">
             <svg class="w-4 h-4 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
             </svg>
@@ -165,7 +165,7 @@
                     <p class="text-xs text-slate-500 mt-0.5">Daftar blast massal jadwal kapal, tarif ekspor-impor, dan pengumuman kepabeanan resmi.</p>
                 </div>
                 <button type="button" @click="openBroadcastModal = true"
-                    class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-xs flex items-center space-x-1.5 transition-all">
+                    class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-xs flex items-center space-x-1.5 transition-colors">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
                     </svg>
@@ -175,7 +175,7 @@
 
             <div class="overflow-x-auto">
                 <table class="w-full text-left text-xs text-slate-700">
-                    <thead class="bg-slate-50/80 text-slate-500 text-[11px] uppercase tracking-wider border-b border-slate-100">
+                    <thead class="bg-slate-50/80 text-slate-500 text-[11px] tracking-normal border-b border-slate-100">
                         <tr>
                             <th class="px-5 py-3.5 font-semibold">Judul Kampanye</th>
                             <th class="px-5 py-3.5 font-semibold">Kategori &amp; Target</th>
@@ -192,17 +192,17 @@
                                     <p class="text-slate-500 text-[11px] line-clamp-1 mt-0.5">{{ $b->message }}</p>
                                 </td>
                                 <td class="px-5 py-4">
-                                    <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-700">
+                                    <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-slate-100 text-slate-700">
                                         {{ $b->category }}
                                     </span>
                                     <span class="text-[11px] text-slate-400 block mt-0.5">Target: {{ strtoupper($b->target_type) }}</span>
                                 </td>
                                 <td class="px-5 py-4 font-mono">
                                     <span class="font-bold text-emerald-600">{{ $b->total_sent }}</span> / {{ $b->total_recipients }}
-                                    <span class="text-[10px] text-slate-400 block">({{ $b->success_rate }}% sukses)</span>
+                                    <span class="text-[11px] text-slate-400 block">({{ $b->success_rate }}% sukses)</span>
                                 </td>
                                 <td class="px-5 py-4">
-                                    <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">
+                                    <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">
                                         {{ strtoupper($b->status) }}
                                     </span>
                                 </td>
@@ -235,7 +235,7 @@
                 <p class="text-xs text-slate-500 mt-0.5">Template notifikasi pabean dengan parameter dinamis (Nomor Aju PIB/PEB, SPPB, NPE, Kode Billing MPN).</p>
             </div>
             <button type="button" @click="openTemplateModal = true"
-                class="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold rounded-xl shadow-xs flex items-center space-x-1.5 transition-all">
+                class="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold rounded-xl shadow-xs flex items-center space-x-1.5 transition-colors">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
                 </svg>
@@ -248,10 +248,10 @@
                 <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 flex flex-col justify-between">
                     <div>
                         <div class="flex items-center justify-between mb-3">
-                            <span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-purple-100 text-purple-800">
+                            <span class="px-2 py-0.5 rounded text-[11px] font-mono font-bold bg-purple-100 text-purple-800">
                                 {{ $tmpl->category ?: 'UTILITY' }}
                             </span>
-                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 flex items-center space-x-1">
+                            <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 flex items-center space-x-1">
                                 <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
                                 <span>{{ $tmpl->meta_status ?: 'APPROVED' }}</span>
                             </span>
@@ -263,7 +263,7 @@
                         <div class="p-3.5 rounded-xl bg-emerald-50/60 border border-emerald-100 text-slate-800 text-[11px] leading-relaxed whitespace-pre-line font-sans">
                             {{ $tmpl->body }}
                             @if($tmpl->footer_text)
-                                <div class="text-[9px] text-slate-400 mt-2 border-t border-emerald-200/50 pt-1 font-mono">
+                                <div class="text-[11px] text-slate-400 mt-2 border-t border-emerald-200/50 pt-1 font-mono">
                                     {{ $tmpl->footer_text }}
                                 </div>
                             @endif
@@ -273,7 +273,7 @@
                         @if(!empty($tmpl->buttons))
                             <div class="mt-2 space-y-1">
                                 @foreach($tmpl->buttons as $btn)
-                                    <div class="p-1.5 rounded-lg bg-white border border-slate-200 text-center text-[10px] font-bold text-blue-600 shadow-2xs">
+                                    <div class="p-1.5 rounded-lg bg-white border border-slate-200 text-center text-[11px] font-bold text-blue-600 shadow-2xs">
                                         {{ $btn['text'] ?? 'Aksi' }}
                                     </div>
                                 @endforeach
@@ -386,7 +386,7 @@
                                     @foreach($templates->take(4) as $t)
                                         <button type="button" 
                                             @click="applyTemplate(@js($t->body), '{{ $t->category }}')"
-                                            class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-[10px] font-mono font-semibold border border-emerald-200 transition-colors">
+                                            class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-[11px] font-mono font-semibold border border-emerald-200 transition-colors">
                                             + {{ $t->name }}
                                         </button>
                                     @endforeach
@@ -412,7 +412,7 @@
                     <div class="lg:col-span-5 bg-[#EFEAE2] p-4 rounded-3xl border border-slate-200 space-y-3 sticky top-2">
                         <div class="flex items-center justify-between text-xs font-bold text-slate-700">
                             <span>Pratinjau Pesan Chat WhatsApp</span>
-                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">Live Bubble</span>
+                            <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">Live Bubble</span>
                         </div>
 
                         <!-- Chat Bubble Card Mockup -->
@@ -434,7 +434,7 @@
                             <p class="whitespace-pre-line leading-relaxed text-[11px]" x-text="broadcastMessage"></p>
 
                             <!-- Footer & Double Blue Ticks -->
-                            <div class="flex items-center justify-end space-x-1 text-[10px] text-slate-400 font-mono pt-1">
+                            <div class="flex items-center justify-end space-x-1 text-[11px] text-slate-400 font-mono pt-1">
                                 <span>{{ now()->format('H:i') }}</span>
                                 <svg class="w-3.5 h-3.5 text-sky-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7m-14 6l4 4L19 7"/>
@@ -444,20 +444,20 @@
 
                         <!-- Recipient Counter Card -->
                         <div class="p-3 bg-white/80 backdrop-blur-sm rounded-2xl border border-slate-200 text-center">
-                            <div class="text-[10px] text-slate-500 uppercase tracking-wider font-semibold">Estimasi Penerima Siaran</div>
+                            <div class="text-[11px] text-slate-500 tracking-normal font-semibold">Estimasi Penerima Siaran</div>
                             <div class="text-sm font-bold text-emerald-700 font-mono mt-0.5">
                                 {{ $clients->count() }} Kontak Importir/Eksportir Terdaftar
                             </div>
-                            <div class="text-[10px] text-slate-400 mt-1">Single-System: Kuota Unlimited PT Agung Trans Logistics</div>
+                            <div class="text-[11px] text-slate-400 mt-1">Single-System: Kuota Unlimited PT Agung Trans Logistics</div>
                         </div>
                     </div>
                 </div>
 
                 <div class="pt-4 border-t border-slate-100 flex items-center justify-end space-x-3">
-                    <button type="button" @click="openBroadcastModal = false" class="px-5 py-2.5 rounded-xl bg-slate-100 text-slate-600 font-bold text-xs hover:bg-slate-200 transition-all">
+                    <button type="button" @click="openBroadcastModal = false" class="px-5 py-2.5 rounded-xl bg-slate-100 text-slate-600 font-bold text-xs hover:bg-slate-200 transition-colors">
                         Batal
                     </button>
-                    <button type="submit" class="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-md shadow-emerald-600/20 transition-all flex items-center space-x-1.5">
+                    <button type="submit" class="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-md transition-colors flex items-center space-x-1.5">
                         <span>Luncurkan Siaran Sekarang</span>
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
                     </button>
@@ -521,10 +521,10 @@
     </div>
 
     <template x-if="editWaTpl">
-        <div class="fixed inset-0 z-[201] flex items-center justify-center p-4">
-            <div class="fixed inset-0 bg-black/60 backdrop-blur-sm" @click="editWaTpl = null"></div>
-            <div class="relative z-10 w-full max-w-lg bg-white dark:bg-[#1C1C1E] rounded-2xl p-6 space-y-3 text-xs shadow-2xl">
-                <h3 class="text-sm font-bold text-slate-900 dark:text-white">Edit Template WhatsApp</h3>
+        <div class="fixed inset-0 z-[210] flex items-end sm:items-center justify-center p-0 sm:p-4">
+            <div class="fixed inset-0 bg-black/55 backdrop-blur-sm" @click="editWaTpl = null"></div>
+            <div class="relative z-10 w-full sm:max-w-2xl max-h-[94vh] sm:max-h-[90vh] overflow-y-auto bg-white dark:bg-[#1C1C1E] border border-black/[0.08] dark:border-white/[0.10] rounded-t-[28px] sm:rounded-[22px] p-5 sm:p-6 pb-24 sm:pb-6 space-y-3 text-xs shadow-2xl">
+                <h3 class="text-sm font-semibold text-slate-900 dark:text-white">Edit Template WhatsApp</h3>
                 <form :action="'/whatsapp/templates/' + editWaTpl.id" method="POST" class="space-y-3">@csrf @method('PUT')
                     <div class="grid grid-cols-2 gap-2">
                         <input type="text" name="name" x-model="editWaTpl.name" required class="input-apple !h-9 !text-xs font-mono">

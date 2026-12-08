@@ -215,7 +215,7 @@
             </table>
         </div>
 
-        <div class="font-bold text-[10.5px] mb-1">D. DATA</div>
+        <div class="font-bold text-[11px] mb-1">D. DATA</div>
 
         <!-- Master Box D. DATA -->
         <div class="border border-black">
@@ -240,7 +240,7 @@
                         </div>
                         <div class="px-1.5 py-1.5">
                             <strong>1. Nama, Alamat :</strong> {{ $supplierName }}<br>
-                            <span class="text-[9px] text-neutral-700">{{ $supplierAddress }}</span>
+                            <span class="text-[11px] text-neutral-700">{{ $supplierAddress }}</span>
                         </div>
                     </div>
 
@@ -262,7 +262,7 @@
                         </div>
                         <div class="px-1.5 py-1.5">
                             <strong>1a. Nama, Alamat :</strong> {{ $sellerName }}<br>
-                            <span class="text-[9px] text-neutral-700">{{ $sellerAddress }}</span>
+                            <span class="text-[11px] text-neutral-700">{{ $sellerAddress }}</span>
                         </div>
                     </div>
 
@@ -282,7 +282,7 @@
                         <div class="px-1.5 py-1.5">
                             <strong>2. Identitas :</strong> {{ $client->npwp ?? ($rawPayload['entitas'][0]['nomorIdentitas'] ?? '-') }}<br>
                             <strong>3. Nama, Alamat :</strong> {{ $client->nama_perusahaan ?? $client->name ?? '-' }}<br>
-                            <span class="text-[9px] text-neutral-700">{{ $client->alamat ?? $client->address ?? '-' }}</span><br>
+                            <span class="text-[11px] text-neutral-700">{{ $client->alamat ?? $client->address ?? '-' }}</span><br>
                             <div class="grid grid-cols-2 mt-1">
                                 <span><strong>4. Status :</strong> LAINNYA</span>
                                 <span><strong>5. NIB :</strong> {{ $client->nib ?? '-' }}</span>
@@ -306,7 +306,7 @@
                         <div class="px-1.5 py-1.5">
                             <strong>2a. Identitas :</strong> {{ $client->npwp ?? ($rawPayload['entitas'][0]['nomorIdentitas'] ?? '-') }}<br>
                             <strong>3a. Nama, Alamat :</strong> {{ $client->nama_perusahaan ?? $client->name ?? '-' }}<br>
-                            <span class="text-[9px] text-neutral-700">{{ $client->alamat ?? $client->address ?? '-' }}</span>
+                            <span class="text-[11px] text-neutral-700">{{ $client->alamat ?? $client->address ?? '-' }}</span>
                         </div>
                     </div>
 
@@ -326,7 +326,7 @@
                         <div class="px-1.5 py-1.5">
                             <strong>6. NPWP :</strong> {{ config('ceisa.company.npwp', '012345678012000') }}<br>
                             <strong>7. Nama, Alamat :</strong> {{ config('ceisa.company.name', 'PT AGUNG TRANS SOLUSINDO') }}<br>
-                            <span class="text-[9px] text-neutral-700">{{ config('ceisa.company.address', '-') }}</span><br>
+                            <span class="text-[11px] text-neutral-700">{{ config('ceisa.company.address', '-') }}</span><br>
                             <strong>8. NP-PPJK :</strong> -
                         </div>
                     </div>
@@ -448,7 +448,7 @@
                                 <td style="padding: 1px 0; text-align: right;" rowspan="2">
                                     <strong>26. Nilai Pabean :</strong><br>
                                     <span class="font-bold">{{ number_format($totalCifValuta, 2) }}</span><br>
-                                    <span class="text-[9.5px] font-bold text-blue-900">RP {{ number_format($totalCifIdr, 2) }}</span>
+                                    <span class="text-[11px] font-bold text-blue-900">RP {{ number_format($totalCifIdr, 2) }}</span>
                                 </td>
                             </tr>
                             <tr>
@@ -478,7 +478,7 @@
                     <tr>
                         <td style="width: 32%;" class="pib-border-r">
                             <strong>27. Nomor, Ukuran, dan Tipe Peti Kemas</strong><br>
-                            <span class="font-bold text-[10.5px]">{{ $shipment->nomor_kontainer ?: ($shipment->total_kontainer ? $shipment->total_kontainer . ' Kontainer' : '-') }}</span>
+                            <span class="font-bold text-[11px]">{{ $shipment->nomor_kontainer ?: ($shipment->total_kontainer ? $shipment->total_kontainer . ' Kontainer' : '-') }}</span>
                         </td>
                         <td style="width: 34%;" class="pib-border-r">
                             <strong>28. Jumlah, Jenis, dan Merek Kemas :</strong><br>
@@ -577,7 +577,7 @@
                     'side' => 'left',
                     'margin' => 'left',
                 ])
-                <div class="px-2 py-1 bg-slate-50 border-b border-black font-bold text-[9.5px]">DATA PUNGUTAN IMPOR (37–44)</div>
+                <div class="px-2 py-1 bg-slate-50 border-b border-black font-bold text-[11px]">DATA PUNGUTAN IMPOR (37–44)</div>
                 <table class="pib-table-levy" style="border: none;">
                     <thead>
                         <tr style="background: #fafafa;">
@@ -607,11 +607,11 @@
             <div class="grid grid-cols-12 border-t border-black">
                 <div class="col-span-7 p-2 border-r border-black">
                     <strong>F. Dengan ini saya menyatakan :</strong><br>
-                    <div class="text-[9px] leading-snug mt-1">
+                    <div class="text-[11px] leading-snug mt-1">
                         a. Bertanggung jawab atas kebenaran hal-hal yang diberitahukan dalam dokumen ini dan keabsahan dokumen pelengkap pabean yang menjadi dasar buatan dokumen ini ; dan<br>
                         b. Sanggup menyiapkan dan menyerahkan barang impor untuk diperiksa, serta menyaksikan pemeriksaan fisik.
                     </div>
-                    <div class="mt-3 text-center text-[10px]">
+                    <div class="mt-3 text-center text-[11px]">
                         JAKARTA, {{ $tglAju }}<br>
                         Importir/PPJK<br><br>
                         <strong>{{ $signName }}</strong><br>
@@ -630,7 +630,7 @@
                             <td>: 1. Tunai &nbsp; 2. Bank Garansi<br>&nbsp; 3. Customs Bond &nbsp; 4. Lainnya</td>
                         </tr>
                     </table>
-                    <table class="pib-border-all mt-1.5 text-[9px]">
+                    <table class="pib-border-all mt-1.5 text-[11px]">
                         <tr class="pib-border-b" style="background: #fafafa;">
                             <th style="width: 10%;"></th>
                             <th style="width: 50%; text-align: center;">Nomor</th>
@@ -643,7 +643,7 @@
             </div>
         </div>
 
-        <div class="flex justify-between text-[9px] text-neutral-600 mt-1">
+        <div class="flex justify-between text-[11px] text-neutral-600 mt-1">
             <span>Rangkap ke-1/2/3/4 untuk Importir/Kantor Pabean/BPS/BI</span>
             <span>BC 2.0 - CEISA 4.0 DJBC</span>
         </div>
@@ -660,7 +660,7 @@
                     <tr>
                         <td style="width: 15%;"></td>
                         <td style="width: 70%; text-align: center;">
-                            <div class="text-[9.5px] font-bold">LEMBAR LANJUTAN</div>
+                            <div class="text-[11px] font-bold">LEMBAR LANJUTAN</div>
                             <div class="text-[13px] font-bold">PEMBERITAHUAN IMPOR BARANG (PIB)</div>
                         </td>
                         <td style="width: 15%; text-align: right;"><span class="font-bold text-[13.5px]">2.0</span></td>
@@ -710,12 +710,12 @@
                                 <td>
                                     <strong>Pos Tarif : {{ str_replace('.', '', $it->kode_hs) }}</strong><br>
                                     <strong>Uraian :</strong> {{ $it->uraian_barang }}<br>
-                                    <span class="text-[9px] text-neutral-700">
+                                    <span class="text-[11px] text-neutral-700">
                                         @if($it->spesifikasi_lain) Spek: {{ $it->spesifikasi_lain }}<br> @endif
                                         Negara : {{ $it->negara_asal ?: ($supplierCountry ?: '-') }}
                                     </span>
                                 </td>
-                                <td>{!! $hasAcfta ? '<span class="text-[9px]">- PREFERENSI TARIF IMPORTASI ASEAN-CHINA (ACFTA) (4)</span>' : '-' !!}</td>
+                                <td>{!! $hasAcfta ? '<span class="text-[11px]">- PREFERENSI TARIF IMPORTASI ASEAN-CHINA (ACFTA) (4)</span>' : '-' !!}</td>
                                 <td>
                                     BM {{ $it->tarif_bm_persen }}% 100% BYR<br>
                                     PPH {{ $it->tarif_pph_persen }}% 100% BYR<br>
@@ -744,7 +744,7 @@
                     </tbody>
                 </table>
 
-                <div class="mt-4 text-right text-[10px] pr-6">
+                <div class="mt-4 text-right text-[11px] pr-6">
                     JAKARTA, {{ $tglAju }}<br>
                     Importir/PPJK<br><br>
                     <strong>{{ $signName }}</strong>
@@ -768,7 +768,7 @@
             'margin' => 'right',
         ])
         <div id="pdf-page-docs" class="text-center mb-1.5">
-            <div class="text-[9.5px] font-bold">LEMBAR LANJUTAN DOKUMEN DAN PEMENUHAN PERSYARATAN/FASILITAS</div>
+            <div class="text-[11px] font-bold">LEMBAR LANJUTAN DOKUMEN DAN PEMENUHAN PERSYARATAN/FASILITAS</div>
             <div class="text-[13px] font-bold">PEMBERITAHUAN IMPOR BARANG (PIB) — BC 2.0</div>
         </div>
 
@@ -795,23 +795,23 @@
                 </tr>
             </thead>
             <tbody>
-                <tr class="pib-border-b"><td class="text-center pib-border-r">1</td><td class="text-center font-bold pib-border-r">705</td><td class="pib-border-r">B/L</td><td class="pib-border-r font-bold">No. {{ $blNo }}<br><span class="font-normal text-[9px]">Tgl. {{ $blDate }}</span></td><td class="text-center font-bold">YA</td></tr>
-                <tr class="pib-border-b"><td class="text-center pib-border-r">2</td><td class="text-center font-bold pib-border-r">380</td><td class="pib-border-r">INVOICE</td><td class="pib-border-r font-bold">No. {{ $invNo }}<br><span class="font-normal text-[9px]">Tgl. {{ $invDate }}</span></td><td class="text-center font-bold">YA</td></tr>
-                <tr class="pib-border-b"><td class="text-center pib-border-r">3</td><td class="text-center font-bold pib-border-r">217</td><td class="pib-border-r">PACKING LIST</td><td class="pib-border-r font-bold">No. {{ $plNo }}<br><span class="font-normal text-[9px]">Tgl. {{ $plDate }}</span></td><td class="text-center font-bold">YA</td></tr>
-                <tr class="pib-border-b"><td class="text-center pib-border-r">4</td><td class="text-center font-bold pib-border-r">860</td><td class="pib-border-r">ELECTRONIC CERTIFICATE OF ORIGIN (E-CO)</td><td class="pib-border-r font-bold">No. {{ $cooNo }}<br><span class="font-normal text-[9px]">Tgl. {{ $cooDate }}</span></td><td class="text-center font-bold">{{ $cooNo !== '-' ? 'YA' : '-' }}</td></tr>
+                <tr class="pib-border-b"><td class="text-center pib-border-r">1</td><td class="text-center font-bold pib-border-r">705</td><td class="pib-border-r">B/L</td><td class="pib-border-r font-bold">No. {{ $blNo }}<br><span class="font-normal text-[11px]">Tgl. {{ $blDate }}</span></td><td class="text-center font-bold">YA</td></tr>
+                <tr class="pib-border-b"><td class="text-center pib-border-r">2</td><td class="text-center font-bold pib-border-r">380</td><td class="pib-border-r">INVOICE</td><td class="pib-border-r font-bold">No. {{ $invNo }}<br><span class="font-normal text-[11px]">Tgl. {{ $invDate }}</span></td><td class="text-center font-bold">YA</td></tr>
+                <tr class="pib-border-b"><td class="text-center pib-border-r">3</td><td class="text-center font-bold pib-border-r">217</td><td class="pib-border-r">PACKING LIST</td><td class="pib-border-r font-bold">No. {{ $plNo }}<br><span class="font-normal text-[11px]">Tgl. {{ $plDate }}</span></td><td class="text-center font-bold">YA</td></tr>
+                <tr class="pib-border-b"><td class="text-center pib-border-r">4</td><td class="text-center font-bold pib-border-r">860</td><td class="pib-border-r">ELECTRONIC CERTIFICATE OF ORIGIN (E-CO)</td><td class="pib-border-r font-bold">No. {{ $cooNo }}<br><span class="font-normal text-[11px]">Tgl. {{ $cooDate }}</span></td><td class="text-center font-bold">{{ $cooNo !== '-' ? 'YA' : '-' }}</td></tr>
                 @foreach($itemCustomsDocs as $dIdx => $cDoc)
                     <tr class="pib-border-b">
                         <td class="text-center pib-border-r">{{ $dIdx + 5 }}</td>
                         <td class="text-center font-bold pib-border-r">{{ $cDoc->kode_dokumen }}</td>
                         <td class="pib-border-r">{{ $cDoc->nama_dokumen }}</td>
-                        <td class="pib-border-r font-bold">No. {{ $cDoc->nomor_dokumen ?: 'DALAM PROSES' }}<br><span class="font-normal text-[9px]">Tgl. {{ $cDoc->tanggal_dokumen ? $cDoc->tanggal_dokumen->format('d-m-Y') : '-' }}</span></td>
+                        <td class="pib-border-r font-bold">No. {{ $cDoc->nomor_dokumen ?: 'DALAM PROSES' }}<br><span class="font-normal text-[11px]">Tgl. {{ $cDoc->tanggal_dokumen ? $cDoc->tanggal_dokumen->format('d-m-Y') : '-' }}</span></td>
                         <td class="text-center font-bold">YA</td>
                     </tr>
                 @endforeach
             </tbody>
         </table>
 
-        <div class="mt-5 text-right text-[10px] pr-6">
+        <div class="mt-5 text-right text-[11px] pr-6">
             JAKARTA, {{ $tglAju }}<br>
             Importir/PPJK<br><br>
             <strong>{{ $signName }}</strong>
@@ -824,8 +824,8 @@
     <div id="pdf-page-1" class="pib-pdf-page rounded-xs">
         <div class="text-center border-b-2 border-black pb-2 mb-2">
             <div class="text-[12.5px] font-bold uppercase">KEMENTERIAN KEUANGAN REPUBLIK INDONESIA</div>
-            <div class="text-[10.5px] font-bold">DIREKTORAT JENDERAL BEA DAN CUKAI</div>
-            <div class="text-[10.5px] font-bold">PEMBERITAHUAN EKSPOR BARANG (PEB) — BC 3.0</div>
+            <div class="text-[11px] font-bold">DIREKTORAT JENDERAL BEA DAN CUKAI</div>
+            <div class="text-[11px] font-bold">PEMBERITAHUAN EKSPOR BARANG (PEB) — BC 3.0</div>
         </div>
 
         <div id="pdf-sec-kantor_jenis"
@@ -855,7 +855,7 @@
         </div>
 
         <!-- A. Eksportir, PPJK & Pembeli -->
-        <div class="bg-slate-200 font-bold text-[10px] px-2 py-1 border border-black border-b-0">
+        <div class="bg-slate-200 font-bold text-[11px] px-2 py-1 border border-black border-b-0">
             A. IDENTITAS EKSPORTIR, PPJK &amp; PEMBELI
         </div>
         <div class="grid grid-cols-3 border border-black mb-2">
@@ -915,7 +915,7 @@
                 'side' => 'right',
                 'margin' => 'right',
             ])
-            <div class="bg-slate-200 font-bold text-[10px] px-2 py-1 border border-black border-b-0">
+            <div class="bg-slate-200 font-bold text-[11px] px-2 py-1 border border-black border-b-0">
                 B. PENGANGKUTAN &amp; PELABUHAN EKSPOR
             </div>
             <table class="pib-border-all">
@@ -948,7 +948,7 @@
                 'side' => 'right',
                 'margin' => 'right',
             ])
-            <div class="bg-slate-200 font-bold text-[10px] px-2 py-1 border border-black border-b-0">
+            <div class="bg-slate-200 font-bold text-[11px] px-2 py-1 border border-black border-b-0">
                 C. DOKUMEN PELENGKAP PABEAN &amp; PERIZINAN EKSPOR
             </div>
             <table class="pib-table-items">
@@ -990,7 +990,7 @@
                 'side' => 'right',
                 'margin' => 'right',
             ])
-            <div class="bg-slate-200 font-bold text-[10px] px-2 py-1 border border-black border-b-0">
+            <div class="bg-slate-200 font-bold text-[11px] px-2 py-1 border border-black border-b-0">
                 D. DATA NILAI TRANSAKSI EKSPOR (DEVISA HASIL EKSPOR)
             </div>
             <table class="pib-border-all">
@@ -1004,7 +1004,7 @@
         </div>
 
         <!-- E. Rincian Barang Ekspor -->
-        <div class="bg-slate-200 font-bold text-[10px] px-2 py-1 border border-black border-b-0">E. RINCIAN BARANG EKSPOR &amp; POS TARIF BTKI</div>
+        <div class="bg-slate-200 font-bold text-[11px] px-2 py-1 border border-black border-b-0">E. RINCIAN BARANG EKSPOR &amp; POS TARIF BTKI</div>
         <table class="pib-table-items mb-2">
             <thead>
                 <tr>
@@ -1029,11 +1029,11 @@
                         <td><div class="font-bold">{{ $item->kode_hs ?? $item->hs_code ?? '-' }}</div></td>
                         <td>
                             <strong>{{ $item->uraian_barang ?? $item->item_name ?? '-' }}</strong><br>
-                            <span class="text-[9px] text-neutral-700">{{ $item->spesifikasi_lain ?? $item->description ?? '' }}</span>
+                            <span class="text-[11px] text-neutral-700">{{ $item->spesifikasi_lain ?? $item->description ?? '' }}</span>
                         </td>
                         <td class="text-right">
                             {{ number_format((float) ($item->jumlah_kemasan ?? $item->quantity ?? 0), 0) }} {{ $item->jenis_kemasan ?? $item->package_unit ?? 'PKG' }}<br>
-                            <span class="text-[9px]">{{ number_format((float) ($item->berat_netto ?? $item->net_weight ?? 0), 2) }} kg</span>
+                            <span class="text-[11px]">{{ number_format((float) ($item->berat_netto ?? $item->net_weight ?? 0), 2) }} kg</span>
                         </td>
                         <td style="padding: 0;" class="text-right">
                             <div class="relative p-1">
@@ -1073,7 +1073,7 @@
                         <strong>F. PUNGUTAN EKSPOR &amp; PERNYATAAN:</strong><br>
                         - Bea Keluar (BK): Rp {{ number_format($bmBayar, 0, ',', '.') }}<br>
                         - Total Pungutan: <strong>Rp {{ number_format($totalBayar, 0, ',', '.') }}</strong><br>
-                        <p class="text-[9px] mt-2">Dengan ini menyatakan bahwa seluruh keterangan dalam PEB ini adalah benar dan sah.</p>
+                        <p class="text-[11px] mt-2">Dengan ini menyatakan bahwa seluruh keterangan dalam PEB ini adalah benar dan sah.</p>
                     </td>
                     <td style="width: 50%; text-align: center;">
                         Jakarta, {{ $tglAju }}<br>

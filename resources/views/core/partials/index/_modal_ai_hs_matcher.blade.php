@@ -7,7 +7,7 @@
             
             <div class="flex items-center justify-between pb-3 border-b border-black/[0.06] dark:border-white/[0.06]">
                 <div class="flex items-center gap-2.5">
-                    <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-500 to-sky-500 text-white flex items-center justify-center font-bold shadow-xs">
+                    <div class="w-8 h-8 rounded-xl bg-[#0284c7]/10 text-[#0284c7] dark:text-[#0A84FF] flex items-center justify-center font-semibold">
                         <i data-lucide="sparkles" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
                     </div>
                     <div>
@@ -63,7 +63,7 @@
                     <button type="button" 
                             @click="detect()" 
                             :disabled="loading || !productText.trim()" 
-                            class="px-4 py-2 rounded-xl bg-[#0284c7] hover:bg-[#0062CC] text-white font-bold text-xs inline-flex items-center gap-1.5 shadow-xs transition-all active:scale-[0.98] disabled:opacity-50 cursor-pointer">
+                            class="px-4 py-2 rounded-xl bg-[#0284c7] hover:bg-[#0062CC] text-white font-bold text-xs inline-flex items-center gap-1.5 shadow-xs transition-colors active:scale-[0.98] disabled:opacity-50 cursor-pointer">
                         <template x-if="loading">
                             <span class="inline-flex items-center gap-1.5">
                                 <svg class="animate-spin h-3.5 w-3.5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
@@ -88,9 +88,9 @@
             <div x-show="result" x-cloak class="mt-4 p-4 rounded-2xl border border-black/10 dark:border-white/10 bg-slate-50/70 dark:bg-white/[0.02] space-y-3">
                 <div class="flex items-start justify-between gap-3">
                     <div>
-                        <div class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Hasil Pencocokan Pos Tarif BTKI 2022</div>
+                        <div class="text-[11px] font-bold text-slate-400 tracking-normal">Hasil Pencocokan Pos Tarif BTKI 2022</div>
                         <div class="flex items-center gap-2 mt-0.5">
-                            <span class="font-mono font-black text-lg text-indigo-700 dark:text-indigo-400" x-text="result?.code"></span>
+                            <span class="font-mono font-semibold text-lg text-indigo-700 dark:text-indigo-400" x-text="result?.code"></span>
                             <button type="button" @click="navigator.clipboard.writeText(result?.code); window.SwalToast && window.SwalToast.fire({ icon: 'success', title: 'Pos tarif disalin!' });" class="text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 inline-flex items-center p-1 cursor-pointer" title="Salin Pos Tarif">
                                 <i data-lucide="copy" class="w-3.5 h-3.5"></i>
                             </button>
@@ -102,20 +102,20 @@
                     <div class="shrink-0 text-right">
                         <template x-if="result?.has_lartas">
                             <div>
-                                <span class="px-2.5 py-1 rounded-full text-[10px] font-black bg-amber-100 text-amber-800 border border-amber-300 inline-flex items-center gap-1">
+                                <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800 border border-amber-300 inline-flex items-center gap-1">
                                     <i data-lucide="alert-triangle" class="w-3 h-3 shrink-0" aria-hidden="true"></i>
                                     <span>WAJIB LARTAS</span>
                                 </span>
-                                <div class="text-[10px] text-amber-700 dark:text-amber-400 font-semibold mt-1" x-text="result?.lartas"></div>
+                                <div class="text-[11px] text-amber-700 dark:text-amber-400 font-semibold mt-1" x-text="result?.lartas"></div>
                             </div>
                         </template>
                         <template x-if="!result?.has_lartas">
                             <div>
-                                <span class="px-2.5 py-1 rounded-full text-[10px] font-black bg-emerald-100 text-emerald-800 border border-emerald-300 inline-flex items-center gap-1">
+                                <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800 border border-emerald-300 inline-flex items-center gap-1">
                                     <i data-lucide="check-circle-2" class="w-3 h-3 shrink-0" aria-hidden="true"></i>
                                     <span>BEBAS LARTAS</span>
                                 </span>
-                                <div class="text-[10px] text-emerald-700 dark:text-emerald-400 font-medium mt-1">Non-Lartas (Langsung Proses)</div>
+                                <div class="text-[11px] text-emerald-700 dark:text-emerald-400 font-medium mt-1">Non-Lartas (Langsung Proses)</div>
                             </div>
                         </template>
                     </div>
@@ -123,19 +123,19 @@
 
                 <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 border-t border-black/[0.06] dark:border-white/[0.06] text-center">
                     <div class="p-2 rounded-xl bg-white dark:bg-[#1C1C1E] border border-black/5 dark:border-white/10">
-                        <span class="block text-[9px] text-slate-400 uppercase font-bold" x-text="direction === 'import' ? 'Bea Masuk (BM)' : 'Bea Keluar (BK)'"></span>
+                        <span class="block text-[11px] text-slate-400 uppercase font-bold" x-text="direction === 'import' ? 'Bea Masuk (BM)' : 'Bea Keluar (BK)'"></span>
                         <span class="font-mono font-bold text-xs text-slate-900 dark:text-white" x-text="(result?.rates?.bm ?? result?.bm ?? result?.rates?.bk ?? result?.bk ?? 0) + '%'"></span>
                     </div>
                     <div class="p-2 rounded-xl bg-white dark:bg-[#1C1C1E] border border-black/5 dark:border-white/10">
-                        <span class="block text-[9px] text-slate-400 uppercase font-bold">PPN Impor</span>
+                        <span class="block text-[11px] text-slate-400 uppercase font-bold">PPN Impor</span>
                         <span class="font-mono font-bold text-xs text-slate-900 dark:text-white" x-text="(result?.rates?.ppn ?? result?.ppn ?? 11) + '%'"></span>
                     </div>
                     <div class="p-2 rounded-xl bg-white dark:bg-[#1C1C1E] border border-black/5 dark:border-white/10">
-                        <span class="block text-[9px] text-slate-400 uppercase font-bold">AI Model Used</span>
-                        <span class="font-mono font-bold text-[10px] text-indigo-600 dark:text-indigo-400" x-text="result?.ai_model_used || aiModel"></span>
+                        <span class="block text-[11px] text-slate-400 uppercase font-bold">AI Model Used</span>
+                        <span class="font-mono font-bold text-[11px] text-indigo-600 dark:text-indigo-400" x-text="result?.ai_model_used || aiModel"></span>
                     </div>
                     <div class="p-2 rounded-xl bg-white dark:bg-[#1C1C1E] border border-black/5 dark:border-white/10">
-                        <span class="block text-[9px] text-slate-400 uppercase font-bold">Confidence</span>
+                        <span class="block text-[11px] text-slate-400 uppercase font-bold">Confidence</span>
                         <span class="font-mono font-bold text-xs text-emerald-600" x-text="(result?.confidence ?? 98) + '%'"></span>
                     </div>
                 </div>

@@ -68,18 +68,18 @@
     </div>
     @endif
 
-    <!-- 2. 4 APPLE HIG KPI STATS CARDS -->
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
+    <!-- 2. HORIZONTAL SNAP KPI STATS (Mobile Slider + Desktop 4-Col Grid) -->
+    <div class="flex gap-3 overflow-x-auto snap-x snap-mandatory no-scrollbar -mx-4 px-4 pb-1 sm:grid sm:grid-cols-2 lg:grid-cols-4 sm:overflow-visible sm:mx-0 sm:px-0 sm:pb-0 sm:gap-4">
         <!-- Card 1: Project Aktif -->
-        <div class="rounded-[16px] bg-white dark:bg-[#1C1C1E] border border-black/5 dark:border-white/5 p-4 flex flex-col justify-between shadow-sm">
+        <div class="snap-start shrink-0 w-[220px] sm:w-auto rounded-[16px] bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] p-4 flex flex-col justify-between shadow-xs">
             <div class="flex items-center justify-between">
-                <span class="text-[11px] uppercase tracking-wider font-semibold text-black/45 dark:text-white/45">Project Aktif</span>
+                <span class="text-[12px] font-medium text-black/55 dark:text-white/55">Project Aktif</span>
                 <div class="w-8 h-8 rounded-[10px] bg-[#0284c7]/10 text-[#0284c7] flex items-center justify-center">
                     <i data-lucide="ship" class="w-4 h-4"></i>
                 </div>
             </div>
             <div class="mt-2">
-                <div class="text-[22px] sm:text-[24px] font-bold tabular-nums text-black dark:text-white tracking-tight">
+                <div class="text-[22px] sm:text-[24px] font-semibold tabular-nums text-black dark:text-white tracking-tight">
                     {{ $kpis['total_active'] }}
                 </div>
                 <div class="text-[11px] text-black/45 dark:text-white/45 mt-0.5 truncate">Sedang dalam proses operasional</div>
@@ -87,15 +87,15 @@
         </div>
 
         <!-- Card 2: Tahap Terlambat (Overdue SLA) -->
-        <div class="rounded-[16px] bg-white dark:bg-[#1C1C1E] border border-black/5 dark:border-white/5 p-4 flex flex-col justify-between shadow-sm">
+        <div class="snap-start shrink-0 w-[220px] sm:w-auto rounded-[16px] bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] p-4 flex flex-col justify-between shadow-xs">
             <div class="flex items-center justify-between">
-                <span class="text-[11px] uppercase tracking-wider font-semibold text-black/45 dark:text-white/45">Overdue SLA</span>
+                <span class="text-[12px] font-medium text-black/55 dark:text-white/55">Overdue SLA</span>
                 <div class="w-8 h-8 rounded-[10px] {{ $kpis['late_count'] > 0 ? 'bg-[#FF3B30]/10 text-[#FF3B30]' : 'bg-black/5 dark:bg-white/5 text-black/40 dark:text-white/40' }} flex items-center justify-center">
                     <i data-lucide="alert-triangle" class="w-4 h-4"></i>
                 </div>
             </div>
             <div class="mt-2">
-                <div class="text-[22px] sm:text-[24px] font-bold tabular-nums {{ $kpis['late_count'] > 0 ? 'text-[#FF3B30]' : 'text-black dark:text-white' }} tracking-tight">
+                <div class="text-[22px] sm:text-[24px] font-semibold tabular-nums {{ $kpis['late_count'] > 0 ? 'text-[#FF3B30]' : 'text-black dark:text-white' }} tracking-tight">
                     {{ $kpis['late_count'] }}
                 </div>
                 <div class="text-[11px] text-black/45 dark:text-white/45 mt-0.5 truncate">Melebihi target batas waktu SLA</div>
@@ -103,15 +103,15 @@
         </div>
 
         <!-- Card 3: Belum Lengkap PIC -->
-        <div class="rounded-[16px] bg-white dark:bg-[#1C1C1E] border border-black/5 dark:border-white/5 p-4 flex flex-col justify-between shadow-sm">
+        <div class="snap-start shrink-0 w-[220px] sm:w-auto rounded-[16px] bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] p-4 flex flex-col justify-between shadow-xs">
             <div class="flex items-center justify-between">
-                <span class="text-[11px] uppercase tracking-wider font-semibold text-black/45 dark:text-white/45">PIC Belum Lengkap</span>
+                <span class="text-[12px] font-medium text-black/55 dark:text-white/55">PIC Belum Lengkap</span>
                 <div class="w-8 h-8 rounded-[10px] {{ $kpis['incomplete_pic_count'] > 0 ? 'bg-[#FF9500]/10 text-[#FF9500]' : 'bg-[#34C759]/10 text-[#34C759]' }} flex items-center justify-center">
                     <i data-lucide="user-x" class="w-4 h-4"></i>
                 </div>
             </div>
             <div class="mt-2">
-                <div class="text-[22px] sm:text-[24px] font-bold tabular-nums {{ $kpis['incomplete_pic_count'] > 0 ? 'text-[#FF9500]' : 'text-[#34C759]' }} tracking-tight">
+                <div class="text-[22px] sm:text-[24px] font-semibold tabular-nums {{ $kpis['incomplete_pic_count'] > 0 ? 'text-[#FF9500]' : 'text-[#34C759]' }} tracking-tight">
                     {{ $kpis['incomplete_pic_count'] }}
                 </div>
                 <div class="text-[11px] text-black/45 dark:text-white/45 mt-0.5 truncate">
@@ -121,15 +121,15 @@
         </div>
 
         <!-- Card 4: Tugas Saya Aktif -->
-        <div class="rounded-[16px] bg-white dark:bg-[#1C1C1E] border border-black/5 dark:border-white/5 p-4 flex flex-col justify-between shadow-sm">
+        <div class="snap-start shrink-0 w-[220px] sm:w-auto rounded-[16px] bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] p-4 flex flex-col justify-between shadow-xs">
             <div class="flex items-center justify-between">
-                <span class="text-[11px] uppercase tracking-wider font-semibold text-black/45 dark:text-white/45">Tugas Saya Saat Ini</span>
+                <span class="text-[12px] font-medium text-black/55 dark:text-white/55">Tugas Saya Saat Ini</span>
                 <div class="w-8 h-8 rounded-[10px] bg-[#5856D6]/10 text-[#5856D6] flex items-center justify-center">
                     <i data-lucide="sparkles" class="w-4 h-4"></i>
                 </div>
             </div>
             <div class="mt-2">
-                <div class="text-[22px] sm:text-[24px] font-bold tabular-nums text-[#5856D6] dark:text-[#5E5CE6] tracking-tight">
+                <div class="text-[22px] sm:text-[24px] font-semibold tabular-nums text-[#5856D6] dark:text-[#5E5CE6] tracking-tight">
                     {{ $kpis['my_tasks_count'] }}
                 </div>
                 <div class="text-[11px] text-black/45 dark:text-white/45 mt-0.5 truncate">Pos aktif memerlukan tindakan Anda</div>
@@ -146,12 +146,12 @@
                 <!-- View Mode Switcher: Tracking Dok Excel vs Matrix 11 Pos -->
                 <div class="inline-flex p-1 bg-[#0284c7]/10 rounded-[10px]">
                     <a href="{{ route('core.tracking.index', array_merge(request()->query(), ['mode' => 'tracking_dok'])) }}"
-                       class="px-3 py-1.5 rounded-[8px] text-[12px] font-semibold transition-all flex items-center gap-1.5 {{ $mode === 'tracking_dok' ? 'bg-white dark:bg-[#2C2C2E] text-[#0284c7] shadow-sm' : 'text-black/60 dark:text-white/60 hover:text-black dark:hover:text-white' }}">
+                       class="px-3 py-1.5 rounded-[8px] text-[12px] font-semibold transition-colors flex items-center gap-1.5 {{ $mode === 'tracking_dok' ? 'bg-white dark:bg-[#2C2C2E] text-[#0284c7] shadow-sm' : 'text-black/60 dark:text-white/60 hover:text-black dark:hover:text-white' }}">
                         <i data-lucide="table-2" class="w-3.5 h-3.5"></i>
                         <span>Tracking Dok (Excel)</span>
                     </a>
                     <a href="{{ route('core.tracking.index', array_merge(request()->query(), ['mode' => 'matrix'])) }}"
-                       class="px-3 py-1.5 rounded-[8px] text-[12px] font-semibold transition-all flex items-center gap-1.5 {{ $mode === 'matrix' ? 'bg-white dark:bg-[#2C2C2E] text-[#0284c7] shadow-sm' : 'text-black/60 dark:text-white/60 hover:text-black dark:hover:text-white' }}">
+                       class="px-3 py-1.5 rounded-[8px] text-[12px] font-semibold transition-colors flex items-center gap-1.5 {{ $mode === 'matrix' ? 'bg-white dark:bg-[#2C2C2E] text-[#0284c7] shadow-sm' : 'text-black/60 dark:text-white/60 hover:text-black dark:hover:text-white' }}">
                         <i data-lucide="kanban" class="w-3.5 h-3.5"></i>
                         <span>Matriks 11 Pos</span>
                     </a>
@@ -160,15 +160,15 @@
                 <!-- Direction Filter: Semua / Import / Export -->
                 <div class="inline-flex p-1 bg-black/[0.04] dark:bg-white/[0.06] rounded-[10px]">
                     <a href="{{ route('core.tracking.index', array_merge(request()->query(), ['direction' => 'all'])) }}"
-                       class="px-2.5 py-1.5 rounded-[8px] text-[11px] font-semibold transition-all {{ $direction === 'all' ? 'bg-white dark:bg-[#2C2C2E] text-black dark:text-white shadow-sm' : 'text-black/60 dark:text-white/60' }}">
+                       class="px-2.5 py-1.5 rounded-[8px] text-[11px] font-semibold transition-colors {{ $direction === 'all' ? 'bg-white dark:bg-[#2C2C2E] text-black dark:text-white shadow-sm' : 'text-black/60 dark:text-white/60' }}">
                         Semua
                     </a>
                     <a href="{{ route('core.tracking.index', array_merge(request()->query(), ['direction' => 'IMPORT'])) }}"
-                       class="px-2.5 py-1.5 rounded-[8px] text-[11px] font-semibold transition-all {{ $direction === 'IMPORT' ? 'bg-white dark:bg-[#2C2C2E] text-[#0284c7] shadow-sm' : 'text-black/60 dark:text-white/60' }}">
+                       class="px-2.5 py-1.5 rounded-[8px] text-[11px] font-semibold transition-colors {{ $direction === 'IMPORT' ? 'bg-white dark:bg-[#2C2C2E] text-[#0284c7] shadow-sm' : 'text-black/60 dark:text-white/60' }}">
                         Impor
                     </a>
                     <a href="{{ route('core.tracking.index', array_merge(request()->query(), ['direction' => 'EXPORT'])) }}"
-                       class="px-2.5 py-1.5 rounded-[8px] text-[11px] font-semibold transition-all {{ $direction === 'EXPORT' ? 'bg-white dark:bg-[#2C2C2E] text-[#AF52DE] shadow-sm' : 'text-black/60 dark:text-white/60' }}">
+                       class="px-2.5 py-1.5 rounded-[8px] text-[11px] font-semibold transition-colors {{ $direction === 'EXPORT' ? 'bg-white dark:bg-[#2C2C2E] text-[#AF52DE] shadow-sm' : 'text-black/60 dark:text-white/60' }}">
                         Ekspor
                     </a>
                 </div>
@@ -176,14 +176,14 @@
                 <!-- Filter Tugas -->
                 <div class="inline-flex p-1 bg-black/[0.04] dark:bg-white/[0.06] rounded-[10px]">
                     <a href="{{ route('core.tracking.index', array_merge(request()->query(), ['filter' => 'all'])) }}"
-                       class="px-3 py-1.5 rounded-[8px] text-[11px] font-semibold transition-all {{ $filter !== 'me' ? 'bg-white dark:bg-[#2C2C2E] text-black dark:text-white shadow-sm' : 'text-black/60 dark:text-white/60' }}">
+                       class="px-3 py-1.5 rounded-[8px] text-[11px] font-semibold transition-colors {{ $filter !== 'me' ? 'bg-white dark:bg-[#2C2C2E] text-black dark:text-white shadow-sm' : 'text-black/60 dark:text-white/60' }}">
                         Semua ({{ $kpis['total_active'] }})
                     </a>
                     <a href="{{ route('core.tracking.index', array_merge(request()->query(), ['filter' => 'me'])) }}"
-                       class="px-3 py-1.5 rounded-[8px] text-[11px] font-semibold transition-all flex items-center gap-1.5 {{ $filter === 'me' ? 'bg-white dark:bg-[#2C2C2E] text-black dark:text-white shadow-sm' : 'text-black/60 dark:text-white/60' }}">
+                       class="px-3 py-1.5 rounded-[8px] text-[11px] font-semibold transition-colors flex items-center gap-1.5 {{ $filter === 'me' ? 'bg-white dark:bg-[#2C2C2E] text-black dark:text-white shadow-sm' : 'text-black/60 dark:text-white/60' }}">
                         <span>Tugas Saya</span>
                         @if($kpis['my_tasks_count'] > 0)
-                        <span class="w-4 h-4 rounded-full bg-[#0284c7] text-white text-[10px] flex items-center justify-center font-bold">
+                        <span class="w-4 h-4 rounded-full bg-[#0284c7] text-white text-[11px] flex items-center justify-center font-bold">
                             {{ $kpis['my_tasks_count'] }}
                         </span>
                         @endif
@@ -193,28 +193,28 @@
                 <!-- Filter Prioritas Kerja (Low, Medium, High, Urgent) - Sesuai MoM Poin 10 -->
                 <div class="inline-flex p-1 bg-black/[0.04] dark:bg-white/[0.06] rounded-[10px]">
                     <a href="{{ route('core.tracking.index', array_merge(request()->query(), ['priority' => ''])) }}"
-                       class="px-2 py-1.5 rounded-[8px] text-[11px] font-semibold transition-all {{ !request('priority') ? 'bg-white dark:bg-[#2C2C2E] text-black dark:text-white shadow-sm' : 'text-black/50' }}">
+                       class="px-2 py-1.5 rounded-[8px] text-[11px] font-semibold transition-colors {{ !request('priority') ? 'bg-white dark:bg-[#2C2C2E] text-black dark:text-white shadow-sm' : 'text-black/50' }}">
                         Prioritas: Semua
                     </a>
                     <a href="{{ route('core.tracking.index', array_merge(request()->query(), ['priority' => 'URGENT'])) }}"
-                       class="px-2 py-1.5 rounded-[8px] text-[11px] font-bold transition-all {{ request('priority') == 'URGENT' ? 'bg-rose-600 text-white shadow-sm' : 'text-rose-600 dark:text-rose-400' }}"
+                       class="px-2 py-1.5 rounded-[8px] text-[11px] font-bold transition-colors {{ request('priority') == 'URGENT' ? 'bg-rose-600 text-white shadow-sm' : 'text-rose-600 dark:text-rose-400' }}"
                        title="Prioritas Urgent (Free time sisa <= 1 hari / SPJM Hold)">
                         Urgent
                     </a>
                     <a href="{{ route('core.tracking.index', array_merge(request()->query(), ['priority' => 'HIGH'])) }}"
-                       class="px-2 py-1.5 rounded-[8px] text-[11px] font-bold transition-all {{ request('priority') == 'HIGH' ? 'bg-amber-500 text-white shadow-sm' : 'text-amber-600 dark:text-amber-400' }}"
+                       class="px-2 py-1.5 rounded-[8px] text-[11px] font-bold transition-colors {{ request('priority') == 'HIGH' ? 'bg-amber-500 text-white shadow-sm' : 'text-amber-600 dark:text-amber-400' }}"
                        title="Prioritas High (Jalur Merah / Free time sisa <= 3 hari)">
                         High
                     </a>
                     <a href="{{ route('core.tracking.index', array_merge(request()->query(), ['priority' => 'MEDIUM'])) }}"
-                       class="px-2 py-1.5 rounded-[8px] text-[11px] font-semibold transition-all {{ request('priority') == 'MEDIUM' ? 'bg-blue-600 text-white shadow-sm' : 'text-blue-600 dark:text-blue-400' }}">
+                       class="px-2 py-1.5 rounded-[8px] text-[11px] font-semibold transition-colors {{ request('priority') == 'MEDIUM' ? 'bg-blue-600 text-white shadow-sm' : 'text-blue-600 dark:text-blue-400' }}">
                         Medium
                     </a>
                 </div>
 
                 <!-- Filter Overdue Deadline - Sesuai MoM Poin 10 -->
                 <a href="{{ route('core.tracking.index', array_merge(request()->query(), ['overdue' => request('overdue') == '1' ? '' : '1'])) }}"
-                   class="px-2.5 py-1.5 rounded-[10px] text-[11px] font-bold transition-all flex items-center gap-1.5 border {{ request('overdue') == '1' ? 'bg-rose-50 border-rose-300 text-rose-700 dark:bg-rose-950/40 dark:border-rose-800 dark:text-rose-300' : 'bg-black/[0.04] dark:bg-white/[0.06] border-transparent text-slate-600 dark:text-slate-400 hover:text-rose-600' }}">
+                   class="px-2.5 py-1.5 rounded-[10px] text-[11px] font-bold transition-colors flex items-center gap-1.5 border {{ request('overdue') == '1' ? 'bg-rose-50 border-rose-300 text-rose-700 dark:bg-rose-950/40 dark:border-rose-800 dark:text-rose-300' : 'bg-black/[0.04] dark:bg-white/[0.06] border-transparent text-slate-600 dark:text-slate-400 hover:text-rose-600' }}">
                     <i data-lucide="clock-alert" class="w-3.5 h-3.5 text-rose-500"></i>
                     <span>Hanya Overdue</span>
                 </a>
@@ -246,7 +246,7 @@
         <div class="overflow-x-auto custom-scrollbar relative">
             <table class="w-full text-left border-separate border-spacing-0 min-w-max text-[11px] whitespace-nowrap">
                 <thead>
-                    <tr class="bg-black/[0.025] dark:bg-white/[0.03] text-[10px] font-bold uppercase tracking-wider text-black/55 dark:text-white/55 whitespace-nowrap">
+                    <tr class="bg-black/[0.025] dark:bg-white/[0.03] text-[11px] font-bold tracking-normal text-black/55 dark:text-white/55 whitespace-nowrap">
                         <th class="py-2.5 px-3 min-w-[260px] sticky left-0 z-30 bg-white dark:bg-[#1C1C1E] border-b border-r border-black/10 dark:border-white/10 shadow-[4px_0_8px_rgba(0,0,0,0.04)] whitespace-nowrap table-freeze-left">No &amp; Importir / Eksportir</th>
                         <th class="py-2.5 px-3 text-center border-b border-black/10 dark:border-white/10 whitespace-nowrap">Tgl Terima</th>
                         <th class="py-2.5 px-3 border-b border-black/10 dark:border-white/10 whitespace-nowrap">Kelengkapan Dokumen</th>
@@ -275,8 +275,8 @@
                     <tr class="hover:bg-black/[0.015] dark:hover:bg-white/[0.02] transition-colors whitespace-nowrap group {{ $s->is_overdue ? 'bg-rose-50/20 dark:bg-rose-950/10' : '' }}">
                         <td class="py-2.5 px-3 sticky left-0 z-20 bg-white dark:bg-[#1C1C1E] group-hover:bg-[#F9F9FA] dark:group-hover:bg-[#202022] border-b border-r border-black/5 dark:border-white/5 shadow-[4px_0_8px_rgba(0,0,0,0.04)] whitespace-nowrap table-freeze-left">
                             <div class="flex items-center gap-2 whitespace-nowrap">
-                                <span class="text-[10px] font-mono text-black/40 dark:text-white/40 w-4 text-center shrink-0">{{ $rowIdx + 1 }}</span>
-                                <span class="px-1.5 py-0.5 rounded text-[9px] font-bold shrink-0 {{ $isExport ? 'bg-[#AF52DE]/15 text-[#AF52DE]' : 'bg-[#0284c7]/15 text-[#0284c7]' }}">
+                                <span class="text-[11px] font-mono text-black/40 dark:text-white/40 w-4 text-center shrink-0">{{ $rowIdx + 1 }}</span>
+                                <span class="px-1.5 py-0.5 rounded text-[11px] font-bold shrink-0 {{ $isExport ? 'bg-[#AF52DE]/15 text-[#AF52DE]' : 'bg-[#0284c7]/15 text-[#0284c7]' }}">
                                     {{ $isExport ? 'EXP' : 'IMP' }}
                                 </span>
                                 <!-- Priority Indicator Badge (Sesuai MoM Poin 10) -->
@@ -284,15 +284,15 @@
                                     $priLevel = $s->priority_level;
                                 @endphp
                                 @if($priLevel === 'URGENT')
-                                    <span class="px-1.5 py-0.5 rounded text-[8px] font-black uppercase tracking-wider bg-rose-600 text-white animate-pulse" title="Prioritas Sangat Mendesak!">URGENT</span>
+                                    <span class="px-1.5 py-0.5 rounded text-[11px] font-semibold bg-rose-600 text-white" title="Prioritas Mendesak">Urgent</span>
                                 @elseif($priLevel === 'HIGH')
-                                    <span class="px-1.5 py-0.5 rounded text-[8px] font-bold uppercase tracking-wider bg-amber-500 text-white" title="Prioritas Tinggi">HIGH</span>
+                                    <span class="px-1.5 py-0.5 rounded text-[11px] font-semibold bg-amber-500 text-white" title="Prioritas Tinggi">High</span>
                                 @endif
 
                                 @if($s->is_overdue)
-                                    <span class="px-1 py-0.5 rounded text-[8px] font-bold bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300 flex items-center gap-0.5" title="Pekerjaan Melebihi Batas Waktu / SLA Overdue!">
-                                        <i data-lucide="clock-alert" class="w-2.5 h-2.5"></i>
-                                        <span>OVERDUE</span>
+                                    <span class="px-1.5 py-0.5 rounded text-[11px] font-semibold bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300 flex items-center gap-1" title="Pekerjaan Melebihi Batas Waktu SLA">
+                                        <i data-lucide="clock-alert" class="w-3 h-3"></i>
+                                        <span>Overdue</span>
                                     </span>
                                 @endif
 
@@ -300,7 +300,7 @@
                                     {{ $s->client?->name ?? 'N/A' }}
                                 </a>
                             </div>
-                            <div class="text-[10px] font-mono text-black/50 dark:text-white/50 mt-0.5 pl-6 whitespace-nowrap">{{ $s->project_no }}</div>
+                            <div class="text-[11px] font-mono text-black/50 dark:text-white/50 mt-0.5 pl-6 whitespace-nowrap">{{ $s->project_no }}</div>
                         </td>
                         <td class="py-2.5 px-3 text-center font-mono border-b border-black/5 dark:border-white/5 whitespace-nowrap">
                             {{ ($s->doc_received_at ?? $s->created_at)?->format('d/m/y') }}
@@ -310,7 +310,7 @@
                                 @foreach($checklist as $code => $chk)
                                 @php $ok = !empty($chk['checked']); @endphp
                                 <a href="{{ route('core.document.show', $s->id) }}#tab-docs"
-                                   class="px-1.5 py-0.5 rounded-[5px] text-[9px] font-bold border transition-colors whitespace-nowrap {{ $ok ? 'bg-[#34C759]/15 border-[#34C759]/30 text-[#248A3D] dark:text-[#30D158]' : 'bg-black/[0.03] dark:bg-white/[0.04] border-black/10 dark:border-white/10 text-black/35 dark:text-white/35' }}"
+                                   class="px-1.5 py-0.5 rounded-[5px] text-[11px] font-bold border transition-colors whitespace-nowrap {{ $ok ? 'bg-[#34C759]/15 border-[#34C759]/30 text-[#248A3D] dark:text-[#30D158]' : 'bg-black/[0.03] dark:bg-white/[0.04] border-black/10 dark:border-white/10 text-black/35 dark:text-white/35' }}"
                                    title="{{ $chk['label'] ?? $code }}: {{ $chk['status'] ?? ($ok ? 'UPLOADED' : 'MISSING') }}">
                                     {{ $chk['label'] ?? $code }}
                                 </a>
@@ -321,7 +321,7 @@
                             <div class="font-semibold text-black dark:text-white whitespace-nowrap" title="{{ $s->commodity_summary }}">
                                 {{ $s->commodity_summary ?: '-' }}
                             </div>
-                            <div class="font-mono text-[10px] text-[#0284c7] whitespace-nowrap" title="{{ $s->nomor_bl_awb }}">
+                            <div class="font-mono text-[11px] text-[#0284c7] whitespace-nowrap" title="{{ $s->nomor_bl_awb }}">
                                 {{ $s->nomor_bl_awb ?: '-' }}
                             </div>
                         </td>
@@ -336,12 +336,12 @@
                                     {{ $s->nama_kapal ?: ($isAir ? 'Penerbangan' : 'Kapal Belum Diset') }}
                                 </span>
                                 @if($s->voyage_no)
-                                    <span class="px-1.5 py-0.2 rounded bg-black/5 dark:bg-white/10 font-mono text-[9px] text-black/60 dark:text-white/60">
+                                    <span class="px-1.5 py-0.2 rounded bg-black/5 dark:bg-white/10 font-mono text-[11px] text-black/60 dark:text-white/60">
                                         {{ $s->voyage_no }}
                                     </span>
                                 @endif
                             </div>
-                            <div class="text-[10px] text-black/50 dark:text-white/50 whitespace-nowrap mt-0.5">
+                            <div class="text-[11px] text-black/50 dark:text-white/50 whitespace-nowrap mt-0.5">
                                 {{ $s->shippingVendor?->name ?? 'Carrier Belum Diset' }}
                             </div>
                             <button type="button"
@@ -361,20 +361,20 @@
                                         {{ $isAir ? 'true' : 'false' }},
                                         {{ json_encode($s->tracking_links) }}
                                     )"
-                                    class="inline-flex items-center gap-1 text-[10px] font-semibold text-[#0284c7] hover:underline cursor-pointer mt-0.5">
+                                    class="inline-flex items-center gap-1 text-[11px] font-semibold text-[#0284c7] hover:underline cursor-pointer mt-0.5">
                                 <i data-lucide="radar" class="w-3 h-3 text-[#0284c7]"></i>
                                 <span>Live Radar AIS &rarr;</span>
                             </button>
                         </td>
                         <td class="py-2.5 px-3 border-b border-black/5 dark:border-white/5 whitespace-nowrap">
-                            <div class="text-[10px] text-black/70 dark:text-white/70 whitespace-nowrap">{{ $s->pelabuhan_muat ?: '-' }}</div>
-                            <div class="text-[10px] font-semibold text-black dark:text-white whitespace-nowrap">→ {{ $s->pelabuhan_bongkar ?: '-' }}</div>
+                            <div class="text-[11px] text-black/70 dark:text-white/70 whitespace-nowrap">{{ $s->pelabuhan_muat ?: '-' }}</div>
+                            <div class="text-[11px] font-semibold text-black dark:text-white whitespace-nowrap">→ {{ $s->pelabuhan_bongkar ?: '-' }}</div>
                         </td>
                         <td class="py-2.5 px-3 border-b border-black/5 dark:border-white/5 whitespace-nowrap">
                             <div class="font-mono font-semibold text-black dark:text-white whitespace-nowrap">
                                 {{ $s->total_kontainer ?? 1 }} Ctr / {{ number_format((float) $s->total_bruto, 0) }} KG
                             </div>
-                            <div class="font-mono text-[10px] text-black/50 dark:text-white/50 whitespace-nowrap" title="{{ $s->nomor_kontainer }}">
+                            <div class="font-mono text-[11px] text-black/50 dark:text-white/50 whitespace-nowrap" title="{{ $s->nomor_kontainer }}">
                                 {{ $s->nomor_kontainer ?: '-' }}
                             </div>
                         </td>
@@ -398,7 +398,7 @@
                                     )"
                                     class="block mx-auto text-left cursor-pointer group"
                                     title="Klik untuk melihat live radar & mengatur jadwal ETA / konfirmasi sandar">
-                                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-semibold font-mono {{ $etaInfo['badge_class'] }}">
+                                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold font-mono {{ $etaInfo['badge_class'] }}">
                                     @if($etaInfo['is_arrived'])
                                         <i data-lucide="check-circle" class="w-2.5 h-2.5 text-emerald-600"></i>
                                     @elseif($etaInfo['status'] === 'TODAY')
@@ -414,31 +414,31 @@
                                     {{ $s->eta_date?->format('d/m/y') ?: '-' }}
                                 </div>
                                 @if($s->actual_arrival_date)
-                                    <div class="text-[9px] text-emerald-600 dark:text-emerald-400 font-semibold">ATA {{ $s->actual_arrival_date->format('d/m H:i') }}</div>
+                                    <div class="text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold">ATA {{ $s->actual_arrival_date->format('d/m H:i') }}</div>
                                 @elseif($s->etd_date)
-                                    <div class="text-[9px] text-black/45 dark:text-white/45">ETD {{ $s->etd_date->format('d/m/y') }}</div>
+                                    <div class="text-[11px] text-black/45 dark:text-white/45">ETD {{ $s->etd_date->format('d/m/y') }}</div>
                                 @endif
                             </button>
                         </td>
                         <td class="py-2.5 px-3 border-b border-black/5 dark:border-white/5 whitespace-nowrap">
-                            <div class="font-mono text-[10px] font-semibold text-black dark:text-white whitespace-nowrap">
+                            <div class="font-mono text-[11px] font-semibold text-black dark:text-white whitespace-nowrap">
                                 {{ $ceisa?->nomor_aju ? substr($ceisa->nomor_aju, -8) : 'Belum AJU' }}
                             </div>
-                            <div class="font-mono text-[10px] text-black/55 dark:text-white/55 whitespace-nowrap">
+                            <div class="font-mono text-[11px] text-black/55 dark:text-white/55 whitespace-nowrap">
                                 {{ $ceisa?->nomor_daftar ? 'Nopen ' . $ceisa->nomor_daftar : '-' }}
                                 {{ $ceisa?->tanggal_daftar ? ' (' . \Carbon\Carbon::parse($ceisa->tanggal_daftar)->format('d/m') . ')' : '' }}
                             </div>
                             @if($ceisa)
                                 @if($ceisa->jenis_dokumen === '20')
                                     <a href="{{ route('bc20.edit', $ceisa->id) }}"
-                                       class="inline-flex items-center gap-1 mt-1 px-2 py-0.5 rounded-[6px] text-[10px] font-bold bg-[#0284c7]/10 text-[#0284c7] hover:bg-[#0284c7] hover:text-white transition-colors whitespace-nowrap"
+                                       class="inline-flex items-center gap-1 mt-1 px-2 py-0.5 rounded-[6px] text-[11px] font-bold bg-[#0284c7]/10 text-[#0284c7] hover:bg-[#0284c7] hover:text-white transition-colors whitespace-nowrap"
                                        title="Buka Form Edit BC 2.0 (PIB Impor)">
                                         <i data-lucide="edit-3" class="w-2.5 h-2.5"></i>
                                         <span>Edit BC 2.0</span>
                                     </a>
                                 @else
                                     <a href="{{ route('bc30.show', $ceisa->id) }}"
-                                       class="inline-flex items-center gap-1 mt-1 px-2 py-0.5 rounded-[6px] text-[10px] font-bold bg-[#AF52DE]/10 text-[#AF52DE] hover:bg-[#AF52DE] hover:text-white transition-colors whitespace-nowrap"
+                                       class="inline-flex items-center gap-1 mt-1 px-2 py-0.5 rounded-[6px] text-[11px] font-bold bg-[#AF52DE]/10 text-[#AF52DE] hover:bg-[#AF52DE] hover:text-white transition-colors whitespace-nowrap"
                                        title="Buka Dokumen BC 3.0 (PEB Ekspor)">
                                         <i data-lucide="file-text" class="w-2.5 h-2.5"></i>
                                         <span>BC 3.0</span>
@@ -462,7 +462,7 @@
                                     @endphp
                                     <button type="button"
                                             onclick="toggleTrackingFlag('{{ $s->id }}', '{{ $flagKey }}', this)"
-                                            class="px-1.5 py-0.5 rounded-[5px] text-[9px] font-bold transition-all cursor-pointer whitespace-nowrap {{ $isOn ? $onClass : 'bg-black/[0.04] dark:bg-white/[0.06] text-black/35 dark:text-white/35 hover:text-black' }}"
+                                            class="px-1.5 py-0.5 rounded-[5px] text-[11px] font-bold transition-colors cursor-pointer whitespace-nowrap {{ $isOn ? $onClass : 'bg-black/[0.04] dark:bg-white/[0.06] text-black/35 dark:text-white/35 hover:text-black' }}"
                                             title="Klik untuk toggle respon ekspor {{ $flagLabel }}">
                                         {{ $flagLabel }}
                                     </button>
@@ -481,7 +481,7 @@
                                     @endphp
                                     <button type="button"
                                             onclick="toggleTrackingFlag('{{ $s->id }}', '{{ $flagKey }}', this)"
-                                            class="px-1.5 py-0.5 rounded-[5px] text-[9px] font-bold transition-all cursor-pointer whitespace-nowrap {{ $isOn ? $onClass : 'bg-black/[0.04] dark:bg-white/[0.06] text-black/35 dark:text-white/35 hover:text-black' }}"
+                                            class="px-1.5 py-0.5 rounded-[5px] text-[11px] font-bold transition-colors cursor-pointer whitespace-nowrap {{ $isOn ? $onClass : 'bg-black/[0.04] dark:bg-white/[0.06] text-black/35 dark:text-white/35 hover:text-black' }}"
                                             title="Klik untuk toggle status {{ $flagLabel }}">
                                         {{ $flagLabel }}
                                     </button>
@@ -491,20 +491,20 @@
                         </td>
                         <td class="py-2.5 px-3 text-center border-b border-black/5 dark:border-white/5 whitespace-nowrap">
                             @if($isExport)
-                                <div class="text-[10px] font-semibold whitespace-nowrap {{ in_array($s->status_tahap, ['STUFFING', 'ARRIVED', 'GATE_IN', 'TRAFFIC_SPPB', 'TRAFFIC_GATE_OUT', 'VESSEL_DEPARTED', 'DELIVERED_POD', 'COMPLETED']) ? 'text-[#248A3D] dark:text-[#30D158]' : 'text-black/45 dark:text-white/45' }}">
+                                <div class="text-[11px] font-semibold whitespace-nowrap {{ in_array($s->status_tahap, ['STUFFING', 'ARRIVED', 'GATE_IN', 'TRAFFIC_SPPB', 'TRAFFIC_GATE_OUT', 'VESSEL_DEPARTED', 'DELIVERED_POD', 'COMPLETED']) ? 'text-[#248A3D] dark:text-[#30D158]' : 'text-black/45 dark:text-white/45' }}">
                                     {{ in_array($s->status_tahap, ['STUFFING', 'ARRIVED', 'GATE_IN', 'TRAFFIC_SPPB', 'TRAFFIC_GATE_OUT', 'VESSEL_DEPARTED', 'DELIVERED_POD', 'COMPLETED']) ? 'Stuffing Selesai' : 'Depo / Stuffing' }}
                                 </div>
                                 <a href="{{ route('core.document.show', $s->id) }}#tab-ops"
-                                   class="inline-flex items-center gap-1 mt-0.5 px-1.5 py-0.5 rounded text-[9px] font-semibold whitespace-nowrap {{ $photoCount > 0 ? 'bg-[#AF52DE]/15 text-[#AF52DE]' : 'bg-black/[0.04] dark:bg-white/[0.06] text-black/45 dark:text-white/45' }}">
+                                   class="inline-flex items-center gap-1 mt-0.5 px-1.5 py-0.5 rounded text-[11px] font-semibold whitespace-nowrap {{ $photoCount > 0 ? 'bg-[#AF52DE]/15 text-[#AF52DE]' : 'bg-black/[0.04] dark:bg-white/[0.06] text-black/45 dark:text-white/45' }}">
                                     <i data-lucide="camera" class="w-2.5 h-2.5"></i>
                                     <span>{{ $photoCount }} Foto {{ $s->new_seal_number ? '/ Segel: ' . $s->new_seal_number : '' }}</span>
                                 </a>
                             @else
-                                <div class="text-[10px] font-semibold whitespace-nowrap {{ $s->do_is_released ? 'text-[#248A3D] dark:text-[#30D158]' : 'text-black/45 dark:text-white/45' }}">
+                                <div class="text-[11px] font-semibold whitespace-nowrap {{ $s->do_is_released ? 'text-[#248A3D] dark:text-[#30D158]' : 'text-black/45 dark:text-white/45' }}">
                                     {{ $s->do_is_released ? ($s->nomor_do ?: 'DO Rilis') : 'DO Wait' }}
                                 </div>
                                 <a href="{{ route('core.document.show', $s->id) }}#tab-ops"
-                                   class="inline-flex items-center gap-1 mt-0.5 px-1.5 py-0.5 rounded text-[9px] font-semibold whitespace-nowrap {{ $photoCount > 0 ? 'bg-[#0284c7]/15 text-[#0284c7]' : 'bg-black/[0.04] dark:bg-white/[0.06] text-black/45 dark:text-white/45' }}">
+                                   class="inline-flex items-center gap-1 mt-0.5 px-1.5 py-0.5 rounded text-[11px] font-semibold whitespace-nowrap {{ $photoCount > 0 ? 'bg-[#0284c7]/15 text-[#0284c7]' : 'bg-black/[0.04] dark:bg-white/[0.06] text-black/45 dark:text-white/45' }}">
                                     <i data-lucide="camera" class="w-2.5 h-2.5"></i>
                                     <span>{{ $photoCount }} Foto {{ $s->new_seal_number ? '/ ' . $s->new_seal_number : '' }}</span>
                                 </a>
@@ -514,7 +514,7 @@
                             <div class="font-medium text-black dark:text-white whitespace-nowrap">
                                 {{ $s->trucking_vendor_name ?: '-' }}
                             </div>
-                            <div class="font-mono text-[10px] text-black/50 dark:text-white/50 whitespace-nowrap">
+                            <div class="font-mono text-[11px] text-black/50 dark:text-white/50 whitespace-nowrap">
                                 {{ $s->delivery_date ? 'Delv ' . $s->delivery_date->format('d/m/y') : ($s->pod_signed_at ? 'POD ' . $s->pod_signed_at->format('d/m/y') : 'Belum Delv') }}
                             </div>
                         </td>
@@ -522,12 +522,12 @@
                             <div class="inline-flex items-center gap-1 whitespace-nowrap">
                                 <button type="button"
                                         onclick="toggleTrackingFlag('{{ $s->id }}', 'odoo_synced', this)"
-                                        class="px-1.5 py-0.5 rounded-[5px] text-[9px] font-bold cursor-pointer whitespace-nowrap {{ $s->odoo_synced ? 'bg-[#0284c7]/15 text-[#0284c7]' : 'bg-black/[0.04] dark:bg-white/[0.06] text-black/40 dark:text-white/40' }}">
+                                        class="px-1.5 py-0.5 rounded-[5px] text-[11px] font-bold cursor-pointer whitespace-nowrap {{ $s->odoo_synced ? 'bg-[#0284c7]/15 text-[#0284c7]' : 'bg-black/[0.04] dark:bg-white/[0.06] text-black/40 dark:text-white/40' }}">
                                     {{ $s->odoo_synced ? 'ODOO ✓' : 'ODOO -' }}
                                 </button>
                                 <button type="button"
                                         onclick="toggleTrackingFlag('{{ $s->id }}', 'rekap_fisik', this)"
-                                        class="px-1.5 py-0.5 rounded-[5px] text-[9px] font-bold cursor-pointer whitespace-nowrap {{ $s->physical_doc_archived ? 'bg-[#34C759]/15 text-[#248A3D] dark:text-[#30D158]' : 'bg-black/[0.04] dark:bg-white/[0.06] text-black/40 dark:text-white/40' }}">
+                                        class="px-1.5 py-0.5 rounded-[5px] text-[11px] font-bold cursor-pointer whitespace-nowrap {{ $s->physical_doc_archived ? 'bg-[#34C759]/15 text-[#248A3D] dark:text-[#30D158]' : 'bg-black/[0.04] dark:bg-white/[0.06] text-black/40 dark:text-white/40' }}">
                                     {{ $s->physical_doc_archived ? 'Fisik ✓' : 'Fisik Wait' }}
                                 </button>
                             </div>
@@ -551,14 +551,14 @@
                             @if($ceisa)
                                 @if($ceisa->jenis_dokumen === '20')
                                 <a href="{{ route('bc20.edit', $ceisa->id) }}"
-                                   class="inline-flex items-center gap-1 px-2 py-1 rounded-[7px] text-[10px] font-semibold bg-emerald-50 text-emerald-700 hover:bg-emerald-600 hover:text-white transition-colors mr-1 whitespace-nowrap"
+                                   class="inline-flex items-center gap-1 px-2 py-1 rounded-[7px] text-[11px] font-semibold bg-emerald-50 text-emerald-700 hover:bg-emerald-600 hover:text-white transition-colors mr-1 whitespace-nowrap"
                                    title="Buka Form Wizard BC 2.0 (PIB Impor)">
                                     <i data-lucide="file-edit" class="w-3 h-3"></i>
                                     <span>BC 2.0</span>
                                 </a>
                                 @elseif($ceisa->jenis_dokumen === '30')
                                 <a href="{{ route('bc30.edit', $ceisa->id) }}"
-                                   class="inline-flex items-center gap-1 px-2 py-1 rounded-[7px] text-[10px] font-semibold bg-amber-50 text-amber-700 hover:bg-amber-600 hover:text-white transition-colors mr-1 whitespace-nowrap"
+                                   class="inline-flex items-center gap-1 px-2 py-1 rounded-[7px] text-[11px] font-semibold bg-amber-50 text-amber-700 hover:bg-amber-600 hover:text-white transition-colors mr-1 whitespace-nowrap"
                                    title="Buka Form Wizard BC 3.0 (PEB Ekspor)">
                                     <i data-lucide="file-edit" class="w-3 h-3"></i>
                                     <span>BC 3.0</span>
@@ -582,7 +582,7 @@
                                         {{ $s->is_air_freight ? 'true' : 'false' }},
                                         {{ json_encode($s->tracking_links) }}
                                     )"
-                                    class="inline-flex items-center gap-1 px-2 py-1 rounded-[7px] text-[10px] font-semibold bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 hover:bg-[#0284c7] hover:text-white transition-colors mr-1 cursor-pointer whitespace-nowrap"
+                                    class="inline-flex items-center gap-1 px-2 py-1 rounded-[7px] text-[11px] font-semibold bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 hover:bg-[#0284c7] hover:text-white transition-colors mr-1 cursor-pointer whitespace-nowrap"
                                     title="Live Tracking Radar AIS & Atur ETA">
                                 <i data-lucide="radar" class="w-3 h-3"></i>
                                 <span>Radar</span>
@@ -592,7 +592,7 @@
                                 <button type="button" 
                                         @click="open = !open" 
                                         @click.away="open = false"
-                                        class="inline-flex items-center gap-0.5 px-2 py-1 rounded-[7px] text-[10px] font-semibold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-600 hover:text-white transition-colors mr-1 cursor-pointer whitespace-nowrap"
+                                        class="inline-flex items-center gap-0.5 px-2 py-1 rounded-[7px] text-[11px] font-semibold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-600 hover:text-white transition-colors mr-1 cursor-pointer whitespace-nowrap"
                                         title="Cetak Surat Jalan Resmi (4 Template)">
                                     <i data-lucide="printer" class="w-3 h-3"></i>
                                     <span>SJ</span>
@@ -601,7 +601,7 @@
                                 <div x-show="open" 
                                      x-cloak
                                      class="origin-top-right absolute right-0 mt-1 w-56 rounded-xl shadow-xl bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/10 z-50 py-1 text-left text-xs divide-y divide-slate-100 dark:divide-white/5">
-                                    <div class="px-2.5 py-1 text-[9px] font-bold text-slate-400 uppercase tracking-wider">
+                                    <div class="px-2.5 py-1 text-[11px] font-bold text-slate-400 tracking-normal">
                                         Pilih Template Surat Jalan:
                                     </div>
                                     <a href="{{ route('pdf.surat-jalan', $s->id) }}?template=fcl" target="_blank"
@@ -629,11 +629,11 @@
                             <button type="button"
                                     data-tracking="{{ htmlspecialchars(json_encode($editPayload), ENT_QUOTES, 'UTF-8') }}"
                                     onclick="openTrackingEditModal(this)"
-                                    class="inline-flex items-center gap-1 px-2 py-1 rounded-[7px] text-[10px] font-semibold bg-[#0284c7]/10 text-[#0284c7] hover:bg-[#0284c7] hover:text-white transition-colors mr-1 cursor-pointer whitespace-nowrap">
+                                    class="inline-flex items-center gap-1 px-2 py-1 rounded-[7px] text-[11px] font-semibold bg-[#0284c7]/10 text-[#0284c7] hover:bg-[#0284c7] hover:text-white transition-colors mr-1 cursor-pointer whitespace-nowrap">
                                 Edit
                             </button>
                             <a href="{{ route('core.document.show', $s->id) }}"
-                               class="inline-flex items-center gap-0.5 px-2 py-1 rounded-[7px] text-[10px] font-semibold bg-black/[0.04] dark:bg-white/[0.08] hover:bg-black hover:text-white dark:hover:bg-white dark:hover:text-black transition-colors text-black/75 dark:text-white/75 whitespace-nowrap">
+                               class="inline-flex items-center gap-0.5 px-2 py-1 rounded-[7px] text-[11px] font-semibold bg-black/[0.04] dark:bg-white/[0.08] hover:bg-black hover:text-white dark:hover:bg-white dark:hover:text-black transition-colors text-black/75 dark:text-white/75 whitespace-nowrap">
                                 Buka
                             </a>
                         </td>
@@ -656,13 +656,13 @@
         <div class="overflow-x-auto custom-scrollbar relative">
             <table class="w-full text-left border-separate border-spacing-0 min-w-max whitespace-nowrap">
                 <thead>
-                    <tr class="bg-black/[0.015] dark:bg-white/[0.02] text-[11px] font-bold uppercase tracking-wider text-black/45 dark:text-white/45 whitespace-nowrap">
+                    <tr class="bg-black/[0.015] dark:bg-white/[0.02] text-[11px] font-bold tracking-normal text-black/45 dark:text-white/45 whitespace-nowrap">
                         <th class="py-3 px-4 w-[240px] sticky left-0 z-30 bg-white dark:bg-[#1C1C1E] border-b border-r border-black/10 dark:border-white/10 shadow-[4px_0_8px_rgba(0,0,0,0.03)] whitespace-nowrap table-freeze-left">Proyek &amp; Klien</th>
                         <th class="py-3 px-3 w-[110px] text-center border-b border-black/10 dark:border-white/10 whitespace-nowrap">Status / SLA</th>
                         @foreach($stages as $idx => $stg)
                         <th class="py-3 px-2 text-center w-[85px] font-medium border-b border-black/10 dark:border-white/10 whitespace-nowrap" title="{{ $stg['title'] }} ({{ $stg['role'] }})">
-                            <div class="text-[10px] leading-tight font-bold text-black/70 dark:text-white/70">{{ $idx + 1 }}</div>
-                            <div class="text-[9px] tracking-normal font-normal text-black/40 dark:text-white/40">{{ $stg['title'] }}</div>
+                            <div class="text-[11px] leading-tight font-bold text-black/70 dark:text-white/70">{{ $idx + 1 }}</div>
+                            <div class="text-[11px] tracking-normal font-normal text-black/40 dark:text-white/40">{{ $stg['title'] }}</div>
                         </th>
                         @endforeach
                         <th class="py-3 px-4 w-[100px] text-right sticky right-0 z-30 bg-white dark:bg-[#1C1C1E] border-b border-l border-black/10 dark:border-white/10 shadow-[-6px_0_12px_rgba(0,0,0,0.06)] whitespace-nowrap table-freeze-right">Aksi</th>
@@ -686,7 +686,7 @@
                                     {{ $s->project_no }}
                                 </a>
                                 @if($s->tipe_layanan)
-                                <span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-black/[0.05] dark:bg-white/[0.08] text-black/70 dark:text-white/70 uppercase shrink-0">
+                                <span class="px-1.5 py-0.5 rounded text-[11px] font-bold bg-black/[0.05] dark:bg-white/[0.08] text-black/70 dark:text-white/70 uppercase shrink-0">
                                     {{ $s->tipe_layanan }}
                                 </span>
                                 @endif
@@ -694,7 +694,7 @@
                             <div class="text-[11px] text-black/60 dark:text-white/60 font-medium mt-0.5 whitespace-nowrap">
                                 {{ $s->client?->name ?? 'Klien Umum' }}
                             </div>
-                            <div class="text-[10px] text-black/40 dark:text-white/40 mt-0.5 flex items-center gap-1.5 whitespace-nowrap">
+                            <div class="text-[11px] text-black/40 dark:text-white/40 mt-0.5 flex items-center gap-1.5 whitespace-nowrap">
                                 <span>B/L: {{ $s->nomor_bl_awb ?: '-' }}</span>
                                 @if($s->eta)
                                 <span class="text-black/20 dark:text-white/20">/</span>
@@ -708,36 +708,36 @@
                             <div class="flex flex-col items-center gap-1">
                                 <!-- Jalur Kepabeanan Badge -->
                                 @if(stripos($customsChannel, 'HIJAU') !== false)
-                                <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-[#34C759]/15 text-[#248A3D] dark:text-[#30D158]">
+                                <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-bold bg-[#34C759]/15 text-[#248A3D] dark:text-[#30D158]">
                                     Hijau
                                 </span>
                                 @elseif(stripos($customsChannel, 'KUNING') !== false)
-                                <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-[#FF9500]/15 text-[#FF9500]">
+                                <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-bold bg-[#FF9500]/15 text-[#FF9500]">
                                     Kuning
                                 </span>
                                 @elseif(stripos($customsChannel, 'MERAH') !== false)
-                                <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-[#FF3B30]/15 text-[#FF3B30]">
+                                <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-bold bg-[#FF3B30]/15 text-[#FF3B30]">
                                     Merah
                                 </span>
                                 @else
-                                <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-black/[0.05] dark:bg-white/[0.08] text-black/50 dark:text-white/50">
+                                <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-medium bg-black/[0.05] dark:bg-white/[0.08] text-black/50 dark:text-white/50">
                                     -
                                 </span>
                                 @endif
 
                                 <!-- SLA Status Badge -->
                                 @if($slaStatus === 'late')
-                                <span class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-[#FF3B30]/10 text-[#FF3B30]" title="Melewati target SLA">
+                                <span class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#FF3B30]/10 text-[#FF3B30]" title="Melewati target SLA">
                                     <span class="w-1.5 h-1.5 rounded-full bg-[#FF3B30]"></span>
                                     Late
                                 </span>
                                 @elseif($slaStatus === 'warn')
-                                <span class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-[#FF9500]/10 text-[#FF9500]" title="Mendekati target SLA (80%)">
+                                <span class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#FF9500]/10 text-[#FF9500]" title="Mendekati target SLA (80%)">
                                     <span class="w-1.5 h-1.5 rounded-full bg-[#FF9500]"></span>
                                     SLA 80%
                                 </span>
                                 @else
-                                <span class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-[#34C759]/10 text-[#248A3D] dark:text-[#30D158]" title="SLA Aman">
+                                <span class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[11px] font-medium bg-[#34C759]/10 text-[#248A3D] dark:text-[#30D158]" title="SLA Aman">
                                     <span class="w-1.5 h-1.5 rounded-full bg-[#34C759]"></span>
                                     Aman
                                 </span>
@@ -760,20 +760,20 @@
                             <div class="flex flex-col items-center justify-center">
                                 @if($stgStatus === 'done')
                                     <!-- Pos Selesai -->
-                                    <div class="w-6 h-6 rounded-full bg-[#34C759]/15 text-[#248A3D] dark:text-[#30D158] flex items-center justify-center cursor-default transition-transform hover:scale-110"
+                                    <div class="w-6 h-6 rounded-full bg-[#34C759]/15 text-[#248A3D] dark:text-[#30D158] flex items-center justify-center cursor-default transition-transform"
                                          title="{{ $idx + 1 }}. {{ $stg['title'] }} — Selesai {{ $picName ? '(PIC: ' . $picName . ')' : '' }}">
                                         <i data-lucide="check" class="w-3.5 h-3.5 stroke-[2.5]"></i>
                                     </div>
                                     @if($picInitial)
-                                    <span class="text-[9px] text-black/40 dark:text-white/40 mt-0.5 truncate max-w-[50px]">{{ $picInitial }}</span>
+                                    <span class="text-[11px] text-black/40 dark:text-white/40 mt-0.5 truncate max-w-[50px]">{{ $picInitial }}</span>
                                     @endif
 
                                 @elseif($stgStatus === 'cur')
                                     <!-- Pos Sedang Aktif (Pulsing & Glow) -->
                                     <a href="{{ route('core.document.show', $s->id) }}#pos-assignment" 
-                                       class="relative inline-flex flex-col items-center p-1 rounded-[8px] bg-[#0284c7]/10 border border-[#0284c7]/30 text-[#0284c7] hover:bg-[#0284c7]/20 transition-all hover:scale-105"
+                                       class="relative inline-flex flex-col items-center p-1 rounded-[8px] bg-[#0284c7]/10 border border-[#0284c7]/30 text-[#0284c7] hover:bg-[#0284c7]/20 transition-colors"
                                        title="POS AKTIF: {{ $idx + 1 }}. {{ $stg['title'] }} — PIC: {{ $picName ?: 'Belum Ada PIC' }} (Target: {{ $stg['sla_hours'] ?? 8 }} Jam)">
-                                        <div class="relative flex items-center justify-center w-5 h-5 rounded-full bg-[#0284c7] text-white text-[10px] font-bold shadow-sm">
+                                        <div class="relative flex items-center justify-center w-5 h-5 rounded-full bg-[#0284c7] text-white text-[11px] font-bold shadow-sm">
                                             @if($picInitial)
                                                 <span>{{ $picInitial }}</span>
                                             @else
@@ -785,31 +785,31 @@
                                                 <span class="relative inline-flex rounded-full h-2 w-2 bg-[#0284c7]"></span>
                                             </span>
                                         </div>
-                                        <span class="text-[9px] font-bold text-[#0284c7] mt-0.5 leading-none">
+                                        <span class="text-[11px] font-bold text-[#0284c7] mt-0.5 leading-none">
                                             {{ $isMyTask ? 'Saya' : ($picInitial ?: '?') }}
                                         </span>
                                     </a>
 
                                 @elseif($stgStatus === 'skip')
                                     <!-- Pos Dilewati (Misal Jalur Hijau skip Hold) -->
-                                    <div class="w-6 h-6 rounded-full border border-dashed border-black/20 dark:border-white/20 text-black/30 dark:text-white/30 flex items-center justify-center text-[10px] font-medium"
+                                    <div class="w-6 h-6 rounded-full border border-dashed border-black/20 dark:border-white/20 text-black/30 dark:text-white/30 flex items-center justify-center text-[11px] font-medium"
                                          title="{{ $stg['title'] }} — Dilewati (Jalur Hijau)">
                                         -
                                     </div>
-                                    <span class="text-[8px] text-black/30 dark:text-white/30 mt-0.5">skip</span>
+                                    <span class="text-[11px] text-black/30 dark:text-white/30 mt-0.5">skip</span>
 
                                 @else
                                     <!-- Pos Menunggu (Waiting) -->
-                                    <div class="w-6 h-6 rounded-full bg-black/[0.03] dark:bg-white/[0.04] border border-black/5 dark:border-white/10 text-black/35 dark:text-white/35 flex items-center justify-center text-[10px] font-medium"
+                                    <div class="w-6 h-6 rounded-full bg-black/[0.03] dark:bg-white/[0.04] border border-black/5 dark:border-white/10 text-black/35 dark:text-white/35 flex items-center justify-center text-[11px] font-medium"
                                          title="{{ $idx + 1 }}. {{ $stg['title'] }} — Menunggu {{ $picName ? '(PIC: ' . $picName . ')' : '' }}">
                                         @if($picInitial)
-                                            <span class="text-[9px]">{{ $picInitial }}</span>
+                                            <span class="text-[11px]">{{ $picInitial }}</span>
                                         @else
                                             <span class="w-1.5 h-1.5 rounded-full bg-black/20 dark:bg-white/20"></span>
                                         @endif
                                     </div>
                                     @if($picInitial)
-                                    <span class="text-[8px] text-black/30 dark:text-white/30 mt-0.5 truncate max-w-[45px]">{{ $picInitial }}</span>
+                                    <span class="text-[11px] text-black/30 dark:text-white/30 mt-0.5 truncate max-w-[45px]">{{ $picInitial }}</span>
                                     @endif
                                 @endif
                             </div>
@@ -819,7 +819,7 @@
                         <!-- Aksi (FROZEN / STICKY RIGHT) -->
                         <td class="py-3 px-4 text-right align-middle sticky right-0 z-20 bg-white dark:bg-[#1C1C1E] border-b border-l border-black/5 dark:border-white/5 shadow-[-6px_0_12px_rgba(0,0,0,0.06)] whitespace-nowrap group-hover:bg-[#F9F9FA] dark:group-hover:bg-[#202022] table-freeze-right">
                             <a href="{{ route('core.document.show', $s->id) }}" 
-                               class="inline-flex items-center gap-1 px-2.5 py-1 rounded-[7px] text-[11px] font-semibold bg-black/[0.04] dark:bg-white/[0.08] hover:bg-[#0284c7] hover:text-white transition-all text-black/75 dark:text-white/75 group/btn whitespace-nowrap">
+                               class="inline-flex items-center gap-1 px-2.5 py-1 rounded-[7px] text-[11px] font-semibold bg-black/[0.04] dark:bg-white/[0.08] hover:bg-[#0284c7] hover:text-white transition-colors text-black/75 dark:text-white/75 group/btn whitespace-nowrap">
                                 <span>Buka</span>
                                 <i data-lucide="chevron-right" class="w-3 h-3 group-hover/btn:translate-x-0.5 transition-transform"></i>
                             </a>
@@ -851,13 +851,13 @@
                     <span>Selesai</span>
                 </div>
                 <div class="flex items-center gap-1.5">
-                    <span class="w-4 h-4 rounded-full bg-[#0284c7] text-white flex items-center justify-center text-[9px] font-bold">
+                    <span class="w-4 h-4 rounded-full bg-[#0284c7] text-white flex items-center justify-center text-[11px] font-bold">
                         1
                     </span>
                     <span>Pos Aktif (In-Progress)</span>
                 </div>
                 <div class="flex items-center gap-1.5">
-                    <span class="w-4 h-4 rounded-full border border-dashed border-black/30 dark:border-white/30 text-center text-[10px] leading-3 flex items-center justify-center">
+                    <span class="w-4 h-4 rounded-full border border-dashed border-black/30 dark:border-white/30 text-center text-[11px] leading-3 flex items-center justify-center">
                         -
                     </span>
                     <span>Dilewati (Jalur Hijau)</span>
@@ -884,7 +884,7 @@
                     <h2 class="text-[16px] font-bold text-black dark:text-white tracking-tight">
                         Matriks Beban Kerja Staf Pelaksana
                     </h2>
-                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#0284c7]/10 text-[#0284c7]">
+                    <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#0284c7]/10 text-[#0284c7]">
                         {{ $workloads->count() }} Anggota Tim
                     </span>
                 </div>
@@ -897,7 +897,7 @@
         <div class="overflow-x-auto custom-scrollbar">
             <table class="w-full text-left border-collapse min-w-[850px]">
                 <thead>
-                    <tr class="border-b border-black/5 dark:border-white/5 bg-black/[0.015] dark:bg-white/[0.02] text-[11px] font-bold uppercase tracking-wider text-black/45 dark:text-white/45">
+                    <tr class="border-b border-black/5 dark:border-white/5 bg-black/[0.015] dark:bg-white/[0.02] text-[11px] font-bold tracking-normal text-black/45 dark:text-white/45">
                         <th class="py-3 px-4">Nama Staf & NIP</th>
                         <th class="py-3 px-3">Peran Operasional</th>
                         <th class="py-3 px-3 text-center">Pos Sedang Berjalan</th>
@@ -919,14 +919,14 @@
                         <!-- Profil Karyawan -->
                         <td class="py-3 px-4">
                             <div class="flex items-center gap-2.5">
-                                <div class="w-8 h-8 rounded-full bg-gradient-to-tr from-[#0284c7]/20 to-[#5856D6]/20 border border-black/5 dark:border-white/10 flex items-center justify-center font-bold text-[#0284c7] text-[11px] shrink-0">
+                                <div class="w-8 h-8 rounded-full bg-[#0284c7]/12 border border-black/[0.06] dark:border-white/10 flex items-center justify-center font-semibold text-[#0284c7] dark:text-[#0A84FF] text-[11px] shrink-0">
                                     {{ strtoupper(substr($user->name, 0, 2)) }}
                                 </div>
                                 <div class="min-w-0">
-                                    <div class="font-bold text-black dark:text-white truncate">
+                                    <div class="font-semibold text-black dark:text-white truncate">
                                         {{ $user->name }}
                                         @if($user->id === auth()->id())
-                                        <span class="ml-1 text-[10px] text-[#0284c7] font-medium">(Anda)</span>
+                                        <span class="ml-1 text-[11px] text-[#0284c7] dark:text-[#0A84FF] font-medium">(Anda)</span>
                                         @endif
                                     </div>
                                     <div class="text-[11px] text-black/40 dark:text-white/40 truncate">
@@ -976,7 +976,7 @@
                         <td class="py-3 px-4">
                             <div class="flex flex-wrap gap-1 max-w-xs">
                                 @forelse($wl['projects'] as $projNo)
-                                <span class="px-1.5 py-0.5 rounded text-[10px] font-medium bg-black/[0.04] dark:bg-white/[0.06] text-black/60 dark:text-white/60">
+                                <span class="px-1.5 py-0.5 rounded text-[11px] font-medium bg-black/[0.04] dark:bg-white/[0.06] text-black/60 dark:text-white/60">
                                     {{ $projNo }}
                                 </span>
                                 @empty
@@ -988,17 +988,17 @@
                         <!-- Status Kapasitas -->
                         <td class="py-3 px-4 text-center">
                             @if($totalStages >= 8)
-                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#FF3B30]/10 text-[#FF3B30]">
+                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#FF3B30]/10 text-[#FF3B30]">
                                 <span class="w-1.5 h-1.5 rounded-full bg-[#FF3B30]"></span>
                                 Padat
                             </span>
                             @elseif($totalStages >= 4)
-                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-[#FF9500]/10 text-[#FF9500]">
+                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-[#FF9500]/10 text-[#FF9500]">
                                 <span class="w-1.5 h-1.5 rounded-full bg-[#FF9500]"></span>
                                 Sedang
                             </span>
                             @else
-                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#34C759]/10 text-[#248A3D] dark:text-[#30D158]">
+                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#34C759]/10 text-[#248A3D] dark:text-[#30D158]">
                                 <span class="w-1.5 h-1.5 rounded-full bg-[#34C759]"></span>
                                 Tersedia
                             </span>
@@ -1118,9 +1118,9 @@
                 <div id="vessel_live_leaflet_map" class="w-full h-[250px] bg-slate-950" style="z-index: 1;"></div>
                 
                 <!-- Map Top-Left Overlay Pill: Status Live Sensor -->
-                <div class="absolute top-2.5 left-2.5 z-[10] flex items-center gap-2 px-3 py-1 rounded-full bg-slate-900/90 backdrop-blur-md border border-white/10 text-white shadow-lg">
-                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                    <span class="font-mono text-[10px] font-bold tracking-wider text-emerald-300" id="radar_overlay_mode_badge">LIVE AIS RADAR</span>
+                <div class="absolute top-2.5 left-2.5 z-[10] flex items-center gap-2 px-3 py-1 rounded-full bg-slate-900/90 backdrop-blur-md border border-white/10 text-white shadow-sm">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                    <span class="font-mono text-[11px] font-semibold text-emerald-300" id="radar_overlay_mode_badge">LIVE AIS RADAR</span>
                 </div>
 
                 <!-- Map Top-Right Button: Re-Ping Transponder -->
@@ -1128,7 +1128,7 @@
                     <button type="button" 
                             id="btn_live_detect_arrival" 
                             onclick="triggerLiveArrivalDetection()" 
-                            class="px-3 py-1 rounded-full bg-slate-900/90 hover:bg-slate-800 text-sky-400 hover:text-white backdrop-blur-md border border-white/10 text-[11px] font-semibold flex items-center gap-1.5 transition-all cursor-pointer shadow-lg active:scale-95">
+                            class="px-3 py-1 rounded-full bg-slate-900/90 hover:bg-slate-800 text-sky-400 hover:text-white backdrop-blur-md border border-white/10 text-[11px] font-semibold flex items-center gap-1.5 transition-colors cursor-pointer shadow-lg active:scale-95">
                         <i data-lucide="radio" class="w-3.5 h-3.5" id="icon_live_detect_btn"></i>
                         <span id="text_live_detect_btn">Re-Ping Posisi</span>
                     </button>
@@ -1140,13 +1140,13 @@
                         <i data-lucide="map-pin" class="w-3.5 h-3.5 text-rose-400 shrink-0"></i>
                         <span class="font-semibold text-slate-200 truncate" id="radar_overlay_location_label">Mendeteksi koordinat kapal/pesawat...</span>
                     </div>
-                    <div class="font-mono text-[10px] text-sky-300 shrink-0 ml-2 font-bold" id="radar_overlay_coordinates">Scanning transponder...</div>
+                    <div class="font-mono text-[11px] text-sky-300 shrink-0 ml-2 font-bold" id="radar_overlay_coordinates">Scanning transponder...</div>
                 </div>
             </div>
         </div>
 
-        <!-- 2. KARTU TELEMETRI STATUS SARANA PENGANGKUT (Apple HIG Glassmorphism) -->
-        <div id="box_live_detect_result" class="p-4 rounded-2xl bg-gradient-to-br from-slate-900 via-slate-900 to-indigo-950 text-white space-y-3.5 border border-indigo-900/60 shadow-md">
+        <!-- 2. KARTU TELEMETRI STATUS SARANA PENGANGKUT (Apple HIG Neutral Dark Telemetry) -->
+        <div id="box_live_detect_result" class="p-4 rounded-2xl bg-[#1C1C1E] text-white space-y-3.5 border border-white/10 shadow-sm">
             <!-- Header Kartu: Status Operasional & Badge -->
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <div class="flex items-center gap-2.5">
@@ -1162,7 +1162,7 @@
                         </div>
                     </div>
                 </div>
-                <span id="res_live_badge" class="px-2.5 py-1 rounded-full text-[10px] font-bold font-mono bg-sky-500/20 text-sky-300 border border-sky-500/40">
+                <span id="res_live_badge" class="px-2.5 py-1 rounded-full text-[11px] font-bold font-mono bg-sky-500/20 text-sky-300 border border-sky-500/40">
                     Scanning Radar
                 </span>
             </div>
@@ -1181,26 +1181,26 @@
                     </span>
                 </div>
                 <div class="w-full h-2 rounded-full bg-slate-800/90 overflow-hidden border border-white/10">
-                    <div id="res_live_progress_bar" class="h-full bg-gradient-to-r from-sky-500 via-indigo-500 to-emerald-400 transition-all duration-700 rounded-full" style="width: 0%"></div>
+                    <div id="res_live_progress_bar" class="h-full bg-[#0A84FF] transition-[width] duration-700 rounded-full" style="width: 0%"></div>
                 </div>
             </div>
 
             <!-- 4 Indikator Telemetri Kunci -->
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-0.5 font-mono text-[11px]">
                 <div class="p-2.5 rounded-xl bg-white/[0.04] border border-white/5">
-                    <div class="text-slate-400 text-[10px]">Sarana Pengangkut</div>
+                    <div class="text-slate-400 text-[11px]">Sarana Pengangkut</div>
                     <div id="res_live_vessel_name" class="font-bold text-white truncate">-</div>
                 </div>
                 <div class="p-2.5 rounded-xl bg-white/[0.04] border border-white/5">
-                    <div class="text-slate-400 text-[10px]">Kecepatan Terkini</div>
+                    <div class="text-slate-400 text-[11px]">Kecepatan Terkini</div>
                     <div id="res_live_speed" class="font-bold text-sky-300">-</div>
                 </div>
                 <div class="p-2.5 rounded-xl bg-white/[0.04] border border-white/5">
-                    <div class="text-slate-400 text-[10px]">Sisa Jarak ke Tujuan</div>
+                    <div class="text-slate-400 text-[11px]">Sisa Jarak ke Tujuan</div>
                     <div id="res_live_dist" class="font-bold text-indigo-300">-</div>
                 </div>
                 <div class="p-2.5 rounded-xl bg-white/[0.04] border border-white/5">
-                    <div class="text-slate-400 text-[10px]">Estimasi Tiba (ETA)</div>
+                    <div class="text-slate-400 text-[11px]">Estimasi Tiba (ETA)</div>
                     <div id="res_live_eta" class="font-bold text-emerald-400 truncate">-</div>
                 </div>
             </div>
@@ -1213,7 +1213,7 @@
                     <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
                     <span>Tautan Satelit Eksternal (MarineTraffic, VesselFinder, Official Carrier)</span>
                 </span>
-                <span class="text-[10px] text-black/40 dark:text-white/40 group-open:rotate-180 transition-transform">▼</span>
+                <span class="text-[11px] text-black/40 dark:text-white/40 group-open:rotate-180 transition-transform">▼</span>
             </summary>
             <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-2.5" id="trk_radar_buttons_container">
                 <!-- Dynamic Radar Buttons generated by JS -->
@@ -1228,11 +1228,11 @@
             <div>
                 <label class="block font-semibold text-black dark:text-white mb-1.5 text-[12px]">Moda Pengangkutan Utama</label>
                 <div class="grid grid-cols-2 gap-2 text-xs font-semibold">
-                    <button type="button" id="trk_btn_mode_sea" onclick="switchTrkMode(false)" class="p-2.5 rounded-xl border flex items-center justify-center gap-2 transition-all cursor-pointer">
+                    <button type="button" id="trk_btn_mode_sea" onclick="switchTrkMode(false)" class="p-2.5 rounded-xl border flex items-center justify-center gap-2 transition-colors cursor-pointer">
                         <i data-lucide="anchor" class="w-4 h-4"></i>
                         <span>Pelayaran (Laut / Kapal)</span>
                     </button>
-                    <button type="button" id="trk_btn_mode_air" onclick="switchTrkMode(true)" class="p-2.5 rounded-xl border flex items-center justify-center gap-2 transition-all cursor-pointer">
+                    <button type="button" id="trk_btn_mode_air" onclick="switchTrkMode(true)" class="p-2.5 rounded-xl border flex items-center justify-center gap-2 transition-colors cursor-pointer">
                         <i data-lucide="plane" class="w-4 h-4"></i>
                         <span>Penerbangan (Udara / Pesawat)</span>
                     </button>
@@ -1294,7 +1294,7 @@
                                 <i data-lucide="calendar" class="w-3.5 h-3.5 text-[#0284c7]"></i>
                                 <span>Perkiraan Waktu Tiba (ETA)</span>
                             </label>
-                            <span class="text-[10px] text-slate-400">Jadwal Est.</span>
+                            <span class="text-[11px] text-slate-400">Jadwal Est.</span>
                         </div>
                         <input type="datetime-local" name="eta_date" id="trk_input_eta" class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] text-black dark:text-white text-[13px] font-mono focus:outline-none focus:border-[#0284c7]">
                     </div>
@@ -1305,7 +1305,7 @@
                                 <i data-lucide="check-circle" class="w-3.5 h-3.5 text-emerald-600"></i>
                                 <span>Kedatangan Aktual (ATA / Sandar)</span>
                             </label>
-                            <button type="button" onclick="setArrivalNow()" class="text-[10px] font-semibold text-emerald-600 hover:text-emerald-700 hover:underline cursor-pointer">
+                            <button type="button" onclick="setArrivalNow()" class="text-[11px] font-semibold text-emerald-600 hover:text-emerald-700 hover:underline cursor-pointer">
                                 + Tiba / Sandar Sekarang
                             </button>
                         </div>
@@ -1375,8 +1375,8 @@
         // 1. Marker Asal (Origin / POL / Origin Airport)
         if (pos.origin_lat && pos.origin_lon) {
             const originHtml = `
-                <div style="background: rgba(15,23,42,0.92); color: #94a3b8; padding: 2px 8px; border-radius: 8px; font-size: 10px; font-weight: bold; border: 1px solid rgba(255,255,255,0.15); white-space: nowrap; box-shadow: 0 4px 10px rgba(0,0,0,0.5); display: flex; align-items: center; gap: 4px;">
-                    <span>${isAir ? '🛫' : '⚓'}</span>
+                <div style="background: rgba(28,28,30,0.94); color: #cbd5e1; padding: 2px 8px; border-radius: 8px; font-size: 11px; font-weight: 600; border: 1px solid rgba(255,255,255,0.16); white-space: nowrap; box-shadow: 0 4px 10px rgba(0,0,0,0.4); display: flex; align-items: center; gap: 4px;">
+                    <span style="color:#38bdf8;font-family:monospace;">POL</span>
                     <span>${pos.origin || 'Asal'}</span>
                 </div>
             `;
@@ -1391,8 +1391,8 @@
         // 2. Marker Tujuan (POD / Dest Airport)
         if (pos.dest_lat && pos.dest_lon) {
             const destHtml = `
-                <div style="background: rgba(15,23,42,0.92); color: #34d399; padding: 2px 8px; border-radius: 8px; font-size: 10px; font-weight: bold; border: 1px solid rgba(52,211,153,0.3); white-space: nowrap; box-shadow: 0 4px 10px rgba(0,0,0,0.5); display: flex; align-items: center; gap: 4px;">
-                    <span>${isAir ? '🛬' : '🏁'}</span>
+                <div style="background: rgba(28,28,30,0.94); color: #34d399; padding: 2px 8px; border-radius: 8px; font-size: 11px; font-weight: 600; border: 1px solid rgba(52,211,153,0.3); white-space: nowrap; box-shadow: 0 4px 10px rgba(0,0,0,0.4); display: flex; align-items: center; gap: 4px;">
+                    <span style="font-family:monospace;">POD</span>
                     <span>${pos.destination || 'Tujuan'}</span>
                 </div>
             `;
@@ -1405,12 +1405,12 @@
         }
 
         // 3. Live Marker Kapal / Pesawat
-        const vesselSymbol = isAir ? '✈️' : '🚢';
+        const vesselSymbol = isAir ? 'AIR' : 'AIS';
         const vesselColor = isAir ? '#818cf8' : '#38bdf8';
         const vesselHtml = `
             <div style="position: relative; display: flex; align-items: center; justify-content: center; width: 44px; height: 44px;">
-                <div style="position: absolute; width: 42px; height: 42px; border-radius: 50%; background: ${isAir ? 'rgba(129,140,248,0.35)' : 'rgba(56,189,248,0.35)'}; animation: radar-ping 1.6s cubic-bezier(0,0,0.2,1) infinite;"></div>
-                <div style="width: 32px; height: 32px; border-radius: 50%; background: #0f172a; border: 2.5px solid ${vesselColor}; display: flex; align-items: center; justify-content: center; font-size: 15px; box-shadow: 0 6px 16px rgba(0,0,0,0.6); z-index: 2;">
+                <div style="position: absolute; width: 42px; height: 42px; border-radius: 50%; background: ${isAir ? 'rgba(129,140,248,0.28)' : 'rgba(56,189,248,0.28)'}; animation: radar-ping 1.6s cubic-bezier(0,0,0.2,1) infinite;"></div>
+                <div style="width: 32px; height: 32px; border-radius: 50%; background: #1C1C1E; color: #fff; border: 2px solid ${vesselColor}; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 700; font-family: monospace; box-shadow: 0 6px 16px rgba(0,0,0,0.5); z-index: 2;">
                     ${vesselSymbol}
                 </div>
             </div>
@@ -1422,10 +1422,10 @@
 
         mVessel.bindPopup(`
             <div style="font-size: 12px; line-height: 1.4;">
-                <div style="font-weight: bold; color: #0284c7;">${vesselSymbol} ${vesselName || 'Armada Kargo'}</div>
+                <div style="font-weight: 600; color: #0284c7;">${vesselName || 'Armada Kargo'}</div>
                 <div style="color: #64748b; font-size: 11px;">Status: <b>${statusText || 'Dalam Pelayaran'}</b></div>
                 <div style="color: #64748b; font-size: 11px;">Lokasi: ${locationLabel || '-'}</div>
-                <div style="font-mono; font-size: 10px; color: #94a3b8; margin-top: 3px;">${currLat.toFixed(4)}, ${currLon.toFixed(4)}</div>
+                <div style="font-family: monospace; font-size: 11px; color: #94a3b8; margin-top: 3px;">${currLat.toFixed(4)}, ${currLon.toFixed(4)}</div>
             </div>
         `);
         leafletRadarMarkers.push(mVessel);
@@ -1469,15 +1469,15 @@
         if (!btnSea || !btnAir) return;
 
         if (isAir) {
-            btnAir.className = 'p-2.5 rounded-xl border border-indigo-500 bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 flex items-center justify-center gap-2 transition-all cursor-pointer font-bold shadow-xs';
-            btnSea.className = 'p-2.5 rounded-xl border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] text-black/60 dark:text-white/60 flex items-center justify-center gap-2 transition-all cursor-pointer';
+            btnAir.className = 'p-2.5 rounded-xl border border-indigo-500 bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 flex items-center justify-center gap-2 transition-colors cursor-pointer font-bold shadow-xs';
+            btnSea.className = 'p-2.5 rounded-xl border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] text-black/60 dark:text-white/60 flex items-center justify-center gap-2 transition-colors cursor-pointer';
             lblVessel.textContent = 'Nama Maskapai / Pesawat Udara';
             lblVoyage.textContent = 'Nomor Penerbangan (Flight No)';
             inputVessel.placeholder = 'Contoh: GARUDA INDONESIA atau SINGAPORE AIRLINES';
             inputVoyage.placeholder = 'Contoh: GA-872 atau SQ-951';
         } else {
-            btnSea.className = 'p-2.5 rounded-xl border border-[#0284c7] bg-[#0284c7]/10 text-[#0284c7] flex items-center justify-center gap-2 transition-all cursor-pointer font-bold shadow-xs';
-            btnAir.className = 'p-2.5 rounded-xl border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] text-black/60 dark:text-white/60 flex items-center justify-center gap-2 transition-all cursor-pointer';
+            btnSea.className = 'p-2.5 rounded-xl border border-[#0284c7] bg-[#0284c7]/10 text-[#0284c7] flex items-center justify-center gap-2 transition-colors cursor-pointer font-bold shadow-xs';
+            btnAir.className = 'p-2.5 rounded-xl border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] text-black/60 dark:text-white/60 flex items-center justify-center gap-2 transition-colors cursor-pointer';
             lblVessel.textContent = 'Nama Kapal / Sarana Pengangkut';
             lblVoyage.textContent = 'Nomor Voyage Kapal';
             inputVessel.placeholder = 'Contoh: MV WAN HAI 315 atau EVER GIVEN';
@@ -1531,11 +1531,11 @@
                 a.href = item.url;
                 a.target = '_blank';
                 a.rel = 'noopener noreferrer';
-                a.className = 'p-2 rounded-xl bg-black/[0.03] dark:bg-white/[0.05] hover:bg-black/[0.06] dark:hover:bg-white/[0.1] border border-black/10 dark:border-white/10 text-black dark:text-white flex items-center justify-between gap-1.5 transition-all text-xs font-semibold group';
+                a.className = 'p-2 rounded-xl bg-black/[0.03] dark:bg-white/[0.05] hover:bg-black/[0.06] dark:hover:bg-white/[0.1] border border-black/10 dark:border-white/10 text-black dark:text-white flex items-center justify-between gap-1.5 transition-colors text-xs font-semibold group';
                 a.innerHTML = `
                     <div class="truncate">
                         <div class="truncate font-bold">${item.name}</div>
-                        <div class="text-[9px] text-[#0284c7] font-mono">${item.badge}</div>
+                        <div class="text-[11px] text-[#0284c7] font-mono">${item.badge}</div>
                     </div>
                     <i data-lucide="external-link" class="w-3.5 h-3.5 text-[#0284c7] group-hover:translate-x-0.5 transition-transform shrink-0"></i>
                 `;
@@ -1548,7 +1548,7 @@
         modal.classList.remove('hidden');
         if (window.lucide) window.lucide.createIcons();
 
-        // ⚡ LANGSUNG OTOMATIS PICU DETEKSI REAL-TIME TANPA HARUS KLIK TOMBOL
+        // Langsung picu deteksi real-time saat modal dibuka
         setTimeout(() => {
             triggerLiveArrivalDetection();
         }, 100);
@@ -1595,7 +1595,7 @@
 
                 const locLabel = pos.location_label || (isAir ? 'Ruang Udara Kargo Internasional' : 'Perairan Terbuka');
                 const overlayLocEl = document.getElementById('radar_overlay_location_label');
-                if (overlayLocEl) overlayLocEl.textContent = `📍 ${locLabel}`;
+                if (overlayLocEl) overlayLocEl.textContent = locLabel;
 
                 const overlayCoordsEl = document.getElementById('radar_overlay_coordinates');
                 if (overlayCoordsEl) {
@@ -1605,8 +1605,7 @@
                 // 2. Status Title & Explanation
                 const titleEl = document.getElementById('res_live_status_title');
                 if (titleEl) {
-                    const iconSymbol = isAir ? '✈️' : (d.is_arrived ? '⚓' : '🚢');
-                    titleEl.innerHTML = `<span>${iconSymbol} ${d.status}</span>`;
+                    titleEl.textContent = d.status || '';
                 }
 
                 const expEl = document.getElementById('res_live_explanation');
@@ -1616,8 +1615,8 @@
                 if (badgeEl) {
                     badgeEl.textContent = d.badge || d.status;
                     badgeEl.className = d.is_arrived 
-                        ? 'px-2.5 py-1 rounded-full text-[10px] font-bold font-mono bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' 
-                        : 'px-2.5 py-1 rounded-full text-[10px] font-bold font-mono bg-sky-500/20 text-sky-300 border border-sky-500/40';
+                        ? 'px-2.5 py-1 rounded-full text-[11px] font-bold font-mono bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' 
+                        : 'px-2.5 py-1 rounded-full text-[11px] font-bold font-mono bg-sky-500/20 text-sky-300 border border-sky-500/40';
                 }
 
                 // 3. Progress Perjalanan
@@ -1640,9 +1639,9 @@
 
                 const speedEl = document.getElementById('res_live_speed');
                 if (speedEl) {
-                    if (pos.speed_knots) speedEl.textContent = `⚡ ${pos.speed_knots} Knots`;
-                    else if (pos.speed_kmh) speedEl.textContent = `⚡ ${pos.speed_kmh} km/h`;
-                    else if (pos.speed) speedEl.textContent = `⚡ ${pos.speed} ${pos.speed_unit || ''}`;
+                    if (pos.speed_knots) speedEl.textContent = `${pos.speed_knots} Knots`;
+                    else if (pos.speed_kmh) speedEl.textContent = `${pos.speed_kmh} km/h`;
+                    else if (pos.speed) speedEl.textContent = `${pos.speed} ${pos.speed_unit || ''}`;
                     else speedEl.textContent = d.is_arrived ? '0 Knots (Sandar)' : 'Estimasi Rute (N/A)';
                 }
 
@@ -1759,7 +1758,7 @@
                 <input type="hidden" name="service_type" value="{{ $slaServiceType ?? 'IMPORT' }}">
                 <div class="overflow-x-auto">
                     <table class="w-full text-left text-xs">
-                        <thead class="bg-slate-50 dark:bg-white/[0.04] text-[10px] uppercase tracking-wider text-slate-500">
+                        <thead class="bg-slate-50 dark:bg-white/[0.04] text-[11px] tracking-normal text-slate-500">
                             <tr>
                                 <th class="px-3 py-2">Pos / Tahapan</th>
                                 <th class="px-3 py-2">Target (Jam)</th>
@@ -1804,7 +1803,7 @@
 
             <!-- Manajemen Prasyarat Tahapan (stage_prerequisites) -->
             <div class="pt-4 border-t border-black/10 dark:border-white/10 space-y-3">
-                <h4 class="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">Prasyarat &amp; Dokumen Wajib per Pos Tahapan</h4>
+                <h4 class="text-xs font-bold tracking-normal text-slate-700 dark:text-slate-200">Prasyarat &amp; Dokumen Wajib per Pos Tahapan</h4>
                 <form action="{{ route('core.tracking.prerequisites.store') }}" method="POST" class="grid grid-cols-1 sm:grid-cols-6 gap-2">
                     @csrf
                     <input type="text" name="stage_code" required placeholder="Kode Pos (cth: P01)" class="input-apple !h-8 !text-xs font-mono">
@@ -1812,11 +1811,14 @@
                     <input type="number" name="stage_number" required min="1" placeholder="Urutan" class="input-apple !h-8 !text-xs font-mono">
                     <input type="text" name="required_fields_csv" placeholder="Field Wajib (koma)" class="input-apple !h-8 !text-xs">
                     <input type="text" name="required_documents_csv" placeholder="Dokumen Wajib (koma)" class="input-apple !h-8 !text-xs">
-                    <button type="submit" class="btn-apple-filled !h-8 !text-xs">+ Tambah Prasyarat</button>
+                    <button type="submit" class="btn-apple-filled !h-8 !text-xs">
+                        <i data-lucide="plus" class="w-3.5 h-3.5 shrink-0"></i>
+                        <span>Tambah Prasyarat</span>
+                    </button>
                 </form>
                 <div class="overflow-x-auto max-h-56 overflow-y-auto border border-black/5 dark:border-white/10 rounded-xl">
                     <table class="w-full text-left text-[11px]">
-                        <thead class="bg-slate-50 dark:bg-white/[0.04] text-[10px] uppercase text-slate-500">
+                        <thead class="bg-slate-50 dark:bg-white/[0.04] text-[11px] uppercase text-slate-500">
                             <tr>
                                 <th class="px-3 py-2">Pos</th>
                                 <th class="px-3 py-2">Tahap</th>
@@ -1830,8 +1832,8 @@
                             <tr>
                                 <td class="px-3 py-2 font-mono font-bold">{{ $sp->stage_code }}</td>
                                 <td class="px-3 py-2">{{ $sp->stage_name }}</td>
-                                <td class="px-3 py-2 font-mono text-[10px]">{{ implode(', ', $sp->required_fields ?? []) ?: '-' }}</td>
-                                <td class="px-3 py-2 font-mono text-[10px]">{{ implode(', ', $sp->required_documents ?? []) ?: '-' }}</td>
+                                <td class="px-3 py-2 font-mono text-[11px]">{{ implode(', ', $sp->required_fields ?? []) ?: '-' }}</td>
+                                <td class="px-3 py-2 font-mono text-[11px]">{{ implode(', ', $sp->required_documents ?? []) ?: '-' }}</td>
                                 <td class="px-3 py-2 text-right">
                                     <form action="{{ route('core.tracking.prerequisites.destroy', $sp->id) }}" method="POST" class="inline-block" onsubmit="return confirm('Hapus prasyarat {{ $sp->stage_code }}?');">@csrf @method('DELETE')<button type="submit" class="text-rose-600 font-bold hover:underline">Hapus</button></form>
                                 </td>

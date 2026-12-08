@@ -45,7 +45,7 @@
         }
     </style>
 </head>
-<body class="h-full min-h-screen flex items-center justify-center p-4 sm:p-6 bg-gradient-to-br from-slate-950 via-slate-900 to-sky-950">
+<body class="h-full min-h-screen flex items-center justify-center p-4 sm:p-6 bg-[#0B0B0D]">
 
     <div class="max-w-md w-full">
         <!-- Logo Header -->
@@ -53,7 +53,7 @@
             <div class="flex justify-center mb-3">
                 <div class="mk">G</div>
             </div>
-            <h1 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">Verifikasi Login Pertama</h1>
+            <h1 class="text-2xl sm:text-3xl font-semibold text-white tracking-tight">Verifikasi Login Pertama</h1>
             <p class="text-slate-400 text-sm mt-1.5">
                 Verifikasi OTP 1x untuk aktivasi login perdana akun <b class="text-white">{{ $twoFaData['email'] ?? 'Pengguna' }}</b> ({{ $twoFaData['role'] ?? 'Role' }}).
             </p>
@@ -122,12 +122,12 @@
                 @csrf
 
                 <div>
-                    <label for="otpInput" class="block text-xs font-semibold text-slate-300 mb-2 text-center uppercase tracking-wider">
+                    <label for="otpInput" class="block text-xs font-semibold text-slate-300 mb-2 text-center tracking-normal">
                         Masukkan Kode 6-Digit Otentikator
                     </label>
                     <input id="otpInput" type="text" name="otp" inputmode="numeric" maxlength="6" autofocus required
                         placeholder="••••••"
-                        class="w-full py-4 text-center text-3xl font-mono tracking-[0.4em] rounded-2xl bg-slate-950 border-2 border-slate-700 text-sky-400 placeholder-slate-700 focus:outline-none focus:border-sky-500 focus:ring-4 focus:ring-sky-500/20 transition-all">
+                        class="w-full py-4 text-center text-3xl font-mono tracking-[0.4em] rounded-2xl bg-slate-950 border-2 border-slate-700 text-sky-400 placeholder-slate-700 focus:outline-none focus:border-sky-500 focus:ring-4 focus:ring-sky-500/20 transition-colors">
                 </div>
 
                 @if(app()->isProduction())
@@ -149,7 +149,7 @@
                 @endif
 
                 <button type="submit"
-                    class="btn-apple w-full py-3.5 px-6 bg-white hover:bg-slate-100 text-slate-950 text-sm font-bold shadow-xs active:scale-95 transition-all cursor-pointer">
+                    class="btn-apple w-full py-3.5 px-6 bg-white hover:bg-slate-100 text-slate-950 text-sm font-bold shadow-xs active:scale-95 transition-colors cursor-pointer">
                     Verifikasi Kode & Masuk &rarr;
                 </button>
             </form>

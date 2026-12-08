@@ -20,7 +20,7 @@
         <div class="p-3.5 rounded-[14px] bg-slate-50 dark:bg-white/[0.04] border border-black/5 dark:border-white/5 text-[12px] space-y-1.5">
             <div class="flex items-center justify-between">
                 <span class="text-black/50 dark:text-white/50">Status Akses:</span>
-                <span id="portal-status-badge" class="font-bold px-2 py-0.5 rounded-full text-[10px] font-mono"></span>
+                <span id="portal-status-badge" class="font-bold px-2 py-0.5 rounded-full text-[11px] font-mono"></span>
             </div>
             <div class="flex items-center justify-between">
                 <span class="text-black/50 dark:text-white/50">Masa Berlaku Timer:</span>
@@ -45,11 +45,11 @@
         </div>
 
         <div class="grid grid-cols-2 gap-2.5 pt-1">
-            <a id="portal-wa-link" href="#" target="_blank" class="flex items-center justify-center gap-2 h-9 rounded-[10px] bg-[#34C759] hover:bg-[#2EB84F] text-white text-[12px] font-semibold transition-all">
+            <a id="portal-wa-link" href="#" target="_blank" class="flex items-center justify-center gap-2 h-9 rounded-[10px] bg-[#34C759] hover:bg-[#2EB84F] text-white text-[12px] font-semibold transition-colors">
                 <i data-lucide="message-circle" class="w-4 h-4"></i>
                 <span>Kirim WhatsApp</span>
             </a>
-            <a id="portal-preview-link" href="#" target="_blank" class="flex items-center justify-center gap-2 h-9 rounded-[10px] bg-black/[0.05] dark:bg-white/[0.08] hover:bg-black/[0.1] text-black dark:text-white text-[12px] font-semibold transition-all">
+            <a id="portal-preview-link" href="#" target="_blank" class="flex items-center justify-center gap-2 h-9 rounded-[10px] bg-black/[0.05] dark:bg-white/[0.08] hover:bg-black/[0.1] text-black dark:text-white text-[12px] font-semibold transition-colors">
                 <i data-lucide="external-link" class="w-4 h-4"></i>
                 <span>Buka Pratinjau</span>
             </a>

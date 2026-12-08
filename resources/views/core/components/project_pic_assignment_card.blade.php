@@ -75,7 +75,7 @@ window.projectPicManager = function() {
                 <h3 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white tracking-tight">
                     Tim & PIC Project (Pembagian Tugas 11 Pos)
                 </h3>
-                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#0284c7]/10 text-[#0284c7] border border-[#0284c7]/20">
+                <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#0284c7]/10 text-[#0284c7] border border-[#0284c7]/20">
                     Delegasi SLA
                 </span>
             </div>
@@ -142,7 +142,7 @@ window.projectPicManager = function() {
                             <div class="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
                                 <span>{{ $stg['title'] }}</span>
                                 @if($isCurrentStage)
-                                    <span class="w-2 h-2 rounded-full bg-[#0284c7] animate-ping"></span>
+                                    <span class="w-2 h-2 rounded-full bg-[#0284c7]"></span>
                                 @endif
                             </div>
                             <div class="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">
@@ -164,12 +164,12 @@ window.projectPicManager = function() {
                                     <div class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#0284c7]/10 text-[#0284c7] dark:text-[#64B5FF] font-medium text-[11px] border border-[#0284c7]/20">
                                         <i data-lucide="user" class="w-3 h-3"></i>
                                         <strong>{{ $primaryUser->name }}</strong>
-                                        <span class="text-[9px] uppercase px-1 rounded bg-[#0284c7]/20">Utama</span>
+                                        <span class="text-[11px] uppercase px-1 rounded bg-[#0284c7]/20">Utama</span>
                                     </div>
                                     @if($backupUser)
-                                        <div class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-black/5 dark:bg-white/10 text-slate-600 dark:text-slate-400 font-medium text-[10px]">
+                                        <div class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-black/5 dark:bg-white/10 text-slate-600 dark:text-slate-400 font-medium text-[11px]">
                                             <span>{{ $backupUser->name }}</span>
-                                            <span class="text-[9px] uppercase px-1 rounded bg-black/10 dark:bg-white/20">Backup</span>
+                                            <span class="text-[11px] uppercase px-1 rounded bg-black/10 dark:bg-white/20">Backup</span>
                                         </div>
                                     @endif
                                 @else
@@ -189,19 +189,19 @@ window.projectPicManager = function() {
                         <!-- Status Pos -->
                         <td class="py-3.5 px-3.5 text-center">
                             @if($stageStatus === 'done')
-                                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+                                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
                                     Selesai
                                 </span>
                             @elseif($stageStatus === 'cur')
-                                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#0284c7]/15 text-[#0284c7] dark:text-[#64B5FF] border border-[#0284c7]/20">
+                                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#0284c7]/15 text-[#0284c7] dark:text-[#64B5FF] border border-[#0284c7]/20">
                                     Berjalan
                                 </span>
                             @elseif($stageStatus === 'skip')
-                                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 dark:bg-white/10 text-slate-500">
+                                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 dark:bg-white/10 text-slate-500">
                                     Dilewati
                                 </span>
                             @else
-                                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 dark:bg-white/10 text-slate-400 dark:text-slate-500">
+                                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 dark:bg-white/10 text-slate-400 dark:text-slate-500">
                                     Menunggu
                                 </span>
                             @endif
@@ -247,7 +247,7 @@ window.projectPicManager = function() {
 
     <!-- MODAL PENUGASAN PIC (ATUR / GANTI PIC) -->
     <div x-show="showPicModal" 
-         class="fixed inset-0 z-[250] flex items-end sm:items-center justify-center p-0 sm:p-6"
+         class="fixed inset-0 z-[210] flex items-end sm:items-center justify-center p-0 sm:p-6"
          role="dialog"
          aria-modal="true"
          x-cloak>

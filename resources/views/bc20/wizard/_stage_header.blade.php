@@ -4,7 +4,7 @@
             <h2 class="text-sm font-bold text-slate-900 dark:text-white">1. Header Dokumen Pabean (PIB / BC 2.0)</h2>
             <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Tentukan pelabuhan tujuan, kantor pabean pengawas, jenis PIB, jenis impor, dan cara pembayaran.</p>
         </div>
-        <span class="px-2.5 py-1 rounded-lg bg-[#0284c7]/10 text-[#0284c7] text-[10px] font-bold font-mono">TAHAP 1 / 9</span>
+        <span class="px-2.5 py-1 rounded-lg bg-[#0284c7]/10 text-[#0284c7] text-[11px] font-bold font-mono">TAHAP 1 / 9</span>
     </div>
 
     <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">

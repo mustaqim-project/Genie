@@ -12,7 +12,7 @@
 
         <div class="table-responsive flex-1 overflow-x-auto relative">
             <table class="w-full text-left border-separate border-spacing-0 min-w-max text-[13px] whitespace-nowrap">
-                <thead class="text-[11px] font-semibold text-black/50 dark:text-white/50 uppercase tracking-wider bg-black/[0.02] dark:bg-white/[0.02] whitespace-nowrap">
+                <thead class="text-[11px] font-semibold text-black/50 dark:text-white/50 tracking-normal bg-black/[0.02] dark:bg-white/[0.02] whitespace-nowrap">
                     <tr>
                         <th class="py-3 px-4 border-b border-black/10 dark:border-white/10 whitespace-nowrap">Jenis, No. Aju &amp; Proyek</th>
                         <th class="py-3 px-4 border-b border-black/10 dark:border-white/10 whitespace-nowrap">Kantor &amp; Pengangkutan</th>
@@ -67,7 +67,7 @@
                         <tr class="hover:bg-black/[0.02] dark:hover:bg-white/[0.02] transition-colors">
                             <td class="py-3.5 px-4 font-mono">
                                 <div class="flex items-center gap-1.5 flex-wrap">
-                                    <span class="inline-block px-2 py-0.5 rounded-[6px] text-[10px] font-bold {{ $isExport ? 'bg-indigo-500/12 text-indigo-700 dark:text-indigo-300 border border-indigo-500/20' : 'bg-[#0284c7]/12 text-[#0284c7] border border-[#0284c7]/20' }}">
+                                    <span class="inline-block px-2 py-0.5 rounded-[6px] text-[11px] font-bold {{ $isExport ? 'bg-indigo-500/12 text-indigo-700 dark:text-indigo-300 border border-indigo-500/20' : 'bg-[#0284c7]/12 text-[#0284c7] border border-[#0284c7]/20' }}">
                                         {{ $isExport ? 'BC 3.0 EKSPOR' : 'BC 2.0 IMPOR' }}
                                     </span>
                                     @if($shp)
@@ -84,7 +84,7 @@
                                         </a>
                                     </div>
                                     @if($ceisa->nomor_daftar)
-                                        <div class="text-[10px] text-slate-500 dark:text-slate-400 tabular-nums">
+                                        <div class="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
                                             No Pen: {{ $ceisa->nomor_daftar }} ({{ $ceisa->tanggal_daftar?->format('d/m/Y') }})
                                         </div>
                                     @endif
@@ -95,7 +95,7 @@
                                         B/L: <strong class="text-black dark:text-white font-mono">{{ $shp->bl_number ?? '-' }}</strong>
                                     </div>
                                 @elseif($ceisa && $ceisa->created_at)
-                                    <div class="text-[10px] text-slate-400 dark:text-slate-500 font-sans mt-0.5 tabular-nums">
+                                    <div class="text-[11px] text-slate-400 dark:text-slate-500 font-sans mt-0.5 tabular-nums">
                                         {{ $ceisa->created_at->format('d M Y, H:i') }}
                                     </div>
                                 @endif
@@ -106,7 +106,7 @@
                                     <div class="font-mono font-semibold text-slate-800 dark:text-white text-[12px]">
                                         {{ $entry->kode_kantor }}
                                     </div>
-                                    <div class="text-[10px] text-slate-500 dark:text-slate-400 truncate max-w-[160px]" title="{{ $entry->nama_kantor }}">
+                                    <div class="text-[11px] text-slate-500 dark:text-slate-400 truncate max-w-[160px]" title="{{ $entry->nama_kantor }}">
                                         {{ $entry->nama_kantor }}
                                     </div>
                                 @endif
@@ -114,10 +114,10 @@
                                     <div class="font-medium text-black dark:text-white text-[12px] truncate max-w-[160px] {{ $entry->kode_kantor ? 'mt-1 pt-1 border-t border-black/5 dark:border-white/5' : '' }}">
                                         {{ $shp->vessel_name ?? '-' }}
                                     </div>
-                                    <div class="text-[10px] text-black/45 dark:text-white/45">
+                                    <div class="text-[11px] text-black/45 dark:text-white/45">
                                         Voy: {{ $shp->voyage_number ?? '-' }} &bull; ETA: {{ $shp->eta ? $shp->eta->format('d/m/Y') : '-' }}
                                     </div>
-                                    <div class="text-[10px] font-mono text-black/50 dark:text-white/50">{{ $shp->nomor_kontainer ?? '1 Kontainer' }}</div>
+                                    <div class="text-[11px] font-mono text-black/50 dark:text-white/50">{{ $shp->nomor_kontainer ?? '1 Kontainer' }}</div>
                                 @elseif(!$entry->kode_kantor)
                                     <span class="text-black/30 dark:text-white/30 text-[11px]">-</span>
                                 @endif
@@ -127,7 +127,7 @@
                                 <div class="font-semibold text-black dark:text-white text-[12px] leading-tight truncate max-w-[190px]" title="{{ $entry->local_name }}">
                                     {{ $entry->local_name }}
                                 </div>
-                                <div class="text-[10px] text-black/45 dark:text-white/45 font-mono mt-0.5">
+                                <div class="text-[11px] text-black/45 dark:text-white/45 font-mono mt-0.5">
                                     {{ $isExport ? 'Eksportir' : 'Importir' }} &bull; {{ $entry->local_npwp }}
                                 </div>
                                 @if($entry->partner_name)
@@ -135,13 +135,13 @@
                                         <div class="text-[11px] font-medium text-slate-700 dark:text-slate-300 truncate max-w-[190px]" title="{{ $entry->partner_name }}">
                                             {{ $isExport ? 'Pembeli LN:' : 'Supplier:' }} {{ $entry->partner_name }}
                                         </div>
-                                        <div class="text-[10px] text-slate-400 font-mono">
+                                        <div class="text-[11px] text-slate-400 font-mono">
                                             {{ $isExport ? 'Tujuan:' : 'Asal:' }} {{ $entry->partner_country ?? 'LN' }}
                                         </div>
                                     </div>
                                 @endif
                                 @if($shp?->shippingVendor)
-                                    <div class="text-[10px] text-black/55 dark:text-white/55 mt-0.5">Pelayaran: <strong>{{ $shp->shippingVendor?->name ?? 'Pelayaran' }}</strong></div>
+                                    <div class="text-[11px] text-black/55 dark:text-white/55 mt-0.5">Pelayaran: <strong>{{ $shp->shippingVendor?->name ?? 'Pelayaran' }}</strong></div>
                                 @endif
                             </td>
 
@@ -150,17 +150,17 @@
                                     <span class="font-mono tabular-nums">{{ $lInfo['total_products'] ?? 0 }}</span> Barang
                                 </div>
                                 @if(!empty($lInfo['has_lartas']))
-                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/25">
+                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/25">
                                         <i data-lucide="alert-triangle" class="w-3 h-3 text-amber-600 shrink-0"></i>
                                         <span>{{ $lInfo['lartas_count'] }} Kena Lartas</span>
                                     </span>
                                     @if(!empty($lInfo['primary_lartas']))
-                                        <div class="text-[10px] text-black/50 dark:text-white/50 mt-0.5 truncate max-w-[165px]" title="{{ $lInfo['primary_lartas'] }}">
+                                        <div class="text-[11px] text-black/50 dark:text-white/50 mt-0.5 truncate max-w-[165px]" title="{{ $lInfo['primary_lartas'] }}">
                                             {{ $lInfo['primary_lartas'] }}
                                         </div>
                                     @endif
                                 @else
-                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-500/25">
+                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-500/25">
                                         <i data-lucide="check" class="w-3 h-3 text-emerald-600 shrink-0"></i>
                                         <span>Bebas Lartas</span>
                                     </span>
@@ -178,21 +178,21 @@
                                                 <div class="h-1.5 rounded-full {{ $percent >= 100 ? 'bg-[#34C759]' : ($percent >= 50 ? 'bg-[#0284c7]' : 'bg-[#FF9500]') }}"
                                                      style="width: {{ $percent }}%"></div>
                                             </div>
-                                            <span class="font-mono font-bold text-[10px] tabular-nums {{ $percent >= 100 ? 'text-[#248A3D] dark:text-[#30D158]' : 'text-black/70 dark:text-white/70' }}">{{ $percent }}%</span>
+                                            <span class="font-mono font-bold text-[11px] tabular-nums {{ $percent >= 100 ? 'text-[#248A3D] dark:text-[#30D158]' : 'text-black/70 dark:text-white/70' }}">{{ $percent }}%</span>
                                         </div>
-                                        <div class="text-[10px] text-black/45 dark:text-white/45">{{ $verifiedCount }} verified &bull; {{ $uploadedCount }} baru</div>
+                                        <div class="text-[11px] text-black/45 dark:text-white/45">{{ $verifiedCount }} verified &bull; {{ $uploadedCount }} baru</div>
                                     </div>
                                 @endif
                             </td>
 
                             <td class="py-3.5 px-4 text-right font-mono">
-                                <span class="inline-block px-1.5 py-0.5 rounded text-[9px] font-bold uppercase mb-0.5 {{ $isExport ? 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400' : 'bg-sky-500/10 text-[#0284c7]' }}">
+                                <span class="inline-block px-1.5 py-0.5 rounded text-[11px] font-bold uppercase mb-0.5 {{ $isExport ? 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400' : 'bg-sky-500/10 text-[#0284c7]' }}">
                                     {{ $entry->valuation_label }}
                                 </span>
                                 <div class="font-bold text-slate-900 dark:text-white text-[12px] tabular-nums">
                                     {{ $entry->kode_valuta }} {{ number_format($entry->total_nilai, 2) }}
                                 </div>
-                                <div class="text-[10px] text-slate-400 dark:text-slate-500 tabular-nums">
+                                <div class="text-[11px] text-slate-400 dark:text-slate-500 tabular-nums">
                                     Rp {{ number_format($entry->total_nilai_idr, 0, ',', '.') }}
                                 </div>
                             </td>
@@ -200,13 +200,13 @@
                             <td class="py-3.5 px-4 text-center space-y-1">
                                 @if($ceisa)
                                     <div>
-                                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-semibold {{ $ceisa->status_badge_class }}">
+                                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold {{ $ceisa->status_badge_class }}">
                                             {{ $ceisa->status }}
                                         </span>
                                     </div>
                                     @if($ceisa->jalur)
                                         <div>
-                                            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[9px] font-bold font-mono {{ $ceisa->jalur === 'HIJAU' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : ($ceisa->jalur === 'KUNING' ? 'bg-amber-50 text-amber-700 border border-amber-200' : 'bg-rose-50 text-rose-700 border border-rose-200') }}">
+                                            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold font-mono {{ $ceisa->jalur === 'HIJAU' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : ($ceisa->jalur === 'KUNING' ? 'bg-amber-50 text-amber-700 border border-amber-200' : 'bg-rose-50 text-rose-700 border border-rose-200') }}">
                                                 Jalur {{ $ceisa->jalur }}
                                             </span>
                                         </div>
@@ -219,7 +219,7 @@
                                         $statusInfo = $statusMap[$rawStatus] ?? ['label' => str_replace('_', ' ', $rawStatus), 'class' => 'bg-black/[0.05] text-black/70'];
                                     @endphp
                                     <div>
-                                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold {{ $statusInfo['class'] }}">
+                                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold {{ $statusInfo['class'] }}">
                                             {{ $statusInfo['label'] }}
                                         </span>
                                     </div>
@@ -232,18 +232,18 @@
                                         {{ $shp?->billing_code ?? $ceisa?->kode_billing }}
                                     </div>
                                     @if($ceisa?->total_billing)
-                                        <div class="text-[10px] text-slate-500 dark:text-slate-400 tabular-nums">Rp {{ number_format($ceisa->total_billing, 0, ',', '.') }}</div>
+                                        <div class="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">Rp {{ number_format($ceisa->total_billing, 0, ',', '.') }}</div>
                                     @endif
                                 @endif
 
                                 @if($ceisa?->nomor_sppb_npe)
                                     <div class="{{ ($shp?->billing_code || $ceisa?->kode_billing) ? 'mt-1 pt-1 border-t border-black/5 dark:border-white/5' : '' }}">
-                                        <span class="text-[9px] font-bold uppercase text-emerald-600 dark:text-emerald-400">
+                                        <span class="text-[11px] font-bold uppercase text-emerald-600 dark:text-emerald-400">
                                             {{ $isExport ? 'NPE:' : 'SPPB:' }}
                                         </span>
                                         <span class="text-emerald-700 dark:text-emerald-300 font-bold text-[11px] tabular-nums">{{ $ceisa->nomor_sppb_npe }}</span>
                                         @if($ceisa->tanggal_sppb_npe)
-                                            <div class="text-[10px] text-slate-400 tabular-nums">{{ $ceisa->tanggal_sppb_npe->format('d/m/Y') }}</div>
+                                            <div class="text-[11px] text-slate-400 tabular-nums">{{ $ceisa->tanggal_sppb_npe->format('d/m/Y') }}</div>
                                         @endif
                                     </div>
                                 @elseif(!($shp?->billing_code || $ceisa?->kode_billing))

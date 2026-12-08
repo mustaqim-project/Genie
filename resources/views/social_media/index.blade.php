@@ -144,26 +144,26 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
     <!-- 2. BENTO STATS -->
     <div class="flex gap-3 overflow-x-auto snap-x snap-mandatory no-scrollbar -mx-4 px-4 pb-1 sm:mx-0 sm:px-0 sm:pb-0 sm:grid sm:grid-cols-2 lg:grid-cols-4 sm:gap-4 mb-6">
         <div class="shrink-0 w-[68vw] max-w-[260px] sm:w-auto sm:max-w-none snap-start p-4 sm:p-5 rounded-3xl bg-white dark:bg-[#1C1C1E] border border-slate-200/80 dark:border-white/10 shadow-xs flex flex-col justify-between">
-            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Total Pengikut (Audience)</span>
-            <div class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tabular-nums mt-1">{{ number_format($stats['total_followers']) }}</div>
+            <span class="text-[11px] font-bold tracking-normal text-slate-400">Total Pengikut (Audience)</span>
+            <div class="text-2xl sm:text-3xl font-semibold text-slate-900 dark:text-white tabular-nums mt-1">{{ number_format($stats['total_followers']) }}</div>
             <div class="mt-2 text-[11px] text-slate-500 dark:text-slate-400">Lintas Kanal Resmi Perusahaan</div>
         </div>
 
         <div class="shrink-0 w-[68vw] max-w-[260px] sm:w-auto sm:max-w-none snap-start p-4 sm:p-5 rounded-3xl bg-white dark:bg-[#1C1C1E] border border-slate-200/80 dark:border-white/10 shadow-xs flex flex-col justify-between">
-            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Kanal Resmi Terhubung</span>
-            <div class="text-2xl sm:text-3xl font-extrabold text-blue-600 dark:text-blue-400 tabular-nums mt-1">{{ $stats['total_accounts'] }}</div>
+            <span class="text-[11px] font-bold tracking-normal text-slate-400">Kanal Resmi Terhubung</span>
+            <div class="text-2xl sm:text-3xl font-semibold text-blue-600 dark:text-blue-400 tabular-nums mt-1">{{ $stats['total_accounts'] }}</div>
             <div class="mt-2 text-[11px] text-slate-500 dark:text-slate-400">LinkedIn, IG, FB, TikTok, YT</div>
         </div>
 
         <div class="shrink-0 w-[68vw] max-w-[260px] sm:w-auto sm:max-w-none snap-start p-4 sm:p-5 rounded-3xl bg-white dark:bg-[#1C1C1E] border border-slate-200/80 dark:border-white/10 shadow-xs flex flex-col justify-between">
-            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Postingan Terbit</span>
-            <div class="text-2xl sm:text-3xl font-extrabold text-emerald-600 dark:text-emerald-400 tabular-nums mt-1">{{ $stats['published_posts'] }}</div>
+            <span class="text-[11px] font-bold tracking-normal text-slate-400">Postingan Terbit</span>
+            <div class="text-2xl sm:text-3xl font-semibold text-emerald-600 dark:text-emerald-400 tabular-nums mt-1">{{ $stats['published_posts'] }}</div>
             <div class="mt-2 text-[11px] text-slate-500 dark:text-slate-400">Edukasi Kepabeanan &amp; Jadwal</div>
         </div>
 
         <div class="shrink-0 w-[68vw] max-w-[260px] sm:w-auto sm:max-w-none snap-start p-4 sm:p-5 rounded-3xl bg-white dark:bg-[#1C1C1E] border border-slate-200/80 dark:border-white/10 shadow-xs flex flex-col justify-between">
-            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Postingan Terjadwal</span>
-            <div class="text-2xl sm:text-3xl font-extrabold text-purple-600 tabular-nums mt-1">{{ $stats['scheduled_posts'] }}</div>
+            <span class="text-[11px] font-bold tracking-normal text-slate-400">Postingan Terjadwal</span>
+            <div class="text-2xl sm:text-3xl font-semibold text-purple-600 tabular-nums mt-1">{{ $stats['scheduled_posts'] }}</div>
             <div class="mt-2 text-[11px] text-slate-500">Siap Tayang Otomatis</div>
         </div>
     </div>
@@ -171,23 +171,23 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
     <!-- 3. FILTER BAR -->
     <div class="bg-white rounded-2xl border border-slate-200/80 p-3.5 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
         <div class="flex flex-wrap items-center gap-1.5">
-            <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mr-1">Status:</span>
+            <span class="text-[11px] font-bold text-slate-400 tracking-normal mr-1">Status:</span>
             <a href="{{ route('social-media.index', ['status' => 'all', 'platform' => $platform]) }}"
-                class="px-3 py-1.5 rounded-xl text-xs font-semibold transition-all {{ $status === 'all' ? 'bg-slate-900 text-white shadow-xs' : 'bg-slate-100 text-slate-600 hover:bg-slate-200' }}">
+                class="px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors {{ $status === 'all' ? 'bg-slate-900 text-white shadow-xs' : 'bg-slate-100 text-slate-600 hover:bg-slate-200' }}">
                 Semua ({{ $stats['total_posts'] }})
             </a>
             <a href="{{ route('social-media.index', ['status' => 'published', 'platform' => $platform]) }}"
-                class="px-3 py-1.5 rounded-xl text-xs font-semibold transition-all {{ $status === 'published' ? 'bg-emerald-600 text-white shadow-xs' : 'bg-slate-100 text-slate-600 hover:bg-slate-200' }}">
+                class="px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors {{ $status === 'published' ? 'bg-emerald-600 text-white shadow-xs' : 'bg-slate-100 text-slate-600 hover:bg-slate-200' }}">
                 Terbit ({{ $stats['published_posts'] }})
             </a>
             <a href="{{ route('social-media.index', ['status' => 'scheduled', 'platform' => $platform]) }}"
-                class="px-3 py-1.5 rounded-xl text-xs font-semibold transition-all {{ $status === 'scheduled' ? 'bg-purple-600 text-white shadow-xs' : 'bg-slate-100 text-slate-600 hover:bg-slate-200' }}">
+                class="px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors {{ $status === 'scheduled' ? 'bg-purple-600 text-white shadow-xs' : 'bg-slate-100 text-slate-600 hover:bg-slate-200' }}">
                 Terjadwal ({{ $stats['scheduled_posts'] }})
             </a>
         </div>
 
         <div class="flex items-center space-x-2">
-            <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Kanal:</span>
+            <span class="text-[11px] font-bold text-slate-400 tracking-normal">Kanal:</span>
             <select onchange="window.location.href=this.value" class="px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-medium bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
                 <option value="{{ route('social-media.index', ['status' => $status, 'platform' => 'all']) }}" {{ $platform === 'all' ? 'selected' : '' }}>Semua Kanal</option>
                 <option value="{{ route('social-media.index', ['status' => $status, 'platform' => 'linkedin']) }}" {{ $platform === 'linkedin' ? 'selected' : '' }}>LinkedIn</option>
@@ -206,7 +206,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                 <p class="text-xs text-slate-500 mt-0.5">Kelola penayangan konten jadwal pelayaran kapal, portofolio cargo handling, dan informasi bea cukai.</p>
             </div>
             <button type="button" @click="openComposerModal = true"
-                class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl shadow-xs flex items-center space-x-1.5 transition-all">
+                class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl shadow-xs flex items-center space-x-1.5 transition-colors">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
                 </svg>
@@ -216,11 +216,11 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
 
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 p-5">
             @forelse($posts as $post)
-                <div class="rounded-3xl bg-white border border-slate-200/90 p-4 shadow-xs hover:border-slate-300 transition-all flex flex-col justify-between space-y-3">
+                <div class="rounded-3xl bg-white border border-slate-200/90 p-4 shadow-xs hover:border-slate-300 transition-colors flex flex-col justify-between space-y-3">
                     <div>
                         <!-- Header Card -->
                         <div class="flex items-center justify-between mb-3">
-                            <span class="px-2.5 py-1 rounded-xl text-[10px] font-bold uppercase
+                            <span class="px-2.5 py-1 rounded-xl text-[11px] font-bold uppercase
                                 {{ $post->platform === 'linkedin' ? 'bg-blue-50 text-blue-700 border border-blue-200' : '' }}
                                 {{ $post->platform === 'instagram' ? 'bg-pink-50 text-pink-700 border border-pink-200' : '' }}
                                 {{ $post->platform === 'facebook' ? 'bg-indigo-50 text-indigo-700 border border-indigo-200' : '' }}
@@ -230,13 +230,13 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                             </span>
 
                             @if($post->status === 'published')
-                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 flex items-center space-x-1">
+                                <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 flex items-center space-x-1">
                                     <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
                                     <span>Terbit</span>
                                 </span>
                             @else
-                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-100 text-purple-800 flex items-center space-x-1">
-                                    <span class="w-1.5 h-1.5 rounded-full bg-purple-500 animate-pulse"></span>
+                                <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-purple-100 text-purple-800 flex items-center space-x-1">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-purple-500"></span>
                                     <span>Terjadwal</span>
                                 </span>
                             @endif
@@ -267,7 +267,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                             @if($post->status === 'scheduled')
                                 <form action="{{ route('social-media.posts.publish-now', $post->id) }}" method="POST" onsubmit="return confirmSweetAlert(event, 'Publikasikan postingan ini ke kanal sekarang juga?', { isDanger: false, confirmText: 'Ya, Tayangkan', icon: 'question' })">
                                     @csrf
-                                    <button type="submit" class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 font-bold text-[10px] transition-colors">
+                                    <button type="submit" class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 font-bold text-[11px] transition-colors">
                                         Tayangkan Sekarang
                                     </button>
                                 </form>
@@ -306,7 +306,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
             <!-- Modal Header -->
             <div class="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-zinc-800">
                 <div class="flex items-center space-x-3">
-                    <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-blue-600 to-indigo-600 text-white flex items-center justify-center font-bold shadow-xs">
+                    <div class="w-10 h-10 rounded-2xl bg-[#0284c7]/10 text-[#0284c7] dark:text-[#0A84FF] flex items-center justify-center font-semibold">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/>
                         </svg>
@@ -342,17 +342,17 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
 
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                                 @forelse($accounts as $acc)
-                                    <label class="p-3 rounded-2xl border cursor-pointer transition-all flex items-center justify-between"
+                                    <label class="p-3 rounded-2xl border cursor-pointer transition-colors flex items-center justify-between"
                                         :class="selectedAccounts.includes('{{ $acc->id }}') ? 'bg-blue-50/70 border-blue-500 text-blue-900 font-bold' : 'border-slate-200 text-slate-700 hover:bg-slate-50'">
                                         <div class="flex items-center space-x-2.5 min-w-0">
                                             <input type="checkbox" name="target_accounts[]" value="{{ $acc->id }}"
                                                 x-model="selectedAccounts" class="rounded text-blue-600 focus:ring-blue-500">
                                             <div class="min-w-0">
                                                 <div class="text-xs truncate">{{ $acc->account_name }}</div>
-                                                <div class="text-[10px] text-slate-400 font-mono uppercase tracking-wider">{{ $acc->platform }} / @<span>{{ $acc->username }}</span></div>
+                                                <div class="text-[11px] text-slate-400 font-mono tracking-normal">{{ $acc->platform }} / @<span>{{ $acc->username }}</span></div>
                                             </div>
                                         </div>
-                                        <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-white border border-slate-200 text-slate-600 font-semibold shrink-0 ml-1">
+                                        <span class="text-[11px] font-mono px-1.5 py-0.5 rounded bg-white border border-slate-200 text-slate-600 font-semibold shrink-0 ml-1">
                                             {{ number_format($acc->followers_count) }}
                                         </span>
                                     </label>
@@ -371,17 +371,17 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                                 <div class="grid grid-cols-3 gap-1.5">
                                     <button type="button" @click="selectedFormat = 'photo'"
                                         :class="selectedFormat === 'photo' ? 'bg-blue-600 text-white font-bold' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'"
-                                        class="py-2 px-1 rounded-xl text-xs transition-all text-center">
+                                        class="py-2 px-1 rounded-xl text-xs transition-colors text-center">
                                         Foto Tunggal
                                     </button>
                                     <button type="button" @click="selectedFormat = 'video'"
                                         :class="selectedFormat === 'video' ? 'bg-purple-600 text-white font-bold' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'"
-                                        class="py-2 px-1 rounded-xl text-xs transition-all text-center">
+                                        class="py-2 px-1 rounded-xl text-xs transition-colors text-center">
                                         Video
                                     </button>
                                     <button type="button" @click="selectedFormat = 'text'"
                                         :class="selectedFormat === 'text' ? 'bg-slate-800 text-white font-bold' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'"
-                                        class="py-2 px-1 rounded-xl text-xs transition-all text-center">
+                                        class="py-2 px-1 rounded-xl text-xs transition-colors text-center">
                                         Teks Saja
                                     </button>
                                 </div>
@@ -392,22 +392,22 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                                 <div class="grid grid-cols-4 gap-1.5">
                                     <button type="button" @click="aspectRatio = '1:1'"
                                         :class="aspectRatio === '1:1' ? 'bg-slate-900 text-white font-bold' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'"
-                                        class="py-2 px-1 rounded-xl text-xs font-mono transition-all text-center">
+                                        class="py-2 px-1 rounded-xl text-xs font-mono transition-colors text-center">
                                         1:1
                                     </button>
                                     <button type="button" @click="aspectRatio = '4:5'"
                                         :class="aspectRatio === '4:5' ? 'bg-slate-900 text-white font-bold' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'"
-                                        class="py-2 px-1 rounded-xl text-xs font-mono transition-all text-center">
+                                        class="py-2 px-1 rounded-xl text-xs font-mono transition-colors text-center">
                                         4:5
                                     </button>
                                     <button type="button" @click="aspectRatio = '16:9'"
                                         :class="aspectRatio === '16:9' ? 'bg-slate-900 text-white font-bold' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'"
-                                        class="py-2 px-1 rounded-xl text-xs font-mono transition-all text-center">
+                                        class="py-2 px-1 rounded-xl text-xs font-mono transition-colors text-center">
                                         16:9
                                     </button>
                                     <button type="button" @click="aspectRatio = '9:16'"
                                         :class="aspectRatio === '9:16' ? 'bg-slate-900 text-white font-bold' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'"
-                                        class="py-2 px-1 rounded-xl text-xs font-mono transition-all text-center">
+                                        class="py-2 px-1 rounded-xl text-xs font-mono transition-colors text-center">
                                         9:16
                                     </button>
                                 </div>
@@ -425,7 +425,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                                 @dragover.prevent="isDragging = true"
                                 @dragleave.prevent="isDragging = false"
                                 @drop.prevent="handleFileDrop($event)"
-                                class="relative border-2 border-dashed rounded-3xl p-5 text-center transition-all"
+                                class="relative border-2 border-dashed rounded-3xl p-5 text-center transition-colors"
                                 :class="isDragging ? 'border-blue-500 bg-blue-50/50' : 'border-slate-300 hover:border-slate-400 bg-slate-50/50'">
                                 
                                 <input type="file" name="media_file" id="media_file_input"
@@ -461,7 +461,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                                             </div>
                                             <div class="text-left min-w-0">
                                                 <div class="font-bold text-xs text-slate-900 truncate" x-text="fileName"></div>
-                                                <div class="text-[10px] text-slate-400 font-mono" x-text="fileSize"></div>
+                                                <div class="text-[11px] text-slate-400 font-mono" x-text="fileSize"></div>
                                             </div>
                                         </div>
                                         <button type="button" @click.stop="clearUploadedFile()" class="p-1.5 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100 font-bold text-xs">
@@ -496,12 +496,12 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
 
                             <!-- Quick Hashtag Inserters -->
                             <div class="mt-2.5 flex flex-wrap gap-1.5 items-center">
-                                <span class="text-[10px] text-slate-400 font-semibold mr-1">Rekomendasi Tag Logistik:</span>
-                                <button type="button" @click="addHashtag('#FreightForwarding')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-[10px] font-mono font-semibold text-slate-700">#FreightForwarding</button>
-                                <button type="button" @click="addHashtag('#CustomsClearance')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-[10px] font-mono font-semibold text-slate-700">#CustomsClearance</button>
-                                <button type="button" @click="addHashtag('#AgungTransLogistics')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-[10px] font-mono font-semibold text-slate-700">#AgungTransLogistics</button>
-                                <button type="button" @click="addHashtag('#SailingSchedule')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-[10px] font-mono font-semibold text-slate-700">#SailingSchedule</button>
-                                <button type="button" @click="addHashtag('#EksporImpor')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-[10px] font-mono font-semibold text-slate-700">#EksporImpor</button>
+                                <span class="text-[11px] text-slate-400 font-semibold mr-1">Rekomendasi Tag Logistik:</span>
+                                <button type="button" @click="addHashtag('#FreightForwarding')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-[11px] font-mono font-semibold text-slate-700">#FreightForwarding</button>
+                                <button type="button" @click="addHashtag('#CustomsClearance')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-[11px] font-mono font-semibold text-slate-700">#CustomsClearance</button>
+                                <button type="button" @click="addHashtag('#AgungTransLogistics')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-[11px] font-mono font-semibold text-slate-700">#AgungTransLogistics</button>
+                                <button type="button" @click="addHashtag('#SailingSchedule')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-[11px] font-mono font-semibold text-slate-700">#SailingSchedule</button>
+                                <button type="button" @click="addHashtag('#EksporImpor')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-[11px] font-mono font-semibold text-slate-700">#EksporImpor</button>
                             </div>
                         </div>
 
@@ -528,22 +528,22 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                             <div class="flex items-center space-x-1 bg-white p-1 rounded-xl border border-slate-200">
                                 <button type="button" @click="previewPlatform = 'linkedin'"
                                     :class="previewPlatform === 'linkedin' ? 'bg-blue-600 text-white font-bold' : 'text-slate-600 hover:bg-slate-100'"
-                                    class="px-2 py-0.5 rounded-lg text-[10px] transition-all">
+                                    class="px-2 py-0.5 rounded-lg text-[11px] transition-colors">
                                     LI
                                 </button>
                                 <button type="button" @click="previewPlatform = 'instagram'"
                                     :class="previewPlatform === 'instagram' ? 'bg-pink-600 text-white font-bold' : 'text-slate-600 hover:bg-slate-100'"
-                                    class="px-2 py-0.5 rounded-lg text-[10px] transition-all">
+                                    class="px-2 py-0.5 rounded-lg text-[11px] transition-colors">
                                     IG
                                 </button>
                                 <button type="button" @click="previewPlatform = 'facebook'"
                                     :class="previewPlatform === 'facebook' ? 'bg-indigo-600 text-white font-bold' : 'text-slate-600 hover:bg-slate-100'"
-                                    class="px-2 py-0.5 rounded-lg text-[10px] transition-all">
+                                    class="px-2 py-0.5 rounded-lg text-[11px] transition-colors">
                                     FB
                                 </button>
                                 <button type="button" @click="previewPlatform = 'tiktok'"
                                     :class="previewPlatform === 'tiktok' ? 'bg-slate-900 text-white font-bold' : 'text-slate-600 hover:bg-slate-100'"
-                                    class="px-2 py-0.5 rounded-lg text-[10px] transition-all">
+                                    class="px-2 py-0.5 rounded-lg text-[11px] transition-colors">
                                     TT
                                 </button>
                             </div>
@@ -571,7 +571,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                                                 <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
                                             </svg>
                                         </div>
-                                        <div class="text-[10px] text-slate-400 font-mono">
+                                        <div class="text-[11px] text-slate-400 font-mono">
                                             <span x-text="previewPlatform.toUpperCase()"></span> <span class="mx-1">/</span> Baru saja
                                         </div>
                                     </div>
@@ -608,7 +608,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                                 <!-- Platform Specific Action Bar Mockup -->
                                 <div class="p-2.5 bg-slate-50 border-t border-slate-100 flex items-center justify-between text-slate-500 text-[11px] font-semibold">
                                     <template x-if="previewPlatform === 'linkedin'">
-                                        <div class="w-full flex items-center justify-around text-slate-500 text-[10px]">
+                                        <div class="w-full flex items-center justify-around text-slate-500 text-[11px]">
                                             <span class="inline-flex items-center gap-1"><i data-lucide="thumbs-up" class="w-3 h-3"></i> Suka</span>
                                             <span class="inline-flex items-center gap-1"><i data-lucide="message-square" class="w-3 h-3"></i> Komentar</span>
                                             <span class="inline-flex items-center gap-1"><i data-lucide="repeat-2" class="w-3 h-3"></i> Repost</span>
@@ -626,14 +626,14 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                                         </div>
                                     </template>
                                     <template x-if="previewPlatform === 'tiktok'">
-                                        <div class="w-full flex items-center justify-around text-[10px] text-slate-700">
+                                        <div class="w-full flex items-center justify-around text-[11px] text-slate-700">
                                             <span class="inline-flex items-center gap-1"><i data-lucide="heart" class="w-3 h-3"></i> 1.2K</span>
                                             <span class="inline-flex items-center gap-1"><i data-lucide="message-circle" class="w-3 h-3"></i> 42</span>
                                             <span class="inline-flex items-center gap-1"><i data-lucide="share-2" class="w-3 h-3"></i> Bagikan</span>
                                         </div>
                                     </template>
                                     <template x-if="previewPlatform === 'facebook'">
-                                        <div class="w-full flex items-center justify-around text-[10px]">
+                                        <div class="w-full flex items-center justify-around text-[11px]">
                                             <span class="inline-flex items-center gap-1"><i data-lucide="thumbs-up" class="w-3 h-3"></i> Suka</span>
                                             <span class="inline-flex items-center gap-1"><i data-lucide="message-square" class="w-3 h-3"></i> Komentar</span>
                                             <span class="inline-flex items-center gap-1"><i data-lucide="share-2" class="w-3 h-3"></i> Bagikan</span>
@@ -647,11 +647,11 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
 
                 <div class="pt-4 border-t border-slate-100 flex items-center justify-end space-x-3">
                     <button type="button" @click="openComposerModal = false"
-                        class="px-5 py-2.5 rounded-xl bg-slate-100 text-slate-600 font-bold text-xs hover:bg-slate-200 transition-all">
+                        class="px-5 py-2.5 rounded-xl bg-slate-100 text-slate-600 font-bold text-xs hover:bg-slate-200 transition-colors">
                         Batal
                     </button>
                     <button type="submit" :disabled="isCaptionExceeded || selectedAccounts.length === 0"
-                        class="px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white font-bold text-xs shadow-sm transition-all flex items-center space-x-1.5">
+                        class="px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white font-bold text-xs shadow-sm transition-colors flex items-center space-x-1.5">
                         <span x-text="isScheduled ? 'Jadwalkan Postingan' : 'Publikasikan Sekarang'">Publikasikan Sekarang</span>
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/>

@@ -60,26 +60,26 @@
     @endphp
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <div class="bg-white p-5 rounded-3xl border border-slate-200/80 shadow-xs">
-            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Total Karyawan</span>
+            <span class="text-[11px] font-bold tracking-normal text-slate-400">Total Karyawan</span>
             <div class="text-2xl font-bold font-mono text-slate-900 mt-1">{{ $totalStaff }} Orang</div>
             <p class="text-[11px] text-slate-500 mt-0.5">Staf aktif terdaftar</p>
         </div>
 
         <div class="bg-white p-5 rounded-3xl border border-slate-200/80 shadow-xs">
-            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Total Gaji Kotor (Gross)</span>
+            <span class="text-[11px] font-bold tracking-normal text-slate-400">Total Gaji Kotor (Gross)</span>
             <div class="text-2xl font-bold font-mono text-slate-900 mt-1">Rp {{ number_format($totalGross, 0, ',', '.') }}</div>
             <p class="text-[11px] text-slate-500 mt-0.5">Termasuk tunjangan & lembur</p>
         </div>
 
         <div class="bg-white p-5 rounded-3xl border border-slate-200/80 shadow-xs">
-            <span class="text-[11px] font-bold uppercase tracking-wider text-rose-500">Total Potongan Resmi</span>
+            <span class="text-[11px] font-bold tracking-normal text-rose-500">Total Potongan Resmi</span>
             <div class="text-2xl font-bold font-mono text-rose-600 mt-1">Rp {{ number_format($totalDeductions, 0, ',', '.') }}</div>
             <p class="text-[11px] text-slate-500 mt-0.5">BPJS TK, Kesehatan, Kasbon & PPh 21</p>
         </div>
 
         <div class="bg-white p-5 rounded-3xl border border-emerald-200 bg-emerald-50/30 shadow-xs">
-            <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-700">Total Take Home Pay (Net)</span>
-            <div class="text-2xl font-extrabold font-mono text-emerald-700 mt-1">Rp {{ number_format($totalNet, 0, ',', '.') }}</div>
+            <span class="text-[11px] font-bold tracking-normal text-emerald-700">Total Take Home Pay (Net)</span>
+            <div class="text-2xl font-semibold font-mono text-emerald-700 mt-1">Rp {{ number_format($totalNet, 0, ',', '.') }}</div>
             <p class="text-[11px] text-emerald-600 font-medium mt-0.5">Total dana yang dicairkan</p>
         </div>
     </div>
@@ -90,7 +90,7 @@
 
         <div class="overflow-x-auto rounded-2xl border border-slate-200">
             <table class="w-full text-left text-xs text-slate-600">
-                <thead class="bg-slate-50 text-slate-500 font-bold uppercase text-[10px] tracking-wider border-b border-slate-200">
+                <thead class="bg-slate-50 text-slate-500 font-bold text-[11px] tracking-normal border-b border-slate-200">
                     <tr>
                         <th class="px-4 py-3">Nama Pegawai & NIK</th>
                         <th class="px-4 py-3">Rekening Bank</th>
@@ -105,7 +105,7 @@
                         <tr class="hover:bg-slate-50/70 transition">
                             <td class="px-4 py-3">
                                 <div class="font-bold text-slate-900">{{ $slip->employee?->full_name }}</div>
-                                <div class="text-[10px] font-mono text-slate-400">{{ $slip->employee?->nik }} / {{ $slip->employee?->position }}</div>
+                                <div class="text-[11px] font-mono text-slate-400">{{ $slip->employee?->nik }} / {{ $slip->employee?->position }}</div>
                             </td>
                             <td class="px-4 py-3">
                                 <div class="font-bold text-slate-800">{{ $slip->employee?->bank_name ?: 'BCA' }}</div>

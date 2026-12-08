@@ -5,7 +5,7 @@
                 <h3 class="font-bold text-sm text-slate-900 dark:text-white">Pungutan Ekspor (Bea Keluar &amp; Dana Sawit BPDPKS)</h3>
                 <p class="text-[11px] text-slate-500 dark:text-slate-400">Kalkulasi kewajiban fiskal pabean ekspor berdasarkan tarif BTKI &amp; PMK Bea Keluar.</p>
             </div>
-            <span class="px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 font-bold font-mono text-[10px]">
+            <span class="px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 font-bold font-mono text-[11px]">
                 EXPORT DUTY MATRIX
             </span>
         </div>

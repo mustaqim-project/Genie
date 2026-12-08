@@ -4,7 +4,7 @@
         <div class="flex items-center justify-between pb-3 border-b border-black/[0.06] dark:border-white/[0.06]">
             <div class="flex items-center gap-2">
                 <h3 class="font-bold text-sm text-slate-900 dark:text-white">Kemasan</h3>
-                <span class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-white/10 text-slate-700 dark:text-slate-200 font-mono font-bold text-[10px]" x-text="'TOTAL: ' + totalHeaderKemasan()"></span>
+                <span class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-white/10 text-slate-700 dark:text-slate-200 font-mono font-bold text-[11px]" x-text="'TOTAL: ' + totalHeaderKemasan()"></span>
                 <span class="w-2 h-2 rounded-full bg-rose-500" x-show="w.kemasan.length === 0"></span>
             </div>
             <button type="button" @click="addKemasan()"
@@ -75,7 +75,7 @@
         <div class="flex items-center justify-between pb-3 border-b border-black/[0.06] dark:border-white/[0.06]">
             <div class="flex items-center gap-2">
                 <h3 class="font-bold text-sm text-slate-900 dark:text-white">Peti Kemas</h3>
-                <span class="px-2 py-0.5 rounded-md bg-[#0284c7]/10 text-[#0284c7] font-mono font-bold text-[10px]" x-text="'TOTAL: ' + w.kontainer.length"></span>
+                <span class="px-2 py-0.5 rounded-md bg-[#0284c7]/10 text-[#0284c7] font-mono font-bold text-[11px]" x-text="'TOTAL: ' + w.kontainer.length"></span>
             </div>
             <button type="button" @click="addKontainer()"
                     class="px-3 py-1.5 rounded-xl border border-[#0284c7]/30 text-[#0284c7] hover:bg-[#0284c7]/10 font-semibold inline-flex items-center gap-1 cursor-pointer">
@@ -102,7 +102,7 @@
                             <td class="px-3 py-2.5 text-center font-mono font-bold text-slate-700 dark:text-slate-200" x-text="cIdx + 1"></td>
                             <td class="px-3 py-2.5">
                                 <input type="text" x-model="c.nomorKontainer" @input="c.nomorKontainer = ($event.target.value || '').toUpperCase().trim()" placeholder="MSKU1234567" class="w-full min-w-[110px] px-2 py-1 rounded-lg border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono uppercase">
-                                <div x-show="c.nomorKontainer && !isValidContainerNumber(c.nomorKontainer)" class="text-[9px] text-amber-600 dark:text-amber-400 mt-0.5 font-medium">
+                                <div x-show="c.nomorKontainer && !isValidContainerNumber(c.nomorKontainer)" class="text-[11px] text-amber-600 dark:text-amber-400 mt-0.5 font-medium">
                                     Format ISO: 4 huruf + 7 angka
                                 </div>
                             </td>

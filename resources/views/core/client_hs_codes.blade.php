@@ -81,7 +81,7 @@
         <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse text-xs">
                 <thead>
-                    <tr class="border-b border-black/[0.06] dark:border-white/[0.08] bg-slate-50/60 dark:bg-neutral-800/40 text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                    <tr class="border-b border-black/[0.06] dark:border-white/[0.08] bg-slate-50/60 dark:bg-neutral-800/40 text-[11px] font-semibold text-slate-500 dark:text-slate-400 tracking-normal">
                         <th class="py-3 px-4">Klien / Perusahaan</th>
                         <th class="py-3 px-4">HS Code & Uraian Klien</th>
                         <th class="py-3 px-4">Spesifikasi Teknis</th>
@@ -95,7 +95,7 @@
                         <tr class="hover:bg-slate-50/80 dark:hover:bg-neutral-800/30 transition-colors">
                             <td class="py-3 px-4">
                                 <span class="font-bold text-slate-900 dark:text-white">{{ $rec->client->nama_perusahaan ?? '-' }}</span>
-                                <div class="text-[10px] text-slate-400">Asal: {{ $rec->negara_asal_default ?? 'CN' }}</div>
+                                <div class="text-[11px] text-slate-400">Asal: {{ $rec->negara_asal_default ?? 'CN' }}</div>
                             </td>
                             <td class="py-3 px-4">
                                 <div class="font-mono font-bold text-blue-600 dark:text-blue-400 text-xs">
@@ -117,12 +117,12 @@
                             </td>
                             <td class="py-3 px-4">
                                 @if($rec->catatan_lartas)
-                                    <span class="inline-flex items-center gap-1 text-[10px] font-semibold text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/40 px-2 py-0.5 rounded-full">
+                                    <span class="inline-flex items-center gap-1 text-[11px] font-semibold text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/40 px-2 py-0.5 rounded-full">
                                         <i data-lucide="alert-triangle" class="w-3 h-3"></i>
                                         <span>{{ Str::limit($rec->catatan_lartas, 40) }}</span>
                                     </span>
                                 @else
-                                    <span class="text-[10px] text-slate-400">Bebas Lartas</span>
+                                    <span class="text-[11px] text-slate-400">Bebas Lartas</span>
                                 @endif
                             </td>
                             <td class="py-3 px-4 text-center">

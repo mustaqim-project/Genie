@@ -113,7 +113,7 @@
 
         <div class="overflow-x-auto">
             <table class="w-full text-left text-[13px]">
-                <thead class="bg-black/[0.02] dark:bg-white/[0.02] text-black/50 dark:text-white/50 text-[11px] uppercase tracking-wider">
+                <thead class="bg-black/[0.02] dark:bg-white/[0.02] text-black/50 dark:text-white/50 text-[11px] tracking-normal">
                     <tr>
                         <th class="px-6 py-3">Nomor Batch</th>
                         <th class="px-6 py-3">Tipe</th>
@@ -148,7 +148,7 @@
                         </td>
                         <td class="px-6 py-4 text-center">
                             <span class="font-semibold">{{ $b->processed_files }}</span> / {{ $b->total_files }}
-                            <span class="block text-[10px] text-[#34C759] font-medium">{{ $b->success_count }} Sukses</span>
+                            <span class="block text-[11px] text-[#34C759] font-medium">{{ $b->success_count }} Sukses</span>
                         </td>
                         <td class="px-6 py-4 text-center">
                             @if($b->status === 'COMPLETED')
@@ -213,7 +213,7 @@
 
         <div class="overflow-x-auto">
             <table class="w-full text-left text-[13px]">
-                <thead class="bg-black/[0.02] dark:bg-white/[0.02] text-black/50 dark:text-white/50 text-[11px] uppercase tracking-wider">
+                <thead class="bg-black/[0.02] dark:bg-white/[0.02] text-black/50 dark:text-white/50 text-[11px] tracking-normal">
                     <tr>
                         <th class="px-6 py-3">Proyek</th>
                         <th class="px-6 py-3">Dari &rarr; Tujuan</th>

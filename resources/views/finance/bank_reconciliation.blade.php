@@ -67,17 +67,17 @@
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <!-- Batch List -->
         <div class="lg:col-span-4 rounded-2xl bg-white dark:bg-[#1C1C1E] p-4 border border-black/[0.06] dark:border-white/10 space-y-3">
-            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Riwayat Batch Rekonsiliasi</h3>
+            <h3 class="text-xs font-bold tracking-normal text-slate-400">Riwayat Batch Rekonsiliasi</h3>
             <div class="space-y-2">
                 @forelse($batches as $b)
                     <a href="{{ route('finance.cash-bank.recon.index', ['batch_id' => $b->id]) }}"
-                       class="block p-3 rounded-xl border text-xs transition-all {{ $activeBatch && $activeBatch->id === $b->id ? 'border-[#0284c7] bg-sky-50/70 dark:bg-sky-950/30' : 'border-black/[0.06] dark:border-white/10 hover:bg-black/[0.02]' }}">
+                       class="block p-3 rounded-xl border text-xs transition-colors {{ $activeBatch && $activeBatch->id === $b->id ? 'border-[#0284c7] bg-sky-50/70 dark:bg-sky-950/30' : 'border-black/[0.06] dark:border-white/10 hover:bg-black/[0.02]' }}">
                         <div class="flex items-center justify-between font-bold">
                             <span>{{ $b->bank_code }} • {{ $b->filename }}</span>
-                            <span class="font-mono text-[10px]">{{ $b->matched_count }}/{{ $b->total_lines }}</span>
+                            <span class="font-mono text-[11px]">{{ $b->matched_count }}/{{ $b->total_lines }}</span>
                         </div>
                         <div class="text-[11px] text-slate-500 mt-1">Periode: {{ $b->date_from->format('d/m/Y') }} - {{ $b->date_to->format('d/m/Y') }}</div>
-                        <div class="text-[10px] mt-1 font-mono text-emerald-600">Matched: {{ $b->matched_count }} • Unmatched: {{ $b->unmatched_count }}</div>
+                        <div class="text-[11px] mt-1 font-mono text-emerald-600">Matched: {{ $b->matched_count }} • Unmatched: {{ $b->unmatched_count }}</div>
                     </a>
                 @empty
                     <div class="text-xs text-slate-400 py-6 text-center">Belum ada mutasi rekening koran diunggah.</div>
@@ -97,7 +97,7 @@
                 </div>
                 <div class="overflow-x-auto">
                     <table class="w-full text-left text-xs">
-                        <thead class="bg-black/[0.02] dark:bg-white/[0.02] text-[10px] font-bold uppercase text-slate-500">
+                        <thead class="bg-black/[0.02] dark:bg-white/[0.02] text-[11px] font-bold uppercase text-slate-500">
                             <tr>
                                 <th class="p-3">Tgl</th>
                                 <th class="p-3">Keterangan Bank</th>
@@ -115,7 +115,7 @@
                                         {{ $line->direction === 'CR' ? '+' : '-' }}Rp {{ number_format((float) $line->amount_idr, 0, ',', '.') }}
                                     </td>
                                     <td class="p-3">
-                                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold {{ str_contains($line->match_status, 'MATCHED') ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700' }}">
+                                        <span class="px-2 py-0.5 rounded-full text-[11px] font-bold {{ str_contains($line->match_status, 'MATCHED') ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700' }}">
                                             {{ $line->match_status }}
                                         </span>
                                     </td>
@@ -124,18 +124,18 @@
                                             <div class="text-[11px] text-slate-600 dark:text-slate-300">{{ $line->matched_ref_label }}</div>
                                             <form action="{{ route('finance.cash-bank.recon.unmatch', $line->id) }}" method="POST" class="inline">
                                                 @csrf
-                                                <button type="submit" class="text-[10px] text-rose-600 hover:underline cursor-pointer">Unmatch</button>
+                                                <button type="submit" class="text-[11px] text-rose-600 hover:underline cursor-pointer">Unmatch</button>
                                             </form>
                                         @else
                                             <form action="{{ route('finance.cash-bank.recon.match', $line->id) }}" method="POST" class="flex items-center gap-1">
                                                 @csrf
-                                                <select name="trx_id" required class="text-[10px] px-2 py-1 rounded border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] max-w-[180px]">
+                                                <select name="trx_id" required class="text-[11px] px-2 py-1 rounded border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] max-w-[180px]">
                                                     <option value="">-- Pilih Mutasi Sistem --</option>
                                                     @foreach($unreconciledSystemTrx as $ut)
                                                         <option value="{{ $ut->id }}">{{ $ut->trx_date?->format('d/m') }} | Rp {{ number_format((float) $ut->amount, 0, ',', '.') }} | {{ \Illuminate\Support\Str::limit($ut->description, 25) }}</option>
                                                     @endforeach
                                                 </select>
-                                                <button type="submit" class="px-2 py-1 rounded bg-[#0284c7] text-white text-[10px] font-bold cursor-pointer">Match</button>
+                                                <button type="submit" class="px-2 py-1 rounded bg-[#0284c7] text-white text-[11px] font-bold cursor-pointer">Match</button>
                                             </form>
                                         @endif
                                     </td>

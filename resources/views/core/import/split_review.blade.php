@@ -132,7 +132,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                         <label class="text-[12px] font-semibold text-black/80 dark:text-white/80">
                             {{ $field->field_label }}
                         </label>
-                        <span class="px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold border {{ $badgeClass }}">
+                        <span class="px-2 py-0.5 rounded-full text-[11px] font-mono font-semibold border {{ $badgeClass }}">
                             {{ $field->status === 'EDITED' ? 'Koreksi Staf' : number_format($score, 1) . '%' }}
                         </span>
                     </div>
@@ -152,7 +152,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                     </div>
 
                     @if($field->status === 'EDITED')
-                    <span class="block text-[10px] text-black/40 dark:text-white/40 mt-1">
+                    <span class="block text-[11px] text-black/40 dark:text-white/40 mt-1">
                         Nilai Asli Ekstraksi: <span class="line-through">{{ $field->original_value }}</span>
                     </span>
                     @endif
@@ -207,7 +207,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
 
                 <!-- Active Bounding Box Highlight Overlay Indicator -->
                 <div x-show="activeBoundingBox"
-                     class="absolute pointer-events-none border-2 border-[#0284c7] bg-[#0284c7]/20 rounded transition-all duration-300"
+                     class="absolute pointer-events-none border-2 border-[#0284c7] bg-[#0284c7]/20 rounded transition-colors duration-300"
                      :style="getBoxStyle()">
                 </div>
             </div>

@@ -352,7 +352,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
     <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-3.5 border border-black/[0.06] dark:border-white/[0.08] shadow-xs flex flex-wrap items-center justify-between gap-3">
         <div class="flex flex-wrap items-center gap-2.5">
             <div class="flex items-center gap-2">
-                <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
                 <span class="font-bold text-xs text-slate-800 dark:text-white">MCP Online</span>
             </div>
             <span class="text-slate-300 dark:text-slate-700">|</span>
@@ -369,25 +369,25 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
         <button type="button" 
                 @click="activeTab = 'tester'" 
                 :class="activeTab === 'tester' ? 'bg-white dark:bg-[#1C1C1E] text-[#0284c7] shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'"
-                class="px-4 py-2 rounded-xl transition-all flex items-center gap-2 shrink-0 cursor-pointer">
+                class="px-4 py-2 rounded-xl transition-colors flex items-center gap-2 shrink-0 cursor-pointer">
             <i data-lucide="zap" class="w-3.5 h-3.5"></i>
             <span>Uji Cepat Deteksi HS & Packing List</span>
-            <span class="px-1.5 py-0.2 rounded-full text-[9px] bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400 font-bold">Live</span>
+            <span class="px-1.5 py-0.2 rounded-full text-[11px] bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400 font-bold">Live</span>
         </button>
 
         <button type="button" 
                 @click="activeTab = 'tokens'" 
                 :class="activeTab === 'tokens' ? 'bg-white dark:bg-[#1C1C1E] text-[#0284c7] shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'"
-                class="px-4 py-2 rounded-xl transition-all flex items-center gap-2 shrink-0 cursor-pointer">
+                class="px-4 py-2 rounded-xl transition-colors flex items-center gap-2 shrink-0 cursor-pointer">
             <i data-lucide="key" class="w-3.5 h-3.5"></i>
             <span>Kunci Akses AI (MCP Tokens)</span>
-            <span class="px-1.5 py-0.2 rounded-full text-[9px] bg-[#0284c7]/10 text-[#0284c7] font-bold">{{ $activeTokensCount }}</span>
+            <span class="px-1.5 py-0.2 rounded-full text-[11px] bg-[#0284c7]/10 text-[#0284c7] font-bold">{{ $activeTokensCount }}</span>
         </button>
 
         <button type="button" 
                 @click="activeTab = 'guide'" 
                 :class="activeTab === 'guide' ? 'bg-white dark:bg-[#1C1C1E] text-[#0284c7] shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'"
-                class="px-4 py-2 rounded-xl transition-all flex items-center gap-2 shrink-0 cursor-pointer">
+                class="px-4 py-2 rounded-xl transition-colors flex items-center gap-2 shrink-0 cursor-pointer">
             <i data-lucide="plug-2" class="w-3.5 h-3.5"></i>
             <span>Panduan Koneksi AI Client</span>
         </button>
@@ -395,7 +395,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
         <button type="button" 
                 @click="activeTab = 'tools'" 
                 :class="activeTab === 'tools' ? 'bg-white dark:bg-[#1C1C1E] text-[#0284c7] shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'"
-                class="px-4 py-2 rounded-xl transition-all flex items-center gap-2 shrink-0 cursor-pointer">
+                class="px-4 py-2 rounded-xl transition-colors flex items-center gap-2 shrink-0 cursor-pointer">
             <i data-lucide="wrench" class="w-3.5 h-3.5"></i>
             <span>Katalog Tool & Schema MCP</span>
         </button>
@@ -455,7 +455,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                     ] as $sampleChip)
                         <button type="button" 
                                 @click="testQuery = '{{ $sampleChip }}'; runCheckHs()" 
-                                class="px-2.5 py-1 rounded-lg bg-black/[0.04] dark:bg-white/[0.06] hover:bg-black/[0.08] dark:hover:bg-white/[0.1] text-slate-700 dark:text-slate-300 text-[10px] font-medium transition-colors cursor-pointer">
+                                class="px-2.5 py-1 rounded-lg bg-black/[0.04] dark:bg-white/[0.06] hover:bg-black/[0.08] dark:hover:bg-white/[0.1] text-slate-700 dark:text-slate-300 text-[11px] font-medium transition-colors cursor-pointer">
                             {{ $sampleChip }}
                         </button>
                     @endforeach
@@ -495,14 +495,14 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                             <span class="text-slate-400 dark:text-slate-500 block font-medium">Pos Tarif (BTKI 2022)</span>
                             <span class="text-base font-mono font-bold text-[#0284c7]" x-text="testResult.data.code"></span>
                             <div class="mt-1">
-                                <span class="px-2 py-0.5 rounded text-[9px] font-bold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-200/80" 
+                                <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-200/80" 
                                       x-text="Math.round((testResult.data.confidence_score || 1.0) * 100) + '% Akurasi'"></span>
                             </div>
                         </div>
                         <div class="p-3.5 bg-white dark:bg-[#1C1C1E] rounded-xl border border-black/[0.06] dark:border-white/[0.08] shadow-2xs md:col-span-2">
                             <span class="text-slate-400 dark:text-slate-500 block font-medium">Uraian Resmi Kepabeanan</span>
                             <span class="font-semibold text-slate-800 dark:text-white block text-xs" x-text="testResult.data.desc"></span>
-                            <span class="text-[10px] text-slate-400 dark:text-slate-500 mt-0.5 block" x-text="testResult.data.legal"></span>
+                            <span class="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5 block" x-text="testResult.data.legal"></span>
                         </div>
                         <div class="p-3.5 bg-white dark:bg-[#1C1C1E] rounded-xl border border-black/[0.06] dark:border-white/[0.08] shadow-2xs">
                             <span class="text-slate-400 dark:text-slate-500 block font-medium">Tarif Pajak Impor</span>
@@ -513,7 +513,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                             </div>
                             <div class="mt-1">
                                 <span :class="testResult.data.has_lartas ? 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-400 border-amber-200' : 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border-emerald-200'"
-                                      class="px-2 py-0.5 rounded text-[9px] font-semibold border"
+                                      class="px-2 py-0.5 rounded text-[11px] font-semibold border"
                                       x-text="testResult.data.has_lartas ? 'LARTAS AKTIF (' + testResult.data.lartas_note + ')' : 'BEBAS LARTAS'">
                                 </span>
                             </div>
@@ -576,7 +576,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                         </div>
                         <div class="border border-black/[0.06] dark:border-white/[0.08] rounded-2xl overflow-x-auto max-h-96">
                             <table class="w-full text-left text-xs">
-                                <thead class="bg-black/[0.02] dark:bg-white/[0.02] border-b border-black/[0.06] dark:border-white/[0.06] text-slate-500 dark:text-slate-400 font-semibold uppercase text-[10px] tracking-wider">
+                                <thead class="bg-black/[0.02] dark:bg-white/[0.02] border-b border-black/[0.06] dark:border-white/[0.06] text-slate-500 dark:text-slate-400 font-semibold text-[11px] tracking-normal">
                                     <tr>
                                         <th class="p-3">No</th>
                                         <th class="p-3">Deskripsi Barang</th>
@@ -600,7 +600,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                                             <td class="p-3 text-slate-700 dark:text-slate-300 tabular-nums" x-text="(item.tariff_rates?.bm ?? 0) + '%'"></td>
                                             <td class="p-3">
                                                 <span :class="item.lartas?.required ? 'text-amber-700 bg-amber-50 dark:bg-amber-950/40 border-amber-200' : 'text-emerald-700 bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200'"
-                                                      class="px-2 py-0.5 rounded text-[9px] font-semibold border font-sans"
+                                                      class="px-2 py-0.5 rounded text-[11px] font-semibold border font-sans"
                                                       x-text="item.lartas?.required ? 'LARTAS' : 'BEBAS'"></span>
                                             </td>
                                         </tr>
@@ -646,7 +646,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
 
             <div class="overflow-x-auto">
                 <table class="w-full text-left text-xs">
-                    <thead class="bg-black/[0.02] dark:bg-white/[0.02] border-b border-black/[0.06] dark:border-white/[0.06] text-slate-500 dark:text-slate-400 font-semibold uppercase text-[10px] tracking-wider">
+                    <thead class="bg-black/[0.02] dark:bg-white/[0.02] border-b border-black/[0.06] dark:border-white/[0.06] text-slate-500 dark:text-slate-400 font-semibold text-[11px] tracking-normal">
                         <tr>
                             <th class="p-3.5">Nama Token & Klien</th>
                             <th class="p-3.5">Token Masked / Hash</th>
@@ -663,7 +663,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                             <td class="p-3.5">
                                 <div class="font-bold text-slate-900 dark:text-white">{{ $t->name }}</div>
                                 <div class="mt-0.5">
-                                    <span class="px-2 py-0.5 rounded text-[10px] font-mono uppercase font-bold
+                                    <span class="px-2 py-0.5 rounded text-[11px] font-mono uppercase font-bold
                                         @if($t->provider_hint === 'claude') bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300 border border-amber-200/80
                                         @elseif($t->provider_hint === 'cursor') bg-[#0284c7]/10 text-[#0284c7] border border-[#0284c7]/20
                                         @elseif($t->provider_hint === 'antigravity') bg-purple-50 text-purple-700 dark:bg-purple-950/40 dark:text-purple-300 border border-purple-200/80
@@ -678,7 +678,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                             <td class="p-3.5">
                                 <div class="flex flex-wrap gap-1">
                                     @foreach($t->scope_roles ?? ['*'] as $scope)
-                                        <span class="px-2 py-0.5 bg-black/5 dark:bg-white/10 text-slate-700 dark:text-slate-300 rounded text-[10px] font-mono">
+                                        <span class="px-2 py-0.5 bg-black/5 dark:bg-white/10 text-slate-700 dark:text-slate-300 rounded text-[11px] font-mono">
                                             {{ $scope }}
                                         </span>
                                     @endforeach
@@ -686,15 +686,15 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                             </td>
                             <td class="p-3.5">
                                 @if($t->isValid())
-                                    <span class="px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-200/80">
+                                    <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-200/80">
                                         Aktif
                                     </span>
                                 @elseif($t->isRevoked())
-                                    <span class="px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-400 border border-rose-200/80">
+                                    <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-400 border border-rose-200/80">
                                         Dicabut
                                     </span>
                                 @else
-                                    <span class="px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-slate-200 dark:bg-white/10 text-slate-700 dark:text-slate-400">
+                                    <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-200 dark:bg-white/10 text-slate-700 dark:text-slate-400">
                                         Kedaluwarsa
                                     </span>
                                 @endif
@@ -746,7 +746,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
 
             <div class="overflow-x-auto">
                 <table class="w-full text-left text-xs">
-                    <thead class="bg-black/[0.02] dark:bg-white/[0.02] border-b border-black/[0.06] dark:border-white/[0.06] text-slate-500 dark:text-slate-400 font-semibold uppercase text-[10px] tracking-wider">
+                    <thead class="bg-black/[0.02] dark:bg-white/[0.02] border-b border-black/[0.06] dark:border-white/[0.06] text-slate-500 dark:text-slate-400 font-semibold text-[11px] tracking-normal">
                         <tr>
                             <th class="p-3">Waktu</th>
                             <th class="p-3">Tool MCP</th>
@@ -761,15 +761,15 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                             <td class="p-3 text-slate-500 dark:text-slate-400 whitespace-nowrap tabular-nums">{{ $log->created_at->format('d/m/Y H:i:s') }}</td>
                             <td class="p-3 font-bold text-[#0284c7]">{{ $log->tool }}</td>
                             <td class="p-3">
-                                <span class="px-2 py-0.5 rounded text-[10px] bg-black/5 dark:bg-white/10 text-slate-700 dark:text-slate-300">
+                                <span class="px-2 py-0.5 rounded text-[11px] bg-black/5 dark:bg-white/10 text-slate-700 dark:text-slate-300">
                                     {{ $log->provider ?? 'unknown' }}
                                 </span>
                             </td>
                             <td class="p-3">
                                 @if($log->result_status === 'SUCCESS')
-                                    <span class="px-2 py-0.5 rounded-full text-[9px] font-bold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-200/80">SUCCESS</span>
+                                    <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-200/80">SUCCESS</span>
                                 @else
-                                    <span class="px-2 py-0.5 rounded-full text-[9px] font-bold bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-400 border border-rose-200/80">{{ $log->result_status ?? 'FAIL' }}</span>
+                                    <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-400 border border-rose-200/80">{{ $log->result_status ?? 'FAIL' }}</span>
                                 @endif
                             </td>
                             <td class="p-3 text-slate-600 dark:text-slate-400 truncate max-w-xs font-sans text-[11px]">
@@ -828,7 +828,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                     :class="activeProvider === 'chatgpt' ? 'border-[#0284c7] text-[#0284c7] font-bold' : 'border-transparent text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'"
                     class="px-3 py-2 text-xs border-b-2 font-medium cursor-pointer flex items-center gap-1.5">
                 <span>ChatGPT / Remote Connector</span>
-                <span class="px-1.5 py-0.2 rounded text-[9px] bg-[#0284c7]/15 text-[#0284c7] font-bold">Streamable HTTP</span>
+                <span class="px-1.5 py-0.2 rounded text-[11px] bg-[#0284c7]/15 text-[#0284c7] font-bold">Streamable HTTP</span>
             </button>
             <button type="button" 
                     @click="activeProvider = 'claude'" 
@@ -865,7 +865,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                     :class="activeProvider === 'stdio' ? 'border-[#0284c7] text-[#0284c7] font-bold' : 'border-transparent text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'"
                     class="px-3 py-2 text-xs border-b-2 font-medium cursor-pointer flex items-center gap-1.5">
                 <span>STDIO Local (CLI)</span>
-                <span class="px-1.5 py-0.2 rounded text-[9px] bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 font-bold">Baru</span>
+                <span class="px-1.5 py-0.2 rounded text-[11px] bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 font-bold">Baru</span>
             </button>
         </div>
 
@@ -1017,7 +1017,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                 <button type="button" 
                         @click="toolCategory = 'ALL'" 
                         :class="toolCategory === 'ALL' ? 'btn-apple-filled' : 'btn-apple-gray'"
-                        class="px-3 py-1.5 rounded-xl text-xs font-medium transition-all shrink-0 cursor-pointer">
+                        class="px-3 py-1.5 rounded-xl text-xs font-medium transition-colors shrink-0 cursor-pointer">
                     Semua ({{ count($tools) }})
                 </button>
                 @php
@@ -1027,7 +1027,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                 <button type="button" 
                         @click="toolCategory = '{{ $cat }}'" 
                         :class="toolCategory === '{{ $cat }}' ? 'btn-apple-filled' : 'btn-apple-gray'"
-                        class="px-3 py-1.5 rounded-xl text-xs font-medium transition-all shrink-0 cursor-pointer">
+                        class="px-3 py-1.5 rounded-xl text-xs font-medium transition-colors shrink-0 cursor-pointer">
                     {{ $cat }}
                 </button>
                 @endforeach
@@ -1048,13 +1048,13 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                     $name = $tool['name'];
                 @endphp
                 <div x-show="(toolCategory === 'ALL' || toolCategory === '{{ $cat }}') && ('{{ strtolower($name) }}'.includes(toolSearch.toLowerCase()) || '{{ strtolower($tool['description']) }}'.includes(toolSearch.toLowerCase()))"
-                     class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-5 border border-black/[0.06] dark:border-white/[0.08] shadow-xs flex flex-col justify-between hover:border-[#0284c7]/40 transition-all">
+                     class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-5 border border-black/[0.06] dark:border-white/[0.08] shadow-xs flex flex-col justify-between hover:border-[#0284c7]/40 transition-colors">
                     <div>
                         <div class="flex items-center justify-between mb-2">
                             <span class="font-mono font-bold text-[#0284c7] text-sm bg-[#0284c7]/10 px-2.5 py-0.5 rounded-lg border border-[#0284c7]/20">
                                 {{ $tool['name'] }}
                             </span>
-                            <span class="text-[10px] px-2 py-0.5 rounded-md font-semibold bg-black/5 dark:bg-white/10 text-slate-600 dark:text-slate-400">
+                            <span class="text-[11px] px-2 py-0.5 rounded-md font-semibold bg-black/5 dark:bg-white/10 text-slate-600 dark:text-slate-400">
                                 {{ $cat }}
                             </span>
                         </div>
@@ -1066,7 +1066,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                         @php
                             $schemaProps = (array) ($tool['inputSchema']['properties'] ?? []);
                         @endphp
-                        <div class="flex flex-wrap gap-1 font-mono text-[10px]">
+                        <div class="flex flex-wrap gap-1 font-mono text-[11px]">
                             @if(!empty($schemaProps))
                                 @foreach($schemaProps as $propName => $prop)
                                     <span class="px-2 py-0.5 bg-black/5 dark:bg-white/10 rounded text-slate-700 dark:text-slate-300">
@@ -1169,7 +1169,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                         <label class="block text-xs font-bold text-slate-800 dark:text-white">
                             Matriks Hak Akses & Otoritas MCP (Granular RBAC)
                         </label>
-                        <span class="text-[10px] text-slate-500 dark:text-slate-400 font-mono" x-text="selectedScopes.includes('*') ? 'Semua Hak Akses (Administrator)' : selectedScopes.length + ' Izin Dipilih'"></span>
+                        <span class="text-[11px] text-slate-500 dark:text-slate-400 font-mono" x-text="selectedScopes.includes('*') ? 'Semua Hak Akses (Administrator)' : selectedScopes.length + ' Izin Dipilih'"></span>
                     </div>
 
                     <!-- Preset Akses Cepat -->
@@ -1213,14 +1213,14 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                                        class="rounded text-[#0284c7] focus:ring-[#0284c7] w-4 h-4">
                                 <span class="flex-1">
                                     <span class="text-[#0284c7] font-bold">* (Akses Penuh Seluruh 27 Tools ERP, CRUD & Approvals)</span>
-                                    <span class="block text-[10px] font-normal text-slate-500 dark:text-slate-400">Mencakup eksekusi instruksi apa pun yang didukung oleh server GENIE.</span>
+                                    <span class="block text-[11px] font-normal text-slate-500 dark:text-slate-400">Mencakup eksekusi instruksi apa pun yang didukung oleh server GENIE.</span>
                                 </span>
                             </label>
                         </div>
 
                         <!-- 1. Persetujuan & Tata Kelola (Governance) -->
                         <div class="space-y-1.5">
-                            <span class="text-[10px] font-bold uppercase tracking-wider text-purple-700 dark:text-purple-400 flex items-center gap-1.5">
+                            <span class="text-[11px] font-bold tracking-normal text-purple-700 dark:text-purple-400 flex items-center gap-1.5">
                                 <i data-lucide="scale" class="w-3.5 h-3.5 shrink-0"></i>
                                 <span>Persetujuan & Tata Kelola Sistem (Governance)</span>
                             </span>
@@ -1231,7 +1231,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                                            class="rounded text-purple-600 focus:ring-purple-500 mt-0.5">
                                     <span class="text-[11px] text-slate-700 dark:text-slate-300">
                                         <strong class="text-purple-700 dark:text-purple-400">governance:approve</strong>
-                                        <span class="block text-[10px] text-slate-500 dark:text-slate-400">Otoritas Menyetujui/Menolak Aksi (Customs, Bills, Advances, Proposals)</span>
+                                        <span class="block text-[11px] text-slate-500 dark:text-slate-400">Otoritas Menyetujui/Menolak Aksi (Customs, Bills, Advances, Proposals)</span>
                                     </span>
                                 </label>
                                 <label class="flex items-start gap-2 cursor-pointer p-1.5 rounded-lg hover:bg-black/[0.02] dark:hover:bg-white/[0.04] transition-colors">
@@ -1240,7 +1240,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                                            class="rounded text-rose-600 focus:ring-rose-500 mt-0.5">
                                     <span class="text-[11px] text-slate-700 dark:text-slate-300">
                                         <strong class="text-rose-600 dark:text-rose-400">governance:delete</strong>
-                                        <span class="block text-[10px] text-slate-500 dark:text-slate-400">Otoritas Void / Menghapus Rekaman Data (Shipment, Invoice, Bill)</span>
+                                        <span class="block text-[11px] text-slate-500 dark:text-slate-400">Otoritas Void / Menghapus Rekaman Data (Shipment, Invoice, Bill)</span>
                                     </span>
                                 </label>
                                 <label class="flex items-start gap-2 cursor-pointer p-1.5 rounded-lg hover:bg-black/[0.02] dark:hover:bg-white/[0.04] transition-colors sm:col-span-2">
@@ -1249,7 +1249,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                                            class="rounded text-[#0284c7] focus:ring-[#0284c7] mt-0.5">
                                     <span class="text-[11px] text-slate-700 dark:text-slate-300">
                                         <strong class="text-slate-800 dark:text-white">approval:read</strong>
-                                        <span class="block text-[10px] text-slate-500 dark:text-slate-400">Melihat daftar antrean yang menunggu persetujuan tim</span>
+                                        <span class="block text-[11px] text-slate-500 dark:text-slate-400">Melihat daftar antrean yang menunggu persetujuan tim</span>
                                     </span>
                                 </label>
                             </div>
@@ -1257,7 +1257,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
 
                         <!-- 2. Kepabeanan & CEISA 4.0 -->
                         <div class="space-y-1.5 pt-2 border-t border-black/[0.06] dark:border-white/[0.06]">
-                            <span class="text-[10px] font-bold uppercase tracking-wider text-[#0284c7] flex items-center gap-1">
+                            <span class="text-[11px] font-bold tracking-normal text-[#0284c7] flex items-center gap-1">
                                 Kepabeanan & CEISA 4.0 (Customs)
                             </span>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
@@ -1267,7 +1267,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                                            class="rounded text-[#0284c7] focus:ring-[#0284c7] mt-0.5">
                                     <span class="text-[11px] text-slate-700 dark:text-slate-300">
                                         <strong>customs:read</strong>
-                                        <span class="block text-[10px] text-slate-500 dark:text-slate-400">Cek Pos Tarif BTKI, Kurs Pajak & Status CEISA</span>
+                                        <span class="block text-[11px] text-slate-500 dark:text-slate-400">Cek Pos Tarif BTKI, Kurs Pajak & Status CEISA</span>
                                     </span>
                                 </label>
                                 <label class="flex items-start gap-2 cursor-pointer p-1.5 rounded-lg hover:bg-black/[0.02] dark:hover:bg-white/[0.04] transition-colors">
@@ -1276,7 +1276,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                                            class="rounded text-[#0284c7] focus:ring-[#0284c7] mt-0.5">
                                     <span class="text-[11px] text-slate-700 dark:text-slate-300">
                                         <strong>customs:create</strong>
-                                        <span class="block text-[10px] text-slate-500 dark:text-slate-400">Parse Packing List &amp; Buat/Ubah Draft PIB (BC 2.0) &amp; PEB (BC 3.0)</span>
+                                        <span class="block text-[11px] text-slate-500 dark:text-slate-400">Parse Packing List &amp; Buat/Ubah Draft PIB (BC 2.0) &amp; PEB (BC 3.0)</span>
                                     </span>
                                 </label>
                                 <label class="flex items-start gap-2 cursor-pointer p-1.5 rounded-lg hover:bg-black/[0.02] dark:hover:bg-white/[0.04] transition-colors">
@@ -1285,7 +1285,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                                            class="rounded text-[#0284c7] focus:ring-[#0284c7] mt-0.5">
                                     <span class="text-[11px] text-slate-700 dark:text-slate-300">
                                         <strong>customs:write</strong>
-                                        <span class="block text-[10px] text-slate-500 dark:text-slate-400">Edit/Update PIB &amp; PEB, Item Barang (Seri), &amp; Terapkan HS Code</span>
+                                        <span class="block text-[11px] text-slate-500 dark:text-slate-400">Edit/Update PIB &amp; PEB, Item Barang (Seri), &amp; Terapkan HS Code</span>
                                     </span>
                                 </label>
                                 <label class="flex items-start gap-2 cursor-pointer p-1.5 rounded-lg hover:bg-black/[0.02] dark:hover:bg-white/[0.04] transition-colors">
@@ -1294,7 +1294,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                                            class="rounded text-indigo-600 focus:ring-indigo-500 mt-0.5">
                                     <span class="text-[11px] text-slate-700 dark:text-slate-300">
                                         <strong class="text-indigo-700 dark:text-indigo-400">customs:submit</strong>
-                                        <span class="block text-[10px] text-slate-500 dark:text-slate-400">Kirim / Submit Dokumen PIB &amp; PEB ke CEISA 4.0</span>
+                                        <span class="block text-[11px] text-slate-500 dark:text-slate-400">Kirim / Submit Dokumen PIB &amp; PEB ke CEISA 4.0</span>
                                     </span>
                                 </label>
                                 <label class="flex items-start gap-2 cursor-pointer p-1.5 rounded-lg hover:bg-black/[0.02] dark:hover:bg-white/[0.04] transition-colors">
@@ -1303,7 +1303,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                                            class="rounded text-purple-600 focus:ring-purple-500 mt-0.5">
                                     <span class="text-[11px] text-slate-700 dark:text-slate-300">
                                         <strong class="text-purple-700 dark:text-purple-400">customs:approve</strong>
-                                        <span class="block text-[10px] text-slate-500 dark:text-slate-400">Approval Final Deklarasi Pabean Siap Submit</span>
+                                        <span class="block text-[11px] text-slate-500 dark:text-slate-400">Approval Final Deklarasi Pabean Siap Submit</span>
                                     </span>
                                 </label>
                             </div>
@@ -1311,7 +1311,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
 
                         <!-- 3. Operasional Pengapalan (P01) -->
                         <div class="space-y-1.5 pt-2 border-t border-black/[0.06] dark:border-white/[0.06]">
-                            <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
+                            <span class="text-[11px] font-bold tracking-normal text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
                                 Operasional Pengapalan & Ekspedisi
                             </span>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
@@ -1321,7 +1321,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                                            class="rounded text-emerald-600 focus:ring-emerald-500 mt-0.5">
                                     <span class="text-[11px] text-slate-700 dark:text-slate-300">
                                         <strong>shipment:read</strong>
-                                        <span class="block text-[10px] text-slate-500 dark:text-slate-400">Lihat Proyek Pengapalan, B/L & Kontainer</span>
+                                        <span class="block text-[11px] text-slate-500 dark:text-slate-400">Lihat Proyek Pengapalan, B/L & Kontainer</span>
                                     </span>
                                 </label>
                                 <label class="flex items-start gap-2 cursor-pointer p-1.5 rounded-lg hover:bg-black/[0.02] dark:hover:bg-white/[0.04] transition-colors">
@@ -1330,7 +1330,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                                            class="rounded text-emerald-600 focus:ring-emerald-500 mt-0.5">
                                     <span class="text-[11px] text-slate-700 dark:text-slate-300">
                                         <strong>shipment:create</strong>
-                                        <span class="block text-[10px] text-slate-500 dark:text-slate-400">Buat Proyek Shipment & Booking Kargo Baru</span>
+                                        <span class="block text-[11px] text-slate-500 dark:text-slate-400">Buat Proyek Shipment & Booking Kargo Baru</span>
                                     </span>
                                 </label>
                                 <label class="flex items-start gap-2 cursor-pointer p-1.5 rounded-lg hover:bg-black/[0.02] dark:hover:bg-white/[0.04] transition-colors">
@@ -1339,7 +1339,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                                            class="rounded text-emerald-600 focus:ring-emerald-500 mt-0.5">
                                     <span class="text-[11px] text-slate-700 dark:text-slate-300">
                                         <strong>shipment:update</strong>
-                                        <span class="block text-[10px] text-slate-500 dark:text-slate-400">Update Status Milestone & Timeline</span>
+                                        <span class="block text-[11px] text-slate-500 dark:text-slate-400">Update Status Milestone & Timeline</span>
                                     </span>
                                 </label>
                                 <label class="flex items-start gap-2 cursor-pointer p-1.5 rounded-lg hover:bg-black/[0.02] dark:hover:bg-white/[0.04] transition-colors">
@@ -1348,7 +1348,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                                            class="rounded text-rose-600 focus:ring-rose-500 mt-0.5">
                                     <span class="text-[11px] text-slate-700 dark:text-slate-300">
                                         <strong class="text-rose-600 dark:text-rose-400">shipment:delete</strong>
-                                        <span class="block text-[10px] text-slate-500 dark:text-slate-400">Hapus / Batalkan Proyek Pengapalan</span>
+                                        <span class="block text-[11px] text-slate-500 dark:text-slate-400">Hapus / Batalkan Proyek Pengapalan</span>
                                     </span>
                                 </label>
                             </div>
@@ -1356,7 +1356,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
 
                         <!-- 4. DO & Traffic Pelabuhan -->
                         <div class="space-y-1.5 pt-2 border-t border-black/[0.06] dark:border-white/[0.06]">
-                            <span class="text-[10px] font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400 flex items-center gap-1">
+                            <span class="text-[11px] font-bold tracking-normal text-amber-600 dark:text-amber-400 flex items-center gap-1">
                                 Delivery Order (DO) & Armada Truk
                             </span>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
@@ -1366,7 +1366,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                                            class="rounded text-amber-600 focus:ring-amber-500 mt-0.5">
                                     <span class="text-[11px] text-slate-700 dark:text-slate-300">
                                         <strong>do:manage</strong>
-                                        <span class="block text-[10px] text-slate-500 dark:text-slate-400">Kelola Release DO, Free-Time & SP2 Pelayaran</span>
+                                        <span class="block text-[11px] text-slate-500 dark:text-slate-400">Kelola Release DO, Free-Time & SP2 Pelayaran</span>
                                     </span>
                                 </label>
                                 <label class="flex items-start gap-2 cursor-pointer p-1.5 rounded-lg hover:bg-black/[0.02] dark:hover:bg-white/[0.04] transition-colors">
@@ -1375,7 +1375,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                                            class="rounded text-amber-600 focus:ring-amber-500 mt-0.5">
                                     <span class="text-[11px] text-slate-700 dark:text-slate-300">
                                         <strong>traffic:read</strong>
-                                        <span class="block text-[10px] text-slate-500 dark:text-slate-400">Monitoring Kontainer di Lapangan & Gate Out</span>
+                                        <span class="block text-[11px] text-slate-500 dark:text-slate-400">Monitoring Kontainer di Lapangan & Gate Out</span>
                                     </span>
                                 </label>
                                 <label class="flex items-start gap-2 cursor-pointer p-1.5 rounded-lg hover:bg-black/[0.02] dark:hover:bg-white/[0.04] transition-colors sm:col-span-2">
@@ -1384,7 +1384,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                                            class="rounded text-amber-600 focus:ring-amber-500 mt-0.5">
                                     <span class="text-[11px] text-slate-700 dark:text-slate-300">
                                         <strong>traffic:update</strong>
-                                        <span class="block text-[10px] text-slate-500 dark:text-slate-400">Penugasan Armada Truk & Sopir Lapangan</span>
+                                        <span class="block text-[11px] text-slate-500 dark:text-slate-400">Penugasan Armada Truk & Sopir Lapangan</span>
                                     </span>
                                 </label>
                             </div>
@@ -1392,7 +1392,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
 
                         <!-- 5. Keuangan, Billing & Pajak -->
                         <div class="space-y-1.5 pt-2 border-t border-black/[0.06] dark:border-white/[0.06]">
-                            <span class="text-[10px] font-bold uppercase tracking-wider text-purple-600 dark:text-purple-400 flex items-center gap-1">
+                            <span class="text-[11px] font-bold tracking-normal text-purple-600 dark:text-purple-400 flex items-center gap-1">
                                 Keuangan, Billing & Perpajakan
                             </span>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
@@ -1402,7 +1402,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                                            class="rounded text-purple-600 focus:ring-purple-500 mt-0.5">
                                     <span class="text-[11px] text-slate-700 dark:text-slate-300">
                                         <strong>finance:read</strong>
-                                        <span class="block text-[10px] text-slate-500 dark:text-slate-400">Lihat Rekap Keuangan & Mutasi Rekening Bank</span>
+                                        <span class="block text-[11px] text-slate-500 dark:text-slate-400">Lihat Rekap Keuangan & Mutasi Rekening Bank</span>
                                     </span>
                                 </label>
                                 <label class="flex items-start gap-2 cursor-pointer p-1.5 rounded-lg hover:bg-black/[0.02] dark:hover:bg-white/[0.04] transition-colors">
@@ -1411,7 +1411,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                                            class="rounded text-purple-600 focus:ring-purple-500 mt-0.5">
                                     <span class="text-[11px] text-slate-700 dark:text-slate-300">
                                         <strong>finance:create</strong>
-                                        <span class="block text-[10px] text-slate-500 dark:text-slate-400">Buat Invoice P19 & Tagihan Vendor AP</span>
+                                        <span class="block text-[11px] text-slate-500 dark:text-slate-400">Buat Invoice P19 & Tagihan Vendor AP</span>
                                     </span>
                                 </label>
                                 <label class="flex items-start gap-2 cursor-pointer p-1.5 rounded-lg hover:bg-black/[0.02] dark:hover:bg-white/[0.04] transition-colors">
@@ -1420,7 +1420,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                                            class="rounded text-purple-600 focus:ring-purple-500 mt-0.5">
                                     <span class="text-[11px] text-slate-700 dark:text-slate-300">
                                         <strong class="text-purple-700 dark:text-purple-400">finance:approve</strong>
-                                        <span class="block text-[10px] text-slate-500 dark:text-slate-400">Persetujuan Tagihan Vendor & Biaya Operasional</span>
+                                        <span class="block text-[11px] text-slate-500 dark:text-slate-400">Persetujuan Tagihan Vendor & Biaya Operasional</span>
                                     </span>
                                 </label>
                                 <label class="flex items-start gap-2 cursor-pointer p-1.5 rounded-lg hover:bg-black/[0.02] dark:hover:bg-white/[0.04] transition-colors">
@@ -1429,7 +1429,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                                            class="rounded text-rose-600 focus:ring-rose-500 mt-0.5">
                                     <span class="text-[11px] text-slate-700 dark:text-slate-300">
                                         <strong class="text-rose-600 dark:text-rose-400">finance:delete</strong>
-                                        <span class="block text-[10px] text-slate-500 dark:text-slate-400">Void / Hapus Invoice Klien & Tagihan Vendor</span>
+                                        <span class="block text-[11px] text-slate-500 dark:text-slate-400">Void / Hapus Invoice Klien & Tagihan Vendor</span>
                                     </span>
                                 </label>
                                 <label class="flex items-start gap-2 cursor-pointer p-1.5 rounded-lg hover:bg-black/[0.02] dark:hover:bg-white/[0.04] transition-colors">
@@ -1438,7 +1438,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                                            class="rounded text-purple-600 focus:ring-purple-500 mt-0.5">
                                     <span class="text-[11px] text-slate-700 dark:text-slate-300">
                                         <strong>accounting:read</strong>
-                                        <span class="block text-[10px] text-slate-500 dark:text-slate-400">Laporan Laba Rugi (P&L) & Margin Pekerjaan</span>
+                                        <span class="block text-[11px] text-slate-500 dark:text-slate-400">Laporan Laba Rugi (P&L) & Margin Pekerjaan</span>
                                     </span>
                                 </label>
                                 <label class="flex items-start gap-2 cursor-pointer p-1.5 rounded-lg hover:bg-black/[0.02] dark:hover:bg-white/[0.04] transition-colors">
@@ -1447,7 +1447,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                                            class="rounded text-purple-600 focus:ring-purple-500 mt-0.5">
                                     <span class="text-[11px] text-slate-700 dark:text-slate-300">
                                         <strong>tax:read</strong>
-                                        <span class="block text-[10px] text-slate-500 dark:text-slate-400">Rekap Faktur Pajak PPN 1.1% & PPh 23</span>
+                                        <span class="block text-[11px] text-slate-500 dark:text-slate-400">Rekap Faktur Pajak PPN 1.1% & PPh 23</span>
                                     </span>
                                 </label>
                             </div>
@@ -1455,7 +1455,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
 
                         <!-- 6. CRM & HRM -->
                         <div class="space-y-1.5 pt-2 border-t border-black/[0.06] dark:border-white/[0.06]">
-                            <span class="text-[10px] font-bold uppercase tracking-wider text-teal-600 dark:text-teal-400 flex items-center gap-1">
+                            <span class="text-[11px] font-bold tracking-normal text-teal-600 dark:text-teal-400 flex items-center gap-1">
                                 CRM, Notifikasi WhatsApp & Kepegawaian (HRM)
                             </span>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
@@ -1465,7 +1465,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                                            class="rounded text-teal-600 focus:ring-teal-500 mt-0.5">
                                     <span class="text-[11px] text-slate-700 dark:text-slate-300">
                                         <strong>crm:read</strong>
-                                        <span class="block text-[10px] text-slate-500 dark:text-slate-400">Database Klien & Kontak PIC</span>
+                                        <span class="block text-[11px] text-slate-500 dark:text-slate-400">Database Klien & Kontak PIC</span>
                                     </span>
                                 </label>
                                 <label class="flex items-start gap-2 cursor-pointer p-1.5 rounded-lg hover:bg-black/[0.02] dark:hover:bg-white/[0.04] transition-colors">
@@ -1474,7 +1474,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                                            class="rounded text-teal-600 focus:ring-teal-500 mt-0.5">
                                     <span class="text-[11px] text-slate-700 dark:text-slate-300">
                                         <strong>crm:communicate</strong>
-                                        <span class="block text-[10px] text-slate-500 dark:text-slate-400">Kirim Notifikasi WhatsApp Status Kargo</span>
+                                        <span class="block text-[11px] text-slate-500 dark:text-slate-400">Kirim Notifikasi WhatsApp Status Kargo</span>
                                     </span>
                                 </label>
                                 <label class="flex items-start gap-2 cursor-pointer p-1.5 rounded-lg hover:bg-black/[0.02] dark:hover:bg-white/[0.04] transition-colors">
@@ -1483,7 +1483,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                                            class="rounded text-teal-600 focus:ring-teal-500 mt-0.5">
                                     <span class="text-[11px] text-slate-700 dark:text-slate-300">
                                         <strong>hrm:read</strong>
-                                        <span class="block text-[10px] text-slate-500 dark:text-slate-400">Presensi GPS Lapangan & Rekap Payroll</span>
+                                        <span class="block text-[11px] text-slate-500 dark:text-slate-400">Presensi GPS Lapangan & Rekap Payroll</span>
                                     </span>
                                 </label>
                                 <label class="flex items-start gap-2 cursor-pointer p-1.5 rounded-lg hover:bg-black/[0.02] dark:hover:bg-white/[0.04] transition-colors">
@@ -1492,7 +1492,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                                            class="rounded text-purple-600 focus:ring-purple-500 mt-0.5">
                                     <span class="text-[11px] text-slate-700 dark:text-slate-300">
                                         <strong class="text-purple-700 dark:text-purple-400">hrm:approve</strong>
-                                        <span class="block text-[10px] text-slate-500 dark:text-slate-400">Approval Cuti & Kasbon Karyawan</span>
+                                        <span class="block text-[11px] text-slate-500 dark:text-slate-400">Approval Cuti & Kasbon Karyawan</span>
                                     </span>
                                 </label>
                             </div>

@@ -17,19 +17,18 @@
         body { font-family: var(--f); background-color: #0B1120; color: #F8FAFC; }
         .mk {
             display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px;
-            background: linear-gradient(180deg, #2997FF, #0071E3);
-            box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .35), 0 2px 6px rgba(0, 113, 227, .4);
+            background: #0071E3;
             color: #fff; font-family: var(--fd); font-weight: 700; font-size: 20px;
         }
-        .btn-apple { border-radius: 980px; transition: all .2s var(--ease); }
-        .btn-apple:hover { filter: brightness(1.08); transform: scale(1.005); }
+        .btn-apple { border-radius: 980px; transition: background-color .18s var(--ease), opacity .18s var(--ease); }
+        .btn-apple:hover { filter: brightness(1.06); }
     </style>
 </head>
-<body class="h-full min-h-screen flex items-center justify-center p-4 sm:p-6 bg-gradient-to-br from-slate-950 via-slate-900 to-sky-950">
+<body class="h-full min-h-screen flex items-center justify-center p-4 sm:p-6 bg-[#0B0B0D]">
     <div class="max-w-md w-full">
         <div class="text-center mb-8">
             <div class="flex justify-center mb-3"><div class="mk">G</div></div>
-            <h1 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">Lupa Kata Sandi</h1>
+            <h1 class="text-2xl sm:text-3xl font-semibold text-white tracking-tight">Lupa Kata Sandi</h1>
             <p class="text-slate-400 text-sm mt-1.5">
                 Masukkan email akun perusahaan Anda untuk menerima tautan pemulihan sandi.
             </p>
@@ -52,7 +51,7 @@
                 </div>
 
                 <button type="submit"
-                    class="btn-apple w-full py-3.5 px-6 bg-white hover:bg-slate-100 text-slate-950 text-sm font-bold shadow-xs active:scale-95 transition-all cursor-pointer">
+                    class="btn-apple w-full py-3.5 px-6 bg-white hover:bg-slate-100 text-slate-950 text-sm font-bold shadow-xs active:scale-95 transition-colors cursor-pointer">
                     Kirim Tautan Reset &rarr;
                 </button>
             </form>

@@ -343,7 +343,7 @@ if (!window.createProjectModalManagerRegistered) {
                             : 'Pilih Klien / Importir / Eksportir pada dropdown, atau klik "+ Klien Baru" agar data & berkas tidak hilang.',
                         showCancelButton: true,
                         showDenyButton: Boolean(detectedName),
-                        confirmButtonText: detectedName ? 'Ya, Daftarkan & Simpan Draft' : '+ Tambah Klien Baru',
+                        confirmButtonText: detectedName ? 'Ya, Daftarkan & Simpan Draft' : 'Tambah Klien Baru',
                         denyButtonText: 'Edit Detail Klien Dulu',
                         cancelButtonText: 'Pilih di Dropdown',
                         confirmButtonColor: '#0284c7'
@@ -458,15 +458,15 @@ if (!window.createProjectModalManagerRegistered) {
             <button type="button" 
                     @click="tab = 'ai'" 
                     :class="tab === 'ai' ? 'bg-white dark:bg-[#2C2C2E] text-black dark:text-white shadow-xs font-bold' : 'text-black/60 dark:text-white/60 hover:text-black dark:hover:text-white'"
-                    class="flex-1 py-1.5 px-3 rounded-[8px] transition-all flex items-center justify-center space-x-2 cursor-pointer">
+                    class="flex-1 py-1.5 px-3 rounded-[8px] transition-colors flex items-center justify-center space-x-2 cursor-pointer">
                 <i data-lucide="sparkles" class="w-3.5 h-3.5 text-[#0284c7]"></i>
                 <span>Unggah Berkas & Ekstraksi Otomatis</span>
-                <span class="px-1.5 py-0.2 bg-[#34C759]/15 text-[#248A3D] dark:text-[#30D158] font-bold text-[9px] rounded-full">Praktis</span>
+                <span class="px-1.5 py-0.2 bg-[#34C759]/15 text-[#248A3D] dark:text-[#30D158] font-bold text-[11px] rounded-full">Praktis</span>
             </button>
             <button type="button" 
                     @click="tab = 'manual'" 
                     :class="tab === 'manual' ? 'bg-white dark:bg-[#2C2C2E] text-black dark:text-white shadow-xs font-bold' : 'text-black/60 dark:text-white/60 hover:text-black dark:hover:text-white'"
-                    class="flex-1 py-1.5 px-3 rounded-[8px] transition-all flex items-center justify-center space-x-1.5 cursor-pointer">
+                    class="flex-1 py-1.5 px-3 rounded-[8px] transition-colors flex items-center justify-center space-x-1.5 cursor-pointer">
                 <i data-lucide="file-edit" class="w-3.5 h-3.5"></i>
                 <span>Form Input Manual</span>
             </button>
@@ -508,7 +508,7 @@ if (!window.createProjectModalManagerRegistered) {
                             <div class="flex items-center gap-2 px-3 py-2 rounded-[10px] border border-[#0284c7]/30 bg-white dark:bg-[#2C2C2E] text-[13px] font-bold text-slate-800 dark:text-white">
                                 <span class="w-2 h-2 rounded-full {{ $defaultType === 'IMPORT' ? 'bg-[#0284c7]' : 'bg-indigo-600' }}"></span>
                                 <span>{{ $defaultType === 'IMPORT' ? 'IMPOR (BC 2.0 / PIB)' : 'EKSPOR (BC 3.0 / PEB)' }}</span>
-                                <span class="ml-auto text-[10px] font-mono px-2 py-0.5 rounded bg-black/5 dark:bg-white/10 text-black/60 dark:text-white/60">Terkunci</span>
+                                <span class="ml-auto text-[11px] font-mono px-2 py-0.5 rounded bg-black/5 dark:bg-white/10 text-black/60 dark:text-white/60">Terkunci</span>
                             </div>
                             <input type="hidden" name="type" value="{{ $defaultType }}">
                         @else
@@ -524,7 +524,7 @@ if (!window.createProjectModalManagerRegistered) {
                 </div>
 
                 <!-- DROPZONE BUNDLE DOKUMEN (MULTI-FILE / ZIP SEKALI UPLOAD) -->
-                <div class="p-3.5 rounded-[14px] border-2 border-dashed border-[#0284c7]/40 hover:border-[#0284c7] bg-gradient-to-r from-[#0284c7]/5 via-[#5856D6]/5 to-transparent transition-colors">
+                <div class="p-3.5 rounded-[14px] border-2 border-dashed border-[#0284c7]/35 hover:border-[#0284c7] bg-black/[0.02] dark:bg-white/[0.03] transition-colors">
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <div class="flex items-start gap-2.5">
                             <div class="w-9 h-9 rounded-[10px] bg-[#0284c7]/15 text-[#0284c7] flex items-center justify-center shrink-0">
@@ -533,7 +533,7 @@ if (!window.createProjectModalManagerRegistered) {
                             <div>
                                 <div class="font-bold text-black dark:text-white text-[13px] flex items-center gap-2">
                                     <span>Upload Bundle Dokumen Sekaligus (Multi-File / ZIP)</span>
-                                    <span class="px-2 py-0.5 rounded-full text-[9px] font-bold bg-[#34C759]/15 text-[#248A3D] dark:text-[#30D158]">Jalan Tanpa AI</span>
+                                    <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#34C759]/15 text-[#248A3D] dark:text-[#30D158]">Jalan Tanpa AI</span>
                                 </div>
                                 <p class="text-[11px] text-black/55 dark:text-white/55 mt-0.5">
                                     Pilih sekaligus BL, Commercial Invoice, Packing List, COO, SC/PO, Asuransi, atau arsip <code>.zip</code> — sistem deteksi otomatis &amp; siap mengisi form PIB/PEB.
@@ -557,10 +557,10 @@ if (!window.createProjectModalManagerRegistered) {
                                 <div class="min-w-0 flex items-center gap-1.5">
                                     <i data-lucide="file-check" class="w-3.5 h-3.5 text-[#34C759] shrink-0"></i>
                                     <span class="truncate font-medium text-black dark:text-white" x-text="bf.filename"></span>
-                                    <span x-show="bf.is_image_only" class="text-[9px] px-1.5 py-0.2 rounded bg-amber-500/15 text-amber-600 font-semibold shrink-0">Scan/Img</span>
+                                    <span x-show="bf.is_image_only" class="text-[11px] px-1.5 py-0.2 rounded bg-amber-500/15 text-amber-600 font-semibold shrink-0">Scan/Img</span>
                                 </div>
                                 <select :name="'bundle_classifications[' + bf.filename + ']'" x-model="bf.doc_type"
-                                        class="px-2 py-0.5 rounded-[6px] border border-black/10 dark:border-white/10 bg-black/[0.03] dark:bg-white/[0.06] text-[10px] font-bold text-[#0284c7] shrink-0">
+                                        class="px-2 py-0.5 rounded-[6px] border border-black/10 dark:border-white/10 bg-black/[0.03] dark:bg-white/[0.06] text-[11px] font-bold text-[#0284c7] shrink-0">
                                     <option value="BL">BL / AWB</option>
                                     <option value="INV">Commercial Invoice</option>
                                     <option value="PL">Packing List</option>
@@ -586,7 +586,7 @@ if (!window.createProjectModalManagerRegistered) {
                                     <i data-lucide="ship" class="w-4 h-4 text-[#0284c7]"></i>
                                     <span>Bill of Lading (B/L)</span>
                                 </span>
-                                <span class="text-[9px] px-1.5 py-0.5 rounded-[4px] bg-[#0284c7]/15 text-[#0284c7] font-bold">Wajib</span>
+                                <span class="text-[11px] px-1.5 py-0.5 rounded-[4px] bg-[#0284c7]/15 text-[#0284c7] font-bold">Wajib</span>
                             </div>
                             <p class="text-[11px] text-black/50 dark:text-white/50 mb-2">Diekstrak: No. BL, Kapal, Pelayaran, Kontainer, Bobot.</p>
                         </div>
@@ -607,7 +607,7 @@ if (!window.createProjectModalManagerRegistered) {
                                     <i data-lucide="receipt" class="w-4 h-4 text-[#5856D6]"></i>
                                     <span>Commercial Invoice</span>
                                 </span>
-                                <span class="text-[9px] px-1.5 py-0.5 rounded-[4px] bg-[#5856D6]/15 text-[#5856D6] font-bold">Wajib</span>
+                                <span class="text-[11px] px-1.5 py-0.5 rounded-[4px] bg-[#5856D6]/15 text-[#5856D6] font-bold">Wajib</span>
                             </div>
                             <p class="text-[11px] text-black/50 dark:text-white/50 mb-2">Diekstrak: Nilai FOB/CIF, Valuta, Pemasok, Termin.</p>
                         </div>
@@ -628,7 +628,7 @@ if (!window.createProjectModalManagerRegistered) {
                                     <i data-lucide="package" class="w-4 h-4 text-[#34C759]"></i>
                                     <span>Packing List (P/L)</span>
                                 </span>
-                                <span class="text-[9px] px-1.5 py-0.5 rounded-[4px] bg-[#34C759]/15 text-[#248A3D] dark:text-[#30D158] font-bold">Wajib</span>
+                                <span class="text-[11px] px-1.5 py-0.5 rounded-[4px] bg-[#34C759]/15 text-[#248A3D] dark:text-[#30D158] font-bold">Wajib</span>
                             </div>
                             <p class="text-[11px] text-black/50 dark:text-white/50 mb-2">Diekstrak: Rincian barang, kemasan, klasifikasi HS Code BTKI.</p>
                         </div>
@@ -656,12 +656,12 @@ if (!window.createProjectModalManagerRegistered) {
                                 <span class="font-semibold text-black dark:text-white text-[11px] flex items-center space-x-1">
                                     <span>Certificate of Origin (COO)</span>
                                 </span>
-                                <p class="text-[10px] text-black/50 dark:text-white/50 mt-0.5">Form E / D / AK preferensi tarif.</p>
+                                <p class="text-[11px] text-black/50 dark:text-white/50 mt-0.5">Form E / D / AK preferensi tarif.</p>
                             </div>
                             <div>
                                 <input type="file" id="{{ $pfx }}input-coo-file" name="coo_file" accept=".pdf,.png,.jpg,.jpeg" class="hidden" @change="updateFileName('coo', $event)">
                                 <button type="button" onclick="document.getElementById('{{ $pfx }}input-coo-file').click()" 
-                                        class="w-full py-1.5 px-2 rounded-[6px] border border-black/10 dark:border-white/10 bg-black/[0.02] dark:bg-white/[0.04] text-black/70 dark:text-white/70 font-semibold text-[10px] truncate cursor-pointer">
+                                        class="w-full py-1.5 px-2 rounded-[6px] border border-black/10 dark:border-white/10 bg-black/[0.02] dark:bg-white/[0.04] text-black/70 dark:text-white/70 font-semibold text-[11px] truncate cursor-pointer">
                                     <span x-text="fileNames.coo ? '✓ ' + fileNames.coo : 'Upload Form E / COO'"></span>
                                 </button>
                             </div>
@@ -673,12 +673,12 @@ if (!window.createProjectModalManagerRegistered) {
                                 <span class="font-semibold text-black dark:text-white text-[11px] flex items-center space-x-1">
                                     <span>Polis Asuransi Pengapalan</span>
                                 </span>
-                                <p class="text-[10px] text-black/50 dark:text-white/50 mt-0.5">Marine cargo insurance / nilai pertanggungan.</p>
+                                <p class="text-[11px] text-black/50 dark:text-white/50 mt-0.5">Marine cargo insurance / nilai pertanggungan.</p>
                             </div>
                             <div>
                                 <input type="file" id="{{ $pfx }}input-insurance-file" name="insurance_file" accept=".pdf,.png,.jpg,.jpeg" class="hidden" @change="updateFileName('insurance', $event)">
                                 <button type="button" onclick="document.getElementById('{{ $pfx }}input-insurance-file').click()" 
-                                        class="w-full py-1.5 px-2 rounded-[6px] border border-black/10 dark:border-white/10 bg-black/[0.02] dark:bg-white/[0.04] text-black/70 dark:text-white/70 font-semibold text-[10px] truncate cursor-pointer">
+                                        class="w-full py-1.5 px-2 rounded-[6px] border border-black/10 dark:border-white/10 bg-black/[0.02] dark:bg-white/[0.04] text-black/70 dark:text-white/70 font-semibold text-[11px] truncate cursor-pointer">
                                     <span x-text="fileNames.insurance ? '✓ ' + fileNames.insurance : 'Upload Polis Asuransi'"></span>
                                 </button>
                             </div>
@@ -690,12 +690,12 @@ if (!window.createProjectModalManagerRegistered) {
                                 <span class="font-semibold text-black dark:text-white text-[11px] flex items-center space-x-1">
                                     <span>Izin Lartas / Dokumen Khusus</span>
                                 </span>
-                                <p class="text-[10px] text-black/50 dark:text-white/50 mt-0.5">LS Kemendag, PI, SNI, SDPPI, Barantan.</p>
+                                <p class="text-[11px] text-black/50 dark:text-white/50 mt-0.5">LS Kemendag, PI, SNI, SDPPI, Barantan.</p>
                             </div>
                             <div>
                                 <input type="file" id="{{ $pfx }}input-lartas-file" name="lartas_file" accept=".pdf,.png,.jpg,.jpeg,.zip" class="hidden" @change="updateFileName('lartas', $event)">
                                 <button type="button" onclick="document.getElementById('{{ $pfx }}input-lartas-file').click()" 
-                                        class="w-full py-1.5 px-2 rounded-[6px] border border-black/10 dark:border-white/10 bg-black/[0.02] dark:bg-white/[0.04] text-black/70 dark:text-white/70 font-semibold text-[10px] truncate cursor-pointer">
+                                        class="w-full py-1.5 px-2 rounded-[6px] border border-black/10 dark:border-white/10 bg-black/[0.02] dark:bg-white/[0.04] text-black/70 dark:text-white/70 font-semibold text-[11px] truncate cursor-pointer">
                                     <span x-text="fileNames.lartas ? '✓ ' + fileNames.lartas : 'Upload Izin Lartas'"></span>
                                 </button>
                             </div>
@@ -719,7 +719,7 @@ if (!window.createProjectModalManagerRegistered) {
                                         <option value="1">Paksa Mode AI ({{ $aiAvailability['default_model'] }})</option>
                                     @endif
                                 </select>
-                                <span class="text-[10px] px-2 py-0.5 rounded-full font-semibold {{ !empty($aiAvailability['available']) ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : 'bg-slate-500/15 text-slate-600 dark:text-slate-300' }}">
+                                <span class="text-[11px] px-2 py-0.5 rounded-full font-semibold {{ !empty($aiAvailability['available']) ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : 'bg-slate-500/15 text-slate-600 dark:text-slate-300' }}">
                                     {{ !empty($aiAvailability['available']) ? 'AI Siap: ' . ($aiAvailability['default_model'] ?? 'Active') : 'AI Belum Aktif (Mode Offline Siap)' }}
                                 </span>
                             </div>
@@ -748,12 +748,12 @@ if (!window.createProjectModalManagerRegistered) {
                                 <span class="text-[11px] text-[#248A3D]/80 dark:text-[#30D158]/80 block" x-text="'Engine: ' + (detected.extraction_mode === 'AI_HYBRID' ? 'AI Hybrid + Rule Engine' : 'Rule Engine Offline (100% Tanpa AI)')"></span>
                             </div>
                         </div>
-                        <span class="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-[#34C759]/20 text-[#248A3D] dark:text-[#30D158]"
+                        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold bg-[#34C759]/20 text-[#248A3D] dark:text-[#30D158]"
                               x-text="'Skor Kesiapan ' + (crossValidation?.score || 95) + '%'"></span>
                     </div>
 
                     <!-- Cross Validation Checks -->
-                    <div x-show="crossValidation && crossValidation.checks" class="grid grid-cols-1 sm:grid-cols-3 gap-1.5 text-[10px]">
+                    <div x-show="crossValidation && crossValidation.checks" class="grid grid-cols-1 sm:grid-cols-3 gap-1.5 text-[11px]">
                         <template x-for="(chk, cIdx) in (crossValidation?.checks || [])" :key="cIdx">
                             <div class="px-2.5 py-1.5 rounded-[8px] bg-white dark:bg-[#1C1C1E] border border-black/5 dark:border-white/5 flex items-start gap-1.5">
                                 <span :class="chk.status === 'ok' ? 'text-[#34C759]' : 'text-amber-500'" class="font-bold mt-0.2" x-text="chk.status === 'ok' ? '✓' : '!'"></span>
@@ -768,38 +768,38 @@ if (!window.createProjectModalManagerRegistered) {
                     <!-- Ringkasan Profil Klien & Pemasok -->
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
                         <div class="bg-white dark:bg-[#1C1C1E] p-2.5 rounded-[10px] border border-black/5 dark:border-white/5 shadow-2xs">
-                            <span class="text-[10px] text-black/45 dark:text-white/45 font-bold block uppercase tracking-wider">Klien Pemilik Barang:</span>
+                            <span class="text-[11px] text-black/45 dark:text-white/45 font-bold block tracking-normal">Klien Pemilik Barang:</span>
                             <strong class="text-black dark:text-white block font-semibold text-[12px] mt-0.5" x-text="detected.client_name || '-'"></strong>
-                            <span class="text-[10px] font-mono text-black/50 dark:text-white/50 block">NPWP: <span x-text="detected.client_npwp || '-'"></span></span>
+                            <span class="text-[11px] font-mono text-black/50 dark:text-white/50 block">NPWP: <span x-text="detected.client_npwp || '-'"></span></span>
                         </div>
                         <div class="bg-white dark:bg-[#1C1C1E] p-2.5 rounded-[10px] border border-black/5 dark:border-white/5 shadow-2xs">
-                            <span class="text-[10px] text-black/45 dark:text-white/45 font-bold block uppercase tracking-wider">Mitra Luar Negeri (Pemasok/Pembeli):</span>
+                            <span class="text-[11px] text-black/45 dark:text-white/45 font-bold block tracking-normal">Mitra Luar Negeri (Pemasok/Pembeli):</span>
                             <strong class="text-black dark:text-white block font-semibold text-[12px] mt-0.5" x-text="detected.exporter_name || '-'"></strong>
-                            <span class="text-[10px] text-black/50 dark:text-white/50 block truncate" x-text="detected.exporter_address || '-'"></span>
+                            <span class="text-[11px] text-black/50 dark:text-white/50 block truncate" x-text="detected.exporter_address || '-'"></span>
                         </div>
                     </div>
 
                     <!-- 4 Kartu Parameter Utama Logistik & Kepabeanan -->
                     <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]">
                         <div class="bg-white dark:bg-[#1C1C1E] p-2.5 rounded-[10px] border border-black/5 dark:border-white/5 shadow-2xs">
-                            <span class="text-[10px] text-black/45 dark:text-white/45 block font-bold">Nomor B/L & Kontainer:</span>
+                            <span class="text-[11px] text-black/45 dark:text-white/45 block font-bold">Nomor B/L & Kontainer:</span>
                             <strong class="font-mono text-black dark:text-white block text-[12px] mt-0.5" x-text="detected.bl_number || '-'"></strong>
-                            <span class="text-[10px] font-mono text-black/50 dark:text-white/50 truncate block" x-text="detected.nomor_kontainer || '-'"></span>
+                            <span class="text-[11px] font-mono text-black/50 dark:text-white/50 truncate block" x-text="detected.nomor_kontainer || '-'"></span>
                         </div>
                         <div class="bg-white dark:bg-[#1C1C1E] p-2.5 rounded-[10px] border border-black/5 dark:border-white/5 shadow-2xs">
-                            <span class="text-[10px] text-black/45 dark:text-white/45 block font-bold">Pelayaran & Kapal:</span>
+                            <span class="text-[11px] text-black/45 dark:text-white/45 block font-bold">Pelayaran & Kapal:</span>
                             <strong class="text-black dark:text-white truncate block text-[12px] mt-0.5" x-text="detected.shipping_vendor_name || '-'"></strong>
-                            <span class="text-[10px] text-black/50 dark:text-white/50 font-mono block" x-text="(detected.vessel_name || '-') + ' / ' + (detected.voyage_number || '-')"></span>
+                            <span class="text-[11px] text-black/50 dark:text-white/50 font-mono block" x-text="(detected.vessel_name || '-') + ' / ' + (detected.voyage_number || '-')"></span>
                         </div>
                         <div class="bg-white dark:bg-[#1C1C1E] p-2.5 rounded-[10px] border border-black/5 dark:border-white/5 shadow-2xs">
-                            <span class="text-[10px] text-black/45 dark:text-white/45 block font-bold">Nilai Komersial (CIF/FOB):</span>
+                            <span class="text-[11px] text-black/45 dark:text-white/45 block font-bold">Nilai Komersial (CIF/FOB):</span>
                             <strong class="text-[#248A3D] dark:text-[#30D158] font-mono block text-[12px] mt-0.5 tabular-nums" x-text="(detected.currency || 'USD') + ' ' + Number(detected.total_cif || detected.total_fob || 0).toLocaleString()"></strong>
-                            <span class="text-[10px] text-black/50 dark:text-white/50 block">Kurs: <span class="font-mono tabular-nums" x-text="Number(detected.ndbm_kurs || 15850).toLocaleString()"></span></span>
+                            <span class="text-[11px] text-black/50 dark:text-white/50 block">Kurs: <span class="font-mono tabular-nums" x-text="Number(detected.ndbm_kurs || 15850).toLocaleString()"></span></span>
                         </div>
                         <div class="bg-white dark:bg-[#1C1C1E] p-2.5 rounded-[10px] border border-black/5 dark:border-white/5 shadow-2xs">
-                            <span class="text-[10px] text-black/45 dark:text-white/45 block font-bold">Kemasan & Bobot:</span>
+                            <span class="text-[11px] text-black/45 dark:text-white/45 block font-bold">Kemasan & Bobot:</span>
                             <strong class="text-black dark:text-white block text-[12px] mt-0.5" x-text="(detected.total_kemasan || 0) + ' ' + (detected.jenis_kemasan || 'PKGS')"></strong>
-                            <span class="text-[10px] text-black/50 dark:text-white/50 font-mono block" x-text="'Bruto: ' + Number(detected.total_bruto || 0).toLocaleString() + ' Kg'"></span>
+                            <span class="text-[11px] text-black/50 dark:text-white/50 font-mono block" x-text="'Bruto: ' + Number(detected.total_bruto || 0).toLocaleString() + ' Kg'"></span>
                         </div>
                     </div>
 
@@ -811,7 +811,7 @@ if (!window.createProjectModalManagerRegistered) {
                                 Pos Tarif BTKI: <strong class="text-[#5856D6] dark:text-[#5E5CE6]" x-text="(detected.items?.length || 0) + ' Item Kargo Terklasifikasi Otomatis'"></strong>
                             </span>
                         </div>
-                        <button type="button" @click="showDetails = !showDetails" class="btn-apple-tinted !h-7 !px-2.5 !text-[10px] cursor-pointer">
+                        <button type="button" @click="showDetails = !showDetails" class="btn-apple-tinted !h-7 !px-2.5 !text-[11px] cursor-pointer">
                             <span x-text="showDetails ? 'Tutup Rincian' : 'Lihat / Edit Rincian (' + (detected.items?.length || 0) + ')'"></span>
                         </button>
                     </div>
@@ -843,7 +843,7 @@ if (!window.createProjectModalManagerRegistered) {
                 <div x-show="showDetails" class="p-4 rounded-[14px] bg-black/[0.02] dark:bg-white/[0.02] border border-black/5 dark:border-white/5 space-y-3">
                     <div class="font-bold text-black dark:text-white flex items-center justify-between pb-1 border-b border-black/5 dark:border-white/5">
                         <span>Penyesuaian Manual & Daftar Lengkap Item Terdeteksi</span>
-                        <span class="text-[10px] text-black/45 dark:text-white/45">Data ini dapat disesuaikan sebelum pembukaan proyek</span>
+                        <span class="text-[11px] text-black/45 dark:text-white/45">Data ini dapat disesuaikan sebelum pembukaan proyek</span>
                     </div>
 
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
@@ -884,11 +884,11 @@ if (!window.createProjectModalManagerRegistered) {
                     <div x-show="detected.items && detected.items.length > 0" class="mt-4 pt-3 border-t border-black/5 dark:border-white/5">
                         <div class="flex items-center justify-between mb-2">
                             <span class="font-bold text-black dark:text-white text-[11px]">Rincian Item Kargo & Klasifikasi Pos Tarif BTKI (<span x-text="detected.items.length"></span> Item)</span>
-                            <span class="text-[10px] text-[#248A3D] dark:text-[#30D158] font-bold bg-[#34C759]/15 px-2 py-0.5 rounded-full">✓ Otomatis Diimpor ke Database</span>
+                            <span class="text-[11px] text-[#248A3D] dark:text-[#30D158] font-bold bg-[#34C759]/15 px-2 py-0.5 rounded-full">✓ Otomatis Diimpor ke Database</span>
                         </div>
                         <div class="max-h-64 overflow-y-auto overflow-x-auto rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#1C1C1E]">
                             <table class="w-full text-left border-collapse text-[11px]">
-                                <thead class="bg-[#F2F2F7] dark:bg-[#2C2C2E] sticky top-0 z-20 text-[10px] font-bold text-black/70 dark:text-white/75 uppercase border-b border-black/10 dark:border-white/10">
+                                <thead class="bg-[#F2F2F7] dark:bg-[#2C2C2E] sticky top-0 z-20 text-[11px] font-bold text-black/70 dark:text-white/75 uppercase border-b border-black/10 dark:border-white/10">
                                     <tr>
                                         <th class="p-2 w-10 bg-[#F2F2F7] dark:bg-[#2C2C2E] whitespace-nowrap">No</th>
                                         <th class="p-2 bg-[#F2F2F7] dark:bg-[#2C2C2E] whitespace-nowrap">Uraian Barang</th>
@@ -909,7 +909,7 @@ if (!window.createProjectModalManagerRegistered) {
                                             <td class="p-2 text-right font-mono tabular-nums" x-text="Number(item.berat_bruto).toLocaleString()"></td>
                                             <td class="p-2 text-right font-mono font-bold text-[#248A3D] dark:text-[#30D158] tabular-nums" x-text="Number(item.nilai_fob).toLocaleString()"></td>
                                             <td class="p-2 text-center">
-                                                <span class="px-1.5 py-0.5 rounded text-[10px] font-mono bg-[#0284c7]/10 text-[#0284c7] font-bold" x-text="(item.tarif_bm_persen || 0) + '%'"></span>
+                                                <span class="px-1.5 py-0.5 rounded text-[11px] font-mono bg-[#0284c7]/10 text-[#0284c7] font-bold" x-text="(item.tarif_bm_persen || 0) + '%'"></span>
                                             </td>
                                         </tr>
                                     </template>
@@ -948,7 +948,7 @@ if (!window.createProjectModalManagerRegistered) {
                             <div class="flex items-center gap-2 px-3 py-2 rounded-[10px] border border-[#0284c7]/30 bg-white dark:bg-[#1C1C1E] text-[13px] font-bold text-slate-800 dark:text-white">
                                 <span class="w-2 h-2 rounded-full {{ $defaultType === 'IMPORT' ? 'bg-[#0284c7]' : 'bg-indigo-600' }}"></span>
                                 <span>{{ $defaultType === 'IMPORT' ? 'IMPOR (BC 2.0 / PIB)' : 'EKSPOR (BC 3.0 / PEB)' }}</span>
-                                <span class="ml-auto text-[10px] font-mono px-2 py-0.5 rounded bg-black/5 dark:bg-white/10 text-black/60 dark:text-white/60">Terkunci</span>
+                                <span class="ml-auto text-[11px] font-mono px-2 py-0.5 rounded bg-black/5 dark:bg-white/10 text-black/60 dark:text-white/60">Terkunci</span>
                             </div>
                             <input type="hidden" name="type_manual" value="{{ $defaultType }}">
                         @else
@@ -1048,7 +1048,7 @@ if (!window.createProjectModalManagerRegistered) {
                                 <i data-lucide="lock" class="w-3 h-3 text-slate-400"></i>
                                 <span>Kurs NDBM Pajak (Rp)</span>
                             </label>
-                            <button type="button" @click="syncManualKurs(true)" class="text-[10px] font-bold text-[#0284c7] hover:underline cursor-pointer">↻ Sync KMK</button>
+                            <button type="button" @click="syncManualKurs(true)" class="text-[11px] font-bold text-[#0284c7] hover:underline cursor-pointer">↻ Sync KMK</button>
                         </div>
                         <input type="number" min="0" step="0.01" x-model="detected.ndbm_kurs" readonly tabindex="-1" placeholder="15850"
                                title="Terkunci — gunakan tombol Sync KMK atau ubah Mata Uang untuk sinkronisasi kurs resmi"
@@ -1069,7 +1069,7 @@ if (!window.createProjectModalManagerRegistered) {
                         <span class="font-bold text-[12px] text-black dark:text-white">Aksi Otomatis Setelah Simpan</span>
                         <p class="text-[11px] text-black/50 dark:text-white/50">Seluruh unggahan dokumen massal disimpan sebagai <strong>DRAFT</strong> untuk ditinjau &amp; diverifikasi sebelum dikirim ke CEISA.</p>
                     </div>
-                    <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/15 text-amber-700 dark:text-amber-300">
+                    <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/15 text-amber-700 dark:text-amber-300">
                         Mode Draft-First Aktif
                     </span>
                 </div>
@@ -1101,12 +1101,12 @@ if (!window.createProjectModalManagerRegistered) {
 
         <!-- SUB-MODAL: QUICK ADD CLIENT / PEMILIK BARANG -->
         <div x-show="showQuickClientModal" 
-             class="fixed inset-0 z-[250] flex items-end sm:items-center justify-center p-0 sm:p-6"
+             class="fixed inset-0 z-[210] flex items-end sm:items-center justify-center p-0 sm:p-6"
              role="dialog"
              aria-modal="true"
              x-cloak>
-            <div @click="showQuickClientModal = false" class="fixed inset-0 bg-black/70 backdrop-blur-md"></div>
-            <div class="relative z-10 w-full sm:max-w-[94vw] lg:max-w-lg max-h-[96vh] sm:max-h-[90vh] overflow-y-auto bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-2xl border border-black/10 dark:border-white/10 shadow-2xl p-5 pb-24 sm:pb-5 text-xs">
+            <div @click="showQuickClientModal = false" class="fixed inset-0 bg-black/60 backdrop-blur-md"></div>
+            <div class="relative z-10 w-full sm:max-w-[94vw] lg:max-w-2xl max-h-[96vh] sm:max-h-[90vh] overflow-y-auto bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-[22px] border border-black/10 dark:border-white/10 shadow-2xl p-5 pb-24 sm:pb-6 text-xs">
                 <div class="flex items-center justify-between pb-3 border-b border-black/5 dark:border-white/5 mb-3">
                     <div class="flex items-center space-x-2">
                         <div class="w-8 h-8 rounded-lg bg-[#0284c7]/10 text-[#0284c7] flex items-center justify-center">

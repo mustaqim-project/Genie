@@ -17,15 +17,15 @@
 
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs mb-4">
                     <div class="p-3.5 rounded-xl bg-black/[0.02] dark:bg-white/[0.03] border border-black/[0.06] dark:border-white/[0.06]">
-                        <span class="text-slate-400 dark:text-slate-500 text-[10px] block">Pelayaran Vendor:</span>
+                        <span class="text-slate-400 dark:text-slate-500 text-[11px] block">Pelayaran Vendor:</span>
                         <strong class="text-slate-800 dark:text-white text-xs font-semibold">{{ $shipment->shippingVendor?->name ?? 'MAERSK LINE INDONESIA' }}</strong>
                     </div>
                     <div class="p-3.5 rounded-xl bg-black/[0.02] dark:bg-white/[0.03] border border-black/[0.06] dark:border-white/[0.06]">
-                        <span class="text-slate-400 dark:text-slate-500 text-[10px] block">Nomor B/L:</span>
+                        <span class="text-slate-400 dark:text-slate-500 text-[11px] block">Nomor B/L:</span>
                         <strong class="font-mono text-slate-800 dark:text-white text-xs">{{ $shipment->bl_number ?? '-' }}</strong>
                     </div>
                     <div class="p-3.5 rounded-xl bg-black/[0.02] dark:bg-white/[0.03] border border-black/[0.06] dark:border-white/[0.06]">
-                        <span class="text-slate-400 dark:text-slate-500 text-[10px] block">Batas Waktu Free Time:</span>
+                        <span class="text-slate-400 dark:text-slate-500 text-[11px] block">Batas Waktu Free Time:</span>
                         <strong class="text-slate-800 dark:text-white text-xs font-semibold tabular-nums">
                             {{ $shipment->free_time_expired_at ? $shipment->free_time_expired_at->format('d/m/Y') : ($shipment->free_time_days . ' Hari setelah kedatangan') }}
                         </strong>
@@ -69,23 +69,23 @@
 
                 <div class="grid grid-cols-1 md:grid-cols-4 gap-3 text-xs mb-4">
                     <div class="p-3.5 rounded-xl bg-black/[0.02] dark:bg-white/[0.03] border border-black/[0.06] dark:border-white/[0.06]">
-                        <span class="text-slate-400 dark:text-slate-500 text-[10px] block">Status SPPB / NPE:</span>
+                        <span class="text-slate-400 dark:text-slate-500 text-[11px] block">Status SPPB / NPE:</span>
                         <strong class="font-mono text-slate-800 dark:text-white">
                             {{ $shipment->ceisaDocument?->nomor_sppb_npe ?? 'Belum terbit' }}
                         </strong>
                     </div>
                     <div class="p-3.5 rounded-xl bg-black/[0.02] dark:bg-white/[0.03] border border-black/[0.06] dark:border-white/[0.06]">
-                        <span class="text-slate-400 dark:text-slate-500 text-[10px] block">Nomor Peti Kemas:</span>
+                        <span class="text-slate-400 dark:text-slate-500 text-[11px] block">Nomor Peti Kemas:</span>
                         <strong class="font-mono text-slate-800 dark:text-white">{{ $shipment->nomor_kontainer ?? '-' }}</strong>
                     </div>
                     <div class="p-3.5 rounded-xl bg-black/[0.02] dark:bg-white/[0.03] border border-black/[0.06] dark:border-white/[0.06]">
-                        <span class="text-slate-400 dark:text-slate-500 text-[10px] block">Status Gate Out:</span>
+                        <span class="text-slate-400 dark:text-slate-500 text-[11px] block">Status Gate Out:</span>
                         <strong class="text-slate-800 dark:text-white font-medium">
                             {{ in_array($shipment->status, ['GATE_OUT', 'TRAFFIC_GATE_OUT', 'DELIVERED_POD', 'COMPLETED']) ? 'Sudah Keluar Pelabuhan' : 'Menunggu Pengeluaran' }}
                         </strong>
                     </div>
                     <div class="p-3.5 rounded-xl bg-black/[0.02] dark:bg-white/[0.03] border border-black/[0.06] dark:border-white/[0.06]">
-                        <span class="text-slate-400 dark:text-slate-500 text-[10px] block">Surat Jalan (POD):</span>
+                        <span class="text-slate-400 dark:text-slate-500 text-[11px] block">Surat Jalan (POD):</span>
                         <strong class="text-slate-800 dark:text-white font-medium tabular-nums">
                             {{ $shipment->pod_signed_at ? 'Diterima: ' . $shipment->pod_signed_at->format('d/m/Y') : 'Belum Ditandatangani' }}
                         </strong>
@@ -110,7 +110,7 @@
                     </div>
                     <div class="flex flex-wrap gap-1.5">
                         @foreach($shipment->customs_responses as $rKey => $rActive)
-                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase {{ $rActive ? 'bg-rose-500/15 text-rose-600 dark:text-rose-400' : 'bg-black/[0.04] dark:bg-white/[0.06] text-slate-400' }}">
+                            <span class="px-2 py-0.5 rounded-full text-[11px] font-bold uppercase {{ $rActive ? 'bg-rose-500/15 text-rose-600 dark:text-rose-400' : 'bg-black/[0.04] dark:bg-white/[0.06] text-slate-400' }}">
                                 {{ strtoupper($rKey) }} {{ $rActive ? '✓' : '' }}
                             </span>
                         @endforeach
@@ -266,10 +266,10 @@
                     <div class="p-3 rounded-xl border border-black/[0.06] dark:border-white/[0.08] bg-black/[0.015] dark:bg-white/[0.02] flex flex-col justify-between gap-2 text-xs">
                         <div class="flex items-start justify-between gap-2">
                             <div>
-                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#0284c7]/10 text-[#0284c7]">
+                                <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#0284c7]/10 text-[#0284c7]">
                                     {{ $photo->stage_label }}
                                 </span>
-                                <div class="font-mono text-[10px] text-slate-500 mt-1">
+                                <div class="font-mono text-[11px] text-slate-500 mt-1">
                                     {{ $photo->taken_at?->format('d/m/Y H:i') }} <span class="text-black/20 dark:text-white/20 mx-1">/</span> {{ $photo->uploader?->name ?? 'Tim Lapangan' }}
                                 </div>
                             </div>
@@ -331,7 +331,7 @@
                 @if($shipment->operationCosts->isNotEmpty())
                 <div class="overflow-x-auto">
                     <table class="w-full text-left text-xs">
-                        <thead class="text-[10px] uppercase text-slate-400 border-b border-black/5">
+                        <thead class="text-[11px] uppercase text-slate-400 border-b border-black/5">
                             <tr>
                                 <th class="py-2">Kategori</th>
                                 <th class="py-2">Vendor</th>

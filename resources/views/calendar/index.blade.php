@@ -72,10 +72,10 @@
                 <div class="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <div class="min-w-0">
                         <div class="flex items-center gap-2">
-                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-500/10 text-[#0284c7]">{{ $ev->event_type }}</span>
+                            <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-sky-500/10 text-[#0284c7]">{{ $ev->event_type }}</span>
                             <span class="font-bold text-slate-900 dark:text-white">{{ $ev->title }}</span>
                             @if($ev->sync_status === 'SYNCED')
-                                <span class="text-[10px] font-semibold text-emerald-600">Synced Google</span>
+                                <span class="text-[11px] font-semibold text-emerald-600">Synced Google</span>
                             @endif
                         </div>
                         <div class="text-[11px] text-slate-500 mt-1">

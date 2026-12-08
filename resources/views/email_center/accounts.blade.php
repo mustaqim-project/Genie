@@ -51,7 +51,7 @@
                 <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-black/[0.06] dark:border-white/[0.08]">
                     <div>
                         <div class="flex items-center gap-2">
-                            <span class="px-2 py-0.5 rounded-lg text-[10px] font-bold uppercase bg-sky-600/12 text-sky-600 dark:text-sky-400">
+                            <span class="px-2 py-0.5 rounded-lg text-[11px] font-bold uppercase bg-sky-600/12 text-sky-600 dark:text-sky-400">
                                 {{ $account->code }}
                             </span>
                             <h2 class="text-sm font-bold text-slate-900 dark:text-white">{{ $account->name }}</h2>
@@ -62,10 +62,10 @@
                         </p>
                     </div>
                     <div class="flex items-center gap-1.5">
-                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold {{ $account->is_active ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : 'bg-slate-200 text-slate-600' }}">
+                        <span class="px-2 py-0.5 rounded-full text-[11px] font-bold {{ $account->is_active ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : 'bg-slate-200 text-slate-600' }}">
                             {{ $account->is_active ? 'AKTIF' : 'NONAKTIF' }}
                         </span>
-                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold {{ $account->is_imap_enabled ? 'bg-blue-500/15 text-blue-700 dark:text-blue-300' : 'bg-slate-100 dark:bg-white/10 text-slate-500' }}">
+                        <span class="px-2 py-0.5 rounded-full text-[11px] font-bold {{ $account->is_imap_enabled ? 'bg-blue-500/15 text-blue-700 dark:text-blue-300' : 'bg-slate-100 dark:bg-white/10 text-slate-500' }}">
                             IMAP {{ $account->is_imap_enabled ? 'ON' : 'OFF' }}
                         </span>
                     </div>
@@ -104,7 +104,7 @@
                     <!-- Outbound SMTP Config -->
                     <div class="rounded-xl bg-slate-50 dark:bg-white/[0.03] border border-black/[0.05] dark:border-white/[0.07] p-3 space-y-2.5">
                         <div class="flex items-center justify-between">
-                            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">Outbound SMTP</span>
+                            <span class="text-[11px] font-bold tracking-normal text-slate-700 dark:text-slate-200">Outbound SMTP</span>
                             <label class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-600 dark:text-slate-300">
                                 <input type="checkbox" name="is_custom_smtp" value="1" {{ $account->is_custom_smtp ? 'checked' : '' }} class="rounded border-slate-300">
                                 <span>Gunakan Custom SMTP Akun Ini</span>
@@ -132,7 +132,7 @@
                     <!-- Inbound IMAP Config -->
                     <div class="rounded-xl bg-slate-50 dark:bg-white/[0.03] border border-black/[0.05] dark:border-white/[0.07] p-3 space-y-2.5">
                         <div class="flex items-center justify-between">
-                            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">Inbound IMAP</span>
+                            <span class="text-[11px] font-bold tracking-normal text-slate-700 dark:text-slate-200">Inbound IMAP</span>
                             <label class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-600 dark:text-slate-300">
                                 <input type="checkbox" name="is_imap_enabled" value="1" {{ $account->is_imap_enabled ? 'checked' : '' }} class="rounded border-slate-300">
                                 <span>Aktifkan Sync IMAP</span>

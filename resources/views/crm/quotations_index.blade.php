@@ -34,47 +34,47 @@
 
     <!-- Apple HIG Bento 4-KPI Summary Grid -->
     <div class="flex gap-3 overflow-x-auto snap-x snap-mandatory no-scrollbar -mx-4 px-4 pb-1 sm:mx-0 sm:px-0 sm:pb-0 sm:grid sm:grid-cols-2 lg:grid-cols-4 sm:gap-4 mb-6">
-        <div class="shrink-0 w-[68vw] max-w-[260px] sm:w-auto sm:max-w-none snap-start p-4 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-slate-200/80 dark:border-white/10 shadow-xs flex items-center space-x-3.5 hover:border-slate-300 dark:hover:border-white/20 transition-all">
+        <div class="shrink-0 w-[68vw] max-w-[260px] sm:w-auto sm:max-w-none snap-start p-4 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-slate-200/80 dark:border-white/10 shadow-xs flex items-center space-x-3.5 hover:border-slate-300 dark:hover:border-white/20 transition-colors">
             <div class="w-11 h-11 rounded-xl bg-[#0284c7]/10 text-[#0284c7] flex items-center justify-center flex-shrink-0">
                 <i data-lucide="file-text" class="w-5 h-5"></i>
             </div>
             <div class="overflow-hidden">
-                <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Total Penawaran</div>
-                <div class="text-xl font-extrabold text-slate-900 dark:text-white font-mono tabular-nums">{{ $stats['total'] ?? $quotations->total() }}</div>
-                <div class="text-[10px] text-slate-400 dark:text-slate-500 truncate">Semua arsip quotation</div>
+                <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 tracking-normal">Total Penawaran</div>
+                <div class="text-xl font-semibold text-slate-900 dark:text-white font-mono tabular-nums">{{ $stats['total'] ?? $quotations->total() }}</div>
+                <div class="text-[11px] text-slate-400 dark:text-slate-500 truncate">Semua arsip quotation</div>
             </div>
         </div>
 
-        <div class="p-4 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-slate-200/80 dark:border-white/10 shadow-xs flex items-center space-x-3.5 hover:border-slate-300 dark:hover:border-white/20 transition-all">
+        <div class="p-4 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-slate-200/80 dark:border-white/10 shadow-xs flex items-center space-x-3.5 hover:border-slate-300 dark:hover:border-white/20 transition-colors">
             <div class="w-11 h-11 rounded-xl bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-slate-300 flex items-center justify-center flex-shrink-0">
                 <i data-lucide="edit" class="w-5 h-5"></i>
             </div>
             <div class="overflow-hidden">
-                <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Draft Disiapkan</div>
-                <div class="text-xl font-extrabold text-slate-700 dark:text-slate-300 font-mono tabular-nums">{{ $stats['draft'] ?? 0 }}</div>
-                <div class="text-[10px] text-slate-400 dark:text-slate-500 truncate">Kalkulasi biaya internal</div>
+                <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 tracking-normal">Draft Disiapkan</div>
+                <div class="text-xl font-semibold text-slate-700 dark:text-slate-300 font-mono tabular-nums">{{ $stats['draft'] ?? 0 }}</div>
+                <div class="text-[11px] text-slate-400 dark:text-slate-500 truncate">Kalkulasi biaya internal</div>
             </div>
         </div>
 
-        <div class="p-4 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-slate-200/80 dark:border-white/10 shadow-xs flex items-center space-x-3.5 hover:border-slate-300 dark:hover:border-white/20 transition-all">
+        <div class="p-4 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-slate-200/80 dark:border-white/10 shadow-xs flex items-center space-x-3.5 hover:border-slate-300 dark:hover:border-white/20 transition-colors">
             <div class="w-11 h-11 rounded-xl bg-[#0284c7]/10 text-[#0284c7] flex items-center justify-center flex-shrink-0">
                 <i data-lucide="send" class="w-5 h-5"></i>
             </div>
             <div class="overflow-hidden">
-                <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Terkirim ke Klien</div>
-                <div class="text-xl font-extrabold text-sky-700 dark:text-sky-400 font-mono tabular-nums">{{ $stats['sent'] ?? 0 }}</div>
-                <div class="text-[10px] text-slate-400 dark:text-slate-500 truncate">Menunggu konfirmasi prospek</div>
+                <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 tracking-normal">Terkirim ke Klien</div>
+                <div class="text-xl font-semibold text-sky-700 dark:text-sky-400 font-mono tabular-nums">{{ $stats['sent'] ?? 0 }}</div>
+                <div class="text-[11px] text-slate-400 dark:text-slate-500 truncate">Menunggu konfirmasi prospek</div>
             </div>
         </div>
 
-        <div class="p-4 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-slate-200/80 dark:border-white/10 shadow-xs flex items-center space-x-3.5 hover:border-slate-300 dark:hover:border-white/20 transition-all">
+        <div class="p-4 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-slate-200/80 dark:border-white/10 shadow-xs flex items-center space-x-3.5 hover:border-slate-300 dark:hover:border-white/20 transition-colors">
             <div class="w-11 h-11 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center flex-shrink-0">
                 <i data-lucide="check-circle" class="w-5 h-5"></i>
             </div>
             <div class="overflow-hidden">
-                <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Deal Disetujui</div>
-                <div class="text-xl font-extrabold text-emerald-700 dark:text-emerald-400 font-mono tabular-nums">{{ $stats['accepted'] ?? 0 }}</div>
-                <div class="text-[10px] text-slate-400 dark:text-slate-500 truncate">Siap buka proyek shipment</div>
+                <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 tracking-normal">Deal Disetujui</div>
+                <div class="text-xl font-semibold text-emerald-700 dark:text-emerald-400 font-mono tabular-nums">{{ $stats['accepted'] ?? 0 }}</div>
+                <div class="text-[11px] text-slate-400 dark:text-slate-500 truncate">Siap buka proyek shipment</div>
             </div>
         </div>
     </div>
@@ -114,7 +114,7 @@
 
         <div class="overflow-x-auto">
             <table class="w-full text-left text-xs">
-                <thead class="bg-slate-50/80 dark:bg-[#2C2C2E] text-slate-600 dark:text-slate-300 font-semibold border-b border-slate-100 dark:border-white/10 uppercase text-[10px]">
+                <thead class="bg-slate-50/80 dark:bg-[#2C2C2E] text-slate-600 dark:text-slate-300 font-semibold border-b border-slate-100 dark:border-white/10 uppercase text-[11px]">
                     <tr>
                         <th class="py-3.5 px-4">No. Quotation & Tgl</th>
                         <th class="py-3.5 px-4">Klien Prospek</th>
@@ -129,23 +129,23 @@
                         <tr class="hover:bg-slate-50/60 dark:hover:bg-white/[0.02] transition-colors">
                             <td class="py-3.5 px-4 font-mono">
                                 <span class="font-bold text-slate-900 dark:text-white">{{ $quo->quotation_number ?? $quo->quotation_no }}</span>
-                                <div class="text-[10px] text-slate-400 dark:text-slate-500 mt-0.5 tabular-nums">Tgl: {{ $quo->issue_date ? $quo->issue_date->format('d/m/Y') : ($quo->created_at ? $quo->created_at->format('d/m/Y') : '-') }}</div>
+                                <div class="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5 tabular-nums">Tgl: {{ $quo->issue_date ? $quo->issue_date->format('d/m/Y') : ($quo->created_at ? $quo->created_at->format('d/m/Y') : '-') }}</div>
                             </td>
                             <td class="py-3.5 px-4 font-medium text-slate-800 dark:text-slate-200">
                                 <div class="font-bold text-slate-900 dark:text-white">{{ $quo->client->name ?? '-' }}</div>
-                                <div class="text-[10px] text-slate-400 dark:text-slate-500 font-mono tabular-nums">NPWP: {{ $quo->client->npwp ?? '-' }}</div>
+                                <div class="text-[11px] text-slate-400 dark:text-slate-500 font-mono tabular-nums">NPWP: {{ $quo->client->npwp ?? '-' }}</div>
                             </td>
                             <td class="py-3.5 px-4 text-slate-700 dark:text-slate-300">
                                 <div class="font-medium text-slate-800 dark:text-white">{{ $quo->origin_port ?? 'Shanghai' }} &rarr; {{ $quo->destination_port ?? 'Tanjung Priok' }}</div>
                                 @if($quo->valid_until)
-                                    <div class="text-[10px] text-slate-400 dark:text-slate-500 mt-0.5 tabular-nums">Berlaku s/d: {{ \Carbon\Carbon::parse($quo->valid_until)->format('d/m/Y') }}</div>
+                                    <div class="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5 tabular-nums">Berlaku s/d: {{ \Carbon\Carbon::parse($quo->valid_until)->format('d/m/Y') }}</div>
                                 @endif
                             </td>
                             <td class="py-3.5 px-4 text-right font-mono font-bold text-slate-900 dark:text-white text-sm tabular-nums">
                                 Rp {{ number_format($quo->total_estimate ?? $quo->total_idr ?? 0, 0, ',', '.') }}
                             </td>
                             <td class="py-3.5 px-4 text-center">
-                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold font-mono
+                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold font-mono
                                     {{ $quo->status === 'ACCEPTED' ? 'bg-emerald-100 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800' : ($quo->status === 'SENT' ? 'bg-sky-100 dark:bg-sky-950/50 text-sky-800 dark:text-sky-300 border border-sky-200 dark:border-sky-800' : 'bg-slate-100 dark:bg-white/10 text-slate-700 dark:text-slate-300') }}">
                                     {{ $quo->status }}
                                 </span>
@@ -392,7 +392,7 @@
                         <i data-lucide="badge-check" class="w-3.5 h-3.5 text-amber-600"></i>
                         <span>Divisi Pengirim: <strong>Marketing &amp; Sales</strong></span>
                     </span>
-                    <span class="px-2 py-0.5 rounded-md font-mono text-[10px] font-bold bg-amber-200/80 dark:bg-amber-900/60 text-amber-900 dark:text-amber-200">
+                    <span class="px-2 py-0.5 rounded-md font-mono text-[11px] font-bold bg-amber-200/80 dark:bg-amber-900/60 text-amber-900 dark:text-amber-200">
                         {{ \App\Models\SystemSetting::get('email_marketing_from_address', 'marketing@genie-logistics.id') }}
                     </span>
                 </div>
@@ -411,7 +411,7 @@
                 <div>
                     <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Email Klien Penerima <span class="text-rose-500">*</span></label>
                     <input type="email" name="recipient_email" x-model="mailTarget.email" required placeholder="klien@perusahaan.com" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white font-mono text-xs focus:ring-2 focus:ring-amber-500 focus:outline-none">
-                    <p class="text-[10px] text-slate-400 mt-1">Dapat diubah apabila penawaran ditujukan ke PIC/departemen spesifik klien.</p>
+                    <p class="text-[11px] text-slate-400 mt-1">Dapat diubah apabila penawaran ditujukan ke PIC/departemen spesifik klien.</p>
                 </div>
 
                 <div>
@@ -442,7 +442,7 @@
     </div>
 
     <!-- Modal Edit Quotation -->
-    <div x-show="showEditModal" x-cloak class="fixed inset-0 z-[201] flex items-end sm:items-center justify-center p-0 sm:p-6">
+    <div x-show="showEditModal" x-cloak class="fixed inset-0 z-[210] flex items-end sm:items-center justify-center p-0 sm:p-6">
         <div class="fixed inset-0 bg-black/60 backdrop-blur-md" @click="showEditModal = false"></div>
         <div class="relative z-10 w-full sm:max-w-xl bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-3xl p-6 space-y-4 text-xs shadow-2xl">
             <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-white/10">

@@ -46,30 +46,30 @@
         <div class="border-b border-black/[0.06] dark:border-white/[0.06] bg-black/[0.02] dark:bg-white/[0.02] p-2 flex items-center gap-1.5 overflow-x-auto text-xs font-semibold">
             <button type="button" @click="activeTab = 'docs'"
                     :class="activeTab === 'docs' ? 'bg-white dark:bg-[#2C2C2E] text-[#0284c7] shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'"
-                    class="py-2 px-3.5 rounded-xl transition-all whitespace-nowrap flex items-center gap-2 cursor-pointer">
+                    class="py-2 px-3.5 rounded-xl transition-colors whitespace-nowrap flex items-center gap-2 cursor-pointer">
                 <i data-lucide="files" class="w-3.5 h-3.5"></i>
                 <span>Berkas Lampiran &amp; Lartas</span>
-                <span class="px-1.5 py-0.2 rounded-md text-[10px] bg-black/5 dark:bg-white/10 font-mono">{{ $shipment->documents->count() }}</span>
+                <span class="px-1.5 py-0.2 rounded-md text-[11px] bg-black/5 dark:bg-white/10 font-mono">{{ $shipment->documents->count() }}</span>
             </button>
 
             <button type="button" @click="activeTab = 'items'"
                     :class="activeTab === 'items' ? 'bg-white dark:bg-[#2C2C2E] text-[#0284c7] shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'"
-                    class="py-2 px-3.5 rounded-xl transition-all whitespace-nowrap flex items-center gap-2 cursor-pointer">
+                    class="py-2 px-3.5 rounded-xl transition-colors whitespace-nowrap flex items-center gap-2 cursor-pointer">
                 <i data-lucide="package" class="w-3.5 h-3.5"></i>
                 <span>Item Barang &amp; Pos Tarif (HS)</span>
-                <span class="px-1.5 py-0.2 rounded-md text-[10px] bg-black/5 dark:bg-white/10 font-mono">{{ $shipment->items->count() }}</span>
+                <span class="px-1.5 py-0.2 rounded-md text-[11px] bg-black/5 dark:bg-white/10 font-mono">{{ $shipment->items->count() }}</span>
             </button>
 
             <button type="button" @click="activeTab = 'ops'"
                     :class="activeTab === 'ops' ? 'bg-white dark:bg-[#2C2C2E] text-[#0284c7] shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'"
-                    class="py-2 px-3.5 rounded-xl transition-all whitespace-nowrap flex items-center gap-2 cursor-pointer">
+                    class="py-2 px-3.5 rounded-xl transition-colors whitespace-nowrap flex items-center gap-2 cursor-pointer">
                 <i data-lucide="truck" class="w-3.5 h-3.5"></i>
                 <span>DO Pelayaran &amp; Lapangan</span>
             </button>
 
             <button type="button" @click="activeTab = 'ceisa'"
                     :class="activeTab === 'ceisa' ? 'bg-white dark:bg-[#2C2C2E] text-[#0284c7] shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'"
-                    class="py-2 px-3.5 rounded-xl transition-all whitespace-nowrap flex items-center gap-2 cursor-pointer">
+                    class="py-2 px-3.5 rounded-xl transition-colors whitespace-nowrap flex items-center gap-2 cursor-pointer">
                 <i data-lucide="landmark" class="w-3.5 h-3.5"></i>
                 <span>Draf Pabean &amp; Log CEISA</span>
             </button>

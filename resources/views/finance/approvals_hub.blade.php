@@ -71,7 +71,7 @@
         <div class="p-4 border-b border-black/[0.06] dark:border-white/10 font-bold text-sm">Antrian Pengajuan Expense Operasional</div>
         <div class="overflow-x-auto">
             <table class="w-full text-left text-xs">
-                <thead class="bg-black/[0.02] dark:bg-white/[0.02] text-[10px] font-bold uppercase text-slate-500">
+                <thead class="bg-black/[0.02] dark:bg-white/[0.02] text-[11px] font-bold uppercase text-slate-500">
                     <tr>
                         <th class="p-3">No. Request</th>
                         <th class="p-3">Divisi &amp; Proyek</th>
@@ -88,25 +88,25 @@
                             <td class="p-3">{{ $exp->requester_division }} @if($exp->shipment) • <span class="font-mono text-[#0284c7]">{{ $exp->shipment->project_no }}</span> @endif</td>
                             <td class="p-3"><strong>{{ $exp->category }}</strong> — {{ $exp->description }}</td>
                             <td class="p-3 text-right font-mono font-bold tabular-nums">Rp {{ number_format((float) $exp->amount_idr, 0, ',', '.') }}</td>
-                            <td class="p-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 dark:bg-white/10">{{ $exp->status }}</span></td>
+                            <td class="p-3"><span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 dark:bg-white/10">{{ $exp->status }}</span></td>
                             <td class="p-3 text-right space-x-1">
                                 @if($exp->status === 'PENDING')
                                     <form action="{{ route('finance.expenses.approve', $exp->id) }}" method="POST" class="inline">@csrf
-                                        <button type="submit" class="px-2.5 py-1 rounded bg-emerald-600 text-white text-[10px] font-bold cursor-pointer">Approve</button>
+                                        <button type="submit" class="px-2.5 py-1 rounded bg-emerald-600 text-white text-[11px] font-bold cursor-pointer">Approve</button>
                                     </form>
                                     <form action="{{ route('finance.expenses.reject', $exp->id) }}" method="POST" class="inline">@csrf
-                                        <button type="submit" class="px-2.5 py-1 rounded bg-rose-600 text-white text-[10px] font-bold cursor-pointer">Tolak</button>
+                                        <button type="submit" class="px-2.5 py-1 rounded bg-rose-600 text-white text-[11px] font-bold cursor-pointer">Tolak</button>
                                     </form>
                                 @elseif($exp->status === 'APPROVED')
                                     <form action="{{ route('finance.expenses.pay', $exp->id) }}" method="POST" enctype="multipart/form-data" class="inline-flex items-center gap-1">
                                         @csrf
-                                        <select name="account_id" required class="h-7 px-2 rounded border text-[10px]">
+                                        <select name="account_id" required class="h-7 px-2 rounded border text-[11px]">
                                             @foreach($accounts as $acc)
                                                 <option value="{{ $acc->id }}">{{ $acc->name }}</option>
                                             @endforeach
                                         </select>
-                                        <input type="file" name="proof_file" class="text-[10px] w-32">
-                                        <button type="submit" class="px-2.5 py-1 rounded bg-[#0284c7] text-white text-[10px] font-bold cursor-pointer">Bayar &amp; Upload Bukti</button>
+                                        <input type="file" name="proof_file" class="text-[11px] w-32">
+                                        <button type="submit" class="px-2.5 py-1 rounded bg-[#0284c7] text-white text-[11px] font-bold cursor-pointer">Bayar &amp; Upload Bukti</button>
                                     </form>
                                 @endif
                             </td>
@@ -134,13 +134,13 @@
                             <form action="{{ route('finance.do-payments.pay', $dp->id) }}" method="POST" enctype="multipart/form-data" class="flex items-center gap-1">
                                 @csrf
                                 @if($dp->payment_option === 'FINANCE_PAY')
-                                    <select name="account_id" class="h-7 px-2 rounded border text-[10px]">
+                                    <select name="account_id" class="h-7 px-2 rounded border text-[11px]">
                                         @foreach($accounts as $acc)
                                             <option value="{{ $acc->id }}">{{ $acc->name }}</option>
                                         @endforeach
                                     </select>
                                 @endif
-                                <button type="submit" class="px-2.5 py-1 rounded bg-emerald-600 text-white text-[10px] font-bold cursor-pointer">Verifikasi &amp; Paid</button>
+                                <button type="submit" class="px-2.5 py-1 rounded bg-emerald-600 text-white text-[11px] font-bold cursor-pointer">Verifikasi &amp; Paid</button>
                             </form>
                         @endif
                     </div>
@@ -162,11 +162,11 @@
                         @if($pr->status !== 'DISBURSED')
                             <form action="{{ route('finance.payroll-runs.recap-paid', $pr->id) }}" method="POST" enctype="multipart/form-data" class="flex items-center gap-1">
                                 @csrf
-                                <input type="file" name="proof_file" class="text-[10px] w-28">
-                                <button type="submit" class="px-2.5 py-1 rounded bg-[#0284c7] text-white text-[10px] font-bold cursor-pointer">Rekap Sudah Dibayar</button>
+                                <input type="file" name="proof_file" class="text-[11px] w-28">
+                                <button type="submit" class="px-2.5 py-1 rounded bg-[#0284c7] text-white text-[11px] font-bold cursor-pointer">Rekap Sudah Dibayar</button>
                             </form>
                         @else
-                            <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-700 text-[10px] font-bold">SUDAH DIBAYAR</span>
+                            <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-700 text-[11px] font-bold">SUDAH DIBAYAR</span>
                         @endif
                     </div>
                 @empty

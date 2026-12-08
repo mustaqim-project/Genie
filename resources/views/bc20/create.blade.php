@@ -156,22 +156,22 @@ function bc20FormManager() {
                         const pph = parseFloat(item.tarif_pph_persen ?? item.tarif_pph ?? 2.5).toFixed(1);
 
                         const rowHtml = `
-                            <div class="p-4 rounded-xl bg-slate-50 dark:bg-[#2C2C2E]/60 border border-slate-200 dark:border-white/10 mb-4 transition-all hover:border-[#0284c7]/40">
+                            <div class="p-4 rounded-xl bg-slate-50 dark:bg-[#2C2C2E]/60 border border-slate-200 dark:border-white/10 mb-4 transition-colors hover:border-[#0284c7]/40">
                                 <div class="flex items-center justify-between mb-2">
                                     <span class="text-[11px] font-bold text-slate-700 dark:text-slate-300 font-mono">Barang #${idx + 1}</span>
-                                    <span class="px-2 py-0.5 rounded bg-sky-100 text-sky-800 text-[9px] font-bold font-mono">AI MATCHED</span>
+                                    <span class="px-2 py-0.5 rounded bg-sky-100 text-sky-800 text-[11px] font-bold font-mono">AI MATCHED</span>
                                 </div>
                                 <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs mb-3">
                                     <div>
                                         <div class="flex items-center justify-between mb-1">
                                             <label class="block font-semibold text-slate-700 dark:text-slate-300">HS Code (BTKI) *</label>
-                                            <button type="button" onclick="quickAiHsLookupBc20(this, ${idx})" class="inline-flex items-center gap-1 text-[10px] text-[#0284c7] font-bold hover:underline cursor-pointer"><i data-lucide="sparkles" class="w-3 h-3"></i><span>Cek AI</span></button>
+                                            <button type="button" onclick="quickAiHsLookupBc20(this, ${idx})" class="inline-flex items-center gap-1 text-[11px] text-[#0284c7] font-bold hover:underline cursor-pointer"><i data-lucide="sparkles" class="w-3 h-3"></i><span>Cek AI</span></button>
                                         </div>
                                         <input type="text" name="barang[${idx}][hs_code]" 
                                                value="${cleanHs}" 
                                                onchange="lookupHsRow(this, ${idx})"
                                                class="w-full px-3 py-1.5 rounded-lg border border-slate-200 dark:border-white/15 dark:bg-[#1C1C1E] dark:text-white font-mono font-bold" required>
-                                        <div id="hs_badge_${idx}" class="mt-1 p-1.5 rounded-lg text-[10px] ${item.has_lartas ? 'bg-amber-50 border border-amber-200 text-amber-800' : 'bg-emerald-50 border border-emerald-200 text-emerald-800'}">
+                                        <div id="hs_badge_${idx}" class="mt-1 p-1.5 rounded-lg text-[11px] ${item.has_lartas ? 'bg-amber-50 border border-amber-200 text-amber-800' : 'bg-emerald-50 border border-emerald-200 text-emerald-800'}">
                                             ${item.has_lartas ? '<strong>Lartas:</strong> ' + (item.lartas_info || 'Wajib Izin') : 'Bebas Lartas (Non-Lartas)'}
                                         </div>
                                     </div>
@@ -353,15 +353,15 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
         <button type="button" 
                 @click="formMode = 'auto'" 
                 :class="formMode === 'auto' ? 'bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white shadow-xs font-bold' : 'text-slate-600 dark:text-slate-400 hover:text-black dark:hover:text-white'"
-                class="flex-1 py-2 px-4 rounded-[10px] transition-all flex items-center justify-center space-x-2 cursor-pointer">
+                class="flex-1 py-2 px-4 rounded-[10px] transition-colors flex items-center justify-center space-x-2 cursor-pointer">
             <i data-lucide="sparkles" class="w-4 h-4 text-[#0284c7]"></i>
             <span>Unggah Berkas & Ekstraksi Otomatis</span>
-            <span class="px-2 py-0.5 bg-[#34C759]/15 text-[#248A3D] dark:text-[#30D158] font-bold text-[10px] rounded-full">Praktis</span>
+            <span class="px-2 py-0.5 bg-[#34C759]/15 text-[#248A3D] dark:text-[#30D158] font-bold text-[11px] rounded-full">Praktis</span>
         </button>
         <button type="button" 
                 @click="formMode = 'manual'" 
                 :class="formMode === 'manual' ? 'bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white shadow-xs font-bold' : 'text-slate-600 dark:text-slate-400 hover:text-black dark:hover:text-white'"
-                class="flex-1 py-2 px-4 rounded-[10px] transition-all flex items-center justify-center space-x-2 cursor-pointer">
+                class="flex-1 py-2 px-4 rounded-[10px] transition-colors flex items-center justify-center space-x-2 cursor-pointer">
             <i data-lucide="file-edit" class="w-4 h-4"></i>
             <span>Form Input Manual Lengkap</span>
         </button>
@@ -371,18 +371,18 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
     <div x-show="formMode === 'auto'" class="space-y-4 mb-6">
         
         <!-- Opsi A: Integrasi Proyek Shipment -->
-        <div class="bg-gradient-to-r from-sky-50 to-indigo-50 dark:from-sky-950/30 dark:to-indigo-950/30 rounded-2xl p-4 border border-sky-200/80 dark:border-sky-800/60 shadow-xs text-xs">
+        <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-4 border border-black/[0.08] dark:border-white/[0.10] shadow-xs text-xs">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div class="flex items-center space-x-3">
-                    <i data-lucide="zap" class="w-6 h-6 text-[#0284c7] flex-shrink-0"></i>
+                    <i data-lucide="zap" class="w-5 h-5 text-[#0284c7] dark:text-[#0A84FF] flex-shrink-0"></i>
                     <div>
-                        <strong class="font-bold text-slate-900 dark:text-white">Import Otomatis dari Proyek Shipment</strong>
+                        <strong class="font-semibold text-slate-900 dark:text-white">Import Otomatis dari Proyek Shipment</strong>
                         <p class="text-[11px] text-slate-600 dark:text-slate-300">Pilih proyek pengapalan aktif untuk mengisi seluruh data sarana pengangkut, valuasi CIF, dan pos tarif HS Code otomatis.</p>
                     </div>
                 </div>
                 <div class="w-full sm:w-72">
                     <select onchange="if(this.value) window.location.href='{{ route('bc20.create') }}?shipment_id=' + this.value; else window.location.href='{{ route('bc20.create') }}';" 
-                            class="w-full px-3 py-2 rounded-xl border border-sky-300 dark:border-sky-700 bg-white dark:bg-[#2C2C2E] font-semibold text-slate-800 dark:text-white focus:ring-2 focus:ring-[#0284c7]">
+                            class="w-full px-3 py-2 rounded-xl border border-black/15 dark:border-white/15 bg-white dark:bg-[#2C2C2E] font-medium text-slate-800 dark:text-white focus:ring-2 focus:ring-[#0284c7]">
                         <option value="">-- Pilih Proyek Shipment --</option>
                         @foreach($shipments as $s)
                             <option value="{{ $s->id }}" {{ $selectedShipment?->id === $s->id ? 'selected' : '' }}>
@@ -423,7 +423,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                                 <i data-lucide="ship" class="w-4 h-4 text-[#0284c7]"></i>
                                 <span>Bill of Lading (B/L)</span>
                             </span>
-                            <span class="text-[9px] px-1.5 py-0.5 rounded-[4px] bg-[#0284c7]/15 text-[#0284c7] font-bold">Wajib</span>
+                            <span class="text-[11px] px-1.5 py-0.5 rounded-[4px] bg-[#0284c7]/15 text-[#0284c7] font-bold">Wajib</span>
                         </div>
                         <p class="text-[11px] text-slate-500 mb-2">Diekstrak: No. BL, Kapal, Pelayaran, Kontainer, Bobot.</p>
                     </div>
@@ -445,7 +445,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                                 <i data-lucide="receipt" class="w-4 h-4 text-[#5856D6]"></i>
                                 <span>Commercial Invoice</span>
                             </span>
-                            <span class="text-[9px] px-1.5 py-0.5 rounded-[4px] bg-[#5856D6]/15 text-[#5856D6] font-bold">Wajib</span>
+                            <span class="text-[11px] px-1.5 py-0.5 rounded-[4px] bg-[#5856D6]/15 text-[#5856D6] font-bold">Wajib</span>
                         </div>
                         <p class="text-[11px] text-slate-500 mb-2">Diekstrak: Nilai FOB/CIF, Valuta, Pemasok, Termin.</p>
                     </div>
@@ -467,7 +467,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                                 <i data-lucide="package" class="w-4 h-4 text-[#34C759]"></i>
                                 <span>Packing List (P/L)</span>
                             </span>
-                            <span class="text-[9px] px-1.5 py-0.5 rounded-[4px] bg-[#34C759]/15 text-[#248A3D] dark:text-[#30D158] font-bold">Wajib</span>
+                            <span class="text-[11px] px-1.5 py-0.5 rounded-[4px] bg-[#34C759]/15 text-[#248A3D] dark:text-[#30D158] font-bold">Wajib</span>
                         </div>
                         <p class="text-[11px] text-slate-500 mb-2">Diekstrak: Rincian barang, kemasan, klasifikasi HS Code BTKI.</p>
                     </div>
@@ -537,7 +537,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                     <button type="button" 
                             @click="scanAndExtractFiles()" 
                             :disabled="scanning" 
-                            class="h-9 px-4 rounded-xl bg-[#0284c7] hover:bg-[#0066D6] text-white text-xs font-semibold inline-flex items-center justify-center gap-2 whitespace-nowrap transition-all shadow-xs active:scale-[0.98] disabled:opacity-50 cursor-pointer shrink-0">
+                            class="h-9 px-4 rounded-xl bg-[#0284c7] hover:bg-[#0066D6] text-white text-xs font-semibold inline-flex items-center justify-center gap-2 whitespace-nowrap transition-colors shadow-xs active:scale-[0.98] disabled:opacity-50 cursor-pointer shrink-0">
                         <template x-if="scanning">
                             <span class="inline-flex items-center gap-2">
                                 <svg class="animate-spin h-4 w-4 shrink-0 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
@@ -613,7 +613,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 text-xs">
                 <!-- Importir (Lokal) -->
                 <div class="p-4 rounded-xl bg-slate-50/70 dark:bg-[#2C2C2E]/60 border border-slate-200 dark:border-white/10">
-                    <span class="inline-block px-2 py-0.5 rounded bg-sky-100 dark:bg-sky-950/50 text-[#0284c7] font-bold text-[10px] mb-2">IMPORTIR (KODE 1)</span>
+                    <span class="inline-block px-2 py-0.5 rounded bg-sky-100 dark:bg-sky-950/50 text-[#0284c7] font-bold text-[11px] mb-2">IMPORTIR (KODE 1)</span>
                     <div class="space-y-2">
                         <div>
                             <label class="block text-slate-500 dark:text-slate-400 font-medium">Nama Perusahaan Importir</label>
@@ -634,7 +634,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
 
                 <!-- Supplier Luar Negeri -->
                 <div class="p-4 rounded-xl bg-slate-50/70 dark:bg-[#2C2C2E]/60 border border-slate-200 dark:border-white/10">
-                    <span class="inline-block px-2 py-0.5 rounded bg-slate-200 dark:bg-white/10 text-slate-800 dark:text-slate-200 font-bold text-[10px] mb-2">SUPPLIER / PENGIRIM (KODE 9)</span>
+                    <span class="inline-block px-2 py-0.5 rounded bg-slate-200 dark:bg-white/10 text-slate-800 dark:text-slate-200 font-bold text-[11px] mb-2">SUPPLIER / PENGIRIM (KODE 9)</span>
                     <div class="space-y-2">
                         <div>
                             <label class="block text-slate-600 dark:text-slate-300 font-semibold mb-1">Nama Supplier Luar Negeri *</label>
@@ -790,7 +790,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                             <i data-lucide="lock" class="w-3 h-3 text-slate-400"></i>
                             <span>Kurs KMK (NDPBM) Rp *</span>
                         </label>
-                        <button type="button" onclick="fetchKurs(document.getElementById('kode_valuta').value, true)" class="text-[10px] text-[#0284c7] hover:underline font-bold cursor-pointer">↻ Sync KMK</button>
+                        <button type="button" onclick="fetchKurs(document.getElementById('kode_valuta').value, true)" class="text-[11px] text-[#0284c7] hover:underline font-bold cursor-pointer">↻ Sync KMK</button>
                     </div>
                     <input type="number" step="0.01" name="ndbm_kurs" id="ndbm_kurs"
                            value="{{ old('ndbm_kurs', $activeKurs['nilai_kurs'] ?? ($selectedShipment?->ndbm_kurs ?? '')) }}"
@@ -831,12 +831,12 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                            oninput="validateCreateWeights()"
                            placeholder="0.00"
                            class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 dark:bg-[#2C2C2E] font-mono text-slate-800 dark:text-white tabular-nums" required>
-                    <div id="create_weight_warn" class="hidden text-[10px] font-bold text-rose-600 mt-1">⚠ Netto melebihi Bruto!</div>
+                    <div id="create_weight_warn" class="hidden text-[11px] font-bold text-rose-600 mt-1">⚠ Netto melebihi Bruto!</div>
                 </div>
                 <div class="p-3 rounded-xl bg-sky-50 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800/60">
-                    <span class="block text-[10px] font-bold text-[#0284c7] uppercase">Total CIF Pabean</span>
-                    <span id="cifDisplay" class="font-mono font-black text-sm text-sky-900 dark:text-sky-200 tabular-nums">{{ $selectedShipment?->currency ?? 'USD' }} {{ number_format((float) ($selectedShipment?->total_nilai_valuta ?? 0), 2, ',', '.') }}</span>
-                    <div id="cifIdrDisplay" class="text-[10px] text-sky-700 dark:text-sky-400 font-medium tabular-nums">Rp {{ number_format((float) ($selectedShipment?->total_nilai_idr ?? 0), 0, ',', '.') }}</div>
+                    <span class="block text-[11px] font-bold text-[#0284c7] uppercase">Total CIF Pabean</span>
+                    <span id="cifDisplay" class="font-mono font-semibold text-sm text-sky-900 dark:text-sky-200 tabular-nums">{{ $selectedShipment?->currency ?? 'USD' }} {{ number_format((float) ($selectedShipment?->total_nilai_valuta ?? 0), 2, ',', '.') }}</span>
+                    <div id="cifIdrDisplay" class="text-[11px] text-sky-700 dark:text-sky-400 font-medium tabular-nums">Rp {{ number_format((float) ($selectedShipment?->total_nilai_idr ?? 0), 0, ',', '.') }}</div>
                 </div>
             </div>
         </div>
@@ -887,7 +887,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                                    placeholder="8 digit HS Code (cth: 84522900)"
                                    onchange="lookupHsRow(this, {{ $idx }})"
                                    class="w-full px-3 py-1.5 rounded-lg border border-slate-200 dark:border-white/15 dark:bg-[#1C1C1E] dark:text-white font-mono" required>
-                            <div id="hs_badge_{{ $idx }}" class="hidden mt-1 p-1.5 rounded-lg text-[10px]"></div>
+                            <div id="hs_badge_{{ $idx }}" class="hidden mt-1 p-1.5 rounded-lg text-[11px]"></div>
                         </div>
                         <div class="sm:col-span-2">
                             <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Uraian Komoditas *</label>
@@ -1056,10 +1056,10 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                 if (badge) {
                     badge.classList.remove('hidden');
                     if (data.has_lartas) {
-                        badge.className = 'mt-1 p-1.5 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300 text-[10px] font-medium';
+                        badge.className = 'mt-1 p-1.5 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300 text-[11px] font-medium';
                         badge.innerHTML = `<strong>Lartas:</strong> ${data.lartas}`;
                     } else {
-                        badge.className = 'mt-1 p-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 text-[10px] font-medium';
+                        badge.className = 'mt-1 p-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 text-[11px] font-medium';
                         badge.innerHTML = `Bebas Lartas (Non-Lartas)`;
                     }
                 }
@@ -1123,10 +1123,10 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                 if (badge) {
                     badge.classList.remove('hidden');
                     if (item.has_lartas) {
-                        badge.className = 'mt-1 p-1.5 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300 text-[10px] font-medium';
+                        badge.className = 'mt-1 p-1.5 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300 text-[11px] font-medium';
                         badge.innerHTML = `<strong>Lartas (${item.lartas_category || 'Wajib Izin'}):</strong> ${item.lartas_info || 'Perlu Rekomendasi/LS'}`;
                     } else {
-                        badge.className = 'mt-1 p-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 text-[10px] font-medium';
+                        badge.className = 'mt-1 p-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 text-[11px] font-medium';
                         badge.innerHTML = `Bebas Lartas (Non-Lartas)`;
                     }
                 }
@@ -1180,7 +1180,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                 <div>
                     <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">HS Code (BTKI) *</label>
                     <input type="text" name="barang[${idx}][hs_code]" placeholder="84713020" onchange="lookupHsRow(this, ${idx})" class="w-full px-3 py-1.5 rounded-lg border border-slate-200 dark:border-white/15 dark:bg-[#1C1C1E] dark:text-white font-mono" required>
-                    <div id="hs_badge_${idx}" class="hidden mt-1 p-1.5 rounded-lg text-[10px]"></div>
+                    <div id="hs_badge_${idx}" class="hidden mt-1 p-1.5 rounded-lg text-[11px]"></div>
                 </div>
                 <div class="sm:col-span-2">
                     <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Uraian Komoditas *</label>

@@ -10,7 +10,7 @@
                 <i data-lucide="radar" class="w-3.5 h-3.5" :class="{ 'animate-spin': carrierDetecting }"></i>
                 <span x-text="carrierDetecting ? 'Mendeteksi...' : 'Deteksi Bendera &amp; Posisi Live'"></span>
             </button>
-            <span class="px-2 py-0.5 rounded-lg bg-sky-50 dark:bg-sky-950/40 text-[#0284c7] font-bold font-mono text-[10px]">
+            <span class="px-2 py-0.5 rounded-lg bg-sky-50 dark:bg-sky-950/40 text-[#0284c7] font-bold font-mono text-[11px]">
                 TRANSPORT &amp; ROUTING
             </span>
         </div>
@@ -40,7 +40,7 @@
             <div class="flex items-center justify-between mb-1">
                 <label class="block font-semibold text-slate-600 dark:text-slate-300">Bendera Sarana Pengangkut</label>
                 <button type="button" :disabled="carrierDetecting || isReadOnly" @click="detectCarrierLive()"
-                        class="text-[10px] font-semibold text-emerald-600 dark:text-emerald-400 hover:underline cursor-pointer disabled:opacity-40"
+                        class="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 hover:underline cursor-pointer disabled:opacity-40"
                         x-text="carrierDetecting ? 'Mencari...' : 'Deteksi Auto'"></button>
             </div>
             <input type="text" x-model="w.pengangkut.bendera_sarana_pengangkut"
@@ -58,7 +58,7 @@
             <div class="flex items-center justify-between mb-1">
                 <label class="block font-semibold text-slate-600 dark:text-slate-300">Kode Gudang TPS / CY Muat</label>
                 <button type="button" :disabled="isReadOnly" @click="manualTps = !manualTps"
-                        class="text-[10px] font-semibold text-[#0284c7] hover:underline cursor-pointer disabled:opacity-40"
+                        class="text-[11px] font-semibold text-[#0284c7] hover:underline cursor-pointer disabled:opacity-40"
                         x-text="manualTps ? 'Pilih Daftar' : 'Ketik Manual'"></button>
             </div>
             <select x-show="!manualTps" :disabled="isReadOnly"
@@ -89,7 +89,7 @@
              :class="carrierRadar.is_estimated ? 'bg-amber-50/70 dark:bg-amber-950/25 border-amber-200 dark:border-amber-800/50' : 'bg-emerald-50/70 dark:bg-emerald-950/25 border-emerald-200 dark:border-emerald-800/50'">
             <div class="flex items-center justify-between gap-2">
                 <span class="font-bold text-slate-800 dark:text-white" x-text="carrierRadar.status"></span>
-                <span class="px-2 py-0.5 rounded-full text-[9px] font-bold uppercase"
+                <span class="px-2 py-0.5 rounded-full text-[11px] font-bold uppercase"
                       :class="carrierRadar.is_estimated ? 'bg-amber-200/80 text-amber-900' : 'bg-emerald-200/80 text-emerald-900'"
                       x-text="carrierRadar.badge"></span>
             </div>
@@ -103,7 +103,7 @@
                     <span>Posisi: <span class="font-mono" x-text="carrierRadar.position.lat + ', ' + carrierRadar.position.lon"></span></span>
                 </template>
                 <span x-text="'ETA/ATA: ' + (carrierRadar.eta_display || '-')"></span>
-                <span class="text-[10px] text-slate-500" x-text="'Sumber: ' + (carrierRadar.source || '-')"></span>
+                <span class="text-[11px] text-slate-500" x-text="'Sumber: ' + (carrierRadar.source || '-')"></span>
             </div>
         </div>
     </template>

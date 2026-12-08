@@ -116,7 +116,7 @@
             <div class="text-lg font-bold text-slate-900 dark:text-white mt-1 truncate">
                 Rp {{ number_format($kpis['total_actual_revenue'] / 1000000, 1) }} Jt
             </div>
-            <div class="text-[10px] text-slate-400">Target: Rp {{ number_format($kpis['total_target_revenue'] / 1000000, 1) }} Jt</div>
+            <div class="text-[11px] text-slate-400">Target: Rp {{ number_format($kpis['total_target_revenue'] / 1000000, 1) }} Jt</div>
         </div>
         <div class="shrink-0 w-[56vw] max-w-[210px] sm:w-auto sm:max-w-none snap-start rounded-[14px] bg-white/80 dark:bg-[#1C1C1E]/80 border border-black/5 dark:border-white/10 p-4 shadow-sm">
             <div class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Anomali Mock GPS</div>
@@ -185,7 +185,7 @@
                                 {{ $sm['team'] }} &bull; {{ $sm['work_mode'] }}
                             </div>
                         </div>
-                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold
+                        <span class="px-2 py-0.5 rounded-full text-[11px] font-bold
                             @if($sm['status'] === 'AT_CLIENT') bg-emerald-500/15 text-emerald-600 dark:text-emerald-400
                             @elseif($sm['status'] === 'ACTIVE') bg-sky-500/15 text-sky-600 dark:text-sky-400
                             @elseif($sm['status'] === 'CHECKED_IN') bg-indigo-500/15 text-indigo-600 dark:text-indigo-400
@@ -205,7 +205,7 @@
                         </div>
                     @endif
                     @if($sm['is_mock_location'])
-                        <div class="mt-1 text-[10px] font-semibold text-rose-500">PERINGATAN: Terindikasi Mock GPS</div>
+                        <div class="mt-1 text-[11px] font-semibold text-rose-500">PERINGATAN: Terindikasi Mock GPS</div>
                     @endif
                 </div>
                 @empty
@@ -350,7 +350,7 @@
                                     <div class="w-full h-1.5 bg-slate-200 dark:bg-white/10 rounded-full mt-1 overflow-hidden">
                                         <div class="h-full bg-[#0284c7] rounded-full" style="width: {{ min(100, $row['revenue_pct']) }}%"></div>
                                     </div>
-                                    <div class="text-[10px] text-slate-400 mt-0.5">{{ $row['revenue_pct'] }}% tercapai</div>
+                                    <div class="text-[11px] text-slate-400 mt-0.5">{{ $row['revenue_pct'] }}% tercapai</div>
                                 </td>
                                 <td class="px-4 py-3">{{ $row['actual_visits'] }} / {{ $row['target_visits'] }}</td>
                                 <td class="px-4 py-3">{{ $row['actual_deals'] }} / {{ $row['target_deals'] }}</td>

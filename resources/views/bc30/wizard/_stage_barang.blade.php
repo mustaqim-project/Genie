@@ -3,7 +3,7 @@
     <div class="space-y-1.5 relative">
         <div class="flex items-center justify-between">
             <label class="block font-bold text-slate-800 dark:text-slate-100 text-xs">Lihat Database Pos Tarif Ekspor (BTKI 2022)</label>
-            <span class="text-[10px] text-slate-400 font-mono">11.574 Pos Tarif Resmi DJBC — Ketik untuk Autocomplete</span>
+            <span class="text-[11px] text-slate-400 font-mono">11.574 Pos Tarif Resmi DJBC — Ketik untuk Autocomplete</span>
         </div>
         <div class="relative">
             <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-3"></i>
@@ -28,7 +28,7 @@
              @click.away="btkiSearchOpen = false"
              x-cloak
              class="absolute left-0 right-0 top-full mt-1 z-30 bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/10 dark:border-white/15 shadow-2xl max-h-72 overflow-y-auto divide-y divide-black/5 dark:divide-white/5">
-            <div class="p-2.5 bg-slate-50 dark:bg-white/[0.04] text-[10px] font-bold text-slate-500 uppercase tracking-wider flex justify-between items-center">
+            <div class="p-2.5 bg-slate-50 dark:bg-white/[0.04] text-[11px] font-bold text-slate-500 tracking-normal flex justify-between items-center">
                 <span>Hasil Pencarian Database BTKI 2022</span>
                 <span class="text-[#0284c7]" x-text="btkiSearchResults.length + ' Pos Ditemukan'"></span>
             </div>
@@ -38,14 +38,14 @@
                     <div class="min-w-0">
                         <div class="flex items-center gap-2">
                             <span class="font-mono font-bold text-[#0284c7]" x-text="item.formatted_code || item.code"></span>
-                            <span class="px-1.5 py-0.2 rounded text-[9px] font-bold"
+                            <span class="px-1.5 py-0.2 rounded text-[11px] font-bold"
                                   :class="item.has_lartas ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'"
                                   x-text="item.has_lartas ? 'LARTAS' : 'NON LARTAS'"></span>
-                            <span class="px-1.5 py-0.2 rounded text-[10px] bg-slate-100 dark:bg-white/10 font-semibold" x-text="'BK ' + (item.duty_bk || 0) + '%'"></span>
+                            <span class="px-1.5 py-0.2 rounded text-[11px] bg-slate-100 dark:bg-white/10 font-semibold" x-text="'BK ' + (item.duty_bk || 0) + '%'"></span>
                         </div>
                         <p class="text-slate-600 dark:text-slate-300 text-[11px] mt-0.5 truncate" x-text="item.description"></p>
                     </div>
-                    <span class="text-[10px] text-slate-400 font-semibold shrink-0">Pilih &rarr;</span>
+                    <span class="text-[11px] text-slate-400 font-semibold shrink-0">Pilih &rarr;</span>
                 </div>
             </template>
         </div>
@@ -145,28 +145,28 @@
                             </button>
                         </td>
                         <td class="px-3 py-3 text-center">
-                            <span class="px-2 py-0.5 rounded-md text-[10px] font-bold"
+                            <span class="px-2 py-0.5 rounded-md text-[11px] font-bold"
                                   :class="(item.pernyataan_lartas === 'Y' || item.has_lartas) ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300' : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300'"
                                   x-text="(item.pernyataan_lartas === 'Y' || item.has_lartas) ? 'LARTAS' : 'NON'"></span>
                         </td>
                         <td class="px-3 py-3">
                             <div class="font-semibold text-slate-800 dark:text-white truncate max-w-[230px]" x-text="item.uraian || '-'"></div>
-                            <div class="text-[10px] text-slate-400" x-text="(item.merk && item.merk !== '-' ? 'Merek: ' + item.merk + ' | ' : '') + 'Daerah Asal: ' + (item.daerah_asal || '3171')"></div>
+                            <div class="text-[11px] text-slate-400" x-text="(item.merk && item.merk !== '-' ? 'Merek: ' + item.merk + ' | ' : '') + 'Daerah Asal: ' + (item.daerah_asal || '3171')"></div>
                         </td>
                         <td class="px-3 py-3 text-right font-mono tabular-nums">
                             <div>
-                                <span x-text="formatQty(item.jumlah)"></span> <span class="text-slate-400 text-[10px]" x-text="item.satuan"></span>
+                                <span x-text="formatQty(item.jumlah)"></span> <span class="text-slate-400 text-[11px]" x-text="item.satuan"></span>
                             </div>
-                            <div x-show="getCiplUnitHint(item)" class="text-[9px] text-slate-400 mt-0.5"
+                            <div x-show="getCiplUnitHint(item)" class="text-[11px] text-slate-400 mt-0.5"
                                  x-text="'CIPL: ' + getCiplUnitHint(item)"></div>
                         </td>
                         <td class="px-3 py-3 text-right font-mono tabular-nums" x-text="formatNumber(item.netto)"></td>
                         <td class="px-3 py-3 text-right font-mono font-bold tabular-nums text-slate-900 dark:text-white" x-text="formatNumber(item.fob)"></td>
-                        <td class="px-3 py-3 text-center font-mono text-[10px]">
+                        <td class="px-3 py-3 text-center font-mono text-[11px]">
                             <span class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-white/10 font-bold" x-text="(item.barang_dokumen && item.barang_dokumen.length) ? item.barang_dokumen.length : 0"></span>
                         </td>
                         <td class="px-3 py-3 text-center">
-                            <span class="px-2 py-0.5 rounded-full font-mono text-[10px] font-bold"
+                            <span class="px-2 py-0.5 rounded-full font-mono text-[11px] font-bold"
                                   :class="(item.tarif_bk > 0) ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300' : 'bg-slate-100 text-slate-600 dark:bg-white/10 dark:text-slate-400'"
                                   x-text="(item.tarif_bk || 0) + '%'">
                             </span>
@@ -198,7 +198,7 @@
     <div x-show="inlineHsIndex !== null" x-cloak
          @click.outside="closeInlineHsEditor()"
          :style="inlineHsStyle"
-         class="fixed z-[180] w-[340px] max-w-[92vw] rounded-2xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#1C1C1E] shadow-2xl overflow-hidden text-xs">
+         class="fixed z-[200] w-[340px] max-w-[92vw] rounded-2xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#1C1C1E] shadow-2xl overflow-hidden text-xs">
         <div class="px-3 py-2 bg-slate-50 dark:bg-white/[0.04] border-b border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between gap-2">
             <span class="font-bold text-slate-800 dark:text-white" x-text="'Edit HS Seri #' + ((inlineHsIndex ?? 0) + 1)"></span>
             <button type="button" @click="closeInlineHsEditor()" class="text-slate-400 hover:text-slate-700 dark:hover:text-white font-bold cursor-pointer">✕</button>
@@ -228,12 +228,12 @@
                             class="w-full text-left px-2.5 py-2 hover:bg-sky-50 dark:hover:bg-sky-950/40 transition-colors cursor-pointer">
                         <div class="flex items-center justify-between gap-2">
                             <span class="font-mono font-bold text-[#0284c7]" x-text="hsItem.clean_code || hsItem.code"></span>
-                            <span class="px-1.5 py-0.5 rounded text-[9px] font-bold"
+                            <span class="px-1.5 py-0.5 rounded text-[11px] font-bold"
                                   :class="hsItem.has_lartas ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300' : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300'"
                                   x-text="hsItem.has_lartas ? 'LARTAS' : 'NON'"></span>
                         </div>
                         <div class="text-[11px] text-slate-700 dark:text-slate-200 line-clamp-2 mt-0.5" x-text="hsItem.description"></div>
-                        <div class="text-[10px] font-mono text-slate-400 mt-0.5"
+                        <div class="text-[11px] font-mono text-slate-400 mt-0.5"
                              x-text="'BK ' + (hsItem.duty_bk ?? 0) + '%'"></div>
                     </button>
                 </template>

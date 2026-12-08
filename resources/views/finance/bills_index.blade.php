@@ -43,8 +43,8 @@
     <div class="flex gap-3 overflow-x-auto snap-x snap-mandatory no-scrollbar -mx-4 px-4 pb-1 sm:grid sm:grid-cols-2 lg:grid-cols-4 sm:overflow-visible sm:mx-0 sm:px-0 sm:pb-0 sm:gap-4 text-xs">
         <!-- Total Hutang AP -->
         <div class="snap-start shrink-0 w-[230px] sm:w-auto bg-white dark:bg-[#1C1C1E] p-5 rounded-2xl border border-slate-200/80 dark:border-white/10 shadow-xs">
-            <span class="text-slate-400 dark:text-slate-500 font-bold uppercase tracking-wider block text-[10px] mb-1">Total Hutang Berjalan (AP)</span>
-            <span class="text-2xl font-black font-mono tabular-nums text-rose-600 dark:text-rose-400">Rp {{ number_format($totalOpenAp, 0, ',', '.') }}</span>
+            <span class="text-slate-400 dark:text-slate-500 font-bold tracking-normal block text-[11px] mb-1">Total Hutang Berjalan (AP)</span>
+            <span class="text-2xl font-semibold font-mono tabular-nums text-rose-600 dark:text-rose-400">Rp {{ number_format($totalOpenAp, 0, ',', '.') }}</span>
             <div class="mt-2 text-[11px] text-slate-500 dark:text-slate-400">
                 Kewajiban pihak ketiga belum dibayar
             </div>
@@ -52,8 +52,8 @@
 
         <!-- Jatuh Tempo 7 Hari -->
         <div class="bg-white dark:bg-[#1C1C1E] p-5 rounded-2xl border border-slate-200/80 dark:border-white/10 shadow-xs">
-            <span class="text-slate-400 dark:text-slate-500 font-bold uppercase tracking-wider block text-[10px] mb-1">Jatuh Tempo &le; 7 Hari</span>
-            <span class="text-2xl font-black font-mono tabular-nums text-amber-600 dark:text-amber-400">{{ $dueIn7Days }} <span class="text-sm font-semibold text-slate-500 dark:text-slate-400">Tagihan</span></span>
+            <span class="text-slate-400 dark:text-slate-500 font-bold tracking-normal block text-[11px] mb-1">Jatuh Tempo &le; 7 Hari</span>
+            <span class="text-2xl font-semibold font-mono tabular-nums text-amber-600 dark:text-amber-400">{{ $dueIn7Days }} <span class="text-sm font-semibold text-slate-500 dark:text-slate-400">Tagihan</span></span>
             <div class="mt-2 text-[11px] text-amber-700 dark:text-amber-400 font-medium">
                 Perlu segera dijadwalkan bayar
             </div>
@@ -61,8 +61,8 @@
 
         <!-- Menunggu Approval Pimpinan -->
         <div class="bg-white dark:bg-[#1C1C1E] p-5 rounded-2xl border border-slate-200/80 dark:border-white/10 shadow-xs">
-            <span class="text-slate-400 dark:text-slate-500 font-bold uppercase tracking-wider block text-[10px] mb-1">Menunggu Approval Pimpinan</span>
-            <span class="text-2xl font-black font-mono tabular-nums text-indigo-600 dark:text-indigo-400">{{ $pendingApprovalCount }} <span class="text-sm font-semibold text-slate-500 dark:text-slate-400">Tagihan</span></span>
+            <span class="text-slate-400 dark:text-slate-500 font-bold tracking-normal block text-[11px] mb-1">Menunggu Approval Pimpinan</span>
+            <span class="text-2xl font-semibold font-mono tabular-nums text-indigo-600 dark:text-indigo-400">{{ $pendingApprovalCount }} <span class="text-sm font-semibold text-slate-500 dark:text-slate-400">Tagihan</span></span>
             <div class="mt-2 text-[11px] text-slate-500 dark:text-slate-400">
                 Nominal &gt; Rp 10.000.000 (limitAP)
             </div>
@@ -70,8 +70,8 @@
 
         <!-- Terbayar Bulan Ini -->
         <div class="bg-white dark:bg-[#1C1C1E] p-5 rounded-2xl border border-slate-200/80 dark:border-white/10 shadow-xs">
-            <span class="text-slate-400 dark:text-slate-500 font-bold uppercase tracking-wider block text-[10px] mb-1">Pencairan Terbayar Bulan Ini</span>
-            <span class="text-2xl font-black font-mono tabular-nums text-emerald-600 dark:text-emerald-400">Rp {{ number_format($totalPaidThisMonth, 0, ',', '.') }}</span>
+            <span class="text-slate-400 dark:text-slate-500 font-bold tracking-normal block text-[11px] mb-1">Pencairan Terbayar Bulan Ini</span>
+            <span class="text-2xl font-semibold font-mono tabular-nums text-emerald-600 dark:text-emerald-400">Rp {{ number_format($totalPaidThisMonth, 0, ',', '.') }}</span>
             <div class="mt-2 text-[11px] text-slate-500 dark:text-slate-400">
                 Pencairan kas & bank terverifikasi
             </div>
@@ -93,15 +93,15 @@
     <div class="inline-flex p-1 rounded-xl bg-slate-200/70 dark:bg-white/10 mb-6 text-xs font-semibold">
         <button type="button" @click="activeTab = 'list'"
                 :class="activeTab === 'list' ? 'bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'"
-                class="py-2 px-4 rounded-lg transition-all flex items-center gap-2">
+                class="py-2 px-4 rounded-lg transition-colors flex items-center gap-2">
             <span>Daftar Tagihan Vendor (Bills)</span>
-            <span class="px-2 py-0.5 rounded-full text-[10px] bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-slate-300 font-mono tabular-nums">{{ $bills->total() }}</span>
+            <span class="px-2 py-0.5 rounded-full text-[11px] bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-slate-300 font-mono tabular-nums">{{ $bills->total() }}</span>
         </button>
         <button type="button" @click="activeTab = 'aging'"
                 :class="activeTab === 'aging' ? 'bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'"
-                class="py-2 px-4 rounded-lg transition-all flex items-center gap-2">
+                class="py-2 px-4 rounded-lg transition-colors flex items-center gap-2">
             <span>Jadwal Umur Hutang (AP Aging Schedule)</span>
-            <span class="px-2 py-0.5 rounded-full text-[10px] bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 font-mono">0–90+ Hari</span>
+            <span class="px-2 py-0.5 rounded-full text-[11px] bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 font-mono">0–90+ Hari</span>
         </button>
     </div>
 
@@ -156,7 +156,7 @@
                             <tr class="hover:bg-slate-50/50 dark:hover:bg-white/[0.02]">
                                 <td class="py-3 px-4">
                                     <span class="font-mono font-bold text-slate-900 dark:text-white block">{{ $b->ref_no }}</span>
-                                    <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-slate-100 dark:bg-white/10 text-slate-700 dark:text-slate-300 mt-0.5">
+                                    <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-medium bg-slate-100 dark:bg-white/10 text-slate-700 dark:text-slate-300 mt-0.5">
                                         {{ $b->vendor_type_label }}
                                     </span>
                                 </td>
@@ -165,7 +165,7 @@
                                         <a href="{{ route('core.document.show', $b->shipment->id) }}" class="font-mono font-bold text-[#0284c7] hover:underline block">
                                             {{ $b->shipment->project_no ?? $b->shipment->shipment_number }}
                                         </a>
-                                        <span class="text-[10px] text-slate-400 dark:text-slate-500">BL: {{ $b->shipment->nomor_bl_awb ?? '-' }}</span>
+                                        <span class="text-[11px] text-slate-400 dark:text-slate-500">BL: {{ $b->shipment->nomor_bl_awb ?? '-' }}</span>
                                     @else
                                         <span class="text-slate-400 dark:text-slate-500 italic">Biaya Umum / Tanpa Job</span>
                                     @endif
@@ -173,7 +173,7 @@
                                 <td class="py-3 px-4 text-right font-mono font-bold text-slate-900 dark:text-white tabular-nums">
                                     Rp {{ number_format($b->amount, 0, ',', '.') }}
                                     @if($b->amount > \App\Http\Controllers\VendorBillController::APPROVAL_THRESHOLD)
-                                        <span class="block text-[9px] font-sans font-bold text-amber-600 dark:text-amber-400">&gt; Rp 10 Jt (Wajib Approval)</span>
+                                        <span class="block text-[11px] font-sans font-bold text-amber-600 dark:text-amber-400">&gt; Rp 10 Jt (Wajib Approval)</span>
                                     @endif
                                 </td>
                                 <td class="py-3 px-4">
@@ -185,23 +185,23 @@
                                             $diff = Carbon\Carbon::parse($b->due_date)->diffInDays(now(), false);
                                         @endphp
                                         @if($diff > 0)
-                                            <span class="text-[10px] text-rose-600 dark:text-rose-400 font-bold block tabular-nums">Lewat {{ $diff }} hari</span>
+                                            <span class="text-[11px] text-rose-600 dark:text-rose-400 font-bold block tabular-nums">Lewat {{ $diff }} hari</span>
                                         @elseif($diff >= -7)
-                                            <span class="text-[10px] text-amber-600 dark:text-amber-400 font-bold block tabular-nums">Sisa {{ abs($diff) }} hari</span>
+                                            <span class="text-[11px] text-amber-600 dark:text-amber-400 font-bold block tabular-nums">Sisa {{ abs($diff) }} hari</span>
                                         @endif
                                     @endif
                                 </td>
                                 <td class="py-3 px-4 text-center">
                                     @if($b->status === 'PAID')
-                                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
                                             LUNAS
                                         </span>
                                     @elseif($b->status === 'APPROVED')
-                                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-100 dark:bg-sky-950/50 text-sky-800 dark:text-sky-300 border border-sky-200 dark:border-sky-800">
+                                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-sky-100 dark:bg-sky-950/50 text-sky-800 dark:text-sky-300 border border-sky-200 dark:border-sky-800">
                                             DISETUJUI
                                         </span>
                                     @else
-                                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
+                                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
                                             MENUNGGU PIMPINAN
                                         </span>
                                     @endif
@@ -221,7 +221,7 @@
                                                 </button>
                                             </form>
                                         @else
-                                            <span class="text-[10px] text-slate-400 dark:text-slate-500 font-medium">Menunggu Persetujuan Pimpinan</span>
+                                            <span class="text-[11px] text-slate-400 dark:text-slate-500 font-medium">Menunggu Persetujuan Pimpinan</span>
                                         @endcan
                                     @endif
 
@@ -239,7 +239,7 @@
 
                                     @if($b->status === 'PAID')
                                         @php $p = $b->payments->first(); @endphp
-                                        <span class="text-[10px] text-slate-500 dark:text-slate-400 tabular-nums">
+                                        <span class="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
                                             Dibayar {{ $p && $p->paid_at ? $p->paid_at->format('d/m/Y') : 'Lunas' }}
                                         </span>
                                     @endif
@@ -330,8 +330,8 @@
                             <td class="py-3 px-4 text-right tabular-nums">Rp {{ number_format($g0_30, 0, ',', '.') }}</td>
                             <td class="py-3 px-4 text-right text-amber-700 dark:text-amber-400 tabular-nums">Rp {{ number_format($g31_60, 0, ',', '.') }}</td>
                             <td class="py-3 px-4 text-right text-orange-700 dark:text-orange-400 tabular-nums">Rp {{ number_format($g61_90, 0, ',', '.') }}</td>
-                            <td class="py-3 px-4 text-right text-rose-700 dark:text-rose-400 font-black tabular-nums">Rp {{ number_format($gOver90, 0, ',', '.') }}</td>
-                            <td class="py-3 px-4 text-right font-black text-rose-800 dark:text-rose-300 tabular-nums">Rp {{ number_format($grandTotal, 0, ',', '.') }}</td>
+                            <td class="py-3 px-4 text-right text-rose-700 dark:text-rose-400 font-semibold tabular-nums">Rp {{ number_format($gOver90, 0, ',', '.') }}</td>
+                            <td class="py-3 px-4 text-right font-semibold text-rose-800 dark:text-rose-300 tabular-nums">Rp {{ number_format($grandTotal, 0, ',', '.') }}</td>
                         </tr>
                     </tfoot>
                     @endif
@@ -389,7 +389,7 @@
                     <div>
                         <label for="vendor_type" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Kategori Tipe Vendor *</label>
                         <select name="vendor_type" id="vendor_type" required
-                                class="w-full px-3.5 py-2.5 border border-slate-300 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white rounded-xl text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7] transition-all font-medium">
+                                class="w-full px-3.5 py-2.5 border border-slate-300 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white rounded-xl text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7] transition-colors font-medium">
                             <option value="SHIPPING_LINE">Pelayaran (THC, DO Fee, Demurrage)</option>
                             <option value="TRUCKING">Subkon Trucking Inland Transport</option>
                             <option value="TPS">Terminal Petikemas TPS (Lift On/Off)</option>
@@ -400,7 +400,7 @@
                     <div>
                         <label for="shipment_id" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Tautkan ke Shipment / Job Order (Opsional)</label>
                         <select name="shipment_id" id="shipment_id"
-                                class="w-full px-3.5 py-2.5 border border-slate-300 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white rounded-xl text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7] transition-all">
+                                class="w-full px-3.5 py-2.5 border border-slate-300 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white rounded-xl text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7] transition-colors">
                             <option value="">-- Biaya Umum / Tanpa Kaitan Job --</option>
                             @foreach($activeShipments as $s)
                                 <option value="{{ $s->id }}">
@@ -413,21 +413,21 @@
                     <div>
                         <label for="ref_no" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Nomor Referensi Tagihan / Invoice Vendor *</label>
                         <input type="text" name="ref_no" id="ref_no" required placeholder="Contoh: INV-WANHAI-81923"
-                               class="w-full px-3.5 py-2.5 border border-slate-300 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white rounded-xl text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7] transition-all font-mono">
+                               class="w-full px-3.5 py-2.5 border border-slate-300 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white rounded-xl text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7] transition-colors font-mono">
                     </div>
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
                             <label for="amount" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Nominal Tagihan (IDR) *</label>
                             <input type="number" name="amount" id="amount" required min="1" step="0.01" placeholder="Contoh: 4500000"
-                                   class="w-full px-3.5 py-2.5 border border-slate-300 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white rounded-xl text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7] transition-all font-mono font-bold">
-                            <span class="text-[10px] text-slate-400 dark:text-slate-500 mt-1 block">&gt; Rp 10 Jt perlu approval Pimpinan</span>
+                                   class="w-full px-3.5 py-2.5 border border-slate-300 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white rounded-xl text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7] transition-colors font-mono font-bold">
+                            <span class="text-[11px] text-slate-400 dark:text-slate-500 mt-1 block">&gt; Rp 10 Jt perlu approval Pimpinan</span>
                         </div>
 
                         <div>
                             <label for="due_date" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Jatuh Tempo *</label>
                             <input type="date" name="due_date" id="due_date" required value="{{ date('Y-m-d', strtotime('+14 days')) }}"
-                                   class="w-full px-3.5 py-2.5 border border-slate-300 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white rounded-xl text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7] transition-all">
+                                   class="w-full px-3.5 py-2.5 border border-slate-300 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white rounded-xl text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7] transition-colors">
                         </div>
                     </div>
 
@@ -510,7 +510,7 @@
                         <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Nominal yang Dicairkan / Partial (IDR) *</label>
                         <input type="number" step="1" min="1" name="amount" :value="payAmount" required
                                class="w-full px-3.5 py-2.5 bg-white dark:bg-[#2C2C2E] border border-slate-300 dark:border-white/15 rounded-xl text-slate-900 dark:text-white font-mono font-bold text-xs tabular-nums">
-                        <span class="text-[10px] text-slate-400 mt-1 block">Dapat dicairkan sebagian (Partial Payment) atau penuh sesuai sisa hutang.</span>
+                        <span class="text-[11px] text-slate-400 mt-1 block">Dapat dicairkan sebagian (Partial Payment) atau penuh sesuai sisa hutang.</span>
                     </div>
 
                     <div>
@@ -521,26 +521,26 @@
                     <div>
                         <label for="account_id" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Rekening Kas / Bank Pengirim *</label>
                         <select name="account_id" id="account_id" required
-                                class="w-full px-3.5 py-2.5 border border-slate-300 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white rounded-xl text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7] transition-all font-medium">
+                                class="w-full px-3.5 py-2.5 border border-slate-300 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white rounded-xl text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7] transition-colors font-medium">
                             @foreach($bankAccounts as $acc)
                                 <option value="{{ $acc->id }}">
                                     {{ $acc->name }} (Saldo: Rp {{ number_format($acc->current_balance, 0, ',', '.') }})
                                 </option>
                             @endforeach
                         </select>
-                        <span class="text-[10px] text-slate-400 dark:text-slate-500 mt-1 block">Saldo kas/bank akan terpotong otomatis setelah konfirmasi</span>
+                        <span class="text-[11px] text-slate-400 dark:text-slate-500 mt-1 block">Saldo kas/bank akan terpotong otomatis setelah konfirmasi</span>
                     </div>
 
                     <div>
                         <label for="paid_at" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Tanggal Pencairan / Bayar *</label>
                         <input type="date" name="paid_at" id="paid_at" value="{{ date('Y-m-d') }}" required
-                               class="w-full px-3.5 py-2.5 border border-slate-300 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white rounded-xl text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7] transition-all">
+                               class="w-full px-3.5 py-2.5 border border-slate-300 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white rounded-xl text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7] transition-colors">
                     </div>
 
                     <div>
                         <label for="payment_ref" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Nomor Referensi Transfer / Bukti</label>
                         <input type="text" name="payment_ref" id="payment_ref" placeholder="Contoh: TRF-BCA-81923"
-                               class="w-full px-3.5 py-2.5 border border-slate-300 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white rounded-xl text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7] transition-all font-mono">
+                               class="w-full px-3.5 py-2.5 border border-slate-300 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white rounded-xl text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7] transition-colors font-mono">
                     </div>
                 </div>
 

@@ -17,19 +17,19 @@
 
     <div class="flex gap-3 overflow-x-auto snap-x snap-mandatory no-scrollbar -mx-4 px-4 pb-1 sm:grid sm:grid-cols-2 lg:grid-cols-4 sm:overflow-visible sm:mx-0 sm:px-0 sm:pb-0 sm:gap-4">
         <a href="{{ route('approvals.index', ['tab' => 'pending']) }}" class="snap-start shrink-0 w-[210px] sm:w-auto p-4 rounded-[16px] bg-white dark:bg-[#1C1C1E] border {{ $tab === 'pending' ? 'border-sky-600 ring-2 ring-sky-600/20' : 'border-black/5 dark:border-white/10' }} shadow-xs">
-            <div class="text-[11px] font-semibold uppercase tracking-wider text-black/50 dark:text-white/50">Menunggu Persetujuan</div>
+            <div class="text-[11px] font-semibold tracking-normal text-black/50 dark:text-white/50">Menunggu Persetujuan</div>
             <div class="text-2xl font-bold font-mono tabular-nums text-amber-600 dark:text-amber-400 mt-1">{{ $stats['pending'] }}</div>
         </a>
         <a href="{{ route('approvals.index', ['tab' => 'submitted']) }}" class="snap-start shrink-0 w-[210px] sm:w-auto p-4 rounded-[16px] bg-white dark:bg-[#1C1C1E] border {{ $tab === 'submitted' ? 'border-sky-600 ring-2 ring-sky-600/20' : 'border-black/5 dark:border-white/10' }} shadow-xs">
-            <div class="text-[11px] font-semibold uppercase tracking-wider text-black/50 dark:text-white/50">Pengajuan Saya</div>
+            <div class="text-[11px] font-semibold tracking-normal text-black/50 dark:text-white/50">Pengajuan Saya</div>
             <div class="text-2xl font-bold font-mono tabular-nums text-sky-600 dark:text-sky-400 mt-1">{{ $stats['submitted'] }}</div>
         </a>
         <a href="{{ route('approvals.index', ['tab' => 'approved']) }}" class="snap-start shrink-0 w-[210px] sm:w-auto p-4 rounded-[16px] bg-white dark:bg-[#1C1C1E] border {{ $tab === 'approved' ? 'border-sky-600 ring-2 ring-sky-600/20' : 'border-black/5 dark:border-white/10' }} shadow-xs">
-            <div class="text-[11px] font-semibold uppercase tracking-wider text-black/50 dark:text-white/50">Disetujui</div>
+            <div class="text-[11px] font-semibold tracking-normal text-black/50 dark:text-white/50">Disetujui</div>
             <div class="text-2xl font-bold font-mono tabular-nums text-emerald-600 dark:text-emerald-400 mt-1">{{ $stats['approved'] }}</div>
         </a>
         <a href="{{ route('approvals.index', ['tab' => 'rejected']) }}" class="snap-start shrink-0 w-[210px] sm:w-auto p-4 rounded-[16px] bg-white dark:bg-[#1C1C1E] border {{ $tab === 'rejected' ? 'border-sky-600 ring-2 ring-sky-600/20' : 'border-black/5 dark:border-white/10' }} shadow-xs">
-            <div class="text-[11px] font-semibold uppercase tracking-wider text-black/50 dark:text-white/50">Ditolak / Revisi</div>
+            <div class="text-[11px] font-semibold tracking-normal text-black/50 dark:text-white/50">Ditolak / Revisi</div>
             <div class="text-2xl font-bold font-mono tabular-nums text-rose-600 dark:text-rose-400 mt-1">{{ $stats['rejected'] }}</div>
         </a>
     </div>
@@ -38,7 +38,7 @@
         <div class="flex flex-wrap gap-2">
             @foreach(['pending' => 'Pending Approvals', 'submitted' => 'My Submitted', 'approved' => 'Approved', 'rejected' => 'Rejected', 'rules' => 'Approval Rules & SoD', 'history' => 'Audit History'] as $tKey => $tLabel)
                 <a href="{{ route('approvals.index', ['tab' => $tKey, 'module' => $moduleFilter]) }}"
-                   class="min-h-[40px] sm:min-h-[36px] inline-flex items-center px-3.5 py-2 rounded-xl text-xs font-semibold transition-all {{ $tab === $tKey ? 'bg-sky-600 text-white shadow-xs' : 'bg-black/[0.05] dark:bg-white/[0.08] text-slate-700 dark:text-slate-300 hover:bg-black/[0.08] dark:hover:bg-white/[0.12]' }}">
+                   class="min-h-[40px] sm:min-h-[36px] inline-flex items-center px-3.5 py-2 rounded-xl text-xs font-semibold transition-colors {{ $tab === $tKey ? 'bg-sky-600 text-white shadow-xs' : 'bg-black/[0.05] dark:bg-white/[0.08] text-slate-700 dark:text-slate-300 hover:bg-black/[0.08] dark:hover:bg-white/[0.12]' }}">
                     {{ $tLabel }}
                 </a>
             @endforeach
@@ -137,7 +137,7 @@
                         </td>
                         <td class="px-4 py-3 font-mono text-[11px]">{{ $item['approver_role'] }}</td>
                         <td class="px-4 py-3">
-                            <span class="px-2 py-0.5 rounded-lg text-[10px] font-bold uppercase {{ $item['status_bucket'] === 'PENDING' ? 'bg-amber-100 text-amber-800' : ($item['status_bucket'] === 'REJECTED' ? 'bg-rose-100 text-rose-800' : 'bg-emerald-100 text-emerald-800') }}">
+                            <span class="px-2 py-0.5 rounded-lg text-[11px] font-bold uppercase {{ $item['status_bucket'] === 'PENDING' ? 'bg-amber-100 text-amber-800' : ($item['status_bucket'] === 'REJECTED' ? 'bg-rose-100 text-rose-800' : 'bg-emerald-100 text-emerald-800') }}">
                                 {{ $item['status'] }}
                             </span>
                         </td>

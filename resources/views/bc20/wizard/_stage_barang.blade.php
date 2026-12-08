@@ -3,7 +3,7 @@
     <div class="space-y-1.5 relative">
         <div class="flex items-center justify-between">
             <label class="block font-bold text-slate-800 dark:text-slate-100 text-xs">Lihat Database Pos Tarif (BTKI 2022)</label>
-            <span class="text-[10px] text-slate-400 font-mono">11.574 Pos Tarif Resmi DJBC — Tekan untuk Autocomplete</span>
+            <span class="text-[11px] text-slate-400 font-mono">11.574 Pos Tarif Resmi DJBC — Tekan untuk Autocomplete</span>
         </div>
         <div class="relative">
             <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-3"></i>
@@ -25,21 +25,21 @@
 
         <!-- Quick Keyword Chips -->
         <div class="flex flex-wrap items-center gap-1.5 pt-0.5">
-            <span class="text-[10px] text-slate-400 font-semibold">Pencarian Cepat:</span>
+            <span class="text-[11px] text-slate-400 font-semibold">Pencarian Cepat:</span>
             <button type="button" @click="btkiSearchInput = '3824.40.00'; onBtkiSearchInput()"
-                    class="px-2 py-0.5 rounded-md bg-slate-100 hover:bg-slate-200 dark:bg-white/10 dark:hover:bg-white/20 text-[10px] font-mono text-slate-700 dark:text-slate-300 cursor-pointer transition-colors">
+                    class="px-2 py-0.5 rounded-md bg-slate-100 hover:bg-slate-200 dark:bg-white/10 dark:hover:bg-white/20 text-[11px] font-mono text-slate-700 dark:text-slate-300 cursor-pointer transition-colors">
                 3824.40.00 (PCE/Aditif Semen)
             </button>
             <button type="button" @click="btkiSearchInput = 'Aditif beton'; onBtkiSearchInput()"
-                    class="px-2 py-0.5 rounded-md bg-slate-100 hover:bg-slate-200 dark:bg-white/10 dark:hover:bg-white/20 text-[10px] text-slate-700 dark:text-slate-300 cursor-pointer transition-colors">
+                    class="px-2 py-0.5 rounded-md bg-slate-100 hover:bg-slate-200 dark:bg-white/10 dark:hover:bg-white/20 text-[11px] text-slate-700 dark:text-slate-300 cursor-pointer transition-colors">
                 Aditif Beton
             </button>
             <button type="button" @click="btkiSearchInput = 'Breaker'; onBtkiSearchInput()"
-                    class="px-2 py-0.5 rounded-md bg-slate-100 hover:bg-slate-200 dark:bg-white/10 dark:hover:bg-white/20 text-[10px] text-slate-700 dark:text-slate-300 cursor-pointer transition-colors">
+                    class="px-2 py-0.5 rounded-md bg-slate-100 hover:bg-slate-200 dark:bg-white/10 dark:hover:bg-white/20 text-[11px] text-slate-700 dark:text-slate-300 cursor-pointer transition-colors">
                 Hydraulic Breaker
             </button>
             <button type="button" @click="btkiSearchInput = 'Laptop'; onBtkiSearchInput()"
-                    class="px-2 py-0.5 rounded-md bg-slate-100 hover:bg-slate-200 dark:bg-white/10 dark:hover:bg-white/20 text-[10px] text-slate-700 dark:text-slate-300 cursor-pointer transition-colors">
+                    class="px-2 py-0.5 rounded-md bg-slate-100 hover:bg-slate-200 dark:bg-white/10 dark:hover:bg-white/20 text-[11px] text-slate-700 dark:text-slate-300 cursor-pointer transition-colors">
                 Laptop (8471.30.20)
             </button>
         </div>
@@ -49,7 +49,7 @@
              @click.away="btkiSearchOpen = false"
              x-cloak
              class="absolute left-0 right-0 top-full mt-1 z-30 bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/10 dark:border-white/15 shadow-2xl max-h-72 overflow-y-auto divide-y divide-black/5 dark:divide-white/5">
-            <div class="p-2.5 bg-slate-50 dark:bg-white/[0.04] text-[10px] font-bold text-slate-500 uppercase tracking-wider flex justify-between items-center">
+            <div class="p-2.5 bg-slate-50 dark:bg-white/[0.04] text-[11px] font-bold text-slate-500 tracking-normal flex justify-between items-center">
                 <span>Hasil Pencarian Database BTKI 2022</span>
                 <span class="text-[#0284c7]" x-text="btkiSearchResults.length + ' Pos Ditemukan'"></span>
             </div>
@@ -59,13 +59,13 @@
                     <div class="min-w-0">
                         <div class="flex items-center gap-2">
                             <span class="font-mono font-bold text-[#0284c7]" x-text="item.code"></span>
-                            <span class="px-1.5 py-0.2 rounded text-[9px] font-bold"
+                            <span class="px-1.5 py-0.2 rounded text-[11px] font-bold"
                                   :class="item.has_lartas ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'"
                                   x-text="item.has_lartas ? 'LARTAS' : 'NON LARTAS'"></span>
                         </div>
                         <p class="text-[11px] text-slate-600 dark:text-slate-300 line-clamp-1 mt-0.5" x-text="item.description"></p>
                     </div>
-                    <div class="text-right shrink-0 font-mono text-[10px] text-slate-500">
+                    <div class="text-right shrink-0 font-mono text-[11px] text-slate-500">
                         <div>BM: <strong class="text-slate-800 dark:text-white" x-text="(item.duty_bm || 0) + '%'"></strong></div>
                         <div>PPN: <strong x-text="(item.duty_ppn || 11) + '%'"></strong> <span class="mx-1">/</span> PPh: <strong x-text="(item.duty_pph || 2.5) + '%'"></strong></div>
                     </div>
@@ -188,20 +188,20 @@
                             </button>
                         </td>
                         <td class="px-3 py-3 text-center">
-                            <span class="px-2 py-0.5 rounded-md text-[10px] font-bold"
+                            <span class="px-2 py-0.5 rounded-md text-[11px] font-bold"
                                   :class="item.pernyataan_lartas === 'LARTAS' ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300' : 'bg-teal-50 text-teal-800 dark:bg-teal-950/40 dark:text-teal-300 border border-teal-200 dark:border-teal-800'"
                                   x-text="item.pernyataan_lartas || 'NON'"></span>
                         </td>
                         <td class="px-3 py-3">
                             <div class="font-semibold text-slate-900 dark:text-white uppercase" x-text="item.uraian"></div>
                             <div class="flex flex-wrap items-center gap-1 mt-1">
-                                <span class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-white/10 text-[10px] text-slate-600 dark:text-slate-300" x-text="item.merk || 'TANPA MEREK'"></span>
-                                <span class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-white/10 text-[10px] text-slate-600 dark:text-slate-300" x-text="item.tipe || 'TANPA TIPE'"></span>
-                                <span class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-white/10 text-[10px] font-mono text-slate-600 dark:text-slate-300" x-text="item.negara_asal || '-'"></span>
+                                <span class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-white/10 text-[11px] text-slate-600 dark:text-slate-300" x-text="item.merk || 'TANPA MEREK'"></span>
+                                <span class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-white/10 text-[11px] text-slate-600 dark:text-slate-300" x-text="item.tipe || 'TANPA TIPE'"></span>
+                                <span class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-white/10 text-[11px] font-mono text-slate-600 dark:text-slate-300" x-text="item.negara_asal || '-'"></span>
 
                                 <!-- Quick Smart HS Recommendation Pill -->
                                 <button type="button" @click="openHsRecommendationModal(item._origIdx)"
-                                        class="px-1.5 py-0.5 rounded bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 text-[10px] font-semibold inline-flex items-center gap-1 cursor-pointer transition-colors"
+                                        class="px-1.5 py-0.5 rounded bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer transition-colors"
                                         title="Rekomendasikan HS Code BTKI 2022 berdasarkan nama barang ini">
                                     <i data-lucide="sparkles" class="w-2.5 h-2.5"></i>
                                     <span>Cek Rekomendasi HS</span>
@@ -215,32 +215,32 @@
                             <div class="inline-flex items-center justify-center gap-1"
                                  :title="'Kode CEISA 4.0: ' + (item.satuan || 'PCE') + (getCiplUnitHint(item) ? ' • Padanan CIPL: ' + getCiplUnitHint(item) : '')">
                                 <span class="font-bold tabular-nums" x-text="formatQty(item.jumlah)"></span>
-                                <span class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-white/10 text-[10px]" x-text="item.satuan"></span>
+                                <span class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-white/10 text-[11px]" x-text="item.satuan"></span>
                             </div>
                             <div x-show="getCiplUnitHint(item)"
-                                 class="text-[9px] text-slate-400 dark:text-slate-400 mt-0.5 tracking-tight"
+                                 class="text-[11px] text-slate-400 dark:text-slate-400 mt-0.5 tracking-tight"
                                  x-text="'CIPL: ' + getCiplUnitHint(item)"></div>
                         </td>
                         <td class="px-3 py-3 text-center font-mono">
                             <span class="font-bold tabular-nums" x-text="formatInt(item.jumlah_kemasan)"></span>
-                            <span class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-white/10 text-[10px]" x-text="item.kemasan"></span>
+                            <span class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-white/10 text-[11px]" x-text="item.kemasan"></span>
                         </td>
                         <td class="px-3 py-3 text-center">
-                            <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-slate-100 dark:bg-white/10 text-[10px] font-bold text-slate-700 dark:text-slate-200">
+                            <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-slate-100 dark:bg-white/10 text-[11px] font-bold text-slate-700 dark:text-slate-200">
                                 <span x-text="item.barang_dokumen ? item.barang_dokumen.length : 1"></span>
                                 <i data-lucide="info" class="w-2.5 h-2.5 text-[#0284c7]"></i>
                             </span>
                         </td>
                         <td class="px-3 py-3 text-center">
-                            <span class="px-2 py-0.5 rounded-md bg-sky-50 dark:bg-sky-950/50 text-[#0284c7] font-mono font-bold text-[10px]" x-text="(item.tarif_ppn ?? 11) + '%'"></span>
+                            <span class="px-2 py-0.5 rounded-md bg-sky-50 dark:bg-sky-950/50 text-[#0284c7] font-mono font-bold text-[11px]" x-text="(item.tarif_ppn ?? 11) + '%'"></span>
                         </td>
                         <td class="px-3 py-3 text-center">
-                            <span class="px-2 py-0.5 rounded-md bg-sky-50 dark:bg-sky-950/50 text-[#0284c7] font-mono font-bold text-[10px]" x-text="(item.tarif_pph ?? 2.5) + '%'"></span>
+                            <span class="px-2 py-0.5 rounded-md bg-sky-50 dark:bg-sky-950/50 text-[#0284c7] font-mono font-bold text-[11px]" x-text="(item.tarif_pph ?? 2.5) + '%'"></span>
                         </td>
                         <td class="px-3 py-3 text-center">
                             <div>
-                                <span class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-white/10 font-mono font-bold text-[10px]" x-text="(item.tarif_bm ?? 0) + '%'"></span>
-                                <div class="text-[9px] text-slate-400 mt-0.5 font-mono">Data INSW</div>
+                                <span class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-white/10 font-mono font-bold text-[11px]" x-text="(item.tarif_bm ?? 0) + '%'"></span>
+                                <div class="text-[11px] text-slate-400 mt-0.5 font-mono">Data INSW</div>
                             </div>
                         </td>
                         <td class="px-3 py-3 text-center whitespace-nowrap sticky right-0 z-10 bg-white/95 dark:bg-[#1C1C1E]/95 backdrop-blur-xs border-l border-black/[0.06] dark:border-white/[0.08] shadow-[-6px_0_12px_rgba(0,0,0,0.06)]">
@@ -271,7 +271,7 @@
     <div x-show="inlineHsIndex !== null" x-cloak
          @click.outside="closeInlineHsEditor()"
          :style="inlineHsStyle"
-         class="fixed z-[180] w-[340px] max-w-[92vw] rounded-2xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#1C1C1E] shadow-2xl overflow-hidden text-xs">
+         class="fixed z-[200] w-[340px] max-w-[92vw] rounded-2xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#1C1C1E] shadow-2xl overflow-hidden text-xs">
         <div class="px-3 py-2 bg-slate-50 dark:bg-white/[0.04] border-b border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between gap-2">
             <span class="font-bold text-slate-800 dark:text-white" x-text="'Edit HS Seri #' + ((inlineHsIndex ?? 0) + 1)"></span>
             <button type="button" @click="closeInlineHsEditor()" class="text-slate-400 hover:text-slate-700 dark:hover:text-white font-bold cursor-pointer">✕</button>
@@ -301,12 +301,12 @@
                             class="w-full text-left px-2.5 py-2 hover:bg-sky-50 dark:hover:bg-sky-950/40 transition-colors cursor-pointer">
                         <div class="flex items-center justify-between gap-2">
                             <span class="font-mono font-bold text-[#0284c7]" x-text="hsItem.clean_code || hsItem.code"></span>
-                            <span class="px-1.5 py-0.5 rounded text-[9px] font-bold"
+                            <span class="px-1.5 py-0.5 rounded text-[11px] font-bold"
                                   :class="hsItem.has_lartas ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300' : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300'"
                                   x-text="hsItem.has_lartas ? 'LARTAS' : 'NON'"></span>
                         </div>
                         <div class="text-[11px] text-slate-700 dark:text-slate-200 line-clamp-2 mt-0.5" x-text="hsItem.description"></div>
-                        <div class="text-[10px] font-mono text-slate-400 mt-0.5"
+                        <div class="text-[11px] font-mono text-slate-400 mt-0.5"
                              x-text="'BM ' + (hsItem.duty_bm ?? 0) + '% • PPN ' + (hsItem.duty_ppn ?? 11) + '% • PPh ' + (hsItem.duty_pph ?? 2.5) + '%'"></div>
                     </button>
                 </template>
@@ -366,16 +366,16 @@
             <!-- Candidate Cards List -->
             <div x-show="!recommendLoading" class="space-y-3 max-h-96 overflow-y-auto custom-scrollbar pr-1">
                 <template x-for="(cand, cIdx) in recommendCandidates" :key="cand.clean_code || cIdx">
-                    <div class="p-4 rounded-2xl border transition-all"
+                    <div class="p-4 rounded-2xl border transition-colors"
                          :class="cIdx === 0 ? 'bg-amber-50/50 dark:bg-amber-950/20 border-amber-300 dark:border-amber-700/60 ring-1 ring-amber-300/50' : 'bg-white dark:bg-[#2C2C2E]/60 border-black/[0.06] dark:border-white/10'">
                         <div class="flex items-start justify-between gap-3">
                             <div>
                                 <div class="flex flex-wrap items-center gap-2">
                                     <span class="font-mono text-base font-bold text-slate-900 dark:text-white" x-text="cand.hs_code"></span>
-                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold"
+                                    <span class="px-2 py-0.5 rounded-full text-[11px] font-bold"
                                           :class="cIdx === 0 ? 'bg-amber-100 text-amber-900 dark:bg-amber-900/50 dark:text-amber-200' : 'bg-slate-100 text-slate-700 dark:bg-white/10 dark:text-slate-300'"
                                           x-text="cand.confidence_label"></span>
-                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold"
+                                    <span class="px-2 py-0.5 rounded-full text-[11px] font-bold"
                                           :class="cand.is_lartas ? 'bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300' : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300'"
                                           x-text="cand.lartas_badge"></span>
                                 </div>
@@ -397,11 +397,11 @@
                                 <span>Dasar Pertimbangan:</span>
                             </div>
                             <p class="mt-0.5" x-text="cand.rationale"></p>
-                            <div class="mt-1 text-[10px] text-slate-400 font-mono truncate" x-text="cand.legal"></div>
+                            <div class="mt-1 text-[11px] text-slate-400 font-mono truncate" x-text="cand.legal"></div>
                         </div>
 
                         <!-- Tariff Grid -->
-                        <div class="grid grid-cols-4 gap-2 mt-2 pt-2 border-t border-black/[0.05] dark:border-white/[0.05] text-[10px] text-center font-mono">
+                        <div class="grid grid-cols-4 gap-2 mt-2 pt-2 border-t border-black/[0.05] dark:border-white/[0.05] text-[11px] text-center font-mono">
                             <div class="p-1.5 rounded-lg bg-slate-100 dark:bg-white/[0.04]">
                                 <div class="text-slate-500">Bea Masuk (BM)</div>
                                 <div class="font-bold text-slate-800 dark:text-white" x-text="(cand.bm || 0) + '%'"></div>
@@ -474,8 +474,8 @@
                         </button>
                     </div>
                     <div x-show="modalHsOpen" x-cloak
-                         class="absolute left-0 right-0 sm:w-[420px] mt-1 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] shadow-xl max-h-60 overflow-y-auto z-[260] divide-y divide-slate-100 dark:divide-white/[0.06]">
-                        <div class="px-3 py-1.5 bg-slate-50 dark:bg-white/[0.04] flex items-center justify-between text-[10px] text-slate-500">
+                         class="absolute left-0 right-0 sm:w-[420px] mt-1 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] shadow-xl max-h-60 overflow-y-auto z-[210] divide-y divide-slate-100 dark:divide-white/[0.06]">
+                        <div class="px-3 py-1.5 bg-slate-50 dark:bg-white/[0.04] flex items-center justify-between text-[11px] text-slate-500">
                             <span x-text="modalHsLoading ? 'Mencari BTKI...' : ('Hasil BTKI (' + modalHsResults.length + ')')"></span>
                             <button type="button" @click="modalHsOpen = false" class="text-slate-400 hover:text-slate-700 dark:hover:text-white font-bold cursor-pointer">Tutup</button>
                         </div>
@@ -487,17 +487,17 @@
                                     class="w-full text-left px-3 py-2 hover:bg-sky-50 dark:hover:bg-sky-950/40 transition-colors cursor-pointer">
                                 <div class="flex items-center justify-between gap-2">
                                     <span class="font-mono font-bold text-xs text-[#0284c7]" x-text="hsItem.clean_code || hsItem.code"></span>
-                                    <span class="px-1.5 py-0.5 rounded text-[9px] font-bold"
+                                    <span class="px-1.5 py-0.5 rounded text-[11px] font-bold"
                                           :class="hsItem.has_lartas ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300' : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300'"
                                           x-text="hsItem.has_lartas ? 'LARTAS' : 'NON'"></span>
                                 </div>
                                 <div class="text-[11px] text-slate-700 dark:text-slate-200 line-clamp-2 mt-0.5" x-text="hsItem.description"></div>
-                                <div class="text-[10px] font-mono text-slate-400 mt-0.5"
+                                <div class="text-[11px] font-mono text-slate-400 mt-0.5"
                                      x-text="'BM ' + (hsItem.duty_bm ?? 0) + '% • PPN ' + (hsItem.duty_ppn ?? 11) + '% • PPh ' + (hsItem.duty_pph ?? 2.5) + '%'"></div>
                             </button>
                         </template>
                     </div>
-                    <p x-show="barangForm.hs_info" class="text-[10px] text-[#0284c7] mt-1 line-clamp-1" x-text="barangForm.hs_info"></p>
+                    <p x-show="barangForm.hs_info" class="text-[11px] text-[#0284c7] mt-1 line-clamp-1" x-text="barangForm.hs_info"></p>
                 </div>
                 <div class="sm:col-span-2">
                     <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Uraian Barang *</label>
@@ -554,7 +554,7 @@
                             <option :value="barangForm.satuan" x-text="barangForm.satuan"></option>
                         </template>
                     </select>
-                    <p x-show="getCiplUnitHint(barangForm)" class="text-[10px] text-slate-400 mt-1 font-mono"
+                    <p x-show="getCiplUnitHint(barangForm)" class="text-[11px] text-slate-400 mt-1 font-mono"
                        x-text="'Padanan CIPL: ' + getCiplUnitHint(barangForm)"></p>
                 </div>
                 <div>
@@ -625,13 +625,13 @@
             <div x-show="w.dokumen && w.dokumen.length > 0" class="p-3 rounded-xl bg-slate-50 dark:bg-white/[0.04] border border-black/[0.05] dark:border-white/10 space-y-2 text-xs">
                 <div class="flex items-center justify-between">
                     <label class="font-bold text-slate-700 dark:text-slate-200">Tautkan Dokumen Pelengkap / Izin Lartas / SKA (Opsional)</label>
-                    <span class="text-[10px] text-slate-400" x-text="(barangForm.barang_dokumen?.length || 0) + ' dokumen tertaut'"></span>
+                    <span class="text-[11px] text-slate-400" x-text="(barangForm.barang_dokumen?.length || 0) + ' dokumen tertaut'"></span>
                 </div>
                 <div class="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto">
                     <template x-for="dok in w.dokumen" :key="dok.seriDokumen">
                         <button type="button" @click="toggleBarangDocLink(dok.seriDokumen)"
                                 :class="isBarangDocLinked(dok.seriDokumen) ? 'bg-[#0284c7] text-white border-[#0284c7]' : 'bg-white dark:bg-[#1C1C1E] text-slate-700 dark:text-slate-300 border-slate-200 dark:border-white/15'"
-                                class="px-2.5 py-1 rounded-lg border text-[10px] font-mono font-semibold cursor-pointer transition-colors">
+                                class="px-2.5 py-1 rounded-lg border text-[11px] font-mono font-semibold cursor-pointer transition-colors">
                             <span x-text="'#' + dok.seriDokumen + ' [' + dok.kodeDokumen + '] ' + (dok.nomorDokumen || '-')"></span>
                         </button>
                     </template>

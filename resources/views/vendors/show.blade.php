@@ -46,7 +46,7 @@
     <!-- Overview Cards -->
     <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] p-5 space-y-3 text-xs">
-            <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 pb-2 border-b border-black/[0.05] dark:border-white/[0.08]">Kontak PIC &amp; Legal</div>
+            <div class="text-[11px] font-bold tracking-normal text-slate-400 pb-2 border-b border-black/[0.05] dark:border-white/[0.08]">Kontak PIC &amp; Legal</div>
             <div><span class="text-slate-400 block">Nama PIC</span><strong class="text-slate-900 dark:text-white">{{ $vendor->pic_name ?? '-' }}</strong></div>
             <div><span class="text-slate-400 block">Email Resmi</span><span class="text-sky-600 dark:text-sky-400">{{ $vendor->pic_email ?? '-' }}</span></div>
             <div><span class="text-slate-400 block">Telepon / WhatsApp</span><span class="text-slate-800 dark:text-slate-200">{{ $vendor->pic_phone ?? '-' }}</span></div>
@@ -55,14 +55,14 @@
         </div>
 
         <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] p-5 space-y-3 text-xs">
-            <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 pb-2 border-b border-black/[0.05] dark:border-white/[0.08]">Spesifikasi Layanan &amp; Armada</div>
+            <div class="text-[11px] font-bold tracking-normal text-slate-400 pb-2 border-b border-black/[0.05] dark:border-white/[0.08]">Spesifikasi Layanan &amp; Armada</div>
             <div><span class="text-slate-400 block">{{ $isTruck ? 'Jenis Armada Truk' : 'Layanan Pelayaran' }}</span><strong class="text-slate-900 dark:text-white">{{ $vendor->fleet_types ?: '-' }}</strong></div>
             <div><span class="text-slate-400 block">Area / Rute Layanan</span><span class="text-slate-800 dark:text-slate-200">{{ $vendor->service_area ?: '-' }}</span></div>
             <div><span class="text-slate-400 block">Catatan Kontrak / SLA</span><span class="text-slate-600 dark:text-slate-300 whitespace-pre-wrap">{{ $vendor->notes ?: '-' }}</span></div>
         </div>
 
         <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] p-5 space-y-3 text-xs">
-            <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 pb-2 border-b border-black/[0.05] dark:border-white/[0.08]">Rekening Pembayaran &amp; Aktivitas</div>
+            <div class="text-[11px] font-bold tracking-normal text-slate-400 pb-2 border-b border-black/[0.05] dark:border-white/[0.08]">Rekening Pembayaran &amp; Aktivitas</div>
             <div><span class="text-slate-400 block">Bank</span><strong class="text-slate-900 dark:text-white">{{ $vendor->bank_name ?? '-' }}</strong></div>
             <div><span class="text-slate-400 block">No. Rekening</span><strong class="font-mono text-slate-900 dark:text-white">{{ $vendor->bank_account_no ?? '-' }}</strong></div>
             <div><span class="text-slate-400 block">Atas Nama</span><span class="text-slate-800 dark:text-slate-200">{{ $vendor->bank_account_name ?? '-' }}</span></div>
@@ -76,11 +76,11 @@
     <!-- Riwayat Shipment -->
     <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] overflow-hidden shadow-xs">
         <div class="px-5 py-3.5 border-b border-black/[0.06] dark:border-white/[0.08]">
-            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">Riwayat Penugasan Terbaru</h2>
+            <h2 class="text-xs font-bold tracking-normal text-slate-600 dark:text-slate-300">Riwayat Penugasan Terbaru</h2>
         </div>
         <div class="overflow-x-auto">
             <table class="w-full text-left text-xs">
-                <thead class="bg-slate-50 dark:bg-white/[0.03] text-[10px] uppercase tracking-wider text-slate-500">
+                <thead class="bg-slate-50 dark:bg-white/[0.03] text-[11px] tracking-normal text-slate-500">
                     <tr>
                         <th class="px-5 py-2.5">No. Proyek</th>
                         <th class="px-5 py-2.5">No. B/L / AWB</th>
@@ -96,7 +96,7 @@
                                 <a href="{{ route('core.document.show', $shp->id) }}" class="hover:underline">{{ $shp->project_no }}</a>
                             </td>
                             <td class="px-5 py-3 font-mono">{{ $shp->nomor_bl_awb ?: '-' }}</td>
-                            <td class="px-5 py-3"><span class="px-2 py-0.5 rounded bg-slate-100 dark:bg-white/10 text-[10px] font-bold">{{ $shp->status_tahap }}</span></td>
+                            <td class="px-5 py-3"><span class="px-2 py-0.5 rounded bg-slate-100 dark:bg-white/10 text-[11px] font-bold">{{ $shp->status_tahap }}</span></td>
                             <td class="px-5 py-3 text-right font-mono text-slate-400">{{ $shp->created_at?->format('d/m/Y') }}</td>
                         </tr>
                     @empty
@@ -125,7 +125,7 @@
         </div>
         <div class="overflow-x-auto">
             <table class="w-full text-left text-xs">
-                <thead class="bg-slate-50 dark:bg-white/[0.03] text-[10px] uppercase tracking-wider text-slate-500">
+                <thead class="bg-slate-50 dark:bg-white/[0.03] text-[11px] tracking-normal text-slate-500">
                     <tr>
                         <th class="px-4 py-3">Kode & Layanan</th>
                         <th class="px-4 py-3">Rute Asal &rarr; Tujuan</th>
@@ -141,14 +141,14 @@
                     <tr>
                         <td class="px-4 py-3">
                             <span class="font-mono font-bold text-slate-900 dark:text-white">{{ $rate->rate_code }}</span>
-                            <div class="text-[10px] text-slate-500">{{ $rate->service_type }}</div>
+                            <div class="text-[11px] text-slate-500">{{ $rate->service_type }}</div>
                         </td>
                         <td class="px-4 py-3">{{ $rate->route_origin ?: '-' }} &rarr; {{ $rate->route_destination ?: '-' }}</td>
                         <td class="px-4 py-3 font-mono">{{ $rate->container_size ?: '-' }} / {{ $rate->unit }}</td>
                         <td class="px-4 py-3 text-right font-mono font-bold tabular-nums">{{ $rate->currency }} {{ number_format($rate->rate_amount, 0, ',', '.') }}</td>
                         <td class="px-4 py-3 font-mono text-[11px]">{{ $rate->valid_from ? $rate->valid_from->format('d/m/Y') : '-' }} s/d {{ $rate->valid_to ? $rate->valid_to->format('d/m/Y') : '-' }}</td>
                         <td class="px-4 py-3 text-center">
-                            <span class="inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold {{ $rate->is_active ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600' }}">{{ $rate->is_active ? 'AKTIF' : 'NONAKTIF' }}</span>
+                            <span class="inline-flex px-2 py-0.5 rounded-full text-[11px] font-bold {{ $rate->is_active ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600' }}">{{ $rate->is_active ? 'AKTIF' : 'NONAKTIF' }}</span>
                         </td>
                         <td class="px-4 py-3 text-right whitespace-nowrap space-x-1">
                             <button type="button"
@@ -166,16 +166,16 @@
                                         'valid_to' => $rate->valid_to?->format('Y-m-d') ?? '',
                                         'notes' => $rate->notes ?? '',
                                     ]) }}; showEditRateModal = true"
-                                    class="btn-apple-gray !py-1 !px-2 !text-[10px]">Edit</button>
+                                    class="btn-apple-gray !py-1 !px-2 !text-[11px]">Edit</button>
                             <form action="{{ route('vendors.rates.toggle', $rate->id) }}" method="POST" class="inline-block">
                                 @csrf
                                 @method('PATCH')
-                                <button type="submit" class="btn-apple-gray !py-1 !px-2 !text-[10px]">{{ $rate->is_active ? 'Nonaktifkan' : 'Aktifkan' }}</button>
+                                <button type="submit" class="btn-apple-gray !py-1 !px-2 !text-[11px]">{{ $rate->is_active ? 'Nonaktifkan' : 'Aktifkan' }}</button>
                             </form>
                             <form action="{{ route('vendors.rates.destroy', $rate->id) }}" method="POST" class="inline-block" onsubmit="return confirm('Hapus tarif {{ $rate->rate_code }}?');">
                                 @csrf
                                 @method('DELETE')
-                                <button type="submit" class="btn-apple-gray !py-1 !px-2 !text-[10px] text-rose-600">Hapus</button>
+                                <button type="submit" class="btn-apple-gray !py-1 !px-2 !text-[11px] text-rose-600">Hapus</button>
                             </form>
                         </td>
                     </tr>
@@ -197,7 +197,7 @@
     </datalist>
 
     <!-- Add Rate Modal -->
-    <div x-show="showAddRateModal" x-cloak class="fixed inset-0 z-[205] flex items-end sm:items-center justify-center p-0 sm:p-6">
+    <div x-show="showAddRateModal" x-cloak class="fixed inset-0 z-[210] flex items-end sm:items-center justify-center p-0 sm:p-6">
         <div class="fixed inset-0 bg-black/60 backdrop-blur-md" @click="showAddRateModal = false"></div>
         <div class="relative z-10 w-full sm:max-w-xl bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-[24px] p-5 sm:p-6 space-y-4 text-xs shadow-2xl">
             <div class="flex items-center justify-between pb-2 border-b border-black/[0.06] dark:border-white/[0.08]">
@@ -234,7 +234,7 @@
     </div>
 
     <!-- Edit Rate Modal -->
-    <div x-show="showEditRateModal" x-cloak class="fixed inset-0 z-[206] flex items-end sm:items-center justify-center p-0 sm:p-6">
+    <div x-show="showEditRateModal" x-cloak class="fixed inset-0 z-[210] flex items-end sm:items-center justify-center p-0 sm:p-6">
         <div class="fixed inset-0 bg-black/60 backdrop-blur-md" @click="showEditRateModal = false"></div>
         <div class="relative z-10 w-full sm:max-w-xl bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-[24px] p-5 sm:p-6 space-y-4 text-xs shadow-2xl">
             <div class="flex items-center justify-between pb-2 border-b border-black/[0.06] dark:border-white/[0.08]">

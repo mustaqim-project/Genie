@@ -32,7 +32,7 @@
 
         <div class="flex items-center space-x-2 text-xs">
             @if($shipment->customs_channel)
-                <span class="px-2 py-0.5 rounded font-bold uppercase font-mono text-[10px]
+                <span class="px-2 py-0.5 rounded font-bold uppercase font-mono text-[11px]
                     @if($shipment->customs_channel === 'HIJAU') bg-emerald-100 text-emerald-800 border border-emerald-300
                     @elseif($shipment->customs_channel === 'KUNING') bg-amber-100 text-amber-800 border border-amber-300
                     @else bg-rose-100 text-rose-800 border border-rose-300 @endif">
@@ -52,7 +52,7 @@
                 $isDone = $step < $currentPhase;
                 $isCurrent = $step === $currentPhase;
             @endphp
-            <div class="p-3 rounded-xl border transition-all flex flex-col justify-between
+            <div class="p-3 rounded-xl border transition-colors flex flex-col justify-between
                 @if($isCurrent) bg-sky-50/70 border-sky-300 ring-2 ring-sky-100
                 @elseif($isDone) bg-emerald-50/40 border-emerald-200
                 @else bg-slate-50/60 border-slate-200/80 @endif">
@@ -63,14 +63,14 @@
                         @else text-slate-500 @endif">
                         {{ $meta['title'] }}
                     </span>
-                    <span class="w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold font-mono
+                    <span class="w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-bold font-mono
                         @if($isDone) bg-emerald-500 text-white
                         @elseif($isCurrent) bg-sky-600 text-white
                         @else bg-slate-200 text-slate-500 @endif">
                         @if($isDone) &#10003; @else {{ $step }} @endif
                     </span>
                 </div>
-                <div class="text-[10px] text-slate-500 leading-tight">
+                <div class="text-[11px] text-slate-500 leading-tight">
                     {{ $meta['desc'] }}
                 </div>
             </div>

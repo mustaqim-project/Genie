@@ -47,14 +47,14 @@
     <!-- Rules Table -->
     <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] overflow-hidden shadow-sm">
         <div class="px-4 py-3 border-b border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between">
-            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">
+            <h2 class="text-xs font-bold tracking-normal text-slate-700 dark:text-slate-200">
                 Daftar Aturan Otomasi ({{ $rules->count() }})
             </h2>
             <span class="text-[11px] text-slate-400">Anti-duplicate SHA1 Idempotency &amp; Hourly Throttle aktif otomatis</span>
         </div>
         <div class="overflow-x-auto">
             <table class="w-full text-xs text-left">
-                <thead class="bg-slate-50 dark:bg-white/[0.03] text-[10px] uppercase tracking-wider text-slate-500">
+                <thead class="bg-slate-50 dark:bg-white/[0.03] text-[11px] tracking-normal text-slate-500">
                     <tr>
                         <th class="px-4 py-2.5">Nama Rule &amp; Event</th>
                         <th class="px-4 py-2.5">Modul / Akun</th>
@@ -69,10 +69,10 @@
                         <tr class="hover:bg-slate-50/70 dark:hover:bg-white/[0.02]">
                             <td class="px-4 py-3">
                                 <div class="font-bold text-slate-900 dark:text-white">{{ $rule->name }}</div>
-                                <div class="text-[10px] font-mono text-slate-400 mt-0.5">{{ $rule->trigger_event }} ({{ $rule->code }})</div>
+                                <div class="text-[11px] font-mono text-slate-400 mt-0.5">{{ $rule->trigger_event }} ({{ $rule->code }})</div>
                             </td>
                             <td class="px-4 py-3">
-                                <span class="px-2 py-0.5 rounded bg-blue-500/10 text-blue-700 dark:text-blue-300 font-bold uppercase text-[10px]">
+                                <span class="px-2 py-0.5 rounded bg-blue-500/10 text-blue-700 dark:text-blue-300 font-bold uppercase text-[11px]">
                                     {{ $rule->source_module }}
                                 </span>
                                 <div class="text-[11px] text-slate-500 mt-1">{{ $rule->account->email_address ?? '-' }}</div>
@@ -84,13 +84,13 @@
                                 <div>Limit: <strong>{{ $rule->rate_limit_per_hour }}/jam</strong></div>
                                 <form action="{{ route('email-center.automations.toggle-approval', $rule->id) }}" method="POST" class="inline">
                                     @csrf
-                                    <button type="submit" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold border transition-colors {{ $rule->requires_approval ? 'bg-amber-500/12 text-amber-700 dark:text-amber-300 border-amber-500/25' : 'bg-sky-500/12 text-sky-700 dark:text-sky-300 border-sky-500/25' }}">
+                                    <button type="submit" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold border transition-colors {{ $rule->requires_approval ? 'bg-amber-500/12 text-amber-700 dark:text-amber-300 border-amber-500/25' : 'bg-sky-500/12 text-sky-700 dark:text-sky-300 border-sky-500/25' }}">
                                         {{ $rule->requires_approval ? 'Wajib Approval (Approve = Kirim)' : 'Otomatis Tanpa Antrian' }}
                                     </button>
                                 </form>
                             </td>
                             <td class="px-4 py-3">
-                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold {{ $rule->is_active ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : 'bg-slate-200 dark:bg-white/10 text-slate-600 dark:text-slate-300' }}">
+                                <span class="px-2 py-0.5 rounded-full text-[11px] font-bold {{ $rule->is_active ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : 'bg-slate-200 dark:bg-white/10 text-slate-600 dark:text-slate-300' }}">
                                     {{ $rule->is_active ? 'AKTIF' : 'NONAKTIF' }}
                                 </span>
                             </td>
@@ -117,13 +117,13 @@
     <!-- Execution & Pending Approval Logs -->
     <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] overflow-hidden shadow-sm">
         <div class="px-4 py-3 border-b border-black/[0.06] dark:border-white/[0.08]">
-            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">
+            <h2 class="text-xs font-bold tracking-normal text-slate-700 dark:text-slate-200">
                 Riwayat Eksekusi &amp; Antrian Approval ({{ $logs->count() }})
             </h2>
         </div>
         <div class="overflow-x-auto">
             <table class="w-full text-xs text-left">
-                <thead class="bg-slate-50 dark:bg-white/[0.03] text-[10px] uppercase tracking-wider text-slate-500">
+                <thead class="bg-slate-50 dark:bg-white/[0.03] text-[11px] tracking-normal text-slate-500">
                     <tr>
                         <th class="px-4 py-2.5">Waktu</th>
                         <th class="px-4 py-2.5">Rule / Event</th>
@@ -136,14 +136,14 @@
                 <tbody class="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
                     @forelse($logs as $log)
                         <tr>
-                            <td class="px-4 py-2.5 font-mono text-[10px] text-slate-400">{{ $log->created_at->format('d M Y H:i') }}</td>
+                            <td class="px-4 py-2.5 font-mono text-[11px] text-slate-400">{{ $log->created_at->format('d M Y H:i') }}</td>
                             <td class="px-4 py-2.5">
                                 <div class="font-semibold text-slate-800 dark:text-white">{{ $log->rule->name ?? '-' }}</div>
-                                <div class="text-[10px] font-mono text-slate-400">{{ $log->trigger_event }}</div>
+                                <div class="text-[11px] font-mono text-slate-400">{{ $log->trigger_event }}</div>
                             </td>
                             <td class="px-4 py-2.5">{{ $log->recipient ?: '-' }}</td>
                             <td class="px-4 py-2.5">
-                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold {{ $log->status === 'SENT' ? 'bg-emerald-500/15 text-emerald-700' : ($log->status === 'PENDING_APPROVAL' ? 'bg-amber-500/15 text-amber-700' : ($log->status === 'FAILED' ? 'bg-rose-500/15 text-rose-700' : 'bg-slate-200 text-slate-600')) }}">
+                                <span class="px-2 py-0.5 rounded-full text-[11px] font-bold {{ $log->status === 'SENT' ? 'bg-emerald-500/15 text-emerald-700' : ($log->status === 'PENDING_APPROVAL' ? 'bg-amber-500/15 text-amber-700' : ($log->status === 'FAILED' ? 'bg-rose-500/15 text-rose-700' : 'bg-slate-200 text-slate-600')) }}">
                                     {{ $log->status }}
                                 </span>
                             </td>
@@ -161,7 +161,7 @@
                                         </form>
                                     </div>
                                 @else
-                                    <span class="text-[10px] text-slate-400">-</span>
+                                    <span class="text-[11px] text-slate-400">-</span>
                                 @endif
                             </td>
                         </tr>
@@ -257,10 +257,10 @@
     </div>
 
     <template x-if="editRule">
-        <div class="fixed inset-0 z-[201] flex items-center justify-center p-4">
-            <div class="fixed inset-0 bg-black/60 backdrop-blur-md" @click="editRule = null"></div>
-            <div class="relative z-10 w-full max-w-lg bg-white dark:bg-[#1C1C1E] rounded-2xl p-5 space-y-3 text-xs shadow-2xl">
-                <h3 class="text-sm font-bold">Edit Rule Otomasi Email</h3>
+        <div class="fixed inset-0 z-[210] flex items-end sm:items-center justify-center p-0 sm:p-4">
+            <div class="fixed inset-0 bg-black/55 backdrop-blur-md" @click="editRule = null"></div>
+            <div class="relative z-10 w-full sm:max-w-2xl max-h-[94vh] sm:max-h-[90vh] overflow-y-auto bg-white dark:bg-[#1C1C1E] border border-black/[0.08] dark:border-white/[0.10] rounded-t-[28px] sm:rounded-[22px] p-5 sm:p-6 pb-24 sm:pb-6 space-y-3 text-xs shadow-2xl">
+                <h3 class="text-sm font-semibold text-black dark:text-white">Edit Rule Otomasi Email</h3>
                 <form :action="'/email-center/automations/' + editRule.id" method="POST" class="space-y-3">@csrf @method('PUT')
                     <input type="text" name="name" x-model="editRule.name" required class="input-apple !h-9 !text-xs w-full">
                     <div class="grid grid-cols-2 gap-2">

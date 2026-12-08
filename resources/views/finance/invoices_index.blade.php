@@ -275,50 +275,50 @@ window.invoiceBuilderApp = function invoiceBuilderApp() {
     <!-- Apple HIG Bento Grid KPI Summary (Horizontal Snap Slider Mobile + Grid Desktop) -->
     <div class="flex gap-3 overflow-x-auto snap-x snap-mandatory no-scrollbar -mx-4 px-4 pb-1 sm:grid sm:grid-cols-2 lg:grid-cols-4 sm:overflow-visible sm:mx-0 sm:px-0 sm:pb-0 sm:gap-4">
         <!-- KPI 1: Total Invoice -->
-        <div class="p-5 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] shadow-xs flex items-center gap-3.5 hover:border-[#0284c7]/30 transition-all">
+        <div class="p-5 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] shadow-xs flex items-center gap-3.5 hover:border-[#0284c7]/30 transition-colors">
             <div class="w-10 h-10 rounded-xl bg-[#0284c7]/10 text-[#0284c7] flex items-center justify-center shrink-0">
                 <i data-lucide="file-text" class="w-5 h-5"></i>
             </div>
             <div class="min-w-0 flex-1">
-                <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Total Invoice</div>
+                <div class="text-[11px] font-semibold tracking-normal text-slate-500 dark:text-slate-400">Total Invoice</div>
                 <div class="text-xl font-bold text-slate-900 dark:text-white font-mono tabular-nums">{{ $stats['total'] ?? $invoices->total() }}</div>
-                <div class="text-[10px] text-slate-400 dark:text-slate-500">Seluruh berkas terbit</div>
+                <div class="text-[11px] text-slate-400 dark:text-slate-500">Seluruh berkas terbit</div>
             </div>
         </div>
 
         <!-- KPI 2: Lunas (Paid) -->
-        <div class="p-5 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] shadow-xs flex items-center gap-3.5 hover:border-emerald-500/30 transition-all">
+        <div class="p-5 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] shadow-xs flex items-center gap-3.5 hover:border-emerald-500/30 transition-colors">
             <div class="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
                 <i data-lucide="check-circle-2" class="w-5 h-5"></i>
             </div>
             <div class="min-w-0 flex-1">
-                <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Lunas (Paid)</div>
+                <div class="text-[11px] font-semibold tracking-normal text-slate-500 dark:text-slate-400">Lunas (Paid)</div>
                 <div class="text-xl font-bold text-emerald-600 dark:text-emerald-400 font-mono tabular-nums">{{ $stats['paid'] ?? 0 }}</div>
-                <div class="text-[10px] text-slate-400 dark:text-slate-500">Pembayaran terverifikasi</div>
+                <div class="text-[11px] text-slate-400 dark:text-slate-500">Pembayaran terverifikasi</div>
             </div>
         </div>
 
         <!-- KPI 3: Menunggu Pelunasan -->
-        <div class="p-5 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] shadow-xs flex items-center gap-3.5 hover:border-amber-500/30 transition-all">
+        <div class="p-5 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] shadow-xs flex items-center gap-3.5 hover:border-amber-500/30 transition-colors">
             <div class="w-10 h-10 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
                 <i data-lucide="clock" class="w-5 h-5"></i>
             </div>
             <div class="min-w-0 flex-1">
-                <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Menunggu Bayar</div>
+                <div class="text-[11px] font-semibold tracking-normal text-slate-500 dark:text-slate-400">Menunggu Bayar</div>
                 <div class="text-xl font-bold text-amber-600 dark:text-amber-400 font-mono tabular-nums">{{ $stats['unpaid'] ?? 0 }}</div>
-                <div class="text-[10px] text-slate-400 dark:text-slate-500">Piutang belum tertagih</div>
+                <div class="text-[11px] text-slate-400 dark:text-slate-500">Piutang belum tertagih</div>
             </div>
         </div>
 
         <!-- KPI 4: Total Nilai Tagihan -->
-        <div class="p-5 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] shadow-xs flex items-center gap-3.5 hover:border-purple-500/30 transition-all">
+        <div class="p-5 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] shadow-xs flex items-center gap-3.5 hover:border-purple-500/30 transition-colors">
             <div class="w-10 h-10 rounded-xl bg-purple-500/10 text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0">
                 <i data-lucide="receipt" class="w-5 h-5"></i>
             </div>
             <div class="min-w-0 flex-1">
-                <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Total Nilai Tagihan</div>
+                <div class="text-[11px] font-semibold tracking-normal text-slate-500 dark:text-slate-400">Total Nilai Tagihan</div>
                 <div class="text-base font-bold text-purple-600 dark:text-purple-400 font-mono tabular-nums truncate">Rp {{ number_format($stats['total_amount'] ?? 0, 0, ',', '.') }}</div>
-                <div class="text-[10px] text-slate-400 dark:text-slate-500">Akumulasi seluruh invoice</div>
+                <div class="text-[11px] text-slate-400 dark:text-slate-500">Akumulasi seluruh invoice</div>
             </div>
         </div>
     </div>
@@ -376,7 +376,7 @@ window.invoiceBuilderApp = function invoiceBuilderApp() {
 
         <div class="overflow-x-auto custom-scrollbar relative">
             <table class="w-full text-left border-separate border-spacing-0 min-w-max whitespace-nowrap">
-                <thead class="bg-black/[0.02] dark:bg-white/[0.02] text-slate-500 dark:text-slate-400 font-semibold uppercase text-[10px] tracking-wider border-b border-black/[0.06] dark:border-white/[0.06]">
+                <thead class="bg-black/[0.02] dark:bg-white/[0.02] text-slate-500 dark:text-slate-400 font-semibold text-[11px] tracking-normal border-b border-black/[0.06] dark:border-white/[0.06]">
                     <tr>
                         <th class="py-3 px-4 cursor-pointer hover:text-slate-800 dark:hover:text-white transition-colors" @click="sortBy(0, 'string', $event)">
                             <div class="flex items-center gap-1">
@@ -408,11 +408,11 @@ window.invoiceBuilderApp = function invoiceBuilderApp() {
                             <td class="py-3.5 px-4 font-mono" data-sort-value="{{ $inv->invoice_number ?? $inv->invoice_no }}">
                                 <a href="{{ route('finance.invoices.show', $inv->id) }}" class="font-bold text-[#0284c7] hover:underline inline-flex items-center gap-1.5">
                                     <span>{{ $inv->invoice_number ?? $inv->invoice_no }}</span>
-                                    <span class="px-1.5 py-0.5 rounded text-[9px] font-bold uppercase {{ ($inv->invoice_type ?? 'JASA') === 'REMBES' ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300' : 'bg-sky-500/15 text-sky-700 dark:text-sky-300' }}">
+                                    <span class="px-1.5 py-0.5 rounded text-[11px] font-bold uppercase {{ ($inv->invoice_type ?? 'JASA') === 'REMBES' ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300' : 'bg-sky-500/15 text-sky-700 dark:text-sky-300' }}">
                                         {{ $inv->invoice_type ?? 'JASA' }}
                                     </span>
                                 </a>
-                                <div class="text-[10px] text-slate-400 dark:text-slate-500 font-sans mt-0.5 tabular-nums">{{ $inv->invoice_date ? $inv->invoice_date->format('d/m/Y') : '-' }}</div>
+                                <div class="text-[11px] text-slate-400 dark:text-slate-500 font-sans mt-0.5 tabular-nums">{{ $inv->invoice_date ? $inv->invoice_date->format('d/m/Y') : '-' }}</div>
                             </td>
                             <td class="py-3.5 px-4 font-semibold text-slate-800 dark:text-slate-200">
                                 {{ $inv->client->name ?? '-' }}
@@ -426,30 +426,30 @@ window.invoiceBuilderApp = function invoiceBuilderApp() {
                             <td class="py-3.5 px-4 text-right font-mono font-bold text-slate-900 dark:text-white tabular-nums" data-sort-value="{{ $inv->total_amount ?? $inv->total_tagihan_idr ?? 0 }}">
                                 Rp {{ number_format($inv->sisa_tagihan_idr ?? $inv->total_amount ?? $inv->total_tagihan_idr ?? 0, 0, ',', '.') }}
                                 @if(!empty($inv->deposit_deducted_idr) && $inv->deposit_deducted_idr > 0)
-                                    <div class="text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold font-sans mt-0.5">
+                                    <div class="text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold font-sans mt-0.5">
                                         - Potong Deposit: Rp {{ number_format($inv->deposit_deducted_idr, 0, ',', '.') }}
                                     </div>
                                 @endif
                             </td>
                             <td class="py-3.5 px-4 text-center">
                                 @if($inv->status === 'PAID')
-                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-200/80">
+                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-200/80">
                                         <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> LUNAS
                                     </span>
                                 @elseif($inv->status === 'VOID')
-                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 dark:bg-white/10 text-slate-500 dark:text-slate-400 border border-slate-200">
+                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 dark:bg-white/10 text-slate-500 dark:text-slate-400 border border-slate-200">
                                         <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span> VOID
                                     </span>
                                 @elseif($inv->status === 'PARTIALLY_PAID')
-                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-400 border border-sky-200/80">
+                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-400 border border-sky-200/80">
                                         <span class="w-1.5 h-1.5 rounded-full bg-sky-500"></span> PARSIAL
                                     </span>
                                 @elseif($inv->jatuh_tempo && $inv->jatuh_tempo->isPast())
-                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-400 border border-rose-200/80">
+                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-400 border border-rose-200/80">
                                         <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span> JATUH TEMPO
                                     </span>
                                 @else
-                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-400 border border-amber-200/80">
+                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-400 border border-amber-200/80">
                                         <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> MENUNGGU
                                     </span>
                                 @endif
@@ -561,14 +561,14 @@ window.invoiceBuilderApp = function invoiceBuilderApp() {
                 <button type="button"
                         @click="switchSourceMode('project')"
                         :class="sourceMode === 'project' ? 'bg-white dark:bg-[#2C2C2E] text-[#0284c7] shadow-xs font-bold' : 'text-slate-600 dark:text-slate-400 font-medium'"
-                        class="py-2 px-3 rounded-xl text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer">
+                        class="py-2 px-3 rounded-xl text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer">
                     <i data-lucide="folder-kanban" class="w-3.5 h-3.5"></i>
                     <span>Ambil dari Project &amp; Pengeluaran</span>
                 </button>
                 <button type="button"
                         @click="switchSourceMode('standalone')"
                         :class="sourceMode === 'standalone' ? 'bg-white dark:bg-[#2C2C2E] text-[#0284c7] shadow-xs font-bold' : 'text-slate-600 dark:text-slate-400 font-medium'"
-                        class="py-2 px-3 rounded-xl text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer">
+                        class="py-2 px-3 rounded-xl text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer">
                     <i data-lucide="file-plus-2" class="w-3.5 h-3.5"></i>
                     <span>Buat Invoice Mandiri (Custom Item)</span>
                 </button>
@@ -609,7 +609,7 @@ window.invoiceBuilderApp = function invoiceBuilderApp() {
                         <div class="flex flex-wrap items-center justify-between gap-2">
                             <div class="font-bold text-slate-800 dark:text-white text-[11px] flex items-center gap-2">
                                 <span>Pengeluaran Tercatat di Project</span>
-                                <span class="px-2 py-0.5 rounded-full bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/10 font-mono text-[10px]" x-text="projectExpenses.length + ' pos'"></span>
+                                <span class="px-2 py-0.5 rounded-full bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/10 font-mono text-[11px]" x-text="projectExpenses.length + ' pos'"></span>
                             </div>
                             <div class="flex flex-wrap items-center gap-2 text-[11px]">
                                 <label class="inline-flex items-center gap-1 cursor-pointer text-slate-600 dark:text-slate-300">
@@ -639,7 +639,7 @@ window.invoiceBuilderApp = function invoiceBuilderApp() {
                                         <input type="checkbox" :value="exp.uid" x-model="selectedExpenseUids" class="mt-0.5 rounded text-[#0284c7]">
                                         <div class="min-w-0">
                                             <div class="font-semibold text-slate-800 dark:text-slate-100 truncate" x-text="exp.description"></div>
-                                            <div class="flex flex-wrap items-center gap-1.5 mt-0.5 text-[10px]">
+                                            <div class="flex flex-wrap items-center gap-1.5 mt-0.5 text-[11px]">
                                                 <span class="px-1.5 py-0.2 rounded bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-slate-300 font-medium" x-text="exp.source_label"></span>
                                                 <span :class="exp.line_kind === 'REMBES' ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300' : 'bg-sky-500/15 text-sky-700 dark:text-sky-300'" class="px-1.5 py-0.2 rounded font-bold" x-text="exp.line_kind"></span>
                                                 <template x-if="exp.already_billed">
@@ -728,22 +728,22 @@ window.invoiceBuilderApp = function invoiceBuilderApp() {
                                 <input type="hidden" :name="'items[' + idx + '][cost_item_id]'" :value="item.cost_item_id">
                                 <input type="hidden" :name="'items[' + idx + '][cost_bucket]'" :value="item.cost_bucket">
                                 <div class="sm:col-span-5">
-                                    <label class="block text-[10px] font-semibold text-slate-500 dark:text-slate-400 mb-0.5">Deskripsi Item *</label>
+                                    <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-0.5">Deskripsi Item *</label>
                                     <input type="text" :name="'items[' + idx + '][description]'" x-model="item.description" required placeholder="Contoh: Jasa PPJK / Talangan Bea Masuk / Trucking" class="w-full px-3 py-1.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white text-xs">
                                 </div>
                                 <div class="sm:col-span-2">
-                                    <label class="block text-[10px] font-semibold text-slate-500 dark:text-slate-400 mb-0.5">Kategori</label>
+                                    <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-0.5">Kategori</label>
                                     <select :name="'items[' + idx + '][line_kind]'" x-model="item.line_kind" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white text-xs font-semibold">
                                         <option value="JASA">JASA (PPN)</option>
                                         <option value="REMBES">REMBES (Non-PPN)</option>
                                     </select>
                                 </div>
                                 <div class="sm:col-span-1">
-                                    <label class="block text-[10px] font-semibold text-slate-500 dark:text-slate-400 mb-0.5">Qty</label>
+                                    <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-0.5">Qty</label>
                                     <input type="number" step="0.01" min="0.01" :name="'items[' + idx + '][qty]'" x-model.number="item.qty" class="w-full px-2 py-1.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white text-xs font-mono">
                                 </div>
                                 <div class="sm:col-span-3">
-                                    <label class="block text-[10px] font-semibold text-slate-500 dark:text-slate-400 mb-0.5">Harga Satuan (IDR) *</label>
+                                    <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-0.5">Harga Satuan (IDR) *</label>
                                     <input type="number" step="any" min="0" :name="'items[' + idx + '][unit_price_idr]'" x-model.number="item.unit_price_idr" required class="w-full px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white text-xs font-mono">
                                 </div>
                                 <div class="sm:col-span-1 flex items-center justify-between sm:justify-end gap-1">
@@ -852,7 +852,7 @@ window.invoiceBuilderApp = function invoiceBuilderApp() {
                         <i data-lucide="badge-check" class="w-3.5 h-3.5 text-emerald-600"></i>
                         <span>Divisi Pengirim: <strong>Finance &amp; Penagihan</strong></span>
                     </span>
-                    <span class="px-2 py-0.5 rounded-md font-mono text-[10px] font-bold bg-emerald-200/80 dark:bg-emerald-900/60 text-emerald-900 dark:text-emerald-200">
+                    <span class="px-2 py-0.5 rounded-md font-mono text-[11px] font-bold bg-emerald-200/80 dark:bg-emerald-900/60 text-emerald-900 dark:text-emerald-200">
                         {{ \App\Models\SystemSetting::get('email_finance_from_address', 'finance@genie-logistics.id') }}
                     </span>
                 </div>
@@ -877,7 +877,7 @@ window.invoiceBuilderApp = function invoiceBuilderApp() {
                 <div>
                     <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Email Finance Klien Penerima <span class="text-rose-500">*</span></label>
                     <input type="email" name="recipient_email" x-model="mailTarget.email" required placeholder="finance@klien.com" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white font-mono text-xs focus:ring-2 focus:ring-emerald-500 focus:outline-none">
-                    <p class="text-[10px] text-slate-400 mt-1">Dapat disesuaikan ke alamat email departemen AP (Accounts Payable) klien.</p>
+                    <p class="text-[11px] text-slate-400 mt-1">Dapat disesuaikan ke alamat email departemen AP (Accounts Payable) klien.</p>
                 </div>
 
                 <div>
@@ -897,7 +897,7 @@ window.invoiceBuilderApp = function invoiceBuilderApp() {
                             <i data-lucide="external-link" class="w-3 h-3"></i>
                         </a>
                     </div>
-                    <div class="text-[10px] text-slate-500 dark:text-slate-400 font-mono">
+                    <div class="text-[11px] text-slate-500 dark:text-slate-400 font-mono">
                         {{ \Illuminate\Support\Str::limit(\App\Models\SystemSetting::get('email_finance_bank_info', 'Bank Mandiri: 141-00-9876543-2 a/n PT GENIE LOGISTIK INDONESIA'), 90) }}
                     </div>
                 </div>

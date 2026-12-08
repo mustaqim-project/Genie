@@ -5,16 +5,16 @@
 <!-- ============================================================== -->
 
 @php
-    $navLinkBase = 'flex items-center gap-2.5 rounded-[10px] font-medium transition-all group min-h-[36px] active:scale-[0.98]';
-    $navLinkActive = 'bg-[#0284c7] text-white font-semibold shadow-[0_2px_8px_rgba(2,132,199,0.30)]';
+    $navLinkBase = 'flex items-center gap-2.5 rounded-[10px] font-medium transition-colors group min-h-[36px] active:scale-[0.98]';
+    $navLinkActive = 'bg-[#0284c7] dark:bg-[#0A84FF] text-white font-medium';
     $navLinkIdle = 'text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-black/[0.04] dark:hover:bg-white/[0.06]';
 
-    $navGroupBase = 'flex items-center rounded-[10px] font-medium transition-all group min-h-[36px] cursor-pointer active:scale-[0.98]';
+    $navGroupBase = 'flex items-center rounded-[10px] font-medium transition-colors group min-h-[36px] cursor-pointer active:scale-[0.98]';
     $navGroupActive = 'bg-black/[0.05] dark:bg-white/[0.06] text-slate-900 dark:text-white font-semibold';
     $navGroupIdle = 'text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-black/[0.04] dark:hover:bg-white/[0.06]';
 
-    $subLinkBase = 'flex items-center gap-2 px-2.5 py-1.5 rounded-[8px] text-[12px] leading-snug font-medium transition-all active:scale-[0.98]';
-    $subLinkActive = 'bg-[#0284c7] text-white font-semibold shadow-[0_1.5px_4px_rgba(2,132,199,0.28)]';
+    $subLinkBase = 'flex items-center gap-2 px-2.5 py-1.5 rounded-[8px] text-[12px] leading-snug font-medium transition-colors active:scale-[0.98]';
+    $subLinkActive = 'bg-[#0284c7] dark:bg-[#0A84FF] text-white font-medium';
     $subLinkIdle = 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-black/[0.04] dark:hover:bg-white/[0.05]';
 
     $u = auth()->user();
@@ -33,7 +33,7 @@
      x-transition:leave="transition-opacity ease-in duration-200"
      x-transition:leave-start="opacity-100"
      x-transition:leave-end="opacity-0"
-     class="fixed inset-0 bg-black/50 backdrop-blur-sm z-40 lg:hidden"
+     class="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 lg:hidden"
      @click="sidebarOpen = false"></div>
 
 <!-- Sidebar Container -->
@@ -43,23 +43,23 @@
            'lg:w-[272px]': !sidebarCollapsed,
            'lg:w-[68px] is-collapsed': sidebarCollapsed
        }"
-       class="app-sidebar fixed inset-y-0 left-0 z-40 flex flex-col bg-white/95 dark:bg-[#1C1C1E]/95 backdrop-blur-2xl border-r border-black/[0.08] dark:border-white/[0.08] text-black/80 dark:text-white/80 transition-all duration-250 ease-out h-screen max-h-screen w-[272px] max-w-[85vw] flex-shrink-0 shadow-xl lg:shadow-none select-none overflow-x-hidden">
+       class="app-sidebar fixed inset-y-0 left-0 z-50 flex flex-col bg-white/95 dark:bg-[#1C1C1E]/95 backdrop-blur-2xl border-r border-black/[0.08] dark:border-white/[0.08] text-black/80 dark:text-white/80 transition-[transform,width] duration-250 ease-out h-screen max-h-screen w-[272px] max-w-[85vw] flex-shrink-0 shadow-xl lg:shadow-none select-none overflow-x-hidden">
 
     <!-- 1. APPLE macOS STYLE HEADER & BRAND LOGO -->
     <div :class="sidebarCollapsed ? 'lg:h-auto lg:py-3 lg:px-0 lg:flex-col lg:gap-2 lg:justify-center' : 'h-14 px-3.5 justify-between'"
-         class="flex items-center border-b border-black/[0.06] dark:border-white/[0.08] bg-white/40 dark:bg-white/[0.02] shrink-0 transition-all duration-200">
+         class="flex items-center border-b border-black/[0.06] dark:border-white/[0.08] bg-white/40 dark:bg-white/[0.02] shrink-0 transition-colors duration-200">
         <a href="{{ ($isSuper || $u->hasPermission('dashboard.view')) ? route('dashboard') : route('hrm.portal') }}"
            :class="sidebarCollapsed ? 'lg:justify-center' : ''"
            class="flex items-center gap-2.5 overflow-hidden group min-w-0">
-            <div class="w-8 h-8 rounded-[9px] bg-gradient-to-tr from-[#0284c7] to-[#5856D6] flex items-center justify-center text-white font-bold shadow-xs flex-shrink-0">
+            <div class="w-8 h-8 rounded-[9px] bg-[#0284c7] dark:bg-[#0A84FF] flex items-center justify-center text-white font-semibold flex-shrink-0">
                 <i data-lucide="ship" class="w-4 h-4 text-white"></i>
             </div>
             <div x-show="!sidebarCollapsed" class="transition-opacity duration-200 min-w-0">
                 <div class="flex items-center space-x-1.5 leading-none">
-                    <span class="font-bold text-[14px] tracking-tight text-black dark:text-white">GENIE</span>
-                    <span class="text-[9px] font-bold px-1.5 py-0.5 rounded-[5px] bg-[#0284c7]/10 text-[#0284c7] font-mono leading-none">ERP</span>
+                    <span class="font-semibold text-[15px] tracking-tight text-black dark:text-white">GENIE</span>
+                    <span class="text-[11px] font-medium px-1.5 py-0.5 rounded-[5px] bg-[#0284c7]/10 text-[#0284c7] dark:text-[#0A84FF] font-mono leading-none">ERP</span>
                 </div>
-                <div class="text-[10px] text-black/45 dark:text-white/45 font-medium truncate mt-0.5">Agung Trans Solusindo</div>
+                <div class="text-[11px] text-black/45 dark:text-white/45 font-medium truncate mt-0.5">Agung Trans Solusindo</div>
             </div>
         </a>
 
@@ -71,10 +71,10 @@
             <i data-lucide="panel-left-close" class="w-4 h-4 transition-transform duration-250" :class="{ 'rotate-180': sidebarCollapsed }"></i>
         </button>
 
-        <!-- Mobile Close Button (40px target) -->
+        <!-- Mobile Close Button (44px target) -->
         <button @click="sidebarOpen = false"
                 type="button"
-                class="lg:hidden min-w-[40px] min-h-[40px] flex items-center justify-center rounded-[8px] text-black/40 dark:text-white/40 hover:text-black dark:hover:text-white hover:bg-black/[0.05] dark:hover:bg-white/[0.08] transition-colors">
+                class="lg:hidden min-w-[44px] min-h-[44px] flex items-center justify-center rounded-[8px] text-black/40 dark:text-white/40 hover:text-black dark:hover:text-white hover:bg-black/[0.05] dark:hover:bg-white/[0.08] transition-colors">
             <i data-lucide="x" class="w-4 h-4"></i>
         </button>
     </div>
@@ -96,7 +96,7 @@
         <!-- GRUP 1: GENERAL                                                -->
         <!-- ============================================================== -->
         <div :class="sidebarCollapsed ? 'lg:space-y-1' : 'space-y-0.5'">
-            <div x-show="!sidebarCollapsed" class="px-2.5 mb-1.5 text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400 dark:text-slate-500">
+            <div x-show="!sidebarCollapsed" class="px-2.5 pt-2 mb-1.5 text-[11px] font-semibold text-black/45 dark:text-white/45">
                 General
             </div>
 
@@ -126,7 +126,7 @@
                     <span x-show="!sidebarCollapsed" class="truncate">To-Do List</span>
                 </div>
                 @if($myOpenTodosCount > 0)
-                    <span x-show="!sidebarCollapsed" class="px-1.5 py-0.5 rounded-full text-[10px] font-bold tabular-nums {{ request()->routeIs('todos.*') ? 'bg-white/20 text-white' : 'bg-[#0284c7]/10 text-[#0284c7] dark:bg-[#0A84FF]/20 dark:text-[#60A5FA]' }}">
+                    <span x-show="!sidebarCollapsed" class="px-1.5 py-0.5 rounded-full text-[11px] font-semibold tabular-nums {{ request()->routeIs('todos.*') ? 'bg-white/20 text-white' : 'bg-[#0284c7]/10 text-[#0284c7] dark:bg-[#0A84FF]/20 dark:text-[#60A5FA]' }}">
                         {{ $myOpenTodosCount > 99 ? '99+' : $myOpenTodosCount }}
                     </span>
                 @endif
@@ -147,7 +147,7 @@
                     <span x-show="!sidebarCollapsed" class="truncate">Approval Center</span>
                 </div>
                 @if($pendingApprovalsSidebarCount > 0)
-                    <span x-show="!sidebarCollapsed" class="px-1.5 py-0.5 rounded-full text-[10px] font-bold tabular-nums {{ request()->routeIs('approvals.*') ? 'bg-white/20 text-white' : 'bg-amber-500/15 text-amber-700 dark:text-amber-300' }}">
+                    <span x-show="!sidebarCollapsed" class="px-1.5 py-0.5 rounded-full text-[11px] font-semibold tabular-nums {{ request()->routeIs('approvals.*') ? 'bg-white/20 text-white' : 'bg-amber-500/15 text-amber-700 dark:text-amber-300' }}">
                         {{ $pendingApprovalsSidebarCount > 99 ? '99+' : $pendingApprovalsSidebarCount }}
                     </span>
                 @endif
@@ -212,7 +212,7 @@
         <div x-show="sidebarCollapsed" x-cloak class="hidden lg:block w-7 h-px mx-auto my-2 bg-black/[0.08] dark:bg-white/[0.1]"></div>
 
         <div :class="sidebarCollapsed ? 'lg:space-y-1' : 'space-y-0.5'">
-            <div x-show="!sidebarCollapsed" class="px-2.5 mb-1.5 text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400 dark:text-slate-500">
+            <div x-show="!sidebarCollapsed" class="px-2.5 pt-2 mb-1.5 text-[11px] font-semibold text-black/45 dark:text-white/45">
                 Dokumen
             </div>
             @php
@@ -268,7 +268,7 @@
         <div x-show="sidebarCollapsed" x-cloak class="hidden lg:block w-7 h-px mx-auto my-2 bg-black/[0.08] dark:bg-white/[0.1]"></div>
 
         <div :class="sidebarCollapsed ? 'lg:space-y-1' : 'space-y-0.5'">
-            <div x-show="!sidebarCollapsed" class="px-2.5 mb-1.5 text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400 dark:text-slate-500">
+            <div x-show="!sidebarCollapsed" class="px-2.5 pt-2 mb-1.5 text-[11px] font-semibold text-black/45 dark:text-white/45">
                 DO
             </div>
             <a href="{{ route('core.do.index') }}"
@@ -288,7 +288,7 @@
         <div x-show="sidebarCollapsed" x-cloak class="hidden lg:block w-7 h-px mx-auto my-2 bg-black/[0.08] dark:bg-white/[0.1]"></div>
 
         <div :class="sidebarCollapsed ? 'lg:space-y-1' : 'space-y-0.5'">
-            <div x-show="!sidebarCollapsed" class="px-2.5 mb-1.5 text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400 dark:text-slate-500">
+            <div x-show="!sidebarCollapsed" class="px-2.5 pt-2 mb-1.5 text-[11px] font-semibold text-black/45 dark:text-white/45">
                 Traffic
             </div>
             <a href="{{ route('core.traffic.index') }}"
@@ -308,7 +308,7 @@
         <div x-show="sidebarCollapsed" x-cloak class="hidden lg:block w-7 h-px mx-auto my-2 bg-black/[0.08] dark:bg-white/[0.1]"></div>
 
         <div :class="sidebarCollapsed ? 'lg:space-y-1' : 'space-y-0.5'">
-            <div x-show="!sidebarCollapsed" class="px-2.5 mb-1.5 text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400 dark:text-slate-500">
+            <div x-show="!sidebarCollapsed" class="px-2.5 pt-2 mb-1.5 text-[11px] font-semibold text-black/45 dark:text-white/45">
                 Finance
             </div>
             <a href="{{ route('finance.invoices.index') }}"
@@ -363,7 +363,7 @@
         <div x-show="sidebarCollapsed" x-cloak class="hidden lg:block w-7 h-px mx-auto my-2 bg-black/[0.08] dark:bg-white/[0.1]"></div>
 
         <div :class="sidebarCollapsed ? 'lg:space-y-1' : 'space-y-0.5'">
-            <div x-show="!sidebarCollapsed" class="px-2.5 mb-1.5 text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400 dark:text-slate-500">
+            <div x-show="!sidebarCollapsed" class="px-2.5 pt-2 mb-1.5 text-[11px] font-semibold text-black/45 dark:text-white/45">
                 Accounting
             </div>
             <a href="{{ route('accounting.index') }}"
@@ -389,7 +389,7 @@
         <div x-show="sidebarCollapsed" x-cloak class="hidden lg:block w-7 h-px mx-auto my-2 bg-black/[0.08] dark:bg-white/[0.1]"></div>
 
         <div :class="sidebarCollapsed ? 'lg:space-y-1' : 'space-y-0.5'">
-            <div x-show="!sidebarCollapsed" class="px-2.5 mb-1.5 text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400 dark:text-slate-500">
+            <div x-show="!sidebarCollapsed" class="px-2.5 pt-2 mb-1.5 text-[11px] font-semibold text-black/45 dark:text-white/45">
                 HRM
             </div>
             <a href="{{ route('hrm.portal') }}"
@@ -433,7 +433,7 @@
         <div x-show="sidebarCollapsed" x-cloak class="hidden lg:block w-7 h-px mx-auto my-2 bg-black/[0.08] dark:bg-white/[0.1]"></div>
 
         <div :class="sidebarCollapsed ? 'lg:space-y-1' : 'space-y-0.5'">
-            <div x-show="!sidebarCollapsed" class="px-2.5 mb-1.5 text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400 dark:text-slate-500">
+            <div x-show="!sidebarCollapsed" class="px-2.5 pt-2 mb-1.5 text-[11px] font-semibold text-black/45 dark:text-white/45">
                 CRM
             </div>
             <a href="{{ route('crm.quotations.index') }}"
@@ -495,7 +495,7 @@
         <div x-show="sidebarCollapsed" x-cloak class="hidden lg:block w-7 h-px mx-auto my-2 bg-black/[0.08] dark:bg-white/[0.1]"></div>
 
         <div :class="sidebarCollapsed ? 'lg:space-y-1' : 'space-y-0.5'">
-            <div x-show="!sidebarCollapsed" class="px-2.5 mb-1.5 text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400 dark:text-slate-500">
+            <div x-show="!sidebarCollapsed" class="px-2.5 pt-2 mb-1.5 text-[11px] font-semibold text-black/45 dark:text-white/45">
                 Master Data
             </div>
 
@@ -578,7 +578,7 @@
         <div x-show="sidebarCollapsed" x-cloak class="hidden lg:block w-7 h-px mx-auto my-2 bg-black/[0.08] dark:bg-white/[0.1]"></div>
 
         <div :class="sidebarCollapsed ? 'lg:space-y-1' : 'space-y-0.5'">
-            <div x-show="!sidebarCollapsed" class="px-2.5 mb-1.5 text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400 dark:text-slate-500">
+            <div x-show="!sidebarCollapsed" class="px-2.5 pt-2 mb-1.5 text-[11px] font-semibold text-black/45 dark:text-white/45">
                 Setting
             </div>
 
@@ -678,7 +678,10 @@
     <div :class="sidebarCollapsed ? 'lg:px-1 lg:justify-center' : 'px-3.5 justify-between'"
          class="py-2.5 border-t border-black/[0.06] dark:border-white/[0.08] text-[11px] text-black/45 dark:text-white/45 flex items-center shrink-0">
         <span x-show="!sidebarCollapsed" class="truncate font-medium">GENIE ERP v2.4.0</span>
-        <span x-show="!sidebarCollapsed" class="font-mono text-[10px] text-[#34C759] font-semibold">● Ready</span>
-        <span x-show="sidebarCollapsed" class="font-mono text-[10px] text-center w-full">v2.4</span>
+        <span x-show="!sidebarCollapsed" class="inline-flex items-center gap-1.5 font-mono text-[11px] text-[#248A3D] dark:text-[#30D158] font-medium">
+            <span class="w-1.5 h-1.5 rounded-full bg-[#34C759]"></span>
+            <span>Ready</span>
+        </span>
+        <span x-show="sidebarCollapsed" class="font-mono text-[11px] text-center w-full">v2.4</span>
     </div>
 </aside>

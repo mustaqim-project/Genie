@@ -26,7 +26,7 @@
             aria-label="Catatan {{ $label }}">
         <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
         <template x-if="commentCountFor('{{ $key }}', '{{ $section }}', '{{ $side }}', '{{ $itemId ?? '' }}', '{{ addslashes($label) }}') > 0">
-            <span class="absolute -top-1 -right-1 min-w-[13px] h-[13px] px-0.5 rounded-full bg-amber-500 text-white text-[8px] font-bold leading-[13px] text-center"
+            <span class="absolute -top-1 -right-1 min-w-[13px] h-[13px] px-0.5 rounded-full bg-amber-500 text-white text-[11px] font-bold leading-[13px] text-center"
                   x-text="commentCountFor('{{ $key }}', '{{ $section }}', '{{ $side }}', '{{ $itemId ?? '' }}', '{{ addslashes($label) }}')"></span>
         </template>
     </button>

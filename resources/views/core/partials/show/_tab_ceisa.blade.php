@@ -45,10 +45,10 @@
                         @forelse($shipment->ceisaDocument->logs as $log)
                             <div class="p-3 rounded-xl border border-black/[0.06] dark:border-white/[0.06] bg-black/[0.02] dark:bg-white/[0.02] text-xs flex items-center justify-between font-mono">
                                 <div class="flex items-center gap-2">
-                                    <span class="px-2 py-0.5 rounded text-[10px] font-bold {{ $log->method === 'POST' ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300' : 'bg-[#0284c7]/10 text-[#0284c7]' }}">{{ $log->method }}</span>
+                                    <span class="px-2 py-0.5 rounded text-[11px] font-bold {{ $log->method === 'POST' ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300' : 'bg-[#0284c7]/10 text-[#0284c7]' }}">{{ $log->method }}</span>
                                     <span class="text-slate-700 dark:text-slate-300">{{ $log->endpoint }}</span>
                                 </div>
-                                <div class="flex items-center gap-3 text-slate-400 dark:text-slate-500 text-[10px]">
+                                <div class="flex items-center gap-3 text-slate-400 dark:text-slate-500 text-[11px]">
                                     <span class="px-2 py-0.5 rounded {{ $log->status_code === 200 ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300' : 'bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300' }} font-bold tabular-nums">{{ $log->status_code }}</span>
                                     <span class="tabular-nums">{{ $log->created_at->format('d/m/Y H:i') }}</span>
                                 </div>

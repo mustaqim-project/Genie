@@ -145,7 +145,7 @@
                         <td class="px-4 py-3 text-right font-mono font-semibold text-indigo-600 dark:text-indigo-400">
                             <div>Rp {{ number_format($asset->book_value, 0, ',', '.') }}</div>
                             @if((float) ($asset->valuation_adjustment_idr ?? 0) != 0)
-                                <div class="text-[10px] {{ (float) $asset->valuation_adjustment_idr > 0 ? 'text-emerald-600' : 'text-rose-600' }}">
+                                <div class="text-[11px] {{ (float) $asset->valuation_adjustment_idr > 0 ? 'text-emerald-600' : 'text-rose-600' }}">
                                     Reval: {{ (float) $asset->valuation_adjustment_idr > 0 ? '+' : '-' }}Rp {{ number_format(abs((float) $asset->valuation_adjustment_idr), 0, ',', '.') }}
                                 </div>
                             @endif
@@ -329,7 +329,7 @@
     </div>
 
     <!-- Modal Edit Aset -->
-    <div x-show="showEditModal" x-cloak class="fixed inset-0 z-[201] flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div x-show="showEditModal" x-cloak class="fixed inset-0 z-[210] flex items-end sm:items-center justify-center p-0 sm:p-4">
         <div class="fixed inset-0 bg-black/60 backdrop-blur-md" @click="showEditModal = false"></div>
         <div class="relative z-10 w-full max-w-2xl rounded-t-[28px] sm:rounded-3xl bg-white dark:bg-[#1C1C1E] p-6 shadow-2xl space-y-4 text-xs">
             <div class="flex items-center justify-between pb-2 border-b border-black/10">
@@ -367,18 +367,23 @@
     </div>
 
     <!-- Modal Kategori Aset Dinamis -->
-    <div x-show="showCategoryModal" x-cloak class="fixed inset-0 z-[202] flex items-end sm:items-center justify-center p-0 sm:p-4">
-        <div class="fixed inset-0 bg-black/60 backdrop-blur-md" @click="showCategoryModal = false"></div>
-        <div class="relative z-10 w-full max-w-lg rounded-t-[28px] sm:rounded-3xl bg-white dark:bg-[#1C1C1E] p-6 shadow-2xl space-y-4 text-xs">
-            <div class="flex items-center justify-between pb-2 border-b border-black/10">
-                <h3 class="text-base font-bold text-slate-900 dark:text-white">Master Kategori Aset (Dinamis)</h3>
-                <button type="button" @click="showCategoryModal = false" class="p-1.5 rounded-lg text-slate-400">x</button>
+    <div x-show="showCategoryModal" x-cloak class="fixed inset-0 z-[210] flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="fixed inset-0 bg-black/55 backdrop-blur-md" @click="showCategoryModal = false"></div>
+        <div class="relative z-10 w-full sm:max-w-2xl max-h-[94vh] sm:max-h-[90vh] overflow-y-auto rounded-t-[28px] sm:rounded-[22px] bg-white dark:bg-[#1C1C1E] border border-black/[0.08] dark:border-white/[0.10] p-6 pb-24 sm:pb-6 shadow-2xl space-y-4 text-xs">
+            <div class="flex items-center justify-between pb-2 border-b border-black/10 dark:border-white/10">
+                <h3 class="text-base font-semibold text-slate-900 dark:text-white">Master Kategori Aset (Dinamis)</h3>
+                <button type="button" @click="showCategoryModal = false" class="p-2 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer" aria-label="Tutup">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
             </div>
-            <form method="POST" action="{{ route('assets.categories.store') }}" class="flex gap-2">
+            <form method="POST" action="{{ route('assets.categories.store') }}" class="flex flex-col sm:flex-row gap-2">
                 @csrf
-                <input type="text" name="code" required placeholder="KODE (cth: COLD_CHAIN)" class="input-apple !h-9 !text-xs font-mono w-40">
+                <input type="text" name="code" required placeholder="KODE (cth: COLD_CHAIN)" class="input-apple !h-9 !text-xs font-mono sm:w-44">
                 <input type="text" name="label" required placeholder="Label Kategori *" class="input-apple !h-9 !text-xs flex-1">
-                <button type="submit" class="btn-apple-filled !h-9 !px-3">+ Tambah</button>
+                <button type="submit" class="btn-apple-filled !h-9 !px-3.5 shrink-0">
+                    <i data-lucide="plus" class="w-3.5 h-3.5 shrink-0"></i>
+                    <span>Tambah</span>
+                </button>
             </form>
             <div class="divide-y divide-black/5 max-h-60 overflow-y-auto">
                 @foreach($categories as $cCode => $cLbl)
@@ -392,7 +397,7 @@
     </div>
 
     <!-- Modal Revaluasi / Penyesuaian Nilai Aset (Naik / Turun) -->
-    <div x-show="showValuationModal" x-cloak class="fixed inset-0 z-[203] flex items-end sm:items-center justify-center p-0 sm:p-4" role="dialog" aria-modal="true">
+    <div x-show="showValuationModal" x-cloak class="fixed inset-0 z-[210] flex items-end sm:items-center justify-center p-0 sm:p-4" role="dialog" aria-modal="true">
         <div class="fixed inset-0 bg-black/60 backdrop-blur-md" @click="showValuationModal = false"></div>
         <div class="relative z-10 w-full max-w-2xl rounded-t-[28px] sm:rounded-3xl bg-white dark:bg-[#1C1C1E] p-6 shadow-2xl space-y-4 text-xs border border-black/10 dark:border-white/10 max-h-[92vh] overflow-y-auto pb-24 sm:pb-6">
             <div class="flex items-start justify-between gap-4 pb-3 border-b border-black/10 dark:border-white/10">

@@ -25,7 +25,7 @@
             <div>
                 <div class="flex items-center justify-between mb-1">
                     <label class="font-semibold text-slate-800 dark:text-white">Atau Tempel Teks Tabel Barang:</label>
-                    <span class="text-[10px] text-slate-400">Format baris teks tabel</span>
+                    <span class="text-[11px] text-slate-400">Format baris teks tabel</span>
                 </div>
                 <textarea name="raw_text" id="scanner_raw_text" rows="4" placeholder="Contoh:
 1. INDUSTRIAL SEWING MACHINE HEAVY DUTY 50 CTN 2500 KGS {{ $shipment->currency }} 12500 (HS: 8452.29.00)

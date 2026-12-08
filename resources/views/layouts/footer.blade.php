@@ -3,7 +3,7 @@
 <!-- Focused on utility, functional status, and clean typography    -->
 <!-- ============================================================== -->
 
-<footer class="mt-auto bg-white/60 dark:bg-[#1C1C1E]/60 backdrop-blur-md border-t border-black/[0.06] dark:border-white/[0.08] text-[11px] text-black/45 dark:text-white/45 py-2.5 transition-all">
+<footer class="mt-auto bg-white/60 dark:bg-[#1C1C1E]/60 backdrop-blur-md border-t border-black/[0.06] dark:border-white/[0.08] text-[11px] text-black/45 dark:text-white/45 py-2.5 transition-colors">
     <div class="w-full px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2">
         
         <!-- Left: Legal Identity & Product Name -->

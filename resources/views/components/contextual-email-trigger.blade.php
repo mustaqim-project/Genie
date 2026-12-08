@@ -93,7 +93,7 @@
                        class="block p-3 rounded-xl border border-black/[0.06] dark:border-white/[0.08] hover:border-sky-600 dark:hover:border-sky-400 transition-colors">
                         <div class="flex items-center justify-between text-[11px]">
                             <span class="font-bold text-slate-900 dark:text-white" x-text="item.subject || '(Tanpa Subjek)'"></span>
-                            <span class="px-1.5 py-0.5 rounded text-[9px] font-bold uppercase bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-slate-300" x-text="item.status"></span>
+                            <span class="px-1.5 py-0.5 rounded text-[11px] font-bold uppercase bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-slate-300" x-text="item.status"></span>
                         </div>
                         <div class="text-[11px] text-slate-500 mt-1 truncate" x-text="item.snippet || item.from_address"></div>
                     </a>

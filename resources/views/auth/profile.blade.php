@@ -20,7 +20,7 @@
         <div class="space-y-6">
             <!-- Profile Card -->
             <div class="bg-white dark:bg-[#1C1C1E] rounded-3xl border border-slate-200/80 dark:border-white/10 p-6 shadow-xs text-center">
-                <div class="w-20 h-20 rounded-2xl bg-gradient-to-tr from-[#0284c7] to-[#5AC8FA] text-white font-black text-2xl flex items-center justify-center mx-auto mb-4 shadow-lg shadow-[#0284c7]/20">
+                <div class="w-20 h-20 rounded-2xl bg-[#0284c7] dark:bg-[#0A84FF] text-white font-semibold text-2xl flex items-center justify-center mx-auto mb-4">
                     {{ substr($user->name, 0, 1) }}
                 </div>
                 <h2 class="text-lg font-bold text-slate-900 dark:text-white">{{ $user->name }}</h2>
@@ -61,7 +61,7 @@
                         <i data-lucide="shield-check" class="w-4 h-4 text-[#0284c7]"></i>
                         <span>Hak Akses Terdaftar</span>
                     </h3>
-                    <span class="px-2 py-0.5 rounded-full bg-slate-100 dark:bg-white/10 text-slate-700 dark:text-slate-300 text-[10px] font-bold">
+                    <span class="px-2 py-0.5 rounded-full bg-slate-100 dark:bg-white/10 text-slate-700 dark:text-slate-300 text-[11px] font-bold">
                         {{ $user->isSuperAdmin() ? 'Semua (Bypass)' : count($permissions) . ' Izin' }}
                     </span>
                 </div>
@@ -77,9 +77,9 @@
                             <div class="p-2 rounded-xl bg-slate-50 dark:bg-[#2C2C2E]/60 border border-slate-100 dark:border-white/5 flex items-center justify-between text-xs">
                                 <div>
                                     <div class="font-semibold text-slate-800 dark:text-white">{{ $perm->name }}</div>
-                                    <div class="text-[10px] text-slate-400 dark:text-slate-500 font-mono">{{ $perm->code }}</div>
+                                    <div class="text-[11px] text-slate-400 dark:text-slate-500 font-mono">{{ $perm->code }}</div>
                                 </div>
-                                <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-sky-50 dark:bg-sky-950/50 text-[#0284c7]">
+                                <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-sky-50 dark:bg-sky-950/50 text-[#0284c7]">
                                     {{ $perm->module }}
                                 </span>
                             </div>
@@ -113,7 +113,7 @@
                             <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Alamat Email (Akun)</label>
                             <input type="email" value="{{ $user->email }}" disabled
                                 class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-100 dark:bg-white/5 text-slate-500 dark:text-slate-400 text-xs font-medium cursor-not-allowed">
-                            <span class="text-[10px] text-slate-400 dark:text-slate-500">Email hanya dapat diubah oleh Administrator Sistem.</span>
+                            <span class="text-[11px] text-slate-400 dark:text-slate-500">Email hanya dapat diubah oleh Administrator Sistem.</span>
                         </div>
 
                         <div>

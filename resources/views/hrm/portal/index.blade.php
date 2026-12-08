@@ -325,14 +325,14 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
     <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 portal-glass p-5 sm:p-6 rounded-3xl border border-slate-200/80 shadow-xs">
         <div class="space-y-1">
             <div class="flex items-center space-x-2">
-                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-sky-100 text-sky-800 border border-sky-200 uppercase tracking-wide">
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-sky-100 text-sky-800 border border-sky-200 uppercase tracking-wide">
                     PORTAL MANDIRI KARYAWAN (ESS)
                 </span>
                 <span class="text-xs text-slate-300">/</span>
                 <span class="text-xs text-slate-500 font-semibold">Masa Kerja: {{ $tenureText }}</span>
             </div>
             <div class="flex items-center space-x-3">
-                <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+                <h1 class="text-2xl sm:text-3xl font-semibold text-slate-900 tracking-tight">
                     Halo, {{ $employee->full_name }}
                 </h1>
             </div>
@@ -343,7 +343,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                 <span class="text-slate-300">/</span>
                 <span>NIK: <span class="font-mono font-bold">{{ $employee->nik }}</span></span>
                 <span class="text-slate-300">/</span>
-                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold {{ $employee->isFieldWorker() ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-100 text-slate-700 border border-slate-200' }}">
+                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold {{ $employee->isFieldWorker() ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-100 text-slate-700 border border-slate-200' }}">
                     <span class="w-1.5 h-1.5 rounded-full {{ $employee->isFieldWorker() ? 'bg-emerald-500' : 'bg-slate-500' }}"></span>
                     <span>Absen: {{ $employee->attendance_location_label }}</span>
                 </span>
@@ -354,18 +354,18 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
         <div class="flex items-center gap-3 flex-wrap sm:flex-nowrap">
             @if($employee->hasFaceRegistered())
                 <div class="px-3.5 py-2 rounded-2xl bg-emerald-50 border border-emerald-200/80 flex items-center space-x-2.5">
-                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
                     <div>
-                        <span class="text-[10px] font-bold text-emerald-700 uppercase block tracking-wider">Biometrik Wajah</span>
+                        <span class="text-[11px] font-bold text-emerald-700 block tracking-normal">Biometrik Wajah</span>
                         <span class="text-xs font-bold text-emerald-800">Terdaftar & Aktif</span>
                     </div>
                 </div>
             @else
                 <button type="button" @click="showFaceRegisterModal = true; startCamera(true)"
                         class="px-3.5 py-2 rounded-2xl bg-amber-50 hover:bg-amber-100 border border-amber-200/80 flex items-center space-x-2.5 transition active:scale-[0.98] cursor-pointer">
-                    <svg class="w-4 h-4 text-amber-600 animate-bounce" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+                    <svg class="w-4 h-4 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
                     <div class="text-left">
-                        <span class="text-[10px] font-bold text-amber-700 uppercase block tracking-wider">Biometrik UU PDP</span>
+                        <span class="text-[11px] font-bold text-amber-700 block tracking-normal">Biometrik UU PDP</span>
                         <span class="text-xs font-bold text-amber-800">Daftarkan Wajah &rarr;</span>
                     </div>
                 </button>
@@ -373,7 +373,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
 
             <div class="px-4 py-2.5 rounded-2xl bg-slate-900 text-white flex items-center space-x-3 shadow-md shadow-slate-900/10">
                 <div class="text-right">
-                    <div class="text-[10px] text-slate-400 font-medium" x-text="currentDate">Memuat tanggal...</div>
+                    <div class="text-[11px] text-slate-400 font-medium" x-text="currentDate">Memuat tanggal...</div>
                     <div class="text-base sm:text-lg font-mono font-bold text-sky-400 tracking-tight" x-text="currentTime">--:--:-- WIB</div>
                 </div>
             </div>
@@ -387,7 +387,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
         <div class="flex items-center space-x-1 min-w-max">
             <button type="button" @click="activeTab = 'attendance'"
                     :class="activeTab === 'attendance' ? 'bg-white text-slate-900 shadow-sm font-bold' : 'text-slate-600 hover:text-slate-900 font-semibold'"
-                    class="min-h-[44px] px-4 py-2 rounded-xl text-xs transition-all flex items-center space-x-2 cursor-pointer">
+                    class="min-h-[44px] px-4 py-2 rounded-xl text-xs transition-colors flex items-center space-x-2 cursor-pointer">
                 <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
                 <span>Presensi & Absensi GPS</span>
                 @if($todayClockIn)
@@ -397,27 +397,27 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
 
             <button type="button" @click="activeTab = 'profile'"
                     :class="activeTab === 'profile' ? 'bg-white text-slate-900 shadow-sm font-bold' : 'text-slate-600 hover:text-slate-900 font-semibold'"
-                    class="min-h-[44px] px-4 py-2 rounded-xl text-xs transition-all flex items-center space-x-2 cursor-pointer">
+                    class="min-h-[44px] px-4 py-2 rounded-xl text-xs transition-colors flex items-center space-x-2 cursor-pointer">
                 <svg class="w-4 h-4 text-sky-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
                 <span>Profil & Dokumen Saya</span>
             </button>
 
             <button type="button" @click="activeTab = 'payslips'"
                     :class="activeTab === 'payslips' ? 'bg-white text-slate-900 shadow-sm font-bold' : 'text-slate-600 hover:text-slate-900 font-semibold'"
-                    class="min-h-[44px] px-4 py-2 rounded-xl text-xs transition-all flex items-center space-x-2 cursor-pointer">
+                    class="min-h-[44px] px-4 py-2 rounded-xl text-xs transition-colors flex items-center space-x-2 cursor-pointer">
                 <svg class="w-4 h-4 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
                 <span>Slip Gaji Mandiri</span>
-                <span class="px-1.5 py-0.2 rounded-full text-[10px] bg-purple-100 text-purple-800 font-bold">{{ $payslips->count() }}</span>
+                <span class="px-1.5 py-0.2 rounded-full text-[11px] bg-purple-100 text-purple-800 font-bold">{{ $payslips->count() }}</span>
             </button>
 
             <button type="button" @click="activeTab = 'history'"
                     :class="activeTab === 'history' ? 'bg-white text-slate-900 shadow-sm font-bold' : 'text-slate-600 hover:text-slate-900 font-semibold'"
-                    class="min-h-[44px] px-4 py-2 rounded-xl text-xs transition-all flex items-center space-x-2 cursor-pointer">
+                    class="min-h-[44px] px-4 py-2 rounded-xl text-xs transition-colors flex items-center space-x-2 cursor-pointer">
                 <svg class="w-4 h-4 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                 <span>Riwayat & Pengajuan</span>
                 @php $totalPending = $corrections->where('status', 'PENDING')->count() + $myLeaveRequests->where('status', 'PENDING')->count(); @endphp
                 @if($totalPending > 0)
-                    <span class="px-1.5 py-0.2 rounded-full text-[10px] bg-amber-100 text-amber-800 font-bold">{{ $totalPending }}</span>
+                    <span class="px-1.5 py-0.2 rounded-full text-[11px] bg-amber-100 text-amber-800 font-bold">{{ $totalPending }}</span>
                 @endif
             </button>
         </div>
@@ -461,7 +461,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                 <div class="p-3.5 rounded-2xl flex items-center justify-between text-xs font-medium"
                      :class="isInsideGeofence ? 'bg-emerald-50 border border-emerald-200/80 text-emerald-800' : 'bg-rose-50 border border-rose-200/80 text-rose-800'">
                     <div class="flex items-center space-x-2.5">
-                        <span class="w-2.5 h-2.5 rounded-full" :class="isInsideGeofence ? 'bg-emerald-500 animate-pulse' : 'bg-rose-500'"></span>
+                        <span class="w-2.5 h-2.5 rounded-full" :class="isInsideGeofence ? 'bg-emerald-500' : 'bg-rose-500'"></span>
                         <span x-text="gpsStatus">Memvalidasi jarak...</span>
                     </div>
                     <span class="font-mono font-bold" x-text="distanceM + ' meter'">0 m</span>
@@ -473,7 +473,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                 <div>
                     <div class="flex items-center justify-between mb-3">
                         <h2 class="text-base font-bold text-slate-900">Aksi Presensi Harian</h2>
-                        <span class="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-slate-100 text-slate-700">
+                        <span class="px-2 py-0.5 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-700">
                             Shift: {{ $activeShift?->name }} ({{ $activeShift?->formatted_hours }})
                         </span>
                     </div>
@@ -481,21 +481,21 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                     <!-- Status Presensi Hari Ini Card -->
                     <div class="grid grid-cols-2 gap-3 mb-4">
                         <div class="p-3.5 rounded-2xl {{ $todayClockIn ? 'bg-emerald-50 border border-emerald-200 text-emerald-900' : 'bg-slate-50 border border-slate-200 text-slate-500' }}">
-                            <div class="text-[10px] uppercase font-bold tracking-wider">Jam Masuk (Clock In)</div>
+                            <div class="text-[11px] font-bold tracking-normal">Jam Masuk (Clock In)</div>
                             <div class="text-lg font-bold font-mono mt-1">
                                 {{ $todayClockIn ? $todayClockIn->at->format('H:i') . ' WIB' : '--:--' }}
                             </div>
-                            <div class="text-[10px] mt-0.5 font-normal">
+                            <div class="text-[11px] mt-0.5 font-normal">
                                 {{ $todayClockIn ? 'Valid ' . ($todayClockIn->distance_m ?? 0) . 'm' : 'Belum Absen Masuk' }}
                             </div>
                         </div>
 
                         <div class="p-3.5 rounded-2xl {{ $todayClockOut ? 'bg-sky-50 border border-sky-200 text-sky-900' : 'bg-slate-50 border border-slate-200 text-slate-500' }}">
-                            <div class="text-[10px] uppercase font-bold tracking-wider">Jam Pulang (Clock Out)</div>
+                            <div class="text-[11px] font-bold tracking-normal">Jam Pulang (Clock Out)</div>
                             <div class="text-lg font-bold font-mono mt-1">
                                 {{ $todayClockOut ? $todayClockOut->at->format('H:i') . ' WIB' : '--:--' }}
                             </div>
-                            <div class="text-[10px] mt-0.5 font-normal">
+                            <div class="text-[11px] mt-0.5 font-normal">
                                 {{ $todayClockOut ? 'Selesai ' . ($todayClockOut->distance_m ?? 0) . 'm' : 'Belum Absen Pulang' }}
                             </div>
                         </div>
@@ -508,7 +508,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                                 <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/></svg>
                                 <span>Verifikasi Wajah Liveness</span>
                             </span>
-                            <span class="text-[10px] px-2 py-0.5 rounded-full font-bold font-mono"
+                            <span class="text-[11px] px-2 py-0.5 rounded-full font-bold font-mono"
                                   :class="isPoseVerified ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30' : 'bg-slate-800 text-slate-400'">
                                 <span x-text="isPoseVerified ? 'Anti-Spoofing PASS' : 'STANDBY'"></span>
                             </span>
@@ -563,7 +563,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                         <input type="hidden" name="face_photo" :value="capturedPhoto">
                         <button type="submit"
                                 :disabled="{{ $todayClockIn ? 'true' : 'false' }}"
-                                class="w-full min-h-[46px] rounded-2xl font-bold text-xs sm:text-sm flex items-center justify-center space-x-2 transition shadow-sm {{ $todayClockIn ? 'bg-slate-100 text-slate-400 cursor-not-allowed' : 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-emerald-600/20 active:scale-[0.98] cursor-pointer' }}">
+                                class="w-full min-h-[46px] rounded-2xl font-bold text-xs sm:text-sm flex items-center justify-center space-x-2 transition shadow-sm {{ $todayClockIn ? 'bg-slate-100 text-slate-400 cursor-not-allowed' : 'bg-emerald-600 hover:bg-emerald-700 text-white active:scale-[0.98] cursor-pointer' }}">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1"/></svg>
                             <span>{{ $todayClockIn ? 'Sudah Presensi Masuk' : 'CLOCK IN (MASUK KERJA)' }}</span>
                         </button>
@@ -577,7 +577,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                         <input type="hidden" name="face_photo" :value="capturedPhoto">
                         <button type="submit"
                                 :disabled="{{ (!$todayClockIn || $todayClockOut) ? 'true' : 'false' }}"
-                                class="w-full min-h-[46px] rounded-2xl font-bold text-xs sm:text-sm flex items-center justify-center space-x-2 transition shadow-sm {{ (!$todayClockIn || $todayClockOut) ? 'bg-slate-100 text-slate-400 cursor-not-allowed' : 'bg-sky-600 hover:bg-sky-700 text-white shadow-sky-600/20 active:scale-[0.98] cursor-pointer' }}">
+                                class="w-full min-h-[46px] rounded-2xl font-bold text-xs sm:text-sm flex items-center justify-center space-x-2 transition shadow-sm {{ (!$todayClockIn || $todayClockOut) ? 'bg-slate-100 text-slate-400 cursor-not-allowed' : 'bg-sky-600 hover:bg-sky-700 text-white active:scale-[0.98] cursor-pointer' }}">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
                             <span>{{ $todayClockOut ? 'Sudah Presensi Pulang' : 'CLOCK OUT (PULANG KERJA)' }}</span>
                         </button>
@@ -596,7 +596,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
             <!-- Card Profil Personal -->
             <div class="bg-white p-6 rounded-3xl border border-slate-200/80 shadow-xs space-y-4">
                 <div class="flex items-center space-x-4">
-                    <div class="w-16 h-16 rounded-2xl bg-gradient-to-tr from-sky-600 to-indigo-600 text-white font-extrabold text-2xl flex items-center justify-center shadow-md shadow-sky-500/20 overflow-hidden">
+                    <div class="w-16 h-16 rounded-2xl bg-[#0284c7] text-white font-semibold text-2xl flex items-center justify-center overflow-hidden">
                         @if($employee->photo_url)
                             <img src="{{ $employee->photo_url }}" class="w-full h-full object-cover" alt="Foto Profil">
                         @else
@@ -606,7 +606,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                     <div>
                         <h3 class="text-lg font-bold text-slate-900 leading-snug">{{ $employee->full_name }}</h3>
                         <p class="text-xs text-slate-500">{{ $employee->position }}</p>
-                        <span class="inline-block mt-1 px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800">
+                        <span class="inline-block mt-1 px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-100 text-emerald-800">
                             {{ $employee->status }}
                         </span>
                     </div>
@@ -693,7 +693,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                     </div>
                     <div class="flex justify-between py-1.5 border-b border-slate-50">
                         <span class="text-slate-400">Sisa Kuota Cuti Tahunan</span>
-                        <span class="font-extrabold text-emerald-600 text-sm">{{ $leaveBalance ? $leaveBalance->balance : 12 }} Hari</span>
+                        <span class="font-semibold text-emerald-600 text-sm">{{ $leaveBalance ? $leaveBalance->balance : 12 }} Hari</span>
                     </div>
                 </div>
 
@@ -731,7 +731,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                     @foreach($payslips as $slip)
                         <div class="p-5 rounded-2xl border border-slate-200/90 hover:border-sky-300 bg-white transition hover:shadow-md flex flex-col justify-between space-y-3">
                             <div class="flex items-center justify-between">
-                                <span class="px-2.5 py-1 rounded-lg text-[10px] font-bold font-mono bg-purple-100 text-purple-800">
+                                <span class="px-2.5 py-1 rounded-lg text-[11px] font-bold font-mono bg-purple-100 text-purple-800">
                                     Periode {{ $slip->run?->period ?: date('Y-m') }}
                                 </span>
                                 <span class="text-[11px] font-bold text-emerald-600">LUNAS</span>
@@ -793,13 +793,13 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
             <!-- Bagian 1: Status Pengajuan Terbaru (Cuti & Koreksi) -->
             @if($corrections->isNotEmpty() || $myLeaveRequests->isNotEmpty() || $myCashAdvances->isNotEmpty())
                 <div class="space-y-3">
-                    <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Status Permohonan Aktif</h3>
+                    <h3 class="text-xs font-bold tracking-normal text-slate-400">Status Permohonan Aktif</h3>
                     <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
                         @foreach($corrections->take(2) as $corr)
                             <div class="p-3.5 rounded-2xl border border-slate-200 bg-slate-50/50 flex flex-col justify-between space-y-2 text-xs">
                                 <div class="flex items-center justify-between">
                                     <span class="font-bold text-slate-800">Koreksi Absen ({{ $corr->correction_date?->format('d/m/Y') }})</span>
-                                    <span class="px-2 py-0.5 rounded text-[10px] font-bold {{ $corr->status === 'APPROVED' ? 'bg-emerald-100 text-emerald-800' : ($corr->status === 'REJECTED' ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800') }}">
+                                    <span class="px-2 py-0.5 rounded text-[11px] font-bold {{ $corr->status === 'APPROVED' ? 'bg-emerald-100 text-emerald-800' : ($corr->status === 'REJECTED' ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800') }}">
                                         {{ $corr->status }}
                                     </span>
                                 </div>
@@ -811,7 +811,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                             <div class="p-3.5 rounded-2xl border border-slate-200 bg-slate-50/50 flex flex-col justify-between space-y-2 text-xs">
                                 <div class="flex items-center justify-between">
                                     <span class="font-bold text-slate-800">Cuti: {{ $leave->kind }}</span>
-                                    <span class="px-2 py-0.5 rounded text-[10px] font-bold {{ $leave->status === 'APPROVED' ? 'bg-emerald-100 text-emerald-800' : ($leave->status === 'REJECTED' ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800') }}">
+                                    <span class="px-2 py-0.5 rounded text-[11px] font-bold {{ $leave->status === 'APPROVED' ? 'bg-emerald-100 text-emerald-800' : ($leave->status === 'REJECTED' ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800') }}">
                                         {{ $leave->status }}
                                     </span>
                                 </div>
@@ -823,7 +823,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                             <div class="p-3.5 rounded-2xl border border-slate-200 bg-slate-50/50 flex flex-col justify-between space-y-2 text-xs">
                                 <div class="flex items-center justify-between">
                                     <span class="font-bold text-slate-800">Kasbon Rp {{ number_format((float) $advance->amount, 0, ',', '.') }}</span>
-                                    <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-purple-100 text-purple-800">
+                                    <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-purple-100 text-purple-800">
                                         {{ $advance->status }}
                                     </span>
                                 </div>
@@ -836,10 +836,10 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
 
             <!-- Bagian 2: Log Presensi 30 Hari Terakhir -->
             <div class="space-y-3">
-                <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Log Presensi 30 Hari Terakhir</h3>
+                <h3 class="text-xs font-bold tracking-normal text-slate-400">Log Presensi 30 Hari Terakhir</h3>
                 <div class="overflow-x-auto rounded-2xl border border-slate-200/80">
                     <table class="w-full text-left text-xs text-slate-600">
-                        <thead class="bg-slate-50 text-slate-500 font-bold uppercase text-[10px] tracking-wider border-b border-slate-200/80">
+                        <thead class="bg-slate-50 text-slate-500 font-bold text-[11px] tracking-normal border-b border-slate-200/80">
                             <tr>
                                 <th class="px-4 py-3">Waktu & Tanggal</th>
                                 <th class="px-4 py-3">Tipe</th>
@@ -856,9 +856,9 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                                     </td>
                                     <td class="px-4 py-3 font-bold">
                                         @if($log->kind === 'CLOCK_IN')
-                                            <span class="text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded text-[10px]">MASUK</span>
+                                            <span class="text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded text-[11px]">MASUK</span>
                                         @else
-                                            <span class="text-sky-700 bg-sky-100 px-2 py-0.5 rounded text-[10px]">PULANG</span>
+                                            <span class="text-sky-700 bg-sky-100 px-2 py-0.5 rounded text-[11px]">PULANG</span>
                                         @endif
                                     </td>
                                     <td class="px-4 py-3 text-slate-700">
@@ -940,7 +940,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                     <button type="button" @click="showCorrectionModal = false" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold cursor-pointer">
                         Batal
                     </button>
-                    <button type="submit" class="px-5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold shadow-sm shadow-sky-600/20 cursor-pointer">
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold shadow-sm cursor-pointer">
                         Kirim Permohonan
                     </button>
                 </div>
@@ -999,7 +999,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                     <button type="button" @click="showLeaveModal = false" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold cursor-pointer">
                         Batal
                     </button>
-                    <button type="submit" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow-sm shadow-emerald-600/20 cursor-pointer">
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow-sm cursor-pointer">
                         Ajukan Cuti
                     </button>
                 </div>
@@ -1030,7 +1030,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                     <label class="block font-bold text-slate-700 mb-1">Nominal Pinjaman (Rp)</label>
                     <input type="number" name="amount" min="100000" step="50000" placeholder="Contoh: 1500000" required
                            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-sky-500/20 font-mono font-bold">
-                    <p class="text-[10px] text-slate-400 mt-1">Minimal pengajuan Rp 100.000.</p>
+                    <p class="text-[11px] text-slate-400 mt-1">Minimal pengajuan Rp 100.000.</p>
                 </div>
 
                 <div>
@@ -1048,7 +1048,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                     <button type="button" @click="showKasbonModal = false" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold cursor-pointer">
                         Batal
                     </button>
-                    <button type="submit" class="px-5 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold shadow-sm shadow-purple-600/20 cursor-pointer">
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold shadow-sm cursor-pointer">
                         Kirim Pengajuan Kasbon
                     </button>
                 </div>
@@ -1117,7 +1117,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                         Batal
                     </button>
                     <button type="submit" :disabled="!capturedPhoto"
-                            class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow-sm shadow-emerald-600/20 disabled:opacity-50 cursor-pointer">
+                            class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow-sm disabled:opacity-50 cursor-pointer">
                         Simpan Biometrik
                     </button>
                 </div>

@@ -91,7 +91,7 @@
     <header class="sticky top-0 z-30 bg-white/85 dark:bg-[#1C1C1E]/85 backdrop-blur-xl border-b border-black/[0.06] dark:border-white/[0.08]">
         <div class="max-w-[1920px] w-full mx-auto px-4 sm:px-6 lg:px-8 h-14 sm:h-16 flex items-center justify-between gap-3">
             <div class="flex items-center gap-3 min-w-0">
-                <div class="w-9 h-9 rounded-[11px] bg-gradient-to-tr from-[#0284c7] to-[#5856D6] flex items-center justify-center text-white font-bold shadow-xs shrink-0">
+                <div class="w-9 h-9 rounded-[11px] bg-[#0284c7] flex items-center justify-center text-white font-semibold shrink-0">
                     <i data-lucide="ship" class="w-4 h-4 text-white"></i>
                 </div>
                 <div class="min-w-0">
@@ -117,7 +117,7 @@
                     }
                 }" x-init="updateTimer(); setInterval(() => updateTimer(), 30000);">
                     <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#34C759]/12 text-[#248A3D] dark:text-[#32D74B] text-[11px] font-mono font-medium border border-[#34C759]/20">
-                        <span class="w-2 h-2 rounded-full bg-[#34C759] animate-pulse"></span>
+                        <span class="w-2 h-2 rounded-full bg-[#34C759]"></span>
                         <span class="hidden sm:inline">Tautan Aktif ·</span>
                         <span class="sm:hidden">Aktif:</span>
                         <strong x-text="timeRemaining" class="font-bold">...</strong>
@@ -125,7 +125,7 @@
                 </div>
                 @else
                 <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#34C759]/12 text-[#248A3D] dark:text-[#32D74B] text-[11px] font-mono font-medium border border-[#34C759]/20">
-                    <span class="w-2 h-2 rounded-full bg-[#34C759] animate-pulse"></span>
+                    <span class="w-2 h-2 rounded-full bg-[#34C759]"></span>
                     <span>Tautan Aktif</span>
                 </span>
                 @endif
@@ -136,7 +136,7 @@
                         title="Salin Tautan Halaman"
                         aria-label="Salin Tautan Halaman">
                     <i data-lucide="share-2" class="w-4 h-4 shrink-0"></i>
-                    <span x-show="copiedText === 'link'" x-cloak class="absolute -bottom-8 right-0 text-[10px] bg-slate-900 text-white px-2 py-0.5 rounded shadow whitespace-nowrap">Tersalin!</span>
+                    <span x-show="copiedText === 'link'" x-cloak class="absolute -bottom-8 right-0 text-[11px] bg-slate-900 text-white px-2 py-0.5 rounded shadow whitespace-nowrap">Tersalin!</span>
                 </button>
 
                 <button type="button"
@@ -205,14 +205,14 @@
                     <button type="button"
                             @click="activeTab = 'tracking'"
                             :class="activeTab === 'tracking' ? 'bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white shadow-xs font-bold' : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white font-medium'"
-                            class="px-3.5 min-h-[38px] rounded-lg text-xs whitespace-nowrap transition-all cursor-pointer inline-flex items-center gap-1.5">
+                            class="px-3.5 min-h-[38px] rounded-lg text-xs whitespace-nowrap transition-colors cursor-pointer inline-flex items-center gap-1.5">
                         <i data-lucide="route" class="w-3.5 h-3.5 shrink-0"></i>
                         <span>Pelacakan &amp; Rute</span>
                     </button>
                     <button type="button"
                             @click="activeTab = 'review'"
                             :class="activeTab === 'review' ? 'bg-white dark:bg-[#2C2C2E] text-[#0284c7] dark:text-[#0A84FF] shadow-xs font-bold' : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white font-medium'"
-                            class="px-3.5 min-h-[38px] rounded-lg text-xs whitespace-nowrap transition-all cursor-pointer inline-flex items-center gap-1.5">
+                            class="px-3.5 min-h-[38px] rounded-lg text-xs whitespace-nowrap transition-colors cursor-pointer inline-flex items-center gap-1.5">
                         <i data-lucide="file-text" class="w-3.5 h-3.5 shrink-0"></i>
                         <span>Review Draft {{ $structuredDraft['docKind'] ?? 'PIB' }}</span>
                         @if($reviewStatus !== 'APPROVED')
@@ -222,7 +222,7 @@
                     <button type="button"
                             @click="activeTab = 'documents'"
                             :class="activeTab === 'documents' ? 'bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white shadow-xs font-bold' : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white font-medium'"
-                            class="px-3.5 min-h-[38px] rounded-lg text-xs whitespace-nowrap transition-all cursor-pointer inline-flex items-center gap-1.5">
+                            class="px-3.5 min-h-[38px] rounded-lg text-xs whitespace-nowrap transition-colors cursor-pointer inline-flex items-center gap-1.5">
                         <i data-lucide="receipt" class="w-3.5 h-3.5 shrink-0"></i>
                         <span>Dokumen &amp; Tagihan</span>
                     </button>
@@ -231,7 +231,7 @@
 
             @if(!empty($shipment->catatan))
             <div class="pt-3 border-t border-black/[0.05] dark:border-white/[0.06] flex items-start gap-2.5 text-xs">
-                <span class="px-2 py-0.5 rounded bg-[#0284c7]/10 text-[#0284c7] dark:text-[#0A84FF] font-bold text-[10px] uppercase tracking-wider shrink-0 mt-0.5">Update</span>
+                <span class="px-2 py-0.5 rounded bg-[#0284c7]/10 text-[#0284c7] dark:text-[#0A84FF] font-bold text-[11px] tracking-normal shrink-0 mt-0.5">Update</span>
                 <p class="text-slate-700 dark:text-slate-300 leading-relaxed min-w-0">{{ $shipment->catatan }}</p>
             </div>
             @endif
@@ -301,7 +301,7 @@
                 <!-- Voyage & Armada Two-Column Flat Section -->
                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 text-xs">
                     <div class="space-y-3">
-                        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Kapal &amp; Pelabuhan</h3>
+                        <h3 class="text-xs font-bold tracking-normal text-slate-400">Kapal &amp; Pelabuhan</h3>
                         <dl class="grid grid-cols-2 gap-3">
                             <div><dt class="text-[11px] text-slate-400">Pelabuhan Muat (POL)</dt><dd class="font-semibold text-slate-900 dark:text-white mt-0.5">{{ $shipment->pelabuhan_muat ?: '-' }}</dd></div>
                             <div><dt class="text-[11px] text-slate-400">Pelabuhan Bongkar (POD)</dt><dd class="font-semibold text-slate-900 dark:text-white mt-0.5">{{ $shipment->pelabuhan_bongkar ?: '-' }}</dd></div>
@@ -311,7 +311,7 @@
                     </div>
 
                     <div class="space-y-3">
-                        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Armada Pengiriman &amp; Driver</h3>
+                        <h3 class="text-xs font-bold tracking-normal text-slate-400">Armada Pengiriman &amp; Driver</h3>
                         <dl class="grid grid-cols-2 gap-3">
                             <div><dt class="text-[11px] text-slate-400">Vendor Trucking</dt><dd class="font-semibold text-slate-900 dark:text-white mt-0.5">{{ $shipment->trucking_vendor_name ?? '-' }}</dd></div>
                             <div><dt class="text-[11px] text-slate-400">No. Polisi</dt><dd class="font-mono font-semibold text-slate-900 dark:text-white mt-0.5">{{ $shipment->truck_plate_number ?? '-' }}</dd></div>
@@ -341,7 +341,7 @@
                 @if($billingCode)
                 <div class="p-4 sm:p-5 rounded-2xl bg-slate-900 text-white shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div>
-                        <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Kode Billing Pabean G3 · {{ $shipment->ceisaDocument?->status_billing === 'PAID' ? 'LUNAS' : 'SIAP DISETOR' }}</div>
+                        <div class="text-[11px] tracking-normal text-slate-400 font-bold">Kode Billing Pabean G3 · {{ $shipment->ceisaDocument?->status_billing === 'PAID' ? 'LUNAS' : 'SIAP DISETOR' }}</div>
                         <div class="text-xl font-bold font-mono tracking-wider text-[#32D74B] mt-0.5">{{ $billingCode }}</div>
                         <div class="text-[11px] text-slate-300 mt-1 font-mono">Rp {{ number_format((float) $totalBilling, 0, ',', '.') }} · Batas {{ $shipment->ceisaDocument?->tgl_jatuh_tempo_billing ? \Carbon\Carbon::parse($shipment->ceisaDocument->tgl_jatuh_tempo_billing)->format('d/m/Y') : '3 Hari Kerja' }}</div>
                     </div>
@@ -364,7 +364,7 @@
                 <!-- Grouped Inset List: Dokumen Resmi -->
                 <div class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] divide-y divide-black/[0.05] dark:divide-white/[0.06] overflow-hidden shadow-2xs">
                     <div class="px-4 py-3 flex items-center justify-between">
-                        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500">Dokumen Resmi Kepabeanan</h2>
+                        <h2 class="text-xs font-bold tracking-normal text-slate-500">Dokumen Resmi Kepabeanan</h2>
                     </div>
                     <div class="p-4 flex items-center justify-between gap-3">
                         <div class="min-w-0">
@@ -404,7 +404,7 @@
                 <!-- Grouped Inset List: Tagihan Invoice & Pembayaran DO -->
                 <div id="do-payment" class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] divide-y divide-black/[0.05] dark:divide-white/[0.06] overflow-hidden shadow-2xs">
                     <div class="px-4 py-3 flex items-center justify-between">
-                        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500">Tagihan &amp; Pembayaran ({{ ($clientInvoices ?? collect())->count() }})</h2>
+                        <h2 class="text-xs font-bold tracking-normal text-slate-500">Tagihan &amp; Pembayaran ({{ ($clientInvoices ?? collect())->count() }})</h2>
                     </div>
                     @forelse($clientInvoices ?? collect() as $inv)
                         <div class="p-4 flex items-center justify-between gap-3 text-xs">
@@ -414,7 +414,7 @@
                             </div>
                             <div class="text-right shrink-0">
                                 <div class="font-mono font-bold tabular-nums text-slate-900 dark:text-white">Rp {{ number_format((float) $inv->total_tagihan_idr, 0, ',', '.') }}</div>
-                                <span class="text-[10px] font-bold {{ $inv->status === 'PAID' ? 'text-emerald-600' : 'text-amber-600' }}">{{ $inv->status }}</span>
+                                <span class="text-[11px] font-bold {{ $inv->status === 'PAID' ? 'text-emerald-600' : 'text-amber-600' }}">{{ $inv->status }}</span>
                             </div>
                         </div>
                     @empty
@@ -425,7 +425,7 @@
                         <div class="p-4 bg-sky-50/40 dark:bg-sky-950/15 space-y-2 text-xs">
                             <div class="flex items-center justify-between gap-2">
                                 <span class="font-mono font-bold text-slate-900 dark:text-white">{{ $dp->request_no }} · Rp {{ number_format((float) $dp->amount_idr, 0, ',', '.') }}</span>
-                                <span class="px-2 py-0.5 rounded bg-white dark:bg-black/30 text-[10px] font-bold">{{ $dp->status }}</span>
+                                <span class="px-2 py-0.5 rounded bg-white dark:bg-black/30 text-[11px] font-bold">{{ $dp->status }}</span>
                             </div>
                             @if($dp->bank_account_info)
                                 <div class="text-[11px] text-slate-600 dark:text-slate-300">Rekening Pelayaran: {{ $dp->bank_account_info }}</div>
@@ -449,7 +449,7 @@
                 <form action="{{ route('portal.upload-token', $portalReviewToken) }}" method="POST" enctype="multipart/form-data" class="space-y-3.5">
                     @csrf
                     <div>
-                        <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider mb-1">Jenis Dokumen</label>
+                        <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 tracking-normal mb-1">Jenis Dokumen</label>
                         <select name="document_type" required class="w-full h-11 px-3 rounded-xl border border-black/10 dark:border-white/15 bg-slate-50 dark:bg-[#2C2C2E] text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0284c7]/25">
                             <option value="PACKING_LIST">Packing List (Revisi)</option>
                             <option value="COMMERCIAL_INVOICE">Commercial Invoice (Revisi)</option>
@@ -460,11 +460,11 @@
                     </div>
 
                     <div>
-                        <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider mb-1">Berkas (PDF, JPG, PNG, XLS · Maks 15MB)</label>
+                        <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 tracking-normal mb-1">Berkas (PDF, JPG, PNG, XLS · Maks 15MB)</label>
                         <input type="file" name="document_file" required class="w-full p-2.5 rounded-xl border border-dashed border-black/15 dark:border-white/15 bg-slate-50 dark:bg-[#2C2C2E] text-xs text-slate-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-[11px] file:font-semibold file:bg-[#0284c7] file:text-white file:cursor-pointer">
                     </div>
 
-                    <button type="submit" class="w-full sm:w-auto px-6 min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl bg-[#0284c7] hover:bg-[#0071E3] text-white text-xs font-semibold transition-all shadow-xs cursor-pointer">
+                    <button type="submit" class="w-full sm:w-auto px-6 min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl bg-[#0284c7] hover:bg-[#0071E3] text-white text-xs font-semibold transition-colors shadow-xs cursor-pointer">
                         <i data-lucide="upload" class="w-4 h-4 shrink-0"></i>
                         <span>Kirim Berkas</span>
                     </button>
@@ -472,15 +472,15 @@
 
                 @if($shipment->documents && $shipment->documents->count() > 0)
                     <div class="pt-3 border-t border-black/[0.06] dark:border-white/[0.06] space-y-2">
-                        <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Berkas Terlampir ({{ $shipment->documents->count() }})</div>
+                        <div class="text-[11px] font-bold tracking-normal text-slate-400">Berkas Terlampir ({{ $shipment->documents->count() }})</div>
                         <div class="divide-y divide-black/[0.04] dark:divide-white/[0.05] max-h-56 overflow-y-auto">
                             @foreach($shipment->documents as $doc)
                                 <div class="py-2 flex items-center justify-between gap-2 text-xs">
                                     <div class="min-w-0">
                                         <div class="font-semibold text-slate-800 dark:text-slate-200 truncate">{{ $doc->nama_file ?? $doc->jenis_dokumen }}</div>
-                                        <div class="text-[10px] text-slate-400">{{ $doc->created_at?->format('d/m/Y H:i') }}</div>
+                                        <div class="text-[11px] text-slate-400">{{ $doc->created_at?->format('d/m/Y H:i') }}</div>
                                     </div>
-                                    <span class="px-2 py-0.5 rounded text-[10px] font-bold font-mono shrink-0 {{ $doc->status === 'VERIFIED' ? 'bg-[#34C759]/15 text-[#248A3D] dark:text-[#32D74B]' : 'bg-[#FF9500]/15 text-[#FF9500]' }}">
+                                    <span class="px-2 py-0.5 rounded text-[11px] font-bold font-mono shrink-0 {{ $doc->status === 'VERIFIED' ? 'bg-[#34C759]/15 text-[#248A3D] dark:text-[#32D74B]' : 'bg-[#FF9500]/15 text-[#FF9500]' }}">
                                         {{ $doc->status ?? 'DITERIMA' }}
                                     </span>
                                 </div>

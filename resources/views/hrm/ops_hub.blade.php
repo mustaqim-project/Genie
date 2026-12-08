@@ -35,7 +35,7 @@
         </div>
         <div class="overflow-x-auto">
             <table class="w-full text-left">
-                <thead class="bg-black/[0.02] text-[10px] font-bold uppercase text-slate-500">
+                <thead class="bg-black/[0.02] text-[11px] font-bold uppercase text-slate-500">
                     <tr><th class="p-3">Karyawan</th><th class="p-3">No. Kontrak</th><th class="p-3">Tanggal Berakhir</th><th class="p-3">Sisa Hari</th></tr>
                 </thead>
                 <tbody class="divide-y divide-black/[0.05]">
@@ -90,11 +90,11 @@
                     <div class="py-2.5 flex items-center justify-between">
                         <div>
                             <strong>{{ $exc->employee?->full_name ?? '-' }}</strong> • {{ $exc->reason }}
-                            <div class="text-[10px] text-slate-400">Last Day: {{ $exc->last_working_date?->format('d/m/Y') }} • Status: <strong>{{ $exc->status }}</strong></div>
+                            <div class="text-[11px] text-slate-400">Last Day: {{ $exc->last_working_date?->format('d/m/Y') }} • Status: <strong>{{ $exc->status }}</strong></div>
                         </div>
                         @if($exc->status !== 'CLEARED')
                             <form action="{{ route('hrm.ops.exit.clear', $exc->id) }}" method="POST">@csrf
-                                <button type="submit" class="px-2.5 py-1 rounded bg-emerald-600 text-white text-[10px] font-bold cursor-pointer">Tandai Cleared</button>
+                                <button type="submit" class="px-2.5 py-1 rounded bg-emerald-600 text-white text-[11px] font-bold cursor-pointer">Tandai Cleared</button>
                             </form>
                         @endif
                     </div>
@@ -145,7 +145,10 @@
                 </select>
                 <div class="sm:col-span-4 flex items-center justify-between">
                     <label class="inline-flex items-center gap-1.5"><input type="checkbox" name="is_port_holiday" value="1"> Pelabuhan/Bea Cukai Tutup</label>
-                    <button type="submit" class="btn-apple-filled !h-8 !px-3 !text-xs">+ Tambah Hari Libur</button>
+                    <button type="submit" class="btn-apple-filled !h-8 !px-3 !text-xs">
+                    <i data-lucide="plus" class="w-3.5 h-3.5 shrink-0"></i>
+                    <span>Tambah Hari Libur</span>
+                </button>
                 </div>
             </form>
             <div class="divide-y divide-black/[0.05] max-h-64 overflow-y-auto">
@@ -153,7 +156,7 @@
                     <div class="py-2 flex items-center justify-between">
                         <div>
                             <span class="font-mono font-bold text-slate-900 dark:text-white">{{ $hd->date?->format('d/m/Y') }}</span> — {{ $hd->name }}
-                            <span class="ml-1 px-1.5 py-0.5 rounded bg-slate-100 text-[10px]">{{ $hd->kind }}</span>
+                            <span class="ml-1 px-1.5 py-0.5 rounded bg-slate-100 text-[11px]">{{ $hd->kind }}</span>
                         </div>
                         <form action="{{ route('hrm.ops.holidays.destroy', $hd->id) }}" method="POST" onsubmit="return confirm('Hapus hari libur {{ $hd->name }}?');">@csrf @method('DELETE')<button type="submit" class="text-rose-600 font-bold text-[11px] hover:underline">Hapus</button></form>
                     </div>
@@ -169,22 +172,22 @@
                 @csrf
                 <div class="grid grid-cols-3 gap-2">
                     <div>
-                        <label class="block text-[10px] font-semibold text-slate-500 mb-1">Cap BPJS Kes (Rp)</label>
+                        <label class="block text-[11px] font-semibold text-slate-500 mb-1">Cap BPJS Kes (Rp)</label>
                         <input type="number" name="bpjs_kes_cap" value="{{ $taxParams['bpjs_kes_cap'] ?? 12000000 }}" required class="input-apple !h-8 !text-xs font-mono w-full">
                     </div>
                     <div>
-                        <label class="block text-[10px] font-semibold text-slate-500 mb-1">Cap BPJS JP (Rp)</label>
+                        <label class="block text-[11px] font-semibold text-slate-500 mb-1">Cap BPJS JP (Rp)</label>
                         <input type="number" name="bpjs_jp_cap" value="{{ $taxParams['bpjs_jp_cap'] ?? 10042300 }}" required class="input-apple !h-8 !text-xs font-mono w-full">
                     </div>
                     <div>
-                        <label class="block text-[10px] font-semibold text-slate-500 mb-1">Biaya Jabatan/Thn</label>
+                        <label class="block text-[11px] font-semibold text-slate-500 mb-1">Biaya Jabatan/Thn</label>
                         <input type="number" name="biaya_jabatan_max_yr" value="{{ $taxParams['biaya_jabatan_max_yr'] ?? 6000000 }}" required class="input-apple !h-8 !text-xs font-mono w-full">
                     </div>
                 </div>
                 <div class="grid grid-cols-3 gap-2">
                     @foreach(($taxParams['ptkp_rules'] ?? []) as $ptkpCode => $ptkpVal)
                         <div>
-                            <label class="block text-[10px] font-semibold text-slate-500 mb-1">PTKP {{ $ptkpCode }}</label>
+                            <label class="block text-[11px] font-semibold text-slate-500 mb-1">PTKP {{ $ptkpCode }}</label>
                             <input type="number" name="ptkp_rules[{{ $ptkpCode }}]" value="{{ (int) $ptkpVal }}" class="input-apple !h-8 !text-xs font-mono w-full">
                         </div>
                     @endforeach
@@ -216,7 +219,7 @@
                 @foreach($leaveBalances ?? [] as $lb)
                 <div class="py-1.5 flex items-center justify-between">
                     <span><strong>{{ $lb->employee?->full_name ?? '-' }}</strong> ({{ $lb->year }} - {{ $lb->kind }}): <strong class="font-mono">{{ $lb->balance }} hari</strong></span>
-                    <form action="{{ route('hrm.ops.leave-balances.destroy', $lb->id) }}" method="POST">@csrf @method('DELETE')<button type="submit" class="text-rose-600 text-[10px] font-bold">Hapus</button></form>
+                    <form action="{{ route('hrm.ops.leave-balances.destroy', $lb->id) }}" method="POST">@csrf @method('DELETE')<button type="submit" class="text-rose-600 text-[11px] font-bold">Hapus</button></form>
                 </div>
                 @endforeach
             </div>
@@ -241,7 +244,7 @@
                 @foreach($contracts ?? [] as $ct)
                 <div class="py-1.5 flex items-center justify-between">
                     <span><strong class="font-mono">{{ $ct->number }}</strong> ({{ $ct->kind }}) — {{ $ct->employee?->full_name ?? '-' }}</span>
-                    <form action="{{ route('hrm.ops.contracts.destroy', $ct->id) }}" method="POST">@csrf @method('DELETE')<button type="submit" class="text-rose-600 text-[10px] font-bold">Hapus</button></form>
+                    <form action="{{ route('hrm.ops.contracts.destroy', $ct->id) }}" method="POST">@csrf @method('DELETE')<button type="submit" class="text-rose-600 text-[11px] font-bold">Hapus</button></form>
                 </div>
                 @endforeach
             </div>

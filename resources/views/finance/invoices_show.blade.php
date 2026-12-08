@@ -144,8 +144,8 @@ window.invoiceShowApp = function invoiceShowApp() {
     <div class="flex gap-3 overflow-x-auto snap-x snap-mandatory no-scrollbar -mx-4 px-4 pb-1 sm:grid sm:grid-cols-2 lg:grid-cols-4 sm:overflow-visible sm:mx-0 sm:px-0 sm:pb-0 sm:gap-4 text-xs">
         <!-- Total Tagihan -->
         <div class="snap-start shrink-0 w-[230px] sm:w-auto bg-slate-900 text-white p-5 rounded-2xl shadow-xs border border-slate-800">
-            <span class="text-slate-400 font-bold uppercase tracking-wider block text-[10px] mb-1">Total Nilai Tagihan (Grand Total)</span>
-            <span class="text-2xl font-black font-mono tabular-nums text-white">Rp {{ number_format($invoice->total_tagihan_idr, 0, ',', '.') }}</span>
+            <span class="text-slate-400 font-bold tracking-normal block text-[11px] mb-1">Total Nilai Tagihan (Grand Total)</span>
+            <span class="text-2xl font-semibold font-mono tabular-nums text-white">Rp {{ number_format($invoice->total_tagihan_idr, 0, ',', '.') }}</span>
             <div class="mt-2 text-[11px] text-slate-300 flex items-center gap-1.5">
                 <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
                 <span>Termasuk talangan pabean & PPN 1.1%</span>
@@ -154,8 +154,8 @@ window.invoiceShowApp = function invoiceShowApp() {
 
         <!-- Talangan Pabean -->
         <div class="bg-white dark:bg-[#1C1C1E] p-5 rounded-2xl border border-slate-200/80 dark:border-white/10 shadow-xs">
-            <span class="text-slate-400 font-bold uppercase tracking-wider block text-[10px] mb-1">Talangan Bea Cukai (Reimbursable)</span>
-            <span class="text-2xl font-black font-mono tabular-nums text-amber-600 dark:text-amber-400">Rp {{ number_format($invoice->talangan_pabean_idr, 0, ',', '.') }}</span>
+            <span class="text-slate-400 font-bold tracking-normal block text-[11px] mb-1">Talangan Bea Cukai (Reimbursable)</span>
+            <span class="text-2xl font-semibold font-mono tabular-nums text-amber-600 dark:text-amber-400">Rp {{ number_format($invoice->talangan_pabean_idr, 0, ',', '.') }}</span>
             <div class="mt-2 text-[11px] text-slate-500 dark:text-slate-400">
                 Billing MPN G3 (Non-PPN Jasa)
             </div>
@@ -163,8 +163,8 @@ window.invoiceShowApp = function invoiceShowApp() {
 
         <!-- Biaya Pelayaran & DO -->
         <div class="bg-white dark:bg-[#1C1C1E] p-5 rounded-2xl border border-slate-200/80 dark:border-white/10 shadow-xs">
-            <span class="text-slate-400 font-bold uppercase tracking-wider block text-[10px] mb-1">Pelayaran & Terminal DO</span>
-            <span class="text-2xl font-black font-mono tabular-nums text-indigo-600 dark:text-indigo-400">Rp {{ number_format($invoice->biaya_pelayaran_idr, 0, ',', '.') }}</span>
+            <span class="text-slate-400 font-bold tracking-normal block text-[11px] mb-1">Pelayaran & Terminal DO</span>
+            <span class="text-2xl font-semibold font-mono tabular-nums text-indigo-600 dark:text-indigo-400">Rp {{ number_format($invoice->biaya_pelayaran_idr, 0, ',', '.') }}</span>
             <div class="mt-2 text-[11px] text-slate-500 dark:text-slate-400">
                 Penebusan DO & THC Pelabuhan
             </div>
@@ -172,8 +172,8 @@ window.invoiceShowApp = function invoiceShowApp() {
 
         <!-- Jasa PPJK & Trucking -->
         <div class="bg-white dark:bg-[#1C1C1E] p-5 rounded-2xl border border-slate-200/80 dark:border-white/10 shadow-xs">
-            <span class="text-slate-400 font-bold uppercase tracking-wider block text-[10px] mb-1">Jasa PPJK & Angkutan Truk</span>
-            <span class="text-2xl font-black font-mono tabular-nums text-slate-900 dark:text-white">Rp {{ number_format($invoice->jasa_ppjk_idr + $invoice->biaya_trucking_idr, 0, ',', '.') }}</span>
+            <span class="text-slate-400 font-bold tracking-normal block text-[11px] mb-1">Jasa PPJK & Angkutan Truk</span>
+            <span class="text-2xl font-semibold font-mono tabular-nums text-slate-900 dark:text-white">Rp {{ number_format($invoice->jasa_ppjk_idr + $invoice->biaya_trucking_idr, 0, ',', '.') }}</span>
             <div class="mt-2 text-[11px] text-sky-700 dark:text-sky-400 font-medium">
                 PPN Jasa: Rp {{ number_format($invoice->ppn_jasa_idr, 0, ',', '.') }} (1.1%)
             </div>
@@ -219,7 +219,7 @@ window.invoiceShowApp = function invoiceShowApp() {
                                         <td class="py-2.5 px-4 text-center text-slate-400">{{ $idx + 1 }}</td>
                                         <td class="py-2.5 px-4">
                                             <div class="font-medium text-slate-900 dark:text-white">{{ $line->description }}</div>
-                                            <div class="text-[10px] text-slate-400 dark:text-slate-500 font-mono">
+                                            <div class="text-[11px] text-slate-400 dark:text-slate-500 font-mono">
                                                 {{ number_format($qtyVal, $qtyVal == floor($qtyVal) ? 0 : 2, ',', '.') }} &times; Rp {{ number_format($unitVal, 0, ',', '.') }}
                                                 @if(!empty($line->cost_item_id))
                                                     <span class="ml-1.5 text-emerald-600 dark:text-emerald-400 font-sans">&bull; Dari Pengeluaran Project</span>
@@ -228,9 +228,9 @@ window.invoiceShowApp = function invoiceShowApp() {
                                         </td>
                                         <td class="py-2.5 px-4 text-center">
                                             @if($isRembesLine)
-                                                <span class="px-2 py-0.5 rounded text-[10px] font-semibold bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-800">Rembes (Non-PPN)</span>
+                                                <span class="px-2 py-0.5 rounded text-[11px] font-semibold bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-800">Rembes (Non-PPN)</span>
                                             @else
-                                                <span class="px-2 py-0.5 rounded text-[10px] font-semibold bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-400 border border-sky-200 dark:border-sky-800">Jasa (PPN)</span>
+                                                <span class="px-2 py-0.5 rounded text-[11px] font-semibold bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-400 border border-sky-200 dark:border-sky-800">Jasa (PPN)</span>
                                             @endif
                                         </td>
                                         <td class="py-2.5 px-4 text-right font-mono font-semibold text-slate-800 dark:text-slate-200 tabular-nums">
@@ -264,10 +264,10 @@ window.invoiceShowApp = function invoiceShowApp() {
                                     <td class="py-2.5 px-4 text-center text-slate-400">1</td>
                                     <td class="py-2.5 px-4">
                                         <div class="font-medium text-slate-900 dark:text-white">Bea Masuk & Pajak Impor (Billing MPN G3)</div>
-                                        <div class="text-[10px] text-slate-500 dark:text-slate-400 font-mono">Kode Billing: {{ $invoice->shipment?->ceisaDocument?->kode_billing ?? '-' }}</div>
+                                        <div class="text-[11px] text-slate-500 dark:text-slate-400 font-mono">Kode Billing: {{ $invoice->shipment?->ceisaDocument?->kode_billing ?? '-' }}</div>
                                     </td>
                                     <td class="py-2.5 px-4 text-center">
-                                        <span class="px-2 py-0.5 rounded text-[10px] font-medium bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-800">Talangan</span>
+                                        <span class="px-2 py-0.5 rounded text-[11px] font-medium bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-800">Talangan</span>
                                     </td>
                                     <td class="py-2.5 px-4 text-right font-mono font-semibold text-slate-800 dark:text-slate-200 tabular-nums">
                                         Rp {{ number_format($invoice->talangan_pabean_idr, 0, ',', '.') }}
@@ -284,10 +284,10 @@ window.invoiceShowApp = function invoiceShowApp() {
                                     <td class="py-2.5 px-4 text-center text-slate-400">2</td>
                                     <td class="py-2.5 px-4">
                                         <div class="font-medium text-slate-900 dark:text-white">Penebusan Delivery Order (DO), THC, & Lift On/Off</div>
-                                        <div class="text-[10px] text-slate-500 dark:text-slate-400">Shipping Line: {{ $invoice->shipment?->shippingVendor?->name ?? ($invoice->shipment?->nama_kapal ?? 'Pelayaran Resmi') }}</div>
+                                        <div class="text-[11px] text-slate-500 dark:text-slate-400">Shipping Line: {{ $invoice->shipment?->shippingVendor?->name ?? ($invoice->shipment?->nama_kapal ?? 'Pelayaran Resmi') }}</div>
                                     </td>
                                     <td class="py-2.5 px-4 text-center">
-                                        <span class="px-2 py-0.5 rounded text-[10px] font-medium bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-800">Pelayaran</span>
+                                        <span class="px-2 py-0.5 rounded text-[11px] font-medium bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-800">Pelayaran</span>
                                     </td>
                                     <td class="py-2.5 px-4 text-right font-mono font-semibold text-slate-800 dark:text-slate-200 tabular-nums">
                                         Rp {{ number_format($invoice->biaya_pelayaran_idr, 0, ',', '.') }}
@@ -304,10 +304,10 @@ window.invoiceShowApp = function invoiceShowApp() {
                                     <td class="py-2.5 px-4 text-center text-slate-400">3</td>
                                     <td class="py-2.5 px-4">
                                         <div class="font-medium text-slate-900 dark:text-white">Customs Clearance, EDI Pabean & Penanganan Dokumen</div>
-                                        <div class="text-[10px] text-slate-500 dark:text-slate-400">Handling Fee PIB BC 2.0 / PEB BC 3.0</div>
+                                        <div class="text-[11px] text-slate-500 dark:text-slate-400">Handling Fee PIB BC 2.0 / PEB BC 3.0</div>
                                     </td>
                                     <td class="py-2.5 px-4 text-center">
-                                        <span class="px-2 py-0.5 rounded text-[10px] font-medium bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-400 border border-sky-200 dark:border-sky-800">Jasa PPJK</span>
+                                        <span class="px-2 py-0.5 rounded text-[11px] font-medium bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-400 border border-sky-200 dark:border-sky-800">Jasa PPJK</span>
                                     </td>
                                     <td class="py-2.5 px-4 text-right font-mono font-semibold text-slate-800 dark:text-slate-200 tabular-nums">
                                         Rp {{ number_format($invoice->jasa_ppjk_idr, 0, ',', '.') }}
@@ -317,10 +317,10 @@ window.invoiceShowApp = function invoiceShowApp() {
                                     <td class="py-2.5 px-4 text-center text-slate-400">4</td>
                                     <td class="py-2.5 px-4">
                                         <div class="font-medium text-slate-900 dark:text-white">Trucking Inland Transport Trailer</div>
-                                        <div class="text-[10px] text-slate-500 dark:text-slate-400">Pelabuhan Tanjung Priok &rarr; Gudang Destinasi Importir</div>
+                                        <div class="text-[11px] text-slate-500 dark:text-slate-400">Pelabuhan Tanjung Priok &rarr; Gudang Destinasi Importir</div>
                                     </td>
                                     <td class="py-2.5 px-4 text-center">
-                                        <span class="px-2 py-0.5 rounded text-[10px] font-medium bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-400 border border-sky-200 dark:border-sky-800">Transport</span>
+                                        <span class="px-2 py-0.5 rounded text-[11px] font-medium bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-400 border border-sky-200 dark:border-sky-800">Transport</span>
                                     </td>
                                     <td class="py-2.5 px-4 text-right font-mono font-semibold text-slate-800 dark:text-slate-200 tabular-nums">
                                         Rp {{ number_format($invoice->biaya_trucking_idr, 0, ',', '.') }}
@@ -367,7 +367,7 @@ window.invoiceShowApp = function invoiceShowApp() {
                             </tr>
                             <tr>
                                 <td colspan="3" class="py-2 px-4 text-right text-slate-900 dark:text-white">SISA TAGIHAN BELUM LUNAS (IDR):</td>
-                                <td class="py-2 px-4 text-right font-mono font-black text-rose-600 dark:text-rose-400 tabular-nums">
+                                <td class="py-2 px-4 text-right font-mono font-semibold text-rose-600 dark:text-rose-400 tabular-nums">
                                     Rp {{ number_format($invoice->sisa_tagihan_idr ?? $invoice->total_tagihan_idr, 0, ',', '.') }}
                                 </td>
                             </tr>
@@ -440,19 +440,19 @@ window.invoiceShowApp = function invoiceShowApp() {
                 <h3 class="font-bold text-slate-900 dark:text-white mb-3 pb-2 border-b border-slate-100 dark:border-white/10">Informasi Klien (Importir)</h3>
                 <div class="space-y-2">
                     <div>
-                        <span class="text-slate-400 dark:text-slate-500 block text-[10px] uppercase font-bold">Nama Perusahaan</span>
+                        <span class="text-slate-400 dark:text-slate-500 block text-[11px] uppercase font-bold">Nama Perusahaan</span>
                         <span class="font-bold text-slate-800 dark:text-white text-sm">{{ $invoice->client->name ?? '-' }}</span>
                     </div>
                     <div>
-                        <span class="text-slate-400 dark:text-slate-500 block text-[10px] uppercase font-bold">NPWP Importir</span>
+                        <span class="text-slate-400 dark:text-slate-500 block text-[11px] uppercase font-bold">NPWP Importir</span>
                         <span class="font-mono text-slate-700 dark:text-slate-300 tabular-nums">{{ $invoice->client->npwp ?? '-' }}</span>
                     </div>
                     <div>
-                        <span class="text-slate-400 dark:text-slate-500 block text-[10px] uppercase font-bold">Kontak PIC</span>
+                        <span class="text-slate-400 dark:text-slate-500 block text-[11px] uppercase font-bold">Kontak PIC</span>
                         <span class="text-slate-700 dark:text-slate-300">{{ $invoice->client->pic_name ?? '-' }} ({{ $invoice->client->phone ?? '-' }})</span>
                     </div>
                     <div>
-                        <span class="text-slate-400 dark:text-slate-500 block text-[10px] uppercase font-bold">Alamat</span>
+                        <span class="text-slate-400 dark:text-slate-500 block text-[11px] uppercase font-bold">Alamat</span>
                         <span class="text-slate-600 dark:text-slate-400 leading-relaxed">{{ $invoice->client->address ?? '-' }}</span>
                     </div>
                 </div>
@@ -463,26 +463,26 @@ window.invoiceShowApp = function invoiceShowApp() {
                 <h3 class="font-bold text-slate-900 dark:text-white mb-3 pb-2 border-b border-slate-100 dark:border-white/10">Rujukan Operasional Pengiriman</h3>
                 <div class="space-y-2">
                     <div>
-                        <span class="text-slate-400 dark:text-slate-500 block text-[10px] uppercase font-bold">Nomor Proyek (Job Order)</span>
+                        <span class="text-slate-400 dark:text-slate-500 block text-[11px] uppercase font-bold">Nomor Proyek (Job Order)</span>
                         <a href="{{ $invoice->shipment ? route('core.document.show', $invoice->shipment->id) : '#' }}" 
                            class="font-mono font-bold text-[#0284c7] hover:underline">
                             {{ $invoice->shipment->project_no ?? $invoice->shipment->shipment_number ?? '-' }}
                         </a>
                     </div>
                     <div>
-                        <span class="text-slate-400 dark:text-slate-500 block text-[10px] uppercase font-bold">Nomor Bill of Lading (B/L)</span>
+                        <span class="text-slate-400 dark:text-slate-500 block text-[11px] uppercase font-bold">Nomor Bill of Lading (B/L)</span>
                         <span class="font-mono text-slate-800 dark:text-slate-200">{{ $invoice->shipment->nomor_bl_awb ?? $invoice->shipment->bl_number ?? '-' }}</span>
                     </div>
                     <div>
-                        <span class="text-slate-400 dark:text-slate-500 block text-[10px] uppercase font-bold">Kapal & Voyage</span>
+                        <span class="text-slate-400 dark:text-slate-500 block text-[11px] uppercase font-bold">Kapal & Voyage</span>
                         <span class="text-slate-700 dark:text-slate-300">{{ $invoice->shipment->nama_kapal ?? '-' }} / {{ $invoice->shipment->voyage_no ?? '-' }}</span>
                     </div>
                     <div>
-                        <span class="text-slate-400 dark:text-slate-500 block text-[10px] uppercase font-bold">Rute Pelabuhan</span>
+                        <span class="text-slate-400 dark:text-slate-500 block text-[11px] uppercase font-bold">Rute Pelabuhan</span>
                         <span class="text-slate-600 dark:text-slate-400">{{ $invoice->shipment->pelabuhan_muat ?? '-' }} &rarr; {{ $invoice->shipment->pelabuhan_bongkar ?? '-' }}</span>
                     </div>
                     <div>
-                        <span class="text-slate-400 dark:text-slate-500 block text-[10px] uppercase font-bold">Muatan Petikemas</span>
+                        <span class="text-slate-400 dark:text-slate-500 block text-[11px] uppercase font-bold">Muatan Petikemas</span>
                         <span class="text-slate-700 dark:text-slate-300">{{ $invoice->shipment->nomor_kontainer ?? '1x40HC' }}</span>
                     </div>
                 </div>
@@ -560,7 +560,7 @@ window.invoiceShowApp = function invoiceShowApp() {
                         <div>
                             <label for="payment_date" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Tanggal Pembayaran *</label>
                             <input type="date" name="payment_date" id="payment_date" value="{{ date('Y-m-d') }}" required
-                                   class="w-full px-3.5 py-2.5 border border-slate-300 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white rounded-xl text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7] transition-all">
+                                   class="w-full px-3.5 py-2.5 border border-slate-300 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white rounded-xl text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7] transition-colors">
                         </div>
                         <div>
                             <label for="partial_pay_amount" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Nominal Bayar (Parsial / Penuh) *</label>
@@ -577,7 +577,7 @@ window.invoiceShowApp = function invoiceShowApp() {
                     <div>
                         <label for="account_id" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Rekening Bank Tujuan Penerimaan *</label>
                         <select name="account_id" id="account_id" required
-                                class="w-full px-3.5 py-2.5 border border-slate-300 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white rounded-xl text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7] transition-all font-medium">
+                                class="w-full px-3.5 py-2.5 border border-slate-300 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white rounded-xl text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7] transition-colors font-medium">
                             @if(isset($bankAccounts) && $bankAccounts->isNotEmpty())
                                 @foreach($bankAccounts as $acc)
                                     <option value="{{ $acc->id }}">{{ $acc->name }} ({{ $acc->bank }} - {{ $acc->account_no }})</option>
@@ -591,7 +591,7 @@ window.invoiceShowApp = function invoiceShowApp() {
                     <div>
                         <label for="notes" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Nomor Referensi / Catatan</label>
                         <input type="text" name="notes" id="notes" placeholder="Contoh: Ref Transfer BCA-91823719"
-                               class="w-full px-3.5 py-2.5 border border-slate-300 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white rounded-xl text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7] transition-all">
+                               class="w-full px-3.5 py-2.5 border border-slate-300 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white rounded-xl text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7] transition-colors">
                     </div>
                 </div>
 
@@ -661,7 +661,7 @@ window.invoiceShowApp = function invoiceShowApp() {
                         <i data-lucide="badge-check" class="w-3.5 h-3.5 text-emerald-600"></i>
                         <span>Divisi Pengirim: <strong>Finance &amp; Penagihan</strong></span>
                     </span>
-                    <span class="px-2 py-0.5 rounded-md font-mono text-[10px] font-bold bg-emerald-200/80 dark:bg-emerald-900/60 text-emerald-900 dark:text-emerald-200">
+                    <span class="px-2 py-0.5 rounded-md font-mono text-[11px] font-bold bg-emerald-200/80 dark:bg-emerald-900/60 text-emerald-900 dark:text-emerald-200">
                         {{ \App\Models\SystemSetting::get('email_finance_from_address', 'finance@genie-logistics.id') }}
                     </span>
                 </div>
@@ -686,7 +686,7 @@ window.invoiceShowApp = function invoiceShowApp() {
                 <div>
                     <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Email Finance Klien Penerima <span class="text-rose-500">*</span></label>
                     <input type="email" name="recipient_email" value="{{ $invoice->client?->email }}" required placeholder="finance@klien.com" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white font-mono text-xs focus:ring-2 focus:ring-emerald-500 focus:outline-none">
-                    <p class="text-[10px] text-slate-400 mt-1">Dapat disesuaikan ke alamat email departemen AP (Accounts Payable) klien.</p>
+                    <p class="text-[11px] text-slate-400 mt-1">Dapat disesuaikan ke alamat email departemen AP (Accounts Payable) klien.</p>
                 </div>
 
                 <div>
@@ -706,7 +706,7 @@ window.invoiceShowApp = function invoiceShowApp() {
                             <i data-lucide="external-link" class="w-3 h-3"></i>
                         </a>
                     </div>
-                    <div class="text-[10px] text-slate-500 dark:text-slate-400 font-mono">
+                    <div class="text-[11px] text-slate-500 dark:text-slate-400 font-mono">
                         {{ \Illuminate\Support\Str::limit(\App\Models\SystemSetting::get('email_finance_bank_info', 'Bank Mandiri: 141-00-9876543-2 a/n PT GENIE LOGISTIK INDONESIA'), 90) }}
                     </div>
                 </div>
@@ -806,7 +806,7 @@ window.invoiceShowApp = function invoiceShowApp() {
                                 <input type="checkbox" :value="exp.uid" x-model="selectedExpenseUids" class="mt-0.5 rounded text-[#0284c7]">
                                 <div class="min-w-0">
                                     <div class="font-semibold text-slate-800 dark:text-slate-100" x-text="exp.description"></div>
-                                    <div class="flex items-center gap-1.5 text-[10px] mt-0.5">
+                                    <div class="flex items-center gap-1.5 text-[11px] mt-0.5">
                                         <span class="px-1.5 py-0.2 rounded bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-slate-300" x-text="exp.source_label"></span>
                                         <span :class="exp.line_kind === 'REMBES' ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300' : 'bg-sky-500/15 text-sky-700 dark:text-sky-300'" class="px-1.5 py-0.2 rounded font-bold" x-text="exp.line_kind"></span>
                                         <template x-if="exp.already_billed">

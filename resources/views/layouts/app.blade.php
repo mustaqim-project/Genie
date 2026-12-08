@@ -60,7 +60,7 @@
 
     @stack('styles')
 </head>
-<body class="h-full bg-[#F2F2F7] dark:bg-[#1E1E1E] text-black dark:text-white antialiased selection:bg-[#0284c7]/20 selection:text-[#0284c7] flex flex-col min-h-[100dvh]"
+<body class="h-full bg-[#F2F2F7] dark:bg-[#121214] text-black dark:text-white antialiased selection:bg-[#0284c7]/20 selection:text-[#0284c7] flex flex-col min-h-[100dvh]"
       x-data="{ 
           sidebarOpen: false, 
           mobileMenuOpen: false,
@@ -101,7 +101,7 @@
         <!-- ============================================================== -->
         <!-- 2. MAIN CONTENT WRAPPER (TOPBAR + BODY + FOOTER)              -->
         <!-- ============================================================== -->
-        <div class="app-main-shell flex-1 flex flex-col min-w-0 w-full min-h-screen transition-[padding] duration-250 ease-out bg-[#F2F2F7] dark:bg-[#1E1E1E]">
+        <div class="app-main-shell flex-1 flex flex-col min-w-0 w-full min-h-screen transition-[padding] duration-250 ease-out bg-[#F2F2F7] dark:bg-[#121214]">
 
             <!-- TOPBAR HEADER -->
             @include('layouts.topbar')
@@ -264,7 +264,7 @@
              x-transition:leave="ease-in duration-150"
              x-transition:leave-start="opacity-100 scale-100"
              x-transition:leave-end="opacity-0 scale-95"
-             class="mx-auto max-w-2xl w-full transform overflow-hidden rounded-[20px] bg-white/95 dark:bg-[#1C1C1E]/95 backdrop-blur-2xl border border-black/10 dark:border-white/10 shadow-2xl transition-all relative z-10 text-[13px]">
+             class="mx-auto max-w-2xl w-full transform overflow-hidden rounded-[20px] bg-white/95 dark:bg-[#1C1C1E]/95 backdrop-blur-2xl border border-black/10 dark:border-white/10 shadow-2xl transition-colors relative z-10 text-[13px]">
             
             <!-- Search Bar Input -->
             <div class="relative flex items-center px-4 py-3.5 bg-black/[0.02] dark:bg-white/[0.02] border-b border-black/5 dark:border-white/5">
@@ -281,15 +281,15 @@
 
             <!-- Quick Action Shortcuts -->
             <div class="p-4 text-[13px] max-h-96 overflow-y-auto">
-                <div class="font-bold text-[10px] text-black/40 dark:text-white/40 uppercase tracking-wider px-2 py-1">Pintasan Cepat Operasional (Spotlight)</div>
+                <div class="font-semibold text-[11px] text-black/50 dark:text-white/50 px-2 py-1">Pintasan Cepat Operasional (Spotlight)</div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-1.5">
                     @if(!auth()->check() || auth()->user()->hasPermission('document.view'))
                     <a href="{{ route('core.document.index') }}"
                        x-show="!searchQuery || 'operasional pengiriman buat kelola berkas ops'.includes(searchQuery.toLowerCase())"
-                       class="p-2.5 rounded-[12px] hover:bg-black/[0.04] dark:hover:bg-white/[0.04] border border-transparent hover:border-black/5 dark:hover:border-white/5 flex items-center space-x-3 text-black/80 dark:text-white/80 font-medium transition-all group">
-                        <span class="w-8 h-8 rounded-[10px] bg-[#0284c7]/10 text-[#0284c7] flex items-center justify-center font-bold text-xs flex-shrink-0 group-hover:scale-105 transition-transform">OPS</span>
+                       class="p-2.5 rounded-[12px] hover:bg-black/[0.04] dark:hover:bg-white/[0.04] border border-transparent hover:border-black/5 dark:hover:border-white/5 flex items-center space-x-3 text-black/80 dark:text-white/80 font-medium transition-colors group">
+                        <span class="w-8 h-8 rounded-[10px] bg-[#0284c7]/10 text-[#0284c7] flex items-center justify-center font-semibold text-xs flex-shrink-0">OPS</span>
                         <div class="truncate">
-                            <div class="text-[13px] font-bold text-black dark:text-white truncate">Operasional Pengiriman</div>
+                            <div class="text-[13px] font-semibold text-black dark:text-white truncate">Operasional Pengiriman</div>
                             <div class="text-[11px] text-black/45 dark:text-white/45 truncate">Buat & kelola berkas pengiriman</div>
                         </div>
                     </a>
@@ -297,10 +297,10 @@
                     @if(!auth()->check() || auth()->user()->hasPermission('document.create'))
                     <a href="{{ route('bc20.create') }}"
                        x-show="!searchQuery || 'draft pib bc 2.0 impor ceisa'.includes(searchQuery.toLowerCase())"
-                       class="p-2.5 rounded-[12px] hover:bg-black/[0.04] dark:hover:bg-white/[0.04] border border-transparent hover:border-black/5 dark:hover:border-white/5 flex items-center space-x-3 text-black/80 dark:text-white/80 font-medium transition-all group">
-                        <span class="w-8 h-8 rounded-[10px] bg-[#0284c7]/10 text-[#0284c7] flex items-center justify-center font-bold text-xs flex-shrink-0 group-hover:scale-105 transition-transform">PIB</span>
+                       class="p-2.5 rounded-[12px] hover:bg-black/[0.04] dark:hover:bg-white/[0.04] border border-transparent hover:border-black/5 dark:hover:border-white/5 flex items-center space-x-3 text-black/80 dark:text-white/80 font-medium transition-colors group">
+                        <span class="w-8 h-8 rounded-[10px] bg-[#0284c7]/10 text-[#0284c7] flex items-center justify-center font-semibold text-xs flex-shrink-0">PIB</span>
                         <div class="truncate">
-                            <div class="text-[13px] font-bold text-black dark:text-white truncate">Draft PIB (BC 2.0 Impor)</div>
+                            <div class="text-[13px] font-semibold text-black dark:text-white truncate">Draft PIB (BC 2.0 Impor)</div>
                             <div class="text-[11px] text-black/45 dark:text-white/45 truncate">Integrasi CEISA 4.0 DJBC</div>
                         </div>
                     </a>
@@ -308,28 +308,28 @@
                     @if(!auth()->check() || auth()->user()->hasPermission('finance.view'))
                     <a href="{{ route('finance.invoices.index') }}"
                        x-show="!searchQuery || 'piutang invoice klien inv penagihan'.includes(searchQuery.toLowerCase())"
-                       class="p-2.5 rounded-[12px] hover:bg-black/[0.04] dark:hover:bg-white/[0.04] border border-transparent hover:border-black/5 dark:hover:border-white/5 flex items-center space-x-3 text-black/80 dark:text-white/80 font-medium transition-all group">
-                        <span class="w-8 h-8 rounded-[10px] bg-[#34C759]/10 text-[#34C759] flex items-center justify-center font-bold text-xs flex-shrink-0 group-hover:scale-105 transition-transform">INV</span>
+                       class="p-2.5 rounded-[12px] hover:bg-black/[0.04] dark:hover:bg-white/[0.04] border border-transparent hover:border-black/5 dark:hover:border-white/5 flex items-center space-x-3 text-black/80 dark:text-white/80 font-medium transition-colors group">
+                        <span class="w-8 h-8 rounded-[10px] bg-[#34C759]/10 text-[#248A3D] dark:text-[#30D158] flex items-center justify-center font-semibold text-xs flex-shrink-0">INV</span>
                         <div class="truncate">
-                            <div class="text-[13px] font-bold text-black dark:text-white truncate">Piutang & Invoice Klien</div>
+                            <div class="text-[13px] font-semibold text-black dark:text-white truncate">Piutang & Invoice Klien</div>
                             <div class="text-[11px] text-black/45 dark:text-white/45 truncate">Penagihan jasa & reimburse outlay</div>
                         </div>
                     </a>
                     <a href="{{ route('finance.bills.index') }}"
                        x-show="!searchQuery || 'hutang vendor ap pelayaran trucking depo'.includes(searchQuery.toLowerCase())"
-                       class="p-2.5 rounded-[12px] hover:bg-black/[0.04] dark:hover:bg-white/[0.04] border border-transparent hover:border-black/5 dark:hover:border-white/5 flex items-center space-x-3 text-black/80 dark:text-white/80 font-medium transition-all group">
-                        <span class="w-8 h-8 rounded-[10px] bg-[#FF3B30]/10 text-[#FF3B30] flex items-center justify-center font-bold text-xs flex-shrink-0 group-hover:scale-105 transition-transform">AP</span>
+                       class="p-2.5 rounded-[12px] hover:bg-black/[0.04] dark:hover:bg-white/[0.04] border border-transparent hover:border-black/5 dark:hover:border-white/5 flex items-center space-x-3 text-black/80 dark:text-white/80 font-medium transition-colors group">
+                        <span class="w-8 h-8 rounded-[10px] bg-[#FF3B30]/10 text-[#FF3B30] flex items-center justify-center font-semibold text-xs flex-shrink-0">AP</span>
                         <div class="truncate">
-                            <div class="text-[13px] font-bold text-black dark:text-white truncate">Hutang Vendor (AP)</div>
+                            <div class="text-[13px] font-semibold text-black dark:text-white truncate">Hutang Vendor (AP)</div>
                             <div class="text-[11px] text-black/45 dark:text-white/45 truncate">Pelayaran, Trucking, & Depo TPS</div>
                         </div>
                     </a>
                     <a href="{{ route('finance.cash-bank.index') }}"
                        x-show="!searchQuery || 'buku kas rekening bank cb mutasi transfer'.includes(searchQuery.toLowerCase())"
-                       class="p-2.5 rounded-[12px] hover:bg-black/[0.04] dark:hover:bg-white/[0.04] border border-transparent hover:border-black/5 dark:hover:border-white/5 flex items-center space-x-3 text-black/80 dark:text-white/80 font-medium transition-all group">
-                        <span class="w-8 h-8 rounded-[10px] bg-[#0284c7]/10 text-[#0284c7] flex items-center justify-center font-bold text-xs flex-shrink-0 group-hover:scale-105 transition-transform">CB</span>
+                       class="p-2.5 rounded-[12px] hover:bg-black/[0.04] dark:hover:bg-white/[0.04] border border-transparent hover:border-black/5 dark:hover:border-white/5 flex items-center space-x-3 text-black/80 dark:text-white/80 font-medium transition-colors group">
+                        <span class="w-8 h-8 rounded-[10px] bg-[#0284c7]/10 text-[#0284c7] flex items-center justify-center font-semibold text-xs flex-shrink-0">CB</span>
                         <div class="truncate">
-                            <div class="text-[13px] font-bold text-black dark:text-white truncate">Buku Kas & Rekening Bank</div>
+                            <div class="text-[13px] font-semibold text-black dark:text-white truncate">Buku Kas & Rekening Bank</div>
                             <div class="text-[11px] text-black/45 dark:text-white/45 truncate">Mutasi, transfer & rekonsiliasi</div>
                         </div>
                     </a>
@@ -337,10 +337,10 @@
                     @if(!auth()->check() || auth()->user()->hasPermission('accounting.view'))
                     <a href="{{ route('accounting.index') }}"
                        x-show="!searchQuery || 'buku besar pnl neraca gl laporan keuangan'.includes(searchQuery.toLowerCase())"
-                       class="p-2.5 rounded-[12px] hover:bg-black/[0.04] dark:hover:bg-white/[0.04] border border-transparent hover:border-black/5 dark:hover:border-white/5 flex items-center space-x-3 text-black/80 dark:text-white/80 font-medium transition-all group">
-                        <span class="w-8 h-8 rounded-[10px] bg-[#5856D6]/10 text-[#5856D6] flex items-center justify-center font-bold text-xs flex-shrink-0 group-hover:scale-105 transition-transform">GL</span>
+                       class="p-2.5 rounded-[12px] hover:bg-black/[0.04] dark:hover:bg-white/[0.04] border border-transparent hover:border-black/5 dark:hover:border-white/5 flex items-center space-x-3 text-black/80 dark:text-white/80 font-medium transition-colors group">
+                        <span class="w-8 h-8 rounded-[10px] bg-[#5856D6]/10 text-[#5856D6] flex items-center justify-center font-semibold text-xs flex-shrink-0">GL</span>
                         <div class="truncate">
-                            <div class="text-[13px] font-bold text-black dark:text-white truncate">Buku Besar, P&L & Neraca</div>
+                            <div class="text-[13px] font-semibold text-black dark:text-white truncate">Buku Besar, P&L & Neraca</div>
                             <div class="text-[11px] text-black/45 dark:text-white/45 truncate">Laporan keuangan & job costing</div>
                         </div>
                     </a>
@@ -351,9 +351,9 @@
             <!-- Footer Keyboard Instructions -->
             <div class="bg-black/[0.02] dark:bg-white/[0.02] px-4 py-2.5 text-[11px] text-black/45 dark:text-white/45 flex items-center justify-between border-t border-black/5 dark:border-white/5">
                 <span class="flex items-center gap-1">
-                    Gunakan <kbd class="px-1.5 py-0.5 bg-black/[0.05] dark:bg-white/[0.1] rounded text-[10px] font-mono">↑</kbd> <kbd class="px-1.5 py-0.5 bg-black/[0.05] dark:bg-white/[0.1] rounded text-[10px] font-mono">↓</kbd> untuk navigasi
+                    Gunakan <kbd class="px-1.5 py-0.5 bg-black/[0.05] dark:bg-white/[0.1] rounded text-[11px] font-mono">↑</kbd> <kbd class="px-1.5 py-0.5 bg-black/[0.05] dark:bg-white/[0.1] rounded text-[11px] font-mono">↓</kbd> untuk navigasi
                 </span>
-                <span>Tekan <kbd class="px-1.5 py-0.5 bg-black/[0.05] dark:bg-white/[0.1] rounded text-[10px] font-mono">ESC</kbd> untuk keluar</span>
+                <span>Tekan <kbd class="px-1.5 py-0.5 bg-black/[0.05] dark:bg-white/[0.1] rounded text-[11px] font-mono">ESC</kbd> untuk keluar</span>
             </div>
 
         </div>

@@ -73,13 +73,13 @@
     <!-- Header Waterfall Bar -->
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2.5 border-b border-black/[0.05] dark:border-white/[0.05] text-[11px]">
         <div class="flex items-center gap-2">
-            <span class="w-2.5 h-2.5 rounded-full {{ $stage >= 6 ? 'bg-emerald-500' : 'bg-[#0284c7]' }} animate-pulse"></span>
-            <span class="font-bold text-slate-800 dark:text-slate-100 uppercase tracking-wider">Skema Alur Waterfall Pabean &amp; Tracking Dokumen</span>
-            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold font-mono {{ $stage >= 6 ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300' : 'bg-[#0284c7]/10 text-[#0284c7]' }}">
+            <span class="w-2.5 h-2.5 rounded-full {{ $stage >= 6 ? 'bg-emerald-500' : 'bg-[#0284c7]' }}"></span>
+            <span class="font-bold text-slate-800 dark:text-slate-100 tracking-normal">Skema Alur Waterfall Pabean &amp; Tracking Dokumen</span>
+            <span class="px-2 py-0.5 rounded-full text-[11px] font-bold font-mono {{ $stage >= 6 ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300' : 'bg-[#0284c7]/10 text-[#0284c7]' }}">
                 Tahap {{ $stage }} dari 7
             </span>
         </div>
-        <div class="flex flex-wrap items-center gap-2 text-[10px] text-slate-500 font-mono">
+        <div class="flex flex-wrap items-center gap-2 text-[11px] text-slate-500 font-mono">
             @if($shp)
                 <span>Shipment: <a href="{{ route('core.document.show', $shp->id) }}" class="font-bold text-[#0284c7] hover:underline">{{ $shp->project_no ?? $shp->shipment_number }}</a></span>
                 <span class="text-slate-300 dark:text-slate-700">/</span>
@@ -103,7 +103,7 @@
     </div>
 
     <!-- 7-Stage Stepper Grid -->
-    <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2 text-[10px]">
+    <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2 text-[11px]">
         @foreach($pipeline as $p)
             @php
                 $isPassed = $stage > $p['num'];
@@ -126,7 +126,7 @@
                @if(!empty($p['wizard_step']))
                    @click="if (typeof activeStep !== 'undefined') { activeStep = {{ $p['wizard_step'] }}; $event.preventDefault(); window.scrollTo({ top: 320, behavior: 'smooth' }); }"
                @endif
-               class="p-2.5 rounded-xl border transition-all block group hover:shadow-xs {{ 
+               class="p-2.5 rounded-xl border transition-colors block group hover:shadow-xs {{ 
                 $isCurrent 
                     ? 'bg-sky-50 dark:bg-sky-950/40 border-[#0284c7]/50 text-[#0284c7] ring-2 ring-[#0284c7]/20 shadow-xs' 
                     : ($isPassed 
@@ -144,7 +144,7 @@
                         <i data-lucide="{{ $p['icon'] }}" class="w-3 h-3 text-slate-400 shrink-0 group-hover:text-[#0284c7]"></i>
                     @endif
                 </div>
-                <div class="text-[9px] mt-0.5 truncate {{ 
+                <div class="text-[11px] mt-0.5 truncate {{ 
                     $isCurrent 
                         ? 'text-sky-700 dark:text-sky-300 font-medium' 
                         : ($isPassed 

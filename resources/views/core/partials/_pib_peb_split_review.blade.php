@@ -332,7 +332,7 @@ window.pibPebReviewWorkspace = function () {
                     @foreach($checklistGroups as $group)
                         @if(count($group['items'] ?? []) > 0)
                             <div class="space-y-1">
-                                <div class="px-2 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                                <div class="px-2 text-[11px] font-bold tracking-normal text-slate-400 dark:text-slate-500">
                                     {{ $group['group'] }}
                                 </div>
                                 @foreach($group['items'] as $ci)
@@ -375,7 +375,7 @@ window.pibPebReviewWorkspace = function () {
 
                                         <div class="flex items-center gap-1 shrink-0">
                                             <template x-if="commentCountFor('{{ $cKey }}', '{{ $cSection }}', '{{ $cSide }}', '{{ $cItemId }}', '{{ addslashes($cLabel) }}') > 0">
-                                                <span class="px-1 rounded-full bg-amber-500 text-white text-[9px] font-mono font-bold"
+                                                <span class="px-1 rounded-full bg-amber-500 text-white text-[11px] font-mono font-bold"
                                                       x-text="commentCountFor('{{ $cKey }}', '{{ $cSection }}', '{{ $cSide }}', '{{ $cItemId }}', '{{ addslashes($cLabel) }}')"></span>
                                             </template>
                                             <button type="button"
@@ -510,7 +510,7 @@ window.pibPebReviewWorkspace = function () {
                                         aria-label="Dokumen Sebelumnya">
                                     <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"></polyline></svg>
                                 </button>
-                                <span class="font-mono text-[10.5px]">Dokumen <strong x-text="(activeDocIndex + 1) + '/' + supportingDocs.length"></strong></span>
+                                <span class="font-mono text-[11px]">Dokumen <strong x-text="(activeDocIndex + 1) + '/' + supportingDocs.length"></strong></span>
                                 <button type="button"
                                         @click="nextDoc()"
                                         :disabled="supportingDocs.length <= 1"
@@ -524,13 +524,13 @@ window.pibPebReviewWorkspace = function () {
                                 <template x-if="currentDoc && currentDoc.is_image">
                                     <div class="flex items-center gap-1 mr-1">
                                         <button type="button" @click="docZoom = Math.max(50, docZoom - 15)" class="w-6 h-6 rounded hover:bg-slate-100 dark:hover:bg-white/10 flex items-center justify-center cursor-pointer" aria-label="Perkecil Gambar"><svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"></line></svg></button>
-                                        <span class="font-mono text-[10px]" x-text="docZoom + '%'"></span>
+                                        <span class="font-mono text-[11px]" x-text="docZoom + '%'"></span>
                                         <button type="button" @click="docZoom = Math.min(200, docZoom + 15)" class="w-6 h-6 rounded hover:bg-slate-100 dark:hover:bg-white/10 flex items-center justify-center cursor-pointer" aria-label="Perbesar Gambar"><svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg></button>
                                     </div>
                                 </template>
                                 <a :href="currentDoc ? currentDoc.url : '#'"
                                    target="_blank"
-                                   class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-white/10 hover:bg-slate-200 dark:hover:bg-white/15 text-slate-700 dark:text-slate-200 inline-flex items-center gap-1 text-[10.5px] font-semibold"
+                                   class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-white/10 hover:bg-slate-200 dark:hover:bg-white/15 text-slate-700 dark:text-slate-200 inline-flex items-center gap-1 text-[11px] font-semibold"
                                    title="Buka di Tab Baru">
                                     <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>
                                     <span>Tab Baru</span>
@@ -602,7 +602,7 @@ window.pibPebReviewWorkspace = function () {
         <div class="relative z-10 w-full sm:max-w-[94vw] lg:max-w-3xl bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-[24px] border border-black/10 dark:border-white/15 shadow-2xl p-5 sm:p-6 pb-24 sm:pb-6 space-y-4 max-h-[92vh] overflow-y-auto">
             <div class="flex items-start justify-between gap-3 pb-3 border-b border-slate-200 dark:border-white/10">
                 <div>
-                    <span class="text-[10px] font-bold uppercase tracking-wider text-rose-600 dark:text-rose-400">Catatan &amp; Koreksi Draft {{ $docKind }}</span>
+                    <span class="text-[11px] font-bold tracking-normal text-rose-600 dark:text-rose-400">Catatan &amp; Koreksi Draft {{ $docKind }}</span>
                     <h3 class="text-base font-bold text-slate-900 dark:text-white mt-0.5" x-text="modalLabel"></h3>
                 </div>
                 <button type="button"
@@ -624,17 +624,17 @@ window.pibPebReviewWorkspace = function () {
                             <div class="flex items-center justify-between gap-2 mb-1">
                                 <span class="font-bold text-slate-900 dark:text-white">
                                     <span x-text="cmt.author_name"></span>
-                                    <span class="text-[9.5px] font-mono px-1.5 py-0.5 rounded bg-black/5 dark:bg-white/10 ml-1" x-text="cmt.author_type"></span>
-                                    <span class="text-[9.5px] font-mono text-slate-400 ml-1" x-text="'Rev-' + cmt.revision_no"></span>
+                                    <span class="text-[11px] font-mono px-1.5 py-0.5 rounded bg-black/5 dark:bg-white/10 ml-1" x-text="cmt.author_type"></span>
+                                    <span class="text-[11px] font-mono text-slate-400 ml-1" x-text="'Rev-' + cmt.revision_no"></span>
                                 </span>
                                 <template x-if="cmt.resolve_url">
                                     <form :action="cmt.resolve_url" method="POST" class="inline">
                                         @csrf
-                                        <button type="submit" class="text-[10.5px] font-bold text-emerald-700 dark:text-emerald-400 hover:underline cursor-pointer">Tandai Selesai</button>
+                                        <button type="submit" class="text-[11px] font-bold text-emerald-700 dark:text-emerald-400 hover:underline cursor-pointer">Tandai Selesai</button>
                                     </form>
                                 </template>
                                 <template x-if="!cmt.resolve_url">
-                                    <span class="text-[10px] font-mono" :class="cmt.status === 'RESOLVED' ? 'text-emerald-600' : 'text-amber-600'" x-text="cmt.status"></span>
+                                    <span class="text-[11px] font-mono" :class="cmt.status === 'RESOLVED' ? 'text-emerald-600' : 'text-amber-600'" x-text="cmt.status"></span>
                                 </template>
                             </div>
                             <p class="text-slate-700 dark:text-slate-300 leading-snug" x-text="cmt.comment"></p>
@@ -655,17 +655,17 @@ window.pibPebReviewWorkspace = function () {
                 @foreach($shipment->reviewComments->sortByDesc('created_at') as $cmt)
                     <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-white/[0.03] border border-black/[0.05] dark:border-white/[0.05] text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                         <div>
-                            <span class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-black/5 dark:bg-white/10">Rev-{{ $cmt->revision_no }}</span>
-                            <span class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-sky-100 dark:bg-sky-900/40 text-sky-700 dark:text-sky-300">{{ $cmt->field_label ?: strtoupper($cmt->section_key) }}</span>
+                            <span class="font-mono text-[11px] px-1.5 py-0.5 rounded bg-black/5 dark:bg-white/10">Rev-{{ $cmt->revision_no }}</span>
+                            <span class="font-mono text-[11px] px-1.5 py-0.5 rounded bg-sky-100 dark:bg-sky-900/40 text-sky-700 dark:text-sky-300">{{ $cmt->field_label ?: strtoupper($cmt->section_key) }}</span>
                             <strong class="ml-1 text-slate-800 dark:text-white">{{ $cmt->author_name }}</strong>:
                             <span class="text-slate-600 dark:text-slate-300">{{ $cmt->comment }}</span>
                         </div>
                         <div class="flex items-center gap-2 shrink-0">
-                            <span class="text-[10px] font-mono {{ $cmt->status === 'RESOLVED' ? 'text-emerald-600' : 'text-amber-600' }}">{{ $cmt->status }} • {{ $cmt->created_at->format('d/m H:i') }}</span>
+                            <span class="text-[11px] font-mono {{ $cmt->status === 'RESOLVED' ? 'text-emerald-600' : 'text-amber-600' }}">{{ $cmt->status }} • {{ $cmt->created_at->format('d/m H:i') }}</span>
                             @if(!$isPortal && $cmt->status === 'OPEN')
                                 <form action="{{ route('core.document.review.comment.resolve', [$shipment->id, $cmt->id]) }}" method="POST" class="inline">
                                     @csrf
-                                    <button type="submit" class="text-[10px] font-bold text-emerald-700 dark:text-emerald-400 hover:underline cursor-pointer">Tandai Selesai</button>
+                                    <button type="submit" class="text-[11px] font-bold text-emerald-700 dark:text-emerald-400 hover:underline cursor-pointer">Tandai Selesai</button>
                                 </form>
                             @endif
                         </div>

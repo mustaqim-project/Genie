@@ -52,11 +52,11 @@
         <!-- 1. Header Perusahaan & Logo -->
         <div class="flex items-start justify-between border-b border-slate-200 pb-6 flex-wrap gap-4">
             <div class="flex items-center space-x-3.5">
-                <div class="w-12 h-12 rounded-2xl bg-gradient-to-tr from-slate-900 to-sky-700 flex items-center justify-center text-white font-black text-xl shadow-md">
+                <div class="w-12 h-12 rounded-2xl bg-slate-900 flex items-center justify-center text-white font-semibold text-xl">
                     G
                 </div>
                 <div>
-                    <h1 class="text-lg sm:text-xl font-extrabold text-slate-900 tracking-tight">PT AGUNG TRANS SOLUSINDO</h1>
+                    <h1 class="text-lg sm:text-xl font-semibold text-slate-900 tracking-tight">PT AGUNG TRANS SOLUSINDO</h1>
                     <p class="text-xs text-slate-500 font-medium">International Freight Forwarding & PPJK Indonesia</p>
                     <p class="text-[11px] text-slate-400 mt-0.5">Kawasan Pelabuhan Tanjung Priok & Bandara Soekarno-Hatta</p>
                 </div>
@@ -69,42 +69,42 @@
                 <div class="text-xs font-mono font-bold text-slate-800 mt-1.5">
                     Periode: {{ $payslip->run?->period ?: date('Y-m') }}
                 </div>
-                <div class="text-[10px] text-slate-400">Diterbitkan: {{ now()->translatedFormat('d F Y') }}</div>
+                <div class="text-[11px] text-slate-400">Diterbitkan: {{ now()->translatedFormat('d F Y') }}</div>
             </div>
         </div>
 
         <!-- 2. Data Pegawai Identitas -->
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 p-4 rounded-2xl bg-slate-50 border border-slate-100 text-xs">
             <div>
-                <span class="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">NIK</span>
+                <span class="text-[11px] text-slate-400 font-bold tracking-normal block">NIK</span>
                 <span class="font-mono font-bold text-slate-800">{{ $payslip->employee?->nik }}</span>
             </div>
             <div>
-                <span class="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">Nama Lengkap</span>
+                <span class="text-[11px] text-slate-400 font-bold tracking-normal block">Nama Lengkap</span>
                 <span class="font-bold text-slate-800">{{ $payslip->employee?->full_name }}</span>
             </div>
             <div>
-                <span class="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">Jabatan / Posisi</span>
+                <span class="text-[11px] text-slate-400 font-bold tracking-normal block">Jabatan / Posisi</span>
                 <span class="font-bold text-slate-800">{{ $payslip->employee?->position }}</span>
             </div>
             <div>
-                <span class="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">Departemen / Tim</span>
+                <span class="text-[11px] text-slate-400 font-bold tracking-normal block">Departemen / Tim</span>
                 <span class="font-bold text-slate-800">{{ $payslip->employee?->team }}</span>
             </div>
             <div class="pt-2">
-                <span class="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">Rekening Bank</span>
+                <span class="text-[11px] text-slate-400 font-bold tracking-normal block">Rekening Bank</span>
                 <span class="font-bold text-slate-800">{{ $payslip->employee?->bank_name ?: 'BCA' }} - {{ $payslip->employee?->bank_account_number ?: '-' }}</span>
             </div>
             <div class="pt-2">
-                <span class="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">Status PTKP</span>
+                <span class="text-[11px] text-slate-400 font-bold tracking-normal block">Status PTKP</span>
                 <span class="font-bold text-slate-800">{{ $payslip->employee?->tax_ptkp_status ?: 'TK/0' }}</span>
             </div>
             <div class="pt-2">
-                <span class="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">BPJS Ketenagakerjaan</span>
+                <span class="text-[11px] text-slate-400 font-bold tracking-normal block">BPJS Ketenagakerjaan</span>
                 <span class="font-mono text-slate-700">{{ $payslip->employee?->bpjs_tk_number ?: '-' }}</span>
             </div>
             <div class="pt-2">
-                <span class="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">BPJS Kesehatan</span>
+                <span class="text-[11px] text-slate-400 font-bold tracking-normal block">BPJS Kesehatan</span>
                 <span class="font-mono text-slate-700">{{ $payslip->employee?->bpjs_kes_number ?: '-' }}</span>
             </div>
         </div>
@@ -115,8 +115,8 @@
             <!-- Kolom Kiri: Penerimaan & Tunjangan -->
             <div class="space-y-3">
                 <div class="flex items-center justify-between pb-2 border-b-2 border-emerald-500">
-                    <span class="font-extrabold uppercase tracking-wider text-emerald-800 text-[11px]">A. Penerimaan (Earnings)</span>
-                    <span class="text-[10px] font-bold text-emerald-600">Nominal</span>
+                    <span class="font-semibold tracking-normal text-emerald-800 text-[11px]">A. Penerimaan (Earnings)</span>
+                    <span class="text-[11px] font-bold text-emerald-600">Nominal</span>
                 </div>
 
                 <div class="space-y-2">
@@ -146,8 +146,8 @@
             <!-- Kolom Kanan: Potongan Resmi -->
             <div class="space-y-3">
                 <div class="flex items-center justify-between pb-2 border-b-2 border-rose-500">
-                    <span class="font-extrabold uppercase tracking-wider text-rose-800 text-[11px]">B. Potongan (Deductions)</span>
-                    <span class="text-[10px] font-bold text-rose-600">Nominal</span>
+                    <span class="font-semibold tracking-normal text-rose-800 text-[11px]">B. Potongan (Deductions)</span>
+                    <span class="text-[11px] font-bold text-rose-600">Nominal</span>
                 </div>
 
                 <div class="space-y-2">
@@ -178,10 +178,10 @@
         <!-- 4. Total Gaji Bersih (Take Home Pay) Box -->
         <div class="p-6 rounded-2xl bg-slate-900 text-white flex flex-col sm:flex-row items-center justify-between gap-4">
             <div>
-                <span class="text-[11px] uppercase tracking-wider text-sky-400 font-bold block">
+                <span class="text-[11px] tracking-normal text-sky-400 font-bold block">
                     Penghasilan Bersih (Take Home Pay)
                 </span>
-                <div class="text-2xl sm:text-3xl font-extrabold font-mono text-white mt-1">
+                <div class="text-2xl sm:text-3xl font-semibold font-mono text-white mt-1">
                     Rp {{ number_format((float) $payslip->net, 0, ',', '.') }}
                 </div>
             </div>
@@ -194,9 +194,9 @@
                         <path d="M3 3h8v8H3V3zm2 2v4h4V5H5zm8-2h8v8h-8V3zm2 2v4h4V5h-4zM3 13h8v8H3v-8zm2 2v4h4v-4H5zm13-2h3v2h-3v-2zm-3 0h2v3h-2v-3zm3 3h3v5h-2v-3h-1v-2zm-5 2h3v1h-3v-1zm0 2h1v2h-1v-2zm2 0h3v2h-3v-2z"/>
                     </svg>
                 </div>
-                <div class="text-[10px] text-slate-300">
+                <div class="text-[11px] text-slate-300">
                     <span class="font-bold text-white block">Dokumen Sah Terverifikasi</span>
-                    <span class="font-mono text-[9px] text-slate-400">SEC-ID: {{ substr(md5($payslip->id . 'GENIE_PAY'), 0, 10) }}</span>
+                    <span class="font-mono text-[11px] text-slate-400">SEC-ID: {{ substr(md5($payslip->id . 'GENIE_PAY'), 0, 10) }}</span>
                 </div>
             </div>
         </div>
@@ -209,7 +209,7 @@
                     <p class="font-bold text-slate-900 border-b border-slate-300 inline-block px-8 pb-1">
                         {{ $payslip->employee?->full_name }}
                     </p>
-                    <p class="text-[10px] text-slate-400 mt-0.5">NIK: {{ $payslip->employee?->nik }}</p>
+                    <p class="text-[11px] text-slate-400 mt-0.5">NIK: {{ $payslip->employee?->nik }}</p>
                 </div>
             </div>
 
@@ -219,7 +219,7 @@
                     <p class="font-bold text-slate-900 border-b border-slate-300 inline-block px-8 pb-1">
                         PT Agung Trans Solusindo
                     </p>
-                    <p class="text-[10px] text-slate-400 mt-0.5">Internal Authorized System</p>
+                    <p class="text-[11px] text-slate-400 mt-0.5">Internal Authorized System</p>
                 </div>
             </div>
         </div>

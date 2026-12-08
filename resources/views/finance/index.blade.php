@@ -49,9 +49,9 @@
     <!-- Apple HIG Bento Grid KPI Cards (Horizontal Snap Slider Mobile + Grid Desktop) -->
     <div class="flex gap-3 overflow-x-auto snap-x snap-mandatory no-scrollbar -mx-4 px-4 pb-1 sm:grid sm:grid-cols-3 sm:overflow-visible sm:mx-0 sm:px-0 sm:pb-0 sm:gap-4">
         <!-- Piutang Berjalan (AR) -->
-        <div class="snap-start shrink-0 w-[250px] sm:w-auto bg-white dark:bg-[#1C1C1E] p-5 rounded-2xl border border-black/[0.06] dark:border-white/[0.08] shadow-xs hover:border-amber-500/30 transition-all">
+        <div class="snap-start shrink-0 w-[250px] sm:w-auto bg-white dark:bg-[#1C1C1E] p-5 rounded-2xl border border-black/[0.06] dark:border-white/[0.08] shadow-xs hover:border-amber-500/30 transition-colors">
             <div class="flex items-center justify-between mb-3">
-                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Total Piutang Berjalan (AR)</span>
+                <span class="text-[11px] font-bold tracking-normal text-slate-500 dark:text-slate-400">Total Piutang Berjalan (AR)</span>
                 <span class="p-2 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400">
                     <i data-lucide="clock" class="w-4 h-4"></i>
                 </span>
@@ -66,9 +66,9 @@
         </div>
 
         <!-- Billing Pabean Terbayar -->
-        <div class="snap-start shrink-0 w-[250px] sm:w-auto bg-white dark:bg-[#1C1C1E] p-5 rounded-2xl border border-black/[0.06] dark:border-white/[0.08] shadow-xs hover:border-emerald-500/30 transition-all">
+        <div class="snap-start shrink-0 w-[250px] sm:w-auto bg-white dark:bg-[#1C1C1E] p-5 rounded-2xl border border-black/[0.06] dark:border-white/[0.08] shadow-xs hover:border-emerald-500/30 transition-colors">
             <div class="flex items-center justify-between mb-3">
-                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Billing Pabean Terbayar</span>
+                <span class="text-[11px] font-bold tracking-normal text-slate-500 dark:text-slate-400">Billing Pabean Terbayar</span>
                 <span class="p-2 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
                     <i data-lucide="shield-check" class="w-4 h-4"></i>
                 </span>
@@ -83,9 +83,9 @@
         </div>
 
         <!-- Kas & Bank Likuiditas Real-Time -->
-        <div class="snap-start shrink-0 w-[250px] sm:w-auto bg-white dark:bg-[#1C1C1E] p-5 rounded-2xl border border-black/[0.06] dark:border-white/[0.08] shadow-xs hover:border-[#0284c7]/30 transition-all">
+        <div class="snap-start shrink-0 w-[250px] sm:w-auto bg-white dark:bg-[#1C1C1E] p-5 rounded-2xl border border-black/[0.06] dark:border-white/[0.08] shadow-xs hover:border-[#0284c7]/30 transition-colors">
             <div class="flex items-center justify-between mb-3">
-                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Likuiditas Kas & Bank</span>
+                <span class="text-[11px] font-bold tracking-normal text-slate-500 dark:text-slate-400">Likuiditas Kas & Bank</span>
                 <span class="p-2 rounded-xl bg-[#0284c7]/10 text-[#0284c7]">
                     <i data-lucide="wallet" class="w-4 h-4"></i>
                 </span>
@@ -115,7 +115,7 @@
         
         <div class="overflow-x-auto">
             <table class="w-full text-left text-xs">
-                <thead class="bg-black/[0.02] dark:bg-white/[0.02] text-slate-500 dark:text-slate-400 font-semibold uppercase text-[10px] tracking-wider border-b border-black/[0.06] dark:border-white/[0.06]">
+                <thead class="bg-black/[0.02] dark:bg-white/[0.02] text-slate-500 dark:text-slate-400 font-semibold text-[11px] tracking-normal border-b border-black/[0.06] dark:border-white/[0.06]">
                     <tr>
                         <th class="py-3.5 px-4">Nomor Invoice & Shipment</th>
                         <th class="py-3.5 px-4">Nama Importir / Klien</th>
@@ -132,7 +132,7 @@
                                 <a href="{{ route('finance.invoices.show', $inv->id) }}" class="font-bold text-[#0284c7] hover:underline">
                                     {{ $inv->invoice_number ?? $inv->invoice_no }}
                                 </a>
-                                <div class="text-[10px] text-slate-400 dark:text-slate-500 font-sans">
+                                <div class="text-[11px] text-slate-400 dark:text-slate-500 font-sans">
                                     Shipment: {{ $inv->shipment?->shipment_number ?? $inv->shipment?->project_no ?? '-' }}
                                 </div>
                             </td>
@@ -147,15 +147,15 @@
                             </td>
                             <td class="py-3.5 px-4 text-center">
                                 @if($inv->status === 'PAID')
-                                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-200/80">
+                                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-200/80">
                                         Lunas (PAID)
                                     </span>
                                 @elseif($inv->jatuh_tempo && $inv->jatuh_tempo->isPast())
-                                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-400 border border-rose-200/80">
+                                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-400 border border-rose-200/80">
                                         Jatuh Tempo
                                     </span>
                                 @else
-                                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-400 border border-amber-200/80">
+                                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-400 border border-amber-200/80">
                                         Menunggu Pelunasan
                                     </span>
                                 @endif

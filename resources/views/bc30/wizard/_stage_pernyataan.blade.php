@@ -45,7 +45,7 @@
             <div>
                 <h4 class="font-bold text-sm text-slate-900 dark:text-white flex items-center gap-2">
                     <span>Audit Kepatuhan &amp; Rekonsiliasi PEB CEISA 4.0</span>
-                    <span class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold"
+                    <span class="px-2 py-0.5 rounded-full text-[11px] font-mono font-bold"
                           :class="(compliance?.errors?.length || 0) === 0 ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300' : 'bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300'"
                           x-text="(compliance?.score ?? 100) + '% Siap'"></span>
                 </h4>
@@ -60,12 +60,12 @@
 
         <template x-if="compliance?.errors && compliance.errors.length > 0">
             <div class="space-y-2">
-                <div class="text-[11px] font-bold text-rose-700 dark:text-rose-300 uppercase tracking-wider">Temuan Wajib Diperbaiki (Pemblokir CEISA)</div>
+                <div class="text-[11px] font-bold text-rose-700 dark:text-rose-300 tracking-normal">Temuan Wajib Diperbaiki (Pemblokir CEISA)</div>
                 <template x-for="(err, eIdx) in compliance.errors" :key="eIdx">
                     <div class="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900/50 flex items-center justify-between gap-2 text-rose-800 dark:text-rose-200">
                         <span x-text="err.message"></span>
                         <button type="button" @click="goToStep(err.stage)"
-                                class="px-2.5 py-1 rounded-lg bg-rose-600 text-white text-[10px] font-bold shrink-0 cursor-pointer hover:bg-rose-700"
+                                class="px-2.5 py-1 rounded-lg bg-rose-600 text-white text-[11px] font-bold shrink-0 cursor-pointer hover:bg-rose-700"
                                 x-text="'Perbaiki Tahap ' + err.stage"></button>
                     </div>
                 </template>
@@ -74,12 +74,12 @@
 
         <template x-if="compliance?.warnings && compliance.warnings.length > 0">
             <div class="space-y-2">
-                <div class="text-[11px] font-bold text-amber-700 dark:text-amber-300 uppercase tracking-wider">Catatan Audit &amp; Peringatan</div>
+                <div class="text-[11px] font-bold text-amber-700 dark:text-amber-300 tracking-normal">Catatan Audit &amp; Peringatan</div>
                 <template x-for="(warn, wIdx) in compliance.warnings" :key="wIdx">
                     <div class="p-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/50 flex items-center justify-between gap-2 text-amber-800 dark:text-amber-200">
                         <span x-text="warn.message"></span>
                         <button type="button" @click="goToStep(warn.stage)"
-                                class="px-2.5 py-1 rounded-lg bg-amber-600 text-white text-[10px] font-bold shrink-0 cursor-pointer hover:bg-amber-700"
+                                class="px-2.5 py-1 rounded-lg bg-amber-600 text-white text-[11px] font-bold shrink-0 cursor-pointer hover:bg-amber-700"
                                 x-text="'Cek Tahap ' + warn.stage"></button>
                     </div>
                 </template>

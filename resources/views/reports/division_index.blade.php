@@ -40,19 +40,19 @@
     <!-- Ringkasan P&L Lintas Divisi (Revenue, Biaya Operasional & Gross Profit) -->
     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-4 sm:p-5 border border-black/[0.06] dark:border-white/[0.08] shadow-xs">
-            <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Total Pendapatan (Revenue)</span>
+            <span class="text-[11px] font-semibold tracking-normal text-slate-400">Total Pendapatan (Revenue)</span>
             <div class="mt-1 text-xl font-bold font-mono tabular-nums text-slate-900 dark:text-white">
                 Rp {{ number_format($totalRevenue ?? 0, 0, ',', '.') }}
             </div>
         </div>
         <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-4 sm:p-5 border border-black/[0.06] dark:border-white/[0.08] shadow-xs">
-            <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Total Biaya Operasional</span>
+            <span class="text-[11px] font-semibold tracking-normal text-slate-400">Total Biaya Operasional</span>
             <div class="mt-1 text-xl font-bold font-mono tabular-nums text-rose-600 dark:text-rose-400">
                 Rp {{ number_format($totalOperationalCost ?? 0, 0, ',', '.') }}
             </div>
         </div>
         <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-4 sm:p-5 border border-black/[0.06] dark:border-white/[0.08] shadow-xs">
-            <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Laba Kotor (Gross Profit)</span>
+            <span class="text-[11px] font-semibold tracking-normal text-slate-400">Laba Kotor (Gross Profit)</span>
             <div class="mt-1 text-xl font-bold font-mono tabular-nums {{ ($totalGrossProfit ?? 0) >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400' }}">
                 Rp {{ number_format($totalGrossProfit ?? 0, 0, ',', '.') }}
             </div>
@@ -62,7 +62,7 @@
     <!-- Apple HIG Bento Grid 4 Divisi (MoM Poin 6) -->
     <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
         <!-- 1. Divisi Marketing -->
-        <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-6 border border-black/[0.06] dark:border-white/[0.08] shadow-xs flex flex-col justify-between hover:border-blue-500/30 transition-all">
+        <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-6 border border-black/[0.06] dark:border-white/[0.08] shadow-xs flex flex-col justify-between hover:border-blue-500/30 transition-colors">
             <div>
                 <div class="flex items-center justify-between mb-4">
                     <div class="flex items-center gap-3">
@@ -104,7 +104,7 @@
         </div>
 
         <!-- 2. Divisi Dokumen Pabean -->
-        <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-6 border border-black/[0.06] dark:border-white/[0.08] shadow-xs flex flex-col justify-between hover:border-emerald-500/30 transition-all">
+        <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-6 border border-black/[0.06] dark:border-white/[0.08] shadow-xs flex flex-col justify-between hover:border-emerald-500/30 transition-colors">
             <div>
                 <div class="flex items-center justify-between mb-4">
                     <div class="flex items-center gap-3">
@@ -146,7 +146,7 @@
         </div>
 
         <!-- 3. Divisi Traffic & Lapangan -->
-        <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-6 border border-black/[0.06] dark:border-white/[0.08] shadow-xs flex flex-col justify-between hover:border-amber-500/30 transition-all">
+        <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-6 border border-black/[0.06] dark:border-white/[0.08] shadow-xs flex flex-col justify-between hover:border-amber-500/30 transition-colors">
             <div>
                 <div class="flex items-center justify-between mb-4">
                     <div class="flex items-center gap-3">
@@ -188,7 +188,7 @@
         </div>
 
         <!-- 4. Divisi Finance & Akuntansi -->
-        <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-6 border border-black/[0.06] dark:border-white/[0.08] shadow-xs flex flex-col justify-between hover:border-purple-500/30 transition-all">
+        <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-6 border border-black/[0.06] dark:border-white/[0.08] shadow-xs flex flex-col justify-between hover:border-purple-500/30 transition-colors">
             <div>
                 <div class="flex items-center justify-between mb-4">
                     <div class="flex items-center gap-3">

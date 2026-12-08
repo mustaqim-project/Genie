@@ -37,7 +37,7 @@
                 </div>
             </div>
             @endif
-            <div class="pt-2 border-t border-black/[0.06] dark:border-white/[0.06] text-slate-500 dark:text-slate-400 text-[10px]">
+            <div class="pt-2 border-t border-black/[0.06] dark:border-white/[0.06] text-slate-500 dark:text-slate-400 text-[11px]">
                 Setelah submit berhasil, status pengapalan akan beralih ke <strong>BILLING_ISSUED</strong> dan tugas diteruskan ke antrean <strong>Tim DO</strong>.
             </div>
         </div>

@@ -2021,8 +2021,8 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
             </a>
             <div>
                 <div class="flex flex-wrap items-center gap-2">
-                    <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#0284c7]/10 text-[#0284c7] border border-[#0284c7]/20">BC 2.0 (PIB IMPOR)</span>
-                    <span class="px-2.5 py-0.5 rounded-full text-[10px] font-semibold {{ $bc20->status_badge_class }}">{{ $bc20->status }}</span>
+                    <span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-[#0284c7]/10 text-[#0284c7] border border-[#0284c7]/20">BC 2.0 (PIB IMPOR)</span>
+                    <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold {{ $bc20->status_badge_class }}">{{ $bc20->status }}</span>
                     @if($shipment)
                         <a href="{{ route('core.document.show', $shipment->id) }}" class="text-[11px] font-mono font-bold text-[#0284c7] hover:underline">
                             {{ $shipment->project_no }}
@@ -2138,7 +2138,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                     <p class="text-[11px] text-amber-800 dark:text-amber-300 mt-0.5">Dokumen telah berstatus Billing / Respon Resmi di CEISA DJBC (Kode Billing: <span class="font-mono font-bold">{{ $bc20->kode_billing ?? '-' }}</span>). Seluruh 9 tahapan pabean dan berkas dokumen dapat ditinjau secara transparan. Pengubahan data pabean dinonaktifkan, namun Anda tetap dapat mengunggah berkas fisik pelengkap.</p>
                 </div>
             </div>
-            <span class="px-2.5 py-1 rounded-lg bg-amber-200/80 dark:bg-amber-900/60 font-bold font-mono text-[10px] uppercase shrink-0">Terkunci Fiskal</span>
+            <span class="px-2.5 py-1 rounded-lg bg-amber-200/80 dark:bg-amber-900/60 font-bold font-mono text-[11px] uppercase shrink-0">Terkunci Fiskal</span>
         </div>
     @elseif($isBillingLocked && $isFromCeisaPull)
         <div class="p-4 rounded-2xl bg-sky-50/90 dark:bg-sky-950/40 border border-sky-300/80 dark:border-sky-800/60 text-sky-950 dark:text-sky-200 text-xs flex items-center justify-between gap-3 shadow-xs">
@@ -2149,7 +2149,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                     <p class="text-[11px] text-sky-800 dark:text-sky-300 mt-0.5">Dokumen ini ditarik langsung dari CEISA DJBC. Anda dapat melengkapi rincian kontainer, kemasan, dokumen pelengkap, dan mengunggah berkas fisik untuk kebutuhan internal &amp; pengurusan Delivery Order (DO) di GENIE. Pengiriman ulang ke CEISA dinonaktifkan karena respon resmi telah terbit.</p>
                 </div>
             </div>
-            <span class="px-2.5 py-1 rounded-lg bg-sky-200/80 dark:bg-sky-900/60 font-bold font-mono text-[10px] uppercase shrink-0">Data Tarikan CEISA</span>
+            <span class="px-2.5 py-1 rounded-lg bg-sky-200/80 dark:bg-sky-900/60 font-bold font-mono text-[11px] uppercase shrink-0">Data Tarikan CEISA</span>
         </div>
     @elseif(!$isDraft)
         <div class="p-3.5 rounded-2xl bg-amber-50/90 dark:bg-amber-950/40 border border-amber-300/80 dark:border-amber-800/60 text-amber-950 dark:text-amber-200 text-xs flex items-center gap-3">
@@ -2180,7 +2180,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                                 <template x-if="!activePreviewFile.is_image && activePreviewFile.is_previewable">
                                     <button type="button" @click="togglePdfMode()"
                                             :title="pdfMode === 'canvas' ? 'Beralih ke Viewer Browser (Embed)' : 'Beralih ke Viewer Canvas (PDF.js)'"
-                                            class="px-2 py-1 rounded-lg border text-[10px] font-semibold flex items-center gap-1 cursor-pointer"
+                                            class="px-2 py-1 rounded-lg border text-[11px] font-semibold flex items-center gap-1 cursor-pointer"
                                             :class="pdfMode === 'canvas' ? 'bg-[#0284c7]/10 text-[#0284c7] border-[#0284c7]/30' : 'bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-white/15'">
                                         <i data-lucide="layers" class="w-3 h-3"></i>
                                         <span x-text="pdfMode === 'canvas' ? 'Canvas' : 'Embed'"></span>
@@ -2261,7 +2261,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                                 <button type="button" @click="togglePdfHighlight()"
                                         :title="pdfHighlightEnabled ? 'Matikan sorotan stabilo kuning' : 'Aktifkan sorotan stabilo kuning'"
                                         :class="pdfHighlightEnabled ? 'bg-yellow-200/90 text-yellow-950 border-yellow-400 dark:bg-yellow-400/25 dark:text-yellow-200 dark:border-yellow-500/50' : 'bg-slate-50 text-slate-500 border-slate-200 dark:bg-white/5 dark:text-slate-400 dark:border-white/15'"
-                                        class="px-1.5 py-0.5 rounded border text-[10px] font-bold inline-flex items-center gap-1 cursor-pointer transition-colors">
+                                        class="px-1.5 py-0.5 rounded border text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer transition-colors">
                                     <span class="w-2 h-2 rounded-full" :class="pdfHighlightEnabled ? 'bg-yellow-500' : 'bg-slate-400'"></span>
                                     <span x-text="'Stabilo' + (pdfHighlightEnabled && pdfHighlightCount > 0 ? ' (' + pdfHighlightCount + ')' : '')"></span>
                                 </button>
@@ -2271,7 +2271,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
 
                     <!-- Highlight Status Strip (Canvas Mode) -->
                     <template x-if="activePreviewFile && !activePreviewFile.is_image && activePreviewFile.is_previewable && pdfMode === 'canvas'">
-                        <div class="px-3 py-1.5 bg-yellow-50/80 dark:bg-yellow-950/20 border-b border-yellow-200/70 dark:border-yellow-700/30 flex items-center justify-between gap-2 text-[10px]">
+                        <div class="px-3 py-1.5 bg-yellow-50/80 dark:bg-yellow-950/20 border-b border-yellow-200/70 dark:border-yellow-700/30 flex items-center justify-between gap-2 text-[11px]">
                             <div class="flex items-center gap-1.5 min-w-0 text-yellow-900 dark:text-yellow-200 truncate">
                                 <span class="w-2 h-2 rounded-xs bg-yellow-400 border border-yellow-600/50 shrink-0"></span>
                                 <template x-if="!pdfHasTextLayer">
@@ -2309,7 +2309,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                             <div class="w-full h-full overflow-auto p-3 flex items-start justify-center">
                                 <img :src="activePreviewFile.preview_url" :alt="activePreviewFile.nama_file"
                                      :style="'width: ' + previewZoom + '%; max-width: none;'"
-                                     class="rounded-lg shadow-md transition-all">
+                                     class="rounded-lg shadow-md transition-colors">
                             </div>
                         </template>
 
@@ -2389,11 +2389,11 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                                         :class="activeStep === st.id
                                             ? 'bg-[#0284c7]/10 border-[#0284c7]/40 text-[#0284c7] font-bold shadow-xs'
                                             : 'border-transparent text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-white/[0.04] font-medium'"
-                                        class="px-3 py-2 rounded-xl border text-xs flex items-center gap-2 transition-all whitespace-nowrap cursor-pointer">
+                                        class="px-3 py-2 rounded-xl border text-xs flex items-center gap-2 transition-colors whitespace-nowrap cursor-pointer">
                                     <span :class="activeStep === st.id
                                             ? 'bg-[#0284c7] text-white border-[#0284c7]'
                                             : (isStepComplete(st.id) ? 'bg-emerald-50 border-emerald-500 text-emerald-600' : 'bg-slate-100 dark:bg-white/10 border-slate-300 dark:border-white/20 text-slate-500')"
-                                          class="w-5 h-5 rounded-full border text-[10px] font-bold flex items-center justify-center shrink-0">
+                                          class="w-5 h-5 rounded-full border text-[11px] font-bold flex items-center justify-center shrink-0">
                                         <span x-show="isStepComplete(st.id) && activeStep !== st.id">&check;</span>
                                         <span x-show="!isStepComplete(st.id) || activeStep === st.id" x-text="st.id"></span>
                                     </span>
@@ -2434,14 +2434,14 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                             <button type="button" @click="goToStep(st.id)"
                                     :class="st.id === activeStep ? 'w-6 bg-[#0284c7]' : (isStepComplete(st.id) ? 'w-2 bg-emerald-500' : 'w-2 bg-slate-300 dark:bg-white/20')"
                                     :title="'Tahap ' + st.id + ': ' + st.label"
-                                    class="h-2 rounded-full transition-all cursor-pointer"></button>
+                                    class="h-2 rounded-full transition-colors cursor-pointer"></button>
                         </template>
                     </div>
 
                     <!-- Inline Save Toast -->
                     <template x-if="saveToast.message">
                         <span :class="saveToast.type === 'error' ? 'text-rose-600' : 'text-emerald-600'"
-                              class="text-[11px] font-semibold flex items-center gap-1 animate-pulse ml-2">
+                              class="text-[11px] font-semibold flex items-center gap-1 ml-2">
                             <i data-lucide="check" class="w-3.5 h-3.5"></i>
                             <span x-text="saveToast.message"></span>
                         </span>

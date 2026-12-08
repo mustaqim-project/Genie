@@ -11,7 +11,7 @@
                     @can('document.create')
                     <form action="{{ route('core.document.import-packing-list-excel', $shipment->id) }}" method="POST" enctype="multipart/form-data" class="inline-flex items-center gap-1.5 bg-slate-50 dark:bg-white/[0.04] border border-black/[0.08] dark:border-white/10 rounded-xl px-2.5 py-1">
                         @csrf
-                        <input type="file" name="excel_file" accept=".xlsx,.xls,.csv" required class="text-[10px] w-44 text-slate-600 dark:text-slate-300">
+                        <input type="file" name="excel_file" accept=".xlsx,.xls,.csv" required class="text-[11px] w-44 text-slate-600 dark:text-slate-300">
                         <button type="submit" class="btn-apple-tinted text-[11px] px-2.5 py-1 inline-flex items-center gap-1 cursor-pointer">
                             <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
                             <span>Import PL Excel &amp; Cek HS</span>
@@ -36,7 +36,7 @@
             <!-- Tabel Item Barang -->
             <div class="border border-black/[0.06] dark:border-white/[0.08] rounded-2xl overflow-x-auto">
                 <table class="w-full text-left text-xs">
-                    <thead class="bg-black/[0.02] dark:bg-white/[0.02] text-slate-500 dark:text-slate-400 font-semibold uppercase text-[10px] tracking-wider border-b border-black/[0.06] dark:border-white/[0.06]">
+                    <thead class="bg-black/[0.02] dark:bg-white/[0.02] text-slate-500 dark:text-slate-400 font-semibold text-[11px] tracking-normal border-b border-black/[0.06] dark:border-white/[0.06]">
                         <tr>
                             <th class="p-3.5 w-10">No</th>
                             <th class="p-3.5">Pos Tarif (HS)</th>
@@ -55,7 +55,7 @@
                                 <td class="p-3.5 font-mono font-bold text-[#0284c7] whitespace-nowrap">
                                     {{ $it->kode_hs }}
                                     @if($it->has_lartas)
-                                        <span class="inline-flex items-center gap-1 text-[9px] font-sans font-semibold text-amber-600 dark:text-amber-400 mt-0.5"><i data-lucide="alert-triangle" class="w-3 h-3 shrink-0" aria-hidden="true"></i> Wajib Lartas</span>
+                                        <span class="inline-flex items-center gap-1 text-[11px] font-sans font-semibold text-amber-600 dark:text-amber-400 mt-0.5"><i data-lucide="alert-triangle" class="w-3 h-3 shrink-0" aria-hidden="true"></i> Wajib Lartas</span>
                                     @endif
                                 </td>
                                 <td class="p-3.5 font-medium text-slate-800 dark:text-white">
@@ -70,7 +70,7 @@
                                 <td class="p-3.5 text-right font-mono font-bold text-slate-900 dark:text-white tabular-nums">
                                     {{ number_format($it->nilai_fob, 2) }}
                                 </td>
-                                <td class="p-3.5 text-center text-[10px] text-slate-600 dark:text-slate-400 font-mono tabular-nums">
+                                <td class="p-3.5 text-center text-[11px] text-slate-600 dark:text-slate-400 font-mono tabular-nums">
                                     BM: {{ $it->tarif_bm_persen }}% <span class="text-black/20 dark:text-white/20 mx-1">/</span> PPN: {{ $it->tarif_ppn_persen }}% <span class="text-black/20 dark:text-white/20 mx-1">/</span> PPh: {{ $it->tarif_pph_persen }}%
                                 </td>
                                 <td class="p-3.5 text-right whitespace-nowrap space-x-1">
@@ -105,23 +105,23 @@
             <div class="p-5 rounded-2xl bg-black/[0.02] dark:bg-white/[0.03] border border-black/[0.06] dark:border-white/[0.08]">
                 <div class="font-bold text-slate-900 dark:text-white text-xs mb-3 flex items-center justify-between">
                     <span>Estimasi Pungutan Impor Pabean (Kurs NDBM: Rp {{ number_format($taxes['kurs'], 0, ',', '.') }})</span>
-                    <span class="text-slate-500 dark:text-slate-400 font-mono text-[10px]">Perhitungan Otomatis</span>
+                    <span class="text-slate-500 dark:text-slate-400 font-mono text-[11px]">Perhitungan Otomatis</span>
                 </div>
                 <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
                     <div class="p-3.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08]">
-                        <span class="text-slate-400 dark:text-slate-500 text-[10px] block">Nilai CIF Rupiah:</span>
+                        <span class="text-slate-400 dark:text-slate-500 text-[11px] block">Nilai CIF Rupiah:</span>
                         <strong class="font-mono text-slate-900 dark:text-white tabular-nums">Rp {{ number_format($taxes['cif_idr'], 0, ',', '.') }}</strong>
                     </div>
                     <div class="p-3.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08]">
-                        <span class="text-slate-400 dark:text-slate-500 text-[10px] block">Bea Masuk (BM):</span>
+                        <span class="text-slate-400 dark:text-slate-500 text-[11px] block">Bea Masuk (BM):</span>
                         <strong class="font-mono text-slate-900 dark:text-white tabular-nums">Rp {{ number_format($taxes['bea_masuk'], 0, ',', '.') }}</strong>
                     </div>
                     <div class="p-3.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08]">
-                        <span class="text-slate-400 dark:text-slate-500 text-[10px] block">PPN Impor (11%):</span>
+                        <span class="text-slate-400 dark:text-slate-500 text-[11px] block">PPN Impor (11%):</span>
                         <strong class="font-mono text-slate-900 dark:text-white tabular-nums">Rp {{ number_format($taxes['ppn'], 0, ',', '.') }}</strong>
                     </div>
                     <div class="p-3.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08]">
-                        <span class="text-slate-400 dark:text-slate-500 text-[10px] block">PPh Pasal 22 (2.5%):</span>
+                        <span class="text-slate-400 dark:text-slate-500 text-[11px] block">PPh Pasal 22 (2.5%):</span>
                         <strong class="font-mono text-slate-900 dark:text-white tabular-nums">Rp {{ number_format($taxes['pph'], 0, ',', '.') }}</strong>
                     </div>
                 </div>

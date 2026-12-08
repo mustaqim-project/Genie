@@ -49,9 +49,9 @@
     <!-- Apple HIG Bento Grid KPI Cards (Horizontal Snap Slider Mobile + Grid Desktop) -->
     <div class="flex gap-3 overflow-x-auto snap-x snap-mandatory no-scrollbar -mx-4 px-4 pb-1 sm:grid sm:grid-cols-2 lg:grid-cols-4 sm:overflow-visible sm:mx-0 sm:px-0 sm:pb-0 sm:gap-4 mb-6">
         <!-- Pendapatan Usaha (Revenue) -->
-        <div class="snap-start shrink-0 w-[235px] sm:w-auto bg-white dark:bg-[#1C1C1E] p-5 rounded-2xl border border-slate-200/80 dark:border-white/10 shadow-xs relative overflow-hidden group hover:border-slate-300 transition-all">
+        <div class="snap-start shrink-0 w-[235px] sm:w-auto bg-white dark:bg-[#1C1C1E] p-5 rounded-2xl border border-slate-200/80 dark:border-white/10 shadow-xs relative overflow-hidden group hover:border-slate-300 transition-colors">
             <div class="flex items-center justify-between text-xs text-slate-500 font-medium mb-2">
-                <span class="uppercase tracking-wider font-bold text-[10px] text-sky-700 dark:text-sky-400">Pendapatan Usaha</span>
+                <span class="tracking-normal font-bold text-[11px] text-sky-700 dark:text-sky-400">Pendapatan Usaha</span>
                 <span class="p-1.5 rounded-lg bg-sky-50 dark:bg-sky-950/50 text-sky-600 dark:text-sky-400">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/></svg>
                 </span>
@@ -66,9 +66,9 @@
         </div>
 
         <!-- Beban Pokok Operasional (HPP) -->
-        <div class="snap-start shrink-0 w-[235px] sm:w-auto bg-white dark:bg-[#1C1C1E] p-5 rounded-2xl border border-slate-200/80 dark:border-white/10 shadow-xs relative overflow-hidden group hover:border-slate-300 transition-all">
+        <div class="snap-start shrink-0 w-[235px] sm:w-auto bg-white dark:bg-[#1C1C1E] p-5 rounded-2xl border border-slate-200/80 dark:border-white/10 shadow-xs relative overflow-hidden group hover:border-slate-300 transition-colors">
             <div class="flex items-center justify-between text-xs text-slate-500 font-medium mb-2">
-                <span class="uppercase tracking-wider font-bold text-[10px] text-rose-700 dark:text-rose-400">Beban Pokok (HPP)</span>
+                <span class="tracking-normal font-bold text-[11px] text-rose-700 dark:text-rose-400">Beban Pokok (HPP)</span>
                 <span class="p-1.5 rounded-lg bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 17h8m0 0V9m0 8l-8-8-4 4-6-6"/></svg>
                 </span>
@@ -83,10 +83,10 @@
         </div>
 
         <!-- Laba Kotor (Gross Profit) -->
-        <div class="snap-start shrink-0 w-[235px] sm:w-auto bg-white dark:bg-[#1C1C1E] p-5 rounded-2xl border border-slate-200/80 dark:border-white/10 shadow-xs relative overflow-hidden group hover:border-slate-300 transition-all">
+        <div class="snap-start shrink-0 w-[235px] sm:w-auto bg-white dark:bg-[#1C1C1E] p-5 rounded-2xl border border-slate-200/80 dark:border-white/10 shadow-xs relative overflow-hidden group hover:border-slate-300 transition-colors">
             <div class="flex items-center justify-between text-xs text-slate-500 font-medium mb-2">
-                <span class="uppercase tracking-wider font-bold text-[10px] text-emerald-700 dark:text-emerald-400">Laba Kotor (Gross Profit)</span>
-                <span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-100 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300">
+                <span class="tracking-normal font-bold text-[11px] text-emerald-700 dark:text-emerald-400">Laba Kotor (Gross Profit)</span>
+                <span class="px-1.5 py-0.5 rounded text-[11px] font-bold bg-emerald-100 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300">
                     {{ $grossMarginPct }}%
                 </span>
             </div>
@@ -100,10 +100,10 @@
         </div>
 
         <!-- Laba Bersih Berjalan (Net Profit) -->
-        <div class="snap-start shrink-0 w-[235px] sm:w-auto bg-white dark:bg-[#1C1C1E] p-5 rounded-2xl border border-slate-200/80 dark:border-white/10 shadow-xs relative overflow-hidden group hover:border-slate-300 transition-all">
+        <div class="snap-start shrink-0 w-[235px] sm:w-auto bg-white dark:bg-[#1C1C1E] p-5 rounded-2xl border border-slate-200/80 dark:border-white/10 shadow-xs relative overflow-hidden group hover:border-slate-300 transition-colors">
             <div class="flex items-center justify-between text-xs text-slate-500 font-medium mb-2">
-                <span class="uppercase tracking-wider font-bold text-[10px] text-indigo-700 dark:text-indigo-400">Laba Bersih Berjalan</span>
-                <span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-indigo-100 dark:bg-indigo-950/50 text-indigo-800 dark:text-indigo-300">
+                <span class="tracking-normal font-bold text-[11px] text-indigo-700 dark:text-indigo-400">Laba Bersih Berjalan</span>
+                <span class="px-1.5 py-0.5 rounded text-[11px] font-bold bg-indigo-100 dark:bg-indigo-950/50 text-indigo-800 dark:text-indigo-300">
                     {{ $netMarginPct }}%
                 </span>
             </div>
@@ -162,7 +162,7 @@
         <div class="space-y-6">
             <!-- 1. PENDAPATAN USAHA -->
             <div>
-                <div class="flex items-center justify-between font-bold text-slate-900 pb-2 border-b border-slate-200 uppercase tracking-wider text-[11px]">
+                <div class="flex items-center justify-between font-bold text-slate-900 pb-2 border-b border-slate-200 tracking-normal text-[11px]">
                     <span>I. Pendapatan Usaha Logistik & PPJK (Revenue)</span>
                     <span>Total (IDR)</span>
                 </div>
@@ -182,7 +182,7 @@
 
             <!-- 2. BEBAN POKOK OPERASIONAL (HPP) -->
             <div>
-                <div class="flex items-center justify-between font-bold text-slate-900 pb-2 border-b border-slate-200 uppercase tracking-wider text-[11px]">
+                <div class="flex items-center justify-between font-bold text-slate-900 pb-2 border-b border-slate-200 tracking-normal text-[11px]">
                     <span>II. Beban Pokok Operasional Forwarding (Cost of Goods Sold / HPP)</span>
                     <span>Total (IDR)</span>
                 </div>
@@ -204,7 +204,7 @@
             <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between font-bold text-xs">
                 <div>
                     <span class="text-slate-800 text-sm">LABA KOTOR OPERASIONAL (A - B)</span>
-                    <div class="text-[10px] text-slate-500 font-normal">Margin Laba Kotor Usaha: {{ $grossMarginPct }}%</div>
+                    <div class="text-[11px] text-slate-500 font-normal">Margin Laba Kotor Usaha: {{ $grossMarginPct }}%</div>
                 </div>
                 <span class="text-base font-mono font-bold text-emerald-600">
                     Rp {{ number_format($grossProfit, 0, ',', '.') }}
@@ -213,7 +213,7 @@
 
             <!-- 3. BEBAN USAHA & ADMINISTRASI UMUM (OPEX) -->
             <div>
-                <div class="flex items-center justify-between font-bold text-slate-900 pb-2 border-b border-slate-200 uppercase tracking-wider text-[11px]">
+                <div class="flex items-center justify-between font-bold text-slate-900 pb-2 border-b border-slate-200 tracking-normal text-[11px]">
                     <span>III. Beban Usaha & Administrasi Umum (Operating Expenses / OPEX)</span>
                     <span>Total (IDR)</span>
                 </div>
@@ -237,13 +237,13 @@
             <div class="p-5 rounded-2xl bg-slate-900 text-white flex items-center justify-between font-bold shadow-sm">
                 <div>
                     <span class="text-sm">LABA BERSIH OPERASIONAL BERJALAN (NET PROFIT)</span>
-                    <div class="text-[10px] text-slate-400 font-normal">Laba Kotor dikurangi Beban Operasional Umum</div>
+                    <div class="text-[11px] text-slate-400 font-normal">Laba Kotor dikurangi Beban Operasional Umum</div>
                 </div>
                 <div class="text-right">
                     <span class="text-xl font-mono text-emerald-400">
                         Rp {{ number_format($netOperatingProfit, 0, ',', '.') }}
                     </span>
-                    <div class="text-[10px] text-slate-300 font-mono">Net Margin: {{ $netMarginPct }}%</div>
+                    <div class="text-[11px] text-slate-300 font-mono">Net Margin: {{ $netMarginPct }}%</div>
                 </div>
             </div>
         </div>
@@ -276,7 +276,7 @@
         <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
             <!-- SISI KIRI: ASET (1-xxxx) -->
             <div class="space-y-4">
-                <div class="pb-2 border-b-2 border-slate-900 font-bold text-slate-900 uppercase tracking-wider text-xs flex justify-between">
+                <div class="pb-2 border-b-2 border-slate-900 font-bold text-slate-900 tracking-normal text-xs flex justify-between">
                     <span>ASET (AKTIVA)</span>
                     <span>JUMLAH (IDR)</span>
                 </div>
@@ -291,7 +291,7 @@
                 </div>
 
                 <div class="p-4 rounded-xl bg-sky-50/70 border border-sky-200 flex items-center justify-between font-bold text-xs mt-6">
-                    <span class="text-sky-900 font-bold uppercase tracking-wider">TOTAL ASET</span>
+                    <span class="text-sky-900 font-bold tracking-normal">TOTAL ASET</span>
                     <span class="text-base font-mono text-sky-900 font-bold">
                         Rp {{ number_format($totalAssets, 0, ',', '.') }}
                     </span>
@@ -302,7 +302,7 @@
             <div class="space-y-6">
                 <!-- KEWAJIBAN -->
                 <div>
-                    <div class="pb-2 border-b-2 border-slate-900 font-bold text-slate-900 uppercase tracking-wider text-xs flex justify-between">
+                    <div class="pb-2 border-b-2 border-slate-900 font-bold text-slate-900 tracking-normal text-xs flex justify-between">
                         <span>KEWAJIBAN & HUTANG (PASIVA)</span>
                         <span>JUMLAH (IDR)</span>
                     </div>
@@ -324,7 +324,7 @@
 
                 <!-- EKUITAS -->
                 <div>
-                    <div class="pb-2 border-b border-slate-300 font-bold text-slate-900 uppercase tracking-wider text-[11px] flex justify-between">
+                    <div class="pb-2 border-b border-slate-300 font-bold text-slate-900 tracking-normal text-[11px] flex justify-between">
                         <span>EKUITAS & MODAL PEMILIK</span>
                         <span>JUMLAH (IDR)</span>
                     </div>
@@ -351,7 +351,7 @@
                 </div>
 
                 <div class="p-4 rounded-xl bg-slate-100 border border-slate-300 flex items-center justify-between font-bold text-xs">
-                    <span class="text-slate-900 font-bold uppercase tracking-wider">TOTAL KEWAJIBAN & EKUITAS</span>
+                    <span class="text-slate-900 font-bold tracking-normal">TOTAL KEWAJIBAN & EKUITAS</span>
                     <span class="text-base font-mono text-slate-900 font-bold">
                         Rp {{ number_format($totalLiabilities + $totalEquity, 0, ',', '.') }}
                     </span>
@@ -417,14 +417,14 @@
                                 @if($idx === 0)
                                     <td rowspan="{{ $entry->lines->count() }}" class="py-3 px-4 align-top bg-white border-r border-slate-100">
                                         <div class="font-bold text-slate-900 font-mono">{{ $entry->entry_date ? $entry->entry_date->format('d/m/Y') : '-' }}</div>
-                                        <div class="text-[10px] text-slate-400 font-mono">JU-{{ substr($entry->id, 0, 8) }}</div>
-                                        <span class="inline-block mt-1 px-1.5 py-0.5 rounded text-[9px] font-bold bg-slate-100 text-slate-600">
+                                        <div class="text-[11px] text-slate-400 font-mono">JU-{{ substr($entry->id, 0, 8) }}</div>
+                                        <span class="inline-block mt-1 px-1.5 py-0.5 rounded text-[11px] font-bold bg-slate-100 text-slate-600">
                                             {{ $entry->source_type }}
                                         </span>
                                     </td>
                                     <td rowspan="{{ $entry->lines->count() }}" class="py-3 px-4 align-top bg-white border-r border-slate-100 text-slate-700 leading-relaxed">
                                         <div class="font-medium">{{ $entry->memo }}</div>
-                                        <div class="text-[10px] text-slate-400 mt-1">Dicatat: {{ $entry->postedBy?->name ?? 'System Auto' }}</div>
+                                        <div class="text-[11px] text-slate-400 mt-1">Dicatat: {{ $entry->postedBy?->name ?? 'System Auto' }}</div>
                                     </td>
                                 @endif
                                 <td class="py-2.5 px-4 font-mono">
@@ -440,21 +440,21 @@
                                 @if($idx === 0)
                                     <td rowspan="{{ $entry->lines->count() }}" class="py-3 px-4 align-top bg-white text-center">
                                         @if($entry->is_balanced)
-                                            <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800">Balanced</span>
+                                            <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-100 text-emerald-800">Balanced</span>
                                         @else
-                                            <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-rose-100 text-rose-800">Unbalanced</span>
+                                            <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-rose-100 text-rose-800">Unbalanced</span>
                                         @endif
                                     </td>
                                     <td rowspan="{{ $entry->lines->count() }}" class="py-3 px-4 align-top bg-white dark:bg-[#1C1C1E] text-center">
                                         @if($entry->source_type !== 'REVERSAL')
                                             <form action="{{ route('accounting.reverse', $entry->id) }}" method="POST" data-confirm="Buat jurnal pembalik (Reversal) untuk entri ini?">
                                                 @csrf
-                                                <button type="submit" class="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-semibold text-[10px] cursor-pointer">
+                                                <button type="submit" class="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-semibold text-[11px] cursor-pointer">
                                                     Balik Jurnal
                                                 </button>
                                             </form>
                                         @else
-                                            <span class="text-[10px] text-slate-400 font-mono">REVERSAL</span>
+                                            <span class="text-[11px] text-slate-400 font-mono">REVERSAL</span>
                                         @endif
                                     </td>
                                 @endif
@@ -508,11 +508,11 @@
                         <tr class="hover:bg-slate-50/50 transition-colors">
                             <td class="py-3 px-4 font-mono">
                                 <div class="font-bold text-sky-600">{{ $sh['number'] }}</div>
-                                <div class="text-[10px] text-slate-400 font-sans">Aju: {{ $sh['aju'] }} ({{ $sh['doc_type'] }})</div>
+                                <div class="text-[11px] text-slate-400 font-sans">Aju: {{ $sh['aju'] }} ({{ $sh['doc_type'] }})</div>
                             </td>
                             <td class="py-3 px-4">
                                 <div class="font-semibold text-slate-800">{{ $sh['client'] }}</div>
-                                <div class="text-[10px] text-slate-400">Tahap: {{ $sh['status'] }}</div>
+                                <div class="text-[11px] text-slate-400">Tahap: {{ $sh['status'] }}</div>
                             </td>
                             <td class="py-3 px-4 text-right font-mono font-semibold text-slate-900">
                                 Rp {{ number_format($sh['revenue'], 0, ',', '.') }}
@@ -524,19 +524,19 @@
                                 Rp {{ number_format($sh['margin_idr'], 0, ',', '.') }}
                             </td>
                             <td class="py-3 px-4 text-center">
-                                <span class="px-2 py-0.5 rounded text-[10px] font-bold font-mono {{ $sh['margin_pct'] >= 20 ? 'bg-emerald-100 text-emerald-800' : ($sh['margin_pct'] > 0 ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-800') }}">
+                                <span class="px-2 py-0.5 rounded text-[11px] font-bold font-mono {{ $sh['margin_pct'] >= 20 ? 'bg-emerald-100 text-emerald-800' : ($sh['margin_pct'] > 0 ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-800') }}">
                                     {{ $sh['margin_pct'] }}%
                                 </span>
                             </td>
                             <td class="py-3 px-4 text-center">
                                 @if($sh['health'] === 'HEALTHY')
-                                    <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800">Sangat Sehat</span>
+                                    <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-100 text-emerald-800">Sangat Sehat</span>
                                 @elseif($sh['health'] === 'LOW_MARGIN')
-                                    <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800">Margin Rendah</span>
+                                    <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-amber-100 text-amber-800">Margin Rendah</span>
                                 @elseif($sh['health'] === 'LOSS')
-                                    <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-rose-100 text-rose-800">Rugi</span>
+                                    <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-rose-100 text-rose-800">Rugi</span>
                                 @else
-                                    <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-600">Belum Ditagihkan</span>
+                                    <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-slate-100 text-slate-600">Belum Ditagihkan</span>
                                 @endif
                             </td>
                         </tr>
@@ -573,7 +573,7 @@
         <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse">
                 <thead>
-                    <tr class="bg-slate-50 text-slate-500 uppercase text-[10px] tracking-wider border-b border-slate-200">
+                    <tr class="bg-slate-50 text-slate-500 text-[11px] tracking-normal border-b border-slate-200">
                         <th class="py-2.5 px-3">Kode</th>
                         <th class="py-2.5 px-3">Nama Akun</th>
                         <th class="py-2.5 px-3 text-right">Awal (D)</th>
@@ -631,7 +631,7 @@
             <div class="overflow-x-auto">
                 <table class="w-full text-left border-collapse">
                     <thead>
-                        <tr class="bg-slate-50 text-slate-500 uppercase text-[10px] border-b border-slate-200">
+                        <tr class="bg-slate-50 text-slate-500 uppercase text-[11px] border-b border-slate-200">
                             <th class="py-2 px-3">Klien</th>
                             <th class="py-2 px-3 text-right">Current</th>
                             <th class="py-2 px-3 text-right">1-30 Hari</th>
@@ -672,7 +672,7 @@
             <div class="overflow-x-auto">
                 <table class="w-full text-left border-collapse">
                     <thead>
-                        <tr class="bg-slate-50 text-slate-500 uppercase text-[10px] border-b border-slate-200">
+                        <tr class="bg-slate-50 text-slate-500 uppercase text-[11px] border-b border-slate-200">
                             <th class="py-2 px-3">Vendor</th>
                             <th class="py-2 px-3 text-right">Current</th>
                             <th class="py-2 px-3 text-right">1-30 Hari</th>
@@ -741,7 +741,7 @@
         <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse">
                 <thead>
-                    <tr class="bg-slate-50 text-slate-500 uppercase text-[10px] border-b border-slate-200">
+                    <tr class="bg-slate-50 text-slate-500 uppercase text-[11px] border-b border-slate-200">
                         <th class="py-2 px-3">Periode</th>
                         <th class="py-2 px-3">Rentang Tanggal</th>
                         <th class="py-2 px-3">Status</th>
@@ -759,9 +759,9 @@
                             </td>
                             <td class="py-2 px-3">
                                 @if($period->is_closed)
-                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800">CLOSED / TERKUNCI</span>
+                                    <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-800">CLOSED / TERKUNCI</span>
                                 @else
-                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">OPEN</span>
+                                    <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">OPEN</span>
                                 @endif
                             </td>
                             <td class="py-2 px-3 text-right">
@@ -773,7 +773,7 @@
                                         </button>
                                     </form>
                                 @else
-                                    <span class="text-slate-400 text-[10px]">Aktif Terbuka</span>
+                                    <span class="text-slate-400 text-[11px]">Aktif Terbuka</span>
                                 @endif
                             </td>
                         </tr>

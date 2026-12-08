@@ -35,7 +35,7 @@
 
         <!-- Periode & Opsi Tambahan -->
         <div class="bg-white p-5 sm:p-6 rounded-3xl border border-slate-200/80 shadow-xs space-y-4">
-            <h2 class="text-sm font-bold text-slate-900 uppercase tracking-wider">1. Konfigurasi Periode & Bonus</h2>
+            <h2 class="text-sm font-bold text-slate-900 tracking-normal">1. Konfigurasi Periode & Bonus</h2>
 
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
                 <div>
@@ -72,7 +72,7 @@
         <div class="bg-white p-5 sm:p-6 rounded-3xl border border-slate-200/80 shadow-xs space-y-4">
             <div class="flex items-center justify-between">
                 <div>
-                    <h2 class="text-sm font-bold text-slate-900 uppercase tracking-wider">2. Rincian Kompensasi & Potongan Karyawan</h2>
+                    <h2 class="text-sm font-bold text-slate-900 tracking-normal">2. Rincian Kompensasi & Potongan Karyawan</h2>
                     <p class="text-xs text-slate-500">Periksa nominal gaji pokok, insentif lembur, dan potongan kasbon sebelum disimpan.</p>
                 </div>
                 <span class="text-xs font-bold text-slate-700 px-3 py-1 rounded-xl bg-slate-100">
@@ -82,7 +82,7 @@
 
             <div class="overflow-x-auto rounded-2xl border border-slate-200">
                 <table class="w-full text-left text-xs text-slate-600">
-                    <thead class="bg-slate-50 text-slate-500 font-bold uppercase text-[10px] tracking-wider border-b border-slate-200">
+                    <thead class="bg-slate-50 text-slate-500 font-bold text-[11px] tracking-normal border-b border-slate-200">
                         <tr>
                             <th class="px-4 py-3">Nama Pegawai & NIK</th>
                             <th class="px-3 py-3">Gaji Pokok</th>
@@ -111,7 +111,7 @@
                             <tr class="hover:bg-slate-50/70 transition">
                                 <td class="px-4 py-3">
                                     <div class="font-bold text-slate-900">{{ $emp->full_name }}</div>
-                                    <div class="text-[10px] font-mono text-slate-400">{{ $emp->nik }} / {{ $emp->position }}</div>
+                                    <div class="text-[11px] font-mono text-slate-400">{{ $emp->nik }} / {{ $emp->position }}</div>
                                 </td>
                                 <td class="px-3 py-3">
                                     <input type="number" name="employees[{{ $emp->id }}][base_salary]" value="{{ $base }}"

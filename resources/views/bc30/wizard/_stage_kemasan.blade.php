@@ -5,7 +5,7 @@
             <div class="flex items-center justify-between pb-3 border-b border-black/[0.06] dark:border-white/[0.06]">
                 <div class="flex items-center gap-2">
                     <h3 class="font-bold text-sm text-slate-900 dark:text-white">Kemasan Ekspor</h3>
-                    <span class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-white/10 text-slate-700 dark:text-slate-200 font-mono font-bold text-[10px]" x-text="'TOTAL: ' + totalHeaderKemasan()"></span>
+                    <span class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-white/10 text-slate-700 dark:text-slate-200 font-mono font-bold text-[11px]" x-text="'TOTAL: ' + totalHeaderKemasan()"></span>
                 </div>
                 <button type="button" @click="addKemasanRow()" :disabled="isReadOnly"
                         class="px-3 py-1.5 rounded-xl border border-[#0284c7]/30 text-[#0284c7] hover:bg-[#0284c7]/10 font-semibold inline-flex items-center gap-1 cursor-pointer disabled:opacity-50">
@@ -80,7 +80,7 @@
             <div class="flex items-center justify-between pb-3 border-b border-black/[0.06] dark:border-white/[0.06]">
                 <div class="flex items-center gap-2">
                     <h3 class="font-bold text-sm text-slate-900 dark:text-white">Peti Kemas (Kontainer FCL)</h3>
-                    <span class="px-2 py-0.5 rounded-md bg-[#0284c7]/10 text-[#0284c7] font-mono font-bold text-[10px]" x-text="'TOTAL: ' + w.kemasan.kontainer_rows.length"></span>
+                    <span class="px-2 py-0.5 rounded-md bg-[#0284c7]/10 text-[#0284c7] font-mono font-bold text-[11px]" x-text="'TOTAL: ' + w.kemasan.kontainer_rows.length"></span>
                 </div>
                 <button type="button" @click="addKontainerRow()" :disabled="isReadOnly"
                         class="px-3 py-1.5 rounded-xl border border-[#0284c7]/30 text-[#0284c7] hover:bg-[#0284c7]/10 font-semibold inline-flex items-center gap-1 cursor-pointer disabled:opacity-50">
@@ -109,7 +109,7 @@
                                            @input="c.nomor = ($event.target.value || '').toUpperCase().replace(/\s+/g, '')"
                                            :disabled="isReadOnly" placeholder="MSKU1234567"
                                            class="w-full min-w-[120px] px-2 py-1 rounded-lg border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono uppercase">
-                                    <div x-show="c.nomor && !isValidContainerNumber(c.nomor)" class="text-[9px] text-amber-600 dark:text-amber-400 mt-0.5 font-medium">
+                                    <div x-show="c.nomor && !isValidContainerNumber(c.nomor)" class="text-[11px] text-amber-600 dark:text-amber-400 mt-0.5 font-medium">
                                         Format ISO 6346: 4 huruf + 7 angka
                                     </div>
                                 </td>
@@ -159,7 +159,7 @@
                 <h3 class="font-bold text-sm text-slate-900 dark:text-white">Kesiapan Barang Ekspor (PKB)</h3>
                 <p class="text-[11px] text-slate-500 dark:text-slate-400">Informasi tempat stuffing/pemeriksaan fisik dan PIC lapangan sesuai array wajib <code>kesiapanBarang</code> CEISA 4.0.</p>
             </div>
-            <span class="px-2 py-0.5 rounded-lg bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 font-bold font-mono text-[10px]">
+            <span class="px-2 py-0.5 rounded-lg bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 font-bold font-mono text-[11px]">
                 MANDATORY PKB
             </span>
         </div>

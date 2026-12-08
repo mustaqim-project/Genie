@@ -123,7 +123,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
         <!-- Tile 1: Total Role -->
         <div class="shrink-0 w-[68vw] max-w-[260px] sm:w-auto sm:max-w-none snap-start rounded-[16px] bg-white dark:bg-[#1C1C1E] border border-black/5 dark:border-white/5 p-4 flex flex-col justify-between shadow-sm">
             <div class="flex items-center justify-between">
-                <span class="text-[11px] uppercase tracking-wider font-semibold text-black/45 dark:text-white/45">Total Peran (Roles)</span>
+                <span class="text-[11px] tracking-normal font-semibold text-black/45 dark:text-white/45">Total Peran (Roles)</span>
                 <div class="w-8 h-8 rounded-[10px] bg-[#0284c7]/10 text-[#0284c7] flex items-center justify-center">
                     <i data-lucide="shield" class="w-4 h-4"></i>
                 </div>
@@ -137,7 +137,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
         <!-- Tile 2: Anggota Tim Aktif -->
         <div class="rounded-[16px] bg-white dark:bg-[#1C1C1E] border border-black/5 dark:border-white/5 p-4 flex flex-col justify-between shadow-sm">
             <div class="flex items-center justify-between">
-                <span class="text-[11px] uppercase tracking-wider font-semibold text-black/45 dark:text-white/45">Anggota Tim Terdaftar</span>
+                <span class="text-[11px] tracking-normal font-semibold text-black/45 dark:text-white/45">Anggota Tim Terdaftar</span>
                 <div class="w-8 h-8 rounded-[10px] bg-[#34C759]/10 text-[#34C759] flex items-center justify-center">
                     <i data-lucide="users" class="w-4 h-4"></i>
                 </div>
@@ -151,7 +151,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
         <!-- Tile 3: Cakupan Permissions -->
         <div class="rounded-[16px] bg-white dark:bg-[#1C1C1E] border border-black/5 dark:border-white/5 p-4 flex flex-col justify-between shadow-sm">
             <div class="flex items-center justify-between">
-                <span class="text-[11px] uppercase tracking-wider font-semibold text-black/45 dark:text-white/45">Cakupan Izin Granular</span>
+                <span class="text-[11px] tracking-normal font-semibold text-black/45 dark:text-white/45">Cakupan Izin Granular</span>
                 <div class="w-8 h-8 rounded-[10px] bg-[#5856D6]/10 text-[#5856D6] flex items-center justify-center">
                     <i data-lucide="key" class="w-4 h-4"></i>
                 </div>
@@ -165,7 +165,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
         <!-- Tile 4: Status Proteksi Keamanan -->
         <div class="rounded-[16px] bg-white dark:bg-[#1C1C1E] border border-black/5 dark:border-white/5 p-4 flex flex-col justify-between shadow-sm">
             <div class="flex items-center justify-between">
-                <span class="text-[11px] uppercase tracking-wider font-semibold text-black/45 dark:text-white/45">Tingkat Proteksi</span>
+                <span class="text-[11px] tracking-normal font-semibold text-black/45 dark:text-white/45">Tingkat Proteksi</span>
                 <div class="w-8 h-8 rounded-[10px] bg-[#AF52DE]/10 text-[#AF52DE] flex items-center justify-center">
                     <i data-lucide="lock" class="w-4 h-4"></i>
                 </div>
@@ -186,25 +186,25 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                 <button type="button" 
                         @click="activeTab = 'roles'"
                         :class="activeTab === 'roles' ? 'bg-white dark:bg-[#2C2C2E] text-black dark:text-white shadow-xs font-bold' : 'text-black/60 dark:text-white/60 hover:text-black dark:hover:text-white'"
-                        class="px-3.5 py-1.5 rounded-[8px] transition-all flex items-center gap-2 cursor-pointer">
+                        class="px-3.5 py-1.5 rounded-[8px] transition-colors flex items-center gap-2 cursor-pointer">
                     <i data-lucide="shield" class="w-3.5 h-3.5 text-[#0284c7]"></i>
                     <span>Daftar Peran (Roles)</span>
-                    <span class="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-[#0284c7]/10 text-[#0284c7]">{{ $roles->count() }}</span>
+                    <span class="px-1.5 py-0.2 rounded-full text-[11px] font-bold bg-[#0284c7]/10 text-[#0284c7]">{{ $roles->count() }}</span>
                 </button>
 
                 <button type="button" 
                         @click="activeTab = 'members'"
                         :class="activeTab === 'members' ? 'bg-white dark:bg-[#2C2C2E] text-black dark:text-white shadow-xs font-bold' : 'text-black/60 dark:text-white/60 hover:text-black dark:hover:text-white'"
-                        class="px-3.5 py-1.5 rounded-[8px] transition-all flex items-center gap-2 cursor-pointer">
+                        class="px-3.5 py-1.5 rounded-[8px] transition-colors flex items-center gap-2 cursor-pointer">
                     <i data-lucide="users" class="w-3.5 h-3.5 text-[#34C759]"></i>
                     <span>Anggota Tim & Pengguna</span>
-                    <span class="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-[#34C759]/15 text-[#248A3D] dark:text-[#30D158]">{{ $members->count() }}</span>
+                    <span class="px-1.5 py-0.2 rounded-full text-[11px] font-bold bg-[#34C759]/15 text-[#248A3D] dark:text-[#30D158]">{{ $members->count() }}</span>
                 </button>
 
                 <button type="button" 
                         @click="activeTab = 'matrix'"
                         :class="activeTab === 'matrix' ? 'bg-white dark:bg-[#2C2C2E] text-black dark:text-white shadow-xs font-bold' : 'text-black/60 dark:text-white/60 hover:text-black dark:hover:text-white'"
-                        class="px-3.5 py-1.5 rounded-[8px] transition-all flex items-center gap-2 cursor-pointer">
+                        class="px-3.5 py-1.5 rounded-[8px] transition-colors flex items-center gap-2 cursor-pointer">
                     <i data-lucide="grid" class="w-3.5 h-3.5 text-[#5856D6]"></i>
                     <span>Matriks Akses RBAC</span>
                 </button>
@@ -223,7 +223,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
     <div x-show="showGuide" x-transition class="rounded-[16px] bg-[#0284c7]/5 dark:bg-[#0284c7]/10 border border-[#0284c7]/20 p-4 sm:p-5 space-y-3">
         <div class="flex items-center gap-2">
             <span class="w-2 h-2 rounded-full bg-[#0284c7]"></span>
-            <h2 class="text-[11px] font-bold uppercase tracking-wider text-[#0284c7]">Panduan Tingkat Otoritas Hak Akses Peran</h2>
+            <h2 class="text-[11px] font-bold tracking-normal text-[#0284c7]">Panduan Tingkat Otoritas Hak Akses Peran</h2>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-[12px]">
@@ -257,7 +257,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                     $permIds = $role->permissions->pluck('id')->toArray();
                     $userCount = $role->users->count();
                 @endphp
-                <div class="rounded-[16px] bg-white dark:bg-[#1C1C1E] border border-black/5 dark:border-white/10 p-5 flex flex-col justify-between gap-4 shadow-sm hover:border-[#0284c7]/30 transition-all">
+                <div class="rounded-[16px] bg-white dark:bg-[#1C1C1E] border border-black/5 dark:border-white/10 p-5 flex flex-col justify-between gap-4 shadow-sm hover:border-[#0284c7]/30 transition-colors">
                     <div class="space-y-3">
                         <div class="flex items-start justify-between gap-2">
                             <div>
@@ -269,11 +269,11 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                                         {{ $role->code }}
                                     </span>
                                     @if ($isPreset)
-                                        <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#0284c7]/10 text-[#0284c7]">
+                                        <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#0284c7]/10 text-[#0284c7]">
                                             Preset Sistem
                                         </span>
                                     @else
-                                        <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#AF52DE]/10 text-[#AF52DE]">
+                                        <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#AF52DE]/10 text-[#AF52DE]">
                                             Role Custom
                                         </span>
                                     @endif
@@ -290,19 +290,19 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
 
                         <!-- Permissions summary chips -->
                         <div class="pt-2 border-t border-black/5 dark:border-white/5">
-                            <span class="text-[10px] font-bold text-black/40 dark:text-white/40 block mb-1.5 uppercase">
+                            <span class="text-[11px] font-bold text-black/40 dark:text-white/40 block mb-1.5 uppercase">
                                 Izin Akses Aktif ({{ count($permIds) }})
                             </span>
                             <div class="flex flex-wrap gap-1 max-h-24 overflow-y-auto">
                                 @forelse($role->permissions->take(8) as $p)
-                                    <span class="px-2 py-0.5 bg-black/[0.04] dark:bg-white/[0.06] rounded-[6px] text-[10px] font-mono text-black/70 dark:text-white/70 truncate max-w-[140px]" title="{{ $p->name }}">
+                                    <span class="px-2 py-0.5 bg-black/[0.04] dark:bg-white/[0.06] rounded-[6px] text-[11px] font-mono text-black/70 dark:text-white/70 truncate max-w-[140px]" title="{{ $p->name }}">
                                         {{ $p->code }}
                                     </span>
                                 @empty
                                     <span class="text-black/40 dark:text-white/40 italic text-[11px]">Belum ada hak akses terhubung</span>
                                 @endforelse
                                 @if(count($permIds) > 8)
-                                    <span class="px-2 py-0.5 bg-[#0284c7]/10 rounded-[6px] text-[10px] font-bold text-[#0284c7]">
+                                    <span class="px-2 py-0.5 bg-[#0284c7]/10 rounded-[6px] text-[11px] font-bold text-[#0284c7]">
                                         +{{ count($permIds) - 8 }} lainnya
                                     </span>
                                 @endif
@@ -353,7 +353,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
 
         <div class="table-responsive flex-1">
             <table class="w-full text-left text-[13px]">
-                <thead class="text-[11px] font-semibold text-black/50 dark:text-white/50 uppercase tracking-wider bg-black/[0.02] dark:bg-white/[0.02] border-b border-black/5 dark:border-white/10">
+                <thead class="text-[11px] font-semibold text-black/50 dark:text-white/50 tracking-normal bg-black/[0.02] dark:bg-white/[0.02] border-b border-black/5 dark:border-white/10">
                     <tr>
                         <th class="p-3.5">Nama & Kontak</th>
                         <th class="p-3.5">Jabatan / Departemen</th>
@@ -372,7 +372,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                         </td>
                         <td class="p-3.5 text-black/80 dark:text-white/80">
                             <div class="font-medium">{{ $m->job_title ?? 'Staf Operasional' }}</div>
-                            <div class="text-[10px] text-black/45 dark:text-white/45">{{ $m->department ?? 'Operasional Logistik' }}</div>
+                            <div class="text-[11px] text-black/45 dark:text-white/45">{{ $m->department ?? 'Operasional Logistik' }}</div>
                         </td>
                         <td class="p-3.5">
                             @if($firstRole)
@@ -385,9 +385,9 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                         </td>
                         <td class="p-3.5">
                             @if($m->is_active)
-                                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#34C759]/15 text-[#248A3D] dark:text-[#30D158]">Aktif</span>
+                                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#34C759]/15 text-[#248A3D] dark:text-[#30D158]">Aktif</span>
                             @else
-                                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-black/[0.08] dark:bg-white/[0.1] text-black/50 dark:text-white/50">Non-Aktif</span>
+                                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-black/[0.08] dark:bg-white/[0.1] text-black/50 dark:text-white/50">Non-Aktif</span>
                             @endif
                         </td>
                         <td class="p-3.5 text-right space-x-2">
@@ -434,7 +434,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                         @foreach($roles as $r)
                         <th class="p-3 text-center min-w-[100px] border-l border-black/5 dark:border-white/10">
                             <span class="block font-bold text-black dark:text-white font-mono">{{ $r->code }}</span>
-                            <span class="text-[10px] font-normal text-black/50 dark:text-white/50 block truncate max-w-[100px]">{{ $r->name }}</span>
+                            <span class="text-[11px] font-normal text-black/50 dark:text-white/50 block truncate max-w-[100px]">{{ $r->name }}</span>
                         </th>
                         @endforeach
                     </tr>
@@ -450,7 +450,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                     <tr class="hover:bg-black/[0.02] dark:hover:bg-white/[0.02] transition-colors">
                         <td class="p-2.5 font-medium text-black/80 dark:text-white/80">
                             <div>{{ $p->name }}</div>
-                            <code class="text-[10px] text-black/40 dark:text-white/40 font-mono">{{ $p->code }}</code>
+                            <code class="text-[11px] text-black/40 dark:text-white/40 font-mono">{{ $p->code }}</code>
                         </td>
                         @foreach($roles as $r)
                         @php $hasPerm = $r->hasPermission($p->code); @endphp
@@ -557,7 +557,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                                 <span class="font-bold text-[11px] text-[#0284c7] uppercase inline-flex items-center gap-1.5"><i data-lucide="folder" class="w-3.5 h-3.5"></i><span>{{ $module }}</span></span>
                                 <button type="button" 
                                         @click="toggleCategory({{ json_encode($moduleIds) }})" 
-                                        class="text-[10px] text-[#0284c7] hover:underline font-semibold cursor-pointer">
+                                        class="text-[11px] text-[#0284c7] hover:underline font-semibold cursor-pointer">
                                     Pilih/Batal Semua
                                 </button>
                             </div>
@@ -573,7 +573,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                                            class="rounded text-[#0284c7] focus:ring-[#0284c7] mt-0.5">
                                     <div>
                                         <div class="font-semibold text-black dark:text-white text-[11px]">{{ $p->name }}</div>
-                                        <code class="text-[9px] text-black/40 dark:text-white/40 font-mono">{{ $p->code }}</code>
+                                        <code class="text-[11px] text-black/40 dark:text-white/40 font-mono">{{ $p->code }}</code>
                                     </div>
                                 </label>
                                 @endforeach

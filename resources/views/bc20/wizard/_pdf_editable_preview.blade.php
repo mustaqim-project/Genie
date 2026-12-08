@@ -55,10 +55,10 @@
                     <div>DIREKTORAT JENDERAL BEA DAN CUKAI</div>
                 </div>
                 <div class="text-center flex-1 px-2">
-                    <div class="text-sm font-extrabold tracking-wide uppercase">PEMBERITAHUAN IMPOR BARANG (PIB)</div>
+                    <div class="text-sm font-semibold tracking-wide uppercase">PEMBERITAHUAN IMPOR BARANG (PIB)</div>
                     <div class="text-[10px] text-slate-600 font-mono">Nomor Pengajuan: <strong>{{ $bc20->nomor_aju }}</strong></div>
                 </div>
-                <div class="text-right font-extrabold text-sm font-mono border border-black px-2 py-0.5 bg-white">
+                <div class="text-right font-semibold text-sm font-mono border border-black px-2 py-0.5 bg-white">
                     BC 2.0
                 </div>
             </div>

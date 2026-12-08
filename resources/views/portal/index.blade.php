@@ -32,7 +32,7 @@
             <div class="mk">G</div>
             <div>
                 <div class="flex items-center space-x-2">
-                    <span class="font-extrabold text-sm sm:text-base text-slate-900 tracking-tight">Portal Klien</span>
+                    <span class="font-semibold text-sm sm:text-base text-slate-900 tracking-tight">Portal Klien</span>
                     <span class="text-slate-300">|</span>
                     <span class="text-sm font-bold text-sky-700">{{ $client->name }}</span>
                 </div>
@@ -41,7 +41,7 @@
         </div>
 
         <div>
-            <a href="{{ route('dashboard') }}" class="btn-apple inline-flex items-center px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-all shadow-sm">
+            <a href="{{ route('dashboard') }}" class="btn-apple inline-flex items-center px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors shadow-sm">
                 &larr; Kembali ke Aplikasi Internal Genie
             </a>
         </div>
@@ -81,10 +81,10 @@
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-slate-100 gap-2">
                     <div>
                         <div class="flex items-center space-x-2">
-                            <h2 class="text-lg sm:text-xl font-black font-mono text-slate-900 tracking-tight">
+                            <h2 class="text-lg sm:text-xl font-semibold font-mono text-slate-900 tracking-tight">
                                 {{ $shp->project_no }}
                             </h2>
-                            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold font-mono {{ $shp->type === 'EXPORT' ? 'bg-amber-100 text-amber-800' : 'bg-sky-100 text-sky-800' }}">
+                            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold font-mono {{ $shp->type === 'EXPORT' ? 'bg-amber-100 text-amber-800' : 'bg-sky-100 text-sky-800' }}">
                                 {{ $shp->type === 'EXPORT' ? 'EKSPOR' : 'IMPOR' }}
                             </span>
                         </div>
@@ -99,7 +99,7 @@
 
                     <div class="text-left sm:text-right">
                         <span class="text-xs text-slate-400 block">Estimasi Tiba (ETA):</span>
-                        <span class="text-sm font-extrabold font-mono text-slate-900">
+                        <span class="text-sm font-semibold font-mono text-slate-900">
                             {{ $shp->eta_date?->format('d M Y') ?? 'Segera Diperbarui' }}
                         </span>
                     </div>
@@ -107,7 +107,7 @@
 
                 <!-- 6-Phase Client Stepper (Apple Prototype Style) -->
                 <div>
-                    <h3 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-3">Status Perjalanan Pengapalan</h3>
+                    <h3 class="text-xs font-bold text-slate-400 tracking-normal mb-3">Status Perjalanan Pengapalan</h3>
                     <div class="overflow-x-auto pb-2">
                         <div class="flex items-center min-w-[560px] gap-1">
                             @foreach($phases as $pIdx => $pName)
@@ -118,7 +118,7 @@
                                 <div class="flex-1 flex flex-col items-center text-center">
                                     <div class="w-full flex items-center mb-1.5">
                                         <div class="h-1 flex-1 {{ $pIdx === 0 ? 'invisible' : ($isDone || $isCur ? 'bg-sky-500' : 'bg-slate-200') }}"></div>
-                                        <div class="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold transition-all
+                                        <div class="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold transition-colors
                                             {{ $isDone ? 'bg-emerald-500 text-white' : ($isCur ? 'bg-sky-600 text-white ring-4 ring-sky-100' : 'bg-slate-100 text-slate-400 border border-slate-300') }}">
                                             {{ $isDone ? '✓' : ($pIdx + 1) }}
                                         </div>
@@ -136,7 +136,7 @@
                 <!-- Checklist Dokumen Klien & Form Unggah Mandiri -->
                 <div class="pt-2">
                     <div class="flex items-center justify-between mb-3">
-                        <h3 class="text-xs font-bold text-slate-800 uppercase tracking-wider">Kelengkapan Berkas Dokumen</h3>
+                        <h3 class="text-xs font-bold text-slate-800 tracking-normal">Kelengkapan Berkas Dokumen</h3>
                         <span class="text-xs text-slate-400">Format: PDF, JPG, PNG (Maks 10 MB)</span>
                     </div>
 
@@ -151,11 +151,11 @@
                                     <div class="font-bold text-slate-800 text-sm flex items-center gap-2">
                                         <span>{{ $doc->catatan ?? $doc->jenis_dokumen }}</span>
                                         @if($isVerified)
-                                            <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800">✓ Terverifikasi</span>
+                                            <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-100 text-emerald-800">✓ Terverifikasi</span>
                                         @elseif($isUploaded)
-                                            <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-sky-100 text-sky-800">Menunggu Verifikasi</span>
+                                            <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-sky-100 text-sky-800">Menunggu Verifikasi</span>
                                         @else
-                                            <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800">&#9888; Belum Ada</span>
+                                            <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-amber-100 text-amber-800">&#9888; Belum Ada</span>
                                         @endif
                                     </div>
                                     <span class="text-slate-400 text-xs font-mono mt-0.5 block">
@@ -169,7 +169,7 @@
                                             <form action="{{ route('portal.upload-token', $shp->portal_token) }}" method="POST" enctype="multipart/form-data" class="flex items-center gap-2">
                                                 @csrf
                                                 <input type="hidden" name="document_type" value="{{ $doc->jenis_dokumen }}">
-                                                <label class="btn-apple cursor-pointer inline-flex items-center px-3.5 py-1.5 bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-sm transition-all">
+                                                <label class="btn-apple cursor-pointer inline-flex items-center px-3.5 py-1.5 bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-sm transition-colors">
                                                     <span>{{ $doc->nama_file ? 'Ganti Berkas' : 'Unggah Sekarang' }}</span>
                                                     <input type="file" name="document_file" required accept=".pdf,.jpg,.jpeg,.png,.doc,.docx,.xlsx,.xls" class="hidden" onchange="this.form.submit()">
                                                 </label>

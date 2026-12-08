@@ -431,71 +431,71 @@
         <!-- Card 1: Kehadiran Hari Ini -->
         <div class="shrink-0 w-[68vw] max-w-[260px] sm:w-auto sm:max-w-none snap-start bg-white dark:bg-[#1C1C1E] p-5 rounded-3xl border border-slate-200/80 dark:border-white/10 shadow-xs flex flex-col justify-between space-y-3">
             <div class="flex items-center justify-between">
-                <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Hadir Hari Ini</span>
-                <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                <span class="text-[11px] font-bold text-slate-400 tracking-normal">Hadir Hari Ini</span>
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
             </div>
             <div>
-                <div class="text-2xl sm:text-3xl font-extrabold text-emerald-600 tracking-tight font-mono">
+                <div class="text-2xl sm:text-3xl font-semibold text-emerald-600 tracking-tight font-mono">
                     {{ $metrics['attendance_rate'] ?? 100 }}%
                 </div>
                 <p class="text-xs text-slate-500 font-medium mt-0.5">
                     {{ $todayPresentCount }} dari {{ $totalStaff }} staf aktif
                 </p>
             </div>
-            <div class="text-[10px] text-slate-400 font-medium">Valid Radius TPS Pelabuhan & Kantor</div>
+            <div class="text-[11px] text-slate-400 font-medium">Valid Radius TPS Pelabuhan & Kantor</div>
         </div>
 
         <!-- Card 2: Beban Gaji & BPJS -->
         <div class="bg-white p-5 rounded-3xl border border-slate-200/80 shadow-xs flex flex-col justify-between space-y-3">
             <div class="flex items-center justify-between">
-                <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Beban Gaji Pokok</span>
+                <span class="text-[11px] font-bold text-slate-400 tracking-normal">Beban Gaji Pokok</span>
                 <svg class="w-4 h-4 text-sky-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
             </div>
             <div>
-                <div class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight font-mono">
+                <div class="text-xl sm:text-2xl font-semibold text-slate-900 tracking-tight font-mono">
                     Rp {{ number_format($totalBaseSalary, 0, ',', '.') }}
                 </div>
                 <p class="text-xs text-slate-500 font-medium mt-0.5">
                     BPJS TK: Rp {{ number_format($totalBpjsTk, 0, ',', '.') }} / Kes: Rp {{ number_format($totalBpjsKes, 0, ',', '.') }}
                 </p>
             </div>
-            <div class="text-[10px] text-slate-400 font-medium">Iuran 2% JHT & 1% BPJS Kes</div>
+            <div class="text-[11px] text-slate-400 font-medium">Iuran 2% JHT & 1% BPJS Kes</div>
         </div>
 
         <!-- Card 3: Saldo Kasbon Berjalan -->
         <div class="bg-white p-5 rounded-3xl border border-slate-200/80 shadow-xs flex flex-col justify-between space-y-3">
             <div class="flex items-center justify-between">
-                <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Saldo Kasbon Aktif</span>
+                <span class="text-[11px] font-bold text-slate-400 tracking-normal">Saldo Kasbon Aktif</span>
                 <svg class="w-4 h-4 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/></svg>
             </div>
             <div>
-                <div class="text-xl sm:text-2xl font-extrabold text-amber-600 tracking-tight font-mono">
+                <div class="text-xl sm:text-2xl font-semibold text-amber-600 tracking-tight font-mono">
                     Rp {{ number_format($totalActiveLoans, 0, ',', '.') }}
                 </div>
                 <p class="text-xs text-slate-500 font-medium mt-0.5">
                     Dipotong otomatis di siklus payroll bulanan
                 </p>
             </div>
-            <div class="text-[10px] text-slate-400 font-medium">Cicilan kasbon aktif staf</div>
+            <div class="text-[11px] text-slate-400 font-medium">Cicilan kasbon aktif staf</div>
         </div>
 
         <!-- Card 4: Status Payroll Terakhir -->
         <div class="bg-white p-5 rounded-3xl border border-slate-200/80 shadow-xs flex flex-col justify-between space-y-3">
             <div class="flex items-center justify-between">
-                <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Payroll Terakhir</span>
-                <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-purple-100 text-purple-800">
+                <span class="text-[11px] font-bold text-slate-400 tracking-normal">Payroll Terakhir</span>
+                <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-purple-100 text-purple-800">
                     {{ $latestPaidPayroll ? 'LUNAS (DISBURSED)' : ($metrics['latest_payroll']?->status ?? 'DRAFT') }}
                 </span>
             </div>
             <div>
-                <div class="text-lg sm:text-xl font-extrabold text-slate-900 tracking-tight font-mono">
+                <div class="text-lg sm:text-xl font-semibold text-slate-900 tracking-tight font-mono">
                     Periode {{ $latestPaidPayroll?->period ?? ($metrics['latest_payroll']?->period ?? date('Y-m')) }}
                 </div>
                 <p class="text-xs text-slate-500 font-medium mt-0.5">
                     THP: Rp {{ number_format((float) ($latestPaidPayroll?->total_net ?? $metrics['latest_payroll']?->total_net ?? 0), 0, ',', '.') }}
                 </p>
             </div>
-            <a href="{{ route('hrm.payrolls.create') }}" class="text-[10px] text-sky-600 font-bold hover:underline">
+            <a href="{{ route('hrm.payrolls.create') }}" class="text-[11px] text-sky-600 font-bold hover:underline">
                 Buat Siklus Payroll Baru &rarr;
             </a>
         </div>
@@ -508,83 +508,83 @@
         <div class="flex items-center space-x-1 min-w-max">
             <button type="button" @click="setTab('employees')"
                     :class="activeTab === 'employees' ? 'bg-white text-slate-900 shadow-sm font-bold' : 'text-slate-600 hover:text-slate-900 font-semibold'"
-                    class="min-h-[44px] px-3.5 py-2 rounded-xl text-xs transition-all flex items-center space-x-2">
+                    class="min-h-[44px] px-3.5 py-2 rounded-xl text-xs transition-colors flex items-center space-x-2">
                 <svg class="w-4 h-4 text-sky-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
                 <span>Data Pegawai</span>
-                <span class="px-1.5 py-0.2 rounded-full text-[10px] bg-slate-100 text-slate-700 font-bold">{{ $totalStaff }}</span>
+                <span class="px-1.5 py-0.2 rounded-full text-[11px] bg-slate-100 text-slate-700 font-bold">{{ $totalStaff }}</span>
             </button>
 
             <button type="button" @click="setTab('attendance')"
                     :class="activeTab === 'attendance' ? 'bg-white text-slate-900 shadow-sm font-bold' : 'text-slate-600 hover:text-slate-900 font-semibold'"
-                    class="min-h-[44px] px-3.5 py-2 rounded-xl text-xs transition-all flex items-center space-x-2">
+                    class="min-h-[44px] px-3.5 py-2 rounded-xl text-xs transition-colors flex items-center space-x-2">
                 <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
                 <span>Log Presensi</span>
-                <span class="px-1.5 py-0.2 rounded-full text-[10px] bg-emerald-100 text-emerald-800 font-bold">{{ $todayPresentCount }}</span>
+                <span class="px-1.5 py-0.2 rounded-full text-[11px] bg-emerald-100 text-emerald-800 font-bold">{{ $todayPresentCount }}</span>
             </button>
 
             <button type="button" @click="setTab('corrections')"
                     :class="activeTab === 'corrections' ? 'bg-white text-slate-900 shadow-sm font-bold' : 'text-slate-600 hover:text-slate-900 font-semibold'"
-                    class="min-h-[44px] px-3.5 py-2 rounded-xl text-xs transition-all flex items-center space-x-2">
+                    class="min-h-[44px] px-3.5 py-2 rounded-xl text-xs transition-colors flex items-center space-x-2">
                 <svg class="w-4 h-4 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
                 <span>Koreksi Presensi</span>
                 @if($pendingCorrectionsCount > 0)
-                    <span class="px-2 py-0.5 rounded-full text-[10px] bg-rose-600 text-white font-bold animate-pulse">{{ $pendingCorrectionsCount }}</span>
+                    <span class="px-2 py-0.5 rounded-full text-[11px] bg-rose-600 text-white font-bold">{{ $pendingCorrectionsCount }}</span>
                 @else
-                    <span class="px-1.5 py-0.2 rounded-full text-[10px] bg-slate-100 text-slate-700 font-bold">{{ $corrections->total() }}</span>
+                    <span class="px-1.5 py-0.2 rounded-full text-[11px] bg-slate-100 text-slate-700 font-bold">{{ $corrections->total() }}</span>
                 @endif
             </button>
 
             <button type="button" @click="setTab('locations')"
                     :class="activeTab === 'locations' ? 'bg-white text-slate-900 shadow-sm font-bold' : 'text-slate-600 hover:text-slate-900 font-semibold'"
-                    class="min-h-[44px] px-3.5 py-2 rounded-xl text-xs transition-all flex items-center space-x-2">
+                    class="min-h-[44px] px-3.5 py-2 rounded-xl text-xs transition-colors flex items-center space-x-2">
                 <svg class="w-4 h-4 text-rose-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
                 <span>Titik Geofence (TPS)</span>
-                <span class="px-1.5 py-0.2 rounded-full text-[10px] bg-slate-100 text-slate-700 font-bold">{{ $allLocations->count() }}</span>
+                <span class="px-1.5 py-0.2 rounded-full text-[11px] bg-slate-100 text-slate-700 font-bold">{{ $allLocations->count() }}</span>
             </button>
 
             <button type="button" @click="setTab('shifts')"
                     :class="activeTab === 'shifts' ? 'bg-white text-slate-900 shadow-sm font-bold' : 'text-slate-600 hover:text-slate-900 font-semibold'"
-                    class="min-h-[44px] px-3.5 py-2 rounded-xl text-xs transition-all flex items-center space-x-2">
+                    class="min-h-[44px] px-3.5 py-2 rounded-xl text-xs transition-colors flex items-center space-x-2">
                 <svg class="w-4 h-4 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                 <span>Shift Kerja</span>
-                <span class="px-1.5 py-0.2 rounded-full text-[10px] bg-slate-100 text-slate-700 font-bold">{{ $workShifts->count() }}</span>
+                <span class="px-1.5 py-0.2 rounded-full text-[11px] bg-slate-100 text-slate-700 font-bold">{{ $workShifts->count() }}</span>
             </button>
 
             <button type="button" @click="setTab('schedules')"
                     :class="activeTab === 'schedules' ? 'bg-white text-slate-900 shadow-sm font-bold' : 'text-slate-600 hover:text-slate-900 font-semibold'"
-                    class="min-h-[44px] px-3.5 py-2 rounded-xl text-xs transition-all flex items-center space-x-2">
+                    class="min-h-[44px] px-3.5 py-2 rounded-xl text-xs transition-colors flex items-center space-x-2">
                 <svg class="w-4 h-4 text-teal-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
                 <span>Jadwal Staf</span>
-                <span class="px-1.5 py-0.2 rounded-full text-[10px] bg-slate-100 text-slate-700 font-bold">{{ $employeeSchedules->total() }}</span>
+                <span class="px-1.5 py-0.2 rounded-full text-[11px] bg-slate-100 text-slate-700 font-bold">{{ $employeeSchedules->total() }}</span>
             </button>
 
             <button type="button" @click="setTab('payrolls')"
                     :class="activeTab === 'payrolls' ? 'bg-white text-slate-900 shadow-sm font-bold' : 'text-slate-600 hover:text-slate-900 font-semibold'"
-                    class="min-h-[44px] px-3.5 py-2 rounded-xl text-xs transition-all flex items-center space-x-2">
+                    class="min-h-[44px] px-3.5 py-2 rounded-xl text-xs transition-colors flex items-center space-x-2">
                 <svg class="w-4 h-4 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
                 <span>Payroll Engine</span>
-                <span class="px-1.5 py-0.2 rounded-full text-[10px] bg-slate-100 text-slate-700 font-bold">{{ $payrolls->total() }}</span>
+                <span class="px-1.5 py-0.2 rounded-full text-[11px] bg-slate-100 text-slate-700 font-bold">{{ $payrolls->total() }}</span>
             </button>
 
             <button type="button" @click="setTab('loans')"
                     :class="activeTab === 'loans' ? 'bg-white text-slate-900 shadow-sm font-bold' : 'text-slate-600 hover:text-slate-900 font-semibold'"
-                    class="min-h-[44px] px-3.5 py-2 rounded-xl text-xs transition-all flex items-center space-x-2">
+                    class="min-h-[44px] px-3.5 py-2 rounded-xl text-xs transition-colors flex items-center space-x-2">
                 <svg class="w-4 h-4 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                 <span>Kasbon Staf</span>
-                <span class="px-1.5 py-0.2 rounded-full text-[10px] bg-slate-100 text-slate-700 font-bold">{{ $loans->total() }}</span>
+                <span class="px-1.5 py-0.2 rounded-full text-[11px] bg-slate-100 text-slate-700 font-bold">{{ $loans->total() }}</span>
             </button>
 
             <button type="button" @click="setTab('assets')"
                     :class="activeTab === 'assets' ? 'bg-white text-slate-900 shadow-sm font-bold' : 'text-slate-600 hover:text-slate-900 font-semibold'"
-                    class="min-h-[44px] px-3.5 py-2 rounded-xl text-xs transition-all flex items-center space-x-2">
+                    class="min-h-[44px] px-3.5 py-2 rounded-xl text-xs transition-colors flex items-center space-x-2">
                 <svg class="w-4 h-4 text-slate-700" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
                 <span>Aset Inventaris</span>
-                <span class="px-1.5 py-0.2 rounded-full text-[10px] bg-slate-100 text-slate-700 font-bold">{{ $assets->count() }}</span>
+                <span class="px-1.5 py-0.2 rounded-full text-[11px] bg-slate-100 text-slate-700 font-bold">{{ $assets->count() }}</span>
             </button>
 
             <button type="button" @click="setTab('analytics')"
                     :class="activeTab === 'analytics' ? 'bg-white text-slate-900 shadow-sm font-bold' : 'text-slate-600 hover:text-slate-900 font-semibold'"
-                    class="min-h-[44px] px-3.5 py-2 rounded-xl text-xs transition-all flex items-center space-x-2">
+                    class="min-h-[44px] px-3.5 py-2 rounded-xl text-xs transition-colors flex items-center space-x-2">
                 <svg class="w-4 h-4 text-sky-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
                 <span>Analitik &amp; Rekap Bulanan</span>
             </button>
@@ -665,7 +665,7 @@
         <div class="bg-white rounded-3xl border border-slate-200/80 shadow-xs overflow-hidden">
             <div class="overflow-x-auto custom-scrollbar relative">
                 <table class="w-full text-left text-xs text-slate-600 border-separate border-spacing-0 min-w-max whitespace-nowrap">
-                    <thead class="bg-slate-50 text-slate-500 font-bold uppercase text-[10px] tracking-wider border-b border-slate-200">
+                    <thead class="bg-slate-50 text-slate-500 font-bold text-[11px] tracking-normal border-b border-slate-200">
                         <tr>
                             <th class="px-5 py-3.5">Pegawai</th>
                             <th class="px-4 py-3.5">Divisi & Jabatan</th>
@@ -712,12 +712,12 @@
                                         </div>
                                         <div>
                                             <div class="font-bold text-slate-900">{{ $emp->full_name }}</div>
-                                            <div class="font-mono text-[10px] text-slate-400">{{ $emp->nik }} @if($emp->user?->email) &bull; {{ $emp->user->email }} @endif</div>
+                                            <div class="font-mono text-[11px] text-slate-400">{{ $emp->nik }} @if($emp->user?->email) &bull; {{ $emp->user->email }} @endif</div>
                                         </div>
                                     </div>
                                 </td>
                                 <td class="px-4 py-3.5">
-                                    <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-800">{{ $emp->team }}</span>
+                                    <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-slate-100 text-slate-800">{{ $emp->team }}</span>
                                     <div class="text-[11px] text-slate-500 mt-0.5">{{ $emp->position }}</div>
                                 </td>
                                 <td class="px-4 py-3.5">
@@ -726,17 +726,17 @@
                                         <input type="hidden" name="work_mode" value="{{ $isAnywhere ? 'OFFICE' : 'ANYWHERE' }}">
                                         <button type="submit"
                                                 title="Klik untuk ganti cepat antara Lokasi Kantor dan Bebas Lokasi (Dimana Saja)"
-                                                class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold border transition cursor-pointer {{ $isAnywhere ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100' : 'bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200' }}">
+                                                class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold border transition cursor-pointer {{ $isAnywhere ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100' : 'bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200' }}">
                                             <span class="w-1.5 h-1.5 rounded-full {{ $isAnywhere ? 'bg-emerald-500' : 'bg-slate-500' }}"></span>
                                             <span>{{ $emp->attendance_location_label }}</span>
                                         </button>
                                     </form>
                                 </td>
                                 <td class="px-4 py-3.5">
-                                    <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-sky-50 text-sky-800 border border-sky-100">
+                                    <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-sky-50 text-sky-800 border border-sky-100">
                                         {{ $emp->latestContract?->kind ?? 'PKWT' }}
                                     </span>
-                                    <div class="text-[10px] text-slate-400 mt-0.5">Mulai: {{ $emp->start_date ? $emp->start_date->format('d/m/Y') : '-' }}</div>
+                                    <div class="text-[11px] text-slate-400 mt-0.5">Mulai: {{ $emp->start_date ? $emp->start_date->format('d/m/Y') : '-' }}</div>
                                 </td>
                                 <td class="px-4 py-3.5 font-mono font-bold text-slate-800">
                                     Rp {{ number_format((float) $emp->base_salary, 0, ',', '.') }}
@@ -746,12 +746,12 @@
                                 </td>
                                 <td class="px-4 py-3.5">
                                     @if($emp->hasFaceRegistered())
-                                        <span class="inline-flex items-center space-x-1 text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full text-[10px] font-bold">
+                                        <span class="inline-flex items-center space-x-1 text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full text-[11px] font-bold">
                                             <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
                                             <span>Terverifikasi</span>
                                         </span>
                                     @else
-                                        <span class="inline-flex items-center space-x-1 text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full text-[10px] font-bold">
+                                        <span class="inline-flex items-center space-x-1 text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full text-[11px] font-bold">
                                             <span>Belum Rekam</span>
                                         </span>
                                     @endif
@@ -820,7 +820,7 @@
         <div class="bg-white rounded-3xl border border-slate-200/80 shadow-xs overflow-hidden">
             <div class="overflow-x-auto">
                 <table class="w-full text-left text-xs text-slate-600">
-                    <thead class="bg-slate-50 text-slate-500 font-bold uppercase text-[10px] tracking-wider border-b border-slate-200">
+                    <thead class="bg-slate-50 text-slate-500 font-bold text-[11px] tracking-normal border-b border-slate-200">
                         <tr>
                             <th class="px-4 py-3.5">Waktu</th>
                             <th class="px-4 py-3.5">Pegawai</th>
@@ -839,13 +839,13 @@
                                 </td>
                                 <td class="px-4 py-3.5">
                                     <div class="font-bold text-slate-900">{{ $log->employee?->full_name }}</div>
-                                    <div class="text-[10px] font-mono text-slate-400">{{ $log->employee?->nik }}</div>
+                                    <div class="text-[11px] font-mono text-slate-400">{{ $log->employee?->nik }}</div>
                                 </td>
                                 <td class="px-4 py-3.5 font-bold">
                                     @if($log->kind === 'CLOCK_IN')
-                                        <span class="text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded text-[10px]">MASUK</span>
+                                        <span class="text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded text-[11px]">MASUK</span>
                                     @else
-                                        <span class="text-sky-700 bg-sky-100 px-2 py-0.5 rounded text-[10px]">PULANG</span>
+                                        <span class="text-sky-700 bg-sky-100 px-2 py-0.5 rounded text-[11px]">PULANG</span>
                                     @endif
                                 </td>
                                 <td class="px-4 py-3.5 text-slate-700">
@@ -860,18 +860,18 @@
                                             $photoSrc = $log->secure_photo_url ?? (str_starts_with($log->photo_url, 'data:image') ? $log->photo_url : route('private.attendance-photo', $log->id));
                                         @endphp
                                         <button type="button" @click="activePhotoUrl = '{{ $photoSrc }}'; showPhotoModal = true"
-                                                class="w-8 h-8 rounded-lg overflow-hidden border border-slate-200 shadow-xs hover:scale-110 transition cursor-pointer">
+                                                class="w-8 h-8 rounded-lg overflow-hidden border border-slate-200 shadow-xs transition cursor-pointer">
                                             <img src="{{ $photoSrc }}" class="w-full h-full object-cover">
                                         </button>
                                     @else
-                                        <span class="text-slate-400 text-[10px]">Tidak ada</span>
+                                        <span class="text-slate-400 text-[11px]">Tidak ada</span>
                                     @endif
                                 </td>
                                 <td class="px-4 py-3.5 font-bold">
                                     @if($log->is_geofenced)
-                                        <span class="text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded text-[10px]">DALAM RADIUS</span>
+                                        <span class="text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded text-[11px]">DALAM RADIUS</span>
                                     @else
-                                        <span class="text-amber-600 bg-amber-50 px-2 py-0.5 rounded text-[10px]">LUAR RADIUS</span>
+                                        <span class="text-amber-600 bg-amber-50 px-2 py-0.5 rounded text-[11px]">LUAR RADIUS</span>
                                     @endif
                                 </td>
                             </tr>
@@ -905,7 +905,7 @@
         <div class="bg-white rounded-3xl border border-slate-200/80 shadow-xs overflow-hidden">
             <div class="overflow-x-auto">
                 <table class="w-full text-left text-xs text-slate-600">
-                    <thead class="bg-slate-50 text-slate-500 font-bold uppercase text-[10px] tracking-wider border-b border-slate-200">
+                    <thead class="bg-slate-50 text-slate-500 font-bold text-[11px] tracking-normal border-b border-slate-200">
                         <tr>
                             <th class="px-4 py-3.5">Tanggal Usulan</th>
                             <th class="px-4 py-3.5">Pegawai</th>
@@ -923,7 +923,7 @@
                                 </td>
                                 <td class="px-4 py-3.5">
                                     <div class="font-bold text-slate-900">{{ $corr->employee?->full_name }}</div>
-                                    <div class="text-[10px] text-slate-400">{{ $corr->employee?->position }}</div>
+                                    <div class="text-[11px] text-slate-400">{{ $corr->employee?->position }}</div>
                                 </td>
                                 <td class="px-4 py-3.5 font-mono">
                                     In: <span class="font-bold text-emerald-700">{{ $corr->proposed_clock_in ?: '--:--' }}</span> |
@@ -934,11 +934,11 @@
                                 </td>
                                 <td class="px-4 py-3.5 font-bold">
                                     @if($corr->status === 'APPROVED')
-                                        <span class="text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded text-[10px]">DISETUJUI</span>
+                                        <span class="text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded text-[11px]">DISETUJUI</span>
                                     @elseif($corr->status === 'REJECTED')
-                                        <span class="text-rose-700 bg-rose-100 px-2 py-0.5 rounded text-[10px]">DITOLAK</span>
+                                        <span class="text-rose-700 bg-rose-100 px-2 py-0.5 rounded text-[11px]">DITOLAK</span>
                                     @else
-                                        <span class="text-amber-700 bg-amber-100 px-2 py-0.5 rounded text-[10px] animate-pulse">MENUNGGU</span>
+                                        <span class="text-amber-700 bg-amber-100 px-2 py-0.5 rounded text-[11px]">MENUNGGU</span>
                                     @endif
                                 </td>
                                 <td class="px-4 py-3.5 text-right whitespace-nowrap sticky right-0 z-10 bg-white border-l border-slate-100 shadow-[-6px_0_12px_rgba(0,0,0,0.06)] table-freeze-right">
@@ -958,7 +958,7 @@
                                             </form>
                                         </div>
                                     @else
-                                        <span class="text-slate-400 text-[10px]">Selesai ditinjau</span>
+                                        <span class="text-slate-400 text-[11px]">Selesai ditinjau</span>
                                     @endif
                                 </td>
                             </tr>
@@ -1011,8 +1011,8 @@
                 <div class="bg-white dark:bg-[#1C1C1E] p-5 rounded-3xl border border-slate-200/80 dark:border-white/10 shadow-xs flex flex-col justify-between space-y-3">
                     <div>
                         <div class="flex items-center justify-between mb-1">
-                            <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Titik Geofence</span>
-                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold {{ $loc->is_active ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300' : 'bg-slate-100 text-slate-500 dark:bg-white/10 dark:text-slate-400' }}">
+                            <span class="text-[11px] font-bold text-slate-400 tracking-normal">Titik Geofence</span>
+                            <span class="px-2 py-0.5 rounded-full text-[11px] font-bold {{ $loc->is_active ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300' : 'bg-slate-100 text-slate-500 dark:bg-white/10 dark:text-slate-400' }}">
                                 {{ $loc->is_active ? 'AKTIF' : 'NON-AKTIF' }}
                             </span>
                         </div>
@@ -1080,15 +1080,15 @@
                 <div class="bg-white p-5 rounded-3xl border border-slate-200/80 shadow-xs flex flex-col justify-between space-y-3">
                     <div>
                         <div class="flex items-center justify-between mb-1">
-                            <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Shift Jam Kerja</span>
+                            <span class="text-[11px] font-bold text-slate-400 tracking-normal">Shift Jam Kerja</span>
                             @if($sh->is_night_shift)
-                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-100 text-indigo-800">SHIFT MALAM (24H)</span>
+                                <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-indigo-100 text-indigo-800">SHIFT MALAM (24H)</span>
                             @else
-                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700">REGULER</span>
+                                <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700">REGULER</span>
                             @endif
                         </div>
                         <h3 class="text-base font-bold text-slate-900">{{ $sh->name }}</h3>
-                        <div class="text-xl font-mono font-extrabold text-sky-700 mt-2">
+                        <div class="text-xl font-mono font-semibold text-sky-700 mt-2">
                             {{ $sh->formatted_hours }}
                         </div>
                     </div>
@@ -1131,7 +1131,7 @@
         <div class="bg-white rounded-3xl border border-slate-200/80 shadow-xs overflow-hidden">
             <div class="overflow-x-auto">
                 <table class="w-full text-left text-xs text-slate-600">
-                    <thead class="bg-slate-50 text-slate-500 font-bold uppercase text-[10px] tracking-wider border-b border-slate-200">
+                    <thead class="bg-slate-50 text-slate-500 font-bold text-[11px] tracking-normal border-b border-slate-200">
                         <tr>
                             <th class="px-4 py-3.5">Tanggal Kerja</th>
                             <th class="px-4 py-3.5">Nama Pegawai</th>
@@ -1149,7 +1149,7 @@
                                 </td>
                                 <td class="px-4 py-3.5">
                                     <div class="font-bold text-slate-900">{{ $sch->employee?->full_name }}</div>
-                                    <div class="text-[10px] text-slate-400">{{ $sch->employee?->position }}</div>
+                                    <div class="text-[11px] text-slate-400">{{ $sch->employee?->position }}</div>
                                 </td>
                                 <td class="px-4 py-3.5 font-bold text-slate-800">
                                     {{ $sch->shift?->name }}
@@ -1205,7 +1205,7 @@
         <div class="bg-white rounded-3xl border border-slate-200/80 shadow-xs overflow-hidden">
             <div class="overflow-x-auto">
                 <table class="w-full text-left text-xs text-slate-600">
-                    <thead class="bg-slate-50 text-slate-500 font-bold uppercase text-[10px] tracking-wider border-b border-slate-200">
+                    <thead class="bg-slate-50 text-slate-500 font-bold text-[11px] tracking-normal border-b border-slate-200">
                         <tr>
                             <th class="px-4 py-3.5">Periode Penggajian</th>
                             <th class="px-4 py-3.5">Status Siklus</th>
@@ -1221,7 +1221,7 @@
                                     {{ $run->period }}
                                 </td>
                                 <td class="px-4 py-3.5">
-                                    <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold
+                                    <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold
                                         {{ $run->status === 'DISBURSED' ? 'bg-emerald-100 text-emerald-800' : ($run->status === 'APPROVED' ? 'bg-sky-100 text-sky-800' : 'bg-slate-100 text-slate-700') }}">
                                         {{ $run->status }}
                                     </span>
@@ -1229,7 +1229,7 @@
                                 <td class="px-4 py-3.5 font-bold text-slate-700">
                                     {{ $run->payslips->count() }} Orang
                                 </td>
-                                <td class="px-4 py-3.5 font-mono font-extrabold text-slate-900 text-sm">
+                                <td class="px-4 py-3.5 font-mono font-semibold text-slate-900 text-sm">
                                     Rp {{ number_format((float) $run->payslips->sum('net'), 0, ',', '.') }}
                                 </td>
                                 <td class="px-4 py-3.5 text-right whitespace-nowrap sticky right-0 z-10 bg-white border-l border-slate-100 shadow-[-6px_0_12px_rgba(0,0,0,0.06)] table-freeze-right">
@@ -1281,7 +1281,7 @@
         <div class="bg-white rounded-3xl border border-slate-200/80 shadow-xs overflow-hidden">
             <div class="overflow-x-auto">
                 <table class="w-full text-left text-xs text-slate-600">
-                    <thead class="bg-slate-50 text-slate-500 font-bold uppercase text-[10px] tracking-wider border-b border-slate-200">
+                    <thead class="bg-slate-50 text-slate-500 font-bold text-[11px] tracking-normal border-b border-slate-200">
                         <tr>
                             <th class="px-4 py-3.5">Tanggal</th>
                             <th class="px-4 py-3.5">Pegawai</th>
@@ -1300,7 +1300,7 @@
                                 </td>
                                 <td class="px-4 py-3.5">
                                     <div class="font-bold text-slate-900">{{ $loan->employee?->full_name }}</div>
-                                    <div class="text-[10px] text-slate-400">{{ $loan->employee?->position }}</div>
+                                    <div class="text-[11px] text-slate-400">{{ $loan->employee?->position }}</div>
                                 </td>
                                 <td class="px-4 py-3.5 font-mono font-bold text-slate-900">
                                     Rp {{ number_format((float) $loan->amount, 0, ',', '.') }}
@@ -1320,7 +1320,7 @@
                                             default => 'bg-emerald-100 text-emerald-800',
                                         };
                                     @endphp
-                                    <span class="px-2 py-0.5 rounded text-[10px] font-bold {{ $loanBadgeClass }}">
+                                    <span class="px-2 py-0.5 rounded text-[11px] font-bold {{ $loanBadgeClass }}">
                                         {{ $loan->status }}
                                     </span>
                                 </td>
@@ -1348,9 +1348,9 @@
                                             </button>
                                         </form>
                                     @elseif($loan->status === 'REJECTED')
-                                        <span class="text-rose-500 text-[10px] font-semibold">Ditolak</span>
+                                        <span class="text-rose-500 text-[11px] font-semibold">Ditolak</span>
                                     @else
-                                        <span class="text-slate-400 text-[10px]">Tuntas</span>
+                                        <span class="text-slate-400 text-[11px]">Tuntas</span>
                                     @endif
                                 </td>
                             </tr>
@@ -1391,8 +1391,8 @@
                 <div class="bg-white p-5 rounded-3xl border border-slate-200/80 shadow-xs flex flex-col justify-between space-y-3">
                     <div>
                         <div class="flex items-center justify-between mb-1">
-                            <span class="font-mono text-[10px] font-bold text-slate-400">{{ $asset->code }}</span>
-                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold {{ $asset->status === 'AVAILABLE' ? 'bg-emerald-100 text-emerald-800' : 'bg-sky-100 text-sky-800' }}">
+                            <span class="font-mono text-[11px] font-bold text-slate-400">{{ $asset->code }}</span>
+                            <span class="px-2 py-0.5 rounded-full text-[11px] font-bold {{ $asset->status === 'AVAILABLE' ? 'bg-emerald-100 text-emerald-800' : 'bg-sky-100 text-sky-800' }}">
                                 {{ $asset->status }}
                             </span>
                         </div>
@@ -1404,9 +1404,9 @@
 
                     <div class="p-3 rounded-2xl bg-slate-50 border border-slate-100 text-xs">
                         @if($asset->currentAssignment)
-                            <div class="text-[10px] text-slate-400 uppercase font-bold">Dipinjam Oleh:</div>
+                            <div class="text-[11px] text-slate-400 uppercase font-bold">Dipinjam Oleh:</div>
                             <div class="font-bold text-slate-800 mt-0.5">{{ $asset->currentAssignment->employee?->full_name }}</div>
-                            <div class="text-[10px] text-slate-500">Sejak: {{ $asset->currentAssignment->assigned_at ? $asset->currentAssignment->assigned_at->format('d/m/Y') : '-' }}</div>
+                            <div class="text-[11px] text-slate-500">Sejak: {{ $asset->currentAssignment->assigned_at ? $asset->currentAssignment->assigned_at->format('d/m/Y') : '-' }}</div>
                         @else
                             <div class="text-slate-400 italic">Siap diserahterimakan (Tersedia)</div>
                         @endif
@@ -1490,7 +1490,7 @@
             <div class="overflow-x-auto">
                 <table class="w-full text-left text-xs border-collapse">
                     <thead>
-                        <tr class="bg-slate-50 text-slate-500 uppercase text-[10px] border-b border-slate-200">
+                        <tr class="bg-slate-50 text-slate-500 uppercase text-[11px] border-b border-slate-200">
                             <th class="py-2.5 px-3">NIK</th>
                             <th class="py-2.5 px-3">Nama Pegawai</th>
                             <th class="py-2.5 px-3">Tim &amp; Mode</th>
@@ -1549,7 +1549,7 @@
 
             <!-- Preview Data Table -->
             <template x-if="importEmployeeLoading">
-                <div class="py-8 text-center text-xs font-bold text-slate-500 animate-pulse">
+                <div class="py-8 text-center text-xs font-bold text-slate-500">
                     Menganalisa dan memvalidasi baris CSV...
                 </div>
             </template>
@@ -1574,7 +1574,7 @@
 
                     <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-white/10">
                         <table class="w-full text-left text-xs">
-                            <thead class="bg-slate-50 dark:bg-white/[0.04] text-slate-500 dark:text-slate-400 font-bold text-[10px] uppercase border-b border-slate-200 dark:border-white/10">
+                            <thead class="bg-slate-50 dark:bg-white/[0.04] text-slate-500 dark:text-slate-400 font-bold text-[11px] uppercase border-b border-slate-200 dark:border-white/10">
                                 <tr>
                                     <th class="px-3 py-2">NIK</th>
                                     <th class="px-3 py-2">Nama</th>
@@ -1591,7 +1591,7 @@
                                         <td class="px-3 py-2 text-slate-600 dark:text-slate-300" x-text="r.position"></td>
                                         <td class="px-3 py-2" x-text="r.team"></td>
                                         <td class="px-3 py-2">
-                                            <span class="px-2 py-0.5 rounded text-[10px] font-bold"
+                                            <span class="px-2 py-0.5 rounded text-[11px] font-bold"
                                                   :class="r.is_duplicate ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'"
                                                   x-text="r.is_duplicate ? 'DUPLIKAT' : 'SIAP'"></span>
                                         </td>
@@ -1741,7 +1741,7 @@
                     <button type="button" @click="showCreateEmployeeModal = false" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-white/10 hover:bg-slate-200 text-slate-700 dark:text-slate-200 font-bold cursor-pointer">
                         Batal
                     </button>
-                    <button type="submit" class="px-5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold shadow-sm shadow-sky-600/20 cursor-pointer">
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold shadow-sm cursor-pointer">
                         Simpan Pegawai
                     </button>
                 </div>
@@ -1929,7 +1929,7 @@
                     <template x-for="(item, idx) in locSearchResults" :key="idx">
                         <button type="button" @click="pickSearchResult(item)" class="w-full text-left px-3 py-2 hover:bg-sky-50 dark:hover:bg-sky-500/20 text-[11px] text-slate-700 dark:text-slate-200 cursor-pointer flex items-start justify-between gap-2">
                             <span x-text="item.display_name"></span>
-                            <span class="font-mono text-[10px] text-sky-600 dark:text-sky-400 shrink-0" x-text="parseFloat(item.lat).toFixed(4) + ', ' + parseFloat(item.lon).toFixed(4)"></span>
+                            <span class="font-mono text-[11px] text-sky-600 dark:text-sky-400 shrink-0" x-text="parseFloat(item.lat).toFixed(4) + ', ' + parseFloat(item.lon).toFixed(4)"></span>
                         </button>
                     </template>
                 </div>

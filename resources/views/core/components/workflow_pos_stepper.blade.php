@@ -95,7 +95,7 @@ window.openRollbackModalForStage = function(stageCode) {
             </div>
             
             <div class="flex flex-wrap items-center gap-2.5">
-                <h1 class="text-2xl sm:text-3xl font-extrabold font-mono text-slate-900 dark:text-white tracking-tight">
+                <h1 class="text-2xl sm:text-3xl font-semibold font-mono text-slate-900 dark:text-white tracking-tight">
                     {{ $shipment->shipment_number ?? $shipment->project_no }}
                 </h1>
 
@@ -116,7 +116,7 @@ window.openRollbackModalForStage = function(stageCode) {
                 </span>
 
                 <!-- SLA Status Badge -->
-                <span class="px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider
+                <span class="px-2.5 py-0.5 rounded-full text-xs font-bold tracking-normal
                     @if($shipment->sla_status === 'late') bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/30
                     @elseif($shipment->sla_status === 'warn') bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30
                     @else bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 @endif">
@@ -334,12 +334,12 @@ window.openRollbackModalForStage = function(stageCode) {
                     $picName = $picObj?->user?->name;
                     $targetStageCode = $stageMapping[$i] ?? 'DOC_COLLECTING';
                 @endphp
-                <div class="flex-1 min-w-[85px] sm:min-w-[96px] group transition-all">
+                <div class="flex-1 min-w-[85px] sm:min-w-[96px] group transition-colors">
                     <!-- Circle Indicator (Clickable to jump to stage view) -->
                     @if($stageStatus === 'done')
                         <button type="button" 
                                 onclick="navigateToWorkflowStage({{ $i }})"
-                                class="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-emerald-500 border-2 border-emerald-500 text-white flex items-center justify-center font-bold text-xs mx-auto mb-2 shadow-xs transition-transform group-hover:scale-110 cursor-pointer hover:ring-2 hover:ring-[#0284c7]"
+                                class="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-emerald-500 border-2 border-emerald-500 text-white flex items-center justify-center font-bold text-xs mx-auto mb-2 shadow-xs transition-transform group- cursor-pointer hover:ring-2 hover:ring-[#0284c7]"
                                 title="{{ $stage['title'] }}: Selesai {{ $picName ? '(' . $picName . ')' : '' }} — Klik untuk melihat rincian proses pos ini">
                             <i data-lucide="check" class="w-4 h-4 stroke-[3]"></i>
                         </button>
@@ -349,14 +349,14 @@ window.openRollbackModalForStage = function(stageCode) {
                             {{ $stage['title'] }}
                         </div>
                         @if($picName)
-                            <div class="text-[10px] text-emerald-600 dark:text-emerald-400 font-mono truncate mt-0.5">
+                            <div class="text-[11px] text-emerald-600 dark:text-emerald-400 font-mono truncate mt-0.5">
                                 {{ Str::limit(explode(' ', $picName)[0], 8) }}
                             </div>
                         @endif
                     @elseif($stageStatus === 'cur')
                         <button type="button"
                                 onclick="navigateToWorkflowStage({{ $i }})"
-                                class="w-7 h-7 sm:w-8 sm:h-8 rounded-full border-2 border-[#0284c7] bg-[#0284c7]/10 text-[#0284c7] flex items-center justify-center font-extrabold text-xs mx-auto mb-2 ring-4 ring-[#0284c7]/20 transition-transform group-hover:scale-110 shadow-sm cursor-pointer"
+                                class="w-7 h-7 sm:w-8 sm:h-8 rounded-full border-2 border-[#0284c7] bg-[#0284c7]/10 text-[#0284c7] flex items-center justify-center font-semibold text-xs mx-auto mb-2 ring-4 ring-[#0284c7]/20 transition-transform group- shadow-sm cursor-pointer"
                                 title="Pos Berjalan: {{ $stage['title'] }} {{ $picName ? '— PIC: ' . $picName : '— Belum ada PIC' }} — Klik untuk melihat">
                             <span>{{ $posNumber }}</span>
                         </button>
@@ -367,7 +367,7 @@ window.openRollbackModalForStage = function(stageCode) {
                         </div>
                         <div class="inline-flex items-center gap-1 mt-0.5">
                             <span class="w-1.5 h-1.5 rounded-full bg-[#0284c7] animate-ping"></span>
-                            <span class="text-[10px] font-bold text-[#0284c7] font-mono truncate">
+                            <span class="text-[11px] font-bold text-[#0284c7] font-mono truncate">
                                 {{ $picName ? Str::limit(explode(' ', $picName)[0], 8) : 'Perlu PIC' }}
                             </span>
                         </div>
@@ -380,7 +380,7 @@ window.openRollbackModalForStage = function(stageCode) {
                              title="{{ $stage['title'] }}">
                             {{ $stage['title'] }}
                         </div>
-                        <div class="text-[9px] text-slate-400 font-mono mt-0.5 italic opacity-60">
+                        <div class="text-[11px] text-slate-400 font-mono mt-0.5 italic opacity-60">
                             Dilewati
                         </div>
                     @else
@@ -396,7 +396,7 @@ window.openRollbackModalForStage = function(stageCode) {
                             {{ $stage['title'] }}
                         </div>
                         @if($picName)
-                            <div class="text-[10px] text-slate-400 dark:text-slate-600 font-mono truncate mt-0.5">
+                            <div class="text-[11px] text-slate-400 dark:text-slate-600 font-mono truncate mt-0.5">
                                 {{ Str::limit(explode(' ', $picName)[0], 8) }}
                             </div>
                         @endif
@@ -444,7 +444,7 @@ window.openRollbackModalForStage = function(stageCode) {
             <div class="p-4 rounded-xl border border-black/[0.06] dark:border-white/[0.08] bg-black/[0.02] dark:bg-white/[0.02] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div class="space-y-1">
                     <div class="flex items-center gap-2">
-                        <span class="w-5 h-5 rounded-full bg-emerald-500 text-white font-bold text-[10px] flex items-center justify-center">1</span>
+                        <span class="w-5 h-5 rounded-full bg-emerald-500 text-white font-bold text-[11px] flex items-center justify-center">1</span>
                         <strong class="text-slate-900 dark:text-white text-xs">Pos 1: Pengumpulan & Verifikasi Berkas</strong>
                     </div>
                     <p class="text-slate-500 dark:text-slate-400 text-[11px]">
@@ -465,7 +465,7 @@ window.openRollbackModalForStage = function(stageCode) {
             <div class="p-4 rounded-xl border border-black/[0.06] dark:border-white/[0.08] bg-black/[0.02] dark:bg-white/[0.02] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div class="space-y-1">
                     <div class="flex items-center gap-2">
-                        <span class="w-5 h-5 rounded-full {{ $currentIdx >= 1 ? 'bg-emerald-500 text-white' : 'bg-slate-300 text-slate-700' }} font-bold text-[10px] flex items-center justify-center">2</span>
+                        <span class="w-5 h-5 rounded-full {{ $currentIdx >= 1 ? 'bg-emerald-500 text-white' : 'bg-slate-300 text-slate-700' }} font-bold text-[11px] flex items-center justify-center">2</span>
                         <strong class="text-slate-900 dark:text-white text-xs">Pos 2: Deteksi HS Code &amp; Perizinan Lartas</strong>
                     </div>
                     <p class="text-slate-500 dark:text-slate-400 text-[11px]">
@@ -486,7 +486,7 @@ window.openRollbackModalForStage = function(stageCode) {
             <div class="p-4 rounded-xl border border-black/[0.06] dark:border-white/[0.08] bg-black/[0.02] dark:bg-white/[0.02] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div class="space-y-1">
                     <div class="flex items-center gap-2">
-                        <span class="w-5 h-5 rounded-full {{ $currentIdx >= 2 ? 'bg-emerald-500 text-white' : 'bg-slate-300 text-slate-700' }} font-bold text-[10px] flex items-center justify-center">3</span>
+                        <span class="w-5 h-5 rounded-full {{ $currentIdx >= 2 ? 'bg-emerald-500 text-white' : 'bg-slate-300 text-slate-700' }} font-bold text-[11px] flex items-center justify-center">3</span>
                         <strong class="text-slate-900 dark:text-white text-xs">Pos 3: Draf Pabean & Gateway CEISA 4.0</strong>
                     </div>
                     <p class="text-slate-500 dark:text-slate-400 text-[11px] font-mono">
@@ -520,7 +520,7 @@ window.openRollbackModalForStage = function(stageCode) {
             <div class="p-4 rounded-xl border border-black/[0.06] dark:border-white/[0.08] bg-black/[0.02] dark:bg-white/[0.02] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div class="space-y-1">
                     <div class="flex items-center gap-2">
-                        <span class="w-5 h-5 rounded-full {{ $currentIdx >= 3 || $shipment->billing_code || $shipment->ceisaDocument?->kode_billing ? 'bg-amber-500 text-white' : 'bg-slate-300 text-slate-700' }} font-bold text-[10px] flex items-center justify-center">4</span>
+                        <span class="w-5 h-5 rounded-full {{ $currentIdx >= 3 || $shipment->billing_code || $shipment->ceisaDocument?->kode_billing ? 'bg-amber-500 text-white' : 'bg-slate-300 text-slate-700' }} font-bold text-[11px] flex items-center justify-center">4</span>
                         <strong class="text-slate-900 dark:text-white text-xs">Pos 4: Billing Kepabeanan MPN G3</strong>
                     </div>
                     @if($shipment->billing_code || $shipment->ceisaDocument?->kode_billing)
@@ -548,7 +548,7 @@ window.openRollbackModalForStage = function(stageCode) {
             <div class="p-4 rounded-xl border border-black/[0.06] dark:border-white/[0.08] bg-black/[0.02] dark:bg-white/[0.02] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div class="space-y-1">
                     <div class="flex items-center gap-2">
-                        <span class="w-5 h-5 rounded-full {{ $currentIdx >= 4 ? 'bg-emerald-500 text-white' : 'bg-slate-300 text-slate-700' }} font-bold text-[10px] flex items-center justify-center">5+</span>
+                        <span class="w-5 h-5 rounded-full {{ $currentIdx >= 4 ? 'bg-emerald-500 text-white' : 'bg-slate-300 text-slate-700' }} font-bold text-[11px] flex items-center justify-center">5+</span>
                         <strong class="text-slate-900 dark:text-white text-xs">Pos 5-11: Rilis DO, Lapangan, & Delivery</strong>
                     </div>
                     <p class="text-slate-500 dark:text-slate-400 text-[11px]">
@@ -638,7 +638,7 @@ window.openRollbackModalForStage = function(stageCode) {
                         <option value="SPPB_RELEASED">Pos 8: SPPB & Gate Out</option>
                     @endif
                 </select>
-                <p class="text-[10px] text-slate-400 mt-1">Mengembalikan alur ke tahap ini akan membuka kembali kesempatan mengedit data atau verifikasi pada pos tersebut.</p>
+                <p class="text-[11px] text-slate-400 mt-1">Mengembalikan alur ke tahap ini akan membuka kembali kesempatan mengedit data atau verifikasi pada pos tersebut.</p>
             </div>
 
             @if($shipment->ceisaDocument)
@@ -707,7 +707,7 @@ window.openRollbackModalForStage = function(stageCode) {
                     <i data-lucide="badge-check" class="w-3.5 h-3.5 text-indigo-600"></i>
                     <span>Divisi Pengirim: <strong>Dokumen Kepabeanan</strong></span>
                 </span>
-                <span class="px-2 py-0.5 rounded-md font-mono text-[10px] font-bold bg-indigo-200/80 dark:bg-indigo-900/60 text-indigo-900 dark:text-indigo-200">
+                <span class="px-2 py-0.5 rounded-md font-mono text-[11px] font-bold bg-indigo-200/80 dark:bg-indigo-900/60 text-indigo-900 dark:text-indigo-200">
                     {{ \App\Models\SystemSetting::get('email_document_from_address', 'dokumen@genie-logistics.id') }}
                 </span>
             </div>
@@ -732,7 +732,7 @@ window.openRollbackModalForStage = function(stageCode) {
             <div>
                 <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Email Klien Penerima <span class="text-rose-500">*</span></label>
                 <input type="email" name="recipient_email" value="{{ $shipment->client?->email }}" required placeholder="import.dept@klien.com" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white font-mono text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none">
-                <p class="text-[10px] text-slate-400 mt-1">Dapat diubah ke email tim kepabeanan/logistik internal pihak klien.</p>
+                <p class="text-[11px] text-slate-400 mt-1">Dapat diubah ke email tim kepabeanan/logistik internal pihak klien.</p>
             </div>
 
             <div>

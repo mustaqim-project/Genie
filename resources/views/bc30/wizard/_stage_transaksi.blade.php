@@ -5,7 +5,7 @@
             <div class="flex items-center justify-between pb-2 border-b border-black/[0.06] dark:border-white/[0.06]">
                 <h3 class="font-bold text-sm text-slate-900 dark:text-white">Nilai Ekspor (FOB)</h3>
                 <button type="button" @click="fetchActiveKurs(true)" :disabled="kursLoading || isReadOnly"
-                        class="px-2.5 py-1 rounded-lg bg-[#0284c7]/10 hover:bg-[#0284c7]/20 text-[#0284c7] font-bold text-[10px] inline-flex items-center gap-1 cursor-pointer disabled:opacity-50">
+                        class="px-2.5 py-1 rounded-lg bg-[#0284c7]/10 hover:bg-[#0284c7]/20 text-[#0284c7] font-bold text-[11px] inline-flex items-center gap-1 cursor-pointer disabled:opacity-50">
                     <i data-lucide="refresh-cw" class="w-3 h-3" :class="kursLoading ? 'animate-spin' : ''"></i>
                     <span x-text="kursLoading ? 'Sync...' : 'Sync Kurs KMK'"></span>
                 </button>
@@ -34,7 +34,7 @@
                     <input type="number" step="0.01" x-model.number="w.transaksi.ndbm_kurs" readonly tabindex="-1"
                            title="Terkunci — gunakan tombol Sync Kurs KMK atau ubah Valuta untuk sinkronisasi kurs resmi"
                            class="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-slate-100/90 dark:bg-white/[0.04] text-slate-700 dark:text-slate-200 font-mono tabular-nums cursor-not-allowed select-none">
-                    <div class="text-[9px] text-slate-400 dark:text-slate-500 mt-0.5">Terkunci · hanya diperbarui via Sync Kurs KMK</div>
+                    <div class="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">Terkunci · hanya diperbarui via Sync Kurs KMK</div>
                 </div>
             </div>
 
@@ -59,7 +59,7 @@
             </div>
 
             <div class="p-3 rounded-xl bg-slate-50 dark:bg-white/[0.04] border border-black/[0.06] dark:border-white/10">
-                <span class="block text-[10px] font-semibold text-slate-500 dark:text-slate-400">Nilai Ekspor IDR (FOB &times; NDPBM)</span>
+                <span class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400">Nilai Ekspor IDR (FOB &times; NDPBM)</span>
                 <div class="font-mono font-bold text-base text-[#0284c7] tabular-nums mt-0.5" x-text="'Rp ' + formatInt(computedFobRupiah())"></div>
             </div>
         </div>
@@ -68,7 +68,7 @@
         <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-4 border border-black/[0.06] dark:border-white/[0.08] shadow-xs space-y-3">
             <div class="pb-2 border-b border-black/[0.06] dark:border-white/[0.06]">
                 <h3 class="font-bold text-sm text-slate-900 dark:text-white">Komponen Nilai Tambahan</h3>
-                <p class="text-[10px] text-slate-400">Diisi bila menggunakan Incoterm CFR/CIF atau jasa maklon.</p>
+                <p class="text-[11px] text-slate-400">Diisi bila menggunakan Incoterm CFR/CIF atau jasa maklon.</p>
             </div>
 
             <div>
@@ -91,10 +91,10 @@
         <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-4 border border-black/[0.06] dark:border-white/[0.08] shadow-xs space-y-3">
             <div class="pb-2 border-b border-black/[0.06] dark:border-white/[0.06]">
                 <h3 class="font-bold text-sm text-slate-900 dark:text-white">Bank Devisa (DHE) <span class="text-rose-500">*</span></h3>
-                <p class="text-[10px] text-slate-400">Bank penerima Devisa Hasil Ekspor wajib sesuai PP DHE SDA/Non-SDA.</p>
+                <p class="text-[11px] text-slate-400">Bank penerima Devisa Hasil Ekspor wajib sesuai PP DHE SDA/Non-SDA.</p>
             </div>
 
-            <div class="flex flex-wrap gap-1.5 text-[10px]">
+            <div class="flex flex-wrap gap-1.5 text-[11px]">
                 <button type="button" :disabled="isReadOnly" @click="w.transaksi.bank_kode='BMRI'; w.transaksi.bank_nama='PT BANK MANDIRI (PERSERO) TBK'" class="px-2 py-1 rounded-lg bg-slate-100 dark:bg-white/10 hover:bg-slate-200 font-mono font-bold cursor-pointer">BMRI</button>
                 <button type="button" :disabled="isReadOnly" @click="w.transaksi.bank_kode='BBCA'; w.transaksi.bank_nama='PT BANK CENTRAL ASIA TBK'" class="px-2 py-1 rounded-lg bg-slate-100 dark:bg-white/10 hover:bg-slate-200 font-mono font-bold cursor-pointer">BBCA</button>
                 <button type="button" :disabled="isReadOnly" @click="w.transaksi.bank_kode='BBNI'; w.transaksi.bank_nama='PT BANK NEGARA INDONESIA (PERSERO) TBK'" class="px-2 py-1 rounded-lg bg-slate-100 dark:bg-white/10 hover:bg-slate-200 font-mono font-bold cursor-pointer">BBNI</button>

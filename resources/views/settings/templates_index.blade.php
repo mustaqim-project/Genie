@@ -73,29 +73,29 @@
     <!-- 2. BENTO STATS KPI CARDS -->
     <div class="flex gap-3 overflow-x-auto snap-x snap-mandatory no-scrollbar -mx-4 px-4 pb-1 sm:mx-0 sm:px-0 sm:pb-0 sm:grid sm:grid-cols-2 sm:grid-cols-4 sm:gap-3.5">
         <div class="shrink-0 w-[68vw] max-w-[260px] sm:w-auto sm:max-w-none snap-start p-4 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/5 dark:border-white/5 shadow-xs">
-            <span class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Total Template</span>
+            <span class="text-[11px] font-semibold text-slate-400 tracking-normal">Total Template</span>
             <div class="text-2xl font-bold font-mono text-slate-900 dark:text-white mt-1">{{ $kpis['total'] }}</div>
-            <div class="text-[10px] text-slate-400 mt-0.5">Tersimpan di basis data</div>
+            <div class="text-[11px] text-slate-400 mt-0.5">Tersimpan di basis data</div>
         </div>
         <div class="shrink-0 w-[68vw] max-w-[260px] sm:w-auto sm:max-w-none snap-start p-4 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/5 dark:border-white/5 shadow-xs">
-            <span class="text-[11px] font-semibold text-sky-600 dark:text-sky-400 uppercase tracking-wider">Email 4 Divisi</span>
+            <span class="text-[11px] font-semibold text-sky-600 dark:text-sky-400 tracking-normal">Email 4 Divisi</span>
             <div class="text-2xl font-bold font-mono text-sky-600 dark:text-sky-400 mt-1">{{ $kpis['email'] }}</div>
-            <div class="text-[10px] text-slate-400 mt-0.5">Marketing, Finance, Dok, Traffic</div>
+            <div class="text-[11px] text-slate-400 mt-0.5">Marketing, Finance, Dok, Traffic</div>
         </div>
         <div class="shrink-0 w-[68vw] max-w-[260px] sm:w-auto sm:max-w-none snap-start p-4 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/5 dark:border-white/5 shadow-xs">
-            <span class="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider">Surat Jalan</span>
+            <span class="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 tracking-normal">Surat Jalan</span>
             <div class="text-2xl font-bold font-mono text-emerald-600 dark:text-emerald-400 mt-1">{{ $kpis['surat_jalan'] }}</div>
-            <div class="text-[10px] text-slate-400 mt-0.5">FCL, LCL, Antar Pabrik, Empty</div>
+            <div class="text-[11px] text-slate-400 mt-0.5">FCL, LCL, Antar Pabrik, Empty</div>
         </div>
         <div class="shrink-0 w-[68vw] max-w-[260px] sm:w-auto sm:max-w-none snap-start p-4 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/5 dark:border-white/5 shadow-xs">
-            <span class="text-[11px] font-semibold text-purple-600 dark:text-purple-400 uppercase tracking-wider">Klausul Syarat &amp; Terms</span>
+            <span class="text-[11px] font-semibold text-purple-600 dark:text-purple-400 tracking-normal">Klausul Syarat &amp; Terms</span>
             <div class="text-2xl font-bold font-mono text-purple-600 dark:text-purple-400 mt-1">{{ $kpis['klausul'] }}</div>
-            <div class="text-[10px] text-slate-400 mt-0.5">Klausul hukum penawaran &amp; faktur</div>
+            <div class="text-[11px] text-slate-400 mt-0.5">Klausul hukum penawaran &amp; faktur</div>
         </div>
     </div>
 
     <!-- 3. KOTAK INFORMASI: PANDUAN CARA EDIT TEMPLATE & DAFTAR TAG DINAMIS -->
-    <details class="group rounded-2xl border border-indigo-200/80 dark:border-indigo-900/50 bg-indigo-50/50 dark:bg-indigo-950/20 p-4 text-xs transition-all">
+    <details class="group rounded-2xl border border-indigo-200/80 dark:border-indigo-900/50 bg-indigo-50/50 dark:bg-indigo-950/20 p-4 text-xs transition-colors">
         <summary class="font-bold text-indigo-900 dark:text-indigo-300 cursor-pointer flex items-center justify-between select-none">
             <span class="flex items-center gap-2">
                 <i data-lucide="info" class="w-4 h-4 text-indigo-600 dark:text-indigo-400"></i>
@@ -108,7 +108,7 @@
                 Anda dapat menyunting teks template, mengganti kalimat pengantar, atau memasukkan variabel dinamis. Sistem akan secara otomatis mengganti setiap tag kurung kurawal <code class="px-1.5 py-0.5 rounded bg-white dark:bg-white/10 font-mono text-indigo-600 dark:text-indigo-400">{tag}</code> dengan data aktual dari proyek/invoice terkait saat proses cetak atau kirim email.
             </p>
             <div>
-                <strong class="block text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Klik tag di bawah untuk menyalin langsung:</strong>
+                <strong class="block text-[11px] tracking-normal text-slate-500 dark:text-slate-400 mb-1.5">Klik tag di bawah untuk menyalin langsung:</strong>
                 <div class="flex flex-wrap gap-1.5">
                     @foreach([
                         '{client_name}' => 'Nama Perusahaan Klien',
@@ -138,10 +138,10 @@
                     ] as $tag => $desc)
                         <button type="button" 
                                 @click="copyTag('{{ $tag }}')" 
-                                class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-white/10 bg-white dark:bg-[#2C2C2E] hover:border-indigo-400 text-[11px] font-mono hover:text-indigo-600 transition-all cursor-pointer shadow-2xs"
+                                class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-white/10 bg-white dark:bg-[#2C2C2E] hover:border-indigo-400 text-[11px] font-mono hover:text-indigo-600 transition-colors cursor-pointer shadow-2xs"
                                 title="{{ $desc }}">
                             <span>{{ $tag }}</span>
-                            <span class="text-[9px] text-slate-400 font-sans">({{ $desc }})</span>
+                            <span class="text-[11px] text-slate-400 font-sans">({{ $desc }})</span>
                         </button>
                     @endforeach
                 </div>
@@ -154,21 +154,21 @@
         <!-- Category Filter Tabs -->
         <div class="flex flex-wrap items-center gap-1.5 text-xs font-semibold">
             <a href="{{ route('settings.templates.index', ['category' => 'all', 'division' => $division, 'search' => $search]) }}"
-               class="px-3 py-1.5 rounded-xl transition-all {{ $category === 'all' ? 'bg-indigo-600 text-white shadow-xs' : 'bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-white/10' }}">
+               class="px-3 py-1.5 rounded-xl transition-colors {{ $category === 'all' ? 'bg-indigo-600 text-white shadow-xs' : 'bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-white/10' }}">
                 Semua Kategori ({{ $kpis['total'] }})
             </a>
             <a href="{{ route('settings.templates.index', ['category' => 'EMAIL', 'division' => $division, 'search' => $search]) }}"
-               class="px-3 py-1.5 rounded-xl transition-all flex items-center gap-1.5 {{ $category === 'EMAIL' ? 'bg-sky-600 text-white shadow-xs' : 'bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-white/10' }}">
+               class="px-3 py-1.5 rounded-xl transition-colors flex items-center gap-1.5 {{ $category === 'EMAIL' ? 'bg-sky-600 text-white shadow-xs' : 'bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-white/10' }}">
                 <i data-lucide="mail" class="w-3.5 h-3.5"></i>
                 <span>Email Divisi ({{ $kpis['email'] }})</span>
             </a>
             <a href="{{ route('settings.templates.index', ['category' => 'SURAT_JALAN', 'division' => $division, 'search' => $search]) }}"
-               class="px-3 py-1.5 rounded-xl transition-all flex items-center gap-1.5 {{ $category === 'SURAT_JALAN' ? 'bg-emerald-600 text-white shadow-xs' : 'bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-white/10' }}">
+               class="px-3 py-1.5 rounded-xl transition-colors flex items-center gap-1.5 {{ $category === 'SURAT_JALAN' ? 'bg-emerald-600 text-white shadow-xs' : 'bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-white/10' }}">
                 <i data-lucide="truck" class="w-3.5 h-3.5"></i>
                 <span>Surat Jalan ({{ $kpis['surat_jalan'] }})</span>
             </a>
             <a href="{{ route('settings.templates.index', ['category' => 'TERMS_KLAUSUL', 'division' => $division, 'search' => $search]) }}"
-               class="px-3 py-1.5 rounded-xl transition-all flex items-center gap-1.5 {{ $category === 'TERMS_KLAUSUL' ? 'bg-purple-600 text-white shadow-xs' : 'bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-white/10' }}">
+               class="px-3 py-1.5 rounded-xl transition-colors flex items-center gap-1.5 {{ $category === 'TERMS_KLAUSUL' ? 'bg-purple-600 text-white shadow-xs' : 'bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-white/10' }}">
                 <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
                 <span>Klausul Kontrak ({{ $kpis['klausul'] }})</span>
             </a>
@@ -204,21 +204,21 @@
                                 <div class="font-bold text-slate-900 dark:text-white flex items-center gap-2">
                                     <span>{{ $tpl->name }}</span>
                                     @if($tpl->is_default)
-                                        <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-300">
+                                        <span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-300">
                                             Default
                                         </span>
                                     @endif
                                     @if($tpl->is_system)
-                                        <span class="px-1.5 py-0.5 rounded text-[9px] font-mono bg-slate-100 text-slate-600 dark:bg-white/10 dark:text-slate-300" title="Template Inti Sistem">
+                                        <span class="px-1.5 py-0.5 rounded text-[11px] font-mono bg-slate-100 text-slate-600 dark:bg-white/10 dark:text-slate-300" title="Template Inti Sistem">
                                             System
                                         </span>
                                     @endif
                                 </div>
-                                <div class="font-mono text-[10px] text-slate-400 mt-0.5">{{ $tpl->code }}</div>
+                                <div class="font-mono text-[11px] text-slate-400 mt-0.5">{{ $tpl->code }}</div>
                             </td>
                             <td class="py-3.5 px-4">
                                 <div class="flex items-center gap-1.5">
-                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold font-mono
+                                    <span class="px-2 py-0.5 rounded-full text-[11px] font-bold font-mono
                                         {{ $tpl->category === 'EMAIL' ? 'bg-sky-50 text-sky-700 border border-sky-200' : ($tpl->category === 'SURAT_JALAN' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-purple-50 text-purple-700 border border-purple-200') }}">
                                         {{ $categories[$tpl->category] ?? $tpl->category }}
                                     </span>
@@ -236,7 +236,7 @@
                                 </div>
                             </td>
                             <td class="py-3.5 px-4 text-center">
-                                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold {{ $tpl->is_active ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700' }}">
+                                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold {{ $tpl->is_active ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700' }}">
                                     <span class="w-1.5 h-1.5 rounded-full {{ $tpl->is_active ? 'bg-emerald-500' : 'bg-rose-500' }}"></span>
                                     <span>{{ $tpl->is_active ? 'Aktif' : 'Non-Aktif' }}</span>
                                 </span>
@@ -511,7 +511,7 @@
 
             <div class="space-y-3">
                 <div class="p-3 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10">
-                    <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Subjek Email / Judul Dokumen:</span>
+                    <span class="text-[11px] font-bold text-slate-400 tracking-normal block">Subjek Email / Judul Dokumen:</span>
                     <div class="text-xs font-bold text-slate-900 dark:text-white mt-1" x-text="previewRendered?.subject || '-'"></div>
                 </div>
 
@@ -526,11 +526,11 @@
 
                 <div class="grid grid-cols-2 gap-2 text-[11px] p-3 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10">
                     <div>
-                        <span class="text-slate-400 block text-[10px]">Penanggung Jawab (Signee):</span>
+                        <span class="text-slate-400 block text-[11px]">Penanggung Jawab (Signee):</span>
                         <strong class="text-slate-800 dark:text-white" x-text="previewRendered?.signee_name || '-'"></strong>
                     </div>
                     <div>
-                        <span class="text-slate-400 block text-[10px]">Kontak Dispatch Darurat:</span>
+                        <span class="text-slate-400 block text-[11px]">Kontak Dispatch Darurat:</span>
                         <strong class="text-slate-800 dark:text-white font-mono" x-text="previewRendered?.emergency_phone || '-'"></strong>
                     </div>
                 </div>

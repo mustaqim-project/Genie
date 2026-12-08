@@ -82,7 +82,7 @@
 
         <div class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/10 overflow-x-auto text-xs">
             <table class="w-full text-left">
-                <thead class="bg-black/[0.02] text-[10px] font-bold uppercase text-slate-500">
+                <thead class="bg-black/[0.02] text-[11px] font-bold uppercase text-slate-500">
                     <tr><th class="p-3">No. Surat</th><th class="p-3">Proyek &amp; Klien</th><th class="p-3">Moda / Muatan</th><th class="p-3">Gudang</th><th class="p-3 text-right">Cetak PDF</th></tr>
                 </thead>
                 <tbody class="divide-y divide-black/[0.05]">
@@ -177,7 +177,7 @@
 
         <div class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/10 overflow-x-auto text-xs">
             <table class="w-full text-left">
-                <thead class="bg-black/[0.02] text-[10px] font-bold uppercase text-slate-500">
+                <thead class="bg-black/[0.02] text-[11px] font-bold uppercase text-slate-500">
                     <tr><th class="p-3">Proyek</th><th class="p-3">Vendor</th><th class="p-3">Driver / HP / Nopol</th><th class="p-3">Link Portal</th></tr>
                 </thead>
                 <tbody class="divide-y divide-black/[0.05]">
@@ -241,7 +241,7 @@
 
         <div class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/10 overflow-x-auto text-xs">
             <table class="w-full text-left">
-                <thead class="bg-black/[0.02] text-[10px] font-bold uppercase text-slate-500">
+                <thead class="bg-black/[0.02] text-[11px] font-bold uppercase text-slate-500">
                     <tr><th class="p-3">Task</th><th class="p-3">Petugas &amp; Tujuan</th><th class="p-3">Status</th><th class="p-3 text-right">Update (Sudah Kirim / Ambil)</th></tr>
                 </thead>
                 <tbody class="divide-y divide-black/[0.05]">
@@ -249,14 +249,14 @@
                         <tr>
                             <td class="p-3"><strong class="font-mono">{{ $mt->task_no }}</strong><div class="text-[11px] text-slate-500">{{ $mt->task_type }}: {{ $mt->document_item }}</div></td>
                             <td class="p-3"><strong>{{ $mt->messenger_name }}</strong><div>{{ $mt->destination }}</div></td>
-                            <td class="p-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 dark:bg-white/10">{{ $mt->status }}</span></td>
+                            <td class="p-3"><span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 dark:bg-white/10">{{ $mt->status }}</span></td>
                             <td class="p-3 text-right">
                                 @if($mt->status === 'ASSIGNED')
                                     <form action="{{ route('core.traffic.ops.messenger.complete', $mt->id) }}" method="POST" enctype="multipart/form-data" class="inline-flex flex-wrap items-center justify-end gap-1">
                                         @csrf
-                                        <input type="file" name="photo" accept="image/*" class="text-[10px] w-32">
-                                        <button type="submit" name="action_status" value="DELIVERED" class="px-2.5 py-1 rounded bg-emerald-600 text-white text-[10px] font-bold cursor-pointer">Sudah Kirim</button>
-                                        <button type="submit" name="action_status" value="PICKED_UP" class="px-2.5 py-1 rounded bg-[#0284c7] text-white text-[10px] font-bold cursor-pointer">Sudah Ambil</button>
+                                        <input type="file" name="photo" accept="image/*" class="text-[11px] w-32">
+                                        <button type="submit" name="action_status" value="DELIVERED" class="px-2.5 py-1 rounded bg-emerald-600 text-white text-[11px] font-bold cursor-pointer">Sudah Kirim</button>
+                                        <button type="submit" name="action_status" value="PICKED_UP" class="px-2.5 py-1 rounded bg-[#0284c7] text-white text-[11px] font-bold cursor-pointer">Sudah Ambil</button>
                                     </form>
                                 @else
                                     <span class="text-[11px] text-emerald-600 font-bold">Selesai {{ $mt->completed_at?->format('d/m H:i') }}</span>

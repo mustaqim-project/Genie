@@ -17,15 +17,15 @@
     };
 @endphp
 
-<header {{ $attributes->merge(['class' => 'rounded-[16px] backdrop-blur-md bg-white/80 dark:bg-[#1C1C1E]/80 border border-black/5 dark:border-white/10 px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-xs transition-all']) }}>
+<header {{ $attributes->merge(['class' => 'pb-4 border-b border-black/[0.06] dark:border-white/[0.08] flex flex-col sm:flex-row items-start sm:items-end justify-between gap-4']) }}>
     <div class="min-w-0 flex-1">
-        @if (!empty($breadcrumbs))
+        @if (!empty($breadcrumbs) && count($breadcrumbs) > 1)
             <x-breadcrumb :items="$breadcrumbs" />
         @endif
         <div class="flex flex-wrap items-center gap-2.5">
-            <h1 class="text-[20px] sm:text-[22px] font-bold text-black dark:text-white tracking-tight break-words sm:truncate mb-0">{{ $title }}</h1>
+            <h1 class="text-[22px] sm:text-[26px] font-semibold text-black dark:text-white tracking-tight break-words sm:truncate mb-0">{{ $title }}</h1>
             @if ($badge)
-                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold {{ $badgeClass }}">
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium {{ $badgeClass }}">
                     {{ $badge }}
                 </span>
             @endif

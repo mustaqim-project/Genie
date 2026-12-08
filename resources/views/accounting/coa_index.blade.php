@@ -58,7 +58,7 @@
     <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] overflow-hidden shadow-xs">
         <div class="overflow-x-auto">
             <table class="w-full text-left text-xs">
-                <thead class="bg-slate-50 dark:bg-white/[0.03] text-[10px] uppercase tracking-wider text-slate-500 border-b border-black/[0.05] dark:border-white/[0.08]">
+                <thead class="bg-slate-50 dark:bg-white/[0.03] text-[11px] tracking-normal text-slate-500 border-b border-black/[0.05] dark:border-white/[0.08]">
                     <tr>
                         <th class="px-4 py-3">Kode Akun</th>
                         <th class="px-4 py-3">Nama Akun</th>
@@ -76,14 +76,14 @@
                         <td class="px-4 py-3">
                             <div class="font-semibold text-slate-900 dark:text-white">{{ $acc->name }}</div>
                             @if($acc->description)
-                                <div class="text-[10px] text-slate-500">{{ $acc->description }}</div>
+                                <div class="text-[11px] text-slate-500">{{ $acc->description }}</div>
                             @endif
                         </td>
                         <td class="px-4 py-3 font-mono text-[11px]">{{ $acc->type }}</td>
                         <td class="px-4 py-3 text-slate-500 font-mono text-[11px]">{{ $acc->parent ? $acc->parent->code . ' — ' . $acc->parent->name : '-' }}</td>
                         <td class="px-4 py-3 text-center font-mono tabular-nums">{{ $acc->journal_lines_count }} / {{ $acc->master_cost_items_count }}</td>
                         <td class="px-4 py-3 text-center">
-                            <span class="inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold {{ ($acc->is_active ?? true) ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600' }}">
+                            <span class="inline-flex px-2 py-0.5 rounded-full text-[11px] font-bold {{ ($acc->is_active ?? true) ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600' }}">
                                 {{ ($acc->is_active ?? true) ? 'AKTIF' : 'NONAKTIF' }}
                             </span>
                         </td>
@@ -99,16 +99,16 @@
                                         'description' => $acc->description ?? '',
                                         'is_active' => (bool) ($acc->is_active ?? true),
                                     ]) }}; showEditModal = true"
-                                    class="btn-apple-gray !py-1 !px-2.5 !text-[10px]">Edit</button>
+                                    class="btn-apple-gray !py-1 !px-2.5 !text-[11px]">Edit</button>
                             <form action="{{ route('accounting.coa.toggle', $acc->id) }}" method="POST" class="inline-block">
                                 @csrf
                                 @method('PATCH')
-                                <button type="submit" class="btn-apple-gray !py-1 !px-2.5 !text-[10px]">{{ ($acc->is_active ?? true) ? 'Nonaktifkan' : 'Aktifkan' }}</button>
+                                <button type="submit" class="btn-apple-gray !py-1 !px-2.5 !text-[11px]">{{ ($acc->is_active ?? true) ? 'Nonaktifkan' : 'Aktifkan' }}</button>
                             </form>
                             <form action="{{ route('accounting.coa.destroy', $acc->id) }}" method="POST" class="inline-block" onsubmit="return confirm('Hapus akun COA {{ $acc->code }}?');">
                                 @csrf
                                 @method('DELETE')
-                                <button type="submit" class="btn-apple-gray !py-1 !px-2.5 !text-[10px] text-rose-600">Hapus</button>
+                                <button type="submit" class="btn-apple-gray !py-1 !px-2.5 !text-[11px] text-rose-600">Hapus</button>
                             </form>
                             @endcan
                         </td>
@@ -160,7 +160,7 @@
     </div>
 
     <!-- Modal Edit COA -->
-    <div x-show="showEditModal" x-cloak class="fixed inset-0 z-[201] flex items-end sm:items-center justify-center p-0 sm:p-6">
+    <div x-show="showEditModal" x-cloak class="fixed inset-0 z-[210] flex items-end sm:items-center justify-center p-0 sm:p-6">
         <div class="fixed inset-0 bg-black/60 backdrop-blur-md" @click="showEditModal = false"></div>
         <div class="relative z-10 w-full sm:max-w-lg bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-[24px] p-6 space-y-4 text-xs shadow-2xl">
             <div class="flex items-center justify-between pb-2 border-b border-black/[0.06] dark:border-white/[0.08]">

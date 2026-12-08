@@ -4,7 +4,7 @@
 <!-- Spotlight Search, Live Status, Role Switcher, & Profile        -->
 <!-- ============================================================== -->
 
-<header class="sticky top-0 z-30 bg-white/80 dark:bg-[#1C1C1E]/80 backdrop-blur-xl border-b border-black/[0.08] dark:border-white/[0.08] transition-all">
+<header class="sticky top-0 z-30 bg-white/80 dark:bg-[#1C1C1E]/80 backdrop-blur-xl border-b border-black/[0.08] dark:border-white/[0.08] transition-colors">
     <div class="w-full px-4 sm:px-6 lg:px-8">
         <div class="flex items-center justify-between h-14 gap-3">
             
@@ -13,7 +13,7 @@
                 <!-- Mobile Drawer Button (44px tap target) -->
                 <button @click="sidebarOpen = true" 
                         type="button"
-                        class="lg:hidden min-w-[40px] min-h-[40px] flex items-center justify-center rounded-[8px] text-black/70 dark:text-white/70 hover:text-black dark:hover:text-white hover:bg-black/[0.05] dark:hover:bg-white/[0.08] transition-colors active:scale-95 cursor-pointer"
+                        class="lg:hidden min-w-[44px] min-h-[44px] flex items-center justify-center rounded-[8px] text-black/70 dark:text-white/70 hover:text-black dark:hover:text-white hover:bg-black/[0.05] dark:hover:bg-white/[0.08] transition-colors active:scale-95 cursor-pointer"
                         aria-label="Buka Bilah Samping">
                     <i data-lucide="menu" class="w-5 h-5"></i>
                 </button>
@@ -32,12 +32,12 @@
             <div class="hidden md:flex items-center flex-1 max-w-sm mx-3">
                 <button @click="quickSearchOpen = true" 
                         type="button"
-                        class="w-full flex items-center justify-between h-9 px-3 rounded-[9px] bg-black/[0.04] dark:bg-white/[0.06] hover:bg-black/[0.06] dark:hover:bg-white/[0.08] border border-black/[0.06] dark:border-white/[0.08] text-black/45 dark:text-white/45 text-[12px] transition-all group active:scale-[0.99] cursor-pointer">
+                        class="w-full flex items-center justify-between h-9 px-3 rounded-[9px] bg-black/[0.04] dark:bg-white/[0.06] hover:bg-black/[0.06] dark:hover:bg-white/[0.08] border border-black/[0.06] dark:border-white/[0.08] text-black/45 dark:text-white/45 text-[12px] transition-colors group active:scale-[0.99] cursor-pointer">
                     <div class="flex items-center space-x-2 truncate">
                         <i data-lucide="search" class="w-3.5 h-3.5 text-black/40 dark:text-white/40 group-hover:text-[#0284c7] transition-colors flex-shrink-0"></i>
-                        <span class="truncate">Cari nomor aju, B/L, kontainer...</span>
+                        <span class="truncate">Cari nomor aju, B/L, kontainer</span>
                     </div>
-                    <kbd class="hidden lg:inline-flex items-center px-1.5 py-0.5 text-[10px] font-mono font-medium bg-white dark:bg-[#2C2C2E] text-black/50 dark:text-white/50 border border-black/10 dark:border-white/10 rounded-[5px] shadow-2xs leading-none">
+                    <kbd class="hidden lg:inline-flex items-center px-1.5 py-0.5 text-[11px] font-mono font-medium bg-white dark:bg-[#2C2C2E] text-black/50 dark:text-white/50 border border-black/10 dark:border-white/10 rounded-[5px] shadow-2xs leading-none">
                         ⌘K
                     </kbd>
                 </button>
@@ -49,7 +49,7 @@
                 <!-- Mobile Spotlight Trigger (44px target) -->
                 <button @click="quickSearchOpen = true"
                         type="button"
-                        class="md:hidden min-w-[40px] min-h-[40px] flex items-center justify-center rounded-[8px] text-black/50 dark:text-white/50 hover:text-black dark:hover:text-white hover:bg-black/[0.05] dark:hover:bg-white/[0.08] transition-colors active:scale-95"
+                        class="md:hidden min-w-[44px] min-h-[44px] flex items-center justify-center rounded-[8px] text-black/50 dark:text-white/50 hover:text-black dark:hover:text-white hover:bg-black/[0.05] dark:hover:bg-white/[0.08] transition-colors active:scale-95"
                         aria-label="Cari Cepat">
                     <i data-lucide="search" class="w-4 h-4"></i>
                 </button>
@@ -76,7 +76,7 @@
                 <div class="relative" x-data="{ openRole: false }">
                     <button @click="openRole = !openRole" 
                             type="button"
-                            class="h-8 flex items-center space-x-1.5 px-2.5 rounded-[8px] bg-black/[0.04] dark:bg-white/[0.06] hover:bg-black/[0.06] dark:hover:bg-white/[0.08] text-black/80 dark:text-white/80 text-[12px] font-medium border border-black/[0.06] dark:border-white/[0.08] transition-all cursor-pointer"
+                            class="h-8 flex items-center space-x-1.5 px-2.5 rounded-[8px] bg-black/[0.04] dark:bg-white/[0.06] hover:bg-black/[0.06] dark:hover:bg-white/[0.08] text-black/80 dark:text-white/80 text-[12px] font-medium border border-black/[0.06] dark:border-white/[0.08] transition-colors cursor-pointer"
                             title="Beralih Peran RBAC Cepat">
                         <i data-lucide="shield-check" class="w-3.5 h-3.5 text-[#0284c7]"></i>
                         <span class="font-mono font-semibold text-[#0284c7] dark:text-[#0A84FF] text-[11px]">{{ auth()->user()->roles->first()?->code ?? 'USER' }}</span>
@@ -93,10 +93,10 @@
                          x-transition:leave="transition ease-in duration-100"
                          x-transition:leave-start="transform opacity-100 scale-100"
                          x-transition:leave-end="transform opacity-0 scale-95"
-                         class="absolute right-0 mt-2 w-64 rounded-[12px] bg-white/95 dark:bg-[#1C1C1E]/95 backdrop-blur-2xl border border-black/10 dark:border-white/10 shadow-xl py-1.5 z-50 text-[12px] max-h-96 overflow-y-auto">
+                         class="absolute right-0 mt-2 w-64 rounded-[12px] bg-white/95 dark:bg-[#1C1C1E]/95 backdrop-blur-2xl border border-black/10 dark:border-white/10 shadow-xl py-1.5 z-[60] text-[12px] max-h-96 overflow-y-auto">
                         <div class="px-3 py-1.5 border-b border-black/5 dark:border-white/5">
                             <div class="font-semibold text-black dark:text-white text-[11px]">Simulasi Hak Akses RBAC</div>
-                            <p class="text-[10px] text-black/40 dark:text-white/40">Ganti peran untuk pengujian modul.</p>
+                            <p class="text-[11px] text-black/45 dark:text-white/45">Ganti peran untuk pengujian modul</p>
                         </div>
                         <div class="py-1">
                             <a href="{{ route('quick-login', 'R-ADM') }}" class="flex items-center justify-between px-3 py-1.5 hover:bg-black/[0.04] dark:hover:bg-white/[0.04] transition-colors">
@@ -136,7 +136,7 @@
                         @click="toggleTheme()" 
                         class="w-8 h-8 flex items-center justify-center rounded-[8px] text-black/60 dark:text-white/60 hover:text-black dark:hover:text-white hover:bg-black/[0.05] dark:hover:bg-white/[0.08] transition-colors cursor-pointer"
                         :title="currentTheme === 'dark' ? 'Beralih ke Mode Terang' : 'Beralih ke Mode Gelap'">
-                    <i :data-lucide="currentTheme === 'dark' ? 'sun' : 'moon'" class="w-4 h-4 text-[#FF9500]"></i>
+                    <i :data-lucide="currentTheme === 'dark' ? 'sun' : 'moon'" class="w-4 h-4"></i>
                 </button>
 
                 <!-- Notifications Bell Popover -->
@@ -171,19 +171,19 @@
                          x-transition:leave="transition ease-in duration-100"
                          x-transition:leave-start="transform opacity-100 scale-100"
                          x-transition:leave-end="transform opacity-0 scale-95"
-                         class="absolute right-0 mt-2 w-80 rounded-[12px] bg-white/95 dark:bg-[#1C1C1E]/95 backdrop-blur-2xl border border-black/10 dark:border-white/10 shadow-xl py-1.5 z-50 text-[12px]">
+                         class="absolute right-0 mt-2 w-80 rounded-[12px] bg-white/95 dark:bg-[#1C1C1E]/95 backdrop-blur-2xl border border-black/10 dark:border-white/10 shadow-xl py-1.5 z-[60] text-[12px]">
                         <div class="px-3 py-2 border-b border-black/5 dark:border-white/5 flex items-center justify-between gap-2">
                             <span class="font-semibold text-black dark:text-white text-[11px]">Pemberitahuan &amp; To-Do Harian</span>
                             <div class="flex items-center gap-1.5">
                                 @if($unreadNotifCount > 0)
                                     <form action="{{ route('todos.notifications.read-all') }}" method="POST" class="inline">
                                         @csrf
-                                        <button type="submit" class="text-[10px] font-semibold text-slate-500 hover:text-sky-600 dark:text-slate-400 dark:hover:text-sky-400 cursor-pointer">
+                                        <button type="submit" class="text-[11px] font-semibold text-slate-500 hover:text-sky-600 dark:text-slate-400 dark:hover:text-sky-400 cursor-pointer">
                                             Tandai Semua
                                         </button>
                                     </form>
                                 @endif
-                                <span class="text-[10px] px-1.5 py-0.5 rounded-full bg-[#0284c7]/10 text-[#0284c7] dark:text-[#0A84FF] font-medium font-mono">{{ $unreadNotifCount }} Baru</span>
+                                <span class="text-[11px] px-1.5 py-0.5 rounded-full bg-[#0284c7]/10 text-[#0284c7] dark:text-[#0A84FF] font-medium font-mono">{{ $unreadNotifCount }} Baru</span>
                             </div>
                         </div>
                         <div class="divide-y divide-black/5 dark:divide-white/5 max-h-72 overflow-y-auto">
@@ -197,15 +197,17 @@
                                         @if(is_null($notif->read_at))
                                             <form action="{{ route('todos.notifications.read', $notif->id) }}" method="POST" class="shrink-0">
                                                 @csrf
-                                                <button type="submit" class="text-[10px] text-black/45 dark:text-white/45 hover:text-[#0284c7] cursor-pointer" title="Tandai telah dibaca">✓</button>
+                                                <button type="submit" class="text-[11px] text-black/45 dark:text-white/45 hover:text-[#0284c7] cursor-pointer" title="Tandai telah dibaca" aria-label="Tandai telah dibaca">
+                                                    <i data-lucide="check" class="w-3.5 h-3.5"></i>
+                                                </button>
                                             </form>
                                         @endif
                                     </div>
                                     <p class="text-[11px] text-black/65 dark:text-white/65 mt-0.5 leading-snug line-clamp-2">{{ $notif->body }}</p>
                                     <div class="flex items-center justify-between mt-1">
-                                        <span class="text-[10px] text-black/35 dark:text-white/35">{{ $notif->created_at?->diffForHumans() }}</span>
+                                        <span class="text-[11px] text-black/40 dark:text-white/40">{{ $notif->created_at?->diffForHumans() }}</span>
                                         @if($notif->kind === 'DAILY_TODO')
-                                            <a href="{{ route('todos.index', ['scope' => 'my_tasks']) }}" class="text-[10px] font-semibold text-[#0284c7] dark:text-[#0A84FF] hover:underline">Buka To-Do &rarr;</a>
+                                            <a href="{{ route('todos.index', ['scope' => 'my_tasks']) }}" class="text-[11px] font-semibold text-[#0284c7] dark:text-[#0A84FF] hover:underline">Buka To-Do &rarr;</a>
                                         @endif
                                     </div>
                                 </div>
@@ -233,7 +235,7 @@
                         </div>
                         <div class="hidden xl:block text-left text-[12px] leading-tight pr-1">
                             <div class="font-semibold text-black dark:text-white truncate max-w-[180px]">{{ auth()->user()->name }}</div>
-                            <div class="text-[10px] text-black/40 dark:text-white/40 truncate">{{ auth()->user()->job_title ?? 'Staff' }}</div>
+                            <div class="text-[11px] text-black/45 dark:text-white/45 truncate">{{ auth()->user()->job_title ?? 'Staff' }}</div>
                         </div>
                         <i data-lucide="chevron-down" class="w-3 h-3 text-black/40 dark:text-white/40 transition-transform duration-200" :class="{ 'rotate-180': openProfile }"></i>
                     </button>
@@ -247,7 +249,7 @@
                          x-transition:leave="transition ease-in duration-100"
                          x-transition:leave-start="transform opacity-100 scale-100"
                          x-transition:leave-end="transform opacity-0 scale-95"
-                         class="absolute right-0 mt-2 w-52 rounded-[12px] bg-white/95 dark:bg-[#1C1C1E]/95 backdrop-blur-2xl border border-black/10 dark:border-white/10 shadow-xl py-1 z-50 text-[12px]">
+                         class="absolute right-0 mt-2 w-52 rounded-[12px] bg-white/95 dark:bg-[#1C1C1E]/95 backdrop-blur-2xl border border-black/10 dark:border-white/10 shadow-xl py-1 z-[60] text-[12px]">
                         <div class="px-3 py-2 border-b border-black/5 dark:border-white/5">
                             <div class="font-semibold text-black dark:text-white truncate">{{ auth()->user()->name }}</div>
                             <div class="text-[11px] text-black/45 dark:text-white/45 font-mono truncate">{{ auth()->user()->email }}</div>
