@@ -500,18 +500,32 @@ class ClientInvoiceTest extends TestCase
         $this->assertEqualsWithDelta(2.5, (float) $truckLine->qty, 0.01);
         $this->assertEqualsWithDelta(2500000.0, (float) $truckLine->amount, 0.01);
 
-        // 3. Cek PDF invoice menampilkan Qty, Satuan, Harga Satuan dan TIDAK menampilkan Jasa/Rembes/Talangan
+        // 3. Cek PDF invoice sesuai desain A-TRANS Page 1: menampilkan Quantity + Satuan + Unit Price + Taxes + Amount tanpa label Jasa/Rembes
         $pdfRes = $this->get(route('pdf.invoice', $invoice->id))->assertOk();
-        $pdfRes->assertSee('Satuan');
-        $pdfRes->assertSee('Harga Satuan (IDR)');
+        $pdfRes->assertSee('Description');
+        $pdfRes->assertSee('Quantity');
+        $pdfRes->assertSee('Unit Price');
+        $pdfRes->assertSee('Taxes');
+        $pdfRes->assertSee('Amount');
+        $pdfRes->assertSee('Untaxed Amount');
+        $pdfRes->assertSee('Total');
         $pdfRes->assertSee('Kontainer');
         $pdfRes->assertSee('Dokumen');
         $pdfRes->assertSee('Lot');
-        $pdfRes->assertSee('2,50');
+        $pdfRes->assertSee('2.50');
+        $pdfRes->assertSee('288-8805-333');
+        $pdfRes->assertSee('118-00156-94481');
+        $pdfRes->assertSee('090.556.604.8-034.000');
+        $pdfRes->assertSee('admin@agungtranssolusindo.com');
         $pdfRes->assertDontSee('Rembes');
         $pdfRes->assertDontSee('REIMBURSABLE');
         $pdfRes->assertDontSee('Total Talangan Pabean');
         $pdfRes->assertDontSee('PPN Jasa');
+
+        // Verifikasi unduhan binary PDF via DomPDF berjalan lancar
+        $dlRes = $this->get(route('pdf.invoice', [$invoice->id, 'download' => 1]))->assertOk();
+        $this->assertStringContainsString('application/pdf', (string) $dlRes->headers->get('content-type'));
+        $this->assertStringStartsWith('%PDF-', (string) $dlRes->getContent());
 
         // 4. Cek halaman detail invoice menampilkan Qty & Satuan di tabel, serta memindahkan Rembes/Jasa ke panel Pendataan Internal
         $showRes = $this->get(route('finance.invoices.show', $invoice->id))->assertOk();

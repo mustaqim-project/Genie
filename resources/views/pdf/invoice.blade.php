@@ -2,318 +2,497 @@
 <html lang="id">
 <head>
     <meta charset="UTF-8">
-    <title>Invoice Penagihan Klien - {{ $invoice->invoice_number ?? 'INV-202610-0001' }}</title>
+    <title>INVOICE {{ $invoice->invoice_number ?? $invoice->invoice_no }}</title>
     <style>
         @page {
             size: A4 portrait;
-            margin: 12mm;
+            margin: 0;
+        }
+        * {
+            box-sizing: border-box;
         }
         body {
-            font-family: Arial, Helvetica, sans-serif;
-            font-size: 8.5pt;
-            color: #1e293b;
-            line-height: 1.3;
+            font-family: 'DejaVu Sans', Arial, Helvetica, sans-serif;
+            font-size: 9pt;
+            color: #1F2937;
+            line-height: 1.42;
             margin: 0;
             padding: 0;
+            background-color: {{ empty($isPdf) ? '#EEF1F4' : '#FFFFFF' }};
+        }
+        .no-print-bar {
+            background: #1C1C1E;
+            color: #FFFFFF;
+            padding: 12px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 9.5pt;
+        }
+        .no-print-actions {
+            display: flex;
+            gap: 8px;
+        }
+        .btn-bar {
+            display: inline-block;
+            text-decoration: none;
+            padding: 7px 14px;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 9pt;
+            border: none;
+            cursor: pointer;
+        }
+        .btn-bar-primary {
+            background: #B5892E;
+            color: #FFFFFF;
+        }
+        .btn-bar-secondary {
+            background: #334155;
+            color: #FFFFFF;
+        }
+        .page-sheet {
+            width: 100%;
+            max-width: {{ empty($isPdf) ? '210mm' : '100%' }};
+            min-height: {{ empty($isPdf) ? '297mm' : 'auto' }};
+            margin: {{ empty($isPdf) ? '18px auto 32px auto' : '0' }};
+            background: #FFFFFF;
+            position: relative;
+            @if(empty($isPdf))
+            box-shadow: 0 12px 32px rgba(15, 23, 42, 0.12);
+            @endif
+        }
+        .header-cream {
+            background-color: #F6F2E7;
+            padding: 26px 36px 4px 36px;
         }
         .header-table {
             width: 100%;
-            border-bottom: 2px solid #0f172a;
-            padding-bottom: 8px;
-            margin-bottom: 12px;
+            border-collapse: collapse;
         }
-        .company-title {
-            font-size: 14pt;
-            font-weight: bold;
-            color: #0f172a;
-            margin: 0 0 2px 0;
+        .header-table td {
+            vertical-align: top;
+            padding: 0;
         }
-        .company-subtitle {
-            font-size: 8pt;
-            color: #475569;
+        .company-meta {
+            text-align: right;
+            font-size: 8.5pt;
+            line-height: 1.45;
+            color: #1F2937;
+        }
+        .company-name {
+            font-weight: 400;
+            color: #111827;
+            letter-spacing: 0.2px;
+        }
+        .wave-img {
+            width: 100%;
+            height: 28px;
+            display: block;
             margin: 0;
+            border: 0;
         }
-        .invoice-title-box {
+        .content-wrap {
+            padding: 2px 36px 96px 36px;
+        }
+        .npwp-row {
+            text-align: right;
+            font-size: 8.5pt;
+            color: #1F2937;
+            margin-bottom: 4px;
+        }
+        .client-name {
+            font-size: 9.5pt;
+            color: #111827;
+            margin-top: 4px;
+            margin-bottom: 14px;
+        }
+        .invoice-title {
+            font-size: 18pt;
+            color: #B5892E;
+            font-weight: 400;
+            margin: 0 0 12px 0;
+            letter-spacing: 0.2px;
+        }
+        .date-strip {
+            width: 100%;
+            background-color: #EDF1F5;
+            border-radius: 7px;
+            margin-bottom: 18px;
+            border-collapse: collapse;
+        }
+        .date-strip td {
+            width: 50%;
+            padding: 10px 14px;
+            vertical-align: top;
+            font-size: 9pt;
+            color: #1F2937;
+        }
+        .date-label {
+            font-weight: 700;
+            margin-bottom: 2px;
+            display: block;
+        }
+        .items-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 22px;
+        }
+        .items-table thead th {
+            background-color: #FFFFFF;
+            color: #1F2937;
+            font-weight: 700;
+            font-size: 9pt;
+            padding: 7px 8px;
+            border-bottom: 1.4px solid #374151;
             text-align: right;
         }
-        .invoice-badge {
-            font-size: 16pt;
-            font-weight: bold;
-            color: #1e40af;
-            letter-spacing: 1px;
-            margin: 0;
+        .items-table thead th.col-desc {
+            text-align: left;
+            padding-left: 6px;
         }
-        .meta-table {
-            width: 100%;
-            margin-bottom: 12px;
-            border-collapse: collapse;
-        }
-        .meta-table td {
+        .items-table tbody td {
+            padding: 7px 8px;
+            font-size: 8.5pt;
+            color: #1F2937;
             vertical-align: top;
-            padding: 4px;
+            text-align: right;
+            border-bottom: 1px solid #E5E7EB;
         }
-        .client-box {
-            border: 1px solid #cbd5e1;
-            background-color: #f8fafc;
-            padding: 8px 10px;
-            border-radius: 4px;
+        .items-table tbody td.col-desc {
+            text-align: left;
+            padding-left: 6px;
         }
-        .data-table {
+        .items-table tbody tr.row-odd td {
+            background-color: #F4F6F8;
+        }
+        .items-table tbody tr.row-even td {
+            background-color: #FFFFFF;
+        }
+        .bottom-grid {
             width: 100%;
             border-collapse: collapse;
-            margin-bottom: 15px;
+            margin-top: 6px;
         }
-        .data-table th, .data-table td {
-            border: 1px solid #cbd5e1;
-            padding: 6px 8px;
+        .bottom-grid td {
+            vertical-align: top;
+            padding: 0;
         }
-        .data-table th {
-            background-color: #f1f5f9;
-            color: #0f172a;
-            font-weight: bold;
-            font-size: 8pt;
-            text-transform: uppercase;
+        .payment-note {
+            font-size: 8.5pt;
+            color: #374151;
+            line-height: 1.55;
+            padding-right: 18px;
         }
-        .category-header {
-            background-color: #e2e8f0;
-            font-weight: bold;
-            color: #1e293b;
-            font-size: 8pt;
+        .payment-comm {
+            color: #111827;
+            margin-bottom: 12px;
         }
-        .text-right { text-align: right; }
-        .text-center { text-align: center; }
-        .font-bold { font-weight: bold; }
-        .total-box {
-            width: 45%;
-            margin-left: auto;
+        .summary-table {
+            width: 100%;
             border-collapse: collapse;
-            margin-bottom: 15px;
+            border: 1px solid #CBD5E1;
         }
-        .total-box td {
-            padding: 4px 8px;
+        .summary-table td {
+            padding: 6px 10px;
+            font-size: 8.8pt;
+            border-bottom: 1px solid #E2E8F0;
+            color: #1F2937;
         }
-        .grand-total {
-            background-color: #1e293b;
-            color: #ffffff;
-            font-size: 10pt;
-            font-weight: bold;
+        .summary-table tr.sum-odd td {
+            background-color: #F4F6F8;
         }
-        .payment-info {
-            border: 1px solid #e2e8f0;
-            background-color: #f8fafc;
-            padding: 8px 10px;
-            border-radius: 4px;
+        .summary-table tr.sum-even td {
+            background-color: #FFFFFF;
+        }
+        .summary-table tr.sum-total td {
+            background-color: #F4F6F8;
+            border-top: 1px solid #CBD5E1;
+            border-bottom: none;
+            color: #B5892E;
+            font-weight: 700;
+            padding: 7px 10px;
+        }
+        .text-right {
+            text-align: right;
+        }
+        .footer-banner {
+            position: {{ empty($isPdf) ? 'absolute' : 'fixed' }};
+            bottom: 0;
+            left: 0;
+            right: 0;
+            width: 100%;
+        }
+        .footer-wave-img {
+            width: 100%;
+            height: 32px;
+            display: block;
+            margin: 0;
+            border: 0;
+        }
+        .footer-body {
+            background-color: #E5E9ED;
+            text-align: center;
+            padding: 4px 36px 14px 36px;
+            font-size: 8.5pt;
+            color: #1F2937;
+            line-height: 1.5;
+        }
+        .footer-page {
             font-size: 8pt;
+            color: #374151;
+            margin-top: 4px;
         }
         @media print {
-            .no-print { display: none; }
+            body {
+                background-color: #FFFFFF !important;
+            }
+            .no-print-bar {
+                display: none !important;
+            }
+            .page-sheet {
+                max-width: none !important;
+                min-height: auto !important;
+                margin: 0 !important;
+                box-shadow: none !important;
+            }
+            .footer-banner {
+                position: fixed !important;
+                bottom: 0;
+                left: 0;
+                right: 0;
+            }
         }
     </style>
 </head>
 <body>
+@php
+    $invoiceNo = $invoice->invoice_number ?? $invoice->invoice_no ?? '-';
+    $invDate = $invoice->invoice_date ?? $invoice->tanggal;
+    $dueDate = $invoice->due_date ?? $invoice->jatuh_tempo;
+    $invDateText = $invDate ? $invDate->format('d/m/Y') : now()->format('d/m/Y');
+    $dueDateText = $dueDate ? $dueDate->format('d/m/Y') : '-';
 
-    @if(empty($isPdf))
-    <div class="no-print" style="background: #1e293b; color: white; padding: 10px 15px; margin-bottom: 15px; border-radius: 6px; display: flex; justify-content: space-between; align-items: center;">
+    $logoPath = public_path('images/atrans-logo.png');
+    $logoDataUri = is_file($logoPath)
+        ? ('data:image/png;base64,' . base64_encode((string) file_get_contents($logoPath)))
+        : null;
+
+    $topWaveSvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 44" preserveAspectRatio="none"><rect width="1000" height="44" fill="#FFFFFF"/><path d="M0,0 L1000,0 L1000,26 C720,42 320,38 0,6 Z" fill="#F6F2E7"/></svg>';
+    $topWaveUri = 'data:image/svg+xml;base64,' . base64_encode($topWaveSvg);
+
+    $bottomWaveSvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 46" preserveAspectRatio="none"><rect width="1000" height="46" fill="#FFFFFF"/><path d="M0,16 C280,36 720,2 1000,26 L1000,46 L0,46 Z" fill="#E5E9ED"/></svg>';
+    $bottomWaveUri = 'data:image/svg+xml;base64,' . base64_encode($bottomWaveSvg);
+
+    $ppnRateNum = (float) ($invoice->ppn_rate_pct ?? 1.1);
+    $ppnRateLabel = 'PPN ' . rtrim(rtrim(number_format($ppnRateNum, 2, '.', ''), '0'), '.') . '%';
+
+    $displayRows = [];
+    if ($invoice->lines && $invoice->lines->isNotEmpty()) {
+        foreach ($invoice->lines as $line) {
+            $qtyLine = (float) ($line->qty ?? 1);
+            $unitPrice = (float) ($line->unit_price_idr ?? ($qtyLine > 0 ? ((float) $line->amount / $qtyLine) : (float) $line->amount));
+            $unitText = trim((string) ($line->unit ?? ''));
+            $isTaxable = !$invoice->isRembes()
+                && strtoupper((string) ($line->line_kind ?? 'JASA')) !== 'REMBES'
+                && (float) ($invoice->ppn_jasa_idr ?? 0) > 0;
+
+            $displayRows[] = [
+                'description' => (string) $line->description,
+                'qty' => $qtyLine,
+                'unit' => $unitText,
+                'unit_price' => $unitPrice,
+                'tax_label' => $isTaxable ? $ppnRateLabel : '-',
+                'amount' => (float) $line->amount,
+            ];
+        }
+    } else {
+        $legacyCandidates = [
+            [
+                'description' => 'Bea Masuk & Pajak Impor — Billing MPN G3 No. ' . ($invoice->shipment?->ceisaDocument?->kode_billing ?? ($invoice->shipment?->billing_code ?? '-')),
+                'taxable' => false,
+                'amount' => (float) ($invoice->talangan_pabean_idr ?? 0),
+            ],
+            [
+                'description' => 'Penebusan Delivery Order (DO), THC, & Port Charges Pelayaran',
+                'taxable' => (float) ($invoice->ppn_jasa_idr ?? 0) > 0 && !$invoice->isRembes(),
+                'amount' => (float) ($invoice->biaya_pelayaran_idr ?? 0),
+            ],
+            [
+                'description' => 'Customs Clearance & Penanganan Dokumen',
+                'taxable' => (float) ($invoice->ppn_jasa_idr ?? 0) > 0 && !$invoice->isRembes(),
+                'amount' => (float) ($invoice->jasa_ppjk_idr ?? 0),
+            ],
+            [
+                'description' => 'Trucking Inland Transport Trailer',
+                'taxable' => (float) ($invoice->ppn_jasa_idr ?? 0) > 0 && !$invoice->isRembes(),
+                'amount' => (float) ($invoice->biaya_trucking_idr ?? 0),
+            ],
+        ];
+        foreach ($legacyCandidates as $cand) {
+            if ($cand['amount'] > 0) {
+                $displayRows[] = [
+                    'description' => $cand['description'],
+                    'qty' => 1.0,
+                    'unit' => 'Shipment',
+                    'unit_price' => $cand['amount'],
+                    'tax_label' => $cand['taxable'] ? $ppnRateLabel : '-',
+                    'amount' => $cand['amount'],
+                ];
+            }
+        }
+        if (empty($displayRows)) {
+            $displayRows[] = [
+                'description' => 'Biaya Layanan Pengiriman',
+                'qty' => 1.0,
+                'unit' => 'Shipment',
+                'unit_price' => 0.0,
+                'tax_label' => '-',
+                'amount' => 0.0,
+            ];
+        }
+    }
+@endphp
+
+@if(empty($isPdf))
+    <div class="no-print-bar">
         <div>
-            <strong style="font-size: 11pt;">Invoice Penagihan Klien</strong>
-            <span style="font-size: 9pt; color: #94a3b8; margin-left: 10px;">ID Invoice: {{ $invoice->id }}</span>
+            <strong>Preview Invoice</strong>
+            <span style="color: #94A3B8; margin-left: 10px;">{{ $invoiceNo }}</span>
         </div>
-        <div>
-            <button onclick="window.print()" style="background: #2563eb; color: white; border: none; padding: 6px 14px; border-radius: 4px; font-weight: bold; cursor: pointer;">
-                Cetak Invoice / Simpan PDF
+        <div class="no-print-actions">
+            <a href="{{ route('pdf.invoice', [$invoice->id, 'download' => 1]) }}" class="btn-bar btn-bar-secondary">
+                Download PDF
+            </a>
+            <button type="button" onclick="window.print()" class="btn-bar btn-bar-primary">
+                Cetak / Simpan PDF
             </button>
         </div>
     </div>
-    @endif
+@endif
 
-    <!-- Kop Perusahaan PT Agung Trans Solusindo -->
-    <table class="header-table">
-        <tr>
-            <td width="60%">
-                <div class="company-title">PT AGUNG TRANS SOLUSINDO</div>
-                <div class="company-subtitle">
-                    International Freight Forwarding & Customs Brokerage (PPJK)<br>
-                    Jl. Enggano Raya No. 45, Tanjung Priok, Jakarta Utara 14310<br>
-                    Telp: (021) 4390-8821 | Email: billing@agungtrans.co.id | NPWP: 03.882.910.4-041.000
-                </div>
-            </td>
-            <td width="40%" class="invoice-title-box">
-                <div class="invoice-badge">INVOICE</div>
-                <div style="font-size: 9pt; font-weight: bold; color: #334155; margin-top: 4px;">
-                    NO: {{ $invoice->invoice_number }}
-                </div>
-                <div style="font-size: 8pt; color: #64748b;">
-                    Tanggal: {{ $invoice->invoice_date->translatedFormat('d F Y') }}<br>
-                    Jatuh Tempo: <strong>{{ $invoice->due_date ? $invoice->due_date->translatedFormat('d F Y') : '-' }}</strong>
-                </div>
-            </td>
-        </tr>
-    </table>
-
-    <!-- Data Klien & Rujukan Pengiriman -->
-    <table class="meta-table">
-        <tr>
-            <td width="55%">
-                <div class="client-box">
-                    <strong>TAGIHAN KEPADA (BILL TO):</strong><br>
-                    <span style="font-size: 10pt; font-weight: bold; color: #0f172a;">{{ $invoice->client?->name ?? '-' }}</span><br>
-                    <strong>NPWP:</strong> {{ $invoice->client?->npwp ?? '-' }}<br>
-                    <strong>Alamat:</strong> {{ $invoice->client?->address ?? '-' }}<br>
-                    <strong>Attn / PIC:</strong> {{ $invoice->client?->pic_name ?? 'Bagian Keuangan & Impor' }} ({{ $invoice->client?->phone ?? '-' }})
-                </div>
-            </td>
-            <td width="45%">
-                <div class="client-box">
-                    <strong>RUJUKAN PENGIRIMAN (SHIPMENT DETAILS):</strong><br>
-                    <strong>Job Order:</strong> {{ $invoice->shipment?->project_no ?? $invoice->shipment?->shipment_number ?? '-' }}<br>
-                    <strong>B/L No:</strong> {{ $invoice->shipment?->nomor_bl_awb ?? $invoice->shipment?->bl_number ?? '-' }}<br>
-                    <strong>Kapal / Voyage:</strong> {{ $invoice->shipment?->nama_kapal ?? $invoice->shipment?->vessel_name ?? '-' }} / {{ $invoice->shipment?->voyage_no ?? $invoice->shipment?->voyage_number ?? '-' }}<br>
-                    <strong>Pelabuhan:</strong> {{ $invoice->shipment?->pelabuhan_muat ?? $invoice->shipment?->port_of_loading ?? '-' }} &rarr; {{ $invoice->shipment?->pelabuhan_bongkar ?? $invoice->shipment?->port_of_discharge ?? '-' }}<br>
-                    <strong>Status Operasional:</strong> {{ $invoice->shipment?->status_tahap ?? $invoice->shipment?->status ?? '-' }}
-                </div>
-            </td>
-        </tr>
-    </table>
-
-    <!-- Tabel Rincian Biaya -->
-    <table class="data-table">
-        <thead>
+<div class="page-sheet">
+    <!-- Top Header Banner with Cream Background + Smooth Wave -->
+    <div class="header-cream">
+        <table class="header-table">
             <tr>
-                <th width="5%" class="text-center">No</th>
-                <th width="40%">Deskripsi</th>
-                <th width="9%" class="text-right">Qty</th>
-                <th width="12%" class="text-center">Satuan</th>
-                <th width="16%" class="text-right">Harga Satuan (IDR)</th>
-                <th width="18%" class="text-right">Jumlah (IDR)</th>
+                <td width="45%" style="vertical-align: middle;">
+                    @if($logoDataUri)
+                        <img src="{{ $logoDataUri }}" alt="A-TRANS Logo" style="height: 74px; width: auto; display: block;">
+                    @else
+                        <div style="font-size: 16pt; font-weight: 700; color: #0F4C75;">A-TRANS</div>
+                    @endif
+                </td>
+                <td width="55%" class="company-meta">
+                    <div class="company-name">PT AGUNG TRANS SOLUSINDO</div>
+                    <div>090.556.604.8-034.000</div>
+                    <div>Jl. Trembesi No.Blok D, Pademangan Tim., Kec.</div>
+                    <div>Pademangan, Jakarta Utara</div>
+                    <div>Daerah Khusus Ibukota Jakarta JK 14410</div>
+                    <div>Indonesia</div>
+                </td>
             </tr>
-        </thead>
-        <tbody>
-            @if($invoice->lines && $invoice->lines->isNotEmpty())
-                @foreach($invoice->lines as $idx => $line)
-                    @php
-                        $qtyLine = (float) ($line->qty ?? 1);
-                        $unitLabel = trim((string) ($line->unit ?? '')) ?: '-';
-                        $unitLine = (float) ($line->unit_price_idr ?? ($qtyLine > 0 ? ((float) $line->amount / $qtyLine) : $line->amount));
-                        $qtyFormatted = number_format($qtyLine, $qtyLine == floor($qtyLine) ? 0 : 2, ',', '.');
-                    @endphp
-                    <tr>
-                        <td class="text-center">{{ $idx + 1 }}</td>
-                        <td>{{ $line->description }}</td>
-                        <td class="text-right">{{ $qtyFormatted }}</td>
-                        <td class="text-center">{{ $unitLabel }}</td>
-                        <td class="text-right">{{ number_format($unitLine, 0, ',', '.') }}</td>
-                        <td class="text-right font-bold">{{ number_format($line->amount, 0, ',', '.') }}</td>
+        </table>
+    </div>
+    <img src="{{ $topWaveUri }}" alt="" class="wave-img">
+
+    <!-- Main Invoice Body -->
+    <div class="content-wrap">
+        <div class="npwp-row">NPWP: 090.556.604.8-034.000</div>
+
+        <div class="client-name">{{ strtoupper((string) ($invoice->client?->name ?? '-')) }}</div>
+
+        <h1 class="invoice-title">Invoice {{ $invoiceNo }}</h1>
+
+        <table class="date-strip">
+            <tr>
+                <td>
+                    <span class="date-label">Invoice Date</span>
+                    <span>{{ $invDateText }}</span>
+                </td>
+                <td>
+                    <span class="date-label">Due Date</span>
+                    <span>{{ $dueDateText }}</span>
+                </td>
+            </tr>
+        </table>
+
+        <!-- Line Items Table -->
+        <table class="items-table">
+            <thead>
+                <tr>
+                    <th width="43%" class="col-desc">Description</th>
+                    <th width="15%">Quantity</th>
+                    <th width="14%">Unit Price</th>
+                    <th width="11%">Taxes</th>
+                    <th width="17%">Amount</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach($displayRows as $idx => $row)
+                    <tr class="{{ $idx % 2 === 0 ? 'row-odd' : 'row-even' }}">
+                        <td class="col-desc">{!! nl2br(e($row['description'])) !!}</td>
+                        <td>
+                            {{ number_format($row['qty'], 2, '.', ',') }}@if($row['unit'] !== '') {{ $row['unit'] }}@endif
+                        </td>
+                        <td>{{ number_format($row['unit_price'], 2, '.', ',') }}</td>
+                        <td>{{ $row['tax_label'] }}</td>
+                        <td>Rp {{ number_format($row['amount'], 2, '.', ',') }}</td>
                     </tr>
                 @endforeach
-            @else
-                @php
-                    $legacyRows = array_values(array_filter([
-                        [
-                            'description' => 'Bea Masuk & Pajak Impor — Billing MPN G3 No. ' . ($invoice->shipment?->ceisaDocument?->kode_billing ?? ($invoice->shipment?->billing_code ?? '-')),
-                            'amount' => (float) ($invoice->talangan_pabean_idr ?? 0),
-                        ],
-                        [
-                            'description' => 'Penebusan Delivery Order (DO), THC, & Port Charges Pelayaran',
-                            'amount' => (float) ($invoice->biaya_pelayaran_idr ?? 0),
-                        ],
-                        [
-                            'description' => 'Biaya Pengurusan Dokumen & Penanganan Kargo',
-                            'amount' => (float) ($invoice->jasa_ppjk_idr ?? 0),
-                        ],
-                        [
-                            'description' => 'Trucking Inland Transport Trailer',
-                            'amount' => (float) ($invoice->biaya_trucking_idr ?? 0),
-                        ],
-                    ], static fn ($r) => $r['amount'] > 0));
-                @endphp
-                @forelse($legacyRows as $idx => $row)
-                    <tr>
-                        <td class="text-center">{{ $idx + 1 }}</td>
-                        <td>{{ $row['description'] }}</td>
-                        <td class="text-right">1</td>
-                        <td class="text-center">Shipment</td>
-                        <td class="text-right">{{ number_format($row['amount'], 0, ',', '.') }}</td>
-                        <td class="text-right font-bold">{{ number_format($row['amount'], 0, ',', '.') }}</td>
-                    </tr>
-                @empty
-                    <tr>
-                        <td class="text-center">1</td>
-                        <td>Biaya Layanan Pengiriman</td>
-                        <td class="text-right">1</td>
-                        <td class="text-center">Shipment</td>
-                        <td class="text-right">0</td>
-                        <td class="text-right font-bold">0</td>
-                    </tr>
-                @endforelse
-            @endif
-        </tbody>
-    </table>
+            </tbody>
+        </table>
 
-    <!-- Ringkasan Total & Perpajakan -->
-    <table style="width: 100%; border-collapse: collapse;">
-        <tr>
-            <td width="55%" style="vertical-align: top;">
-                <div class="payment-info">
-                    <strong>PETUNJUK PEMBAYARAN (BANK TRANSFER):</strong><br>
-                    Pembayaran mohon ditransfer penuh ke rekening resmi PT Agung Trans Solusindo:<br><br>
-                    <strong>BANK MANDIRI (KCP TANJUNG PRIOK)</strong><br>
-                    No. Rekening: <strong>120-00-1928374-1</strong> (IDR)<br>
-                    Atas Nama: <strong>PT AGUNG TRANS SOLUSINDO</strong><br><br>
-                    <strong>BANK CENTRAL ASIA (KCU ENGGANO)</strong><br>
-                    No. Rekening: <strong>084-3928172</strong> (IDR)<br>
-                    Atas Nama: <strong>PT AGUNG TRANS SOLUSINDO</strong><br><br>
-                    <small><em>*Mohon cantumkan No. Invoice [{{ $invoice->invoice_number }}] pada berita transfer dan kirimkan bukti ke finance@agungtrans.co.id.</em></small>
-                </div>
-            </td>
-            <td width="45%" style="vertical-align: top;">
-                <table class="total-box">
-                    <tr>
-                        <td class="font-bold">Subtotal:</td>
-                        <td class="text-right font-bold">Rp {{ number_format($invoice->subtotal_idr, 0, ',', '.') }}</td>
-                    </tr>
-                    @if((float) ($invoice->ppn_jasa_idr ?? 0) > 0)
-                        <tr>
-                            <td class="font-bold">PPN ({{ number_format((float) ($invoice->ppn_rate_pct ?? 1.1), 1) }}%):</td>
-                            <td class="text-right">Rp {{ number_format($invoice->ppn_jasa_idr, 0, ',', '.') }}</td>
+        <!-- Payment Instructions + Totals Summary -->
+        <table class="bottom-grid">
+            <tr>
+                <td width="56%" class="payment-note">
+                    <div class="payment-comm">
+                        Payment Communication: <strong>{{ $invoiceNo }}</strong>
+                    </div>
+                    <div>Please Make Your Payment to</div>
+                    <div>BCA, Agung Trans Solusindo 288-8805-333</div>
+                    <div>MANDIRI, Agung Trans Solusindo 118-00156-94481</div>
+                </td>
+                <td width="44%">
+                    <table class="summary-table">
+                        <tr class="sum-odd">
+                            <td>Untaxed Amount</td>
+                            <td class="text-right">Rp {{ number_format((float) ($invoice->subtotal_idr ?? 0), 2, '.', ',') }}</td>
                         </tr>
-                    @endif
-                    <tr class="grand-total">
-                        <td style="padding: 8px;">TOTAL TAGIHAN:</td>
-                        <td class="text-right" style="padding: 8px;">Rp {{ number_format($invoice->total_tagihan_idr, 0, ',', '.') }}</td>
-                    </tr>
-                    @if((float) ($invoice->deposit_deducted_idr ?? 0) > 0)
-                        <tr>
-                            <td class="font-bold">Potongan Deposit:</td>
-                            <td class="text-right font-bold">Rp {{ number_format($invoice->deposit_deducted_idr, 0, ',', '.') }}</td>
+                        <tr class="sum-even">
+                            <td>Taxes</td>
+                            <td class="text-right">Rp {{ number_format((float) ($invoice->ppn_jasa_idr ?? 0), 2, '.', ',') }}</td>
                         </tr>
-                    @endif
-                    <tr>
-                        <td class="font-bold">Sisa Tagihan:</td>
-                        <td class="text-right font-bold">Rp {{ number_format($invoice->sisa_tagihan_idr ?? $invoice->total_tagihan_idr, 0, ',', '.') }}</td>
-                    </tr>
-                </table>
-            </td>
-        </tr>
-    </table>
+                        <tr class="sum-total">
+                            <td>Total</td>
+                            <td class="text-right">Rp {{ number_format((float) ($invoice->total_tagihan_idr ?? 0), 2, '.', ',') }}</td>
+                        </tr>
+                        @if((float) ($invoice->deposit_deducted_idr ?? 0) > 0)
+                            <tr class="sum-even">
+                                <td>Deposit Deducted</td>
+                                <td class="text-right">Rp {{ number_format((float) $invoice->deposit_deducted_idr, 2, '.', ',') }}</td>
+                            </tr>
+                            <tr class="sum-odd">
+                                <td style="font-weight: 700;">Amount Due</td>
+                                <td class="text-right" style="font-weight: 700;">Rp {{ number_format((float) ($invoice->sisa_tagihan_idr ?? $invoice->total_tagihan_idr ?? 0), 2, '.', ',') }}</td>
+                            </tr>
+                        @endif
+                    </table>
+                </td>
+            </tr>
+        </table>
+    </div>
 
-    <!-- Tanda Tangan Resmi -->
-    <table style="width: 100%; margin-top: 25px;">
-        <tr>
-            <td width="60%">
-                <div style="font-size: 8pt; color: #475569;">
-                    Status Pembayaran: <strong style="color: {{ $invoice->status === 'PAID' ? '#16a34a' : '#d97706' }};">{{ $invoice->status }}</strong><br>
-                    Invoice ini dicetak secara sah melalui Sistem PATS_CEISA ERP.
-                </div>
-            </td>
-            <td width="40%" class="text-center">
-                Jakarta, {{ $invoice->invoice_date->translatedFormat('d F Y') }}<br>
-                <strong>Finance & Billing Department</strong><br>
-                <strong>PT AGUNG TRANS SOLUSINDO</strong><br><br><br><br>
-                ( <u>DEWI KURNIAWATI, S.E.</u> )<br>
-                <small>Finance Manager</small>
-            </td>
-        </tr>
-    </table>
+    <!-- Bottom Footer Banner with Smooth Wave -->
+    <div class="footer-banner">
+        <img src="{{ $bottomWaveUri }}" alt="" class="footer-wave-img">
+        <div class="footer-body">
+            <div>Call Us at 02138882136 or admin@agungtranssolusindo.com</div>
+            <div class="footer-page">Page 1 / 1</div>
+        </div>
+    </div>
+</div>
 
 </body>
 </html>

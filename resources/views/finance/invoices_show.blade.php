@@ -343,13 +343,13 @@ window.invoiceShowApp = function invoiceShowApp() {
                 </h3>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-slate-600 dark:text-slate-300">
                     <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-[#2C2C2E] border border-slate-100 dark:border-white/5">
-                        <div class="font-bold text-slate-900 dark:text-white">BANK MANDIRI (KCP Tanjung Priok)</div>
-                        <div class="text-base font-mono font-bold text-slate-800 dark:text-white my-1 tabular-nums">120-00-1928374-1</div>
+                        <div class="font-bold text-slate-900 dark:text-white">BANK CENTRAL ASIA (BCA)</div>
+                        <div class="text-base font-mono font-bold text-slate-800 dark:text-white my-1 tabular-nums">288-8805-333</div>
                         <div class="text-[11px] text-slate-500 dark:text-slate-400">Atas Nama: <strong>PT AGUNG TRANS SOLUSINDO</strong></div>
                     </div>
                     <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-[#2C2C2E] border border-slate-100 dark:border-white/5">
-                        <div class="font-bold text-slate-900 dark:text-white">BANK CENTRAL ASIA (KCU Enggano)</div>
-                        <div class="text-base font-mono font-bold text-slate-800 dark:text-white my-1 tabular-nums">084-3928172</div>
+                        <div class="font-bold text-slate-900 dark:text-white">BANK MANDIRI</div>
+                        <div class="text-base font-mono font-bold text-slate-800 dark:text-white my-1 tabular-nums">118-00156-94481</div>
                         <div class="text-[11px] text-slate-500 dark:text-slate-400">Atas Nama: <strong>PT AGUNG TRANS SOLUSINDO</strong></div>
                     </div>
                 </div>
