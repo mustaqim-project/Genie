@@ -19,7 +19,7 @@
     ];
 @endphp
 
-<div class="bg-white rounded-2xl border border-slate-200/80 p-4 sm:p-5 shadow-xs mb-6">
+<div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-slate-200/80 p-4 sm:p-5 shadow-xs mb-6">
     <div class="flex items-center justify-between mb-4 flex-wrap gap-2">
         <div class="flex items-center space-x-2">
             <span class="text-sm font-bold text-slate-900 tracking-tight">Tahapan Alur Kerja Proyek</span>

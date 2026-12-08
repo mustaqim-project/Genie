@@ -382,7 +382,7 @@
                             @canany(['finance.manage', 'accounting.manage'])
                             <button type="button" @click="editTaxRule = {{ \Illuminate\Support\Js::from(['id'=>$tr->id,'tax_type'=>$tr->tax_type,'rate_pct'=>(float)$tr->rate_pct,'tax_base_description'=>$tr->tax_base_description,'effective_from'=>$tr->effective_from?->format('Y-m-d'),'effective_until'=>$tr->effective_until?->format('Y-m-d') ?? '','regulatory_reference'=>$tr->regulatory_reference]) }}" class="btn-apple-gray !py-1 !px-2 !text-[11px]">Edit</button>
                             <form action="{{ route('finance.tax.rules.toggle', $tr->id) }}" method="POST" class="inline-block">@csrf @method('PATCH')<button type="submit" class="btn-apple-gray !py-1 !px-2 !text-[11px]">{{ $tr->is_active ? 'Nonaktifkan' : 'Aktifkan' }}</button></form>
-                            <form action="{{ route('finance.tax.rules.destroy', $tr->id) }}" method="POST" class="inline-block" onsubmit="return confirm('Hapus aturan pajak {{ $tr->tax_type }}?');">@csrf @method('DELETE')<button type="submit" class="btn-apple-gray !py-1 !px-2 !text-[11px] text-rose-600">Hapus</button></form>
+                            <form action="{{ route('finance.tax.rules.destroy', $tr->id) }}" method="POST" class="inline-block" onsubmit="return confirmSweetAlert(event, 'Hapus aturan pajak {{ $tr->tax_type }}?', { isDanger: true, confirmText: 'Ya, Lanjutkan' });">@csrf @method('DELETE')<button type="submit" class="btn-apple-gray !py-1 !px-2 !text-[11px] text-rose-600">Hapus</button></form>
                             @endcanany
                         </td>
                     </tr>
@@ -432,7 +432,7 @@
                         <td class="py-3 px-4 text-right whitespace-nowrap space-x-1">
                             @canany(['finance.manage', 'accounting.manage'])
                             <button type="button" @click="editExRate = {{ \Illuminate\Support\Js::from(['id'=>$er->id,'kode_valuta'=>$er->kode_valuta,'nilai_kurs'=>(float)$er->nilai_kurs,'tanggal_mulai'=>$er->tanggal_mulai?->format('Y-m-d'),'tanggal_selesai'=>$er->tanggal_selesai?->format('Y-m-d'),'nomor_kmk'=>$er->nomor_kmk ?? '']) }}" class="btn-apple-gray !py-1 !px-2 !text-[11px]">Edit</button>
-                            <form action="{{ route('finance.tax.exchange-rates.destroy', $er->id) }}" method="POST" class="inline-block" onsubmit="return confirm('Hapus kurs {{ $er->kode_valuta }}?');">@csrf @method('DELETE')<button type="submit" class="btn-apple-gray !py-1 !px-2 !text-[11px] text-rose-600">Hapus</button></form>
+                            <form action="{{ route('finance.tax.exchange-rates.destroy', $er->id) }}" method="POST" class="inline-block" onsubmit="return confirmSweetAlert(event, 'Hapus kurs {{ $er->kode_valuta }}?', { isDanger: true, confirmText: 'Ya, Lanjutkan' });">@csrf @method('DELETE')<button type="submit" class="btn-apple-gray !py-1 !px-2 !text-[11px] text-rose-600">Hapus</button></form>
                             @endcanany
                         </td>
                     </tr>

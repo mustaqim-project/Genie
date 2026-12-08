@@ -29,14 +29,15 @@
 </head>
 <body>
 
+    @php($company = \App\Support\CompanyProfile::get())
     <table class="header-table">
         <tr>
             <td style="width: 55%;">
-                <div class="company-name">GENIE BONDED ZONE &amp; LOGISTICS ERP</div>
+                <div class="company-name">{{ $company['name'] }}</div>
                 <div class="company-sub">
                     PENGELUARAN DOKUMEN PABEAN TRANSFER ANTAR KAWASAN BERIKAT / GUDANG BERIKAT<br>
-                    Fasilitas Kepabeanan TPB &amp; Subkontrak Industri Manufaktur<br>
-                    Telp: (021) 8934-8800 | Email: bonded@cooca.id
+                    {{ $company['address'] }}<br>
+                    Telp: {{ $company['phone'] }} | Email: {{ $company['email'] }} | NPWP: {{ $company['npwp'] }}
                 </div>
             </td>
             <td style="width: 45%;" class="doc-title">
@@ -56,8 +57,8 @@
                 <div class="info-card">
                     <h4>Pabrik Pengirim (Kawasan Berikat Asal)</h4>
                     <div style="font-size: 12px; font-weight: bold; color: #0f172a;">{{ $shipment->client->name ?? 'PT PENGIRIM KB' }}</div>
-                    <div>Alamat Asal: {{ $shipment->client->address ?? 'Kawasan Industri MM2100 Cikarang' }}</div>
-                    <div>Izin TPB / Skep: <b>SKEP-KB-8821/WBC.07/2024</b></div>
+                    <div>Alamat Asal: {{ $shipment->client->address ?? '-' }}</div>
+                    <div>Izin TPB / Skep: <b>{{ $shipment->client->skep_tpb ?? $shipment->skep_tpb ?? '-' }}</b></div>
                 </div>
             </td>
             <td style="width: 2%;"></td>

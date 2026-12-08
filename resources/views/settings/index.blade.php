@@ -98,7 +98,7 @@
     <!-- TAB 1: MANAJEMEN PENGGUNA -->
     <div x-show="activeTab === 'users'" class="space-y-6">
         <!-- Actions & Summary -->
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white dark:bg-[#1C1C1E] p-4 rounded-2xl border border-slate-200/80 shadow-sm">
             <div class="flex items-center space-x-3 text-xs text-slate-500">
                 <span>Total: <strong class="text-slate-800">{{ $users->total() }} Pengguna</strong></span>
                 <span class="text-slate-300">/</span>
@@ -115,7 +115,7 @@
         </div>
 
         <!-- Users Table -->
-        <div class="bg-white rounded-3xl border border-slate-200/80 shadow-sm overflow-hidden">
+        <div class="bg-white dark:bg-[#1C1C1E] rounded-3xl border border-slate-200/80 shadow-sm overflow-hidden">
             <div class="overflow-x-auto">
                 <table class="w-full text-left text-xs">
                     <thead class="bg-slate-50 text-slate-600 font-semibold border-b border-slate-100">
@@ -157,7 +157,7 @@
                                 <td class="py-3.5 px-4">
                                     <form action="{{ route('setting.user-role', $u->id) }}" method="POST" class="flex items-center space-x-1.5">
                                         @csrf
-                                        <select name="role_id" onchange="this.form.submit()" class="px-2 py-1 text-xs rounded-lg border border-slate-200 bg-white font-semibold font-mono text-slate-700 focus:ring-1 focus:ring-brand-500">
+                                        <select name="role_id" onchange="this.form.submit()" class="px-2 py-1 text-xs rounded-lg border border-slate-200 bg-white dark:bg-[#2C2C2E] font-semibold font-mono text-slate-700 focus:ring-1 focus:ring-brand-500">
                                             @foreach($roles as $r)
                                                 <option value="{{ $r->id }}" {{ $u->hasRole($r->code) ? 'selected' : '' }}>
                                                     [{{ $r->code }}] {{ $r->name }}
@@ -232,7 +232,7 @@
 
     <!-- TAB 2: MATRIKS HAK AKSES PER PERAN -->
     <div x-show="activeTab === 'matrix'" class="space-y-6">
-        <div class="bg-white rounded-3xl border border-slate-200/80 p-6 shadow-sm">
+        <div class="bg-white dark:bg-[#1C1C1E] rounded-3xl border border-slate-200/80 p-6 shadow-sm">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
                 <div>
                     <h2 class="text-base font-bold text-slate-900">Matriks Hak Akses Dinamis (12 Peran Resmi)</h2>
@@ -296,7 +296,7 @@
                         @csrf
                         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                             @foreach($permissions as $moduleName => $perms)
-                                <div class="p-4 rounded-2xl border border-slate-200 bg-white shadow-sm">
+                                <div class="p-4 rounded-2xl border border-slate-200 bg-white dark:bg-[#1C1C1E] shadow-sm">
                                     <div class="font-bold text-xs text-slate-900 border-b border-slate-100 pb-2 mb-3 flex items-center justify-between">
                                         <span>{{ $moduleName }}</span>
                                         <span class="text-[11px] text-slate-400 font-mono">{{ count($perms) }} izin</span>
@@ -333,7 +333,7 @@
     <!-- TAB 3: GATEWAY & AUDIT LOGS -->
     <div x-show="activeTab === 'gateway'" class="space-y-6">
         <!-- Tarik & Sinkronisasi Data CEISA 4.0 ke Sistem Genie -->
-        <div class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-sm">
+        <div class="bg-white dark:bg-[#1C1C1E] rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-sm">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5 pb-4 border-b border-slate-100">
                 <div>
                     <h2 class="text-base font-bold text-slate-900">Tarik &amp; Sinkronkan Data dari CEISA 4.0 ke Sistem Genie</h2>
@@ -366,7 +366,7 @@
                 <div class="md:col-span-6">
                     <label for="setting_sync_nomor_aju" class="block text-xs font-bold text-slate-700 mb-1.5">Nomor Aju (26 Digit) <span class="text-red-500">*</span></label>
                     <input type="text" id="setting_sync_nomor_aju" name="nomor_aju" required maxlength="30" placeholder="Contoh: 00002001055520261112000001"
-                           class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-[#0284c7]/20 focus:border-[#0284c7] text-sm font-mono bg-white">
+                           class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-[#0284c7]/20 focus:border-[#0284c7] text-sm font-mono bg-white dark:bg-[#2C2C2E]">
                 </div>
                 <div class="md:col-span-3 flex items-center pb-2.5">
                     <label class="inline-flex items-center space-x-2 cursor-pointer">
@@ -383,7 +383,7 @@
         </div>
 
         <!-- Gateway Configuration Form (Saved to Database, Independent from .env) -->
-        <div class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-sm">
+        <div class="bg-white dark:bg-[#1C1C1E] rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-sm">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 pb-4 border-b border-slate-100">
                 <div>
                     <div class="flex items-center space-x-2">
@@ -452,14 +452,14 @@
                                 <span>Mode Tarik Data Saja (Read-Only — Jangan Kirim Data ke CEISA)</span>
                             </span>
                             <span class="text-[11px] text-slate-600 block mt-0.5">
-                                Jika aktif, Genie memblokir seluruh pengiriman/submit dokumen (<code class="font-mono bg-white px-1 rounded">POST /document</code>) ke server CEISA dan hanya mengizinkan penarikan data (<code class="font-mono bg-white px-1 rounded">GET /status</code>, <code class="font-mono bg-white px-1 rounded">/kurs</code>, <code class="font-mono bg-white px-1 rounded">/tarif-hs</code>).
+                                Jika aktif, Genie memblokir seluruh pengiriman/submit dokumen (<code class="font-mono bg-white dark:bg-[#1C1C1E] px-1 rounded">POST /document</code>) ke server CEISA dan hanya mengizinkan penarikan data (<code class="font-mono bg-white dark:bg-[#1C1C1E] px-1 rounded">GET /status</code>, <code class="font-mono bg-white dark:bg-[#1C1C1E] px-1 rounded">/kurs</code>, <code class="font-mono bg-white dark:bg-[#1C1C1E] px-1 rounded">/tarif-hs</code>).
                             </span>
                         </div>
                     </label>
                 </div>
 
                 <!-- 2. Kredensial Gateway Host to Host (H2H) -->
-                <div class="p-5 rounded-2xl border border-slate-200 bg-white space-y-4">
+                <div class="p-5 rounded-2xl border border-slate-200 bg-white dark:bg-[#1C1C1E] space-y-4">
                     <div class="flex items-center space-x-2 border-b border-slate-100 pb-2">
                         <span class="w-6 h-6 rounded-lg bg-sky-100 text-[#0284c7] flex items-center justify-center text-xs font-bold">1</span>
                         <h3 class="font-bold text-xs text-slate-900 tracking-normal">Kredensial Gateway Host to Host (H2H)</h3>
@@ -467,10 +467,11 @@
 
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs font-mono">
                         <div>
-                            <label class="block font-sans font-semibold text-slate-700 mb-1">API Key Header (<code class="text-[#0284c7]">beacukai-api-key</code>) *</label>
-                            <input type="text" name="ceisa_api_key" 
-                                   value="{{ old('ceisa_api_key', $settings['ceisa_api_key'] ?? config('ceisa.api.api_key')) }}" 
-                                   class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold text-slate-800 focus:ring-2 focus:ring-[#0284c7]" required>
+                            <label class="block font-sans font-semibold text-slate-700 mb-1">API Key Header (<code class="text-[#0284c7]">beacukai-api-key</code>)</label>
+                            <input type="password" name="ceisa_api_key"
+                                   value="" autocomplete="new-password"
+                                   placeholder="{{ !empty($secretStatus['ceisa_api_key']) ? '•••••••• (Sudah tersimpan — kosongkan jika tidak diubah)' : 'Masukkan API Key CEISA 4.0' }}"
+                                   class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold text-slate-800 focus:ring-2 focus:ring-[#0284c7]">
                         </div>
                         <div>
                             <label class="block font-sans font-semibold text-slate-700 mb-1">Application ID *</label>
@@ -494,10 +495,10 @@
                                    class="w-full px-3 py-2 rounded-xl border border-slate-300 text-slate-800 focus:ring-2 focus:ring-[#0284c7]" required>
                         </div>
                         <div>
-                            <label class="block font-sans font-semibold text-slate-700 mb-1">Password Akun API DJBC *</label>
-                            <input type="password" name="ceisa_password" 
-                                   value="{{ old('ceisa_password', $settings['ceisa_password'] ?? config('ceisa.api.password')) }}" 
-                                   placeholder="Masukkan password akun DJBC"
+                            <label class="block font-sans font-semibold text-slate-700 mb-1">Password Akun API DJBC</label>
+                            <input type="password" name="ceisa_password"
+                                   value="" autocomplete="new-password"
+                                   placeholder="{{ !empty($secretStatus['ceisa_password']) ? '•••••••• (Sudah tersimpan — kosongkan jika tidak diubah)' : 'Masukkan password akun DJBC' }}"
                                    class="w-full px-3 py-2 rounded-xl border border-slate-300 text-slate-800 focus:ring-2 focus:ring-[#0284c7]">
                         </div>
                     </div>
@@ -525,7 +526,7 @@
                 </div>
 
                 <!-- 3. Profil Entitas Perusahaan Terdaftar DJBC -->
-                <div class="p-5 rounded-2xl border border-slate-200 bg-white space-y-4">
+                <div class="p-5 rounded-2xl border border-slate-200 bg-white dark:bg-[#1C1C1E] space-y-4">
                     <div class="flex items-center space-x-2 border-b border-slate-100 pb-2">
                         <span class="w-6 h-6 rounded-lg bg-indigo-100 text-indigo-700 flex items-center justify-center text-xs font-bold">2</span>
                         <h3 class="font-bold text-xs text-slate-900 tracking-normal">Profil Entitas Perusahaan Terdaftar DJBC</h3>
@@ -587,37 +588,37 @@
                     </div>
 
                     @php
-                        $webhookSecret = $settings['ceisa_webhook_secret'] ?? $config['api']['webhook_secret'] ?? '';
+                        $hasWebhookSecret = !empty($secretStatus['ceisa_webhook_secret']);
                         $callbackBaseUrl = url('/api/v1/ceisa/webhook');
-                        $callbackFullUrl = !empty($webhookSecret) ? $callbackBaseUrl . '?token=' . urlencode($webhookSecret) : $callbackBaseUrl;
+                        $callbackDisplayUrl = $hasWebhookSecret ? $callbackBaseUrl . '?token=<WEBHOOK_SECRET>' : $callbackBaseUrl;
                     @endphp
 
                     <div>
                         <label for="ceisa_webhook_secret" class="block text-xs font-bold text-slate-700 mb-1.5">Token Keamanan Callback Webhook (Opsional)</label>
-                        <input type="text" id="ceisa_webhook_secret" name="ceisa_webhook_secret"
-                               value="{{ old('ceisa_webhook_secret', $webhookSecret) }}"
-                               placeholder="Kosongkan jika tanpa token, atau isi secret key agar endpoint hanya menerima request valid"
-                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-[#0284c7]/20 focus:border-[#0284c7] text-sm font-mono bg-white">
+                        <input type="password" id="ceisa_webhook_secret" name="ceisa_webhook_secret"
+                               value="" autocomplete="new-password"
+                               placeholder="{{ $hasWebhookSecret ? '•••••••• (Sudah tersimpan — kosongkan jika tidak diubah)' : 'Isi secret key baru agar endpoint hanya menerima request valid' }}"
+                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-[#0284c7]/20 focus:border-[#0284c7] text-sm font-mono bg-white dark:bg-[#1C1C1E]">
                         <p class="text-[11px] text-slate-500 mt-1">Jika diisi, sistem CEISA harus mengirimkan token ini via header <code class="font-mono bg-slate-100 px-1 rounded">X-CEISA-Webhook-Secret</code>, header <code class="font-mono bg-slate-100 px-1 rounded">X-Webhook-Token</code>, atau query parameter <code class="font-mono bg-slate-100 px-1 rounded">?token=...</code>.</p>
                     </div>
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs font-mono">
-                        <div class="p-3.5 rounded-xl bg-white border border-slate-200">
+                        <div class="p-3.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-slate-200">
                             <span class="text-slate-400 block font-sans text-[11px] mb-1 font-semibold">IP Public Server (Untuk Form Whitelist DJBC):</span>
-                            <span class="font-bold text-slate-900 text-sm block">125.161.95.178</span>
-                            <p class="text-[11px] font-sans text-slate-500 mt-1">Masukkan IP ini (atau IP Statis VPS Anda jika sudah di Cloud) ke kolom whitelist portal DJBC.</p>
+                            <span class="font-bold text-slate-900 text-sm block">{{ config('ceisa.whitelist_ip') ?: (request()->server('SERVER_ADDR') ?: 'Konfigurasikan CEISA_WHITELIST_IP di server') }}</span>
+                            <p class="text-[11px] font-sans text-slate-500 mt-1">Masukkan IP statis VPS/server produksi Anda ke kolom whitelist portal DJBC.</p>
                         </div>
 
-                        <div class="p-3.5 rounded-xl bg-white border border-slate-200" x-data="{ copied: false }">
+                        <div class="p-3.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-slate-200" x-data="{ copied: false }">
                             <span class="text-slate-400 block font-sans text-[11px] mb-1 font-semibold">Webhook URL Callback DJBC (Real-Time, POST JSON):</span>
                             <div class="flex items-center space-x-2">
-                                <span class="font-bold text-[#0284c7] text-xs truncate select-all">{{ $callbackFullUrl }}</span>
-                                <button type="button" @click="navigator.clipboard.writeText('{{ $callbackFullUrl }}'); copied = true; setTimeout(() => copied = false, 2000)" 
+                                <span class="font-bold text-[#0284c7] text-xs truncate select-all">{{ $callbackDisplayUrl }}</span>
+                                <button type="button" @click="navigator.clipboard.writeText('{{ $callbackBaseUrl }}'); copied = true; setTimeout(() => copied = false, 2000)" 
                                         class="px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold font-sans cursor-pointer shrink-0">
-                                    <span x-text="copied ? '✓ Tersalin' : 'Salin'">Salin</span>
+                                    <span x-text="copied ? '✓ Tersalin' : 'Salin Base URL'">Salin Base URL</span>
                                 </button>
                             </div>
-                            <p class="text-[11px] font-sans text-slate-500 mt-1">Salin URL ini ke kolom <em>Webhook / Callback URL</em> pada portal CEISA 4.0 untuk menerima notifikasi status/SPPB/NPE otomatis.</p>
+                            <p class="text-[11px] font-sans text-slate-500 mt-1">Gunakan URL callback ini pada portal CEISA 4.0 untuk menerima notifikasi status/SPPB/NPE otomatis{{ $hasWebhookSecret ? ' (sertakan header/token rahasia).' : '.' }}</p>
                         </div>
                     </div>
                 </div>
@@ -635,7 +636,7 @@
         </div>
 
         <!-- Audit Logs Table -->
-        <div class="bg-white rounded-3xl border border-slate-200/80 shadow-sm overflow-hidden">
+        <div class="bg-white dark:bg-[#1C1C1E] rounded-3xl border border-slate-200/80 shadow-sm overflow-hidden">
             <div class="p-4 border-b border-slate-100 flex items-center justify-between">
                 <h2 class="font-bold text-xs text-slate-800 tracking-normal">
                     Log Audit Interaksi Gateway CEISA Terbaru
@@ -711,18 +712,18 @@
                 </div>
 
                 <div class="flex flex-wrap items-center gap-3">
-                    <div class="bg-white/10 backdrop-blur-md px-3.5 py-2 rounded-2xl border border-white/10 text-right">
+                    <div class="bg-white/10 dark:bg-[#1C1C1E] backdrop-blur-md px-3.5 py-2 rounded-2xl border border-white/10 text-right">
                         <div class="text-[11px] text-slate-400 tracking-normal font-semibold">Tier Pengiriman</div>
                         <div class="text-xs font-bold text-white font-mono">{{ $waSetting->messaging_limit_tier ?? 'TIER_10K' }} (10.000/hari)</div>
                     </div>
-                    <div class="bg-white/10 backdrop-blur-md px-3.5 py-2 rounded-2xl border border-white/10 text-right">
+                    <div class="bg-white/10 dark:bg-[#1C1C1E] backdrop-blur-md px-3.5 py-2 rounded-2xl border border-white/10 text-right">
                         <div class="text-[11px] text-slate-400 tracking-normal font-semibold">Quality Rating</div>
                         <div class="text-xs font-bold text-emerald-400 flex items-center justify-end space-x-1">
                             <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
                             <span>{{ $waSetting->quality_rating ?? 'GREEN (Sangat Baik)' }}</span>
                         </div>
                     </div>
-                    <a href="{{ route('whatsapp.index') }}" class="px-4 py-2.5 rounded-xl bg-white text-slate-900 font-bold text-xs hover:bg-slate-100 transition-colors shadow-sm flex items-center space-x-1.5">
+                    <a href="{{ route('whatsapp.index') }}" class="px-4 py-2.5 rounded-xl bg-white dark:bg-[#1C1C1E] text-slate-900 font-bold text-xs hover:bg-slate-100 transition-colors shadow-sm flex items-center space-x-1.5">
                         <span>Buka WhatsApp Cockpit</span>
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
                     </a>
@@ -734,7 +735,7 @@
         <form action="{{ route('setting.whatsapp.update') }}" method="POST" class="space-y-6">
             @csrf
             
-            <div class="bg-white rounded-3xl border border-slate-200/80 p-6 sm:p-8 shadow-sm">
+            <div class="bg-white dark:bg-[#1C1C1E] rounded-3xl border border-slate-200/80 p-6 sm:p-8 shadow-sm">
                 <div class="flex items-center justify-between pb-4 border-b border-slate-100 mb-6">
                     <div>
                         <h3 class="text-base font-bold text-slate-900">Kredensial Meta Business & WhatsApp Cloud API</h3>
@@ -774,7 +775,8 @@
 
                     <div class="md:col-span-2">
                         <label class="block text-xs font-bold text-slate-700 mb-1.5">Permanent System User Access Token</label>
-                        <input type="password" name="access_token" placeholder="EAABw..." value="{{ $waSetting->access_token ? '••••••••••••••••••••••••••••••••••••••••••••••••' : '' }}"
+                        <input type="password" name="access_token" value="" autocomplete="new-password"
+                            placeholder="{{ !empty($secretStatus['wa_access_token']) ? '•••••••• (Token tersimpan aman — kosongkan jika tidak ingin mengubah)' : 'EAABw...' }}"
                             class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-xs font-mono focus:ring-2 focus:ring-emerald-500 focus:outline-none">
                         <p class="text-[11px] text-slate-400 mt-1">Kosongkan jika tidak ingin mengubah access token permanen Meta yang sudah tersimpan aman.</p>
                     </div>
@@ -790,15 +792,16 @@
 
                     <div>
                         <label class="block text-xs font-bold text-slate-700 mb-1.5">Webhook Verify Token</label>
-                        <input type="text" name="webhook_verify_token" value="{{ old('webhook_verify_token', $waSetting->webhook_verify_token ?? 'agungtrans_waba_secret_2026') }}" required
+                        <input type="password" name="webhook_verify_token" value="" autocomplete="new-password"
+                            placeholder="{{ !empty($secretStatus['wa_webhook_verify_token']) ? '•••••••• (Verify token tersimpan — kosongkan jika tidak diubah)' : 'Masukkan token rahasia verify webhook' }}"
                             class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-xs font-mono focus:ring-2 focus:ring-emerald-500 focus:outline-none">
-                        <p class="text-[11px] text-slate-400 mt-1">Token rahasia verifikasi webhook antara server GENIE dan Meta.</p>
+                        <p class="text-[11px] text-slate-400 mt-1">Token rahasia verifikasi webhook antara server GENIE dan Meta. Kosongkan jika tidak ingin mengubah.</p>
                     </div>
                 </div>
             </div>
 
             <!-- Trigger Otomasi Notifikasi Kargo & Logistik -->
-            <div class="bg-white rounded-3xl border border-slate-200/80 p-6 sm:p-8 shadow-sm">
+            <div class="bg-white dark:bg-[#1C1C1E] rounded-3xl border border-slate-200/80 p-6 sm:p-8 shadow-sm">
                 <div class="flex items-center justify-between pb-4 border-b border-slate-100 mb-6">
                     <div>
                         <h3 class="text-base font-bold text-slate-900">Trigger Otomasi Notifikasi Kargo & Kepabeanan</h3>
@@ -869,7 +872,7 @@
 
     <!-- TAB 5: KONEKSI MEDIA SOSIAL RESMI -->
     <div x-show="activeTab === 'social'" class="space-y-6" x-cloak>
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-6 rounded-3xl border border-slate-200/80 shadow-sm">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white dark:bg-[#1C1C1E] p-6 rounded-3xl border border-slate-200/80 shadow-sm">
             <div>
                 <h2 class="text-base font-bold text-slate-900">Koneksi Akun Media Sosial Resmi Perusahaan</h2>
                 <p class="text-xs text-slate-500 mt-0.5">Kelola saluran media sosial resmi PT Agung Trans Logistics untuk publikasi konten kargo dan integrasi pesan masuk.</p>
@@ -902,7 +905,7 @@
                     ];
                     $theme = $platformColors[$acc->platform] ?? ['bg' => 'bg-slate-50 text-slate-700 border-slate-200', 'badge' => 'bg-slate-600'];
                 @endphp
-                <div class="bg-white rounded-3xl border border-slate-200/80 p-5 shadow-sm flex flex-col justify-between hover:border-slate-300 transition-colors">
+                <div class="bg-white dark:bg-[#1C1C1E] rounded-3xl border border-slate-200/80 p-5 shadow-sm flex flex-col justify-between hover:border-slate-300 transition-colors">
                     <div>
                         <div class="flex items-center justify-between mb-4">
                             <span class="inline-flex items-center px-2.5 py-1 rounded-xl text-[11px] font-bold tracking-normal {{ $acc->platform === 'tiktok' ? 'bg-slate-900 text-white' : $theme['bg'] }}">
@@ -951,7 +954,7 @@
                     </div>
                 </div>
             @empty
-                <div class="col-span-4 bg-white rounded-3xl border border-slate-200/80 p-8 text-center">
+                <div class="col-span-4 bg-white dark:bg-[#1C1C1E] rounded-3xl border border-slate-200/80 p-8 text-center">
                     <p class="text-xs text-slate-400 italic">Belum ada akun media sosial yang terhubung.</p>
                 </div>
             @endforelse
@@ -986,7 +989,7 @@
                 </p>
 
                 <div class="mt-6 flex flex-wrap items-center gap-3 text-xs font-mono">
-                    <div class="px-3.5 py-1.5 rounded-xl bg-white/10 backdrop-blur-md border border-white/10">
+                    <div class="px-3.5 py-1.5 rounded-xl bg-white/10 dark:bg-[#1C1C1E] backdrop-blur-md border border-white/10">
                         <span class="text-slate-400">Siklus Aktif:</span>
                         <strong class="text-white ml-1">Senin, {{ now()->startOfWeek(\Carbon\Carbon::MONDAY)->translatedFormat('d F Y') }}</strong>
                     </div>
@@ -999,7 +1002,7 @@
         </div>
 
         <!-- Session Policy Form (Saved to Database, Independent from .env) -->
-        <div class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-sm">
+        <div class="bg-white dark:bg-[#1C1C1E] rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-sm">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 pb-4 border-b border-slate-100">
                 <div>
                     <h3 class="text-base font-bold text-slate-900">Parameter Masa Berlaku & Reset Sesi</h3>
@@ -1225,7 +1228,7 @@
 
         <div class="space-y-6">
             @forelse($rawSettings as $groupName => $groupItems)
-                <div class="bg-white rounded-3xl border border-slate-200/80 p-6 shadow-sm">
+                <div class="bg-white dark:bg-[#1C1C1E] rounded-3xl border border-slate-200/80 p-6 shadow-sm">
                     <div class="flex items-center justify-between border-b border-slate-100 pb-4 mb-4">
                         <div class="flex items-center space-x-2">
                             <span class="px-2.5 py-1 rounded-lg text-xs font-bold tracking-normal bg-sky-50 text-sky-700 border border-sky-200">
@@ -1258,7 +1261,7 @@
                                     </div>
 
                                     <div>
-                                        <textarea name="value" rows="{{ $isJson ? 6 : 2 }}" class="w-full text-xs font-mono rounded-xl border-slate-300 focus:border-sky-500 focus:ring-sky-500 bg-white p-3 shadow-inner">{{ $isJson ? json_encode($decoded, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) : $item->value }}</textarea>
+                                        <textarea name="value" rows="{{ $isJson ? 6 : 2 }}" class="w-full text-xs font-mono rounded-xl border-slate-300 focus:border-sky-500 focus:ring-sky-500 bg-white dark:bg-[#2C2C2E] p-3 shadow-inner">{{ $isJson ? json_encode($decoded, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) : $item->value }}</textarea>
                                         @if($isJson)
                                             <p class="text-[11px] text-slate-400 mt-1">Format JSON terstruktur. Pastikan sintaks JSON valid saat menyimpan.</p>
                                         @endif
@@ -1269,7 +1272,7 @@
                     </div>
                 </div>
             @empty
-                <div class="p-8 text-center text-slate-400 bg-white rounded-3xl border border-slate-200 text-xs">
+                <div class="p-8 text-center text-slate-400 bg-white dark:bg-[#1C1C1E] rounded-3xl border border-slate-200 text-xs">
                     Belum ada parameter yang terdaftar di basis data.
                 </div>
             @endforelse
@@ -1302,7 +1305,7 @@
             @csrf
 
             <!-- 1. PENGATURAN MASTER SURAT JALAN -->
-            <div class="bg-white rounded-3xl border border-slate-200/80 p-6 sm:p-8 shadow-sm">
+            <div class="bg-white dark:bg-[#1C1C1E] rounded-3xl border border-slate-200/80 p-6 sm:p-8 shadow-sm">
                 <div class="flex items-center justify-between pb-4 border-b border-slate-100 mb-6">
                     <div>
                         <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
@@ -1319,7 +1322,7 @@
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
                     <div>
                         <label class="block text-xs font-bold text-slate-700 mb-1.5">Template Surat Jalan Default</label>
-                        <select name="surat_jalan_default_template" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-medium focus:ring-2 focus:ring-emerald-500 focus:outline-none bg-white">
+                        <select name="surat_jalan_default_template" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-medium focus:ring-2 focus:ring-emerald-500 focus:outline-none bg-white dark:bg-[#2C2C2E]">
                             @php $defTpl = \App\Models\SystemSetting::get('surat_jalan_default_template', 'fcl'); @endphp
                             <option value="fcl" {{ $defTpl === 'fcl' ? 'selected' : '' }}>Template 1: Kontainer FCL (Pelabuhan ke Gudang Klien)</option>
                             <option value="lcl" {{ $defTpl === 'lcl' ? 'selected' : '' }}>Template 2: Kargo LCL / Udara (CFS &amp; Air Freight)</option>
@@ -1352,693 +1355,268 @@
                 </div>
             </div>
 
-            <!-- 2. PENGATURAN TEMPLATE & EMAIL RESMI 4 DIVISI (MoM Poin 7) -->
-            <div class="bg-white rounded-3xl border border-slate-200/80 p-6 sm:p-8 shadow-sm space-y-6">
-                <div class="flex items-center justify-between pb-4 border-b border-slate-100">
+            <!-- 2. PENGATURAN AKUN EMAIL RESMI & SMTP PER DIVISI (TERSINKRON DENGAN EMAIL CENTER) -->
+            @php
+                $momAccountsList = collect($emailAccounts ?? [])->map(function ($acc) {
+                    $code = strtolower((string) $acc->code);
+                    return [
+                        'code' => $code,
+                        'title' => $acc->name,
+                        'subtitle' => 'Permission: ' . ($acc->required_permission ?: 'setting.view'),
+                        'from_address' => $acc->email_address,
+                        'from_name' => $acc->display_name,
+                        'reply_to' => $acc->reply_to ?: $acc->email_address,
+                        'subject' => \App\Models\SystemSetting::get("email_{$code}_subject", \App\Services\DivisionMailService::getDivisionConfig($code)['default_subject'] ?? ''),
+                        'is_custom_smtp' => (bool) $acc->is_custom_smtp,
+                        'smtp_host' => $acc->smtp_host ?? '',
+                        'smtp_port' => (int) ($acc->smtp_port ?: 587),
+                        'smtp_encryption' => $acc->smtp_encryption ?: 'tls',
+                        'smtp_username' => $acc->smtp_username ?? '',
+                        'has_password' => !empty($acc->smtp_password),
+                        'is_active' => (bool) $acc->is_active,
+                        'is_imap_enabled' => (bool) $acc->is_imap_enabled,
+                        'connection_status' => (string) ($acc->connection_status ?? 'UNCONFIGURED'),
+                    ];
+                })->values();
+
+                if (!$momAccountsList->contains('code', 'marketing')) {
+                    $mktCfg = \App\Services\DivisionMailService::getDivisionConfig('marketing');
+                    $momAccountsList->push([
+                        'code' => 'marketing',
+                        'title' => 'Marketing & Sales',
+                        'subtitle' => 'Penawaran Harga (Quotation) & Sales Inquiries',
+                        'from_address' => $mktCfg['from_address'],
+                        'from_name' => $mktCfg['from_name'],
+                        'reply_to' => $mktCfg['reply_to'],
+                        'subject' => $mktCfg['default_subject'] ?? '',
+                        'is_custom_smtp' => (bool) ($mktCfg['is_custom_smtp'] ?? false),
+                        'smtp_host' => $mktCfg['smtp_host'] ?? '',
+                        'smtp_port' => (int) ($mktCfg['smtp_port'] ?: 587),
+                        'smtp_encryption' => $mktCfg['smtp_encryption'] ?: 'tls',
+                        'smtp_username' => $mktCfg['smtp_username'] ?? '',
+                        'has_password' => !empty($mktCfg['smtp_password']),
+                        'is_active' => true,
+                        'is_imap_enabled' => false,
+                        'connection_status' => !empty($mktCfg['smtp_host']) ? 'CONFIGURED' : 'UNCONFIGURED',
+                    ]);
+                }
+            @endphp
+            <div class="bg-white dark:bg-[#1C1C1E] rounded-3xl border border-slate-200/80 dark:border-white/10 p-6 sm:p-8 shadow-sm space-y-6">
+                <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-100 dark:border-white/10">
                     <div>
-                        <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
-                            <i data-lucide="mail-check" class="w-5 h-5 text-sky-600"></i>
-                            <span>4 Akun Email Resmi &amp; 4 Server SMTP Dedicated Per Divisi</span>
+                        <h3 class="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                            <i data-lucide="mail-check" class="w-5 h-5 text-sky-600 dark:text-sky-400"></i>
+                            <span>Akun Email Resmi &amp; Server SMTP Dedicated Per Divisi</span>
                         </h3>
-                        <p class="text-xs text-slate-500 mt-0.5">Setiap divisi operasional memiliki identitas pengirim resmi (*From Address*, *From Name*, *Reply-To*) dan koneksi server SMTP mandiri untuk mengisolasi penawaran, penagihan, dokumen, dan dispatch armada.</p>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Tersinkron langsung dua arah dengan <strong>Email Center &rarr; Konfigurasi Akun</strong>. Perubahan di salah satu halaman otomatis memperbarui sumber data yang sama.</p>
                     </div>
-                    <span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-sky-50 text-sky-700 font-mono">
-                        MoM Poin 7 &bull; 4 Divisi Terisolasi
-                    </span>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 font-mono">
+                            {{ $momAccountsList->count() }} Akun Email Tersinkron
+                        </span>
+                        <a href="{{ route('email-center.accounts') }}" class="btn-apple-gray !h-8 !px-3 !text-xs inline-flex items-center gap-1.5">
+                            <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+                            <span>Kelola SMTP &amp; IMAP di Email Center</span>
+                        </a>
+                    </div>
                 </div>
 
                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                    <!-- Kartu 1: Divisi Marketing -->
-                    <div class="p-5 rounded-2xl bg-amber-50/40 border border-amber-200/80 space-y-3.5" x-data="{ 
-                        showSmtp: {{ \App\Models\SystemSetting::get('email_marketing_smtp_custom', 1) ? 'true' : 'false' }},
-                        showPass: false,
-                        isTesting: false,
-                        testMsg: '',
-                        testSuccess: false,
-                        testRecipient: '{{ \App\Models\SystemSetting::get('email_marketing_from_address', 'marketing@agungtrans.co.id') }}',
-                        host: '{{ \App\Models\SystemSetting::get('email_marketing_smtp_host', 'smtp.gmail.com') }}',
-                        port: {{ \App\Models\SystemSetting::get('email_marketing_smtp_port', 587) }},
-                        enc: '{{ \App\Models\SystemSetting::get('email_marketing_smtp_encryption', 'tls') }}',
-                        user: '{{ \App\Models\SystemSetting::get('email_marketing_smtp_username', 'marketing@agungtrans.co.id') }}',
-                        pass: '{{ \App\Models\SystemSetting::get('email_marketing_smtp_password', '') }}',
-                        fromEmail: '{{ \App\Models\SystemSetting::get('email_marketing_from_address', 'marketing@agungtrans.co.id') }}',
-                        fromName: '{{ \App\Models\SystemSetting::get('email_marketing_from_name', 'PT Agung Trans - Marketing & Sales') }}',
-                        testConn() {
-                            this.isTesting = true;
-                            this.testMsg = '';
-                            fetch('{{ route('setting.test-smtp') }}', {
-                                method: 'POST',
-                                headers: {
-                                    'Content-Type': 'application/json',
-                                    'X-CSRF-TOKEN': '{{ csrf_token() }}'
-                                },
-                                body: JSON.stringify({ 
-                                    division: 'marketing',
-                                    test_email: this.testRecipient,
-                                    smtp_host: this.host,
-                                    smtp_port: this.port,
-                                    smtp_encryption: this.enc,
-                                    smtp_username: this.user,
-                                    smtp_password: this.pass,
-                                    from_address: this.fromEmail,
-                                    from_name: this.fromName
-                                })
-                            })
-                            .then(res => res.json())
-                            .then(data => {
-                                this.isTesting = false;
-                                this.testSuccess = data.success;
-                                this.testMsg = data.message;
-                            })
-                            .catch(err => {
-                                this.isTesting = false;
-                                this.testSuccess = false;
-                                this.testMsg = 'Gagal menghubungi endpoint: ' + err.message;
-                            });
-                        }
-                    }">
-                        <div class="flex items-center justify-between">
-                            <div class="flex items-center gap-2">
-                                <div class="w-8 h-8 rounded-xl bg-amber-500/20 text-amber-700 flex items-center justify-center font-bold text-xs">
-                                    <i data-lucide="badge-dollar-sign" class="w-4 h-4"></i>
+                    @foreach($momAccountsList as $accIdx => $accCard)
+                        @php
+                            $cCode = $accCard['code'];
+                        @endphp
+                        <div class="p-5 rounded-2xl bg-slate-50/70 dark:bg-[#252528] border border-slate-200/80 dark:border-white/10 space-y-3.5"
+                             x-data="{
+                                showSmtp: {{ $accCard['is_custom_smtp'] ? 'true' : 'false' }},
+                                showPass: false,
+                                isTesting: false,
+                                testMsg: '',
+                                testSuccess: false,
+                                testRecipient: @js($accCard['from_address']),
+                                host: @js($accCard['smtp_host']),
+                                port: {{ (int) $accCard['smtp_port'] }},
+                                enc: @js($accCard['smtp_encryption']),
+                                user: @js($accCard['smtp_username']),
+                                pass: '',
+                                fromEmail: @js($accCard['from_address']),
+                                fromName: @js($accCard['from_name']),
+                                testConn() {
+                                    this.isTesting = true;
+                                    this.testMsg = '';
+                                    const payload = {
+                                        division: @js($cCode),
+                                        test_email: this.testRecipient,
+                                        is_custom_smtp: this.showSmtp,
+                                        smtp_host: this.host,
+                                        smtp_port: this.port,
+                                        smtp_encryption: this.enc,
+                                        smtp_username: this.user,
+                                        from_address: this.fromEmail,
+                                        from_name: this.fromName
+                                    };
+                                    if (this.pass && this.pass.trim() !== '') {
+                                        payload.smtp_password = this.pass;
+                                    }
+                                    fetch('{{ route('setting.test-smtp') }}', {
+                                        method: 'POST',
+                                        headers: {
+                                            'Content-Type': 'application/json',
+                                            'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                                        },
+                                        body: JSON.stringify(payload)
+                                    })
+                                    .then(res => res.json())
+                                    .then(data => {
+                                        this.isTesting = false;
+                                        this.testSuccess = Boolean(data.success);
+                                        this.testMsg = data.message || '';
+                                    })
+                                    .catch(err => {
+                                        this.isTesting = false;
+                                        this.testSuccess = false;
+                                        this.testMsg = 'Gagal menghubungi endpoint: ' + err.message;
+                                    });
+                                }
+                             }">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <div class="flex items-center gap-2.5 min-w-0">
+                                    <div class="w-8 h-8 rounded-xl bg-sky-500/15 text-sky-700 dark:text-sky-300 flex items-center justify-center shrink-0">
+                                        <i data-lucide="mail" class="w-4 h-4"></i>
+                                    </div>
+                                    <div class="min-w-0">
+                                        <h4 class="text-xs font-bold text-slate-900 dark:text-white truncate">{{ $accIdx + 1 }}. {{ $accCard['title'] }}</h4>
+                                        <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">{{ $accCard['subtitle'] }}</p>
+                                    </div>
                                 </div>
-                                <div>
-                                    <h4 class="text-xs font-bold text-slate-900">1. Divisi Marketing &amp; Sales</h4>
-                                    <p class="text-[11px] text-slate-500">Kirim Penawaran Harga (Quotation) &amp; Sales Inquiries</p>
+                                <div class="flex items-center gap-1.5 shrink-0">
+                                    <span class="px-2 py-0.5 rounded-full text-[11px] font-bold font-mono bg-white dark:bg-[#1C1C1E] border border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300">
+                                        {{ strtoupper($cCode) }}
+                                    </span>
+                                    <span class="px-2 py-0.5 rounded-full text-[11px] font-bold {{ $accCard['is_active'] ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : 'bg-slate-200 text-slate-600' }}">
+                                        {{ $accCard['is_active'] ? 'AKTIF' : 'NONAKTIF' }}
+                                    </span>
+                                    <span class="px-2 py-0.5 rounded-full text-[11px] font-bold {{ $accCard['is_imap_enabled'] ? 'bg-blue-500/15 text-blue-700 dark:text-blue-300' : 'bg-slate-200/70 dark:bg-white/10 text-slate-500 dark:text-slate-400' }}">
+                                        IMAP {{ $accCard['is_imap_enabled'] ? 'ON' : 'OFF' }}
+                                    </span>
                                 </div>
-                            </div>
-                            <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">SMTP 1 &bull; Marketing</span>
-                        </div>
-                        <div class="space-y-2.5 text-xs">
-                            <div>
-                                <label class="block font-semibold text-slate-700 mb-1">Email Pengirim Resmi (From Address)</label>
-                                <input type="email" name="email_marketing_from_address" x-model="fromEmail"
-                                       value="{{ \App\Models\SystemSetting::get('email_marketing_from_address', 'marketing@agungtrans.co.id') }}" 
-                                       placeholder="marketing@agungtrans.co.id" 
-                                       class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white font-mono text-xs focus:ring-2 focus:ring-amber-500 focus:outline-none">
-                            </div>
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                                <div>
-                                    <label class="block font-semibold text-slate-700 mb-1">Nama Pengirim (From Name)</label>
-                                    <input type="text" name="email_marketing_from_name" x-model="fromName"
-                                           value="{{ \App\Models\SystemSetting::get('email_marketing_from_name', 'PT Agung Trans - Marketing & Sales') }}" 
-                                           placeholder="PT Agung Trans - Marketing & Sales" 
-                                           class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs focus:ring-2 focus:ring-amber-500 focus:outline-none">
-                                </div>
-                                <div>
-                                    <label class="block font-semibold text-slate-700 mb-1">Reply-To Address</label>
-                                    <input type="email" name="email_marketing_reply_to" 
-                                           value="{{ \App\Models\SystemSetting::get('email_marketing_reply_to', 'marketing@agungtrans.co.id') }}" 
-                                           placeholder="marketing@agungtrans.co.id" 
-                                           class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white font-mono text-xs focus:ring-2 focus:ring-amber-500 focus:outline-none">
-                                </div>
-                            </div>
-                            <div>
-                                <label class="block font-semibold text-slate-700 mb-1">Template Subjek Email</label>
-                                <input type="text" name="email_marketing_subject" 
-                                       value="{{ \App\Models\SystemSetting::get('email_marketing_subject', 'Penawaran Harga Resmi Ekspor Impor - PT Agung Trans Sinergi') }}" 
-                                       class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs focus:ring-2 focus:ring-amber-500 focus:outline-none">
                             </div>
 
-                            <!-- Dedicated SMTP Server Divisi Marketing -->
-                            <div class="pt-3 border-t border-amber-200/70">
-                                <div class="flex items-center justify-between">
-                                    <label class="flex items-center gap-2 cursor-pointer select-none">
-                                        <input type="checkbox" name="email_marketing_smtp_custom" value="1" x-model="showSmtp" class="w-4 h-4 rounded text-amber-600 focus:ring-amber-500 border-slate-300">
-                                        <span class="font-bold text-slate-800 text-[11px]">Dedicated SMTP Server Divisi Marketing</span>
-                                    </label>
-                                    <span class="text-[11px] font-semibold" :class="showSmtp ? 'text-amber-700' : 'text-slate-400'" x-text="showSmtp ? 'Dedicated SMTP Aktif' : 'Default .env'"></span>
+                            <div class="space-y-2.5 text-xs">
+                                <div>
+                                    <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Email Pengirim Resmi (From Address)</label>
+                                    <input type="email" name="email_accounts[{{ $cCode }}][from_address]" x-model="fromEmail"
+                                           value="{{ $accCard['from_address'] }}"
+                                           placeholder="{{ $cCode }}@agungtranssolusindo.com"
+                                           class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#1C1C1E] dark:text-white font-mono text-xs focus:ring-2 focus:ring-[#0284c7] focus:outline-none">
+                                </div>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                    <div>
+                                        <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Nama Pengirim (From Name)</label>
+                                        <input type="text" name="email_accounts[{{ $cCode }}][from_name]" x-model="fromName"
+                                               value="{{ $accCard['from_name'] }}"
+                                               class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#1C1C1E] dark:text-white text-xs focus:ring-2 focus:ring-[#0284c7] focus:outline-none">
+                                    </div>
+                                    <div>
+                                        <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Reply-To Address</label>
+                                        <input type="email" name="email_accounts[{{ $cCode }}][reply_to]"
+                                               value="{{ $accCard['reply_to'] }}"
+                                               class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#1C1C1E] dark:text-white font-mono text-xs focus:ring-2 focus:ring-[#0284c7] focus:outline-none">
+                                    </div>
+                                </div>
+                                <div>
+                                    <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Template Subjek Email</label>
+                                    <input type="text" name="email_accounts[{{ $cCode }}][subject]"
+                                           value="{{ $accCard['subject'] }}"
+                                           class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#1C1C1E] dark:text-white text-xs focus:ring-2 focus:ring-[#0284c7] focus:outline-none">
                                 </div>
 
-                                <div x-show="showSmtp" x-transition class="mt-3 space-y-2.5 p-3.5 rounded-xl bg-white/95 border border-amber-200/80 shadow-xs">
-                                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                                        <div class="sm:col-span-2">
-                                            <label class="block font-semibold text-slate-700 text-[11px] mb-1">SMTP Host *</label>
-                                            <input type="text" name="email_marketing_smtp_host" x-model="host"
-                                                   placeholder="smtp.gmail.com / mail.agungtrans.co.id" 
-                                                   class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white font-mono text-[11px] focus:ring-2 focus:ring-amber-500 focus:outline-none">
-                                        </div>
-                                        <div>
-                                            <label class="block font-semibold text-slate-700 text-[11px] mb-1">Port &amp; Enkripsi *</label>
-                                            <div class="flex gap-1.5">
-                                                <input type="number" name="email_marketing_smtp_port" x-model="port"
-                                                       placeholder="587" 
-                                                       class="w-16 px-2 py-1.5 rounded-lg border border-slate-200 bg-white font-mono text-[11px] focus:ring-2 focus:ring-amber-500 focus:outline-none">
-                                                <select name="email_marketing_smtp_encryption" x-model="enc" class="flex-1 px-1.5 py-1.5 rounded-lg border border-slate-200 bg-white font-mono text-[11px] focus:ring-2 focus:ring-amber-500 focus:outline-none">
-                                                    <option value="tls">TLS</option>
-                                                    <option value="ssl">SSL</option>
-                                                    <option value="none">None</option>
-                                                </select>
+                                <!-- Dedicated SMTP Server -->
+                                <div class="pt-3 border-t border-slate-200/80 dark:border-white/10">
+                                    <div class="flex items-center justify-between">
+                                        <label class="flex items-center gap-2 cursor-pointer select-none">
+                                            <input type="checkbox" name="email_accounts[{{ $cCode }}][smtp_custom]" value="1" x-model="showSmtp" class="w-4 h-4 rounded text-[#0284c7] focus:ring-[#0284c7] border-slate-300">
+                                            <span class="font-bold text-slate-800 dark:text-slate-200 text-[11px]">Dedicated SMTP Server ({{ strtoupper($cCode) }})</span>
+                                        </label>
+                                        <span class="text-[11px] font-semibold" :class="showSmtp ? 'text-[#0284c7] dark:text-sky-400' : 'text-slate-400'" x-text="showSmtp ? 'Dedicated SMTP Aktif' : 'Default .env'"></span>
+                                    </div>
+
+                                    <div x-show="showSmtp" x-transition class="mt-3 space-y-2.5 p-3.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-slate-200/80 dark:border-white/10 shadow-xs">
+                                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                                            <div class="sm:col-span-2">
+                                                <label class="block font-semibold text-slate-700 dark:text-slate-300 text-[11px] mb-1">SMTP Host</label>
+                                                <input type="text" name="email_accounts[{{ $cCode }}][smtp_host]" x-model="host"
+                                                       placeholder="smtp.domain.co.id"
+                                                       class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono text-[11px] focus:ring-2 focus:ring-[#0284c7] focus:outline-none">
+                                            </div>
+                                            <div>
+                                                <label class="block font-semibold text-slate-700 dark:text-slate-300 text-[11px] mb-1">Port &amp; Enkripsi</label>
+                                                <div class="flex gap-1.5">
+                                                    <input type="number" name="email_accounts[{{ $cCode }}][smtp_port]" x-model="port"
+                                                           placeholder="587"
+                                                           class="w-16 px-2 py-1.5 rounded-lg border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono text-[11px] focus:ring-2 focus:ring-[#0284c7] focus:outline-none">
+                                                    <select name="email_accounts[{{ $cCode }}][smtp_encryption]" x-model="enc" class="flex-1 px-1.5 py-1.5 rounded-lg border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono text-[11px] focus:ring-2 focus:ring-[#0284c7] focus:outline-none">
+                                                        <option value="tls">TLS</option>
+                                                        <option value="ssl">SSL</option>
+                                                        <option value="none">None</option>
+                                                    </select>
+                                                </div>
                                             </div>
                                         </div>
-                                    </div>
-                                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                                        <div>
-                                            <label class="block font-semibold text-slate-700 text-[11px] mb-1">SMTP Username / Email Akun *</label>
-                                            <input type="text" name="email_marketing_smtp_username" x-model="user"
-                                                   placeholder="marketing@agungtrans.co.id" 
-                                                   class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white font-mono text-[11px] focus:ring-2 focus:ring-amber-500 focus:outline-none">
-                                        </div>
-                                        <div>
-                                            <label class="block font-semibold text-slate-700 text-[11px] mb-1">SMTP Password / App Password *</label>
-                                            <div class="relative">
-                                                <input :type="showPass ? 'text' : 'password'" name="email_marketing_smtp_password" x-model="pass"
-                                                       placeholder="Kata sandi / App Password" 
-                                                       class="w-full px-2.5 py-1.5 pr-8 rounded-lg border border-slate-200 bg-white font-mono text-[11px] focus:ring-2 focus:ring-amber-500 focus:outline-none">
-                                                <button type="button" @click="showPass = !showPass" class="absolute inset-y-0 right-0 pr-2 flex items-center text-slate-400 hover:text-slate-600">
-                                                    <span class="text-[11px] font-mono" x-text="showPass ? 'Hide' : 'Show'"></span>
-                                                </button>
+                                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                            <div>
+                                                <label class="block font-semibold text-slate-700 dark:text-slate-300 text-[11px] mb-1">SMTP Username / Email Akun</label>
+                                                <input type="text" name="email_accounts[{{ $cCode }}][smtp_username]" x-model="user"
+                                                       placeholder="{{ $accCard['from_address'] }}"
+                                                       class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono text-[11px] focus:ring-2 focus:ring-[#0284c7] focus:outline-none">
+                                            </div>
+                                            <div>
+                                                <label class="block font-semibold text-slate-700 dark:text-slate-300 text-[11px] mb-1">SMTP Password / App Password</label>
+                                                <div class="relative">
+                                                    <input :type="showPass ? 'text' : 'password'" name="email_accounts[{{ $cCode }}][smtp_password]" x-model="pass"
+                                                           value="" autocomplete="new-password"
+                                                           placeholder="{{ $accCard['has_password'] ? 'Tersimpan terenkripsi (kosongkan jika tidak diubah)' : 'Kata sandi / App Password SMTP' }}"
+                                                           class="w-full px-2.5 py-1.5 pr-12 rounded-lg border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono text-[11px] focus:ring-2 focus:ring-[#0284c7] focus:outline-none">
+                                                    <button type="button" @click="showPass = !showPass" class="absolute inset-y-0 right-0 pr-2 flex items-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
+                                                        <span class="text-[11px] font-mono" x-text="showPass ? 'Hide' : 'Show'"></span>
+                                                    </button>
+                                                </div>
                                             </div>
                                         </div>
-                                    </div>
-                                    
-                                    <!-- Bar Uji Coba Real-Time -->
-                                    <div class="pt-2 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                                        <div class="flex items-center gap-1.5 flex-1">
-                                            <span class="text-[11px] text-slate-500 shrink-0">Tes Kirim Ke:</span>
-                                            <input type="email" x-model="testRecipient" placeholder="Email tujuan uji coba" class="flex-1 max-w-xs px-2 py-1 rounded border border-slate-200 font-mono text-[11px] bg-slate-50 focus:bg-white focus:outline-none">
-                                        </div>
-                                        <button type="button" @click="testConn()" :disabled="isTesting" class="px-3 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 disabled:opacity-50 text-white font-bold text-[11px] inline-flex items-center gap-1.5 transition-colors shrink-0">
-                                            <span x-show="isTesting" class="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
-                                            <i data-lucide="send" class="w-3 h-3" x-show="!isTesting"></i>
-                                            <span x-text="isTesting ? 'Menguji...' : 'Tes Koneksi SMTP 1'"></span>
-                                        </button>
-                                    </div>
-                                    <div x-show="testMsg" x-transition class="p-2.5 rounded-lg text-[11px] leading-relaxed" :class="testSuccess ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-rose-50 text-rose-800 border border-rose-200'">
-                                        <p class="font-bold" x-text="testSuccess ? '✓ Koneksi SMTP Marketing Sukses' : '✗ Gagal Terhubung ke SMTP'"></p>
-                                        <p class="text-[11px] mt-0.5" x-text="testMsg"></p>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
 
-                    <!-- Kartu 2: Divisi Finance -->
-                    <div class="p-5 rounded-2xl bg-emerald-50/40 border border-emerald-200/80 space-y-3.5" x-data="{ 
-                        showSmtp: {{ \App\Models\SystemSetting::get('email_finance_smtp_custom', 1) ? 'true' : 'false' }},
-                        showPass: false,
-                        isTesting: false,
-                        testMsg: '',
-                        testSuccess: false,
-                        testRecipient: '{{ \App\Models\SystemSetting::get('email_finance_from_address', 'finance@agungtrans.co.id') }}',
-                        host: '{{ \App\Models\SystemSetting::get('email_finance_smtp_host', 'smtp.gmail.com') }}',
-                        port: {{ \App\Models\SystemSetting::get('email_finance_smtp_port', 587) }},
-                        enc: '{{ \App\Models\SystemSetting::get('email_finance_smtp_encryption', 'tls') }}',
-                        user: '{{ \App\Models\SystemSetting::get('email_finance_smtp_username', 'finance@agungtrans.co.id') }}',
-                        pass: '{{ \App\Models\SystemSetting::get('email_finance_smtp_password', '') }}',
-                        fromEmail: '{{ \App\Models\SystemSetting::get('email_finance_from_address', 'finance@agungtrans.co.id') }}',
-                        fromName: '{{ \App\Models\SystemSetting::get('email_finance_from_name', 'PT Agung Trans - Finance & Billing') }}',
-                        testConn() {
-                            this.isTesting = true;
-                            this.testMsg = '';
-                            fetch('{{ route('setting.test-smtp') }}', {
-                                method: 'POST',
-                                headers: {
-                                    'Content-Type': 'application/json',
-                                    'X-CSRF-TOKEN': '{{ csrf_token() }}'
-                                },
-                                body: JSON.stringify({ 
-                                    division: 'finance',
-                                    test_email: this.testRecipient,
-                                    smtp_host: this.host,
-                                    smtp_port: this.port,
-                                    smtp_encryption: this.enc,
-                                    smtp_username: this.user,
-                                    smtp_password: this.pass,
-                                    from_address: this.fromEmail,
-                                    from_name: this.fromName
-                                })
-                            })
-                            .then(res => res.json())
-                            .then(data => {
-                                this.isTesting = false;
-                                this.testSuccess = data.success;
-                                this.testMsg = data.message;
-                            })
-                            .catch(err => {
-                                this.isTesting = false;
-                                this.testSuccess = false;
-                                this.testMsg = 'Gagal menghubungi endpoint: ' + err.message;
-                            });
-                        }
-                    }">
-                        <div class="flex items-center justify-between">
-                            <div class="flex items-center gap-2">
-                                <div class="w-8 h-8 rounded-xl bg-emerald-500/20 text-emerald-700 flex items-center justify-center font-bold text-xs">
-                                    <i data-lucide="receipt" class="w-4 h-4"></i>
-                                </div>
-                                <div>
-                                    <h4 class="text-xs font-bold text-slate-900">2. Divisi Finance &amp; Billing</h4>
-                                    <p class="text-[11px] text-slate-500">Kirim Tagihan (Invoice Klien), Kwitansi, Deposit</p>
-                                </div>
-                            </div>
-                            <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">SMTP 2 &bull; Finance</span>
-                        </div>
-                        <div class="space-y-2.5 text-xs">
-                            <div>
-                                <label class="block font-semibold text-slate-700 mb-1">Email Pengirim Resmi (From Address)</label>
-                                <input type="email" name="email_finance_from_address" x-model="fromEmail"
-                                       value="{{ \App\Models\SystemSetting::get('email_finance_from_address', 'finance@agungtrans.co.id') }}" 
-                                       placeholder="finance@agungtrans.co.id" 
-                                       class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white font-mono text-xs focus:ring-2 focus:ring-emerald-500 focus:outline-none">
-                            </div>
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                                <div>
-                                    <label class="block font-semibold text-slate-700 mb-1">Nama Pengirim (From Name)</label>
-                                    <input type="text" name="email_finance_from_name" x-model="fromName"
-                                           value="{{ \App\Models\SystemSetting::get('email_finance_from_name', 'PT Agung Trans - Finance & Billing') }}" 
-                                           placeholder="PT Agung Trans - Finance & Billing" 
-                                           class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs focus:ring-2 focus:ring-emerald-500 focus:outline-none">
-                                </div>
-                                <div>
-                                    <label class="block font-semibold text-slate-700 mb-1">Reply-To Address</label>
-                                    <input type="email" name="email_finance_reply_to" 
-                                           value="{{ \App\Models\SystemSetting::get('email_finance_reply_to', 'finance@agungtrans.co.id') }}" 
-                                           placeholder="finance@agungtrans.co.id" 
-                                           class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white font-mono text-xs focus:ring-2 focus:ring-emerald-500 focus:outline-none">
-                                </div>
-                            </div>
-                            <div>
-                                <label class="block font-semibold text-slate-700 mb-1">Template Subjek Email</label>
-                                <input type="text" name="email_finance_subject" 
-                                       value="{{ \App\Models\SystemSetting::get('email_finance_subject', 'Pemberitahuan Tagihan Resmi (Invoice) - PT Agung Trans Sinergi') }}" 
-                                       class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs focus:ring-2 focus:ring-emerald-500 focus:outline-none">
-                            </div>
-
-                            <!-- Dedicated SMTP Server Divisi Finance -->
-                            <div class="pt-3 border-t border-emerald-200/70">
-                                <div class="flex items-center justify-between">
-                                    <label class="flex items-center gap-2 cursor-pointer select-none">
-                                        <input type="checkbox" name="email_finance_smtp_custom" value="1" x-model="showSmtp" class="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 border-slate-300">
-                                        <span class="font-bold text-slate-800 text-[11px]">Dedicated SMTP Server Divisi Finance</span>
-                                    </label>
-                                    <span class="text-[11px] font-semibold" :class="showSmtp ? 'text-emerald-700' : 'text-slate-400'" x-text="showSmtp ? 'Dedicated SMTP Aktif' : 'Default .env'"></span>
-                                </div>
-
-                                <div x-show="showSmtp" x-transition class="mt-3 space-y-2.5 p-3.5 rounded-xl bg-white/95 border border-emerald-200/80 shadow-xs">
-                                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                                        <div class="sm:col-span-2">
-                                            <label class="block font-semibold text-slate-700 text-[11px] mb-1">SMTP Host *</label>
-                                            <input type="text" name="email_finance_smtp_host" x-model="host"
-                                                   placeholder="smtp.gmail.com / mail.agungtrans.co.id" 
-                                                   class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white font-mono text-[11px] focus:ring-2 focus:ring-emerald-500 focus:outline-none">
-                                        </div>
-                                        <div>
-                                            <label class="block font-semibold text-slate-700 text-[11px] mb-1">Port &amp; Enkripsi *</label>
-                                            <div class="flex gap-1.5">
-                                                <input type="number" name="email_finance_smtp_port" x-model="port"
-                                                       placeholder="587" 
-                                                       class="w-16 px-2 py-1.5 rounded-lg border border-slate-200 bg-white font-mono text-[11px] focus:ring-2 focus:ring-emerald-500 focus:outline-none">
-                                                <select name="email_finance_smtp_encryption" x-model="enc" class="flex-1 px-1.5 py-1.5 rounded-lg border border-slate-200 bg-white font-mono text-[11px] focus:ring-2 focus:ring-emerald-500 focus:outline-none">
-                                                    <option value="tls">TLS</option>
-                                                    <option value="ssl">SSL</option>
-                                                    <option value="none">None</option>
-                                                </select>
+                                        <!-- Bar Uji Coba Real-Time -->
+                                        <div class="pt-2 border-t border-slate-100 dark:border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                            <div class="flex items-center gap-1.5 flex-1">
+                                                <span class="text-[11px] text-slate-500 dark:text-slate-400 shrink-0">Tes Kirim Ke:</span>
+                                                <input type="email" x-model="testRecipient" placeholder="Email tujuan uji coba" class="flex-1 max-w-xs px-2 py-1 rounded border border-slate-200 dark:border-white/15 font-mono text-[11px] bg-slate-50 dark:bg-[#2C2C2E] dark:text-white focus:bg-white focus:outline-none">
                                             </div>
+                                            <button type="button" @click="testConn()" :disabled="isTesting" class="btn-apple-filled !h-7 !px-3 !text-[11px] shrink-0">
+                                                <span x-show="isTesting" class="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
+                                                <i data-lucide="send" class="w-3 h-3" x-show="!isTesting"></i>
+                                                <span x-text="isTesting ? 'Menguji...' : 'Tes Koneksi SMTP'"></span>
+                                            </button>
                                         </div>
-                                    </div>
-                                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                                        <div>
-                                            <label class="block font-semibold text-slate-700 text-[11px] mb-1">SMTP Username / Email Akun *</label>
-                                            <input type="text" name="email_finance_smtp_username" x-model="user"
-                                                   placeholder="finance@agungtrans.co.id" 
-                                                   class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white font-mono text-[11px] focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                                        <div x-show="testMsg" x-transition class="p-2.5 rounded-lg text-[11px] leading-relaxed" :class="testSuccess ? 'bg-emerald-50 dark:bg-emerald-950/30 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/40' : 'bg-rose-50 dark:bg-rose-950/30 text-rose-800 dark:text-rose-300 border border-rose-200 dark:border-rose-800/40'">
+                                            <p class="font-bold" x-text="testSuccess ? '✓ Koneksi SMTP Sukses' : '✗ Gagal Terhubung ke SMTP'"></p>
+                                            <p class="text-[11px] mt-0.5" x-text="testMsg"></p>
                                         </div>
-                                        <div>
-                                            <label class="block font-semibold text-slate-700 text-[11px] mb-1">SMTP Password / App Password *</label>
-                                            <div class="relative">
-                                                <input :type="showPass ? 'text' : 'password'" name="email_finance_smtp_password" x-model="pass"
-                                                       placeholder="Kata sandi / App Password" 
-                                                       class="w-full px-2.5 py-1.5 pr-8 rounded-lg border border-slate-200 bg-white font-mono text-[11px] focus:ring-2 focus:ring-emerald-500 focus:outline-none">
-                                                <button type="button" @click="showPass = !showPass" class="absolute inset-y-0 right-0 pr-2 flex items-center text-slate-400 hover:text-slate-600">
-                                                    <span class="text-[11px] font-mono" x-text="showPass ? 'Hide' : 'Show'"></span>
-                                                </button>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    
-                                    <!-- Bar Uji Coba Real-Time -->
-                                    <div class="pt-2 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                                        <div class="flex items-center gap-1.5 flex-1">
-                                            <span class="text-[11px] text-slate-500 shrink-0">Tes Kirim Ke:</span>
-                                            <input type="email" x-model="testRecipient" placeholder="Email tujuan uji coba" class="flex-1 max-w-xs px-2 py-1 rounded border border-slate-200 font-mono text-[11px] bg-slate-50 focus:bg-white focus:outline-none">
-                                        </div>
-                                        <button type="button" @click="testConn()" :disabled="isTesting" class="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-bold text-[11px] inline-flex items-center gap-1.5 transition-colors shrink-0">
-                                            <span x-show="isTesting" class="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
-                                            <i data-lucide="send" class="w-3 h-3" x-show="!isTesting"></i>
-                                            <span x-text="isTesting ? 'Menguji...' : 'Tes Koneksi SMTP 2'"></span>
-                                        </button>
-                                    </div>
-                                    <div x-show="testMsg" x-transition class="p-2.5 rounded-lg text-[11px] leading-relaxed" :class="testSuccess ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-rose-50 text-rose-800 border border-rose-200'">
-                                        <p class="font-bold" x-text="testSuccess ? '✓ Koneksi SMTP Finance Sukses' : '✗ Gagal Terhubung ke SMTP'"></p>
-                                        <p class="text-[11px] mt-0.5" x-text="testMsg"></p>
                                     </div>
                                 </div>
                             </div>
                         </div>
-                    </div>
-
-                    <!-- Kartu 3: Divisi Dokumen Pabean -->
-                    <div class="p-5 rounded-2xl bg-indigo-50/40 border border-indigo-200/80 space-y-3.5" x-data="{ 
-                        showSmtp: {{ \App\Models\SystemSetting::get('email_document_smtp_custom', 1) ? 'true' : 'false' }},
-                        showPass: false,
-                        isTesting: false,
-                        testMsg: '',
-                        testSuccess: false,
-                        testRecipient: '{{ \App\Models\SystemSetting::get('email_document_from_address', 'dokumen@agungtrans.co.id') }}',
-                        host: '{{ \App\Models\SystemSetting::get('email_document_smtp_host', 'smtp.gmail.com') }}',
-                        port: {{ \App\Models\SystemSetting::get('email_document_smtp_port', 587) }},
-                        enc: '{{ \App\Models\SystemSetting::get('email_document_smtp_encryption', 'tls') }}',
-                        user: '{{ \App\Models\SystemSetting::get('email_document_smtp_username', 'dokumen@agungtrans.co.id') }}',
-                        pass: '{{ \App\Models\SystemSetting::get('email_document_smtp_password', '') }}',
-                        fromEmail: '{{ \App\Models\SystemSetting::get('email_document_from_address', 'dokumen@agungtrans.co.id') }}',
-                        fromName: '{{ \App\Models\SystemSetting::get('email_document_from_name', 'PT Agung Trans - Dokumen & Kepabeanan') }}',
-                        testConn() {
-                            this.isTesting = true;
-                            this.testMsg = '';
-                            fetch('{{ route('setting.test-smtp') }}', {
-                                method: 'POST',
-                                headers: {
-                                    'Content-Type': 'application/json',
-                                    'X-CSRF-TOKEN': '{{ csrf_token() }}'
-                                },
-                                body: JSON.stringify({ 
-                                    division: 'document',
-                                    test_email: this.testRecipient,
-                                    smtp_host: this.host,
-                                    smtp_port: this.port,
-                                    smtp_encryption: this.enc,
-                                    smtp_username: this.user,
-                                    smtp_password: this.pass,
-                                    from_address: this.fromEmail,
-                                    from_name: this.fromName
-                                })
-                            })
-                            .then(res => res.json())
-                            .then(data => {
-                                this.isTesting = false;
-                                this.testSuccess = data.success;
-                                this.testMsg = data.message;
-                            })
-                            .catch(err => {
-                                this.isTesting = false;
-                                this.testSuccess = false;
-                                this.testMsg = 'Gagal menghubungi endpoint: ' + err.message;
-                            });
-                        }
-                    }">
-                        <div class="flex items-center justify-between">
-                            <div class="flex items-center gap-2">
-                                <div class="w-8 h-8 rounded-xl bg-indigo-500/20 text-indigo-700 flex items-center justify-center font-bold text-xs">
-                                    <i data-lucide="file-check-2" class="w-4 h-4"></i>
-                                </div>
-                                <div>
-                                    <h4 class="text-xs font-bold text-slate-900">3. Divisi Dokumen Kepabeanan</h4>
-                                    <p class="text-[11px] text-slate-500">Review &amp; Approval Draft PIB/PEB &amp; Billing Bea Cukai</p>
-                                </div>
-                            </div>
-                            <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-indigo-100 text-indigo-800">SMTP 3 &bull; Dokumen</span>
-                        </div>
-                        <div class="space-y-2.5 text-xs">
-                            <div>
-                                <label class="block font-semibold text-slate-700 mb-1">Email Pengirim Resmi (From Address)</label>
-                                <input type="email" name="email_document_from_address" x-model="fromEmail"
-                                       value="{{ \App\Models\SystemSetting::get('email_document_from_address', 'dokumen@agungtrans.co.id') }}" 
-                                       placeholder="dokumen@agungtrans.co.id" 
-                                       class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white font-mono text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none">
-                            </div>
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                                <div>
-                                    <label class="block font-semibold text-slate-700 mb-1">Nama Pengirim (From Name)</label>
-                                    <input type="text" name="email_document_from_name" x-model="fromName"
-                                           value="{{ \App\Models\SystemSetting::get('email_document_from_name', 'PT Agung Trans - Dokumen & Kepabeanan') }}" 
-                                           placeholder="PT Agung Trans - Dokumen & Kepabeanan" 
-                                           class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none">
-                                </div>
-                                <div>
-                                    <label class="block font-semibold text-slate-700 mb-1">Reply-To Address</label>
-                                    <input type="email" name="email_document_reply_to" 
-                                           value="{{ \App\Models\SystemSetting::get('email_document_reply_to', 'dokumen@agungtrans.co.id') }}" 
-                                           placeholder="dokumen@agungtrans.co.id" 
-                                           class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white font-mono text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none">
-                                </div>
-                            </div>
-                            <div>
-                                <label class="block font-semibold text-slate-700 mb-1">Template Subjek Email</label>
-                                <input type="text" name="email_document_subject" 
-                                       value="{{ \App\Models\SystemSetting::get('email_document_subject', 'Konfirmasi & Approval Draft Dokumen Pabean (PIB/PEB)') }}" 
-                                       class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none">
-                            </div>
-
-                            <!-- Dedicated SMTP Server Divisi Dokumen -->
-                            <div class="pt-3 border-t border-indigo-200/70">
-                                <div class="flex items-center justify-between">
-                                    <label class="flex items-center gap-2 cursor-pointer select-none">
-                                        <input type="checkbox" name="email_document_smtp_custom" value="1" x-model="showSmtp" class="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500 border-slate-300">
-                                        <span class="font-bold text-slate-800 text-[11px]">Dedicated SMTP Server Divisi Dokumen</span>
-                                    </label>
-                                    <span class="text-[11px] font-semibold" :class="showSmtp ? 'text-indigo-700' : 'text-slate-400'" x-text="showSmtp ? 'Dedicated SMTP Aktif' : 'Default .env'"></span>
-                                </div>
-
-                                <div x-show="showSmtp" x-transition class="mt-3 space-y-2.5 p-3.5 rounded-xl bg-white/95 border border-indigo-200/80 shadow-xs">
-                                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                                        <div class="sm:col-span-2">
-                                            <label class="block font-semibold text-slate-700 text-[11px] mb-1">SMTP Host *</label>
-                                            <input type="text" name="email_document_smtp_host" x-model="host"
-                                                   placeholder="smtp.gmail.com / mail.agungtrans.co.id" 
-                                                   class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white font-mono text-[11px] focus:ring-2 focus:ring-indigo-500 focus:outline-none">
-                                        </div>
-                                        <div>
-                                            <label class="block font-semibold text-slate-700 text-[11px] mb-1">Port &amp; Enkripsi *</label>
-                                            <div class="flex gap-1.5">
-                                                <input type="number" name="email_document_smtp_port" x-model="port"
-                                                       placeholder="587" 
-                                                       class="w-16 px-2 py-1.5 rounded-lg border border-slate-200 bg-white font-mono text-[11px] focus:ring-2 focus:ring-indigo-500 focus:outline-none">
-                                                <select name="email_document_smtp_encryption" x-model="enc" class="flex-1 px-1.5 py-1.5 rounded-lg border border-slate-200 bg-white font-mono text-[11px] focus:ring-2 focus:ring-indigo-500 focus:outline-none">
-                                                    <option value="tls">TLS</option>
-                                                    <option value="ssl">SSL</option>
-                                                    <option value="none">None</option>
-                                                </select>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                                        <div>
-                                            <label class="block font-semibold text-slate-700 text-[11px] mb-1">SMTP Username / Email Akun *</label>
-                                            <input type="text" name="email_document_smtp_username" x-model="user"
-                                                   placeholder="dokumen@agungtrans.co.id" 
-                                                   class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white font-mono text-[11px] focus:ring-2 focus:ring-indigo-500 focus:outline-none">
-                                        </div>
-                                        <div>
-                                            <label class="block font-semibold text-slate-700 text-[11px] mb-1">SMTP Password / App Password *</label>
-                                            <div class="relative">
-                                                <input :type="showPass ? 'text' : 'password'" name="email_document_smtp_password" x-model="pass"
-                                                       placeholder="Kata sandi / App Password" 
-                                                       class="w-full px-2.5 py-1.5 pr-8 rounded-lg border border-slate-200 bg-white font-mono text-[11px] focus:ring-2 focus:ring-indigo-500 focus:outline-none">
-                                                <button type="button" @click="showPass = !showPass" class="absolute inset-y-0 right-0 pr-2 flex items-center text-slate-400 hover:text-slate-600">
-                                                    <span class="text-[11px] font-mono" x-text="showPass ? 'Hide' : 'Show'"></span>
-                                                </button>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    
-                                    <!-- Bar Uji Coba Real-Time -->
-                                    <div class="pt-2 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                                        <div class="flex items-center gap-1.5 flex-1">
-                                            <span class="text-[11px] text-slate-500 shrink-0">Tes Kirim Ke:</span>
-                                            <input type="email" x-model="testRecipient" placeholder="Email tujuan uji coba" class="flex-1 max-w-xs px-2 py-1 rounded border border-slate-200 font-mono text-[11px] bg-slate-50 focus:bg-white focus:outline-none">
-                                        </div>
-                                        <button type="button" @click="testConn()" :disabled="isTesting" class="px-3 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white font-bold text-[11px] inline-flex items-center gap-1.5 transition-colors shrink-0">
-                                            <span x-show="isTesting" class="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
-                                            <i data-lucide="send" class="w-3 h-3" x-show="!isTesting"></i>
-                                            <span x-text="isTesting ? 'Menguji...' : 'Tes Koneksi SMTP 3'"></span>
-                                        </button>
-                                    </div>
-                                    <div x-show="testMsg" x-transition class="p-2.5 rounded-lg text-[11px] leading-relaxed" :class="testSuccess ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-rose-50 text-rose-800 border border-rose-200'">
-                                        <p class="font-bold" x-text="testSuccess ? '✓ Koneksi SMTP Dokumen Sukses' : '✗ Gagal Terhubung ke SMTP'"></p>
-                                        <p class="text-[11px] mt-0.5" x-text="testMsg"></p>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Kartu 4: Divisi Traffic & Lapangan -->
-                    <div class="p-5 rounded-2xl bg-sky-50/40 border border-sky-200/80 space-y-3.5" x-data="{ 
-                        showSmtp: {{ \App\Models\SystemSetting::get('email_traffic_smtp_custom', 1) ? 'true' : 'false' }},
-                        showPass: false,
-                        isTesting: false,
-                        testMsg: '',
-                        testSuccess: false,
-                        testRecipient: '{{ \App\Models\SystemSetting::get('email_traffic_from_address', 'traffic@agungtrans.co.id') }}',
-                        host: '{{ \App\Models\SystemSetting::get('email_traffic_smtp_host', 'smtp.gmail.com') }}',
-                        port: {{ \App\Models\SystemSetting::get('email_traffic_smtp_port', 587) }},
-                        enc: '{{ \App\Models\SystemSetting::get('email_traffic_smtp_encryption', 'tls') }}',
-                        user: '{{ \App\Models\SystemSetting::get('email_traffic_smtp_username', 'traffic@agungtrans.co.id') }}',
-                        pass: '{{ \App\Models\SystemSetting::get('email_traffic_smtp_password', '') }}',
-                        fromEmail: '{{ \App\Models\SystemSetting::get('email_traffic_from_address', 'traffic@agungtrans.co.id') }}',
-                        fromName: '{{ \App\Models\SystemSetting::get('email_traffic_from_name', 'PT Agung Trans - Traffic & Lapangan') }}',
-                        testConn() {
-                            this.isTesting = true;
-                            this.testMsg = '';
-                            fetch('{{ route('setting.test-smtp') }}', {
-                                method: 'POST',
-                                headers: {
-                                    'Content-Type': 'application/json',
-                                    'X-CSRF-TOKEN': '{{ csrf_token() }}'
-                                },
-                                body: JSON.stringify({ 
-                                    division: 'traffic',
-                                    test_email: this.testRecipient,
-                                    smtp_host: this.host,
-                                    smtp_port: this.port,
-                                    smtp_encryption: this.enc,
-                                    smtp_username: this.user,
-                                    smtp_password: this.pass,
-                                    from_address: this.fromEmail,
-                                    from_name: this.fromName
-                                })
-                            })
-                            .then(res => res.json())
-                            .then(data => {
-                                this.isTesting = false;
-                                this.testSuccess = data.success;
-                                this.testMsg = data.message;
-                            })
-                            .catch(err => {
-                                this.isTesting = false;
-                                this.testSuccess = false;
-                                this.testMsg = 'Gagal menghubungi endpoint: ' + err.message;
-                            });
-                        }
-                    }">
-                        <div class="flex items-center justify-between">
-                            <div class="flex items-center gap-2">
-                                <div class="w-8 h-8 rounded-xl bg-sky-500/20 text-sky-700 flex items-center justify-center font-bold text-xs">
-                                    <i data-lucide="navigation" class="w-4 h-4"></i>
-                                </div>
-                                <div>
-                                    <h4 class="text-xs font-bold text-slate-900">4. Divisi Traffic &amp; Armada Lapangan</h4>
-                                    <p class="text-[11px] text-slate-500">Notifikasi Armada, Posisi Kargo, ETA, SPPB, &amp; Dispatch</p>
-                                </div>
-                            </div>
-                            <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-sky-100 text-sky-800">SMTP 4 &bull; Traffic</span>
-                        </div>
-                        <div class="space-y-2.5 text-xs">
-                            <div>
-                                <label class="block font-semibold text-slate-700 mb-1">Email Pengirim Resmi (From Address)</label>
-                                <input type="email" name="email_traffic_from_address" x-model="fromEmail"
-                                       value="{{ \App\Models\SystemSetting::get('email_traffic_from_address', 'traffic@agungtrans.co.id') }}" 
-                                       placeholder="traffic@agungtrans.co.id" 
-                                       class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white font-mono text-xs focus:ring-2 focus:ring-sky-500 focus:outline-none">
-                            </div>
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                                <div>
-                                    <label class="block font-semibold text-slate-700 mb-1">Nama Pengirim (From Name)</label>
-                                    <input type="text" name="email_traffic_from_name" x-model="fromName"
-                                           value="{{ \App\Models\SystemSetting::get('email_traffic_from_name', 'PT Agung Trans - Traffic & Lapangan') }}" 
-                                           placeholder="PT Agung Trans - Traffic & Lapangan" 
-                                           class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs focus:ring-2 focus:ring-sky-500 focus:outline-none">
-                                </div>
-                                <div>
-                                    <label class="block font-semibold text-slate-700 mb-1">Reply-To Address</label>
-                                    <input type="email" name="email_traffic_reply_to" 
-                                           value="{{ \App\Models\SystemSetting::get('email_traffic_reply_to', 'traffic@agungtrans.co.id') }}" 
-                                           placeholder="traffic@agungtrans.co.id" 
-                                           class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white font-mono text-xs focus:ring-2 focus:ring-sky-500 focus:outline-none">
-                                </div>
-                            </div>
-                            <div>
-                                <label class="block font-semibold text-slate-700 mb-1">Template Subjek Email</label>
-                                <input type="text" name="email_traffic_subject" 
-                                       value="{{ \App\Models\SystemSetting::get('email_traffic_subject', 'Update Status Kargo, Estimasi Kedatangan (ETA) & SPPB') }}" 
-                                       class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs focus:ring-2 focus:ring-sky-500 focus:outline-none">
-                            </div>
-
-                            <!-- Dedicated SMTP Server Divisi Traffic -->
-                            <div class="pt-3 border-t border-sky-200/70">
-                                <div class="flex items-center justify-between">
-                                    <label class="flex items-center gap-2 cursor-pointer select-none">
-                                        <input type="checkbox" name="email_traffic_smtp_custom" value="1" x-model="showSmtp" class="w-4 h-4 rounded text-sky-600 focus:ring-sky-500 border-slate-300">
-                                        <span class="font-bold text-slate-800 text-[11px]">Dedicated SMTP Server Divisi Traffic</span>
-                                    </label>
-                                    <span class="text-[11px] font-semibold" :class="showSmtp ? 'text-sky-700' : 'text-slate-400'" x-text="showSmtp ? 'Dedicated SMTP Aktif' : 'Default .env'"></span>
-                                </div>
-
-                                <div x-show="showSmtp" x-transition class="mt-3 space-y-2.5 p-3.5 rounded-xl bg-white/95 border border-sky-200/80 shadow-xs">
-                                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                                        <div class="sm:col-span-2">
-                                            <label class="block font-semibold text-slate-700 text-[11px] mb-1">SMTP Host *</label>
-                                            <input type="text" name="email_traffic_smtp_host" x-model="host"
-                                                   placeholder="smtp.gmail.com / mail.agungtrans.co.id" 
-                                                   class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white font-mono text-[11px] focus:ring-2 focus:ring-sky-500 focus:outline-none">
-                                        </div>
-                                        <div>
-                                            <label class="block font-semibold text-slate-700 text-[11px] mb-1">Port &amp; Enkripsi *</label>
-                                            <div class="flex gap-1.5">
-                                                <input type="number" name="email_traffic_smtp_port" x-model="port"
-                                                       placeholder="587" 
-                                                       class="w-16 px-2 py-1.5 rounded-lg border border-slate-200 bg-white font-mono text-[11px] focus:ring-2 focus:ring-sky-500 focus:outline-none">
-                                                <select name="email_traffic_smtp_encryption" x-model="enc" class="flex-1 px-1.5 py-1.5 rounded-lg border border-slate-200 bg-white font-mono text-[11px] focus:ring-2 focus:ring-sky-500 focus:outline-none">
-                                                    <option value="tls">TLS</option>
-                                                    <option value="ssl">SSL</option>
-                                                    <option value="none">None</option>
-                                                </select>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                                        <div>
-                                            <label class="block font-semibold text-slate-700 text-[11px] mb-1">SMTP Username / Email Akun *</label>
-                                            <input type="text" name="email_traffic_smtp_username" x-model="user"
-                                                   placeholder="traffic@agungtrans.co.id" 
-                                                   class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white font-mono text-[11px] focus:ring-2 focus:ring-sky-500 focus:outline-none">
-                                        </div>
-                                        <div>
-                                            <label class="block font-semibold text-slate-700 text-[11px] mb-1">SMTP Password / App Password *</label>
-                                            <div class="relative">
-                                                <input :type="showPass ? 'text' : 'password'" name="email_traffic_smtp_password" x-model="pass"
-                                                       placeholder="Kata sandi / App Password" 
-                                                       class="w-full px-2.5 py-1.5 pr-8 rounded-lg border border-slate-200 bg-white font-mono text-[11px] focus:ring-2 focus:ring-sky-500 focus:outline-none">
-                                                <button type="button" @click="showPass = !showPass" class="absolute inset-y-0 right-0 pr-2 flex items-center text-slate-400 hover:text-slate-600">
-                                                    <span class="text-[11px] font-mono" x-text="showPass ? 'Hide' : 'Show'"></span>
-                                                </button>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    
-                                    <!-- Bar Uji Coba Real-Time -->
-                                    <div class="pt-2 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                                        <div class="flex items-center gap-1.5 flex-1">
-                                            <span class="text-[11px] text-slate-500 shrink-0">Tes Kirim Ke:</span>
-                                            <input type="email" x-model="testRecipient" placeholder="Email tujuan uji coba" class="flex-1 max-w-xs px-2 py-1 rounded border border-slate-200 font-mono text-[11px] bg-slate-50 focus:bg-white focus:outline-none">
-                                        </div>
-                                        <button type="button" @click="testConn()" :disabled="isTesting" class="px-3 py-1 rounded-lg bg-sky-600 hover:bg-sky-700 disabled:opacity-50 text-white font-bold text-[11px] inline-flex items-center gap-1.5 transition-colors shrink-0">
-                                            <span x-show="isTesting" class="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
-                                            <i data-lucide="send" class="w-3 h-3" x-show="!isTesting"></i>
-                                            <span x-text="isTesting ? 'Menguji...' : 'Tes Koneksi SMTP 4'"></span>
-                                        </button>
-                                    </div>
-                                    <div x-show="testMsg" x-transition class="p-2.5 rounded-lg text-[11px] leading-relaxed" :class="testSuccess ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-rose-50 text-rose-800 border border-rose-200'">
-                                        <p class="font-bold" x-text="testSuccess ? '✓ Koneksi SMTP Traffic Sukses' : '✗ Gagal Terhubung ke SMTP'"></p>
-                                        <p class="text-[11px] mt-0.5" x-text="testMsg"></p>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
+                    @endforeach
 
                     <!-- Rekening Bank Resmi Finance -->
-                    <div class="lg:col-span-2 p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
-                        <label class="block text-xs font-bold text-slate-800">Rekening Bank Resmi Finance (Tercantum pada Email Penagihan &amp; Faktur Klien)</label>
-                        <p class="text-[11px] text-slate-500">Informasi rekening ini akan secara otomatis disisipkan ke dalam email penagihan resmi yang dikirimkan kepada klien.</p>
-                        <textarea name="email_finance_bank_info" rows="2" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-xs focus:ring-2 focus:ring-sky-500 focus:outline-none">{{ \App\Models\SystemSetting::get('email_finance_bank_info', "Bank Mandiri Cabang Tanjung Perak: 141-00-9876543-2\nBank Central Asia (BCA) KCP Surabaya: 010-8899-771\nAtas Nama: PT GENIE LOGISTIK INDONESIA") }}</textarea>
+                    <div class="lg:col-span-2 p-5 rounded-2xl bg-slate-50 dark:bg-[#252528] border border-slate-200 dark:border-white/10 space-y-2">
+                        <label class="block text-xs font-bold text-slate-800 dark:text-white">Rekening Bank Resmi Finance (Tercantum pada Email Penagihan &amp; Faktur Klien)</label>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400">Informasi rekening ini akan secara otomatis disisipkan ke dalam email penagihan resmi yang dikirimkan kepada klien.</p>
+                        <textarea name="email_finance_bank_info" rows="2" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#1C1C1E] dark:text-white text-xs focus:ring-2 focus:ring-sky-500 focus:outline-none">{{ \App\Models\SystemSetting::get('email_finance_bank_info', "Bank Central Asia (BCA): 288-8805-333\nBank Mandiri: 118-00156-94481\nAtas Nama: PT AGUNG TRANS SOLUSINDO") }}</textarea>
                     </div>
                 </div>
             </div>
 
             <!-- 3. RETENSI ARSIP 10 TAHUN & JADWAL BACKUP -->
-            <div class="bg-white rounded-3xl border border-slate-200/80 p-6 sm:p-8 shadow-sm">
+            <div class="bg-white dark:bg-[#1C1C1E] rounded-3xl border border-slate-200/80 p-6 sm:p-8 shadow-sm">
                 <div class="flex items-center justify-between pb-4 border-b border-slate-100 mb-6">
                     <div>
                         <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
@@ -2083,7 +1661,7 @@
             </div>
 
             <!-- 4. PENGATURAN DEPOSIT KLIEN -->
-            <div class="bg-white rounded-3xl border border-slate-200/80 p-6 sm:p-8 shadow-sm">
+            <div class="bg-white dark:bg-[#1C1C1E] rounded-3xl border border-slate-200/80 p-6 sm:p-8 shadow-sm">
                 <div class="flex items-center justify-between pb-4 border-b border-slate-100 mb-6">
                     <div>
                         <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
@@ -2100,7 +1678,7 @@
                 <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1.5">Keterangan Rekening Penampung Deposit</label>
                     <input type="text" name="deposit_rekening_tujuan" 
-                           value="{{ \App\Models\SystemSetting::get('deposit_rekening_tujuan', 'Bank Mandiri Escrow: 141-00-1122334-5 a.n PT GENIE LOGISTIK INDONESIA (ESCROW)') }}"
+                           value="{{ \App\Models\SystemSetting::get('deposit_rekening_tujuan', 'BCA a/n Agung Trans Solusindo: 288-8805-333 | Mandiri a/n Agung Trans Solusindo: 118-00156-94481') }}"
                            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-amber-500 focus:outline-none">
                     <p class="text-[11px] text-slate-400 mt-1">Rekening ini otomatis disarankan saat staf menginput bukti setoran deposit baru dari klien.</p>
                 </div>
@@ -2141,25 +1719,25 @@
     <div x-show="activeTab === 'feature_modules'" x-cloak class="space-y-6">
         <!-- Quick Links ke Konsol Spesialis -->
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-            <a href="{{ route('settings.roles.index') }}" class="p-4 rounded-2xl bg-white border border-slate-200/80 hover:border-sky-400 transition shadow-xs">
+            <a href="{{ route('settings.roles.index') }}" class="p-4 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-slate-200/80 hover:border-sky-400 transition shadow-xs">
                 <div class="text-xs font-bold text-slate-900">Master Peran RBAC</div>
                 <div class="text-[11px] text-slate-500 mt-0.5">Kelola peran &amp; izin granular</div>
             </a>
-            <a href="{{ route('settings.templates.index') }}" class="p-4 rounded-2xl bg-white border border-slate-200/80 hover:border-sky-400 transition shadow-xs">
+            <a href="{{ route('settings.templates.index') }}" class="p-4 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-slate-200/80 hover:border-sky-400 transition shadow-xs">
                 <div class="text-xs font-bold text-slate-900">Template Dokumen</div>
                 <div class="text-[11px] text-slate-500 mt-0.5">Invoice, Quotation, Surat Jalan</div>
             </a>
-            <a href="{{ route('config.index') }}" class="p-4 rounded-2xl bg-white border border-slate-200/80 hover:border-sky-400 transition shadow-xs">
+            <a href="{{ route('config.index') }}" class="p-4 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-slate-200/80 hover:border-sky-400 transition shadow-xs">
                 <div class="text-xs font-bold text-slate-900">Gateway CEISA 4.0</div>
                 <div class="text-[11px] text-slate-500 mt-0.5">Kredensial DJBC, BTKI &amp; Sinkron</div>
             </a>
-            <a href="{{ route('settings.mcp') }}" class="p-4 rounded-2xl bg-white border border-slate-200/80 hover:border-sky-400 transition shadow-xs">
+            <a href="{{ route('settings.mcp') }}" class="p-4 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-slate-200/80 hover:border-sky-400 transition shadow-xs">
                 <div class="text-xs font-bold text-slate-900">MCP &amp; Asisten AI</div>
                 <div class="text-[11px] text-slate-500 mt-0.5">Token integrasi AI &amp; HS Code</div>
             </a>
         </div>
 
-        <form action="{{ route('setting.features.update') }}" method="POST" class="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-6 space-y-6 text-xs">
+        <form action="{{ route('setting.features.update') }}" method="POST" class="bg-white dark:bg-[#1C1C1E] rounded-3xl border border-slate-200/80 shadow-sm p-6 space-y-6 text-xs">
             @csrf
             <div class="border-b border-slate-100 pb-4">
                 <h3 class="text-sm font-bold text-slate-900">Pusat Pengaturan Modul Bisnis Enterprise</h3>
@@ -2302,7 +1880,7 @@
                         </div>
                         <div>
                             <label class="block text-[11px] font-semibold text-slate-600 mb-1">Google OAuth Client Secret</label>
-                            <input type="password" name="google_calendar_client_secret" value="{{ $featureSettings['google_calendar_client_secret'] }}" placeholder="GOCSPX-..." class="w-full px-3 py-1.5 rounded-xl border border-slate-200 font-mono">
+                            <input type="password" name="google_calendar_client_secret" value="" autocomplete="new-password" placeholder="{{ !empty($secretStatus['google_calendar_client_secret']) ? '•••••••• (Tersimpan — kosongkan jika tetap)' : 'GOCSPX-...' }}" class="w-full px-3 py-1.5 rounded-xl border border-slate-200 font-mono">
                         </div>
                     </div>
                     <p class="text-[11px] text-slate-500">Redirect URI: <code class="bg-slate-200/70 px-1.5 py-0.5 rounded">{{ route('calendar.google.callback') }}</code></p>
@@ -2315,7 +1893,7 @@
                     <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
                         <div>
                             <label class="block text-[11px] font-semibold text-slate-600 mb-1">Provider Marine AIS</label>
-                            <select name="radar_ais_provider" class="w-full px-3 py-1.5 rounded-xl border border-slate-200 bg-white">
+                            <select name="radar_ais_provider" class="w-full px-3 py-1.5 rounded-xl border border-slate-200 bg-white dark:bg-[#2C2C2E]">
                                 <option value="openwaters" {{ $featureSettings['radar_ais_provider'] === 'openwaters' ? 'selected' : '' }}>Open Waters AIS (GRATIS — Tanpa API Key)</option>
                                 <option value="aisstream" {{ $featureSettings['radar_ais_provider'] === 'aisstream' ? 'selected' : '' }}>AISStream.io (Legacy WebSocket)</option>
                                 <option value="datalastic" {{ $featureSettings['radar_ais_provider'] === 'datalastic' ? 'selected' : '' }}>Datalastic Maritime API</option>
@@ -2330,7 +1908,7 @@
                         </div>
                         <div>
                             <label class="block text-[11px] font-semibold text-slate-600 mb-1">Marine AIS API Key / Token</label>
-                            <input type="password" name="radar_ais_api_key" value="{{ $featureSettings['radar_ais_api_key'] }}" placeholder="API Key Provider AIS" class="w-full px-3 py-1.5 rounded-xl border border-slate-200 font-mono">
+                            <input type="password" name="radar_ais_api_key" value="" autocomplete="new-password" placeholder="{{ !empty($secretStatus['radar_ais_api_key']) ? '•••••••• (Tersimpan — kosongkan jika tetap)' : 'API Key Provider AIS' }}" class="w-full px-3 py-1.5 rounded-xl border border-slate-200 font-mono">
                         </div>
                         <div>
                             <label class="block text-[11px] font-semibold text-slate-600 mb-1">Flight Status API URL (Opsional)</label>
@@ -2338,13 +1916,13 @@
                         </div>
                         <div>
                             <label class="block text-[11px] font-semibold text-slate-600 mb-1">Flight Status API Key (Opsional)</label>
-                            <input type="password" name="radar_flight_api_key" value="{{ $featureSettings['radar_flight_api_key'] }}" placeholder="AviationStack / AirLabs Key" class="w-full px-3 py-1.5 rounded-xl border border-slate-200 font-mono">
+                            <input type="password" name="radar_flight_api_key" value="" autocomplete="new-password" placeholder="{{ !empty($secretStatus['radar_flight_api_key']) ? '•••••••• (Tersimpan — kosongkan jika tetap)' : 'AviationStack / AirLabs Key' }}" class="w-full px-3 py-1.5 rounded-xl border border-slate-200 font-mono">
                         </div>
                         <div>
                             <label class="block text-[11px] font-semibold text-slate-600 mb-1">OpenSky Username / Password (Opsional)</label>
                             <div class="grid grid-cols-2 gap-1.5">
                                 <input type="text" name="radar_opensky_username" value="{{ $featureSettings['radar_opensky_username'] }}" placeholder="User" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-200 font-mono">
-                                <input type="password" name="radar_opensky_password" value="{{ $featureSettings['radar_opensky_password'] }}" placeholder="Pass" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-200 font-mono">
+                                <input type="password" name="radar_opensky_password" value="" autocomplete="new-password" placeholder="{{ !empty($secretStatus['radar_opensky_password']) ? '••••••••' : 'Pass' }}" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-200 font-mono">
                             </div>
                         </div>
                     </div>

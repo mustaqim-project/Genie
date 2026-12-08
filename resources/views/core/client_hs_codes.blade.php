@@ -126,6 +126,7 @@
                                 @endif
                             </td>
                             <td class="py-3 px-4 text-center">
+                                @can('document.edit')
                                 <form action="{{ route('core.client-hs-codes.destroy', $rec->id) }}" method="POST" data-confirm="Apakah Anda yakin ingin menghapus referensi HS Code ini?">
                                     @csrf
                                     @method('DELETE')
@@ -133,6 +134,7 @@
                                         <i data-lucide="trash-2" class="w-4 h-4"></i>
                                     </button>
                                 </form>
+                                @endcan
                             </td>
                         </tr>
                     @empty

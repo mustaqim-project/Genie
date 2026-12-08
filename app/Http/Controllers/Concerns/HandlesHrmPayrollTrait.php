@@ -249,6 +249,7 @@ trait HandlesHrmPayrollTrait
     public function showPayslip(Payslip $payslip)
     {
         $payslip->load(['employee', 'run', 'lines']);
+        $payslip->employee?->makeVisible(['nik', 'bank_name', 'bank_account_number', 'bank_account_holder', 'tax_id_npwp']);
         return response()->json($payslip);
     }
 

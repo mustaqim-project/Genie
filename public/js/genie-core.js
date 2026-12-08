@@ -1,3 +1,14 @@
+// Safe HTML Escaper for Dynamic DOM Interpolation
+window.escapeHtml = function(val) {
+    if (val === null || val === undefined) return '';
+    return String(val)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+};
+
 // Currency Formatter with Tabular Numbers
 window.formatCurrency = function(amount, currency = 'IDR') {
     const num = Number(amount) || 0;
@@ -228,7 +239,7 @@ document.addEventListener('submit', function(e) {
 window.alert = function(message) {
     Swal.fire({
         title: 'Informasi',
-        html: typeof message === 'object' ? JSON.stringify(message) : message,
+        text: typeof message === 'object' ? JSON.stringify(message) : String(message ?? ''),
         icon: 'info',
         confirmButtonColor: '#0284c7',
         confirmButtonText: 'Mengerti'

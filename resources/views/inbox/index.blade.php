@@ -76,7 +76,7 @@
     <!-- 3. DUAL-COLUMN INBOX STREAM -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 min-h-[600px]">
         <!-- Col Kiri: Master List (Chat WhatsApp & Interaksi Medsos) -->
-        <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200/80 shadow-xs flex flex-col overflow-hidden">
+        <div class="lg:col-span-5 bg-white dark:bg-[#1C1C1E] rounded-2xl border border-slate-200/80 shadow-xs flex flex-col overflow-hidden">
             <div class="p-4 border-b border-slate-100 flex items-center justify-between">
                 <span class="text-xs font-bold tracking-normal text-slate-400">Daftar Percakapan &amp; Interaksi</span>
                 <span class="text-[11px] font-semibold text-slate-500">{{ $stats['total_inbox'] }} Percakapan Masuk</span>
@@ -149,7 +149,7 @@
         </div>
 
         <!-- Col Kanan: Detail Percakapan & Respon Langsung -->
-        <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200/80 shadow-xs flex flex-col overflow-hidden">
+        <div class="lg:col-span-7 bg-white dark:bg-[#1C1C1E] rounded-2xl border border-slate-200/80 shadow-xs flex flex-col overflow-hidden">
             <!-- Mode 1: WhatsApp Conversation Active -->
             <div x-show="selectedType === 'wa'" class="flex-1 flex flex-col h-full">
                 @php
@@ -176,7 +176,7 @@
                                     <div class="w-7 h-7 rounded-full bg-slate-200 text-slate-700 font-bold text-[11px] flex items-center justify-center shrink-0">
                                         KL
                                     </div>
-                                    <div class="p-3.5 rounded-2xl rounded-tl-sm bg-white border border-slate-200 text-xs shadow-xs text-slate-800">
+                                    <div class="p-3.5 rounded-2xl rounded-tl-sm bg-white dark:bg-[#1C1C1E] border border-slate-200 text-xs shadow-xs text-slate-800">
                                         <p class="whitespace-pre-line leading-relaxed">{{ $msg->body }}</p>
                                         <span class="text-[11px] text-slate-400 font-mono mt-1.5 block text-right">
                                             {{ $msg->created_at ? $msg->created_at->format('H:i') : '' }}
@@ -204,7 +204,7 @@
                 </div>
 
                 <!-- Input Balasan WhatsApp -->
-                <div class="p-3.5 border-t border-slate-100 bg-white">
+                <div class="p-3.5 border-t border-slate-100 bg-white dark:bg-[#1C1C1E]">
                     <form action="{{ route('inbox.whatsapp.send') }}" method="POST" class="flex items-center space-x-2">
                         @csrf
                         <input type="hidden" name="conversation_id" :value="selectedWaId">

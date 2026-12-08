@@ -158,7 +158,9 @@
                             <span class="font-mono font-bold text-slate-900 dark:text-white">{{ $hd->date?->format('d/m/Y') }}</span> — {{ $hd->name }}
                             <span class="ml-1 px-1.5 py-0.5 rounded bg-slate-100 text-[11px]">{{ $hd->kind }}</span>
                         </div>
-                        <form action="{{ route('hrm.ops.holidays.destroy', $hd->id) }}" method="POST" onsubmit="return confirm('Hapus hari libur {{ $hd->name }}?');">@csrf @method('DELETE')<button type="submit" class="text-rose-600 font-bold text-[11px] hover:underline">Hapus</button></form>
+                        @can('hrm.manage')
+                        <form action="{{ route('hrm.ops.holidays.destroy', $hd->id) }}" method="POST" onsubmit="return confirmSweetAlert(event, 'Hapus hari libur {{ $hd->name }}?', { isDanger: true, confirmText: 'Ya, Lanjutkan' });">@csrf @method('DELETE')<button type="submit" class="text-rose-600 font-bold text-[11px] hover:underline">Hapus</button></form>
+                        @endcan
                     </div>
                 @empty
                     <div class="py-4 text-center text-slate-400">Belum ada hari libur terdaftar.</div>
@@ -219,7 +221,9 @@
                 @foreach($leaveBalances ?? [] as $lb)
                 <div class="py-1.5 flex items-center justify-between">
                     <span><strong>{{ $lb->employee?->full_name ?? '-' }}</strong> ({{ $lb->year }} - {{ $lb->kind }}): <strong class="font-mono">{{ $lb->balance }} hari</strong></span>
-                    <form action="{{ route('hrm.ops.leave-balances.destroy', $lb->id) }}" method="POST">@csrf @method('DELETE')<button type="submit" class="text-rose-600 text-[11px] font-bold">Hapus</button></form>
+                    @can('hrm.manage')
+                    <form action="{{ route('hrm.ops.leave-balances.destroy', $lb->id) }}" method="POST" onsubmit="return confirmSweetAlert(event, 'Hapus kuota cuti ini?', { isDanger: true, confirmText: 'Ya, Hapus' });">@csrf @method('DELETE')<button type="submit" class="text-rose-600 text-[11px] font-bold">Hapus</button></form>
+                    @endcan
                 </div>
                 @endforeach
             </div>
@@ -244,7 +248,9 @@
                 @foreach($contracts ?? [] as $ct)
                 <div class="py-1.5 flex items-center justify-between">
                     <span><strong class="font-mono">{{ $ct->number }}</strong> ({{ $ct->kind }}) — {{ $ct->employee?->full_name ?? '-' }}</span>
-                    <form action="{{ route('hrm.ops.contracts.destroy', $ct->id) }}" method="POST">@csrf @method('DELETE')<button type="submit" class="text-rose-600 text-[11px] font-bold">Hapus</button></form>
+                    @can('hrm.manage')
+                    <form action="{{ route('hrm.ops.contracts.destroy', $ct->id) }}" method="POST" onsubmit="return confirmSweetAlert(event, 'Hapus kontrak {{ $ct->number }}?', { isDanger: true, confirmText: 'Ya, Hapus' });">@csrf @method('DELETE')<button type="submit" class="text-rose-600 text-[11px] font-bold">Hapus</button></form>
+                    @endcan
                 </div>
                 @endforeach
             </div>

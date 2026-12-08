@@ -417,7 +417,7 @@
                     <p class="text-[11px] text-slate-500 mb-2">Masukkan nama barang, spesifikasi teknis, atau nomor kode HS untuk mencocokkan pos tarif BTKI 2022 beserta tarif BM, PPN, PPh, BK dan izin Lartas.</p>
                     <div class="flex space-x-2">
                         <input type="text" id="lookup_query_input" placeholder="Misal: Sepatu Olahraga Sneakers, Beras Ketan Hitam, Kopi Arabika, 8504.40.90, Mesin Jahit Industri"
-                               class="w-full px-3 py-2.5 rounded-xl border border-slate-200 font-mono text-xs bg-white focus:outline-none focus:ring-2 focus:ring-sky-500">
+                               class="w-full px-3 py-2.5 rounded-xl border border-slate-200 font-mono text-xs bg-white dark:bg-[#1C1C1E] focus:outline-none focus:ring-2 focus:ring-sky-500">
                         <button type="button" onclick="executeHsLookup()" id="btn-lookup-hs" class="btn-apple-filled !h-10 !px-5 !text-xs shrink-0">
                             <i data-lucide="search" class="w-3.5 h-3.5 shrink-0" aria-hidden="true"></i>
                             <span>Cari via AI</span>
@@ -425,7 +425,7 @@
                     </div>
                 </div>
 
-                <div id="lookup_result_box" class="hidden bg-white p-5 rounded-2xl border border-slate-200 space-y-3.5 shadow-sm">
+                <div id="lookup_result_box" class="hidden bg-white dark:bg-[#1C1C1E] p-5 rounded-2xl border border-slate-200 space-y-3.5 shadow-sm">
                     <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
                         <div class="flex items-center space-x-2">
                             <span class="font-mono font-semibold text-sky-800 text-base" id="lookup_res_code">8504.40.90</span>
@@ -483,19 +483,19 @@
                     <div class="pt-2">
                         <span class="text-[11px] font-bold text-slate-400 tracking-normal">Daftar Model Tersedia:</span>
                         <div class="grid grid-cols-2 gap-1.5 mt-2 font-mono text-[11px]">
-                            <div class="p-1.5 rounded bg-white/5 border border-white/5 text-sky-300">cx/gpt-6-astra-xhigh</div>
-                            <div class="p-1.5 rounded bg-white/5 border border-white/5 text-sky-300">cx/gpt-6-astra</div>
-                            <div class="p-1.5 rounded bg-white/5 border border-white/5 text-sky-300">cx/gpt-5.6-sol-xhigh</div>
-                            <div class="p-1.5 rounded bg-white/5 border border-white/5 text-sky-300">cx/gpt-5.6-sol</div>
-                            <div class="p-1.5 rounded bg-white/5 border border-white/5 text-sky-300">cx/gpt-5.6-terra</div>
-                            <div class="p-1.5 rounded bg-white/5 border border-white/5 text-sky-300">cx/gpt-5.6-luna</div>
-                            <div class="p-1.5 rounded bg-white/5 border border-white/5 text-amber-300">cx/gpt-5.5-xhigh</div>
-                            <div class="p-1.5 rounded bg-white/5 border border-white/5 text-amber-300">cx/gpt-5.5</div>
-                            <div class="p-1.5 rounded bg-white/5 border border-white/5 text-amber-300">cx/gpt-5.4</div>
-                            <div class="p-1.5 rounded bg-white/5 border border-white/5 text-emerald-300">ag/gemini-3.8-flash-high</div>
-                            <div class="p-1.5 rounded bg-white/5 border border-white/5 text-emerald-300">ag/gemini-3.8-flash-med</div>
-                            <div class="p-1.5 rounded bg-white/5 border border-white/5 text-emerald-300">ag/gemini-3.8-flash-low</div>
-                            <div class="p-1.5 rounded bg-white/5 border border-white/5 text-emerald-300">ag/gemini-3.7-flash-high</div>
+                            <div class="p-1.5 rounded bg-white/5 dark:bg-[#1C1C1E] border border-white/5 text-sky-300">cx/gpt-6-astra-xhigh</div>
+                            <div class="p-1.5 rounded bg-white/5 dark:bg-[#1C1C1E] border border-white/5 text-sky-300">cx/gpt-6-astra</div>
+                            <div class="p-1.5 rounded bg-white/5 dark:bg-[#1C1C1E] border border-white/5 text-sky-300">cx/gpt-5.6-sol-xhigh</div>
+                            <div class="p-1.5 rounded bg-white/5 dark:bg-[#1C1C1E] border border-white/5 text-sky-300">cx/gpt-5.6-sol</div>
+                            <div class="p-1.5 rounded bg-white/5 dark:bg-[#1C1C1E] border border-white/5 text-sky-300">cx/gpt-5.6-terra</div>
+                            <div class="p-1.5 rounded bg-white/5 dark:bg-[#1C1C1E] border border-white/5 text-sky-300">cx/gpt-5.6-luna</div>
+                            <div class="p-1.5 rounded bg-white/5 dark:bg-[#1C1C1E] border border-white/5 text-amber-300">cx/gpt-5.5-xhigh</div>
+                            <div class="p-1.5 rounded bg-white/5 dark:bg-[#1C1C1E] border border-white/5 text-amber-300">cx/gpt-5.5</div>
+                            <div class="p-1.5 rounded bg-white/5 dark:bg-[#1C1C1E] border border-white/5 text-amber-300">cx/gpt-5.4</div>
+                            <div class="p-1.5 rounded bg-white/5 dark:bg-[#1C1C1E] border border-white/5 text-emerald-300">ag/gemini-3.8-flash-high</div>
+                            <div class="p-1.5 rounded bg-white/5 dark:bg-[#1C1C1E] border border-white/5 text-emerald-300">ag/gemini-3.8-flash-med</div>
+                            <div class="p-1.5 rounded bg-white/5 dark:bg-[#1C1C1E] border border-white/5 text-emerald-300">ag/gemini-3.8-flash-low</div>
+                            <div class="p-1.5 rounded bg-white/5 dark:bg-[#1C1C1E] border border-white/5 text-emerald-300">ag/gemini-3.7-flash-high</div>
                         </div>
                     </div>
                 </div>
@@ -506,19 +506,19 @@
                         <span>Endpoint Internal Web & API</span>
                     </div>
                     <div class="space-y-2 font-mono text-[11px]">
-                        <div class="p-2.5 bg-white rounded-xl border border-slate-200">
+                        <div class="p-2.5 bg-white dark:bg-[#1C1C1E] rounded-xl border border-slate-200">
                             <span class="font-bold text-emerald-700">POST</span> /ai/match-packing-list
                             <div class="text-[11px] text-slate-500 font-sans mt-0.5">Mencocokkan file/teks Packing List dengan pos tarif BTKI 2022 via OpenAI Engine.</div>
                         </div>
-                        <div class="p-2.5 bg-white rounded-xl border border-slate-200">
+                        <div class="p-2.5 bg-white dark:bg-[#1C1C1E] rounded-xl border border-slate-200">
                             <span class="font-bold text-emerald-700">POST</span> /ai/classify-hs
                             <div class="text-[11px] text-slate-500 font-sans mt-0.5">Klasifikasi komoditas tunggal ke pos tarif 8-digit.</div>
                         </div>
-                        <div class="p-2.5 bg-white rounded-xl border border-slate-200">
+                        <div class="p-2.5 bg-white dark:bg-[#1C1C1E] rounded-xl border border-slate-200">
                             <span class="font-bold text-sky-700">POST</span> /core/document/parse-documents
                             <div class="text-[11px] text-slate-500 font-sans mt-0.5">Ekstraksi berkas pabean di form pembuatan PIB BC 2.0 & PEB BC 3.0.</div>
                         </div>
-                        <div class="p-2.5 bg-white rounded-xl border border-slate-200">
+                        <div class="p-2.5 bg-white dark:bg-[#1C1C1E] rounded-xl border border-slate-200">
                             <span class="font-bold text-slate-700">POST</span> /api/mcp/parse-packing-list
                             <div class="text-[11px] text-slate-500 font-sans mt-0.5">Endpoint MCP Protocol resmi untuk Claude / Cursor / Antigravity.</div>
                         </div>
@@ -698,13 +698,14 @@ ITEMS:
             document.getElementById('result_items_count').textContent = `${items.length} Barang`;
 
             // Lartas Alert
+            const esc = window.escapeHtml || ((v) => String(v ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m])));
             const lartasAlert = document.getElementById('result_lartas_alert');
             const lartasText = document.getElementById('result_lartas_text');
             const reqDocs = data.required_customs_documents || [];
             if (data.has_lartas || reqDocs.length > 0) {
                 lartasAlert.classList.remove('hidden');
-                lartasText.innerHTML = `Terdeteksi <strong>${reqDocs.length} dokumen perizinan / Lartas</strong> yang wajib dipenuhi sebelum submit ke CEISA 4.0: ` + 
-                    reqDocs.map(d => `<span class="font-mono font-bold">[${d.kode_dokumen}] ${d.nama_dokumen}</span> (${d.instansi})`).join(', ');
+                lartasText.innerHTML = `Terdeteksi <strong>${Number(reqDocs.length)} dokumen perizinan / Lartas</strong> yang wajib dipenuhi sebelum submit ke CEISA 4.0: ` + 
+                    reqDocs.map(d => `<span class="font-mono font-bold">[${esc(d.kode_dokumen)}] ${esc(d.nama_dokumen)}</span> (${esc(d.instansi)})`).join(', ');
             } else {
                 lartasAlert.classList.add('hidden');
             }
@@ -716,29 +717,30 @@ ITEMS:
             items.forEach((it, i) => {
                 const tr = document.createElement('tr');
                 tr.className = 'hover:bg-slate-50 transition-colors';
-                const hasLartas = it.has_lartas;
+                const hasLartas = !!it.has_lartas;
+                const safeHs = esc(it.kode_hs || '');
                 tr.innerHTML = `
-                    <td class="py-2.5 px-3 font-mono text-slate-400 font-semibold">${it.nomor_urut || (i + 1)}</td>
+                    <td class="py-2.5 px-3 font-mono text-slate-400 font-semibold">${esc(it.nomor_urut || (i + 1))}</td>
                     <td class="py-2.5 px-3">
                         <div class="flex items-center space-x-1.5">
-                            <span class="font-mono font-bold text-sky-800 text-xs">${it.kode_hs}</span>
-                            <button type="button" onclick="navigator.clipboard.writeText('${it.kode_hs}'); window.SwalToast.fire({ icon: 'success', title: 'Kode HS disalin!' });" title="Salin Pos Tarif" aria-label="Salin Pos Tarif" class="text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer p-1">
+                            <span class="font-mono font-bold text-sky-800 text-xs">${safeHs}</span>
+                            <button type="button" data-copy-hs="${safeHs}" title="Salin Pos Tarif" aria-label="Salin Pos Tarif" class="btn-copy-hs text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer p-1">
                                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
                             </button>
                         </div>
-                        <div class="text-[11px] text-slate-400 font-mono">Conf: ${(it.hs_confidence_score * 100).toFixed(0)}%</div>
+                        <div class="text-[11px] text-slate-400 font-mono">Conf: ${(Number(it.hs_confidence_score || 0) * 100).toFixed(0)}%</div>
                     </td>
                     <td class="py-2.5 px-3 max-w-xs">
-                        <div class="font-bold text-slate-900 leading-tight">${it.uraian_barang}</div>
-                        <div class="text-[11px] text-slate-500 mt-0.5 line-clamp-2">${it.hs_legal_basis || it.hs_reasoning || '-'}</div>
+                        <div class="font-bold text-slate-900 leading-tight">${esc(it.uraian_barang)}</div>
+                        <div class="text-[11px] text-slate-500 mt-0.5 line-clamp-2">${esc(it.hs_legal_basis || it.hs_reasoning || '-')}</div>
                     </td>
-                    <td class="py-2.5 px-3 text-right font-mono font-semibold">${it.jumlah_kemasan} ${it.jenis_kemasan}</td>
-                    <td class="py-2.5 px-3 text-right font-mono text-slate-700">${Number(it.berat_bruto).toLocaleString('id-ID')}</td>
-                    <td class="py-2.5 px-3 text-right font-mono font-bold text-slate-900">${it.kode_valuta || 'USD'} ${Number(it.nilai_fob).toLocaleString('id-ID', {minimumFractionDigits: 2})}</td>
+                    <td class="py-2.5 px-3 text-right font-mono font-semibold">${esc(it.jumlah_kemasan)} ${esc(it.jenis_kemasan)}</td>
+                    <td class="py-2.5 px-3 text-right font-mono text-slate-700">${Number(it.berat_bruto || 0).toLocaleString('id-ID')}</td>
+                    <td class="py-2.5 px-3 text-right font-mono font-bold text-slate-900">${esc(it.kode_valuta || 'USD')} ${Number(it.nilai_fob || 0).toLocaleString('id-ID', {minimumFractionDigits: 2})}</td>
                     <td class="py-2.5 px-3 text-center font-mono text-[11px]">
-                        <span class="text-slate-700">BM: <strong>${it.tarif_bm_persen}%</strong></span> |
-                        <span class="text-slate-700">PPN: <strong>${it.tarif_ppn_persen}%</strong></span>
-                        ${it.tarif_bk_persen > 0 ? `<div class="text-amber-700 font-bold">BK: ${it.tarif_bk_persen}%</div>` : ''}
+                        <span class="text-slate-700">BM: <strong>${Number(it.tarif_bm_persen || 0)}%</strong></span> |
+                        <span class="text-slate-700">PPN: <strong>${Number(it.tarif_ppn_persen || 0)}%</strong></span>
+                        ${Number(it.tarif_bk_persen || 0) > 0 ? `<div class="text-amber-700 font-bold">BK: ${Number(it.tarif_bk_persen)}%</div>` : ''}
                     </td>
                     <td class="py-2.5 px-3 text-center">
                         <span class="px-2 py-0.5 rounded text-[11px] font-bold ${hasLartas ? 'bg-amber-100 text-amber-800 border border-amber-300' : 'bg-emerald-100 text-emerald-800 border border-emerald-300'}">
@@ -747,6 +749,12 @@ ITEMS:
                     </td>
                 `;
                 tbody.appendChild(tr);
+            });
+            tbody.querySelectorAll('.btn-copy-hs').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    navigator.clipboard.writeText(btn.dataset.copyHs || '');
+                    window.SwalToast?.fire({ icon: 'success', title: 'Kode HS disalin!' });
+                });
             });
 
             // Raw JSON Output
@@ -807,6 +815,7 @@ ITEMS:
                     badge.textContent = 'NON-LARTAS (Bebas Izin)';
                 }
 
+                const escDoc = window.escapeHtml || ((v) => String(v ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m])));
                 const docsList = document.getElementById('lookup_res_docs_list');
                 docsList.innerHTML = '';
                 if (d.required_documents && d.required_documents.length > 0) {
@@ -814,8 +823,8 @@ ITEMS:
                         const div = document.createElement('div');
                         div.className = 'p-2 rounded bg-slate-50 border border-slate-200 flex justify-between items-center';
                         div.innerHTML = `
-                            <span><strong>[${doc.kode_dokumen}]</strong> ${doc.nama_dokumen}</span>
-                            <span class="text-[11px] text-slate-500 font-sans">${doc.instansi}</span>
+                            <span><strong>[${escDoc(doc.kode_dokumen)}]</strong> ${escDoc(doc.nama_dokumen)}</span>
+                            <span class="text-[11px] text-slate-500 font-sans">${escDoc(doc.instansi)}</span>
                         `;
                         docsList.appendChild(div);
                     });
@@ -1041,16 +1050,18 @@ ITEMS:
                 });
                 const data = await res.json();
 
+                const escAi = window.escapeHtml || ((v) => String(v ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m])));
                 if (res.ok && data.success) {
                     resBox.className = 'p-3 rounded-2xl text-xs bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200';
-                    resBox.innerHTML = `<strong>&check; Koneksi Berhasil!</strong> Model: <code>${data.model_used}</code> merespons (HTTP ${data.http_code}). Respon: <em>"${data.response_sample}"</em>`;
+                    resBox.innerHTML = `<strong>&check; Koneksi Berhasil!</strong> Model: <code>${escAi(data.model_used)}</code> merespons (HTTP ${Number(data.http_code || 0)}). Respon: <em>"${escAi(data.response_sample)}"</em>`;
                 } else {
                     resBox.className = 'p-3 rounded-2xl text-xs bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-200';
-                    resBox.innerHTML = `<strong>&times; Gagal Terhubung:</strong> ${data.error || 'Endpoint tidak merespons.'}`;
+                    resBox.innerHTML = `<strong>&times; Gagal Terhubung:</strong> ${escAi(data.error || 'Endpoint tidak merespons.')}`;
                 }
             } catch (err) {
+                const escErr = window.escapeHtml || ((v) => String(v ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m])));
                 resBox.className = 'p-3 rounded-2xl text-xs bg-rose-50 border border-rose-200 text-rose-800';
-                resBox.innerHTML = `<strong>&times; Network Error:</strong> ${err.message}`;
+                resBox.innerHTML = `<strong>&times; Network Error:</strong> ${escErr(err.message)}`;
             } finally {
                 btn.disabled = false;
                 btn.innerHTML = `<svg class="w-4 h-4 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg> <span>Tes Koneksi API</span>`;

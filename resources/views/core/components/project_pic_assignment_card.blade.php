@@ -276,15 +276,22 @@ window.projectPicManager = function() {
                     <label class="block font-semibold text-slate-800 dark:text-slate-200 mb-1">
                         Pilih PIC Utama <span class="text-rose-500">*</span>
                     </label>
+                    @php
+                        $picLoadCounts = $allUsers->isNotEmpty()
+                            ? \App\Models\ShipmentPic::query()
+                                ->selectRaw('user_id, COUNT(*) as aggregate_count')
+                                ->whereIn('user_id', $allUsers->pluck('id'))
+                                ->whereHas('shipment', fn ($sq) => $sq->whereNull('closed_at'))
+                                ->groupBy('user_id')
+                                ->pluck('aggregate_count', 'user_id')
+                            : collect();
+                    @endphp
                     <select name="user_id" x-model="selectedPicId" required class="w-full px-3 py-2 rounded-xl border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white focus:outline-none focus:border-[#0284c7]">
                         <option value="">-- Pilih Karyawan PIC Utama --</option>
                         @foreach($allUsers as $u)
                             @php
-                                $emp = $u->employee;
                                 $uRoles = $u->roles->pluck('name')->join(', ');
-                                $activeLoad = \App\Models\ShipmentPic::where('user_id', $u->id)
-                                    ->whereHas('shipment', fn($sq) => $sq->whereNull('closed_at'))
-                                    ->count();
+                                $activeLoad = (int) ($picLoadCounts[$u->id] ?? 0);
                             @endphp
                             <option value="{{ $u->id }}">
                                 {{ $u->name }} ({{ $uRoles ?: 'Staf' }}) — Beban: {{ $activeLoad }} tahap

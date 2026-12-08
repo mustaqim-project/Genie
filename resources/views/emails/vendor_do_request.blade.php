@@ -1,10 +1,5 @@
 @php
-    $company = \App\Models\SystemSetting::get('company_profile', [
-        'name' => 'PT AGUNG TRANS SOLUSINDO',
-        'address' => 'Gedung Cyber 2 Lantai 15, Jl. H.R. Rasuna Said Blok X-5 No. 13, Jakarta Selatan',
-        'phone' => '+62 21 5299 8000',
-        'email' => 'ops@genie-logistics.co.id',
-    ]);
+    $company = \App\Support\CompanyProfile::get();
 @endphp
 <!DOCTYPE html>
 <html lang="id">

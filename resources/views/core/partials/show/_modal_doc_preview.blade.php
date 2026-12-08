@@ -27,7 +27,7 @@
                 <span class="font-mono font-bold text-xs text-slate-800 dark:text-white truncate" x-text="previewTitle"></span>
             </div>
             <div class="flex items-center gap-2 shrink-0">
-                <a :href="previewUrl" target="_blank" class="btn-apple-gray text-xs px-3 py-1.5 inline-flex items-center gap-1">
+                <a :href="previewUrl" target="_blank" class="btn-apple-gray text-xs px-3 py-1.5 inline-flex items-center gap-1" rel="noopener noreferrer">
                     <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
                     <span>Buka Penuh</span>
                 </a>
@@ -41,8 +41,8 @@
                 <img :src="previewUrl" :alt="previewTitle" class="max-w-full max-h-full rounded-xl shadow-md object-contain">
             </template>
             <template x-if="!previewIsImage && previewUrl">
-                <object :data="previewUrl + '#toolbar=1'" type="application/pdf" class="w-full h-full rounded-xl border-0 bg-white">
-                    <iframe :src="previewUrl" class="w-full h-full rounded-xl border-0 bg-white"></iframe>
+                <object :data="previewUrl + '#toolbar=1'" type="application/pdf" class="w-full h-full rounded-xl border-0 bg-white dark:bg-[#1C1C1E]">
+                    <iframe :src="previewUrl" class="w-full h-full rounded-xl border-0 bg-white dark:bg-[#1C1C1E]"></iframe>
                 </object>
             </template>
         </div>

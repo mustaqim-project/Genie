@@ -142,7 +142,7 @@
                                 <td class="p-3 text-right font-mono font-bold text-[#0284c7] tabular-nums">Rp {{ number_format((float) $vl->book_value_after_idr, 0, ',', '.') }}</td>
                                 <td class="p-3">{{ $vl->reason }} @if($vl->appraisal_ref)<span class="font-mono text-[11px] text-slate-400">({{ $vl->appraisal_ref }})</span>@endif</td>
                                 <td class="p-3 text-right">
-                                    <form action="{{ route('accounting.governance.valuations.reverse', $vl->id) }}" method="POST" onsubmit="return confirm('Batalkan penyesuaian nilai ini dengan jurnal pembalik?');">
+                                    <form action="{{ route('accounting.governance.valuations.reverse', $vl->id) }}" method="POST" onsubmit="return confirmSweetAlert(event, 'Batalkan penyesuaian nilai ini dengan jurnal pembalik?', { isDanger: true, confirmText: 'Ya, Lanjutkan' });">
                                         @csrf
                                         <button type="submit" class="text-[11px] font-bold text-rose-600 hover:underline cursor-pointer">Reversal</button>
                                     </form>
@@ -180,7 +180,9 @@
                         </div>
                         <div class="flex items-center gap-1.5">
                             <button type="button" @click="editDeed = {{ \Illuminate\Support\Js::from(['id'=>$d->id,'deed_number'=>$d->deed_number,'deed_title'=>$d->deed_title,'deed_date'=>$d->deed_date?->format('Y-m-d'),'notary_name'=>$d->notary_name,'authorized_capital_idr'=>(float)$d->authorized_capital_idr,'paid_up_capital_idr'=>(float)$d->paid_up_capital_idr]) }}" class="text-[11px] font-bold text-[#0284c7] hover:underline">Edit</button>
-                            <form action="{{ route('accounting.governance.deeds.destroy', $d->id) }}" method="POST" onsubmit="return confirm('Hapus akta {{ $d->deed_number }}?');">@csrf @method('DELETE')<button type="submit" class="text-[11px] font-bold text-rose-600 hover:underline">Hapus</button></form>
+                            @if(auth()->user()?->hasAnyPermission(['accounting.manage', 'finance.manage']))
+                            <form action="{{ route('accounting.governance.deeds.destroy', $d->id) }}" method="POST" onsubmit="return confirmSweetAlert(event, 'Hapus akta {{ $d->deed_number }}?', { isDanger: true, confirmText: 'Ya, Lanjutkan' });">@csrf @method('DELETE')<button type="submit" class="text-[11px] font-bold text-rose-600 hover:underline">Hapus</button></form>
+                            @endif
                         </div>
                     </div>
                 @empty
@@ -213,9 +215,11 @@
                             <form action="{{ route('accounting.governance.shareholders.toggle', $sh->id) }}" method="POST">@csrf
                                 <button type="submit" class="text-[11px] font-bold text-slate-500 hover:underline cursor-pointer">{{ $sh->is_active ? 'Arsipkan' : 'Aktifkan' }}</button>
                             </form>
-                            <form action="{{ route('accounting.governance.shareholders.destroy', $sh->id) }}" method="POST" onsubmit="return confirm('Hapus pemegang saham {{ $sh->shareholder_name }}?');">@csrf @method('DELETE')
+                            @if(auth()->user()?->hasAnyPermission(['accounting.manage', 'finance.manage']))
+                            <form action="{{ route('accounting.governance.shareholders.destroy', $sh->id) }}" method="POST" onsubmit="return confirmSweetAlert(event, 'Hapus pemegang saham {{ $sh->shareholder_name }}?', { isDanger: true, confirmText: 'Ya, Lanjutkan' });">@csrf @method('DELETE')
                                 <button type="submit" class="text-[11px] font-bold text-rose-600 hover:underline cursor-pointer">Hapus</button>
                             </form>
+                            @endif
                         </div>
                     </div>
                 @empty
@@ -259,7 +263,9 @@
                                     <button type="submit" class="px-2 py-1 rounded bg-[#0284c7] text-white text-[11px] font-bold cursor-pointer">Simpan</button>
                                 </form>
                                 <button type="button" @click="editBg = {{ \Illuminate\Support\Js::from(['id'=>$bg->id,'budget_year'=>(int)$bg->budget_year,'division'=>$bg->division,'cost_center_name'=>$bg->cost_center_name,'planned_amount_idr'=>(float)$bg->planned_amount_idr,'realized_amount_idr'=>(float)$bg->realized_amount_idr,'status'=>$bg->status]) }}" class="px-2 py-1 rounded bg-slate-100 text-slate-700 text-[11px] font-bold">Edit</button>
-                                <form action="{{ route('accounting.governance.budgets.destroy', $bg->id) }}" method="POST" class="inline-block" onsubmit="return confirm('Hapus budget {{ $bg->cost_center_name }}?');">@csrf @method('DELETE')<button type="submit" class="px-2 py-1 rounded bg-rose-50 text-rose-600 text-[11px] font-bold">Hapus</button></form>
+                                @if(auth()->user()?->hasAnyPermission(['accounting.manage', 'finance.manage']))
+                                <form action="{{ route('accounting.governance.budgets.destroy', $bg->id) }}" method="POST" class="inline-block" onsubmit="return confirmSweetAlert(event, 'Hapus budget {{ $bg->cost_center_name }}?', { isDanger: true, confirmText: 'Ya, Lanjutkan' });">@csrf @method('DELETE')<button type="submit" class="px-2 py-1 rounded bg-rose-50 text-rose-600 text-[11px] font-bold">Hapus</button></form>
+                                @endif
                             </td>
                         </tr>
                     @empty

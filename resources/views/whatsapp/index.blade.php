@@ -158,7 +158,7 @@
     <!-- TAB 1: RIWAYAT SIARAN (BROADCASTS)                             -->
     <!-- ============================================================== -->
     <div x-show="activeTab === 'broadcasts'" class="space-y-6">
-        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+        <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
             <div class="p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
                     <h3 class="font-bold text-slate-900 text-sm">Riwayat Kampanye Siaran WhatsApp</h3>
@@ -229,7 +229,7 @@
     <!-- TAB 2: TEMPLATE RESMI META WABA                                -->
     <!-- ============================================================== -->
     <div x-show="activeTab === 'templates'" class="space-y-6">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-5 rounded-2xl bg-white border border-slate-200/80 shadow-xs">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-5 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-slate-200/80 shadow-xs">
             <div>
                 <h3 class="font-bold text-slate-900 text-sm">Template Pesan WhatsApp Resmi (Meta Approved)</h3>
                 <p class="text-xs text-slate-500 mt-0.5">Template notifikasi pabean dengan parameter dinamis (Nomor Aju PIB/PEB, SPPB, NPE, Kode Billing MPN).</p>
@@ -245,7 +245,7 @@
 
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
             @forelse($templates as $tmpl)
-                <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 flex flex-col justify-between">
+                <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-slate-200/80 shadow-xs p-5 flex flex-col justify-between">
                     <div>
                         <div class="flex items-center justify-between mb-3">
                             <span class="px-2 py-0.5 rounded text-[11px] font-mono font-bold bg-purple-100 text-purple-800">
@@ -273,7 +273,7 @@
                         @if(!empty($tmpl->buttons))
                             <div class="mt-2 space-y-1">
                                 @foreach($tmpl->buttons as $btn)
-                                    <div class="p-1.5 rounded-lg bg-white border border-slate-200 text-center text-[11px] font-bold text-blue-600 shadow-2xs">
+                                    <div class="p-1.5 rounded-lg bg-white dark:bg-[#1C1C1E] border border-slate-200 text-center text-[11px] font-bold text-blue-600 shadow-2xs">
                                         {{ $btn['text'] ?? 'Aksi' }}
                                     </div>
                                 @endforeach
@@ -285,12 +285,14 @@
                         <span>Bahasa: {{ strtoupper($tmpl->language) }}</span>
                         <div class="flex items-center gap-2">
                             <button type="button" @click="editWaTpl = {{ \Illuminate\Support\Js::from(['id'=>$tmpl->id,'name'=>$tmpl->name,'category'=>$tmpl->category ?: 'UTILITY','header_text'=>$tmpl->header_text ?? '','body'=>$tmpl->body,'footer_text'=>$tmpl->footer_text ?? '']) }}" class="text-[#0284c7] font-semibold hover:underline">Edit</button>
-                            <form action="{{ route('whatsapp.templates.destroy', $tmpl->id) }}" method="POST" class="inline" onsubmit="return confirm('Hapus template WA {{ $tmpl->name }}?');">@csrf @method('DELETE')<button type="submit" class="text-rose-600 font-semibold hover:underline">Hapus</button></form>
+                            @can('crm.manage')
+                            <form action="{{ route('whatsapp.templates.destroy', $tmpl->id) }}" method="POST" class="inline" onsubmit="return confirmSweetAlert(event, 'Hapus template WA {{ $tmpl->name }}?', { isDanger: true, confirmText: 'Ya, Lanjutkan' });">@csrf @method('DELETE')<button type="submit" class="text-rose-600 font-semibold hover:underline">Hapus</button></form>
+                            @endcan
                         </div>
                     </div>
                 </div>
             @empty
-                <div class="col-span-3 p-12 text-center text-slate-400 text-xs bg-white rounded-2xl border border-slate-200">
+                <div class="col-span-3 p-12 text-center text-slate-400 text-xs bg-white dark:bg-[#1C1C1E] rounded-2xl border border-slate-200">
                     Belum ada template terdaftar. Klik tombol di atas untuk mendaftarkan template resmi baru.
                 </div>
             @endforelse
@@ -361,7 +363,7 @@
                         <div class="grid grid-cols-2 gap-3">
                             <div>
                                 <label class="block font-bold text-slate-700 text-xs mb-1">Kategori Meta</label>
-                                <select name="category" x-model="broadcastCategory" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-emerald-500 bg-white">
+                                <select name="category" x-model="broadcastCategory" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-emerald-500 bg-white dark:bg-[#2C2C2E]">
                                     <option value="UTILITY">UTILITY (Jadwal &amp; Pabean)</option>
                                     <option value="MARKETING">MARKETING (Promosi &amp; Tarif)</option>
                                     <option value="ANNOUNCEMENT">ANNOUNCEMENT (Edaran)</option>
@@ -370,7 +372,7 @@
 
                             <div>
                                 <label class="block font-bold text-slate-700 text-xs mb-1">Target Segmen Klien</label>
-                                <select name="target_type" x-model="broadcastTarget" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-emerald-500 bg-white">
+                                <select name="target_type" x-model="broadcastTarget" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-emerald-500 bg-white dark:bg-[#2C2C2E]">
                                     <option value="all">Semua Klien Terdaftar ({{ $clients->count() }})</option>
                                     <option value="importers">Klien Importir Saja</option>
                                     <option value="exporters">Klien Eksportir Saja</option>
@@ -416,7 +418,7 @@
                         </div>
 
                         <!-- Chat Bubble Card Mockup -->
-                        <div class="bg-white rounded-2xl rounded-tr-none p-3.5 shadow-sm border border-black/5 text-xs text-slate-800 space-y-2">
+                        <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl rounded-tr-none p-3.5 shadow-sm border border-black/5 text-xs text-slate-800 space-y-2">
                             <!-- Official Verified Sender -->
                             <div class="flex items-center space-x-1.5 pb-2 border-b border-slate-100 text-[11px] font-bold text-emerald-700">
                                 <svg class="w-3.5 h-3.5 text-emerald-500" fill="currentColor" viewBox="0 0 20 20">
@@ -443,7 +445,7 @@
                         </div>
 
                         <!-- Recipient Counter Card -->
-                        <div class="p-3 bg-white/80 backdrop-blur-sm rounded-2xl border border-slate-200 text-center">
+                        <div class="p-3 bg-white/80 dark:bg-[#1C1C1E] backdrop-blur-sm rounded-2xl border border-slate-200 text-center">
                             <div class="text-[11px] text-slate-500 tracking-normal font-semibold">Estimasi Penerima Siaran</div>
                             <div class="text-sm font-bold text-emerald-700 font-mono mt-0.5">
                                 {{ $clients->count() }} Kontak Importir/Eksportir Terdaftar

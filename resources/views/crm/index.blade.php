@@ -42,7 +42,7 @@
     <!-- 2. QUICK ACCESS HUB (OMNICHANNEL DEDICATED MODULES) -->
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4 mb-6">
         <!-- Module 1: Kotak Masuk Terpadu -->
-        <a href="{{ route('inbox.index') }}" class="group p-4 sm:p-5 rounded-3xl bg-white border border-slate-200/80 shadow-xs hover:border-emerald-300 hover:shadow-md transition-colors flex flex-col justify-between">
+        <a href="{{ route('inbox.index') }}" class="group p-4 sm:p-5 rounded-3xl bg-white dark:bg-[#1C1C1E] border border-slate-200/80 shadow-xs hover:border-emerald-300 hover:shadow-md transition-colors flex flex-col justify-between">
             <div>
                 <div class="flex items-center justify-between mb-3">
                     <div class="w-10 h-10 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center group- transition-transform">
@@ -65,7 +65,7 @@
         </a>
 
         <!-- Module 2: WhatsApp WABA -->
-        <a href="{{ route('whatsapp.index') }}" class="group p-4 sm:p-5 rounded-3xl bg-white border border-slate-200/80 shadow-xs hover:border-emerald-300 hover:shadow-md transition-colors flex flex-col justify-between">
+        <a href="{{ route('whatsapp.index') }}" class="group p-4 sm:p-5 rounded-3xl bg-white dark:bg-[#1C1C1E] border border-slate-200/80 shadow-xs hover:border-emerald-300 hover:shadow-md transition-colors flex flex-col justify-between">
             <div>
                 <div class="flex items-center justify-between mb-3">
                     <div class="w-10 h-10 rounded-2xl bg-emerald-500/10 text-emerald-600 flex items-center justify-center group- transition-transform">
@@ -87,7 +87,7 @@
         </a>
 
         <!-- Module 3: Media Sosial -->
-        <a href="{{ route('social-media.index') }}" class="group p-4 sm:p-5 rounded-3xl bg-white border border-slate-200/80 shadow-xs hover:border-blue-300 hover:shadow-md transition-colors flex flex-col justify-between">
+        <a href="{{ route('social-media.index') }}" class="group p-4 sm:p-5 rounded-3xl bg-white dark:bg-[#1C1C1E] border border-slate-200/80 shadow-xs hover:border-blue-300 hover:shadow-md transition-colors flex flex-col justify-between">
             <div>
                 <div class="flex items-center justify-between mb-3">
                     <div class="w-10 h-10 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center group- transition-transform">
@@ -109,7 +109,7 @@
         </a>
 
         <!-- Module 4: Pengaturan & Gateway -->
-        <a href="{{ route('setting.index', ['tab' => 'waba']) }}" class="group p-4 sm:p-5 rounded-3xl bg-white border border-slate-200/80 shadow-xs hover:border-slate-400 hover:shadow-md transition-colors flex flex-col justify-between">
+        <a href="{{ route('setting.index', ['tab' => 'waba']) }}" class="group p-4 sm:p-5 rounded-3xl bg-white dark:bg-[#1C1C1E] border border-slate-200/80 shadow-xs hover:border-slate-400 hover:shadow-md transition-colors flex flex-col justify-between">
             <div>
                 <div class="flex items-center justify-between mb-3">
                     <div class="w-10 h-10 rounded-2xl bg-slate-100 text-slate-700 flex items-center justify-center group- transition-transform">
@@ -134,7 +134,7 @@
 
     <!-- 3. PIPELINE STAGES OVERVIEW -->
     <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
-        <div class="p-4 rounded-3xl bg-white border border-slate-200/80 shadow-xs">
+        <div class="p-4 rounded-3xl bg-white dark:bg-[#1C1C1E] border border-slate-200/80 shadow-xs">
             <span class="text-[11px] font-bold text-slate-400 tracking-normal block">1. Lead Masuk (Inquiry)</span>
             <div class="text-xl font-bold text-slate-900 mt-1">4 Calon Importir</div>
             <p class="text-[11px] text-slate-500 mt-1">Tanya freight rate FCL Shanghai-Jkt & izin Lartas</p>
@@ -330,7 +330,7 @@
                                                     <span>{{ $client->is_active ? 'Nonaktifkan Klien' : 'Aktifkan Klien' }}</span>
                                                 </button>
                                             </form>
-                                            <form action="{{ route('crm.clients.destroy', $client->id) }}" method="POST" onsubmit="return confirm('Pindahkan klien {{ addslashes($client->name) }} ke Recycle Bin?');">
+                                            <form action="{{ route('crm.clients.destroy', $client->id) }}" method="POST" onsubmit="return confirmSweetAlert(event, 'Pindahkan klien {{ addslashes($client->name) }} ke Recycle Bin?', { isDanger: true, confirmText: 'Ya, Lanjutkan' });">
                                                 @csrf
                                                 @method('DELETE')
                                                 <button type="submit" class="w-full flex items-center gap-2 px-3 py-2 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 cursor-pointer">
@@ -361,7 +361,7 @@
     </div>
 
     <!-- 5. AKTIVITAS & DOKUMEN PABEAN TERKINI (CEISA) -->
-    <div class="bg-white rounded-3xl border border-slate-200/80 shadow-xs overflow-hidden">
+    <div class="bg-white dark:bg-[#1C1C1E] rounded-3xl border border-slate-200/80 shadow-xs overflow-hidden">
         <div class="p-5 border-b border-slate-100 flex items-center justify-between">
             <div>
                 <h3 class="font-bold text-slate-900 text-sm sm:text-base">Aktivitas Shipment & Status Dokumen Kepabeanan Terkini</h3>
@@ -685,7 +685,7 @@
                                         <span x-show="ct.is_primary" class="ml-1 px-1.5 py-0.5 rounded bg-sky-100 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 text-[11px] font-bold">UTAMA</span>
                                         <div class="text-[11px] text-slate-500" x-text="[ct.position, ct.phone, ct.email].filter(Boolean).join(' • ') || '-'"></div>
                                     </div>
-                                    <form :action="'/crm/contacts/' + ct.id" method="POST" onsubmit="return confirm('Hapus PIC ini?');">
+                                    <form :action="'/crm/contacts/' + ct.id" method="POST" onsubmit="return confirmSweetAlert(event, 'Hapus PIC ini?', { isDanger: true, confirmText: 'Ya, Lanjutkan' });">
                                         @csrf
                                         @method('DELETE')
                                         <button type="submit" class="btn-apple-gray !py-1 !px-2 !text-[11px] text-rose-600">Hapus</button>
@@ -723,7 +723,7 @@
                                         <span x-show="wh.is_default" class="ml-1 px-1.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 text-[11px] font-bold">DEFAULT</span>
                                         <div class="text-[11px] text-slate-500" x-text="[wh.address, wh.city].filter(Boolean).join(', ')"></div>
                                     </div>
-                                    <form :action="'/crm/warehouses/' + wh.id" method="POST" onsubmit="return confirm('Hapus gudang ini?');">
+                                    <form :action="'/crm/warehouses/' + wh.id" method="POST" onsubmit="return confirmSweetAlert(event, 'Hapus gudang ini?', { isDanger: true, confirmText: 'Ya, Lanjutkan' });">
                                         @csrf
                                         @method('DELETE')
                                         <button type="submit" class="btn-apple-gray !py-1 !px-2 !text-[11px] text-rose-600">Hapus</button>

@@ -59,12 +59,12 @@
                 if (str_starts_with($clientPhone, '0')) $clientPhone = '62' . substr($clientPhone, 1);
                 $shareMsg = rawurlencode("Yth. Bapak/Ibu " . ($shipment->client->name ?? 'Klien') . ",\n\nBerikut tautan pelacakan kargo pengapalan proyek " . $shipment->project_no . " (B/L: " . $shipment->nomor_bl_awb . ").\nAnda dapat memantau status kepabeanan & unduh berkas resmi di sini:\n" . ($shipment->portal_token ? route('portal.track', $shipment->portal_token) : '') . "\n\nTautan aktif hingga " . ($shipment->portal_expires_at ? $shipment->portal_expires_at->format('d/m/Y H:i') : '') . " WIB.\nTerima kasih.\n\nPT Agung Trans Solusindo");
             @endphp
-            <a href="https://wa.me/{{ $clientPhone }}?text={{ $shareMsg }}" target="_blank" class="flex items-center justify-center gap-2 h-9 rounded-[10px] bg-[#34C759] hover:bg-[#2EB84F] text-white text-[12px] font-semibold transition-colors">
+            <a href="https://wa.me/{{ $clientPhone }}?text={{ $shareMsg }}" target="_blank" class="flex items-center justify-center gap-2 h-9 rounded-[10px] bg-[#34C759] hover:bg-[#2EB84F] text-white text-[12px] font-semibold transition-colors" rel="noopener noreferrer">
                 <i data-lucide="message-circle" class="w-4 h-4"></i>
                 <span>Kirim WhatsApp</span>
             </a>
             @if($shipment->portal_token)
-            <a href="{{ route('portal.track', $shipment->portal_token) }}" target="_blank" class="flex items-center justify-center gap-2 h-9 rounded-[10px] bg-black/[0.05] dark:bg-white/[0.08] hover:bg-black/[0.1] text-black dark:text-white text-[12px] font-semibold transition-colors">
+            <a href="{{ route('portal.track', $shipment->portal_token) }}" target="_blank" class="flex items-center justify-center gap-2 h-9 rounded-[10px] bg-black/[0.05] dark:bg-white/[0.08] hover:bg-black/[0.1] text-black dark:text-white text-[12px] font-semibold transition-colors" rel="noopener noreferrer">
                 <i data-lucide="external-link" class="w-4 h-4"></i>
                 <span>Buka Pratinjau</span>
             </a>

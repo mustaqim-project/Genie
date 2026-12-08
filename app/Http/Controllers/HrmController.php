@@ -321,6 +321,18 @@ class HrmController extends Controller implements HasMiddleware
             'payslips.run',
         ]);
 
+        $employee->makeVisible([
+            'base_salary',
+            'nik',
+            'bank_name',
+            'bank_account_number',
+            'bank_account_holder',
+            'bpjs_tk_number',
+            'bpjs_kes_number',
+            'tax_id_npwp',
+            'emergency_contact_phone',
+        ]);
+
         return response()->json($employee);
     }
 

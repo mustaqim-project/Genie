@@ -29,19 +29,20 @@
 </head>
 <body>
 
+    @php($company = \App\Support\CompanyProfile::get())
     <table class="header-table">
         <tr>
             <td style="width: 55%;">
-                <div class="company-name">GENIE LOGISTICS &amp; AIR-CARGO ERP</div>
+                <div class="company-name">{{ $company['name'] }}</div>
                 <div class="company-sub">
-                    PT AGUNG TRANS LOGISTIK NUSANTARA (PPJK &amp; AIR-FREIGHT SERVICES)<br>
-                    Pergudangan Bandara Kargo Lini 1 Soekarno-Hatta / Juanda<br>
-                    Telp: (021) 5591-8822 | Email: aircargo@cooca.id | IATA Reg: 12-8821
+                    PPJK &amp; AIR-FREIGHT / LCL SERVICES<br>
+                    {{ $company['address'] }}<br>
+                    Telp: {{ $company['phone'] }} | Email: {{ $company['email'] }} | NPWP: {{ $company['npwp'] }}
                 </div>
             </td>
             <td style="width: 45%;" class="doc-title">
                 <h1>SURAT JALAN KARGO LCL &amp; UDARA</h1>
-                <div class="badge">TEMPLATE 2: GUDANG CFS / AIRPORT $\rightarrow$ GUDANG KLIEN</div>
+                <div class="badge">TEMPLATE 2: GUDANG CFS / AIRPORT &rarr; GUDANG KLIEN</div>
                 <div style="font-size: 12px; font-weight: bold; margin-top: 5px; font-family: monospace;">
                     NO: {{ $shipment->surat_jalan_number ?: 'SJ-LCL-' . date('Ym') . '-' . substr($shipment->id, 0, 6) }}
                 </div>

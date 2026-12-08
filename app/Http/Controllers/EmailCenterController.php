@@ -486,6 +486,7 @@ class EmailCenterController extends Controller implements HasMiddleware
         }
 
         $account->update($data);
+        $this->accountService->syncAccountToSystemSettings($account->fresh());
 
         return back()->with('success', "Konfigurasi akun email [{$account->name}] berhasil disimpan terisolasi.");
     }
@@ -591,6 +592,8 @@ class EmailCenterController extends Controller implements HasMiddleware
             'is_active' => true,
             'connection_status' => !empty($validated['smtp_host']) ? 'CONFIGURED' : 'UNCONFIGURED',
         ]);
+
+        $this->accountService->syncAccountToSystemSettings($account);
 
         if ($request->wantsJson() || $request->ajax()) {
             return response()->json(['status' => 'success', 'data' => $account]);

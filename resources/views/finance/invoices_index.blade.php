@@ -3,7 +3,7 @@
 @section('title', 'Finance — Invoicing Klien & Talangan Pabean')
 
 @section('content')
-<div class="w-full px-4 sm:px-6 lg:px-8 space-y-6 pt-4 pb-28 lg:pb-12" x-data="{ showSendMailModal: false, mailTarget: { id: '', no: '', client: '', email: '', total: '', previewUrl: '', sendUrl: '' } }">
+<div class="w-full px-4 sm:px-6 lg:px-8 space-y-6 pt-4 pb-28 lg:pb-12" x-data="{ ...coocaTableSort(), showSendMailModal: false, mailTarget: { id: '', no: '', client: '', email: '', total: '', previewUrl: '', sendUrl: '' } }">
 
     <x-module-header
         title="Invoice Penagihan Klien"
@@ -229,12 +229,12 @@
                                 </button>
                                 <a href="{{ route('emails.preview.invoice', $inv->id) }}" target="_blank"
                                    class="btn-apple-gray text-[11px] px-2.5 py-1 inline-flex items-center gap-1 text-purple-600 dark:text-purple-400"
-                                   title="Pratinjau Template Email Penagihan Invoice (Finance)">
+                                   title="Pratinjau Template Email Penagihan Invoice (Finance)" rel="noopener noreferrer">
                                     <i data-lucide="eye" class="w-3 h-3"></i>
                                     <span>Preview</span>
                                 </a>
                                 <a href="{{ route('pdf.invoice', $inv->id) }}" target="_blank"
-                                   class="btn-apple-tinted text-[11px] px-2.5 py-1 inline-flex items-center gap-1">
+                                   class="btn-apple-tinted text-[11px] px-2.5 py-1 inline-flex items-center gap-1" rel="noopener noreferrer">
                                     <i data-lucide="printer" class="w-3 h-3"></i>
                                     <span>PDF</span>
                                 </a>
@@ -328,11 +328,11 @@
                         <span>Divisi Pengirim: <strong>Finance &amp; Penagihan</strong></span>
                     </span>
                     <span class="px-2 py-0.5 rounded-md font-mono text-[11px] font-bold bg-emerald-200/80 dark:bg-emerald-900/60 text-emerald-900 dark:text-emerald-200">
-                        {{ \App\Models\SystemSetting::get('email_finance_from_address', 'finance@genie-logistics.id') }}
+                        {{ \App\Models\SystemSetting::get('email_finance_from_address', 'finance@agungtranssolusindo.com') }}
                     </span>
                 </div>
                 <div class="text-slate-600 dark:text-slate-300">
-                    Nama Pengirim: <strong>{{ \App\Models\SystemSetting::get('email_finance_from_name', 'GENIE Finance & Penagihan') }}</strong> &bull; Reply-To: <span class="font-mono">{{ \App\Models\SystemSetting::get('email_finance_reply_to', 'finance@genie-logistics.id') }}</span>
+                    Nama Pengirim: <strong>{{ \App\Models\SystemSetting::get('email_finance_from_name', 'PT Agung Trans Solusindo — Finance') }}</strong> &bull; Reply-To: <span class="font-mono">{{ \App\Models\SystemSetting::get('email_finance_reply_to', 'finance@agungtranssolusindo.com') }}</span>
                 </div>
             </div>
 
@@ -367,13 +367,13 @@
                             <i data-lucide="landmark" class="w-3.5 h-3.5 text-sky-600"></i>
                             <span>Rekening Tujuan Transfer Resmi Terlampir</span>
                         </span>
-                        <a :href="mailTarget.previewUrl" target="_blank" class="text-purple-600 dark:text-purple-400 hover:underline font-semibold flex items-center gap-1">
+                        <a :href="mailTarget.previewUrl" target="_blank" class="text-purple-600 dark:text-purple-400 hover:underline font-semibold flex items-center gap-1" rel="noopener noreferrer">
                             <span>Preview Format Email</span>
                             <i data-lucide="external-link" class="w-3 h-3"></i>
                         </a>
                     </div>
                     <div class="text-[11px] text-slate-500 dark:text-slate-400 font-mono">
-                        {{ \Illuminate\Support\Str::limit(\App\Models\SystemSetting::get('email_finance_bank_info', 'Bank Mandiri: 141-00-9876543-2 a/n PT GENIE LOGISTIK INDONESIA'), 90) }}
+                        {{ \Illuminate\Support\Str::limit(\App\Models\SystemSetting::get('email_finance_bank_info', \App\Support\CompanyProfile::DEFAULT_BANK_INFO), 90) }}
                     </div>
                 </div>
 

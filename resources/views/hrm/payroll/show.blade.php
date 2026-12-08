@@ -59,25 +59,25 @@
         $totalStaff = $payrollRun->payslips->count();
     @endphp
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div class="bg-white p-5 rounded-3xl border border-slate-200/80 shadow-xs">
+        <div class="bg-white dark:bg-[#1C1C1E] p-5 rounded-3xl border border-slate-200/80 shadow-xs">
             <span class="text-[11px] font-bold tracking-normal text-slate-400">Total Karyawan</span>
             <div class="text-2xl font-bold font-mono text-slate-900 mt-1">{{ $totalStaff }} Orang</div>
             <p class="text-[11px] text-slate-500 mt-0.5">Staf aktif terdaftar</p>
         </div>
 
-        <div class="bg-white p-5 rounded-3xl border border-slate-200/80 shadow-xs">
+        <div class="bg-white dark:bg-[#1C1C1E] p-5 rounded-3xl border border-slate-200/80 shadow-xs">
             <span class="text-[11px] font-bold tracking-normal text-slate-400">Total Gaji Kotor (Gross)</span>
             <div class="text-2xl font-bold font-mono text-slate-900 mt-1">Rp {{ number_format($totalGross, 0, ',', '.') }}</div>
             <p class="text-[11px] text-slate-500 mt-0.5">Termasuk tunjangan & lembur</p>
         </div>
 
-        <div class="bg-white p-5 rounded-3xl border border-slate-200/80 shadow-xs">
+        <div class="bg-white dark:bg-[#1C1C1E] p-5 rounded-3xl border border-slate-200/80 shadow-xs">
             <span class="text-[11px] font-bold tracking-normal text-rose-500">Total Potongan Resmi</span>
             <div class="text-2xl font-bold font-mono text-rose-600 mt-1">Rp {{ number_format($totalDeductions, 0, ',', '.') }}</div>
             <p class="text-[11px] text-slate-500 mt-0.5">BPJS TK, Kesehatan, Kasbon & PPh 21</p>
         </div>
 
-        <div class="bg-white p-5 rounded-3xl border border-emerald-200 bg-emerald-50/30 shadow-xs">
+        <div class="bg-white dark:bg-[#1C1C1E] p-5 rounded-3xl border border-emerald-200 bg-emerald-50/30 shadow-xs">
             <span class="text-[11px] font-bold tracking-normal text-emerald-700">Total Take Home Pay (Net)</span>
             <div class="text-2xl font-semibold font-mono text-emerald-700 mt-1">Rp {{ number_format($totalNet, 0, ',', '.') }}</div>
             <p class="text-[11px] text-emerald-600 font-medium mt-0.5">Total dana yang dicairkan</p>
@@ -85,7 +85,7 @@
     </div>
 
     <!-- Tabel Daftar Slip Gaji Per Karyawan -->
-    <div class="bg-white p-6 rounded-3xl border border-slate-200/80 shadow-xs space-y-4">
+    <div class="bg-white dark:bg-[#1C1C1E] p-6 rounded-3xl border border-slate-200/80 shadow-xs space-y-4">
         <h2 class="text-base font-bold text-slate-900">Daftar Rincian Penggajian Karyawan</h2>
 
         <div class="overflow-x-auto rounded-2xl border border-slate-200">
@@ -122,7 +122,7 @@
                             </td>
                             <td class="px-4 py-3 text-right">
                                 <a href="{{ route('hrm.payslips.print', $slip->id) }}" target="_blank"
-                                   class="inline-flex items-center px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition">
+                                   class="inline-flex items-center px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition" rel="noopener noreferrer">
                                     <svg class="w-3.5 h-3.5 mr-1 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
                                     Cetak Slip Gaji
                                 </a>

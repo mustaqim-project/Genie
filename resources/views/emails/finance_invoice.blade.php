@@ -1,9 +1,15 @@
+@php
+    $company = \App\Support\CompanyProfile::get();
+    $invoicePdfUrl = !empty($invoice?->id)
+        ? \Illuminate\Support\Facades\URL::temporarySignedRoute('public.pdf.invoice', now()->addDays(30), ['id' => $invoice->id])
+        : '#';
+@endphp
 <!DOCTYPE html>
 <html lang="id">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Pemberitahuan Tagihan Invoice - {{ $invoice->invoice_number ?? 'INV-GENIE' }}</title>
+    <title>Pemberitahuan Tagihan Invoice - {{ $invoice->invoice_number ?? 'INV' }}</title>
     <style>
         body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #f8fafc; color: #1e293b; margin: 0; padding: 24px; }
         .container { max-width: 620px; margin: 0 auto; background: #ffffff; border-radius: 16px; border: 1px solid #e2e8f0; overflow: hidden; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05); }
@@ -25,7 +31,7 @@
 <body>
     <div class="container">
         <div class="header">
-            <h1>PT GENIE LOGISTIK INDONESIA</h1>
+            <h1>{{ $company['name'] }}</h1>
             <p>Divisi Finance & Penagihan (Billing Dept) • Faktur Pajak & Invoice Klien</p>
         </div>
 
@@ -35,7 +41,7 @@
                     {!! nl2br(e($customBody)) !!}
                 </div>
             @else
-                <div class="greeting">Kepada Yth. Bagian Keuangan / Finance {{ $invoice->client->nama_perusahaan ?? 'Klien Mitra' }},</div>
+                <div class="greeting">Kepada Yth. Bagian Keuangan / Finance {{ $invoice->client->nama_perusahaan ?? $invoice->client->name ?? 'Klien Mitra' }},</div>
                 <p class="lead">
                     Bersama ini kami sampaikan lembar tagihan resmi (Invoice) atas penyelesaian jasa kepabeanan dan operasional kargo perusahaan Anda:
                 </p>
@@ -45,11 +51,11 @@
                 <table style="width: 100%; border-collapse: collapse; font-size: 13px;">
                     <tr>
                         <td style="padding: 6px 0; color: #64748b;">Nomor Invoice</td>
-                        <td style="padding: 6px 0; text-align: right; font-weight: 700; color: #0f172a;">{{ $invoice->invoice_number ?? 'INV-202611-001' }}</td>
+                        <td style="padding: 6px 0; text-align: right; font-weight: 700; color: #0f172a;">{{ $invoice->invoice_number ?? $invoice->invoice_no ?? '-' }}</td>
                     </tr>
                     <tr>
                         <td style="padding: 6px 0; color: #64748b;">No. Job Order / B/L</td>
-                        <td style="padding: 6px 0; text-align: right; font-weight: 600;">{{ $invoice->shipment->project_no ?? '-' }} / {{ $invoice->shipment->bl_number ?? '-' }}</td>
+                        <td style="padding: 6px 0; text-align: right; font-weight: 600;">{{ $invoice->shipment->project_no ?? '-' }} / {{ $invoice->shipment->nomor_bl_awb ?? $invoice->shipment->bl_number ?? '-' }}</td>
                     </tr>
                     <tr>
                         <td style="padding: 6px 0; color: #64748b;">Tanggal Jatuh Tempo</td>
@@ -70,14 +76,14 @@
             </div>
 
             <div class="bank-info">
-                <strong>Rekening Pembayaran Resmi PT GENIE LOGISTIK INDONESIA:</strong><br>
-                Bank Mandiri Cabang Pelabuhan Tanjung Perak: <strong>141-00-9876543-2</strong><br>
-                Bank Central Asia (BCA) KCP Surabaya: <strong>010-8899-771</strong><br>
-                Atas Nama: <strong>PT GENIE LOGISTIK INDONESIA</strong>
+                <strong>Rekening Pembayaran Resmi {{ $company['name'] }}:</strong><br>
+                Bank BCA: <strong>{{ $company['bank_bca'] }}</strong><br>
+                Bank Mandiri: <strong>{{ $company['bank_mandiri'] }}</strong><br>
+                NPWP: <strong>{{ $company['npwp'] }}</strong>
             </div>
 
             <div style="text-align: center; margin-top: 24px;">
-                <a href="{{ url('/print/invoices/' . ($invoice->id ?? 1)) }}" class="btn-action">
+                <a href="{{ $invoicePdfUrl }}" class="btn-action">
                     Unduh Dokumen Faktur & Invoice PDF
                 </a>
             </div>
@@ -85,7 +91,7 @@
 
         <div class="footer">
             <p style="margin: 0 0 6px;">Mohon mengirimkan bukti transfer via reply email ini agar status tagihan diperbarui otomatis.</p>
-            <p style="margin: 0; font-weight: 600; color: #334155;">GENIE ERP System • Financial Integrity & Compliance</p>
+            <p style="margin: 0; font-weight: 600; color: #334155;">{{ $company['name'] }} • {{ $company['phone'] }} • {{ $company['email'] }}</p>
         </div>
     </div>
 </body>

@@ -103,24 +103,41 @@
     </div>
     @endif
 
+    @php
+        $company = \App\Support\CompanyProfile::get();
+        $quoLines = $quotation->lines ?? collect();
+        if ($quoLines->isEmpty() && !empty($quotation->rincian_biaya) && is_array($quotation->rincian_biaya)) {
+            $quoLines = collect($quotation->rincian_biaya)->map(function ($row) {
+                return (object) [
+                    'description' => $row['description'] ?? ($row['item'] ?? 'Layanan'),
+                    'unit' => $row['unit'] ?? 'Shipment',
+                    'quantity' => (float) ($row['quantity'] ?? ($row['qty'] ?? 1)),
+                    'unit_price_idr' => (float) ($row['unit_price_idr'] ?? ($row['rate'] ?? ($row['amount'] ?? 0))),
+                    'subtotal_idr' => (float) ($row['subtotal_idr'] ?? ($row['amount'] ?? 0)),
+                ];
+            });
+        }
+        $quoTotal = (float) ($quotation->total_idr ?? $quotation->total_estimate ?? 0);
+    @endphp
+
     <!-- Kop PT Agung Trans Solusindo -->
     <table class="header-table">
         <tr>
             <td width="60%">
-                <div class="company-title">PT AGUNG TRANS SOLUSINDO</div>
+                <div class="company-title">{{ $company['name'] }}</div>
                 <div class="company-subtitle">
                     Integrated Freight Logistics & Customs Brokerage Specialist<br>
-                    Jl. Enggano Raya No. 45, Tanjung Priok, Jakarta Utara 14310<br>
-                    Telp: (021) 4390-8821 | Email: sales@agungtrans.co.id | Web: www.agungtrans.co.id
+                    {{ $company['address'] }}<br>
+                    Telp: {{ $company['phone'] }} | Email: {{ $company['email'] }} | NPWP: {{ $company['npwp'] }}
                 </div>
             </td>
             <td width="40%">
                 <div class="quotation-badge">QUOTATION</div>
                 <div style="font-size: 9pt; font-weight: bold; text-align: right; color: #334155; margin-top: 4px;">
-                    NO: {{ $quotation->quotation_number }}
+                    NO: {{ $quotation->quotation_number ?? $quotation->quotation_no ?? '-' }}
                 </div>
                 <div style="font-size: 8pt; text-align: right; color: #64748b;">
-                    Tanggal Terbit: {{ $quotation->issue_date->translatedFormat('d F Y') }}<br>
+                    Tanggal Terbit: {{ $quotation->issue_date ? $quotation->issue_date->translatedFormat('d F Y') : '-' }}<br>
                     Berlaku Sampai: <strong>{{ $quotation->valid_until ? $quotation->valid_until->translatedFormat('d F Y') : '-' }}</strong>
                 </div>
             </td>
@@ -133,19 +150,19 @@
             <td width="50%">
                 <div class="box-info">
                     <strong>KEPADA YTH (CLIENT):</strong><br>
-                    <span style="font-size: 10pt; font-weight: bold; color: #0f172a;">{{ $quotation->client->name }}</span><br>
-                    <strong>Alamat:</strong> {{ $quotation->client->address ?? 'Kawasan Industri MM2100, Cikarang Barat' }}<br>
-                    <strong>Attn:</strong> {{ $quotation->client->pic_name ?? 'Import / Procurement Dept' }}<br>
+                    <span style="font-size: 10pt; font-weight: bold; color: #0f172a;">{{ $quotation->client->name ?? '-' }}</span><br>
+                    <strong>Alamat:</strong> {{ $quotation->client->address ?? '-' }}<br>
+                    <strong>Attn:</strong> {{ $quotation->client->pic_name ?? '-' }}<br>
                     <strong>Email / Telp:</strong> {{ $quotation->client->email ?? '-' }} / {{ $quotation->client->phone ?? '-' }}
                 </div>
             </td>
             <td width="50%">
                 <div class="box-info">
                     <strong>SPESIFIKASI RUTE & LAYANAN:</strong><br>
-                    <strong>Rute Pengiriman:</strong> {{ $quotation->origin_port ?? 'Shanghai (CNSHA)' }} &rarr; {{ $quotation->destination_port ?? 'Tanjung Priok (IDTPP)' }}<br>
-                    <strong>Tipe Pengiriman:</strong> Ocean Freight FCL (Full Container Load)<br>
-                    <strong>Ukuran Petikemas:</strong> 1 x 40' High Cube Container<br>
-                    <strong>Komoditas Barang:</strong> Mesin Industri & Elektronik Otomasi
+                    <strong>Rute Pengiriman:</strong> {{ $quotation->pelabuhan_asal ?? $quotation->origin_port ?? '-' }} &rarr; {{ $quotation->pelabuhan_tujuan ?? $quotation->destination_port ?? '-' }}<br>
+                    <strong>Tipe Layanan / Term:</strong> {{ $quotation->term_of_shipment ?? 'Customs Clearance & Freight Forwarding' }}<br>
+                    <strong>Status Penawaran:</strong> {{ strtoupper((string) ($quotation->status ?? 'DRAFT')) }}<br>
+                    <strong>Dibuat Oleh:</strong> {{ $quotation->creator->name ?? 'Tim Marketing & Commercial' }}
                 </div>
             </td>
         </tr>
@@ -153,7 +170,7 @@
 
     <p style="margin: 8px 0;">
         Dengan hormat,<br>
-        Bersama ini kami dari <strong>PT Agung Trans Solusindo</strong> menyampaikan penawaran harga resmi untuk penanganan jasa pengiriman dan pengurusan kepabeanan impor/ekspor sebagai berikut:
+        Bersama ini kami dari <strong>{{ $company['name'] }}</strong> menyampaikan penawaran harga resmi untuk penanganan jasa pengiriman dan pengurusan kepabeanan impor/ekspor sebagai berikut:
     </p>
 
     <!-- Tabel Rincian Penawaran Biaya -->
@@ -162,51 +179,39 @@
             <tr>
                 <th width="5%" class="text-center">No</th>
                 <th width="45%">Uraian Jasa / Layanan</th>
-                <th width="15%" class="text-center">Satuan</th>
+                <th width="15%" class="text-center">Qty / Satuan</th>
                 <th width="15%" class="text-right">Tarif Satuan (IDR)</th>
                 <th width="20%" class="text-right">Jumlah Total (IDR)</th>
             </tr>
         </thead>
         <tbody>
+            @forelse($quoLines as $idx => $line)
             <tr>
-                <td class="text-center">1</td>
-                <td><strong>Ocean Freight (Port-to-Port)</strong><br><small>Shanghai to Tanjung Priok Jakarta via Main Line Vessel</small></td>
-                <td class="text-center">1 x 40' HC</td>
-                <td class="text-right">18,500,000</td>
-                <td class="text-right font-bold">18,500,000</td>
+                <td class="text-center">{{ $idx + 1 }}</td>
+                <td><strong>{{ $line->description ?? '-' }}</strong></td>
+                <td class="text-center">{{ number_format((float) ($line->quantity ?? 1), 0, ',', '.') }} {{ $line->unit ?? 'Unit' }}</td>
+                <td class="text-right">{{ number_format((float) ($line->unit_price_idr ?? 0), 0, ',', '.') }}</td>
+                <td class="text-right font-bold">{{ number_format((float) ($line->subtotal_idr ?? 0), 0, ',', '.') }}</td>
+            </tr>
+            @empty
+            <tr>
+                <td colspan="5" class="text-center" style="color: #64748b; padding: 12px;">Belum ada rincian komponen biaya yang tercatat pada quotation ini.</td>
+            </tr>
+            @endforelse
+            @if((float) ($quotation->ppn_idr ?? 0) > 0)
+            <tr>
+                <td colspan="4" class="text-right">Subtotal Sebelum Pajak:</td>
+                <td class="text-right">Rp {{ number_format((float) ($quotation->subtotal_idr ?? 0), 0, ',', '.') }}</td>
             </tr>
             <tr>
-                <td class="text-center">2</td>
-                <td><strong>Terminal Handling Charges (THC) Tanjung Priok</strong><br><small>Biaya penanganan kontainer di dermaga terminal</small></td>
-                <td class="text-center">1 x 40' HC</td>
-                <td class="text-right">2,850,000</td>
-                <td class="text-right font-bold">2,850,000</td>
+                <td colspan="4" class="text-right">PPN:</td>
+                <td class="text-right">Rp {{ number_format((float) $quotation->ppn_idr, 0, ',', '.') }}</td>
             </tr>
-            <tr>
-                <td class="text-center">3</td>
-                <td><strong>Delivery Order (DO) Fee & Admin Pelayaran</strong><br><small>Penebusan berkas rilis kontainer resmi</small></td>
-                <td class="text-center">Per B/L</td>
-                <td class="text-right">750,000</td>
-                <td class="text-right font-bold">750,000</td>
-            </tr>
-            <tr>
-                <td class="text-center">4</td>
-                <td><strong>Customs Clearance PPJK (BC 2.0 PIB)</strong><br><small>Penyusunan PIB, penjaluran CEISA 4.0, hingga terbit SPPB</small></td>
-                <td class="text-center">Per PIB</td>
-                <td class="text-right">1,500,000</td>
-                <td class="text-right font-bold">1,500,000</td>
-            </tr>
-            <tr>
-                <td class="text-center">5</td>
-                <td><strong>Trucking Inland Transport Trailer</strong><br><small>Pelabuhan Tanjung Priok ke Gudang Cikarang (Door Delivery)</small></td>
-                <td class="text-center">1 Armada</td>
-                <td class="text-right">3,200,000</td>
-                <td class="text-right font-bold">3,200,000</td>
-            </tr>
+            @endif
             <tr style="background-color: #f8fafc;">
                 <td colspan="4" class="font-bold text-right">TOTAL ESTIMASI PENAWARAN (ESTIMATED TOTAL):</td>
                 <td class="text-right font-bold" style="font-size: 10pt; color: #0284c7;">
-                    Rp {{ number_format($quotation->total_estimate ?? 26800000, 0, ',', '.') }}
+                    Rp {{ number_format($quoTotal, 0, ',', '.') }}
                 </td>
             </tr>
         </tbody>
@@ -229,13 +234,13 @@
         <tr>
             <td width="50%" class="text-center" style="border: 1px solid #cbd5e1; padding: 10px;">
                 <strong>Diajukan Oleh,</strong><br>
-                <strong>PT AGUNG TRANS SOLUSINDO</strong><br><br><br><br>
-                ( <strong>BAYU SETIAWAN</strong> )<br>
+                <strong>{{ $company['name'] }}</strong><br><br><br><br>
+                ( <strong>{{ $quotation->creator->name ?? 'Account Manager' }}</strong> )<br>
                 <small>Account Manager & Logistics Consultant</small>
             </td>
             <td width="50%" class="text-center" style="border: 1px solid #cbd5e1; padding: 10px; background-color: #fafafa;">
                 <strong>Disetujui / Dikonfirmasi Oleh Klien,</strong><br>
-                <strong>{{ $quotation->client->name }}</strong><br><br><br><br>
+                <strong>{{ $quotation->client->name ?? '-' }}</strong><br><br><br><br>
                 ( ___________________________ )<br>
                 <small>Nama Terang, Jabatan & Cap Perusahaan</small>
             </td>

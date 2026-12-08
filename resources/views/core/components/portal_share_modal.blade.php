@@ -47,12 +47,12 @@
 
         <div class="grid grid-cols-2 gap-2.5 pt-1">
             <a id="sps_wa_link" href="#" target="_blank"
-               class="flex items-center justify-center gap-2 h-9 rounded-[10px] bg-[#34C759] hover:bg-[#2EB84F] text-white text-[12px] font-semibold transition-colors">
+               class="flex items-center justify-center gap-2 h-9 rounded-[10px] bg-[#34C759] hover:bg-[#2EB84F] text-white text-[12px] font-semibold transition-colors" rel="noopener noreferrer">
                 <i data-lucide="message-circle" class="w-4 h-4"></i>
                 <span>Kirim WhatsApp</span>
             </a>
             <a id="sps_preview_link" href="#" target="_blank"
-               class="flex items-center justify-center gap-2 h-9 rounded-[10px] bg-black/[0.05] dark:bg-white/[0.08] hover:bg-black/[0.1] text-black dark:text-white text-[12px] font-semibold transition-colors">
+               class="flex items-center justify-center gap-2 h-9 rounded-[10px] bg-black/[0.05] dark:bg-white/[0.08] hover:bg-black/[0.1] text-black dark:text-white text-[12px] font-semibold transition-colors" rel="noopener noreferrer">
                 <i data-lucide="external-link" class="w-4 h-4"></i>
                 <span>Buka Pratinjau</span>
             </a>

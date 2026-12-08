@@ -531,7 +531,7 @@ window.pibPebReviewWorkspace = function () {
                                 <a :href="currentDoc ? currentDoc.url : '#'"
                                    target="_blank"
                                    class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-white/10 hover:bg-slate-200 dark:hover:bg-white/15 text-slate-700 dark:text-slate-200 inline-flex items-center gap-1 text-[11px] font-semibold"
-                                   title="Buka di Tab Baru">
+                                   title="Buka di Tab Baru" rel="noopener noreferrer">
                                     <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>
                                     <span>Tab Baru</span>
                                 </a>
@@ -544,7 +544,7 @@ window.pibPebReviewWorkspace = function () {
                 <div class="flex-1 overflow-auto p-2 flex flex-col min-h-0">
                     <template x-if="currentDoc && currentDoc.is_pdf">
                         <iframe :src="currentDoc.url"
-                                class="w-full flex-1 min-h-[560px] rounded-xl border border-slate-200 dark:border-white/10 bg-white shadow-2xs"
+                                class="w-full flex-1 min-h-[560px] rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#1C1C1E] shadow-2xs"
                                 title="Pratinjau Dokumen Pendukung"></iframe>
                     </template>
 
@@ -566,7 +566,7 @@ window.pibPebReviewWorkspace = function () {
                                 <div class="text-xs font-bold text-slate-900 dark:text-white" x-text="currentDoc.name"></div>
                                 <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">Format berkas (<span class="uppercase font-mono" x-text="currentDoc.ext"></span>) tidak dapat ditampilkan inline.</p>
                             </div>
-                            <a :href="currentDoc.url" target="_blank" class="px-3.5 py-2 rounded-xl bg-[#0284c7] text-white text-xs font-bold hover:bg-[#0071E3] inline-flex items-center gap-1.5">
+                            <a :href="currentDoc.url" target="_blank" class="px-3.5 py-2 rounded-xl bg-[#0284c7] text-white text-xs font-bold hover:bg-[#0071E3] inline-flex items-center gap-1.5" rel="noopener noreferrer">
                                 <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
                                 <span>Unduh Berkas</span>
                             </a>

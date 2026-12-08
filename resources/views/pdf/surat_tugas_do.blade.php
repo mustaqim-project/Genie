@@ -20,9 +20,10 @@
     </style>
 </head>
 <body>
+    @php($company = \App\Support\CompanyProfile::get())
     <div class="hdr">
-        <h1>PT AGUNG TRANS SOLUSINDO</h1>
-        <p>International Freight Forwarder &amp; Customs Brokerage (PPJK) • Jl. Enggano Raya No. 45, Tanjung Priok, Jakarta Utara 14310</p>
+        <h1>{{ $company['name'] }}</h1>
+        <p>International Freight Forwarder &amp; Customs Brokerage (PPJK) • {{ $company['address'] }} • NPWP: {{ $company['npwp'] }}</p>
     </div>
 
     <div class="title">

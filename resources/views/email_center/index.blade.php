@@ -361,9 +361,19 @@
                                 </div>
                             @endif
 
-                            <div class="prose prose-sm dark:prose-invert max-w-none text-xs text-slate-800 dark:text-slate-200 leading-relaxed break-words">
+                            <div class="max-w-none text-xs text-slate-800 dark:text-slate-200 leading-relaxed break-words">
                                 @if(!empty($tMsg->body_html))
-                                    {!! $tMsg->body_html !!}
+                                    @php
+                                        $sanitizedHtml = app(\App\Services\Email\HtmlSanitizerService::class)->sanitize($tMsg->body_html);
+                                        $srcdoc = '<!DOCTYPE html><html><head><meta charset="UTF-8"><base target="_blank"><style>body{margin:0;padding:12px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-size:13px;line-height:1.55;color:#1e293b;background:#ffffff;overflow-wrap:anywhere;}img{max-width:100%;height:auto;}table{max-width:100%;}a{color:#0284c7;}</style></head><body>' . $sanitizedHtml . '</body></html>';
+                                    @endphp
+                                    <iframe
+                                        sandbox="allow-popups allow-popups-to-escape-sandbox"
+                                        referrerpolicy="no-referrer"
+                                        loading="lazy"
+                                        title="Konten Email"
+                                        class="w-full min-h-[260px] h-72 rounded-xl border border-black/[0.08] dark:border-white/[0.1] bg-white dark:bg-[#1C1C1E]"
+                                        srcdoc="{{ $srcdoc }}"></iframe>
                                 @else
                                     <div class="whitespace-pre-wrap">{{ $tMsg->body_text ?: '-' }}</div>
                                 @endif

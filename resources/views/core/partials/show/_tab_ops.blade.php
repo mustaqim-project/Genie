@@ -44,7 +44,7 @@
                     </form>
 
                     <a href="{{ route('pdf.do-request', $shipment->id) }}" target="_blank"
-                       class="btn-apple-gray px-3.5 py-2 text-xs inline-flex items-center gap-1.5">
+                       class="btn-apple-gray px-3.5 py-2 text-xs inline-flex items-center gap-1.5" rel="noopener noreferrer">
                         <i data-lucide="printer" class="w-3.5 h-3.5 text-slate-500"></i>
                         <span>Cetak Surat Permohonan DO</span>
                     </a>
@@ -159,7 +159,7 @@
                             <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Vendor Trucking / Pengiriman Truk</label>
                             <input type="text" name="trucking_vendor_name" list="ops_trucking_vendor_list" value="{{ $shipment->trucking_vendor_name }}" placeholder="Pilih atau ketik vendor truk" class="w-full px-3 py-1.5 rounded-lg border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E]">
                             <datalist id="ops_trucking_vendor_list">
-                                @foreach(\App\Models\ShippingVendor::where('is_active', true)->where('vendor_type', 'TRUCKING')->orderBy('name')->get(['name', 'fleet_types']) as $tv)
+                                @foreach(collect($shippingVendors ?? [])->where('vendor_type', 'TRUCKING') as $tv)
                                     <option value="{{ $tv->name }}">{{ $tv->fleet_types ?? '' }}</option>
                                 @endforeach
                             </datalist>
@@ -273,6 +273,7 @@
                                     {{ $photo->taken_at?->format('d/m/Y H:i') }} <span class="text-black/20 dark:text-white/20 mx-1">/</span> {{ $photo->uploader?->name ?? 'Tim Lapangan' }}
                                 </div>
                             </div>
+                            @if(auth()->user()?->hasAnyPermission(['traffic.process', 'traffic.manage']))
                             <form action="{{ route('core.traffic.inspection-photos.destroy', [$shipment->id, $photo->id]) }}" method="POST" onsubmit="return confirmSweetAlert(event, 'Hapus foto ini?')">
                                 @csrf
                                 @method('DELETE')
@@ -280,13 +281,14 @@
                                     <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
                                 </button>
                             </form>
+                            @endif
                         </div>
                         @if(Str::endsWith(strtolower($photo->file_path), ['.jpg', '.jpeg', '.png', '.webp']))
-                        <a href="{{ $photo->url }}" target="_blank" class="block overflow-hidden rounded-lg border border-black/5 bg-black/5 h-36">
+                        <a href="{{ $photo->url }}" target="_blank" class="block overflow-hidden rounded-lg border border-black/5 bg-black/5 h-36" rel="noopener noreferrer">
                             <img src="{{ $photo->url }}" alt="{{ $photo->file_name }}" class="w-full h-full object-cover">
                         </a>
                         @else
-                        <a href="{{ $photo->url }}" target="_blank" class="px-3 py-2 rounded-lg bg-black/5 text-[#0284c7] font-semibold truncate inline-flex items-center gap-1.5">
+                        <a href="{{ $photo->url }}" target="_blank" class="px-3 py-2 rounded-lg bg-black/5 text-[#0284c7] font-semibold truncate inline-flex items-center gap-1.5" rel="noopener noreferrer">
                             <i data-lucide="file-text" class="w-3.5 h-3.5 shrink-0" aria-hidden="true"></i>
                             <span class="truncate">{{ $photo->file_name }}</span>
                         </a>

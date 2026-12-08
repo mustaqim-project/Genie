@@ -33,8 +33,8 @@
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 
-    <script src="https://unpkg.com/lucide@latest"></script>
-    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/lucide@0.475.0/dist/umd/lucide.min.js" integrity="sha384-prOTt12iGU6/k2uoXJ3az4BWS2qoxykgxJb6pjfmRK7MYOMnMe7bWWBMPZqxwVks" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.8/dist/cdn.min.js" integrity="sha384-X9kJyAubVxnP0hcA+AMMs21U445qsnqhnUF8EBlEpP3a42Kh/JwWjlv2ZcvGfphb" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -348,12 +348,12 @@
                     <div class="flex items-center gap-2 shrink-0">
                         <button type="button"
                                 @click="copyToClipboard('{{ $billingCode }}', 'billing')"
-                                class="min-h-[44px] px-3.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer">
+                                class="min-h-[44px] px-3.5 rounded-xl bg-white/10 dark:bg-[#1C1C1E] hover:bg-white/20 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer">
                             <i data-lucide="copy" class="w-3.5 h-3.5 shrink-0"></i>
                             <span x-text="copiedText === 'billing' ? 'Tersalin!' : 'Salin Kode'">Salin Kode</span>
                         </button>
                         <a href="{{ route('pdf.billing', $shipment->id) }}" target="_blank"
-                           class="min-h-[44px] px-3.5 rounded-xl bg-[#0284c7] hover:bg-[#0071E3] text-white text-xs font-semibold inline-flex items-center gap-1.5">
+                           class="min-h-[44px] px-3.5 rounded-xl bg-[#0284c7] hover:bg-[#0071E3] text-white text-xs font-semibold inline-flex items-center gap-1.5" rel="noopener noreferrer">
                             <i data-lucide="download" class="w-3.5 h-3.5 shrink-0"></i>
                             <span>PDF</span>
                         </a>
@@ -373,7 +373,7 @@
                         </div>
                         <a href="{{ $shipment->jenis_layanan === 'EKSPORT_BC30' ? route('pdf.peb', $shipment->id) : route('pdf.pib', $shipment->id) }}"
                            target="_blank"
-                           class="min-h-[40px] px-3.5 rounded-xl border border-black/10 dark:border-white/15 bg-slate-50 dark:bg-white/5 text-[#0284c7] dark:text-[#0A84FF] hover:bg-[#0284c7] hover:text-white text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 transition-colors">
+                           class="min-h-[40px] px-3.5 rounded-xl border border-black/10 dark:border-white/15 bg-slate-50 dark:bg-white/5 text-[#0284c7] dark:text-[#0A84FF] hover:bg-[#0284c7] hover:text-white text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 transition-colors" rel="noopener noreferrer">
                             <i data-lucide="printer" class="w-3.5 h-3.5 shrink-0"></i>
                             <span>Cetak PDF</span>
                         </a>
@@ -385,7 +385,7 @@
                         </div>
                         <a href="{{ route('pdf.do-request', $shipment->id) }}"
                            target="_blank"
-                           class="min-h-[40px] px-3.5 rounded-xl border border-black/10 dark:border-white/15 bg-slate-50 dark:bg-white/5 text-slate-700 dark:text-slate-200 hover:bg-slate-900 hover:text-white text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 transition-colors">
+                           class="min-h-[40px] px-3.5 rounded-xl border border-black/10 dark:border-white/15 bg-slate-50 dark:bg-white/5 text-slate-700 dark:text-slate-200 hover:bg-slate-900 hover:text-white text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 transition-colors" rel="noopener noreferrer">
                             <i data-lucide="file-text" class="w-3.5 h-3.5 shrink-0"></i>
                             <span>Berkas DO</span>
                         </a>
@@ -501,7 +501,7 @@
             </span>
             <a href="https://wa.me/6281234567890?text={{ urlencode('Halo Tim Agung Trans Solusindo, saya ingin menanyakan status pengapalan proyek ' . $shipment->project_no . ' (B/L: ' . $shipment->nomor_bl_awb . ').') }}"
                target="_blank"
-               class="w-full sm:w-auto min-h-[44px] px-4 inline-flex items-center justify-center gap-2 rounded-xl bg-[#34C759] hover:bg-[#2EB84F] text-white text-xs font-semibold transition-colors shrink-0">
+               class="w-full sm:w-auto min-h-[44px] px-4 inline-flex items-center justify-center gap-2 rounded-xl bg-[#34C759] hover:bg-[#2EB84F] text-white text-xs font-semibold transition-colors shrink-0" rel="noopener noreferrer">
                 <i data-lucide="message-circle" class="w-4 h-4 shrink-0"></i>
                 <span>Hubungi Tim via WhatsApp</span>
             </a>

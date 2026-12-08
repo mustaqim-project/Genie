@@ -29,19 +29,20 @@
 </head>
 <body>
 
+    @php($company = \App\Support\CompanyProfile::get())
     <table class="header-table">
         <tr>
             <td style="width: 55%;">
-                <div class="company-name">GENIE CONTAINER DEPOT &amp; TRUCKING ERP</div>
+                <div class="company-name">{{ $company['name'] }}</div>
                 <div class="company-sub">
                     PENGEMBALIAN PETI KEMAS KOSONG (EQUIPMENT INTERCHANGE RECEIPT - EIR RETURN)<br>
-                    Kantor Operasional Depo: Pelabuhan Tanjung Priok / Tanjung Perak<br>
-                    Telp: (021) 4390-1122 | Email: empty-return@cooca.id
+                    {{ $company['address'] }}<br>
+                    Telp: {{ $company['phone'] }} | Email: {{ $company['email'] }} | NPWP: {{ $company['npwp'] }}
                 </div>
             </td>
             <td style="width: 45%;" class="doc-title">
                 <h1>SURAT JALAN PENGEMBALIAN EMPTY KONTAINER</h1>
-                <div class="badge">TEMPLATE 4: GUDANG BONGKAR $\rightarrow$ DEPO PELAYARAN</div>
+                <div class="badge">TEMPLATE 4: GUDANG BONGKAR &rarr; DEPO PELAYARAN</div>
                 <div style="font-size: 12px; font-weight: bold; margin-top: 5px; font-family: monospace;">
                     NO: {{ $shipment->surat_jalan_number ?: 'SJ-EMPTY-' . date('Ym') . '-' . substr($shipment->id, 0, 6) }}
                 </div>
@@ -55,8 +56,8 @@
             <td style="width: 49%;">
                 <div class="info-card">
                     <h4>Pelayaran Pemilik Kontainer (Principal Line)</h4>
-                    <div style="font-size: 12px; font-weight: bold; color: #0f172a;">{{ $shipment->shippingVendor->name ?? ($shipment->nama_kapal ?? 'OCEAN NETWORK EXPRESS (ONE)') }}</div>
-                    <div>No. Delivery Order (D/O): <b style="font-family: monospace;">{{ $shipment->nomor_do ?? 'DO-ONE-882109' }}</b></div>
+                    <div style="font-size: 12px; font-weight: bold; color: #0f172a;">{{ $shipment->shippingVendor->name ?? ($shipment->nama_kapal ?? '-') }}</div>
+                    <div>No. Delivery Order (D/O): <b style="font-family: monospace;">{{ $shipment->nomor_do ?? '-' }}</b></div>
                     <div>Batas Waktu Detention / Return: <b style="color: #dc2626;">{{ $shipment->do_expired_at ? \Carbon\Carbon::parse($shipment->do_expired_at)->format('d F Y') : 'H+7 Setelah Sandar' }}</b></div>
                 </div>
             </td>

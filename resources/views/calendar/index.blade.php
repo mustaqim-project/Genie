@@ -88,11 +88,13 @@
                            class="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-white/15 text-[11px] font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50">
                             + Google Calendar
                         </a>
-                        <form method="POST" action="{{ route('calendar.destroy', $ev->id) }}">
+                        @if($ev->user_id === auth()->id())
+                        <form method="POST" action="{{ route('calendar.destroy', $ev->id) }}" onsubmit="return confirmSweetAlert(event, 'Hapus agenda ini?', { isDanger: true, confirmText: 'Ya, Hapus' });">
                             @csrf
                             @method('DELETE')
                             <button type="submit" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold text-rose-600 hover:bg-rose-50 cursor-pointer">Hapus</button>
                         </form>
+                        @endif
                     </div>
                 </div>
                 @empty

@@ -38,6 +38,32 @@ class SettingController extends Controller implements HasMiddleware
         $kantorList = config('ceisa.kantor_pabean', []);
         $settings = \App\Models\SystemSetting::getAllGrouped();
 
+        $secretStatus = [
+            'ceisa_api_key' => !empty($settings['ceisa_api_key'] ?? ($config['api']['api_key'] ?? '')),
+            'ceisa_password' => !empty($settings['ceisa_password'] ?? ($config['api']['password'] ?? '')),
+            'ceisa_webhook_secret' => !empty($settings['ceisa_webhook_secret'] ?? ($config['api']['webhook_secret'] ?? '')),
+            'wa_access_token' => !empty($waSetting->access_token),
+            'wa_webhook_verify_token' => !empty($waSetting->webhook_verify_token),
+            'google_calendar_client_secret' => !empty($settings['google_calendar_client_secret']),
+            'radar_ais_api_key' => !empty($settings['radar_ais_api_key'] ?? config('services.radar.ais_api_key')),
+            'radar_flight_api_key' => !empty($settings['radar_flight_api_key'] ?? config('services.radar.flight_api_key')),
+            'radar_opensky_password' => !empty($settings['radar_opensky_password'] ?? config('services.radar.opensky_password')),
+        ];
+
+        // Mask secrets so plaintext values are never serialized into HTML DOM
+        unset($settings['ceisa_api_key'], $settings['ceisa_password'], $settings['ceisa_webhook_secret']);
+        if (isset($config['api']) && is_array($config['api'])) {
+            $config['api']['api_key'] = '';
+            $config['api']['password'] = '';
+            $config['api']['webhook_secret'] = '';
+        }
+
+        app(\App\Services\Email\EmailAccountService::class)->ensureDefaultAccounts();
+        $emailAccounts = \App\Models\EmailAccount::query()
+            ->orderByRaw("CASE code WHEN 'finance' THEN 1 WHEN 'document' THEN 2 WHEN 'traffic' THEN 3 WHEN 'hrm' THEN 4 WHEN 'do' THEN 5 WHEN 'marketing' THEN 6 ELSE 9 END")
+            ->orderBy('name')
+            ->get();
+
         $featureSettings = [
             'core_auto_dedup_items' => (bool) ($settings['core_auto_dedup_items'] ?? true),
             'core_block_duplicate_bl' => (bool) ($settings['core_block_duplicate_bl'] ?? true),
@@ -65,14 +91,14 @@ class SettingController extends Controller implements HasMiddleware
             'crm_surat_kuasa_min_days' => (int) ($settings['crm_surat_kuasa_min_days'] ?? 30),
             'crm_max_discount_without_approval_pct' => (float) ($settings['crm_max_discount_without_approval_pct'] ?? 10.0),
             'google_calendar_client_id' => (string) ($settings['google_calendar_client_id'] ?? ''),
-            'google_calendar_client_secret' => (string) ($settings['google_calendar_client_secret'] ?? ''),
+            'google_calendar_client_secret' => '',
             'radar_ais_provider' => (string) ($settings['radar_ais_provider'] ?? config('services.radar.ais_provider', 'openwaters')),
             'radar_ais_api_url' => (string) ($settings['radar_ais_api_url'] ?? config('services.radar.ais_api_url', '')),
-            'radar_ais_api_key' => (string) ($settings['radar_ais_api_key'] ?? config('services.radar.ais_api_key', '')),
+            'radar_ais_api_key' => '',
             'radar_flight_api_url' => (string) ($settings['radar_flight_api_url'] ?? config('services.radar.flight_api_url', '')),
-            'radar_flight_api_key' => (string) ($settings['radar_flight_api_key'] ?? config('services.radar.flight_api_key', '')),
+            'radar_flight_api_key' => '',
             'radar_opensky_username' => (string) ($settings['radar_opensky_username'] ?? config('services.radar.opensky_username', '')),
-            'radar_opensky_password' => (string) ($settings['radar_opensky_password'] ?? config('services.radar.opensky_password', '')),
+            'radar_opensky_password' => '',
         ];
 
         return view('settings.index', compact(
@@ -85,7 +111,9 @@ class SettingController extends Controller implements HasMiddleware
             'socialAccounts',
             'kantorList',
             'settings',
-            'featureSettings'
+            'featureSettings',
+            'emailAccounts',
+            'secretStatus'
         ));
     }
 
@@ -227,8 +255,12 @@ class SettingController extends Controller implements HasMiddleware
         $setting->verified_name = $validated['verified_name'];
         if (!empty($validated['phone_number_id'])) $setting->phone_number_id = $validated['phone_number_id'];
         if (!empty($validated['waba_id'])) $setting->waba_id = $validated['waba_id'];
-        if (!empty($validated['access_token'])) $setting->access_token = $validated['access_token'];
-        if (!empty($validated['webhook_verify_token'])) $setting->webhook_verify_token = $validated['webhook_verify_token'];
+        if ($this->isUsableSecret($validated['access_token'] ?? null)) {
+            $setting->access_token = trim((string) $validated['access_token']);
+        }
+        if ($this->isUsableSecret($validated['webhook_verify_token'] ?? null)) {
+            $setting->webhook_verify_token = trim((string) $validated['webhook_verify_token']);
+        }
 
         $setting->auto_send_sppb = $request->has('auto_send_sppb');
         $setting->auto_send_npe = $request->has('auto_send_npe');
@@ -293,7 +325,7 @@ class SettingController extends Controller implements HasMiddleware
             'ceisa_refresh_token_url' => 'nullable|url',
             'ceisa_username' => 'required|string|max:100',
             'ceisa_password' => 'nullable|string|max:100',
-            'ceisa_api_key' => 'required|string|max:100',
+            'ceisa_api_key' => 'nullable|string|max:100',
             'ceisa_application_id' => 'nullable|string|max:100',
             'ceisa_whatsapp_no' => 'nullable|string|max:50',
             'ceisa_webhook_secret' => 'nullable|string|max:150',
@@ -318,13 +350,17 @@ class SettingController extends Controller implements HasMiddleware
             \App\Models\SystemSetting::set('ceisa_refresh_token_url', $validated['ceisa_refresh_token_url'], 'ceisa', 'Refresh Token URL');
         }
         \App\Models\SystemSetting::set('ceisa_username', $validated['ceisa_username'], 'ceisa', 'Username API DJBC');
-        if (!empty($validated['ceisa_password'])) {
-            \App\Models\SystemSetting::set('ceisa_password', $validated['ceisa_password'], 'ceisa', 'Password API DJBC');
+        if ($this->isUsableSecret($validated['ceisa_password'] ?? null)) {
+            \App\Models\SystemSetting::set('ceisa_password', trim((string) $validated['ceisa_password']), 'ceisa', 'Password API DJBC');
         }
-        \App\Models\SystemSetting::set('ceisa_api_key', $validated['ceisa_api_key'], 'ceisa', 'API Key Resmi DJBC');
+        if ($this->isUsableSecret($validated['ceisa_api_key'] ?? null)) {
+            \App\Models\SystemSetting::set('ceisa_api_key', trim((string) $validated['ceisa_api_key']), 'ceisa', 'API Key Resmi DJBC');
+        }
         \App\Models\SystemSetting::set('ceisa_application_id', $validated['ceisa_application_id'] ?? '', 'ceisa', 'Application ID Resmi DJBC');
         \App\Models\SystemSetting::set('ceisa_whatsapp_no', $validated['ceisa_whatsapp_no'] ?? '', 'ceisa', 'Nomor WhatsApp Notifikasi DJBC');
-        \App\Models\SystemSetting::set('ceisa_webhook_secret', $validated['ceisa_webhook_secret'] ?? '', 'ceisa', 'Secret Token Verifikasi Webhook Callback CEISA');
+        if ($this->isUsableSecret($validated['ceisa_webhook_secret'] ?? null)) {
+            \App\Models\SystemSetting::set('ceisa_webhook_secret', trim((string) $validated['ceisa_webhook_secret']), 'ceisa', 'Secret Token Verifikasi Webhook Callback CEISA');
+        }
         \App\Models\SystemSetting::set('ceisa_read_only', $request->boolean('ceisa_read_only') ? '1' : '0', 'ceisa', 'Mode Tarik Data Saja (Blokir Kirim ke CEISA)');
 
         \App\Models\SystemSetting::set('company_name', $validated['company_name'], 'company', 'Nama Resmi Perusahaan');
@@ -419,8 +455,21 @@ class SettingController extends Controller implements HasMiddleware
             'surat_jalan_signee_name' => 'nullable|string|max:150',
             'surat_jalan_emergency_phone' => 'nullable|string|max:50',
             'surat_jalan_terms' => 'nullable|string|max:1000',
-            
-            // Divisi Marketing (Quotation & Sales)
+
+            // Format sinkronisasi terpadu per kode EmailAccount
+            'email_accounts' => 'nullable|array',
+            'email_accounts.*.from_address' => 'nullable|email|max:190',
+            'email_accounts.*.from_name' => 'nullable|string|max:190',
+            'email_accounts.*.reply_to' => 'nullable|email|max:190',
+            'email_accounts.*.subject' => 'nullable|string|max:200',
+            'email_accounts.*.smtp_custom' => 'nullable|boolean',
+            'email_accounts.*.smtp_host' => 'nullable|string|max:190',
+            'email_accounts.*.smtp_port' => 'nullable|numeric|min:1|max:65535',
+            'email_accounts.*.smtp_encryption' => 'nullable|string|in:tls,ssl,none',
+            'email_accounts.*.smtp_username' => 'nullable|string|max:190',
+            'email_accounts.*.smtp_password' => 'nullable|string|max:255',
+
+            // Kompatibilitas input flat lama (4 divisi)
             'email_marketing_from_address' => 'nullable|email|max:150',
             'email_marketing_from_name' => 'nullable|string|max:150',
             'email_marketing_reply_to' => 'nullable|email|max:150',
@@ -432,7 +481,6 @@ class SettingController extends Controller implements HasMiddleware
             'email_marketing_smtp_username' => 'nullable|string|max:150',
             'email_marketing_smtp_password' => 'nullable|string|max:150',
 
-            // Divisi Finance (Invoice P19, Kwitansi, Deposit)
             'email_finance_from_address' => 'nullable|email|max:150',
             'email_finance_from_name' => 'nullable|string|max:150',
             'email_finance_reply_to' => 'nullable|email|max:150',
@@ -445,7 +493,6 @@ class SettingController extends Controller implements HasMiddleware
             'email_finance_smtp_username' => 'nullable|string|max:150',
             'email_finance_smtp_password' => 'nullable|string|max:150',
 
-            // Divisi Dokumen (PIB/PEB Customs Draft)
             'email_document_from_address' => 'nullable|email|max:150',
             'email_document_from_name' => 'nullable|string|max:150',
             'email_document_reply_to' => 'nullable|email|max:150',
@@ -457,7 +504,6 @@ class SettingController extends Controller implements HasMiddleware
             'email_document_smtp_username' => 'nullable|string|max:150',
             'email_document_smtp_password' => 'nullable|string|max:150',
 
-            // Divisi Traffic (ETA, Tracking, SPPB, Dispatch)
             'email_traffic_from_address' => 'nullable|email|max:150',
             'email_traffic_from_name' => 'nullable|string|max:150',
             'email_traffic_reply_to' => 'nullable|email|max:150',
@@ -474,23 +520,72 @@ class SettingController extends Controller implements HasMiddleware
             'deposit_rekening_tujuan' => 'nullable|string|max:300',
         ]);
 
-        // Tangani checkbox boolean kustom smtp untuk 4 divisi
-        $divisions = ['marketing', 'finance', 'document', 'traffic'];
-        foreach ($divisions as $div) {
-            $validated["email_{$div}_smtp_custom"] = $request->has("email_{$div}_smtp_custom") ? 1 : 0;
-        }
-
+        // Simpan pengaturan non-email (Surat Jalan, Backup, Deposit, Info Rekening Finance)
         foreach ($validated as $key => $val) {
+            if ($key === 'email_accounts') {
+                continue;
+            }
+            if (str_starts_with($key, 'email_') && $key !== 'email_finance_bank_info') {
+                continue;
+            }
             $group = 'logistics';
-            if (str_starts_with($key, 'email_')) $group = 'email';
-            elseif (str_starts_with($key, 'backup_')) $group = 'backup';
-            elseif (str_starts_with($key, 'deposit_')) $group = 'finance';
+            if ($key === 'email_finance_bank_info') {
+                $group = 'email';
+            } elseif (str_starts_with($key, 'backup_')) {
+                $group = 'backup';
+            } elseif (str_starts_with($key, 'deposit_')) {
+                $group = 'finance';
+            }
 
             \App\Models\SystemSetting::set($key, $val, $group);
         }
 
+        $accountService = app(\App\Services\Email\EmailAccountService::class);
+        $accountService->ensureDefaultAccounts();
+
+        if (is_array($request->input('email_accounts'))) {
+            foreach ($request->input('email_accounts') as $code => $row) {
+                if (!is_array($row)) {
+                    continue;
+                }
+                $row['smtp_custom'] = !empty($row['smtp_custom']);
+                $accountService->syncFromMomConfig((string) $code, $row);
+            }
+        } else {
+            foreach (['marketing', 'finance', 'document', 'traffic'] as $div) {
+                $prefix = "email_{$div}_";
+                $hasAny = $request->hasAny([
+                    "{$prefix}from_address",
+                    "{$prefix}from_name",
+                    "{$prefix}reply_to",
+                    "{$prefix}subject",
+                    "{$prefix}smtp_custom",
+                    "{$prefix}smtp_host",
+                    "{$prefix}smtp_port",
+                    "{$prefix}smtp_encryption",
+                    "{$prefix}smtp_username",
+                    "{$prefix}smtp_password",
+                ]);
+                if (!$hasAny) {
+                    continue;
+                }
+                $accountService->syncFromMomConfig($div, [
+                    'from_address' => $validated["{$prefix}from_address"] ?? null,
+                    'from_name' => $validated["{$prefix}from_name"] ?? null,
+                    'reply_to' => $validated["{$prefix}reply_to"] ?? null,
+                    'subject' => $validated["{$prefix}subject"] ?? null,
+                    'smtp_custom' => $request->has("{$prefix}smtp_custom"),
+                    'smtp_host' => $validated["{$prefix}smtp_host"] ?? null,
+                    'smtp_port' => $validated["{$prefix}smtp_port"] ?? 587,
+                    'smtp_encryption' => $validated["{$prefix}smtp_encryption"] ?? 'tls',
+                    'smtp_username' => $validated["{$prefix}smtp_username"] ?? null,
+                    'smtp_password' => $validated["{$prefix}smtp_password"] ?? null,
+                ]);
+            }
+        }
+
         return redirect()->route('setting.index', ['tab' => 'mom_config'])
-            ->with('success', 'Konfigurasi Master MoM ERP (Template Surat Jalan, Email Divisi & Retensi) berhasil disimpan ke basis data.');
+            ->with('success', 'Konfigurasi Master MoM ERP & Akun Email Divisi berhasil disinkronkan ke basis data.');
     }
 
     /**
@@ -516,8 +611,9 @@ class SettingController extends Controller implements HasMiddleware
     public function testSmtpConnection(Request $request)
     {
         $request->validate([
-            'division' => 'required|string|in:marketing,finance,document,traffic',
+            'division' => 'required|string|max:32|alpha_dash',
             'test_email' => 'nullable|email',
+            'is_custom_smtp' => 'nullable|boolean',
             'smtp_host' => 'nullable|string|max:150',
             'smtp_port' => 'nullable|numeric',
             'smtp_encryption' => 'nullable|string|in:tls,ssl,none',
@@ -528,15 +624,17 @@ class SettingController extends Controller implements HasMiddleware
         ]);
 
         $runtimeConfig = [
-            'is_custom_smtp' => true,
+            'is_custom_smtp' => $request->has('is_custom_smtp') ? $request->boolean('is_custom_smtp') : true,
             'smtp_host' => $request->smtp_host,
             'smtp_port' => $request->smtp_port ? (int) $request->smtp_port : null,
             'smtp_encryption' => $request->smtp_encryption ?: 'tls',
             'smtp_username' => $request->smtp_username,
-            'smtp_password' => $request->smtp_password,
             'from_address' => $request->from_address,
             'from_name' => $request->from_name,
         ];
+        if ($request->filled('smtp_password')) {
+            $runtimeConfig['smtp_password'] = $request->smtp_password;
+        }
 
         $result = \App\Services\DivisionMailService::testConnection(
             $request->division,
@@ -596,11 +694,33 @@ class SettingController extends Controller implements HasMiddleware
             \App\Models\SystemSetting::set($key, $request->boolean($key), 'features');
         }
 
+        $secretKeys = [
+            'google_calendar_client_secret',
+            'radar_ais_api_key',
+            'radar_flight_api_key',
+            'radar_opensky_password',
+        ];
+
         foreach ($validated as $key => $val) {
+            if (in_array($key, $secretKeys, true) && !$this->isUsableSecret($val)) {
+                continue;
+            }
             \App\Models\SystemSetting::set($key, $val, 'features');
         }
 
         return redirect()->route('setting.index', ['tab' => 'feature_modules'])
             ->with('success', 'Pengaturan terpusat seluruh modul fitur berhasil disimpan.');
+    }
+
+    private function isUsableSecret(?string $value): bool
+    {
+        if ($value === null) {
+            return false;
+        }
+        $trimmed = trim($value);
+        if ($trimmed === '') {
+            return false;
+        }
+        return preg_match('/^[•*\s]+$/u', $trimmed) !== 1;
     }
 }

@@ -36,7 +36,7 @@
 
             @if(!app()->isProduction() && !empty($token))
                 <a href="{{ route('password.reset', ['token' => $token, 'email' => $email]) }}"
-                    class="btn-apple block w-full text-center py-3.5 px-6 bg-white hover:bg-slate-100 text-slate-950 text-sm font-bold shadow-xs active:scale-95 transition-colors">
+                    class="btn-apple block w-full text-center py-3.5 px-6 bg-white dark:bg-[#1C1C1E] hover:bg-slate-100 text-slate-950 text-sm font-bold shadow-xs active:scale-95 transition-colors">
                     Buka Tautan Reset Sandi (Mode Non-Produksi) &rarr;
                 </a>
             @endif

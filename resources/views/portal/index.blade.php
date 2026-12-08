@@ -27,7 +27,7 @@
 <body class="min-h-screen flex flex-col">
 
     <!-- 1. Apple Style Portal Header Bar -->
-    <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-xl border-b border-slate-200/80 px-4 sm:px-8 py-3.5 flex items-center justify-between flex-wrap gap-3">
+    <header class="sticky top-0 z-30 bg-white/90 dark:bg-[#1C1C1E] backdrop-blur-xl border-b border-slate-200/80 px-4 sm:px-8 py-3.5 flex items-center justify-between flex-wrap gap-3">
         <div class="flex items-center space-x-3.5">
             <div class="mk">G</div>
             <div>
@@ -40,11 +40,13 @@
             </div>
         </div>
 
+        @auth
         <div>
             <a href="{{ route('dashboard') }}" class="btn-apple inline-flex items-center px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors shadow-sm">
                 &larr; Kembali ke Aplikasi Internal Genie
             </a>
         </div>
+        @endauth
     </header>
 
     <!-- 2. Main Container -->
@@ -76,7 +78,7 @@
                 $phases = ['Dokumen', 'Pabean', 'Pelayaran', 'Kedatangan', 'Pengiriman', 'Selesai'];
             @endphp
 
-            <div class="bg-white rounded-3xl border border-slate-200/90 shadow-sm p-6 sm:p-8 space-y-6">
+            <div class="bg-white dark:bg-[#1C1C1E] rounded-3xl border border-slate-200/90 shadow-sm p-6 sm:p-8 space-y-6">
                 <!-- Header Kartu Shipment -->
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-slate-100 gap-2">
                     <div>
@@ -146,7 +148,7 @@
                                 $isVerified = $doc->status === 'VERIFIED';
                                 $isUploaded = $doc->status === 'UPLOADED';
                             @endphp
-                            <div class="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white hover:bg-slate-50/60">
+                            <div class="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white dark:bg-[#1C1C1E] hover:bg-slate-50/60">
                                 <div>
                                     <div class="font-bold text-slate-800 text-sm flex items-center gap-2">
                                         <span>{{ $doc->catatan ?? $doc->jenis_dokumen }}</span>
@@ -191,7 +193,7 @@
 
             </div>
         @empty
-            <div class="bg-white rounded-3xl p-12 text-center border border-slate-200">
+            <div class="bg-white dark:bg-[#1C1C1E] rounded-3xl p-12 text-center border border-slate-200">
                 <p class="text-slate-400 text-sm">Belum ada pengapalan aktif yang terdaftar untuk klien ini.</p>
             </div>
         @endforelse
@@ -199,7 +201,7 @@
     </main>
 
     <!-- 3. Portal Footer -->
-    <footer class="bg-white border-t border-slate-200 py-6 text-center text-xs text-slate-400">
+    <footer class="bg-white dark:bg-[#1C1C1E] border-t border-slate-200 py-6 text-center text-xs text-slate-400">
         <p>&copy; {{ date('Y') }} PT Agung Trans Solusindo — Platform Operasional Kepabeanan &amp; Logistik Terpadu</p>
     </footer>
 

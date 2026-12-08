@@ -48,6 +48,16 @@ class CeisaConfigController extends Controller implements HasMiddleware
     public function index(Request $request)
     {
         $config = config('ceisa');
+        $ceisaSecretStatus = [
+            'api_key' => !empty($config['api']['api_key']),
+            'password' => !empty($config['api']['password']),
+            'webhook_secret' => !empty($config['api']['webhook_secret']),
+        ];
+        if (isset($config['api']) && is_array($config['api'])) {
+            $config['api']['api_key'] = '';
+            $config['api']['password'] = '';
+            $config['api']['webhook_secret'] = '';
+        }
         $logs = CeisaApiLog::latest()->paginate(10, ['*'], 'logs_page');
 
         $searchHs = $request->get('search_hs');
@@ -92,6 +102,7 @@ class CeisaConfigController extends Controller implements HasMiddleware
 
         return view('config.index', compact(
             'config',
+            'ceisaSecretStatus',
             'logs',
             'hsCodes',
             'hsStats',
@@ -283,7 +294,7 @@ class CeisaConfigController extends Controller implements HasMiddleware
             'ceisa_refresh_token_url' => 'nullable|url',
             'ceisa_username' => 'required|string|max:100',
             'ceisa_password' => 'nullable|string|max:100',
-            'ceisa_api_key' => 'required|string|max:100',
+            'ceisa_api_key' => 'nullable|string|max:100',
             'ceisa_application_id' => 'nullable|string|max:100',
             'ceisa_whatsapp_no' => 'nullable|string|max:50',
             'ceisa_webhook_secret' => 'nullable|string|max:150',
@@ -306,13 +317,17 @@ class CeisaConfigController extends Controller implements HasMiddleware
             \App\Models\SystemSetting::set('ceisa_refresh_token_url', $validated['ceisa_refresh_token_url'], 'ceisa', 'Refresh Token URL');
         }
         \App\Models\SystemSetting::set('ceisa_username', $validated['ceisa_username'], 'ceisa', 'Username API DJBC');
-        if (!empty($validated['ceisa_password'])) {
-            \App\Models\SystemSetting::set('ceisa_password', $validated['ceisa_password'], 'ceisa', 'Password API DJBC');
+        if ($this->isUsableSecret($validated['ceisa_password'] ?? null)) {
+            \App\Models\SystemSetting::set('ceisa_password', trim((string) $validated['ceisa_password']), 'ceisa', 'Password API DJBC');
         }
-        \App\Models\SystemSetting::set('ceisa_api_key', $validated['ceisa_api_key'], 'ceisa', 'API Key Resmi DJBC');
+        if ($this->isUsableSecret($validated['ceisa_api_key'] ?? null)) {
+            \App\Models\SystemSetting::set('ceisa_api_key', trim((string) $validated['ceisa_api_key']), 'ceisa', 'API Key Resmi DJBC');
+        }
         \App\Models\SystemSetting::set('ceisa_application_id', $validated['ceisa_application_id'] ?? '', 'ceisa', 'Application ID Resmi DJBC');
         \App\Models\SystemSetting::set('ceisa_whatsapp_no', $validated['ceisa_whatsapp_no'] ?? '', 'ceisa', 'Nomor WhatsApp Notifikasi DJBC');
-        \App\Models\SystemSetting::set('ceisa_webhook_secret', $validated['ceisa_webhook_secret'] ?? '', 'ceisa', 'Secret Token Verifikasi Webhook Callback CEISA');
+        if ($this->isUsableSecret($validated['ceisa_webhook_secret'] ?? null)) {
+            \App\Models\SystemSetting::set('ceisa_webhook_secret', trim((string) $validated['ceisa_webhook_secret']), 'ceisa', 'Secret Token Verifikasi Webhook Callback CEISA');
+        }
         \App\Models\SystemSetting::set('ceisa_read_only', $request->boolean('ceisa_read_only') ? '1' : '0', 'ceisa', 'Mode Tarik Data Saja (Blokir Kirim ke CEISA)');
 
         \App\Models\SystemSetting::set('company_name', $validated['company_name'], 'company', 'Nama Resmi Perusahaan');
@@ -429,5 +444,17 @@ class CeisaConfigController extends Controller implements HasMiddleware
         }
 
         return back()->with('success', "Referensi [{$ref->category}: {$ref->code}] dipindahkan ke Recycle Bin.");
+    }
+
+    private function isUsableSecret(?string $value): bool
+    {
+        if ($value === null) {
+            return false;
+        }
+        $trimmed = trim($value);
+        if ($trimmed === '') {
+            return false;
+        }
+        return preg_match('/^[•*\s]+$/u', $trimmed) !== 1;
     }
 }

@@ -165,7 +165,7 @@
                                     <span>Detail</span>
                                     <i data-lucide="chevron-right" class="w-3 h-3"></i>
                                 </a>
-                                <a href="{{ route('pdf.invoice', $inv->id) }}" target="_blank" class="btn-apple-tinted text-[11px] px-2.5 py-1 inline-flex items-center gap-1">
+                                <a href="{{ route('pdf.invoice', $inv->id) }}" target="_blank" class="btn-apple-tinted text-[11px] px-2.5 py-1 inline-flex items-center gap-1" rel="noopener noreferrer">
                                     <i data-lucide="printer" class="w-3 h-3"></i>
                                     <span>PDF</span>
                                 </a>

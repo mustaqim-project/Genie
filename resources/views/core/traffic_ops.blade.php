@@ -186,7 +186,7 @@
                             <td class="p-3 font-mono font-bold">{{ $tt->shipment?->project_no }}</td>
                             <td class="p-3">{{ $tt->vendor_name }}</td>
                             <td class="p-3">{{ $tt->driver_name ? "{$tt->driver_name} ({$tt->driver_phone}) • {$tt->truck_plate_number}" : 'Menunggu input vendor' }}</td>
-                            <td class="p-3"><a href="{{ route('trucking.portal.show', $tt->token) }}" target="_blank" class="text-[#0284c7] font-bold hover:underline">Buka Portal Vendor</a></td>
+                            <td class="p-3"><a href="{{ route('trucking.portal.show', $tt->token) }}" target="_blank" class="text-[#0284c7] font-bold hover:underline" rel="noopener noreferrer">Buka Portal Vendor</a></td>
                         </tr>
                     @empty
                         <tr><td colspan="4" class="p-6 text-center text-slate-400">Belum ada link portal trucking dibuat.</td></tr>

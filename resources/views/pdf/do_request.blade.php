@@ -1,7 +1,8 @@
 @php
+    $company = \App\Support\CompanyProfile::get();
     $tmplDefault = [
-        'company_name' => 'PT AGUNG TRANS SOLUSINDO',
-        'company_subtitle' => "International Freight Forwarder & Customs Brokerage (PPJK)\nJl. Enggano Raya No. 45, Tanjung Priok, Jakarta Utara 14310 | Telp: (021) 4390-8821\nEmail: do-desk@agungtrans.co.id | NPWP: 03.882.910.4-041.000",
+        'company_name' => $company['name'],
+        'company_subtitle' => "International Freight Forwarder & Customs Brokerage (PPJK)\n{$company['address']} | Telp: {$company['phone']}\nEmail: {$company['email']} | NPWP: {$company['npwp']}",
         'letter_prefix' => 'ATS/DO-REQ',
         'lampiran' => 'Copy Bill of Lading & Bukti Pembayaran Resmi',
         'perihal' => 'Permohonan Penerbitan dan Rilis Delivery Order (DO) Online',
@@ -12,7 +13,7 @@
             'Bukti transfer pelunasan biaya lokal pelayaran (Ocean Freight, THC, DO Admin Fee).',
             'Surat Kuasa Pengurusan DO dari Consignee kepada perusahaan kami.',
         ],
-        'instruksi_rilis' => 'Mohon berkas Delivery Order (DO) tersebut dapat segera dirilis melalui sistem DO Online / portal pelayaran atau dikirimkan ke alamat email operasional kami: do-desk@agungtrans.co.id.',
+        'instruksi_rilis' => "Mohon berkas Delivery Order (DO) tersebut dapat segera dirilis melalui sistem DO Online / portal pelayaran atau dikirimkan ke alamat email operasional kami: {$company['email']}.",
         'paragraf_penutup' => 'Demikian surat permohonan ini kami sampaikan. Atas kerja sama dan bantuan yang diberikan, kami ucapkan terima kasih.',
         'signer_name' => 'RENDI SAPUTRA',
         'signer_title' => 'Head of Shipping Line & DO Clearance',
@@ -34,8 +35,10 @@
 <head>
     <meta charset="UTF-8">
     <title>Surat Permohonan Rilis DO - {{ $shipment->bl_number ?? $shipment->shipment_number }}</title>
-    <!-- Alpine.js untuk modal kustomisasi interaktif -->
-    <script src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
+    @if(empty($isPdf))
+    <!-- Alpine.js untuk modal kustomisasi interaktif (hanya mode preview browser) -->
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.8/dist/cdn.min.js" integrity="sha384-X9kJyAubVxnP0hcA+AMMs21U445qsnqhnUF8EBlEpP3a42Kh/JwWjlv2ZcvGfphb" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    @endif
     <style>
         @page {
             size: A4 portrait;
@@ -205,7 +208,7 @@
             </button>
 
             <!-- Tautan ke Pengaturan Sistem Master -->
-            <a href="{{ route('setting.index', ['tab' => 'parameters']) }}" target="_blank" style="background: rgba(255,255,255,0.08); color: #94a3b8; border: 1px solid rgba(255,255,255,0.15); padding: 7px 12px; border-radius: 6px; font-size: 11px; font-weight: 600; text-decoration: none;">
+            <a href="{{ route('setting.index', ['tab' => 'parameters']) }}" target="_blank" style="background: rgba(255,255,255,0.08); color: #94a3b8; border: 1px solid rgba(255,255,255,0.15); padding: 7px 12px; border-radius: 6px; font-size: 11px; font-weight: 600; text-decoration: none;" rel="noopener noreferrer">
                 Master Parameter
             </a>
 

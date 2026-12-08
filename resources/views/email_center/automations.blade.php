@@ -102,10 +102,12 @@
                                         {{ $rule->is_active ? 'Nonaktifkan' : 'Aktifkan' }}
                                     </button>
                                 </form>
-                                <form action="{{ route('email-center.automations.destroy', $rule->id) }}" method="POST" class="inline" onsubmit="return confirm('Hapus rule otomasi {{ addslashes($rule->name) }}?');">
+                                @can('setting.manage')
+                                <form action="{{ route('email-center.automations.destroy', $rule->id) }}" method="POST" class="inline" onsubmit="return confirmSweetAlert(event, 'Hapus rule otomasi {{ addslashes($rule->name) }}?', { isDanger: true, confirmText: 'Ya, Lanjutkan' });">
                                     @csrf @method('DELETE')
                                     <button type="submit" class="btn-apple-gray !h-8 !px-2.5 !text-[11px] !text-rose-600">Hapus</button>
                                 </form>
+                                @endcan
                             </td>
                         </tr>
                     @endforeach

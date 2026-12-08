@@ -111,11 +111,7 @@
             @endif
 
             @php
-                $myOpenTodosCount = auth()->check()
-                    ? \App\Models\Todo::where('assigned_to_user_id', auth()->id())
-                        ->whereIn('status', ['TODO', 'IN_PROGRESS'])
-                        ->count()
-                    : 0;
+                $myOpenTodosCount = $myOpenTodosCount ?? 0;
             @endphp
             <a href="{{ route('todos.index') }}"
                :class="sidebarCollapsed ? 'lg:w-10 lg:h-10 lg:mx-auto lg:px-0 lg:justify-center' : 'w-full px-2.5 py-2 justify-between'"
@@ -134,9 +130,7 @@
 
             @if($isSuper || $u->hasAnyPermission(['approval.view', 'approval.manage', 'finance.ap_approve', 'finance.manage', 'document.approve', 'hrm.manage', 'crm.deal', 'setting.manage']))
             @php
-                $pendingApprovalsSidebarCount = (auth()->check() && \Illuminate\Support\Facades\Schema::hasTable('approvals'))
-                    ? \App\Models\Approval::where('status', 'PENDING')->count()
-                    : 0;
+                $pendingApprovalsSidebarCount = $pendingApprovalsSidebarCount ?? 0;
             @endphp
             <a href="{{ route('approvals.index') }}"
                :class="sidebarCollapsed ? 'lg:w-10 lg:h-10 lg:mx-auto lg:px-0 lg:justify-center' : 'w-full px-2.5 py-2 justify-between'"

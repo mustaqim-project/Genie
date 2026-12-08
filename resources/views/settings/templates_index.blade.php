@@ -280,6 +280,7 @@
 
                                 <!-- Delete (non-system only) -->
                                 @if(!$tpl->is_system)
+                                @can('setting.manage')
                                 <form action="{{ route('settings.templates.destroy', $tpl->id) }}" method="POST" class="inline"
                                       data-confirm="Hapus template {{ addslashes($tpl->name) }} secara permanen?">
                                     @csrf
@@ -288,6 +289,7 @@
                                         <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
                                     </button>
                                 </form>
+                                @endcan
                                 @endif
                             </td>
                         </tr>

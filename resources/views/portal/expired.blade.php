@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>{{ $title ?? 'Tautan Pelacakan Kedaluwarsa' }} — GENIE ERP</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
-    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/lucide@0.475.0/dist/umd/lucide.min.js" integrity="sha384-prOTt12iGU6/k2uoXJ3az4BWS2qoxykgxJb6pjfmRK7MYOMnMe7bWWBMPZqxwVks" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
@@ -58,7 +58,7 @@
         <div class="pt-2 space-y-2.5">
             <a href="https://wa.me/6281234567890?text={{ urlencode('Halo Tim Agung Trans Solusindo, mohon bantuan untuk menerbitkan link portal pelacakan baru untuk pengapalan kargo kami karena tautan sebelumnya telah kedaluwarsa. Terima kasih.') }}"
                target="_blank"
-               class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-[12px] bg-[#34C759] hover:bg-[#2EB84F] text-white text-[13px] font-semibold transition-colors shadow-sm active:scale-98">
+               class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-[12px] bg-[#34C759] hover:bg-[#2EB84F] text-white text-[13px] font-semibold transition-colors shadow-sm active:scale-98" rel="noopener noreferrer">
                 <i data-lucide="message-circle" class="w-4 h-4"></i>
                 <span>Minta Tautan Baru via WhatsApp</span>
             </a>

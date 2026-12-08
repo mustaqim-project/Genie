@@ -816,3 +816,14 @@ Route::middleware('auth')->group(function () {
     Route::post('/core/document/{id}/send-draft-email', [\App\Http\Controllers\EmailPreviewController::class, 'sendDocumentDraft'])->name('core.document.send-draft-email');
     Route::post('/core/traffic/{id}/send-eta-email', [\App\Http\Controllers\EmailPreviewController::class, 'sendTrafficEta'])->name('core.traffic.send-eta-email');
 });
+
+// ==========================================
+// Public Signed PDF Document Download Routes (Email CTA Klien)
+// ==========================================
+Route::middleware(['signed', 'throttle:60,1'])->prefix('p/doc')->name('public.pdf.')->group(function () {
+    Route::get('/invoices/{id}', [\App\Http\Controllers\PublicPdfController::class, 'invoice'])->name('invoice');
+    Route::get('/quotations/{id}', [\App\Http\Controllers\PublicPdfController::class, 'quotation'])->name('quotation');
+    Route::get('/customs/{id}/{type}', [\App\Http\Controllers\PublicPdfController::class, 'customs'])
+        ->whereIn('type', ['pib', 'peb'])
+        ->name('customs');
+});

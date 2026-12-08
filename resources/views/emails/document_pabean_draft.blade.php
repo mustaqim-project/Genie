@@ -1,3 +1,12 @@
+@php
+    $company = \App\Support\CompanyProfile::get();
+    $docTypeSlug = ($shipment->type ?? 'IMPORT') === 'EXPORT' ? 'peb' : 'pib';
+    $customsPdfUrl = !empty($shipment?->id)
+        ? \Illuminate\Support\Facades\URL::temporarySignedRoute('public.pdf.customs', now()->addDays(30), ['id' => $shipment->id, 'type' => $docTypeSlug])
+        : '#';
+    $portDisplay = $shipment->pelabuhan_bongkar ?? $shipment->port_of_discharge ?? $shipment->pelabuhan_muat ?? $shipment->port_of_loading ?? '-';
+    $billingTotal = (float) ($shipment->ceisaDocument?->total_billing ?? $shipment->total_billing ?? 0);
+@endphp
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -22,7 +31,7 @@
 <body>
     <div class="container">
         <div class="header">
-            <h1>PT GENIE LOGISTIK INDONESIA</h1>
+            <h1>{{ $company['name'] }}</h1>
             <p>Divisi Dokumen Kepabeanan • CEISA 4.0 Host-to-Host Integration</p>
         </div>
 
@@ -32,7 +41,7 @@
                     {!! nl2br(e($customBody)) !!}
                 </div>
             @else
-                <div class="greeting">Yth. Tim Import-Export {{ $shipment->client->nama_perusahaan ?? 'Perusahaan Mitra' }},</div>
+                <div class="greeting">Yth. Tim Import-Export {{ $shipment->client->nama_perusahaan ?? $shipment->client->name ?? 'Perusahaan Mitra' }},</div>
                 <p class="lead">
                     Tim Dokumen kami telah menyelesaikan penyusunan lembar kerja Draft Pemberitahuan Pabean (PIB/PEB) untuk kargo Anda. Mohon diperiksa dan diberikan konfirmasi approval sebelum kami submit ke sistem CEISA 4.0 Bea Cukai:
                 </p>
@@ -46,7 +55,7 @@
                 <table style="width: 100%; border-collapse: collapse; font-size: 13px;">
                     <tr>
                         <td style="padding: 6px 0; color: #64748b;">Nomor Pengajuan (Aju)</td>
-                        <td style="padding: 6px 0; text-align: right; font-weight: 700; color: #0f172a;">{{ $shipment->nomor_aju ?? 'DRAFT-AJU' }}</td>
+                        <td style="padding: 6px 0; text-align: right; font-weight: 700; color: #0f172a;">{{ $shipment->ceisaDocument?->nomor_aju ?? $shipment->nomor_aju ?? 'DRAFT-AJU' }}</td>
                     </tr>
                     <tr>
                         <td style="padding: 6px 0; color: #64748b;">Jenis Dokumen</td>
@@ -54,21 +63,21 @@
                     </tr>
                     <tr>
                         <td style="padding: 6px 0; color: #64748b;">Nomor B/L / Master AWB</td>
-                        <td style="padding: 6px 0; text-align: right; font-weight: 600;">{{ $shipment->bl_number ?? $shipment->m_awb ?? '-' }}</td>
+                        <td style="padding: 6px 0; text-align: right; font-weight: 600;">{{ $shipment->nomor_bl_awb ?? $shipment->bl_number ?? $shipment->m_awb ?? '-' }}</td>
                     </tr>
                     <tr>
                         <td style="padding: 6px 0; color: #64748b;">Pelabuhan Bongkar / Muat</td>
-                        <td style="padding: 6px 0; text-align: right; font-weight: 600;">{{ $shipment->pod ?? $shipment->pol ?? '-' }}</td>
+                        <td style="padding: 6px 0; text-align: right; font-weight: 600;">{{ $portDisplay }}</td>
                     </tr>
                     <tr>
                         <td style="padding: 6px 0; color: #64748b;">Estimasi Pungutan Bea & Pajak</td>
-                        <td style="padding: 6px 0; text-align: right; font-weight: 700; color: #047857;">Rp {{ number_format($shipment->total_billing ?? 0, 0, ',', '.') }}</td>
+                        <td style="padding: 6px 0; text-align: right; font-weight: 700; color: #047857;">Rp {{ number_format($billingTotal, 0, ',', '.') }}</td>
                     </tr>
                 </table>
             </div>
 
             <div style="text-align: center; margin-top: 24px;">
-                <a href="{{ url('/print/shipments/' . ($shipment->id ?? 1) . '/' . ($shipment->type == 'EXPORT' ? 'peb' : 'pib')) }}" class="btn-action">
+                <a href="{{ $customsPdfUrl }}" class="btn-action">
                     Review & Unduh Lembar Draft PDF
                 </a>
             </div>
@@ -76,7 +85,7 @@
 
         <div class="footer">
             <p style="margin: 0 0 6px;">Apabila data telah sesuai, silakan balas email ini dengan format: <strong>"DRAFT APPROVED UNTUK SUBMIT"</strong>.</p>
-            <p style="margin: 0; font-weight: 600; color: #334155;">GENIE ERP System • Customs Document Verification Suite</p>
+            <p style="margin: 0; font-weight: 600; color: #334155;">{{ $company['name'] }} • {{ $company['phone'] }} • {{ $company['email'] }}</p>
         </div>
     </div>
 </body>

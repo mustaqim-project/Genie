@@ -1,3 +1,10 @@
+@php
+    $company = \App\Support\CompanyProfile::get();
+    $tpsLocation = $shipment->tps_location ?? $shipment->pelabuhan_bongkar ?? $shipment->port_of_discharge ?? 'Pelabuhan Tujuan';
+    $jalurPabean = strtoupper((string) ($shipment->customs_channel ?? $shipment->ceisaDocument?->jalur ?? ''));
+    $jalurLabel = $jalurPabean !== '' ? ('JALUR ' . $jalurPabean) : 'Menunggu Penetapan Jalur';
+    $etaDateVal = $shipment->eta_date ?? $shipment->eta ?? null;
+@endphp
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -25,7 +32,7 @@
 <body>
     <div class="container">
         <div class="header">
-            <h1>PT GENIE LOGISTIK INDONESIA</h1>
+            <h1>{{ $company['name'] }}</h1>
             <p>Divisi Traffic & Fleet Dispatch • Real-time Cargo Tracking Center</p>
         </div>
 
@@ -35,7 +42,7 @@
                     {!! nl2br(e($customBody)) !!}
                 </div>
             @else
-                <div class="greeting">Yth. Bapak/Ibu Tim Logistik {{ $shipment->client->nama_perusahaan ?? 'Perusahaan Mitra' }},</div>
+                <div class="greeting">Yth. Bapak/Ibu Tim Logistik {{ $shipment->client->nama_perusahaan ?? $shipment->client->name ?? 'Perusahaan Mitra' }},</div>
                 <p class="lead">
                     Berikut kami sampaikan pembaruan status pergerakan kargo dan perkiraan waktu tiba sarana pengangkut (ETA) untuk shipment Anda:
                 </p>
@@ -49,7 +56,7 @@
 
             <div class="eta-highlight">
                 <div class="eta-label">Estimasi Waktu Tiba (ETA / Sandar)</div>
-                <div class="eta-val">{{ $shipment->eta ? date('d F Y - H:i', strtotime($shipment->eta)) : 'Dalam Konfirmasi Pelayaran' }} WIB</div>
+                <div class="eta-val">{{ $etaDateVal ? date('d F Y - H:i', strtotime((string) $etaDateVal)) . ' WIB' : 'Dalam Konfirmasi Pelayaran' }}</div>
             </div>
 
             <div class="card">
@@ -60,20 +67,20 @@
                     </tr>
                     <tr>
                         <td style="padding: 6px 0; color: #64748b;">Kapal / Maskapai</td>
-                        <td style="padding: 6px 0; text-align: right; font-weight: 600;">{{ $shipment->vessel_name ?? '-' }} (Voy: {{ $shipment->voyage_number ?? '-' }})</td>
+                        <td style="padding: 6px 0; text-align: right; font-weight: 600;">{{ $shipment->nama_kapal ?? $shipment->vessel_name ?? '-' }} (Voy: {{ $shipment->voyage_no ?? $shipment->voyage_number ?? '-' }})</td>
                     </tr>
                     <tr>
                         <td style="padding: 6px 0; color: #64748b;">Nomor B/L / AWB</td>
-                        <td style="padding: 6px 0; text-align: right; font-weight: 600;">{{ $shipment->bl_number ?? $shipment->m_awb ?? '-' }}</td>
+                        <td style="padding: 6px 0; text-align: right; font-weight: 600;">{{ $shipment->nomor_bl_awb ?? $shipment->bl_number ?? $shipment->m_awb ?? '-' }}</td>
                     </tr>
                     <tr>
                         <td style="padding: 6px 0; color: #64748b;">Dermaga / TPS Tujuan</td>
-                        <td style="padding: 6px 0; text-align: right; font-weight: 600;">{{ $shipment->tps ?? $shipment->pod ?? 'Pelabuhan Tujuan' }}</td>
+                        <td style="padding: 6px 0; text-align: right; font-weight: 600;">{{ $tpsLocation }}</td>
                     </tr>
                     <tr>
                         <td style="padding: 6px 0; color: #64748b;">Jalur Kepabeanan</td>
-                        <td style="padding: 6px 0; text-align: right; font-weight: 700; color: {{ $shipment->jalur == 'HIJAU' ? '#15803d' : ($shipment->jalur == 'MERAH' ? '#b91c1c' : '#b45309') }};">
-                            JALUR {{ $shipment->jalur ?? 'DRAFT' }}
+                        <td style="padding: 6px 0; text-align: right; font-weight: 700; color: {{ $jalurPabean == 'HIJAU' ? '#15803d' : ($jalurPabean == 'MERAH' ? '#b91c1c' : '#b45309') }};">
+                            {{ $jalurLabel }}
                         </td>
                     </tr>
                 </table>
@@ -88,7 +95,7 @@
 
         <div class="footer">
             <p style="margin: 0 0 6px;">Armada trucking kami siap meluncur ke gudang penerima begitu kontainer lolos SPPB.</p>
-            <p style="margin: 0; font-weight: 600; color: #334155;">GENIE ERP System • Live AIS & Tracking Intelligence</p>
+            <p style="margin: 0; font-weight: 600; color: #334155;">{{ $company['name'] }} • {{ $company['phone'] }} • {{ $company['email'] }}</p>
         </div>
     </div>
 </body>

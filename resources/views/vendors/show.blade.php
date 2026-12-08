@@ -172,7 +172,7 @@
                                 @method('PATCH')
                                 <button type="submit" class="btn-apple-gray !py-1 !px-2 !text-[11px]">{{ $rate->is_active ? 'Nonaktifkan' : 'Aktifkan' }}</button>
                             </form>
-                            <form action="{{ route('vendors.rates.destroy', $rate->id) }}" method="POST" class="inline-block" onsubmit="return confirm('Hapus tarif {{ $rate->rate_code }}?');">
+                            <form action="{{ route('vendors.rates.destroy', $rate->id) }}" method="POST" class="inline-block" onsubmit="return confirmSweetAlert(event, 'Hapus tarif {{ $rate->rate_code }}?', { isDanger: true, confirmText: 'Ya, Lanjutkan' });">
                                 @csrf
                                 @method('DELETE')
                                 <button type="submit" class="btn-apple-gray !py-1 !px-2 !text-[11px] text-rose-600">Hapus</button>

@@ -76,7 +76,7 @@
                                                 <span>Preview</span>
                                             </button>
                                             <a href="{{ route('core.document.download-doc', [$shipment->id, $doc->id]) }}" target="_blank"
-                                               class="text-[11px] text-slate-600 dark:text-slate-300 hover:underline font-semibold inline-flex items-center gap-1">
+                                               class="text-[11px] text-slate-600 dark:text-slate-300 hover:underline font-semibold inline-flex items-center gap-1" rel="noopener noreferrer">
                                                 <i data-lucide="download" class="w-3 h-3"></i>
                                                 <span>Unduh</span>
                                             </a>

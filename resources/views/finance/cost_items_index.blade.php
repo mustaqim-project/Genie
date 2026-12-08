@@ -109,7 +109,7 @@
                                 @method('PATCH')
                                 <button type="submit" class="btn-apple-gray !py-1 !px-2.5 !text-[11px]">{{ $it->is_active ? 'Nonaktifkan' : 'Aktifkan' }}</button>
                             </form>
-                            <form action="{{ route('finance.cost-items.destroy', $it->id) }}" method="POST" class="inline-block" onsubmit="return confirm('Hapus komponen biaya {{ $it->code }}?');">
+                            <form action="{{ route('finance.cost-items.destroy', $it->id) }}" method="POST" class="inline-block" onsubmit="return confirmSweetAlert(event, 'Hapus komponen biaya {{ $it->code }}?', { isDanger: true, confirmText: 'Ya, Lanjutkan' });">
                                 @csrf
                                 @method('DELETE')
                                 <button type="submit" class="btn-apple-gray !py-1 !px-2.5 !text-[11px] text-rose-600">Hapus</button>

@@ -335,7 +335,7 @@
                                         @csrf @method('PATCH')
                                         <button type="submit" class="btn-apple-gray !py-1 !px-2 !text-[11px]">{{ ($acc->is_active ?? true) ? 'Nonaktifkan' : 'Aktifkan' }}</button>
                                     </form>
-                                    <form action="{{ route('finance.cash-bank.accounts.destroy', $acc->id) }}" method="POST" class="inline-block" onsubmit="return confirm('Hapus rekening {{ $acc->name }}?');">
+                                    <form action="{{ route('finance.cash-bank.accounts.destroy', $acc->id) }}" method="POST" class="inline-block" onsubmit="return confirmSweetAlert(event, 'Hapus rekening {{ $acc->name }}?', { isDanger: true, confirmText: 'Ya, Lanjutkan' });">
                                         @csrf @method('DELETE')
                                         <button type="submit" class="btn-apple-gray !py-1 !px-2 !text-[11px] text-rose-600">Hapus</button>
                                     </form>

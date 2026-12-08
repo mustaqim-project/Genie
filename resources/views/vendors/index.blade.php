@@ -206,7 +206,7 @@
                                             </form>
                                         </div>
                                         <div class="py-1">
-                                            <form action="{{ route('vendors.destroy', $vendor->id) }}" method="POST" onsubmit="return confirm('Hapus vendor {{ addslashes($vendor->name) }}?');">
+                                            <form action="{{ route('vendors.destroy', $vendor->id) }}" method="POST" onsubmit="return confirmSweetAlert(event, 'Hapus vendor {{ addslashes($vendor->name) }}?', { isDanger: true, confirmText: 'Ya, Lanjutkan' });">
                                                 @csrf
                                                 @method('DELETE')
                                                 <button type="submit" class="w-full flex items-center gap-2 px-3 py-2 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 cursor-pointer">

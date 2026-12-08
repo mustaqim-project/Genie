@@ -148,7 +148,7 @@
     <!-- ========================================================================= -->
     <!-- TAB 1: LAPORAN LABA RUGI (PROFIT & LOSS STATEMENT) -->
     <!-- ========================================================================= -->
-    <div x-show="currentTab === 'pnl'" class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden p-6 text-xs">
+    <div x-show="currentTab === 'pnl'" class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden p-6 text-xs">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-4 mb-6 border-b border-slate-100 gap-2">
             <div>
                 <h3 class="font-bold text-sm text-slate-900">Laporan Laba Rugi Komprehensif (Income Statement)</h3>
@@ -252,7 +252,7 @@
     <!-- ========================================================================= -->
     <!-- TAB 2: NERACA KEUANGAN (BALANCE SHEET) -->
     <!-- ========================================================================= -->
-    <div x-show="currentTab === 'balance_sheet'" class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden p-6 text-xs" x-cloak>
+    <div x-show="currentTab === 'balance_sheet'" class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden p-6 text-xs" x-cloak>
         <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-4 mb-6 border-b border-slate-100 gap-2">
             <div>
                 <h3 class="font-bold text-sm text-slate-900">Neraca Posisi Keuangan (Balance Sheet)</h3>
@@ -363,7 +363,7 @@
     <!-- ========================================================================= -->
     <!-- TAB 3: BUKU BESAR & JURNAL UMUM (GENERAL LEDGER) -->
     <!-- ========================================================================= -->
-    <div x-show="currentTab === 'gl'" class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden" x-cloak>
+    <div x-show="currentTab === 'gl'" class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden" x-cloak>
         <div class="p-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
                 <h3 class="text-xs font-bold text-slate-900">Buku Jurnal Umum Otomatis (General Ledger Entries)</h3>
@@ -415,14 +415,14 @@
                         @foreach($entry->lines as $idx => $line)
                             <tr class="hover:bg-slate-50/50 transition-colors {{ $idx === 0 ? 'border-t-2 border-slate-200' : '' }}">
                                 @if($idx === 0)
-                                    <td rowspan="{{ $entry->lines->count() }}" class="py-3 px-4 align-top bg-white border-r border-slate-100">
+                                    <td rowspan="{{ $entry->lines->count() }}" class="py-3 px-4 align-top bg-white dark:bg-[#1C1C1E] border-r border-slate-100">
                                         <div class="font-bold text-slate-900 font-mono">{{ $entry->entry_date ? $entry->entry_date->format('d/m/Y') : '-' }}</div>
                                         <div class="text-[11px] text-slate-400 font-mono">JU-{{ substr($entry->id, 0, 8) }}</div>
                                         <span class="inline-block mt-1 px-1.5 py-0.5 rounded text-[11px] font-bold bg-slate-100 text-slate-600">
                                             {{ $entry->source_type }}
                                         </span>
                                     </td>
-                                    <td rowspan="{{ $entry->lines->count() }}" class="py-3 px-4 align-top bg-white border-r border-slate-100 text-slate-700 leading-relaxed">
+                                    <td rowspan="{{ $entry->lines->count() }}" class="py-3 px-4 align-top bg-white dark:bg-[#1C1C1E] border-r border-slate-100 text-slate-700 leading-relaxed">
                                         <div class="font-medium">{{ $entry->memo }}</div>
                                         <div class="text-[11px] text-slate-400 mt-1">Dicatat: {{ $entry->postedBy?->name ?? 'System Auto' }}</div>
                                     </td>
@@ -438,7 +438,7 @@
                                     {{ $line->credit > 0 ? 'Rp ' . number_format($line->credit, 0, ',', '.') : '-' }}
                                 </td>
                                 @if($idx === 0)
-                                    <td rowspan="{{ $entry->lines->count() }}" class="py-3 px-4 align-top bg-white text-center">
+                                    <td rowspan="{{ $entry->lines->count() }}" class="py-3 px-4 align-top bg-white dark:bg-[#1C1C1E] text-center">
                                         @if($entry->is_balanced)
                                             <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-100 text-emerald-800">Balanced</span>
                                         @else
@@ -481,7 +481,7 @@
     <!-- ========================================================================= -->
     <!-- TAB 4: JOB COSTING & PROFIT MARGIN PER SHIPMENT -->
     <!-- ========================================================================= -->
-    <div x-show="currentTab === 'job_costing'" class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden" x-cloak>
+    <div x-show="currentTab === 'job_costing'" class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden" x-cloak>
         <div class="p-4 border-b border-slate-100 flex items-center justify-between">
             <div>
                 <h3 class="text-xs font-bold text-slate-900">Analisis Job Costing & Profit Margin per Pengiriman (Shipment)</h3>
@@ -553,7 +553,7 @@
     <!-- ========================================================================= -->
     <!-- TAB 5: NERACA SALDO (TRIAL BALANCE)                                       -->
     <!-- ========================================================================= -->
-    <div x-show="currentTab === 'trial_balance'" x-cloak class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden p-6 text-xs">
+    <div x-show="currentTab === 'trial_balance'" x-cloak class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden p-6 text-xs">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-4 mb-4 border-b border-slate-100 gap-2">
             <div>
                 <h3 class="font-bold text-sm text-slate-900">Neraca Saldo (Trial Balance)</h3>
@@ -620,7 +620,7 @@
     <!-- ========================================================================= -->
     <div x-show="currentTab === 'aging'" x-cloak class="space-y-6 text-xs">
         <!-- AR Aging -->
-        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden p-6">
+        <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden p-6">
             <div class="flex items-center justify-between pb-4 mb-4 border-b border-slate-100">
                 <div>
                     <h3 class="font-bold text-sm text-slate-900">Analisis Umur Piutang Usaha (AR Aging Schedule)</h3>
@@ -661,7 +661,7 @@
         </div>
 
         <!-- AP Aging -->
-        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden p-6">
+        <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden p-6">
             <div class="flex items-center justify-between pb-4 mb-4 border-b border-slate-100">
                 <div>
                     <h3 class="font-bold text-sm text-slate-900">Analisis Umur Hutang Vendor (AP Aging Schedule)</h3>
@@ -705,7 +705,7 @@
     <!-- ========================================================================= -->
     <!-- MANAJEMEN PERIODE AKUNTANSI (TUTUP BUKU & BUKA KEMBALI PERIODE)           -->
     <!-- ========================================================================= -->
-    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden p-6 text-xs space-y-5">
+    <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden p-6 text-xs space-y-5">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-100">
             <div>
                 <h3 class="font-bold text-sm text-slate-900">Manajemen Periode Akuntansi (Closing & Reopen Period)</h3>
@@ -717,19 +717,19 @@
             @csrf
             <div>
                 <label class="block font-semibold text-slate-700 mb-1">Nama Periode *</label>
-                <input type="text" name="name" required value="{{ now()->format('Y-m') }}" placeholder="Contoh: 2026-11" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white font-mono text-xs">
+                <input type="text" name="name" required value="{{ now()->format('Y-m') }}" placeholder="Contoh: 2026-11" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white dark:bg-[#1C1C1E] font-mono text-xs">
             </div>
             <div>
                 <label class="block font-semibold text-slate-700 mb-1">Tanggal Mulai *</label>
-                <input type="date" name="start_date" required value="{{ now()->startOfMonth()->toDateString() }}" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs">
+                <input type="date" name="start_date" required value="{{ now()->startOfMonth()->toDateString() }}" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white dark:bg-[#1C1C1E] text-xs">
             </div>
             <div>
                 <label class="block font-semibold text-slate-700 mb-1">Tanggal Akhir *</label>
-                <input type="date" name="end_date" required value="{{ now()->endOfMonth()->toDateString() }}" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs">
+                <input type="date" name="end_date" required value="{{ now()->endOfMonth()->toDateString() }}" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white dark:bg-[#1C1C1E] text-xs">
             </div>
             <div>
                 <label class="block font-semibold text-slate-700 mb-1">Catatan Tutup Buku</label>
-                <input type="text" name="closing_notes" placeholder="Catatan audit..." class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs">
+                <input type="text" name="closing_notes" placeholder="Catatan audit..." class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white dark:bg-[#2C2C2E] text-xs">
             </div>
             <div>
                 <button type="submit" class="w-full px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs cursor-pointer">

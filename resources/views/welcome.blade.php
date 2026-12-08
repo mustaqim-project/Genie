@@ -35,7 +35,7 @@
 
             <div class="flex items-center space-x-2.5">
                 @auth
-                    <a href="{{ route('dashboard') }}" class="px-4 py-2 rounded-xl bg-white text-slate-950 text-xs font-bold shadow-xs transition-colors active:scale-95 hover:bg-slate-100">
+                    <a href="{{ route('dashboard') }}" class="px-4 py-2 rounded-xl bg-white dark:bg-[#1C1C1E] text-slate-950 text-xs font-bold shadow-xs transition-colors active:scale-95 hover:bg-slate-100">
                         Masuk ke Dashboard &rarr;
                     </a>
                 @else
@@ -43,7 +43,7 @@
                         Login Karyawan
                     </a>
                     @if(app()->environment(['local', 'testing']) && \Illuminate\Support\Facades\Route::has('quick-login'))
-                    <a href="{{ route('quick-login', 'R-ADM') }}" class="px-4 py-2 rounded-xl bg-white text-slate-950 text-xs font-bold shadow-xs transition-colors active:scale-95 hover:bg-slate-100">
+                    <a href="{{ route('quick-login', 'R-ADM') }}" class="px-4 py-2 rounded-xl bg-white dark:bg-[#1C1C1E] text-slate-950 text-xs font-bold shadow-xs transition-colors active:scale-95 hover:bg-slate-100">
                         Demo Admin (1-Klik) &rarr;
                     </a>
                     @endif
@@ -69,7 +69,7 @@
             </p>
 
             <div class="mt-8 flex flex-wrap items-center justify-center gap-3">
-                <a href="{{ route('login') }}" class="px-6 py-3 rounded-xl bg-white hover:bg-slate-100 text-slate-950 font-bold text-xs shadow-xs transition-colors active:scale-95">
+                <a href="{{ route('login') }}" class="px-6 py-3 rounded-xl bg-white dark:bg-[#1C1C1E] hover:bg-slate-100 text-slate-950 font-bold text-xs shadow-xs transition-colors active:scale-95">
                     Buka Admin Panel ERP &rarr;
                 </a>
                 @if(app()->environment(['local', 'testing']) && \Illuminate\Support\Facades\Route::has('quick-login'))

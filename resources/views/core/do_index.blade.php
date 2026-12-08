@@ -162,9 +162,9 @@
                                     @endif
                                 </div>
                                 <div class="flex flex-wrap justify-end gap-1">
-                                    <a href="{{ route('pdf.do-request', $shp->id) }}" target="_blank" class="btn-apple-gray !h-7 !px-2 !text-[11px]">Surat DO</a>
-                                    <a href="{{ route('pdf.surat-tugas-do', $shp->id) }}" target="_blank" class="btn-apple-gray !h-7 !px-2 !text-[11px]">Surat Tugas DO</a>
-                                    <a href="{{ route('pdf.surat-tugas-spjm', $shp->id) }}" target="_blank" class="btn-apple-gray !h-7 !px-2 !text-[11px] {{ $isSpjm ? '!border-rose-400 !text-rose-600' : '' }}">Surat Tugas SPJM</a>
+                                    <a href="{{ route('pdf.do-request', $shp->id) }}" target="_blank" class="btn-apple-gray !h-7 !px-2 !text-[11px]" rel="noopener noreferrer">Surat DO</a>
+                                    <a href="{{ route('pdf.surat-tugas-do', $shp->id) }}" target="_blank" class="btn-apple-gray !h-7 !px-2 !text-[11px]" rel="noopener noreferrer">Surat Tugas DO</a>
+                                    <a href="{{ route('pdf.surat-tugas-spjm', $shp->id) }}" target="_blank" class="btn-apple-gray !h-7 !px-2 !text-[11px] {{ $isSpjm ? '!border-rose-400 !text-rose-600' : '' }}" rel="noopener noreferrer">Surat Tugas SPJM</a>
                                 </div>
                             </td>
                         </tr>

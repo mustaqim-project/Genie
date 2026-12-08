@@ -284,7 +284,7 @@
                                             Pilih Format Surat Jalan:
                                         </div>
                                         <a href="{{ route('pdf.surat-jalan', $shp->id) }}?template=fcl" target="_blank"
-                                           class="flex items-center gap-2.5 px-3 py-2 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/5 transition-colors">
+                                           class="flex items-center gap-2.5 px-3 py-2 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/5 transition-colors" rel="noopener noreferrer">
                                             <i data-lucide="container" class="w-4 h-4 text-blue-500 shrink-0"></i>
                                             <div>
                                                 <div class="font-bold text-[11px]">Template 1: Kontainer FCL</div>
@@ -292,7 +292,7 @@
                                             </div>
                                         </a>
                                         <a href="{{ route('pdf.surat-jalan', $shp->id) }}?template=lcl" target="_blank"
-                                           class="flex items-center gap-2.5 px-3 py-2 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/5 transition-colors">
+                                           class="flex items-center gap-2.5 px-3 py-2 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/5 transition-colors" rel="noopener noreferrer">
                                             <i data-lucide="package" class="w-4 h-4 text-amber-500 shrink-0"></i>
                                             <div>
                                                 <div class="font-bold text-[11px]">Template 2: LCL / Air Freight</div>
@@ -300,7 +300,7 @@
                                             </div>
                                         </a>
                                         <a href="{{ route('pdf.surat-jalan', $shp->id) }}?template=inter_factory" target="_blank"
-                                           class="flex items-center gap-2.5 px-3 py-2 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/5 transition-colors">
+                                           class="flex items-center gap-2.5 px-3 py-2 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/5 transition-colors" rel="noopener noreferrer">
                                             <i data-lucide="factory" class="w-4 h-4 text-emerald-500 shrink-0"></i>
                                             <div>
                                                 <div class="font-bold text-[11px]">Template 3: Antar Pabrik KB</div>
@@ -308,7 +308,7 @@
                                             </div>
                                         </a>
                                         <a href="{{ route('pdf.surat-jalan', $shp->id) }}?template=empty_depo" target="_blank"
-                                           class="flex items-center gap-2.5 px-3 py-2 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/5 transition-colors">
+                                           class="flex items-center gap-2.5 px-3 py-2 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/5 transition-colors" rel="noopener noreferrer">
                                             <i data-lucide="archive-restore" class="w-4 h-4 text-purple-500 shrink-0"></i>
                                             <div>
                                                 <div class="font-bold text-[11px]">Template 4: Pengembalian Empty</div>
@@ -328,13 +328,17 @@
                                 </button>
                                 <a href="{{ route('emails.preview.traffic', $shp->id) }}" target="_blank"
                                    class="btn-apple-gray !h-8 !px-2 !text-[11px] inline-flex items-center gap-1 text-slate-500 hover:text-sky-600"
-                                   title="Pratinjau Template Email Status Kargo / ETA (Divisi Traffic)">
+                                   title="Pratinjau Template Email Status Kargo / ETA (Divisi Traffic)" rel="noopener noreferrer">
                                     <i data-lucide="eye" class="w-3.5 h-3.5"></i>
                                 </a>
 
                                 <!-- Tombol Rekap Biaya Operasional (DO, Storage, LOLO, Trucking) -->
                                 <button type="button"
-                                        onclick="openCostRecapModal('{{ $shp->id }}', '{{ $shp->shipment_number ?? $shp->project_no }}', {{ json_encode($shp->operationCosts) }}, '{{ $shp->trucking_vendor_name }}')"
+                                        data-shipment-id="{{ $shp->id }}"
+                                        data-shipment-number="{{ $shp->shipment_number ?? $shp->project_no }}"
+                                        data-costs="{{ json_encode($shp->operationCosts->values()) }}"
+                                        data-vendor="{{ $shp->trucking_vendor_name ?? '' }}"
+                                        onclick="openCostRecapModalFromBtn(this)"
                                         class="btn-apple-gray !h-8 !px-2.5 !text-[11px] inline-flex items-center gap-1.5"
                                         title="Rekap Biaya Operasional & Trucking">
                                     <i data-lucide="receipt" class="w-3.5 h-3.5 text-emerald-600"></i>
@@ -342,7 +346,11 @@
                                 </button>
 
                                 <button type="button"
-                                        onclick="openPhotoInspectionModal('{{ $shp->id }}', '{{ $shp->shipment_number ?? $shp->project_no }}', '{{ $shp->nomor_kontainer }}', '{{ $shp->new_seal_number }}')"
+                                        data-shipment-id="{{ $shp->id }}"
+                                        data-shipment-number="{{ $shp->shipment_number ?? $shp->project_no }}"
+                                        data-container="{{ $shp->nomor_kontainer ?? '' }}"
+                                        data-seal="{{ $shp->new_seal_number ?? '' }}"
+                                        onclick="openPhotoInspectionModalFromBtn(this)"
                                         class="btn-apple-gray !h-8 !px-2.5 !text-[11px] inline-flex items-center gap-1">
                                     <i data-lucide="camera" class="w-3.5 h-3.5 text-[#0284c7]"></i>
                                     <span>Foto SPJM/Segel</span>
@@ -350,7 +358,9 @@
                                 @if($shp->status === 'GATE_OUT')
                                     <!-- Tombol Konfirmasi POD Modal Trigger -->
                                     <button type="button" 
-                                            onclick="openPodModal('{{ $shp->id }}', '{{ $shp->shipment_number ?? $shp->project_no }}')"
+                                            data-shipment-id="{{ $shp->id }}"
+                                            data-shipment-number="{{ $shp->shipment_number ?? $shp->project_no }}"
+                                            onclick="openPodModal(this.dataset.shipmentId, this.dataset.shipmentNumber)"
                                             class="btn-apple-filled !bg-[#34C759] hover:!bg-[#248A3D] !h-8 !px-3 !text-[11px]">
                                         <i data-lucide="check" class="w-3.5 h-3.5"></i>
                                         <span>Konfirmasi POD</span>
@@ -358,7 +368,11 @@
                                 @elseif($shp->status !== 'DELIVERED')
                                     <!-- Tombol Gate Out Modal Trigger -->
                                     <button type="button" 
-                                            onclick="openGateOutModal('{{ $shp->id }}', '{{ $shp->shipment_number ?? $shp->project_no }}', '{{ $shp->client->name ?? '' }}', '{{ $shp->trucking_vendor_name ?? '' }}')"
+                                            data-shipment-id="{{ $shp->id }}"
+                                            data-shipment-number="{{ $shp->shipment_number ?? $shp->project_no }}"
+                                            data-client="{{ $shp->client->name ?? '' }}"
+                                            data-vendor="{{ $shp->trucking_vendor_name ?? '' }}"
+                                            onclick="openGateOutModalFromBtn(this)"
                                             {{ !$shp->do_is_released ? 'disabled title="Wajib rilis DO terlebih dahulu"' : '' }}
                                             class="btn-apple-filled !h-8 !px-3 !text-[11px] {{ !$shp->do_is_released ? 'opacity-40 cursor-not-allowed' : '' }}">
                                         <i data-lucide="truck" class="w-3.5 h-3.5"></i>
@@ -1031,17 +1045,19 @@ function openVesselTrackingModal(shipmentId, shipmentNumber, vessel = '', voyage
 
     const keys = Object.keys(currentTrkLinks);
     if (keys.length > 0) {
+        const esc = window.escapeHtml || ((v) => String(v ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m])));
         keys.forEach(k => {
             const item = currentTrkLinks[k];
+            const safeUrl = (typeof item.url === 'string' && /^https?:\/\//i.test(item.url.trim())) ? item.url.trim() : '#';
             const a = document.createElement('a');
-            a.href = item.url;
+            a.href = safeUrl;
             a.target = '_blank';
             a.rel = 'noopener noreferrer';
             a.className = 'p-2 rounded-xl bg-black/[0.03] dark:bg-white/[0.05] hover:bg-black/[0.06] dark:hover:bg-white/[0.1] border border-black/10 dark:border-white/10 text-black dark:text-white flex items-center justify-between gap-1.5 transition-colors text-xs font-semibold group';
             a.innerHTML = `
                 <div class="truncate">
-                    <div class="truncate font-bold">${item.name}</div>
-                    <div class="text-[11px] text-[#0284c7] font-mono">${item.badge}</div>
+                    <div class="truncate font-bold">${esc(item.name)}</div>
+                    <div class="text-[11px] text-[#0284c7] font-mono">${esc(item.badge)}</div>
                 </div>
                 <i data-lucide="external-link" class="w-3.5 h-3.5 text-[#0284c7] group-hover:translate-x-0.5 transition-transform shrink-0"></i>
             `;
@@ -1223,7 +1239,26 @@ function openGateOutModal(shipmentId, shipmentNumber, clientName = '', existingV
     if (window.lucide) window.lucide.createIcons();
 }
 
+function openCostRecapModalFromBtn(btn) {
+    let parsedCosts = [];
+    try {
+        parsedCosts = JSON.parse(btn.dataset.costs || '[]');
+    } catch (e) {
+        parsedCosts = [];
+    }
+    openCostRecapModal(btn.dataset.shipmentId, btn.dataset.shipmentNumber, parsedCosts, btn.dataset.vendor || '');
+}
+
+function openPhotoInspectionModalFromBtn(btn) {
+    openPhotoInspectionModal(btn.dataset.shipmentId, btn.dataset.shipmentNumber, btn.dataset.container || '', btn.dataset.seal || '');
+}
+
+function openGateOutModalFromBtn(btn) {
+    openGateOutModal(btn.dataset.shipmentId, btn.dataset.shipmentNumber, btn.dataset.client || '', btn.dataset.vendor || '');
+}
+
 function openCostRecapModal(shipmentId, shipmentNumber, costs = [], vendorName = '') {
+    const esc = window.escapeHtml || ((v) => String(v ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m])));
     const modal = document.getElementById('modal-cost-recap');
     const form = document.getElementById('form-store-operation-cost');
     form.action = `/core/traffic/${shipmentId}/operation-costs`;
@@ -1246,11 +1281,11 @@ function openCostRecapModal(shipmentId, shipmentNumber, costs = [], vendorName =
             tr.className = 'hover:bg-slate-50/50 dark:hover:bg-white/[0.02] transition-colors';
             tr.innerHTML = `
                 <td class="py-2 px-3 font-semibold text-slate-800 dark:text-slate-200">
-                    <span class="px-2 py-0.5 rounded bg-black/5 dark:bg-white/10 font-mono text-[11px]">${c.cost_category}</span>
-                    <span class="ml-1">${c.category_label || c.cost_category}</span>
+                    <span class="px-2 py-0.5 rounded bg-black/5 dark:bg-white/10 font-mono text-[11px]">${esc(c.cost_category)}</span>
+                    <span class="ml-1">${esc(c.category_label || c.cost_category)}</span>
                 </td>
-                <td class="py-2 px-3 text-slate-600 dark:text-slate-400">${c.vendor_name || '-'}</td>
-                <td class="py-2 px-3 font-mono text-[11px] text-slate-700 dark:text-slate-300">${c.invoice_number || '-'}</td>
+                <td class="py-2 px-3 text-slate-600 dark:text-slate-400">${esc(c.vendor_name || '-')}</td>
+                <td class="py-2 px-3 font-mono text-[11px] text-slate-700 dark:text-slate-300">${esc(c.invoice_number || '-')}</td>
                 <td class="py-2 px-3 text-right font-mono font-bold text-slate-900 dark:text-white">Rp ${amt.toLocaleString('id-ID')}</td>
             `;
             tbody.appendChild(tr);
@@ -1378,11 +1413,11 @@ function openTrafficEmailModal(shipmentId, shipmentNumber, vesselName, clientEma
                     <span>Divisi Pengirim: <strong>Traffic &amp; Dispatch Lapangan</strong></span>
                 </span>
                 <span class="px-2 py-0.5 rounded-md font-mono text-[11px] font-bold bg-sky-200/80 dark:bg-sky-900/60 text-sky-900 dark:text-sky-200">
-                    {{ \App\Models\SystemSetting::get('email_traffic_from_address', 'traffic@genie-logistics.id') }}
+                    {{ \App\Models\SystemSetting::get('email_traffic_from_address', 'traffic@agungtranssolusindo.com') }}
                 </span>
             </div>
             <div class="text-slate-600 dark:text-slate-300">
-                Nama Pengirim: <strong>{{ \App\Models\SystemSetting::get('email_traffic_from_name', 'GENIE Traffic & Fleet Dispatch') }}</strong> &bull; Reply-To: <span class="font-mono">{{ \App\Models\SystemSetting::get('email_traffic_reply_to', 'traffic@genie-logistics.id') }}</span>
+                Nama Pengirim: <strong>{{ \App\Models\SystemSetting::get('email_traffic_from_name', 'PT Agung Trans Solusindo — Traffic') }}</strong> &bull; Reply-To: <span class="font-mono">{{ \App\Models\SystemSetting::get('email_traffic_reply_to', 'traffic@agungtranssolusindo.com') }}</span>
             </div>
         </div>
 
@@ -1418,7 +1453,7 @@ function openTrafficEmailModal(shipmentId, shipmentNumber, vesselName, clientEma
                     <i data-lucide="file-text" class="w-3.5 h-3.5 text-rose-500"></i>
                     <span>Lampiran: <strong>Surat Jalan PDF</strong></span>
                 </span>
-                <a id="traffic_email_preview_link" href="#" target="_blank" class="text-sky-600 dark:text-sky-400 hover:underline font-semibold flex items-center gap-1">
+                <a id="traffic_email_preview_link" href="#" target="_blank" class="text-sky-600 dark:text-sky-400 hover:underline font-semibold flex items-center gap-1" rel="noopener noreferrer">
                     <span>Preview Format Email</span>
                     <i data-lucide="external-link" class="w-3 h-3"></i>
                 </a>

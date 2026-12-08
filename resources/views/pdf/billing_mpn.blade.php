@@ -204,7 +204,7 @@
             </td>
             <td width="40%" class="text-center">
                 Dicetak secara elektronik melalui<br>
-                <strong>Sistem PATS_CEISA ERP — Host-to-Host DJBC</strong><br>
+                <strong>PT Agung Trans Solusindo — Genie ERP (Host-to-Host DJBC)</strong><br>
                 Waktu Cetak: {{ now()->format('d/m/Y H:i:s') }} WIB
             </td>
         </tr>

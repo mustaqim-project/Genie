@@ -117,13 +117,14 @@
             const res = await fetch(`/ceisa/tarif-hs/${encodeURIComponent(hsCode)}`);
             const data = await res.json();
             if (data && data.success && badge) {
+                const esc = window.escapeHtml || ((v) => String(v ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m])));
                 badge.classList.remove('hidden');
                 if (data.has_lartas) {
                     badge.className = 'mt-1.5 p-2 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200/80 text-amber-800 dark:text-amber-300 text-[11px] font-medium flex items-center gap-1.5';
-                    badge.innerHTML = `<span><strong>LARTAS:</strong> ${data.lartas}</span>`;
+                    badge.innerHTML = `<span><strong>LARTAS:</strong> ${esc(data.lartas)}</span>`;
                 } else {
                     badge.className = 'mt-1.5 p-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200/80 text-emerald-800 dark:text-emerald-300 text-[11px] font-medium flex items-center gap-1.5';
-                    badge.innerHTML = `<span><strong>Bebas Lartas:</strong> Pos Tarif ${data.code} siap diajukan.</span>`;
+                    badge.innerHTML = `<span><strong>Bebas Lartas:</strong> Pos Tarif ${esc(data.code)} siap diajukan.</span>`;
                 }
             }
         } catch (e) {
@@ -153,13 +154,14 @@
                 if (pphInput && data.pph !== undefined) pphInput.value = data.pph;
 
                 if (badge) {
+                    const esc = window.escapeHtml || ((v) => String(v ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m])));
                     badge.classList.remove('hidden');
                     if (data.has_lartas) {
                         badge.className = 'mt-1.5 p-2 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200/80 text-amber-800 dark:text-amber-300 text-[11px] font-medium flex items-center gap-1.5';
-                        badge.innerHTML = `<span><strong>LARTAS:</strong> ${data.lartas}</span>`;
+                        badge.innerHTML = `<span><strong>LARTAS:</strong> ${esc(data.lartas)}</span>`;
                     } else {
                         badge.className = 'mt-1.5 p-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200/80 text-emerald-800 dark:text-emerald-300 text-[11px] font-medium flex items-center gap-1.5';
-                        badge.innerHTML = `<span><strong>Bebas Lartas:</strong> Pos Tarif ${data.code} siap diajukan.</span>`;
+                        badge.innerHTML = `<span><strong>Bebas Lartas:</strong> Pos Tarif ${esc(data.code)} siap diajukan.</span>`;
                     }
                 }
             }

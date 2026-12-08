@@ -199,7 +199,7 @@
                                     </form>
                                 @endif
                                 @if($asset->status !== 'ASSIGNED')
-                                    <form method="POST" action="{{ route('assets.destroy', $asset->id) }}" class="inline" onsubmit="return confirm('Hapus aset {{ $asset->code }} ke Recycle Bin?');">
+                                    <form method="POST" action="{{ route('assets.destroy', $asset->id) }}" class="inline" onsubmit="return confirmSweetAlert(event, 'Hapus aset {{ $asset->code }} ke Recycle Bin?', { isDanger: true, confirmText: 'Ya, Lanjutkan' });">
                                         @csrf
                                         @method('DELETE')
                                         <button type="submit" class="px-2.5 py-1.5 rounded-lg bg-rose-50 text-rose-600 text-[11px] font-semibold cursor-pointer">Hapus</button>

@@ -605,22 +605,22 @@
                                         Pilih Template Surat Jalan:
                                     </div>
                                     <a href="{{ route('pdf.surat-jalan', $s->id) }}?template=fcl" target="_blank"
-                                       class="flex items-center gap-2 px-2.5 py-1.5 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/5">
+                                       class="flex items-center gap-2 px-2.5 py-1.5 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/5" rel="noopener noreferrer">
                                         <i data-lucide="container" class="w-3.5 h-3.5 text-blue-500 shrink-0"></i>
                                         <span>1. Kontainer FCL</span>
                                     </a>
                                     <a href="{{ route('pdf.surat-jalan', $s->id) }}?template=lcl" target="_blank"
-                                       class="flex items-center gap-2 px-2.5 py-1.5 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/5">
+                                       class="flex items-center gap-2 px-2.5 py-1.5 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/5" rel="noopener noreferrer">
                                         <i data-lucide="package" class="w-3.5 h-3.5 text-amber-500 shrink-0"></i>
                                         <span>2. LCL / Air Freight</span>
                                     </a>
                                     <a href="{{ route('pdf.surat-jalan', $s->id) }}?template=inter_factory" target="_blank"
-                                       class="flex items-center gap-2 px-2.5 py-1.5 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/5">
+                                       class="flex items-center gap-2 px-2.5 py-1.5 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/5" rel="noopener noreferrer">
                                         <i data-lucide="factory" class="w-3.5 h-3.5 text-emerald-500 shrink-0"></i>
                                         <span>3. Antar Pabrik KB</span>
                                     </a>
                                     <a href="{{ route('pdf.surat-jalan', $s->id) }}?template=empty_depo" target="_blank"
-                                       class="flex items-center gap-2 px-2.5 py-1.5 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/5">
+                                       class="flex items-center gap-2 px-2.5 py-1.5 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/5" rel="noopener noreferrer">
                                         <i data-lucide="archive-restore" class="w-3.5 h-3.5 text-purple-500 shrink-0"></i>
                                         <span>4. Empty Depo Return</span>
                                     </a>
@@ -1835,7 +1835,9 @@
                                 <td class="px-3 py-2 font-mono text-[11px]">{{ implode(', ', $sp->required_fields ?? []) ?: '-' }}</td>
                                 <td class="px-3 py-2 font-mono text-[11px]">{{ implode(', ', $sp->required_documents ?? []) ?: '-' }}</td>
                                 <td class="px-3 py-2 text-right">
-                                    <form action="{{ route('core.tracking.prerequisites.destroy', $sp->id) }}" method="POST" class="inline-block" onsubmit="return confirm('Hapus prasyarat {{ $sp->stage_code }}?');">@csrf @method('DELETE')<button type="submit" class="text-rose-600 font-bold hover:underline">Hapus</button></form>
+                                    @if(auth()->user()?->hasAnyPermission(['document.edit', 'traffic.manage', 'do.manage', 'workflow.rollback_stage', 'setting.manage']))
+                                    <form action="{{ route('core.tracking.prerequisites.destroy', $sp->id) }}" method="POST" class="inline-block" onsubmit="return confirmSweetAlert(event, 'Hapus prasyarat {{ $sp->stage_code }}?', { isDanger: true, confirmText: 'Ya, Lanjutkan' });">@csrf @method('DELETE')<button type="submit" class="text-rose-600 font-bold hover:underline">Hapus</button></form>
+                                    @endif
                                 </td>
                             </tr>
                             @empty

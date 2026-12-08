@@ -357,7 +357,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
             <a href="{{ route('core.tracking.index', ['mode' => 'tracking_dok']) }}"
                target="_blank"
                class="btn-apple-gray !h-9 !px-3.5 !text-xs"
-               title="Buka Cockpit Tracking Dokumen (11 Pos Operasional)">
+               title="Buka Cockpit Tracking Dokumen (11 Pos Operasional)" rel="noopener noreferrer">
                 <i data-lucide="compass" class="w-3.5 h-3.5 shrink-0 text-[#0284c7]"></i>
                 <span>Tracking 11 Pos</span>
             </a>
@@ -1192,10 +1192,11 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                 }
 
                 if (badge) {
+                    const esc = window.escapeHtml || ((v) => String(v ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m])));
                     badge.classList.remove('hidden');
                     if (data.has_lartas) {
                         badge.className = 'mt-1 p-1.5 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300 text-[11px] font-medium';
-                        badge.innerHTML = `<strong>Lartas Ekspor:</strong> ${data.lartas}`;
+                        badge.innerHTML = `<strong>Lartas Ekspor:</strong> ${esc(data.lartas)}`;
                     } else {
                         badge.className = 'mt-1 p-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 text-[11px] font-medium';
                         badge.innerHTML = `Bebas Lartas Ekspor`;
@@ -1257,10 +1258,11 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                 }
 
                 if (badge) {
+                    const esc = window.escapeHtml || ((v) => String(v ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m])));
                     badge.classList.remove('hidden');
                     if (item.has_lartas) {
                         badge.className = 'mt-1 p-1.5 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300 text-[11px] font-medium';
-                        badge.innerHTML = `<strong>Lartas Ekspor (${item.lartas_category || 'Wajib Izin'}):</strong> ${item.lartas_info || 'Perlu Rekomendasi/Eksportir Terdaftar'}`;
+                        badge.innerHTML = `<strong>Lartas Ekspor (${esc(item.lartas_category || 'Wajib Izin')}):</strong> ${esc(item.lartas_info || 'Perlu Rekomendasi/Eksportir Terdaftar')}`;
                     } else {
                         badge.className = 'mt-1 p-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 text-[11px] font-medium';
                         badge.innerHTML = `Bebas Lartas Ekspor`;

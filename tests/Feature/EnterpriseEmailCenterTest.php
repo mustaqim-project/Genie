@@ -414,4 +414,108 @@ class EnterpriseEmailCenterTest extends TestCase
         $this->actingAs($admin)->get(route('hrm.index'))->assertStatus(200);
         $this->actingAs($admin)->get(route('inbox.index'))->assertStatus(200);
     }
+
+    public function test_setting_mom_config_and_email_center_accounts_stay_in_sync(): void
+    {
+        app(EmailAccountService::class)->ensureDefaultAccounts();
+
+        $admin = $this->makeUserWithPerms('R-SYNC-ADM', [
+            'setting.view',
+            'setting.manage',
+            'finance.view',
+            'document.view',
+            'traffic.view',
+            'hrm.view',
+            'do.view',
+        ]);
+
+        // 1. Update akun finance via /email-center/accounts -> harus langsung tampil di /setting?tab=mom_config & SystemSetting
+        $finAccount = EmailAccount::where('code', 'finance')->firstOrFail();
+        $this->actingAs($admin)->put(route('email-center.accounts.update', $finAccount->id), [
+            'email_address' => 'billing-sync@agungtranssolusindo.com',
+            'display_name' => 'PT Agung Trans Solusindo Billing',
+            'reply_to' => 'ap-sync@agungtranssolusindo.com',
+            'is_active' => 1,
+            'is_custom_smtp' => 1,
+            'smtp_host' => 'smtp.zoho.com',
+            'smtp_port' => 465,
+            'smtp_encryption' => 'ssl',
+            'smtp_username' => 'billing-sync@agungtranssolusindo.com',
+            'smtp_password' => 'TopSecretPass!77',
+        ])->assertRedirect();
+
+        $this->assertSame('billing-sync@agungtranssolusindo.com', \App\Models\SystemSetting::get('email_finance_from_address'));
+        $this->assertSame('smtp.zoho.com', \App\Models\SystemSetting::get('email_finance_smtp_host'));
+
+        $settingPage = $this->actingAs($admin)->get(route('setting.index', ['tab' => 'mom_config']))->assertOk();
+        $settingPage->assertSee('billing-sync@agungtranssolusindo.com');
+        $settingPage->assertSee('PT Agung Trans Solusindo Billing');
+        $settingPage->assertSee('smtp.zoho.com');
+        $settingPage->assertDontSee('TopSecretPass!77');
+
+        // 2. Simpan dari /setting/mom-config (dengan password kosong) -> EmailAccount terupdate & password lama tetap terjaga
+        $this->actingAs($admin)->post(route('setting.mom-config.update'), [
+            'email_accounts' => [
+                'finance' => [
+                    'from_address' => 'finance-mom@agungtranssolusindo.com',
+                    'from_name' => 'Agung Trans Finance Updated',
+                    'reply_to' => 'finance-mom@agungtranssolusindo.com',
+                    'subject' => 'Tagihan Resmi Updated',
+                    'smtp_custom' => '1',
+                    'smtp_host' => 'mail.agungtranssolusindo.com',
+                    'smtp_port' => 587,
+                    'smtp_encryption' => 'tls',
+                    'smtp_username' => 'finance-mom@agungtranssolusindo.com',
+                    'smtp_password' => '',
+                ],
+                'hrm' => [
+                    'from_address' => 'hrd-sync@agungtranssolusindo.com',
+                    'from_name' => 'Agung Trans HRD',
+                    'reply_to' => 'hrd-sync@agungtranssolusindo.com',
+                    'smtp_host' => '',
+                    'smtp_port' => 587,
+                    'smtp_encryption' => 'tls',
+                    'smtp_username' => '',
+                    'smtp_password' => '',
+                ],
+            ],
+        ])->assertRedirect(route('setting.index', ['tab' => 'mom_config']));
+
+        $finAccount->refresh();
+        $this->assertSame('finance-mom@agungtranssolusindo.com', $finAccount->email_address);
+        $this->assertSame('Agung Trans Finance Updated', $finAccount->display_name);
+        $this->assertSame('mail.agungtranssolusindo.com', $finAccount->smtp_host);
+        $this->assertSame('TopSecretPass!77', $finAccount->smtp_password);
+        $this->assertSame('Tagihan Resmi Updated', \App\Models\SystemSetting::get('email_finance_subject'));
+
+        $hrmAccount = EmailAccount::where('code', 'hrm')->firstOrFail();
+        $this->assertSame('hrd-sync@agungtranssolusindo.com', $hrmAccount->email_address);
+
+        $accountsPage = $this->actingAs($admin)->get(route('email-center.accounts'))->assertOk();
+        $accountsPage->assertSee('finance-mom@agungtranssolusindo.com');
+        $accountsPage->assertSee('hrd-sync@agungtranssolusindo.com');
+
+        // 3. Tambah akun custom di /email-center/accounts -> ikut muncul di /setting?tab=mom_config
+        $this->actingAs($admin)->post(route('email-center.accounts.store'), [
+            'code' => 'cs_ops',
+            'name' => 'Customer Care Ops',
+            'email_address' => 'cs-ops@agungtranssolusindo.com',
+            'display_name' => 'Agung Trans CS Ops',
+            'required_permission' => 'setting.view',
+        ])->assertRedirect();
+
+        $this->actingAs($admin)->get(route('setting.index', ['tab' => 'mom_config']))
+            ->assertOk()
+            ->assertSee('cs-ops@agungtranssolusindo.com')
+            ->assertSee('Customer Care Ops');
+
+        // 4. Endpoint test-smtp kini mendukung hrm / do / custom account code
+        $this->actingAs($admin)->postJson(route('setting.test-smtp'), [
+            'division' => 'hrm',
+            'test_email' => 'hrd-sync@agungtranssolusindo.com',
+            'is_custom_smtp' => false,
+            'from_address' => 'hrd-sync@agungtranssolusindo.com',
+            'from_name' => 'Agung Trans HRD',
+        ])->assertOk()->assertJsonPath('success', true);
+    }
 }

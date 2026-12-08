@@ -7,7 +7,6 @@
      x-data="{
         includeThr: false,
         totalNetEstimate: 0,
-        employees: {{ Js::from($employees) }},
         formatRupiah(num) {
             return 'Rp ' + new Intl.NumberFormat('id-ID').format(num || 0);
         }
@@ -34,7 +33,7 @@
         @csrf
 
         <!-- Periode & Opsi Tambahan -->
-        <div class="bg-white p-5 sm:p-6 rounded-3xl border border-slate-200/80 shadow-xs space-y-4">
+        <div class="bg-white dark:bg-[#1C1C1E] p-5 sm:p-6 rounded-3xl border border-slate-200/80 shadow-xs space-y-4">
             <h2 class="text-sm font-bold text-slate-900 tracking-normal">1. Konfigurasi Periode & Bonus</h2>
 
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
@@ -69,7 +68,7 @@
         </div>
 
         <!-- Tabel Kompensasi Karyawan -->
-        <div class="bg-white p-5 sm:p-6 rounded-3xl border border-slate-200/80 shadow-xs space-y-4">
+        <div class="bg-white dark:bg-[#1C1C1E] p-5 sm:p-6 rounded-3xl border border-slate-200/80 shadow-xs space-y-4">
             <div class="flex items-center justify-between">
                 <div>
                     <h2 class="text-sm font-bold text-slate-900 tracking-normal">2. Rincian Kompensasi & Potongan Karyawan</h2>
@@ -95,12 +94,18 @@
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100">
+                        @php
+                            $defaultMeal = (float) \App\Models\SystemSetting::get('hrm_allowance_meal_idr', 1200000);
+                            $defaultTransport = (float) \App\Models\SystemSetting::get('hrm_allowance_transport_idr', 800000);
+                            $defaultCustoms = (float) \App\Models\SystemSetting::get('hrm_allowance_customs_idr', 1500000);
+                        @endphp
                         @foreach($employees as $emp)
                             @php
                                 $base = (float) $emp->base_salary;
-                                $meal = 1200000;
-                                $transport = 800000;
-                                $customs = ($emp->team === 'DOCUMENT' || $emp->team === 'FIELD') ? 1500000 : 0;
+                                $contract = $emp->latestContract;
+                                $meal = (float) ($contract->allowance_meal ?? $defaultMeal);
+                                $transport = (float) ($contract->allowance_transport ?? $defaultTransport);
+                                $customs = ($emp->team === 'DOCUMENT' || $emp->team === 'FIELD') ? $defaultCustoms : 0;
                                 $advance = $activeLoans[$emp->id] ?? null;
                                 $kasbonDeduct = 0;
                                 if ($advance && $advance->installments > 0) {

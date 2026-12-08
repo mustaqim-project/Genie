@@ -20,7 +20,7 @@
             @if($shipment->ceisaDocument)
                 <a href="{{ $docKind === 'PEB' ? route('pdf.peb', $shipment->ceisaDocument->id) : route('pdf.pib', $shipment->ceisaDocument->id) }}"
                    target="_blank"
-                   class="btn-apple-gray !h-9 !px-3.5 !text-xs">
+                   class="btn-apple-gray !h-9 !px-3.5 !text-xs" rel="noopener noreferrer">
                     <i data-lucide="printer" class="w-3.5 h-3.5 text-[#0284c7] shrink-0"></i>
                     <span>Cetak PDF {{ $docKind }}</span>
                 </a>

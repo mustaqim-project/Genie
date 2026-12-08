@@ -290,14 +290,14 @@
                                         <a href="{{ route('pdf.peb', $shp->id) }}" target="_blank"
                                            class="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-white/5 hover:bg-slate-100 dark:hover:bg-white/10 text-slate-700 dark:text-slate-200 transition-colors"
                                            title="Cetak PEB BC 3.0 (PDF)"
-                                           aria-label="Cetak PEB">
+                                           aria-label="Cetak PEB" rel="noopener noreferrer">
                                             <i data-lucide="printer" class="w-4 h-4"></i>
                                         </a>
                                     @else
                                         <a href="{{ route('pdf.pib', $shp->id) }}" target="_blank"
                                            class="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-white/5 hover:bg-slate-100 dark:hover:bg-white/10 text-slate-700 dark:text-slate-200 transition-colors"
                                            title="Cetak PIB BC 2.0 (PDF)"
-                                           aria-label="Cetak PIB">
+                                           aria-label="Cetak PIB" rel="noopener noreferrer">
                                             <i data-lucide="printer" class="w-4 h-4"></i>
                                         </a>
                                     @endif

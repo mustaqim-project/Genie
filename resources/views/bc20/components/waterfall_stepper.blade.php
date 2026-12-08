@@ -95,7 +95,7 @@
             <a href="{{ route('core.tracking.index', ['mode' => 'tracking_dok', 'search' => $shp?->project_no ?? $doc?->nomor_aju]) }}"
                target="_blank"
                class="text-[#0284c7] hover:underline font-semibold flex items-center gap-0.5"
-               title="Buka Cockpit Tracking Dokumen (11 Pos Operasional)">
+               title="Buka Cockpit Tracking Dokumen (11 Pos Operasional)" rel="noopener noreferrer">
                 <span>Mode Tracking Dok</span>
                 <i data-lucide="external-link" class="w-2.5 h-2.5"></i>
             </a>

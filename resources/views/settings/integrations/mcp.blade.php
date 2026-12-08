@@ -24,7 +24,7 @@ window.mcpIntegrationApp = function mcpIntegrationApp() {
         connectEndpointBase: {{ \Illuminate\Support\Js::from($connectEndpointBase ?? url('/api/mcp/connect')) }},
         sseEndpointUrl: {{ \Illuminate\Support\Js::from($sseEndpoint) }},
         executeEndpointUrl: {{ \Illuminate\Support\Js::from($executeEndpoint) }},
-        projectBasePath: {{ \Illuminate\Support\Js::from(base_path()) }},
+        projectBasePath: '/path/to/genie-erp',
         batchLoading: false,
         batchResult: null,
         
@@ -707,6 +707,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                             </td>
                             <td class="p-3.5 text-right">
                                 @if($t->isValid())
+                                @if(auth()->user()?->hasAnyPermission(['ai.approve', 'setting.manage']))
                                 <form action="{{ route('settings.mcp.tokens.revoke', $t->id) }}" method="POST" onsubmit="return confirmSweetAlert(event, 'Apakah Anda yakin ingin mencabut kunci token ini? Klien AI yang menggunakannya tidak akan dapat mengakses MCP server lagi.', { isDanger: true, confirmText: 'Ya, Cabut Akses' });" class="inline">
                                     @csrf
                                     @method('DELETE')
@@ -714,6 +715,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                                         Cabut Akses
                                     </button>
                                 </form>
+                                @endif
                                 @else
                                 <span class="text-slate-400 dark:text-slate-500 text-[11px] italic">Nonaktif</span>
                                 @endif

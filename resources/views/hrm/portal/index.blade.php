@@ -430,7 +430,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
 
             <!-- Kiri: Peta Geofencing Leaflet.js Interaktif (7 Kolom) -->
-            <div class="lg:col-span-7 bg-white p-5 sm:p-6 rounded-3xl border border-slate-200/80 shadow-xs flex flex-col justify-between space-y-4">
+            <div class="lg:col-span-7 bg-white dark:bg-[#1C1C1E] p-5 sm:p-6 rounded-3xl border border-slate-200/80 shadow-xs flex flex-col justify-between space-y-4">
                 <div class="flex items-center justify-between flex-wrap gap-2">
                     <div>
                         <h2 class="text-base font-bold text-slate-900">Radar Lokasi Geofencing</h2>
@@ -469,7 +469,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
             </div>
 
             <!-- Kanan: Kontrol Aksi Presensi & Kamera Verifikasi Wajah (5 Kolom) -->
-            <div class="lg:col-span-5 bg-white p-5 sm:p-6 rounded-3xl border border-slate-200/80 shadow-xs flex flex-col justify-between space-y-5">
+            <div class="lg:col-span-5 bg-white dark:bg-[#1C1C1E] p-5 sm:p-6 rounded-3xl border border-slate-200/80 shadow-xs flex flex-col justify-between space-y-5">
                 <div>
                     <div class="flex items-center justify-between mb-3">
                         <h2 class="text-base font-bold text-slate-900">Aksi Presensi Harian</h2>
@@ -594,7 +594,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
 
             <!-- Card Profil Personal -->
-            <div class="bg-white p-6 rounded-3xl border border-slate-200/80 shadow-xs space-y-4">
+            <div class="bg-white dark:bg-[#1C1C1E] p-6 rounded-3xl border border-slate-200/80 shadow-xs space-y-4">
                 <div class="flex items-center space-x-4">
                     <div class="w-16 h-16 rounded-2xl bg-[#0284c7] text-white font-semibold text-2xl flex items-center justify-center overflow-hidden">
                         @if($employee->photo_url)
@@ -637,7 +637,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
             </div>
 
             <!-- Card Rekening Bank & Pajak PPh 21 -->
-            <div class="bg-white p-6 rounded-3xl border border-slate-200/80 shadow-xs space-y-4">
+            <div class="bg-white dark:bg-[#1C1C1E] p-6 rounded-3xl border border-slate-200/80 shadow-xs space-y-4">
                 <div class="flex items-center space-x-2.5 mb-2">
                     <div class="w-8 h-8 rounded-xl bg-purple-100 text-purple-700 flex items-center justify-center font-bold">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/></svg>
@@ -674,7 +674,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
             </div>
 
             <!-- Card Kontrak Kerja & Cuti -->
-            <div class="bg-white p-6 rounded-3xl border border-slate-200/80 shadow-xs space-y-4">
+            <div class="bg-white dark:bg-[#1C1C1E] p-6 rounded-3xl border border-slate-200/80 shadow-xs space-y-4">
                 <div class="flex items-center space-x-2.5 mb-2">
                     <div class="w-8 h-8 rounded-xl bg-sky-100 text-sky-700 flex items-center justify-center font-bold">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
@@ -712,7 +712,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
     <!-- TAB 3: SLIP GAJI MANDIRI (DIGITAL PAYSLIPS)                     -->
     <!-- ============================================================== -->
     <div x-show="activeTab === 'payslips'" class="space-y-6">
-        <div class="bg-white p-6 rounded-3xl border border-slate-200/80 shadow-xs">
+        <div class="bg-white dark:bg-[#1C1C1E] p-6 rounded-3xl border border-slate-200/80 shadow-xs">
             <div class="flex items-center justify-between mb-4 flex-wrap gap-2">
                 <div>
                     <h2 class="text-base font-bold text-slate-900">Arsip Slip Gaji Mandiri</h2>
@@ -729,7 +729,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
             @else
                 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                     @foreach($payslips as $slip)
-                        <div class="p-5 rounded-2xl border border-slate-200/90 hover:border-sky-300 bg-white transition hover:shadow-md flex flex-col justify-between space-y-3">
+                        <div class="p-5 rounded-2xl border border-slate-200/90 hover:border-sky-300 bg-white dark:bg-[#1C1C1E] transition hover:shadow-md flex flex-col justify-between space-y-3">
                             <div class="flex items-center justify-between">
                                 <span class="px-2.5 py-1 rounded-lg text-[11px] font-bold font-mono bg-purple-100 text-purple-800">
                                     Periode {{ $slip->run?->period ?: date('Y-m') }}
@@ -749,7 +749,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                             </div>
 
                             <a href="{{ route('hrm.portal.payslips.show', $slip->id) }}" target="_blank"
-                               class="w-full py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition flex items-center justify-center space-x-2 cursor-pointer">
+                               class="w-full py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition flex items-center justify-center space-x-2 cursor-pointer" rel="noopener noreferrer">
                                 <svg class="w-4 h-4 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
                                 <span>Lihat & Cetak Slip Gaji</span>
                             </a>
@@ -764,7 +764,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
     <!-- TAB 4: RIWAYAT PRESENSI & AJUKAN IZIN / CUTI / KASBON          -->
     <!-- ============================================================== -->
     <div x-show="activeTab === 'history'" class="space-y-6">
-        <div class="bg-white p-6 rounded-3xl border border-slate-200/80 shadow-xs space-y-6">
+        <div class="bg-white dark:bg-[#1C1C1E] p-6 rounded-3xl border border-slate-200/80 shadow-xs space-y-6">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2 border-b border-slate-100">
                 <div>
                     <h2 class="text-base font-bold text-slate-900">Riwayat Kehadiran & Pengajuan Mandiri</h2>

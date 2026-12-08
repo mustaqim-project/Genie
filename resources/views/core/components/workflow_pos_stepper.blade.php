@@ -196,14 +196,14 @@ window.openRollbackModalForStage = function(stageCode) {
                 <a href="{{ route('pdf.peb', $shipment->id) }}" target="_blank"
                    class="w-9 h-9 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] hover:bg-slate-100 dark:hover:bg-white/10 text-slate-700 dark:text-slate-200 inline-flex items-center justify-center transition-colors shadow-2xs"
                    title="Cetak PEB BC 3.0 (PDF)"
-                   aria-label="Cetak PEB">
+                   aria-label="Cetak PEB" rel="noopener noreferrer">
                     <i data-lucide="printer" class="w-4 h-4 text-slate-500"></i>
                 </a>
             @else
                 <a href="{{ route('pdf.pib', $shipment->id) }}" target="_blank"
                    class="w-9 h-9 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] hover:bg-slate-100 dark:hover:bg-white/10 text-slate-700 dark:text-slate-200 inline-flex items-center justify-center transition-colors shadow-2xs"
                    title="Cetak PIB BC 2.0 (PDF)"
-                   aria-label="Cetak PIB">
+                   aria-label="Cetak PIB" rel="noopener noreferrer">
                     <i data-lucide="printer" class="w-4 h-4 text-slate-500"></i>
                 </a>
             @endif
@@ -213,7 +213,7 @@ window.openRollbackModalForStage = function(stageCode) {
                 <a href="{{ route('pdf.billing', $shipment->id) }}" target="_blank"
                    class="w-9 h-9 rounded-xl border border-purple-300 dark:border-purple-800 bg-purple-50/80 dark:bg-purple-950/40 hover:bg-purple-100 dark:hover:bg-purple-900/60 text-purple-700 dark:text-purple-400 inline-flex items-center justify-center transition-colors shadow-2xs"
                    title="Cetak Billing MPN G3 (PDF)"
-                   aria-label="Cetak Billing">
+                   aria-label="Cetak Billing" rel="noopener noreferrer">
                     <i data-lucide="receipt" class="w-4 h-4"></i>
                 </a>
             @endif
@@ -222,7 +222,7 @@ window.openRollbackModalForStage = function(stageCode) {
             <a href="{{ route('pdf.do-request', $shipment->id) }}" target="_blank"
                class="w-9 h-9 rounded-xl border border-amber-300 dark:border-amber-800 bg-amber-50/80 dark:bg-amber-950/40 hover:bg-amber-100 dark:hover:bg-amber-900/60 text-amber-700 dark:text-amber-400 inline-flex items-center justify-center transition-colors shadow-2xs" 
                title="Surat Permohonan Rilis DO ke Pelayaran"
-               aria-label="Surat DO">
+               aria-label="Surat DO" rel="noopener noreferrer">
                 <i data-lucide="ship" class="w-4 h-4 text-amber-600"></i>
             </a>
 
@@ -237,7 +237,7 @@ window.openRollbackModalForStage = function(stageCode) {
             <a href="{{ route('emails.preview.document', $shipment->id) }}" target="_blank"
                class="w-9 h-9 rounded-xl border border-indigo-200 dark:border-indigo-800/80 bg-white dark:bg-[#2C2C2E] hover:bg-indigo-50 dark:hover:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400 inline-flex items-center justify-center transition-colors shadow-2xs"
                title="Pratinjau Email Draft Pabean PIB/PEB (Divisi Dokumen)"
-               aria-label="Email Pabean">
+               aria-label="Email Pabean" rel="noopener noreferrer">
                 <i data-lucide="eye" class="w-4 h-4 text-indigo-600"></i>
             </a>
 
@@ -537,7 +537,7 @@ window.openRollbackModalForStage = function(stageCode) {
                 </div>
                 @if($shipment->ceisaDocument?->kode_billing || $shipment->billing_code)
                     <a href="{{ route('pdf.billing', $shipment->id) }}" target="_blank"
-                       class="btn-apple-tinted text-xs px-3 py-1.5 shrink-0 flex items-center gap-1.5 self-start sm:self-auto">
+                       class="btn-apple-tinted text-xs px-3 py-1.5 shrink-0 flex items-center gap-1.5 self-start sm:self-auto" rel="noopener noreferrer">
                         <i data-lucide="receipt" class="w-3.5 h-3.5"></i>
                         <span>Cetak Billing</span>
                     </a>
@@ -708,11 +708,11 @@ window.openRollbackModalForStage = function(stageCode) {
                     <span>Divisi Pengirim: <strong>Dokumen Kepabeanan</strong></span>
                 </span>
                 <span class="px-2 py-0.5 rounded-md font-mono text-[11px] font-bold bg-indigo-200/80 dark:bg-indigo-900/60 text-indigo-900 dark:text-indigo-200">
-                    {{ \App\Models\SystemSetting::get('email_document_from_address', 'dokumen@genie-logistics.id') }}
+                    {{ \App\Models\SystemSetting::get('email_document_from_address', 'dokumen@agungtranssolusindo.com') }}
                 </span>
             </div>
             <div class="text-slate-600 dark:text-slate-300">
-                Nama Pengirim: <strong>{{ \App\Models\SystemSetting::get('email_document_from_name', 'GENIE Customs & Documentation') }}</strong> &bull; Reply-To: <span class="font-mono">{{ \App\Models\SystemSetting::get('email_document_reply_to', 'dokumen@genie-logistics.id') }}</span>
+                Nama Pengirim: <strong>{{ \App\Models\SystemSetting::get('email_document_from_name', 'PT Agung Trans Solusindo — Dokumen') }}</strong> &bull; Reply-To: <span class="font-mono">{{ \App\Models\SystemSetting::get('email_document_reply_to', 'dokumen@agungtranssolusindo.com') }}</span>
             </div>
         </div>
 
@@ -745,7 +745,7 @@ window.openRollbackModalForStage = function(stageCode) {
                     <i data-lucide="file-text" class="w-3.5 h-3.5 text-rose-500"></i>
                     <span>Lampiran Otomatis: <strong>Draft {{ $shipment->type === 'EXPORT' ? 'PEB' : 'PIB' }} PDF</strong></span>
                 </span>
-                <a href="{{ route('emails.preview.document', $shipment->id) }}" target="_blank" class="text-indigo-600 dark:text-indigo-400 hover:underline font-semibold flex items-center gap-1">
+                <a href="{{ route('emails.preview.document', $shipment->id) }}" target="_blank" class="text-indigo-600 dark:text-indigo-400 hover:underline font-semibold flex items-center gap-1" rel="noopener noreferrer">
                     <span>Preview Format Email</span>
                     <i data-lucide="external-link" class="w-3 h-3"></i>
                 </a>

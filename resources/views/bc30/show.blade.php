@@ -135,7 +135,7 @@
                 <a href="{{ route('core.tracking.index', ['mode' => 'tracking_dok', 'search' => $shipment?->project_no ?? $bc30->nomor_aju]) }}"
                    target="_blank"
                    class="w-9 h-9 rounded-xl border border-sky-300 dark:border-sky-800 bg-sky-50/80 dark:bg-sky-950/40 hover:bg-sky-100 dark:hover:bg-sky-900/60 text-[#0284c7] inline-flex items-center justify-center transition-colors shadow-2xs cursor-pointer"
-                   title="Buka Cockpit Tracking Dokumen (11 Pos Operasional)">
+                   title="Buka Cockpit Tracking Dokumen (11 Pos Operasional)" rel="noopener noreferrer">
                     <i data-lucide="compass" class="w-4 h-4"></i>
                 </a>
 

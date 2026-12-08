@@ -23,6 +23,15 @@ class Employee extends Model
 
     protected $hidden = [
         'face_data',
+        'base_salary',
+        'nik',
+        'bank_name',
+        'bank_account_number',
+        'bank_account_holder',
+        'bpjs_tk_number',
+        'bpjs_kes_number',
+        'tax_id_npwp',
+        'emergency_contact_phone',
     ];
 
     protected $fillable = [

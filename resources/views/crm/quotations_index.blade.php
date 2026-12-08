@@ -160,12 +160,12 @@
                                 </button>
                                 <a href="{{ route('emails.preview.quotation', $quo->id) }}" target="_blank"
                                    class="btn-apple-gray !py-1 !px-2.5 !text-[11px] text-sky-600 dark:text-sky-400"
-                                   title="Pratinjau Template Email Penawaran Harga (Marketing)">
+                                   title="Pratinjau Template Email Penawaran Harga (Marketing)" rel="noopener noreferrer">
                                     <i data-lucide="eye" class="w-3.5 h-3.5"></i>
                                     <span>Preview</span>
                                 </a>
                                 <a href="{{ route('pdf.quotation', $quo->id) }}" target="_blank"
-                                   class="btn-apple-gray !py-1 !px-2.5 !text-[11px]">
+                                   class="btn-apple-gray !py-1 !px-2.5 !text-[11px]" rel="noopener noreferrer">
                                     <i data-lucide="printer" class="w-3.5 h-3.5 text-slate-500 dark:text-slate-400"></i>
                                     <span>PDF</span>
                                 </a>
@@ -229,11 +229,13 @@
                                             class="btn-apple-gray !py-1 !px-2.5 !text-[11px]">
                                         Edit
                                     </button>
-                                    <form action="{{ route('crm.quotations.destroy', $quo->id) }}" method="POST" class="inline-block" onsubmit="return confirm('Hapus penawaran {{ $quo->quotation_no }} ke Recycle Bin?');">
+                                    @can('crm.manage')
+                                    <form action="{{ route('crm.quotations.destroy', $quo->id) }}" method="POST" class="inline-block" onsubmit="return confirmSweetAlert(event, 'Hapus penawaran {{ $quo->quotation_no }} ke Recycle Bin?', { isDanger: true, confirmText: 'Ya, Lanjutkan' });">
                                         @csrf
                                         @method('DELETE')
                                         <button type="submit" class="btn-apple-gray !py-1 !px-2.5 !text-[11px] text-rose-600">Hapus</button>
                                     </form>
+                                    @endcan
                                 @endif
                             </td>
                         </tr>
@@ -393,11 +395,11 @@
                         <span>Divisi Pengirim: <strong>Marketing &amp; Sales</strong></span>
                     </span>
                     <span class="px-2 py-0.5 rounded-md font-mono text-[11px] font-bold bg-amber-200/80 dark:bg-amber-900/60 text-amber-900 dark:text-amber-200">
-                        {{ \App\Models\SystemSetting::get('email_marketing_from_address', 'marketing@genie-logistics.id') }}
+                        {{ \App\Models\SystemSetting::get('email_marketing_from_address', 'marketing@agungtranssolusindo.com') }}
                     </span>
                 </div>
                 <div class="text-slate-600 dark:text-slate-300">
-                    Nama Pengirim: <strong>{{ \App\Models\SystemSetting::get('email_marketing_from_name', 'GENIE Marketing & Sales Dept') }}</strong> &bull; Reply-To: <span class="font-mono">{{ \App\Models\SystemSetting::get('email_marketing_reply_to', 'marketing@genie-logistics.id') }}</span>
+                    Nama Pengirim: <strong>{{ \App\Models\SystemSetting::get('email_marketing_from_name', 'PT Agung Trans Solusindo — Marketing') }}</strong> &bull; Reply-To: <span class="font-mono">{{ \App\Models\SystemSetting::get('email_marketing_reply_to', 'marketing@agungtranssolusindo.com') }}</span>
                 </div>
             </div>
 
@@ -424,7 +426,7 @@
                         <i data-lucide="file-text" class="w-3.5 h-3.5 text-rose-500"></i>
                         <span>Lampiran Otomatis: <strong>Quotation PDF</strong></span>
                     </span>
-                    <a :href="mailTarget.previewUrl" target="_blank" class="text-sky-600 dark:text-sky-400 hover:underline font-semibold flex items-center gap-1">
+                    <a :href="mailTarget.previewUrl" target="_blank" class="text-sky-600 dark:text-sky-400 hover:underline font-semibold flex items-center gap-1" rel="noopener noreferrer">
                         <span>Preview Format Email</span>
                         <i data-lucide="external-link" class="w-3 h-3"></i>
                     </a>

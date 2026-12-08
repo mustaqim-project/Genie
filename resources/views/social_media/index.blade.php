@@ -169,7 +169,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
     </div>
 
     <!-- 3. FILTER BAR -->
-    <div class="bg-white rounded-2xl border border-slate-200/80 p-3.5 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
+    <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-slate-200/80 p-3.5 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
         <div class="flex flex-wrap items-center gap-1.5">
             <span class="text-[11px] font-bold text-slate-400 tracking-normal mr-1">Status:</span>
             <a href="{{ route('social-media.index', ['status' => 'all', 'platform' => $platform]) }}"
@@ -188,7 +188,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
 
         <div class="flex items-center space-x-2">
             <span class="text-[11px] font-bold text-slate-400 tracking-normal">Kanal:</span>
-            <select onchange="window.location.href=this.value" class="px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-medium bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <select onchange="window.location.href=this.value" class="px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-medium bg-white dark:bg-[#2C2C2E] focus:outline-none focus:ring-2 focus:ring-blue-500">
                 <option value="{{ route('social-media.index', ['status' => $status, 'platform' => 'all']) }}" {{ $platform === 'all' ? 'selected' : '' }}>Semua Kanal</option>
                 <option value="{{ route('social-media.index', ['status' => $status, 'platform' => 'linkedin']) }}" {{ $platform === 'linkedin' ? 'selected' : '' }}>LinkedIn</option>
                 <option value="{{ route('social-media.index', ['status' => $status, 'platform' => 'instagram']) }}" {{ $platform === 'instagram' ? 'selected' : '' }}>Instagram</option>
@@ -199,7 +199,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
     </div>
 
     <!-- 4. GRID POSTINGAN TERBIT & TERJADWAL -->
-    <div class="bg-white rounded-3xl border border-slate-200/80 shadow-xs overflow-hidden mb-8">
+    <div class="bg-white dark:bg-[#1C1C1E] rounded-3xl border border-slate-200/80 shadow-xs overflow-hidden mb-8">
         <div class="p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
                 <h3 class="font-bold text-slate-900 text-sm sm:text-base">Arsip Feed &amp; Konten Terjadwal</h3>
@@ -216,7 +216,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
 
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 p-5">
             @forelse($posts as $post)
-                <div class="rounded-3xl bg-white border border-slate-200/90 p-4 shadow-xs hover:border-slate-300 transition-colors flex flex-col justify-between space-y-3">
+                <div class="rounded-3xl bg-white dark:bg-[#1C1C1E] border border-slate-200/90 p-4 shadow-xs hover:border-slate-300 transition-colors flex flex-col justify-between space-y-3">
                     <div>
                         <!-- Header Card -->
                         <div class="flex items-center justify-between mb-3">
@@ -273,6 +273,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                                 </form>
                             @endif
 
+                            @can('crm.manage')
                             <form action="{{ route('social-media.posts.destroy', $post->id) }}" method="POST" onsubmit="return confirmSweetAlert(event, 'Apakah Anda yakin ingin menghapus postingan ini?')">
                                 @csrf
                                 @method('DELETE')
@@ -280,6 +281,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
                                 </button>
                             </form>
+                            @endcan
                         </div>
                     </div>
                 </div>
@@ -352,7 +354,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                                                 <div class="text-[11px] text-slate-400 font-mono tracking-normal">{{ $acc->platform }} / @<span>{{ $acc->username }}</span></div>
                                             </div>
                                         </div>
-                                        <span class="text-[11px] font-mono px-1.5 py-0.5 rounded bg-white border border-slate-200 text-slate-600 font-semibold shrink-0 ml-1">
+                                        <span class="text-[11px] font-mono px-1.5 py-0.5 rounded bg-white dark:bg-[#1C1C1E] border border-slate-200 text-slate-600 font-semibold shrink-0 ml-1">
                                             {{ number_format($acc->followers_count) }}
                                         </span>
                                     </label>
@@ -435,7 +437,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
 
                                 <template x-if="!filePreviewUrl">
                                     <div class="space-y-2 pointer-events-none">
-                                        <div class="w-12 h-12 rounded-2xl bg-white text-blue-600 shadow-sm border border-slate-200 flex items-center justify-center mx-auto">
+                                        <div class="w-12 h-12 rounded-2xl bg-white dark:bg-[#1C1C1E] text-blue-600 shadow-sm border border-slate-200 flex items-center justify-center mx-auto">
                                             <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
                                             </svg>
@@ -449,7 +451,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
 
                                 <!-- File Preview Bar jika sudah ada file -->
                                 <template x-if="filePreviewUrl">
-                                    <div class="flex items-center justify-between p-3 bg-white rounded-2xl border border-slate-200 z-20 relative">
+                                    <div class="flex items-center justify-between p-3 bg-white dark:bg-[#1C1C1E] rounded-2xl border border-slate-200 z-20 relative">
                                         <div class="flex items-center space-x-3 min-w-0">
                                             <div class="w-12 h-12 rounded-xl bg-slate-100 overflow-hidden shrink-0 border border-slate-200 flex items-center justify-center">
                                                 <template x-if="fileType === 'video'">
@@ -515,7 +517,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                             <div x-show="isScheduled" x-cloak class="pt-2">
                                 <label class="block text-[11px] text-slate-600 mb-1">Pilih Tanggal &amp; Jam Publikasi</label>
                                 <input type="datetime-local" name="scheduled_at" x-model="scheduledAt"
-                                    class="px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-mono bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                    class="px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-mono bg-white dark:bg-[#2C2C2E] focus:outline-none focus:ring-2 focus:ring-blue-500">
                             </div>
                         </div>
                     </div>
@@ -525,7 +527,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                         <div class="flex items-center justify-between text-xs font-bold text-slate-700">
                             <span>Pratinjau Smartphone (Live Preview)</span>
                             <!-- Platform Preview Switcher Tabs -->
-                            <div class="flex items-center space-x-1 bg-white p-1 rounded-xl border border-slate-200">
+                            <div class="flex items-center space-x-1 bg-white dark:bg-[#1C1C1E] p-1 rounded-xl border border-slate-200">
                                 <button type="button" @click="previewPlatform = 'linkedin'"
                                     :class="previewPlatform === 'linkedin' ? 'bg-blue-600 text-white font-bold' : 'text-slate-600 hover:bg-slate-100'"
                                     class="px-2 py-0.5 rounded-lg text-[11px] transition-colors">
@@ -558,9 +560,9 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                             </div>
 
                             <!-- Screen Canvas -->
-                            <div class="bg-white rounded-[32px] overflow-hidden text-xs">
+                            <div class="bg-white dark:bg-[#1C1C1E] rounded-[32px] overflow-hidden text-xs">
                                 <!-- App Header -->
-                                <div class="p-3 flex items-center space-x-2.5 border-b border-slate-100 bg-white">
+                                <div class="p-3 flex items-center space-x-2.5 border-b border-slate-100 bg-white dark:bg-[#1C1C1E]">
                                     <div class="w-8 h-8 rounded-full bg-blue-600 text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-xs">
                                         AG
                                     </div>
@@ -601,7 +603,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                                 </div>
 
                                 <!-- Caption Text Mockup with formatted linebreaks -->
-                                <div class="p-3 space-y-1.5 bg-white">
+                                <div class="p-3 space-y-1.5 bg-white dark:bg-[#1C1C1E]">
                                     <p class="text-xs text-slate-800 whitespace-pre-line leading-relaxed break-words" x-text="captionText"></p>
                                 </div>
 

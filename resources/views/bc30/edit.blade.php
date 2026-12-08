@@ -1556,7 +1556,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                target="_blank"
                class="w-9 h-9 rounded-xl border border-sky-200 dark:border-sky-800 bg-sky-50/80 dark:bg-sky-950/40 hover:bg-sky-100 dark:hover:bg-sky-900/60 text-[#0284c7] inline-flex items-center justify-center transition-colors cursor-pointer shadow-2xs"
                title="Cockpit Tracking Dokumen (11 Pos Operasional)"
-               aria-label="Cockpit Tracking Dokumen (11 Pos Operasional)">
+               aria-label="Cockpit Tracking Dokumen (11 Pos Operasional)" rel="noopener noreferrer">
                 <i data-lucide="compass" class="w-4 h-4"></i>
             </a>
 
@@ -1681,11 +1681,11 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                                     </button>
                                 </template>
                                 <a :href="activePreviewFile.download_url" target="_blank" title="Unduh berkas"
-                                   class="p-1.5 rounded-lg hover:bg-slate-200/70 dark:hover:bg-white/10 text-slate-600 dark:text-slate-300">
+                                   class="p-1.5 rounded-lg hover:bg-slate-200/70 dark:hover:bg-white/10 text-slate-600 dark:text-slate-300" rel="noopener noreferrer">
                                     <i data-lucide="download" class="w-3.5 h-3.5"></i>
                                 </a>
                                 <a :href="activePreviewFile.preview_url" target="_blank" title="Buka di tab baru"
-                                   class="p-1.5 rounded-lg hover:bg-slate-200/70 dark:hover:bg-white/10 text-slate-600 dark:text-slate-300">
+                                   class="p-1.5 rounded-lg hover:bg-slate-200/70 dark:hover:bg-white/10 text-slate-600 dark:text-slate-300" rel="noopener noreferrer">
                                     <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
                                 </a>
                             </div>
@@ -1819,7 +1819,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                                 </div>
 
                                 <div class="flex-1 overflow-auto p-3 flex flex-col items-center justify-start bg-slate-200/50 dark:bg-black/40">
-                                    <div class="relative inline-block shadow-xl rounded-lg bg-white my-auto shrink-0">
+                                    <div class="relative inline-block shadow-xl rounded-lg bg-white dark:bg-[#1C1C1E] my-auto shrink-0">
                                         <canvas id="bc30PdfCanvas" class="block rounded-lg"></canvas>
                                         <div id="bc30PdfHighlightLayer" class="pointer-events-none absolute inset-0 overflow-hidden rounded-lg"></div>
                                     </div>
@@ -1830,8 +1830,8 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                         <!-- PDF Viewer: Native Browser Embed Mode (Object / Iframe Fallback) -->
                         <template x-if="activePreviewFile && !activePreviewFile.is_image && activePreviewFile.is_previewable && pdfMode === 'native'">
                             <div class="w-full h-full flex flex-col">
-                                <object :data="activePreviewFile.preview_url + '#toolbar=1'" type="application/pdf" class="w-full flex-1 border-0 bg-white">
-                                    <iframe :src="activePreviewFile.preview_url" class="w-full h-full border-0 bg-white">
+                                <object :data="activePreviewFile.preview_url + '#toolbar=1'" type="application/pdf" class="w-full flex-1 border-0 bg-white dark:bg-[#1C1C1E]">
+                                    <iframe :src="activePreviewFile.preview_url" class="w-full h-full border-0 bg-white dark:bg-[#1C1C1E]">
                                         <div class="p-6 text-center space-y-2">
                                             <p class="text-xs text-slate-600">Browser Anda tidak mendukung preview langsung.</p>
                                             <a :href="activePreviewFile.download_url" class="btn-apple-filled text-xs px-3 py-1.5 inline-flex items-center gap-1">

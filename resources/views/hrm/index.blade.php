@@ -413,7 +413,7 @@
                 <i data-lucide="calendar-clock" class="w-4 h-4 text-sky-600 shrink-0"></i>
                 <span>PKWT H-14, Exit &amp; Cut-Off 25</span>
             </a>
-            <a href="{{ route('hrm.portal') }}" target="_blank" class="btn-apple-gray">
+            <a href="{{ route('hrm.portal') }}" target="_blank" class="btn-apple-gray" rel="noopener noreferrer">
                 <i data-lucide="external-link" class="w-4 h-4 text-sky-600 shrink-0"></i>
                 <span>Portal Mandiri Staf (ESS)</span>
             </a>
@@ -446,7 +446,7 @@
         </div>
 
         <!-- Card 2: Beban Gaji & BPJS -->
-        <div class="bg-white p-5 rounded-3xl border border-slate-200/80 shadow-xs flex flex-col justify-between space-y-3">
+        <div class="bg-white dark:bg-[#1C1C1E] p-5 rounded-3xl border border-slate-200/80 shadow-xs flex flex-col justify-between space-y-3">
             <div class="flex items-center justify-between">
                 <span class="text-[11px] font-bold text-slate-400 tracking-normal">Beban Gaji Pokok</span>
                 <svg class="w-4 h-4 text-sky-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
@@ -463,7 +463,7 @@
         </div>
 
         <!-- Card 3: Saldo Kasbon Berjalan -->
-        <div class="bg-white p-5 rounded-3xl border border-slate-200/80 shadow-xs flex flex-col justify-between space-y-3">
+        <div class="bg-white dark:bg-[#1C1C1E] p-5 rounded-3xl border border-slate-200/80 shadow-xs flex flex-col justify-between space-y-3">
             <div class="flex items-center justify-between">
                 <span class="text-[11px] font-bold text-slate-400 tracking-normal">Saldo Kasbon Aktif</span>
                 <svg class="w-4 h-4 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/></svg>
@@ -480,7 +480,7 @@
         </div>
 
         <!-- Card 4: Status Payroll Terakhir -->
-        <div class="bg-white p-5 rounded-3xl border border-slate-200/80 shadow-xs flex flex-col justify-between space-y-3">
+        <div class="bg-white dark:bg-[#1C1C1E] p-5 rounded-3xl border border-slate-200/80 shadow-xs flex flex-col justify-between space-y-3">
             <div class="flex items-center justify-between">
                 <span class="text-[11px] font-bold text-slate-400 tracking-normal">Payroll Terakhir</span>
                 <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-purple-100 text-purple-800">
@@ -595,7 +595,7 @@
     <!-- TAB 1: DATA PEGAWAI & KONTRAK (EMPLOYEES)                      -->
     <!-- ============================================================== -->
     <div x-show="activeTab === 'employees'" class="space-y-4">
-        <div class="bg-white p-5 rounded-3xl border border-slate-200/80 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="bg-white dark:bg-[#1C1C1E] p-5 rounded-3xl border border-slate-200/80 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <!-- Filter & Search -->
             <form method="GET" action="{{ route('hrm.index') }}" class="flex items-center space-x-2 flex-1 max-w-lg">
                 <input type="hidden" name="tab" value="employees">
@@ -662,7 +662,7 @@
         </div>
 
         <!-- Tabel Data Pegawai -->
-        <div class="bg-white rounded-3xl border border-slate-200/80 shadow-xs overflow-hidden">
+        <div class="bg-white dark:bg-[#1C1C1E] rounded-3xl border border-slate-200/80 shadow-xs overflow-hidden">
             <div class="overflow-x-auto custom-scrollbar relative">
                 <table class="w-full text-left text-xs text-slate-600 border-separate border-spacing-0 min-w-max whitespace-nowrap">
                     <thead class="bg-slate-50 text-slate-500 font-bold text-[11px] tracking-normal border-b border-slate-200">
@@ -756,7 +756,7 @@
                                         </span>
                                     @endif
                                 </td>
-                                <td class="px-4 py-3.5 text-right whitespace-nowrap sticky right-0 z-10 bg-white border-l border-slate-100 shadow-[-6px_0_12px_rgba(0,0,0,0.06)] table-freeze-right">
+                                <td class="px-4 py-3.5 text-right whitespace-nowrap sticky right-0 z-10 bg-white dark:bg-[#1C1C1E] border-l border-slate-100 shadow-[-6px_0_12px_rgba(0,0,0,0.06)] table-freeze-right">
                                     <div class="flex items-center justify-end space-x-1.5">
                                         <button type="button"
                                                 @click="openEditEmployeeModal({{ \Illuminate\Support\Js::from($empEditPayload) }})"
@@ -765,6 +765,7 @@
                                             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
                                             <span>Edit</span>
                                         </button>
+                                        @can('hrm.manage')
                                         <form method="POST" action="{{ route('hrm.employees.destroy', $emp->id) }}" onsubmit="return confirmSweetAlert(event, 'Hapus/nonaktifkan pegawai ini?');">
                                             @csrf
                                             @method('DELETE')
@@ -772,6 +773,7 @@
                                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
                                             </button>
                                         </form>
+                                        @endcan
                                     </div>
                                 </td>
                             </tr>
@@ -796,7 +798,7 @@
     <!-- TAB 2: LOG PRESENSI HARIAN & BULANAN (ATTENDANCE)              -->
     <!-- ============================================================== -->
     <div x-show="activeTab === 'attendance'" class="space-y-4">
-        <div class="bg-white p-5 rounded-3xl border border-slate-200/80 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="bg-white dark:bg-[#1C1C1E] p-5 rounded-3xl border border-slate-200/80 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
                 <h2 class="text-base font-bold text-slate-900">Log Presensi Harian Satelit & Geofencing</h2>
                 <p class="text-xs text-slate-500">Rekaman presensi masuk/pulang, foto selfie verifikasi, dan jarak toleransi meter.</p>
@@ -817,7 +819,7 @@
             </div>
         </div>
 
-        <div class="bg-white rounded-3xl border border-slate-200/80 shadow-xs overflow-hidden">
+        <div class="bg-white dark:bg-[#1C1C1E] rounded-3xl border border-slate-200/80 shadow-xs overflow-hidden">
             <div class="overflow-x-auto">
                 <table class="w-full text-left text-xs text-slate-600">
                     <thead class="bg-slate-50 text-slate-500 font-bold text-[11px] tracking-normal border-b border-slate-200">
@@ -892,7 +894,7 @@
     <!-- TAB 3: APPROVAL KOREKSI PRESENSI (CORRECTIONS)                 -->
     <!-- ============================================================== -->
     <div x-show="activeTab === 'corrections'" class="space-y-4">
-        <div class="bg-white p-5 rounded-3xl border border-slate-200/80 shadow-xs flex items-center justify-between">
+        <div class="bg-white dark:bg-[#1C1C1E] p-5 rounded-3xl border border-slate-200/80 shadow-xs flex items-center justify-between">
             <div>
                 <h2 class="text-base font-bold text-slate-900">Pusat Persetujuan Koreksi Presensi</h2>
                 <p class="text-xs text-slate-500">Tinjau permohonan koreksi jam masuk/pulang yang diajukan oleh staf.</p>
@@ -902,7 +904,7 @@
             </span>
         </div>
 
-        <div class="bg-white rounded-3xl border border-slate-200/80 shadow-xs overflow-hidden">
+        <div class="bg-white dark:bg-[#1C1C1E] rounded-3xl border border-slate-200/80 shadow-xs overflow-hidden">
             <div class="overflow-x-auto">
                 <table class="w-full text-left text-xs text-slate-600">
                     <thead class="bg-slate-50 text-slate-500 font-bold text-[11px] tracking-normal border-b border-slate-200">
@@ -941,7 +943,7 @@
                                         <span class="text-amber-700 bg-amber-100 px-2 py-0.5 rounded text-[11px]">MENUNGGU</span>
                                     @endif
                                 </td>
-                                <td class="px-4 py-3.5 text-right whitespace-nowrap sticky right-0 z-10 bg-white border-l border-slate-100 shadow-[-6px_0_12px_rgba(0,0,0,0.06)] table-freeze-right">
+                                <td class="px-4 py-3.5 text-right whitespace-nowrap sticky right-0 z-10 bg-white dark:bg-[#1C1C1E] border-l border-slate-100 shadow-[-6px_0_12px_rgba(0,0,0,0.06)] table-freeze-right">
                                     @if($corr->status === 'PENDING')
                                         <div class="flex items-center justify-end space-x-1.5">
                                             <form method="POST" action="{{ route('hrm.attendance.corrections.approve', $corr->id) }}">
@@ -1045,6 +1047,7 @@
                                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
                                 <span>Edit</span>
                             </button>
+                            @can('hrm.manage')
                             <form method="POST" action="{{ route('hrm.locations.destroy', $loc->id) }}" onsubmit="return confirmSweetAlert(event, 'Hapus titik lokasi ini?');">
                                 @csrf
                                 @method('DELETE')
@@ -1052,6 +1055,7 @@
                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
                                 </button>
                             </form>
+                            @endcan
                         </div>
                     </div>
                 </div>
@@ -1063,7 +1067,7 @@
     <!-- TAB 5: MASTER SHIFT KERJA (SHIFTS)                             -->
     <!-- ============================================================== -->
     <div x-show="activeTab === 'shifts'" class="space-y-4">
-        <div class="bg-white p-5 rounded-3xl border border-slate-200/80 shadow-xs flex items-center justify-between">
+        <div class="bg-white dark:bg-[#1C1C1E] p-5 rounded-3xl border border-slate-200/80 shadow-xs flex items-center justify-between">
             <div>
                 <h2 class="text-base font-bold text-slate-900">Master Shift Jam Kerja</h2>
                 <p class="text-xs text-slate-500">Atur jam masuk, jam pulang, toleransi keterlambatan, dan shift 24 jam operasional.</p>
@@ -1077,7 +1081,7 @@
 
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             @foreach($workShifts as $sh)
-                <div class="bg-white p-5 rounded-3xl border border-slate-200/80 shadow-xs flex flex-col justify-between space-y-3">
+                <div class="bg-white dark:bg-[#1C1C1E] p-5 rounded-3xl border border-slate-200/80 shadow-xs flex flex-col justify-between space-y-3">
                     <div>
                         <div class="flex items-center justify-between mb-1">
                             <span class="text-[11px] font-bold text-slate-400 tracking-normal">Shift Jam Kerja</span>
@@ -1099,6 +1103,7 @@
                     </div>
 
                     <div class="flex items-center justify-end space-x-2 pt-2">
+                        @can('hrm.manage')
                         <form method="POST" action="{{ route('hrm.shifts.destroy', $sh->id) }}" onsubmit="return confirmSweetAlert(event, 'Hapus shift ini?');">
                             @csrf
                             @method('DELETE')
@@ -1106,6 +1111,7 @@
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
                             </button>
                         </form>
+                        @endcan
                     </div>
                 </div>
             @endforeach
@@ -1116,7 +1122,7 @@
     <!-- TAB 6: PENUGASAN JADWAL STAF (SCHEDULES)                       -->
     <!-- ============================================================== -->
     <div x-show="activeTab === 'schedules'" class="space-y-4">
-        <div class="bg-white p-5 rounded-3xl border border-slate-200/80 shadow-xs flex items-center justify-between">
+        <div class="bg-white dark:bg-[#1C1C1E] p-5 rounded-3xl border border-slate-200/80 shadow-xs flex items-center justify-between">
             <div>
                 <h2 class="text-base font-bold text-slate-900">Jadwal Kerja Karyawan</h2>
                 <p class="text-xs text-slate-500">Tugaskan shift khusus untuk petugas lapangan, checker dokumen, dan tim traffic.</p>
@@ -1128,7 +1134,7 @@
             </button>
         </div>
 
-        <div class="bg-white rounded-3xl border border-slate-200/80 shadow-xs overflow-hidden">
+        <div class="bg-white dark:bg-[#1C1C1E] rounded-3xl border border-slate-200/80 shadow-xs overflow-hidden">
             <div class="overflow-x-auto">
                 <table class="w-full text-left text-xs text-slate-600">
                     <thead class="bg-slate-50 text-slate-500 font-bold text-[11px] tracking-normal border-b border-slate-200">
@@ -1160,7 +1166,8 @@
                                 <td class="px-4 py-3.5 text-slate-500">
                                     {{ $sch->notes ?: '-' }}
                                 </td>
-                                <td class="px-4 py-3.5 text-right whitespace-nowrap sticky right-0 z-10 bg-white border-l border-slate-100 shadow-[-6px_0_12px_rgba(0,0,0,0.06)] table-freeze-right">
+                                <td class="px-4 py-3.5 text-right whitespace-nowrap sticky right-0 z-10 bg-white dark:bg-[#1C1C1E] border-l border-slate-100 shadow-[-6px_0_12px_rgba(0,0,0,0.06)] table-freeze-right">
+                                    @can('hrm.manage')
                                     <form method="POST" action="{{ route('hrm.schedules.destroy', $sch->id) }}" onsubmit="return confirmSweetAlert(event, 'Hapus jadwal kerja ini?');">
                                         @csrf
                                         @method('DELETE')
@@ -1168,6 +1175,7 @@
                                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
                                         </button>
                                     </form>
+                                    @endcan
                                 </td>
                             </tr>
                         @empty
@@ -1190,7 +1198,7 @@
     <!-- TAB 7: PAYROLL ENGINE BULANAN & BATCH RUN                      -->
     <!-- ============================================================== -->
     <div x-show="activeTab === 'payrolls'" class="space-y-4">
-        <div class="bg-white p-5 rounded-3xl border border-slate-200/80 shadow-xs flex items-center justify-between">
+        <div class="bg-white dark:bg-[#1C1C1E] p-5 rounded-3xl border border-slate-200/80 shadow-xs flex items-center justify-between">
             <div>
                 <h2 class="text-base font-bold text-slate-900">Riwayat Batch Penggajian (Payroll Engine)</h2>
                 <p class="text-xs text-slate-500">Kalkulasi bulanan kompensasi staf, cetak slip gaji digital, dan ekspor transfer BCA/Mandiri.</p>
@@ -1202,7 +1210,7 @@
             </a>
         </div>
 
-        <div class="bg-white rounded-3xl border border-slate-200/80 shadow-xs overflow-hidden">
+        <div class="bg-white dark:bg-[#1C1C1E] rounded-3xl border border-slate-200/80 shadow-xs overflow-hidden">
             <div class="overflow-x-auto">
                 <table class="w-full text-left text-xs text-slate-600">
                     <thead class="bg-slate-50 text-slate-500 font-bold text-[11px] tracking-normal border-b border-slate-200">
@@ -1232,7 +1240,7 @@
                                 <td class="px-4 py-3.5 font-mono font-semibold text-slate-900 text-sm">
                                     Rp {{ number_format((float) $run->payslips->sum('net'), 0, ',', '.') }}
                                 </td>
-                                <td class="px-4 py-3.5 text-right whitespace-nowrap sticky right-0 z-10 bg-white border-l border-slate-100 shadow-[-6px_0_12px_rgba(0,0,0,0.06)] table-freeze-right">
+                                <td class="px-4 py-3.5 text-right whitespace-nowrap sticky right-0 z-10 bg-white dark:bg-[#1C1C1E] border-l border-slate-100 shadow-[-6px_0_12px_rgba(0,0,0,0.06)] table-freeze-right">
                                     <div class="flex items-center justify-end space-x-2">
                                         <a href="{{ route('hrm.payrolls.show', $run->id) }}"
                                            class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs transition">
@@ -1266,7 +1274,7 @@
     <!-- TAB 8: KASBON & PINJAMAN KARYAWAN (LOANS)                      -->
     <!-- ============================================================== -->
     <div x-show="activeTab === 'loans'" class="space-y-4">
-        <div class="bg-white p-5 rounded-3xl border border-slate-200/80 shadow-xs flex items-center justify-between">
+        <div class="bg-white dark:bg-[#1C1C1E] p-5 rounded-3xl border border-slate-200/80 shadow-xs flex items-center justify-between">
             <div>
                 <h2 class="text-base font-bold text-slate-900">Manajemen Kasbon & Pinjaman Karyawan</h2>
                 <p class="text-xs text-slate-500">Plafon kasbon, tenor cicilan, sisa saldo, dan riwayat pemotongan gaji otomatis.</p>
@@ -1278,7 +1286,7 @@
             </button>
         </div>
 
-        <div class="bg-white rounded-3xl border border-slate-200/80 shadow-xs overflow-hidden">
+        <div class="bg-white dark:bg-[#1C1C1E] rounded-3xl border border-slate-200/80 shadow-xs overflow-hidden">
             <div class="overflow-x-auto">
                 <table class="w-full text-left text-xs text-slate-600">
                     <thead class="bg-slate-50 text-slate-500 font-bold text-[11px] tracking-normal border-b border-slate-200">
@@ -1324,7 +1332,7 @@
                                         {{ $loan->status }}
                                     </span>
                                 </td>
-                                <td class="px-4 py-3.5 text-right whitespace-nowrap sticky right-0 z-10 bg-white border-l border-slate-100 shadow-[-6px_0_12px_rgba(0,0,0,0.06)] table-freeze-right">
+                                <td class="px-4 py-3.5 text-right whitespace-nowrap sticky right-0 z-10 bg-white dark:bg-[#1C1C1E] border-l border-slate-100 shadow-[-6px_0_12px_rgba(0,0,0,0.06)] table-freeze-right">
                                     @if($loan->status === 'PENDING_APPROVAL')
                                         <div class="inline-flex items-center space-x-1.5">
                                             <form method="POST" action="{{ route('hrm.loans.approve', $loan->id) }}">
@@ -1374,7 +1382,7 @@
     <!-- TAB 9: INVENTARIS ASET PERUSAHAAN (ASSETS)                     -->
     <!-- ============================================================== -->
     <div x-show="activeTab === 'assets'" class="space-y-4">
-        <div class="bg-white p-5 rounded-3xl border border-slate-200/80 shadow-xs flex items-center justify-between">
+        <div class="bg-white dark:bg-[#1C1C1E] p-5 rounded-3xl border border-slate-200/80 shadow-xs flex items-center justify-between">
             <div>
                 <h2 class="text-base font-bold text-slate-900">Aset & Inventaris Staf Lapangan</h2>
                 <p class="text-xs text-slate-500">Laptop kantor, Handy Talkie (HT) TPS Pelabuhan, ID Card Pass Bandara, dan perlengkapan dinas.</p>
@@ -1388,7 +1396,7 @@
 
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             @forelse($assets as $asset)
-                <div class="bg-white p-5 rounded-3xl border border-slate-200/80 shadow-xs flex flex-col justify-between space-y-3">
+                <div class="bg-white dark:bg-[#1C1C1E] p-5 rounded-3xl border border-slate-200/80 shadow-xs flex flex-col justify-between space-y-3">
                     <div>
                         <div class="flex items-center justify-between mb-1">
                             <span class="font-mono text-[11px] font-bold text-slate-400">{{ $asset->code }}</span>
@@ -1441,21 +1449,21 @@
     <!-- ============================================================== -->
     <div x-show="activeTab === 'analytics'" x-cloak class="space-y-5">
         <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs">
+            <div class="bg-white dark:bg-[#1C1C1E] p-4 rounded-2xl border border-slate-200/80 shadow-xs">
                 <div class="text-[11px] font-semibold text-slate-500">Pegawai Kantor (OFFICE)</div>
                 <div class="text-2xl font-bold text-slate-900 mt-1">{{ $workforceAnalytics['by_work_mode']['OFFICE'] }}</div>
             </div>
-            <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs">
+            <div class="bg-white dark:bg-[#1C1C1E] p-4 rounded-2xl border border-slate-200/80 shadow-xs">
                 <div class="text-[11px] font-semibold text-slate-500">Tim Lapangan (FIELD / HYBRID)</div>
                 <div class="text-2xl font-bold text-sky-600 mt-1">
                     {{ $workforceAnalytics['by_work_mode']['FIELD'] + $workforceAnalytics['by_work_mode']['HYBRID'] }}
                 </div>
             </div>
-            <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs">
+            <div class="bg-white dark:bg-[#1C1C1E] p-4 rounded-2xl border border-slate-200/80 shadow-xs">
                 <div class="text-[11px] font-semibold text-slate-500">Kepatuhan Biometrik UU PDP</div>
                 <div class="text-2xl font-bold text-emerald-600 mt-1">{{ $workforceAnalytics['consent_compliance_pct'] }}%</div>
             </div>
-            <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs">
+            <div class="bg-white dark:bg-[#1C1C1E] p-4 rounded-2xl border border-slate-200/80 shadow-xs">
                 <div class="text-[11px] font-semibold text-slate-500">Kontrak Segera Berakhir (&lt;30 hr)</div>
                 <div class="text-2xl font-bold {{ $workforceAnalytics['expiring_contracts_count'] > 0 ? 'text-amber-600' : 'text-slate-400' }} mt-1">
                     {{ $workforceAnalytics['expiring_contracts_count'] }}
@@ -1463,7 +1471,7 @@
             </div>
         </div>
 
-        <div class="bg-white rounded-3xl border border-slate-200/80 shadow-xs overflow-hidden p-5">
+        <div class="bg-white dark:bg-[#1C1C1E] rounded-3xl border border-slate-200/80 shadow-xs overflow-hidden p-5">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 mb-4 border-b border-slate-100">
                 <div>
                     <h3 class="text-sm font-bold text-slate-900">Rekapitulasi Kehadiran, Lapangan, Lembur &amp; Cuti Bulanan</h3>
@@ -2138,7 +2146,7 @@
 @endsection
 
 @push('scripts')
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="" referrerpolicy="no-referrer"></script>
 <script>
 window.HrmGeoMap = (function () {
     let overviewMap = null;

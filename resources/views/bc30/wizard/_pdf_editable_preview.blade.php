@@ -19,7 +19,7 @@
                 <span>Hitung Ulang</span>
             </button>
             <a href="{{ route('pdf.peb', $shipment?->id ?? $bc30->id) }}" target="_blank"
-               class="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] hover:bg-slate-50 dark:hover:bg-white/10 text-slate-700 dark:text-slate-200 text-[11px] font-semibold inline-flex items-center gap-1.5">
+               class="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] hover:bg-slate-50 dark:hover:bg-white/10 text-slate-700 dark:text-slate-200 text-[11px] font-semibold inline-flex items-center gap-1.5" rel="noopener noreferrer">
                 <i data-lucide="printer" class="w-3.5 h-3.5 text-rose-500"></i>
                 <span>Cetak / PDF Resmi</span>
             </a>
@@ -45,7 +45,7 @@
         .peb-pdf-sheet .pdf-input:disabled { background: transparent; border-bottom-color: transparent; color: #0f172a; }
     </style>
 
-    <div class="peb-pdf-sheet bg-white text-black border border-slate-300 shadow-lg rounded-xl overflow-x-auto p-4 sm:p-6">
+    <div class="peb-pdf-sheet bg-white dark:bg-[#1C1C1E] text-black border border-slate-300 shadow-lg rounded-xl overflow-x-auto p-4 sm:p-6">
         <div class="min-w-[680px] space-y-2.5">
             <!-- Header Official DJBC PEB -->
             <div class="flex items-start justify-between border border-black p-2.5 bg-slate-50/70">
@@ -57,7 +57,7 @@
                     <div class="text-sm font-semibold tracking-wide uppercase">PEMBERITAHUAN EKSPOR BARANG (PEB)</div>
                     <div class="text-[10px] text-slate-600 font-mono">Nomor Pengajuan: <strong>{{ $bc30->nomor_aju }}</strong></div>
                 </div>
-                <div class="text-right font-semibold text-sm font-mono border border-black px-2 py-0.5 bg-white">
+                <div class="text-right font-semibold text-sm font-mono border border-black px-2 py-0.5 bg-white dark:bg-[#1C1C1E]">
                     BC 3.0
                 </div>
             </div>

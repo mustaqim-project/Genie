@@ -14,6 +14,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -49,6 +51,42 @@ class AppServiceProvider extends ServiceProvider
 
         RateLimiter::for('webhook-api', function (Request $request) {
             return Limit::perMinute(120)->by($request->ip());
+        });
+
+        // Shared layout badge counts via View Composer (avoids direct DB queries inside Blade layouts)
+        View::composer(['layouts.sidebar', 'layouts.topbar'], static function ($view): void {
+            static $sharedCache = [];
+            $userId = auth()->id();
+            $cacheKey = (string) ($userId ?? 'guest');
+
+            if (!isset($sharedCache[$cacheKey])) {
+                $myOpenTodosCount = $userId && Schema::hasTable('todos')
+                    ? \App\Models\Todo::where('assigned_to_user_id', $userId)
+                        ->whereIn('status', ['TODO', 'IN_PROGRESS'])
+                        ->count()
+                    : 0;
+
+                $pendingApprovalsSidebarCount = ($userId && Schema::hasTable('approvals'))
+                    ? \App\Models\Approval::where('status', 'PENDING')->count()
+                    : 0;
+
+                $hasNotifTable = Schema::hasTable('erp_notifications');
+                $erpNotifications = ($userId && $hasNotifTable)
+                    ? \App\Models\ErpNotification::where('user_id', $userId)->latest()->limit(6)->get()
+                    : collect();
+                $unreadNotifCount = ($userId && $hasNotifTable)
+                    ? \App\Models\ErpNotification::where('user_id', $userId)->whereNull('read_at')->count()
+                    : 0;
+
+                $sharedCache[$cacheKey] = [
+                    'myOpenTodosCount' => $myOpenTodosCount,
+                    'pendingApprovalsSidebarCount' => $pendingApprovalsSidebarCount,
+                    'erpNotifications' => $erpNotifications,
+                    'unreadNotifCount' => $unreadNotifCount,
+                ];
+            }
+
+            $view->with($sharedCache[$cacheKey]);
         });
 
         // Super Admin Bypass and Dynamic Permission Check for Gates

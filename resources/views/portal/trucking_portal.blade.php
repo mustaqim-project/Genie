@@ -7,7 +7,7 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen py-8 px-4">
-    <div class="max-w-2xl mx-auto bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-5">
+    <div class="max-w-2xl mx-auto bg-white dark:bg-[#1C1C1E] rounded-2xl border border-slate-200 shadow-sm p-6 space-y-5">
         <div class="border-b border-slate-100 pb-4">
             <span class="text-xs font-bold tracking-normal text-sky-600">GENIE Trucking Vendor Portal</span>
             <h1 class="text-xl font-bold text-slate-900 mt-1">Penugasan Armada &amp; Upload Berkas</h1>

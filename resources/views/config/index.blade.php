@@ -409,9 +409,10 @@
                         <span class="text-slate-400 dark:text-slate-500 block font-medium font-sans">Application ID</span>
                         <span class="text-slate-700 dark:text-slate-300 font-bold block truncate">{{ $config['api']['application_id'] ?: '-' }}</span>
                     </div>
+                    @can('setting.manage')
                     <div>
                         <span class="text-slate-400 dark:text-slate-500 block font-medium font-sans">API Key Header</span>
-                        <span class="text-slate-500 dark:text-slate-400 truncate block">beacukai-api-key: {{ substr($config['api']['api_key'], 0, 8) }}***</span>
+                        <span class="text-slate-500 dark:text-slate-400 truncate block">beacukai-api-key: {{ !empty($ceisaSecretStatus['api_key']) ? '•••••••• (Tersimpan aman)' : 'Belum dikonfigurasi' }}</span>
                     </div>
                     @if(!empty($config['api']['whatsapp_no']))
                     <div>
@@ -420,23 +421,28 @@
                     </div>
                     @endif
                     @php
-                        $webhookSecret = $config['api']['webhook_secret'] ?? '';
+                        $hasWebhookSecret = !empty($ceisaSecretStatus['webhook_secret']);
                         $callbackBaseUrl = url('/api/v1/ceisa/webhook');
-                        $callbackFullUrl = !empty($webhookSecret) ? $callbackBaseUrl . '?token=' . urlencode($webhookSecret) : $callbackBaseUrl;
+                        $callbackDisplayUrl = $hasWebhookSecret ? $callbackBaseUrl . '?token=<WEBHOOK_SECRET>' : $callbackBaseUrl;
                     @endphp
                     <div class="pt-2 border-t border-slate-100 dark:border-white/10">
                         <span class="text-slate-400 dark:text-slate-500 block font-medium font-sans">Webhook URL Callback DJBC (Didaftarkan ke CEISA)</span>
                         <div class="flex items-center space-x-2 mt-1" x-data="{ copied: false }">
                             <span class="text-[#0284c7] font-bold select-all break-all text-[11px] bg-sky-50 dark:bg-sky-950/40 p-2 rounded-lg border border-sky-200 dark:border-sky-800/50 flex-1">
-                                {{ $callbackFullUrl }}
+                                {{ $callbackDisplayUrl }}
                             </span>
-                            <button type="button" @click="navigator.clipboard.writeText('{{ $callbackFullUrl }}'); copied = true; setTimeout(() => copied = false, 2000)" 
+                            <button type="button" @click="navigator.clipboard.writeText('{{ $callbackBaseUrl }}'); copied = true; setTimeout(() => copied = false, 2000)" 
                                     class="px-2.5 py-1.5 rounded-lg bg-sky-100 dark:bg-sky-900/40 hover:bg-sky-200 text-[#0284c7] text-[11px] font-bold font-sans cursor-pointer shrink-0 transition">
-                                <span x-text="copied ? '✓ Tersalin' : 'Salin URL'">Salin URL</span>
+                                <span x-text="copied ? '✓ Tersalin' : 'Salin Base URL'">Salin Base URL</span>
                             </button>
                         </div>
-                        <p class="text-[11px] text-slate-400 mt-1 font-sans">Gunakan tautan di atas untuk didaftarkan pada Portal Pengguna Jasa CEISA 4.0 DJBC menu Konfigurasi Webhook Callback{{ !empty($webhookSecret) ? ' (sudah dilengkapi token keamanan).' : '.' }}</p>
+                        <p class="text-[11px] text-slate-400 mt-1 font-sans">Gunakan tautan di atas untuk didaftarkan pada Portal Pengguna Jasa CEISA 4.0 DJBC menu Konfigurasi Webhook Callback{{ $hasWebhookSecret ? ' (sertakan header/token rahasia).' : '.' }}</p>
                     </div>
+                    @else
+                    <div class="pt-2 border-t border-slate-100 dark:border-white/10 text-[11px] text-slate-400 font-sans">
+                        Kredensial API Key &amp; Webhook Secret disembunyikan (khusus izin <code class="font-mono">setting.manage</code>).
+                    </div>
+                    @endcan
                 </div>
             </div>
         </div>
@@ -558,6 +564,7 @@
         @endif
     </div>
 
+    @can('setting.manage')
     <!-- FORM SETTING API GATEWAY CEISA 4.0 & PROFIL ENTITAS DJBC -->
     <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-6 sm:p-8 border border-slate-200/80 dark:border-white/10 shadow-xs" id="api-setting-form">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 pb-4 border-b border-slate-100 dark:border-white/10">
@@ -642,8 +649,9 @@
                                class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white font-mono">
                     </div>
                     <div>
-                        <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Header API Key (beacukai-api-key) *</label>
-                        <input type="text" name="ceisa_api_key" value="{{ old('ceisa_api_key', $config['api']['api_key']) }}" required
+                        <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Header API Key (beacukai-api-key)</label>
+                        <input type="password" name="ceisa_api_key" value="" autocomplete="new-password"
+                               placeholder="{{ !empty($ceisaSecretStatus['api_key']) ? '•••••••• (Tersimpan — kosongkan jika tidak diubah)' : 'Masukkan API Key CEISA' }}"
                                class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white font-mono">
                     </div>
                     <div>
@@ -658,7 +666,8 @@
                     </div>
                     <div class="sm:col-span-2">
                         <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Token Keamanan Webhook Callback (Opsional)</label>
-                        <input type="text" name="ceisa_webhook_secret" value="{{ old('ceisa_webhook_secret', $config['api']['webhook_secret'] ?? '') }}" placeholder="Kosongkan jika terbuka, atau isi secret key (dikirim CEISA via X-CEISA-Webhook-Secret / ?token=...)"
+                        <input type="password" name="ceisa_webhook_secret" value="" autocomplete="new-password"
+                               placeholder="{{ !empty($ceisaSecretStatus['webhook_secret']) ? '•••••••• (Tersimpan — kosongkan jika tidak diubah)' : 'Isi secret key baru (dikirim CEISA via X-CEISA-Webhook-Secret / ?token=...)' }}"
                                class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white font-mono">
                     </div>
                 </div>
@@ -715,6 +724,7 @@
             </div>
         </form>
     </div>
+    @endcan
 
     <!-- Master Referensi Kepabeanan & Logistik (Zero Hardcoding) -->
     <div id="master-ceisa-references" x-data="{ showAddRefModal: false, editRef: null }" class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-slate-200/80 dark:border-white/10 shadow-xs overflow-hidden text-xs">
@@ -768,7 +778,7 @@
                             @can('setting.manage')
                             <button type="button" @click="editRef = {{ \Illuminate\Support\Js::from(['id'=>$ref->id,'category'=>$ref->category,'code'=>$ref->code,'name'=>$ref->name]) }}" class="btn-apple-gray !py-1 !px-2 !text-[11px]">Edit</button>
                             <form action="{{ route('config.references.toggle', $ref->id) }}" method="POST" class="inline-block">@csrf @method('PATCH')<button type="submit" class="btn-apple-gray !py-1 !px-2 !text-[11px]">{{ $ref->is_active ? 'Nonaktifkan' : 'Aktifkan' }}</button></form>
-                            <form action="{{ route('config.references.destroy', $ref->id) }}" method="POST" class="inline-block" onsubmit="return confirm('Hapus referensi {{ $ref->code }}?');">@csrf @method('DELETE')<button type="submit" class="btn-apple-gray !py-1 !px-2 !text-[11px] text-rose-600">Hapus</button></form>
+                            <form action="{{ route('config.references.destroy', $ref->id) }}" method="POST" class="inline-block" onsubmit="return confirmSweetAlert(event, 'Hapus referensi {{ $ref->code }}?', { isDanger: true, confirmText: 'Ya, Lanjutkan' });">@csrf @method('DELETE')<button type="submit" class="btn-apple-gray !py-1 !px-2 !text-[11px] text-rose-600">Hapus</button></form>
                             @endcan
                         </td>
                     </tr>

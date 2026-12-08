@@ -28,19 +28,20 @@
 </head>
 <body>
 
+    @php($company = \App\Support\CompanyProfile::get())
     <table class="header-table">
         <tr>
             <td style="width: 55%;">
-                <div class="company-name">GENIE LOGISTICS &amp; CUSTOMS ERP</div>
+                <div class="company-name">{{ $company['name'] }}</div>
                 <div class="company-sub">
-                    PT AGUNG TRANS LOGISTIK NUSANTARA (PPJK &amp; FREIGHT FORWARDING)<br>
-                    Kantor Operasional Pelabuhan: Jl. Pelabuhan Raya No. 88, Tanjung Perak / Priok<br>
-                    Telp: (021) 4390-8821 | Email: traffic@cooca.id | NIB/PPJK: 010220038891
+                    PPJK &amp; INTERNATIONAL FREIGHT FORWARDING<br>
+                    {{ $company['address'] }}<br>
+                    Telp: {{ $company['phone'] }} | Email: {{ $company['email'] }} | NPWP: {{ $company['npwp'] }}
                 </div>
             </td>
             <td style="width: 45%;" class="doc-title">
                 <h1>SURAT JALAN PENGELUARAN KONTAINER (FCL)</h1>
-                <div class="badge">TEMPLATE 1: PELABUHAN $\rightarrow$ GUDANG KLIEN</div>
+                <div class="badge">TEMPLATE 1: PELABUHAN &rarr; GUDANG KLIEN</div>
                 <div style="font-size: 12px; font-weight: bold; margin-top: 5px; font-family: monospace;">
                     NO: {{ $shipment->surat_jalan_number ?: 'SJ-FCL-' . date('Ym') . '-' . substr($shipment->id, 0, 6) }}
                 </div>

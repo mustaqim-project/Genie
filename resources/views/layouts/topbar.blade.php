@@ -141,13 +141,8 @@
 
                 <!-- Notifications Bell Popover -->
                 @php
-                    $hasNotifTable = \Illuminate\Support\Facades\Schema::hasTable('erp_notifications');
-                    $erpNotifications = auth()->check() && $hasNotifTable
-                        ? \App\Models\ErpNotification::where('user_id', auth()->id())->latest()->limit(6)->get()
-                        : collect();
-                    $unreadNotifCount = auth()->check() && $hasNotifTable
-                        ? \App\Models\ErpNotification::where('user_id', auth()->id())->whereNull('read_at')->count()
-                        : 0;
+                    $erpNotifications = $erpNotifications ?? collect();
+                    $unreadNotifCount = $unreadNotifCount ?? 0;
                 @endphp
                 <div class="relative" x-data="{ openNotif: false }">
                     <button @click="openNotif = !openNotif" 

@@ -1,9 +1,19 @@
+@php
+    $company = \App\Support\CompanyProfile::get();
+    $quotationPdfUrl = !empty($quotation?->id)
+        ? \Illuminate\Support\Facades\URL::temporarySignedRoute('public.pdf.quotation', now()->addDays(30), ['id' => $quotation->id])
+        : '#';
+    $originPort = $quotation->pelabuhan_asal ?? $quotation->origin_port ?? $quotation->origin ?? '-';
+    $destPort = $quotation->pelabuhan_tujuan ?? $quotation->destination_port ?? $quotation->destination ?? '-';
+    $scopeText = $quotation->term_of_shipment ?? $quotation->service_type ?? 'Customs Clearance & Delivery';
+    $totalQuotationIdr = (float) ($quotation->total_idr ?? $quotation->total_estimate ?? $quotation->total_amount ?? 0);
+@endphp
 <!DOCTYPE html>
 <html lang="id">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Penawaran Harga Ekspor Impor - {{ $quotation->quotation_number ?? 'QUO-GENIE' }}</title>
+    <title>Penawaran Harga Ekspor Impor - {{ $quotation->quotation_number ?? 'QUO' }}</title>
     <style>
         body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #f8fafc; color: #1e293b; margin: 0; padding: 24px; }
         .container { max-width: 620px; margin: 0 auto; background: #ffffff; border-radius: 16px; border: 1px solid #e2e8f0; overflow: hidden; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05); }
@@ -28,7 +38,7 @@
 <body>
     <div class="container">
         <div class="header">
-            <h1>PT GENIE LOGISTIK INDONESIA</h1>
+            <h1>{{ $company['name'] }}</h1>
             <p>Divisi Marketing & Commercial Solutions • Customs Clearance & Freight Forwarding</p>
         </div>
 
@@ -40,7 +50,7 @@
             @else
                 <div class="greeting">Yth. Bapak/Ibu {{ $quotation->client->pic_name ?? 'Pimpinan' }},</div>
                 <p class="lead">
-                    Terima kasih atas kepercayaan Anda kepada PT GENIE Logistik Indonesia. Bersama email ini kami lampirkan surat penawaran harga resmi (Quotation) untuk kebutuhan jasa kepabeanan dan logistik perusahaan Anda:
+                    Terima kasih atas kepercayaan Anda kepada {{ $company['name'] }}. Bersama email ini kami lampirkan surat penawaran harga resmi (Quotation) untuk kebutuhan jasa kepabeanan dan logistik perusahaan Anda:
                 </p>
             @endif
 
@@ -48,19 +58,19 @@
                 <table style="width: 100%; border-collapse: collapse; font-size: 13px;">
                     <tr>
                         <td style="padding: 6px 0; color: #64748b;">Nomor Penawaran</td>
-                        <td style="padding: 6px 0; text-align: right; font-weight: 700; color: #0f172a;">{{ $quotation->quotation_number ?? 'QUO-202611-001' }}</td>
+                        <td style="padding: 6px 0; text-align: right; font-weight: 700; color: #0f172a;">{{ $quotation->quotation_number ?? $quotation->quotation_no ?? '-' }}</td>
                     </tr>
                     <tr>
                         <td style="padding: 6px 0; color: #64748b;">Perusahaan Klien</td>
-                        <td style="padding: 6px 0; text-align: right; font-weight: 600;">{{ $quotation->client->nama_perusahaan ?? '-' }}</td>
+                        <td style="padding: 6px 0; text-align: right; font-weight: 600;">{{ $quotation->client->nama_perusahaan ?? $quotation->client->name ?? '-' }}</td>
                     </tr>
                     <tr>
                         <td style="padding: 6px 0; color: #64748b;">Layanan / Ruang Lingkup</td>
-                        <td style="padding: 6px 0; text-align: right; font-weight: 600;">{{ $quotation->service_type ?? 'Customs Clearance & Delivery' }}</td>
+                        <td style="padding: 6px 0; text-align: right; font-weight: 600;">{{ $scopeText }}</td>
                     </tr>
                     <tr>
                         <td style="padding: 6px 0; color: #64748b;">Rute Logistik</td>
-                        <td style="padding: 6px 0; text-align: right; font-weight: 600;">{{ $quotation->origin ?? 'Port of Loading' }} → {{ $quotation->destination ?? 'Gudang Klien' }}</td>
+                        <td style="padding: 6px 0; text-align: right; font-weight: 600;">{{ $originPort }} &rarr; {{ $destPort }}</td>
                     </tr>
                     <tr>
                         <td style="padding: 6px 0; color: #64748b;">Masa Berlaku Penawaran</td>
@@ -71,7 +81,7 @@
 
             <div class="total-box">
                 <div class="total-label">Estimasi Nilai Penawaran (IDR)</div>
-                <div class="total-amount">Rp {{ number_format($quotation->total_amount ?? 0, 0, ',', '.') }}</div>
+                <div class="total-amount">Rp {{ number_format($totalQuotationIdr, 0, ',', '.') }}</div>
             </div>
 
             <p style="font-size: 13px; color: #64748b; line-height: 1.5;">
@@ -79,7 +89,7 @@
             </p>
 
             <div style="text-align: center; margin-top: 24px;">
-                <a href="{{ url('/print/quotations/' . ($quotation->id ?? 1)) }}" class="btn-action">
+                <a href="{{ $quotationPdfUrl }}" class="btn-action">
                     Unduh Salinan PDF Resmi
                 </a>
             </div>
@@ -87,7 +97,7 @@
 
         <div class="footer">
             <p style="margin: 0 0 6px;">Butuh penyesuaian atau negosiasi volume kargo? Balas email ini atau hubungi Account Executive Anda.</p>
-            <p style="margin: 0; font-weight: 600; color: #334155;">GENIE ERP System • Integrated Customs & Logistics Intelligence</p>
+            <p style="margin: 0; font-weight: 600; color: #334155;">{{ $company['name'] }} • {{ $company['phone'] }} • {{ $company['email'] }}</p>
         </div>
     </div>
 </body>
