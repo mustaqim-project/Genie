@@ -175,7 +175,7 @@ window.openRollbackModalForStage = function(stageCode) {
             </a>
 
             @can('create', \App\Models\ClientInvoice::class)
-                <a href="{{ route('finance.invoices.index', ['create_from_project' => $shipment->id]) }}"
+                <a href="{{ route('finance.invoices.create', ['create_from_project' => $shipment->id]) }}"
                    class="h-9 px-3 rounded-xl border border-emerald-300 dark:border-emerald-700 bg-emerald-50/80 dark:bg-emerald-950/40 hover:bg-emerald-100 text-emerald-700 dark:text-emerald-300 inline-flex items-center gap-1.5 text-xs font-bold transition-colors shadow-2xs"
                    title="Buat Invoice Penagihan dari Pengeluaran Project ini">
                     <i data-lucide="file-plus-2" class="w-3.5 h-3.5"></i>

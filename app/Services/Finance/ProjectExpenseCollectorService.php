@@ -85,6 +85,7 @@ class ProjectExpenseCollectorService
                 'line_kind' => $row['line_kind'],
                 'cost_bucket' => $row['cost_bucket'],
                 'qty' => 1,
+                'unit' => $row['unit'] ?? 'Shipment',
                 'unit_price_idr' => $amount,
                 'hpp_idr' => (float) ($row['hpp_idr'] ?? ($row['line_kind'] === 'JASA' ? $amount : 0)),
                 'amount' => $amount,

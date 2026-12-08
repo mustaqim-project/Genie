@@ -73,11 +73,11 @@ class FinanceManageInvoiceTool implements McpToolInterface
                 ],
                 'items' => [
                     'type' => 'array',
-                    'description' => 'Daftar rincian item custom untuk create atau add_item ([{description, line_kind, qty, unit_price_idr, hpp_idr, cost_item_id, cost_bucket}]).',
+                    'description' => 'Daftar rincian item custom untuk create atau add_item ([{description, line_kind, qty, unit, unit_price_idr, hpp_idr, cost_item_id, cost_bucket}]).',
                 ],
                 'item' => [
                     'type' => 'object',
-                    'description' => 'Objek 1 item untuk add_item / update_item ({description, line_kind, qty, unit_price_idr, hpp_idr, cost_item_id}).',
+                    'description' => 'Objek 1 item untuk add_item / update_item ({description, line_kind, qty, unit, unit_price_idr, hpp_idr, cost_item_id}).',
                 ],
                 'line_id' => [
                     'type' => 'string',
@@ -191,6 +191,7 @@ class FinanceManageInvoiceTool implements McpToolInterface
                         'description' => $l->description,
                         'line_kind' => $l->line_kind ?? 'JASA',
                         'qty' => (float) ($l->qty ?? 1),
+                        'unit' => $l->unit,
                         'unit_price_idr' => (float) ($l->unit_price_idr ?? $l->amount),
                         'hpp_idr' => (float) ($l->hpp_idr ?? 0),
                         'amount' => (float) $l->amount,
@@ -426,6 +427,7 @@ class FinanceManageInvoiceTool implements McpToolInterface
                                 'description' => (string) $ci['description'],
                                 'line_kind' => $invoiceType === ClientInvoice::TYPE_REMBES ? 'REMBES' : strtoupper((string) ($ci['line_kind'] ?? 'JASA')),
                                 'qty' => $qty,
+                                'unit' => trim((string) ($ci['unit'] ?? '')) ?: null,
                                 'unit_price_idr' => $unit,
                                 'hpp_idr' => (float) ($ci['hpp_idr'] ?? 0),
                                 'amount' => round($qty * $unit, 2),
@@ -447,6 +449,7 @@ class FinanceManageInvoiceTool implements McpToolInterface
                                     'description' => $comp['label'],
                                     'line_kind' => $comp['kind'],
                                     'qty' => 1,
+                                    'unit' => 'Shipment',
                                     'unit_price_idr' => $comp['amount'],
                                     'amount' => $comp['amount'],
                                 ]);
@@ -510,6 +513,7 @@ class FinanceManageInvoiceTool implements McpToolInterface
                         'description' => (string) $r['description'],
                         'line_kind' => $invoice->isRembes() ? 'REMBES' : strtoupper((string) ($r['line_kind'] ?? 'JASA')),
                         'qty' => $qty,
+                        'unit' => trim((string) ($r['unit'] ?? '')) ?: null,
                         'unit_price_idr' => $unit,
                         'hpp_idr' => (float) ($r['hpp_idr'] ?? 0),
                         'amount' => round($qty * $unit, 2),
@@ -529,6 +533,7 @@ class FinanceManageInvoiceTool implements McpToolInterface
                     'description' => (string) ($patch['description'] ?? $line->description),
                     'line_kind' => $invoice->isRembes() ? 'REMBES' : strtoupper((string) ($patch['line_kind'] ?? $line->line_kind ?? 'JASA')),
                     'qty' => $qty,
+                    'unit' => array_key_exists('unit', $patch) ? (trim((string) $patch['unit']) ?: null) : $line->unit,
                     'unit_price_idr' => $unit,
                     'hpp_idr' => (float) ($patch['hpp_idr'] ?? $line->hpp_idr ?? 0),
                     'amount' => round($qty * $unit, 2),

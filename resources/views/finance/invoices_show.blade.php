@@ -16,6 +16,7 @@ window.invoiceShowApp = function invoiceShowApp() {
         manualDesc: '',
         manualKind: '{{ $invoice->isRembes() ? 'REMBES' : 'JASA' }}',
         manualQty: 1,
+        manualUnit: '',
         manualPrice: 0,
         manualHpp: 0,
         selectedMasterId: '',
@@ -24,6 +25,7 @@ window.invoiceShowApp = function invoiceShowApp() {
         editDesc: '',
         editKind: 'JASA',
         editQty: 1,
+        editUnit: '',
         editPrice: 0,
         editHpp: 0,
 
@@ -31,17 +33,19 @@ window.invoiceShowApp = function invoiceShowApp() {
             'id' => $m->id,
             'name' => $m->name,
             'category' => $m->category,
+            'default_unit' => $m->default_unit ?? '',
             'default_price_idr' => (float) ($m->default_price_idr ?? 0),
             'is_reimbursable' => (bool) ($m->is_reimbursable ?? false),
         ])->values()) }},
         projectExpenses: {{ \Illuminate\Support\Js::from($projectExpensesData['expenses'] ?? []) }},
         selectedExpenseUids: [],
 
-        openEditItem(url, desc, kind, qty, price, hpp) {
+        openEditItem(url, desc, kind, qty, unit, price, hpp) {
             this.editLineUrl = url;
             this.editDesc = desc;
             this.editKind = kind;
             this.editQty = Number(qty || 1);
+            this.editUnit = unit || '';
             this.editPrice = Number(price || 0);
             this.editHpp = Number(hpp || 0);
             this.showEditItemModal = true;
@@ -52,6 +56,7 @@ window.invoiceShowApp = function invoiceShowApp() {
             const found = this.masterCostItems.find(m => m.id === this.selectedMasterId);
             if (!found) return;
             this.manualDesc = found.name;
+            this.manualUnit = found.default_unit || '';
             this.manualPrice = Number(found.default_price_idr || 0);
             @if(!$invoice->isRembes())
                 this.manualKind = (found.is_reimbursable || found.category === 'REIMBURSABLE_CUSTOMS') ? 'REMBES' : 'JASA';
@@ -80,7 +85,7 @@ window.invoiceShowApp = function invoiceShowApp() {
             'PARTIALLY_PAID' => 'DIBAYAR SEBAGIAN',
             default => ($invoice->jatuh_tempo && $invoice->jatuh_tempo->isPast()) ? 'OVERDUE' : 'MENUNGGU PEMBAYARAN',
         };
-        $invBadge = ($invoice->invoice_type ?? 'JASA') . (($invoice->revision_number ?? 0) > 0 ? ' · Revisi #' . $invoice->revision_number : '') . ' · ' . $invStatusText;
+        $invBadge = (($invoice->revision_number ?? 0) > 0 ? 'Revisi #' . $invoice->revision_number . ' · ' : '') . $invStatusText;
         $invTone = match ($invoice->status) {
             'PAID' => 'emerald',
             'VOID' => 'slate',
@@ -148,34 +153,38 @@ window.invoiceShowApp = function invoiceShowApp() {
             <span class="text-2xl font-semibold font-mono tabular-nums text-white">Rp {{ number_format($invoice->total_tagihan_idr, 0, ',', '.') }}</span>
             <div class="mt-2 text-[11px] text-slate-300 flex items-center gap-1.5">
                 <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
-                <span>Termasuk talangan pabean & PPN 1.1%</span>
+                <span>Jatuh tempo {{ $invoice->jatuh_tempo ? $invoice->jatuh_tempo->format('d/m/Y') : '-' }}</span>
             </div>
         </div>
 
-        <!-- Talangan Pabean -->
-        <div class="bg-white dark:bg-[#1C1C1E] p-5 rounded-2xl border border-slate-200/80 dark:border-white/10 shadow-xs">
-            <span class="text-slate-400 font-bold tracking-normal block text-[11px] mb-1">Talangan Bea Cukai (Reimbursable)</span>
-            <span class="text-2xl font-semibold font-mono tabular-nums text-amber-600 dark:text-amber-400">Rp {{ number_format($invoice->talangan_pabean_idr, 0, ',', '.') }}</span>
+        <!-- Subtotal Item -->
+        <div class="snap-start shrink-0 w-[230px] sm:w-auto bg-white dark:bg-[#1C1C1E] p-5 rounded-2xl border border-slate-200/80 dark:border-white/10 shadow-xs">
+            <span class="text-slate-400 font-bold tracking-normal block text-[11px] mb-1">Subtotal Item</span>
+            <span class="text-2xl font-semibold font-mono tabular-nums text-slate-900 dark:text-white">Rp {{ number_format($invoice->subtotal_idr, 0, ',', '.') }}</span>
             <div class="mt-2 text-[11px] text-slate-500 dark:text-slate-400">
-                Billing MPN G3 (Non-PPN Jasa)
+                Total sebelum pajak
             </div>
         </div>
 
-        <!-- Biaya Pelayaran & DO -->
-        <div class="bg-white dark:bg-[#1C1C1E] p-5 rounded-2xl border border-slate-200/80 dark:border-white/10 shadow-xs">
-            <span class="text-slate-400 font-bold tracking-normal block text-[11px] mb-1">Pelayaran & Terminal DO</span>
-            <span class="text-2xl font-semibold font-mono tabular-nums text-indigo-600 dark:text-indigo-400">Rp {{ number_format($invoice->biaya_pelayaran_idr, 0, ',', '.') }}</span>
+        <!-- PPN -->
+        <div class="snap-start shrink-0 w-[230px] sm:w-auto bg-white dark:bg-[#1C1C1E] p-5 rounded-2xl border border-slate-200/80 dark:border-white/10 shadow-xs">
+            <span class="text-slate-400 font-bold tracking-normal block text-[11px] mb-1">PPN</span>
+            <span class="text-2xl font-semibold font-mono tabular-nums text-sky-600 dark:text-sky-400">Rp {{ number_format($invoice->ppn_jasa_idr, 0, ',', '.') }}</span>
             <div class="mt-2 text-[11px] text-slate-500 dark:text-slate-400">
-                Penebusan DO & THC Pelabuhan
+                Tarif {{ number_format((float) ($invoice->ppn_rate_pct ?? 1.1), 1) }}%
             </div>
         </div>
 
-        <!-- Jasa PPJK & Trucking -->
-        <div class="bg-white dark:bg-[#1C1C1E] p-5 rounded-2xl border border-slate-200/80 dark:border-white/10 shadow-xs">
-            <span class="text-slate-400 font-bold tracking-normal block text-[11px] mb-1">Jasa PPJK & Angkutan Truk</span>
-            <span class="text-2xl font-semibold font-mono tabular-nums text-slate-900 dark:text-white">Rp {{ number_format($invoice->jasa_ppjk_idr + $invoice->biaya_trucking_idr, 0, ',', '.') }}</span>
-            <div class="mt-2 text-[11px] text-sky-700 dark:text-sky-400 font-medium">
-                PPN Jasa: Rp {{ number_format($invoice->ppn_jasa_idr, 0, ',', '.') }} (1.1%)
+        <!-- Sisa Tagihan -->
+        <div class="snap-start shrink-0 w-[230px] sm:w-auto bg-white dark:bg-[#1C1C1E] p-5 rounded-2xl border border-slate-200/80 dark:border-white/10 shadow-xs">
+            <span class="text-slate-400 font-bold tracking-normal block text-[11px] mb-1">Sisa Tagihan</span>
+            <span class="text-2xl font-semibold font-mono tabular-nums text-rose-600 dark:text-rose-400">Rp {{ number_format($invoice->sisa_tagihan_idr ?? $invoice->total_tagihan_idr, 0, ',', '.') }}</span>
+            <div class="mt-2 text-[11px] text-slate-500 dark:text-slate-400 font-medium">
+                @if((float) ($invoice->deposit_deducted_idr ?? 0) > 0)
+                    Potong deposit: Rp {{ number_format($invoice->deposit_deducted_idr, 0, ',', '.') }}
+                @else
+                    Saldo piutang belum terbayar
+                @endif
             </div>
         </div>
     </div>
@@ -188,12 +197,9 @@ window.invoiceShowApp = function invoiceShowApp() {
             <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-slate-200/80 dark:border-white/10 shadow-xs overflow-hidden">
                 <div class="p-5 border-b border-slate-100 dark:border-white/10 flex items-center justify-between">
                     <div>
-                        <h2 class="font-bold text-sm text-slate-900 dark:text-white">Rincian Pos Biaya & Perpajakan</h2>
-                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Kalkulasi transparan komponen talangan bea cukai dan pendapatan jasa</p>
+                        <h2 class="font-bold text-sm text-slate-900 dark:text-white">Rincian Item Tagihan</h2>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Daftar item, kuantitas, satuan, dan harga satuan pada invoice</p>
                     </div>
-                    <span class="px-2.5 py-1 rounded-lg bg-sky-50 dark:bg-sky-950/50 text-sky-700 dark:text-sky-400 font-mono text-[11px] font-bold border border-sky-100 dark:border-sky-800">
-                        PMK No. 71/2022
-                    </span>
                 </div>
 
                 <div class="overflow-x-auto">
@@ -201,8 +207,10 @@ window.invoiceShowApp = function invoiceShowApp() {
                         <thead class="bg-slate-50 dark:bg-[#2C2C2E] text-slate-600 dark:text-slate-300 font-semibold border-b border-slate-100 dark:border-white/10">
                             <tr>
                                 <th class="py-3 px-4 w-12 text-center">No</th>
-                                <th class="py-3 px-4">Deskripsi Komponen Tagihan</th>
-                                <th class="py-3 px-4 text-center">Kategori</th>
+                                <th class="py-3 px-4">Deskripsi</th>
+                                <th class="py-3 px-4 text-right">Qty</th>
+                                <th class="py-3 px-4 text-center">Satuan</th>
+                                <th class="py-3 px-4 text-right">Harga Satuan</th>
                                 <th class="py-3 px-4 text-right">Jumlah (IDR)</th>
                             </tr>
                         </thead>
@@ -212,33 +220,28 @@ window.invoiceShowApp = function invoiceShowApp() {
                                     @php
                                         $isRembesLine = strtoupper((string) ($line->line_kind ?? 'JASA')) === 'REMBES';
                                         $qtyVal = (float) ($line->qty ?? 1);
-                                        $unitVal = (float) ($line->unit_price_idr ?? $line->amount ?? 0);
+                                        $unitLabel = trim((string) ($line->unit ?? '')) ?: '-';
+                                        $unitVal = (float) ($line->unit_price_idr ?? ($qtyVal > 0 ? ((float) $line->amount / $qtyVal) : ($line->amount ?? 0)));
+                                        $qtyDisplay = number_format($qtyVal, $qtyVal == floor($qtyVal) ? 0 : 2, ',', '.');
                                         $editUrl = route('finance.invoices.items.update', [$invoice->id, $line->id]);
                                     @endphp
                                     <tr>
                                         <td class="py-2.5 px-4 text-center text-slate-400">{{ $idx + 1 }}</td>
                                         <td class="py-2.5 px-4">
                                             <div class="font-medium text-slate-900 dark:text-white">{{ $line->description }}</div>
-                                            <div class="text-[11px] text-slate-400 dark:text-slate-500 font-mono">
-                                                {{ number_format($qtyVal, $qtyVal == floor($qtyVal) ? 0 : 2, ',', '.') }} &times; Rp {{ number_format($unitVal, 0, ',', '.') }}
-                                                @if(!empty($line->cost_item_id))
-                                                    <span class="ml-1.5 text-emerald-600 dark:text-emerald-400 font-sans">&bull; Dari Pengeluaran Project</span>
-                                                @endif
-                                            </div>
-                                        </td>
-                                        <td class="py-2.5 px-4 text-center">
-                                            @if($isRembesLine)
-                                                <span class="px-2 py-0.5 rounded text-[11px] font-semibold bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-800">Rembes (Non-PPN)</span>
-                                            @else
-                                                <span class="px-2 py-0.5 rounded text-[11px] font-semibold bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-400 border border-sky-200 dark:border-sky-800">Jasa (PPN)</span>
+                                            @if(!empty($line->cost_item_id))
+                                                <div class="text-[11px] text-emerald-600 dark:text-emerald-400 mt-0.5">&bull; Dari Pengeluaran Project</div>
                                             @endif
                                         </td>
+                                        <td class="py-2.5 px-4 text-right font-mono tabular-nums text-slate-700 dark:text-slate-300">{{ $qtyDisplay }}</td>
+                                        <td class="py-2.5 px-4 text-center text-slate-600 dark:text-slate-300">{{ $unitLabel }}</td>
+                                        <td class="py-2.5 px-4 text-right font-mono tabular-nums text-slate-700 dark:text-slate-300">Rp {{ number_format($unitVal, 0, ',', '.') }}</td>
                                         <td class="py-2.5 px-4 text-right font-mono font-semibold text-slate-800 dark:text-slate-200 tabular-nums">
                                             <div class="inline-flex items-center gap-2">
                                                 <span>Rp {{ number_format($line->amount, 0, ',', '.') }}</span>
                                                 @if($invoice->isEditableBeforePayment())
                                                     <button type="button"
-                                                            @click="openEditItem(@js($editUrl), @js($line->description), @js($isRembesLine ? 'REMBES' : 'JASA'), {{ $qtyVal }}, {{ $unitVal }}, {{ (float) ($line->hpp_idr ?? 0) }})"
+                                                            @click="openEditItem(@js($editUrl), @js($line->description), @js($isRembesLine ? 'REMBES' : 'JASA'), {{ $qtyVal }}, @js($line->unit ?? ''), {{ $unitVal }}, {{ (float) ($line->hpp_idr ?? 0) }})"
                                                             class="text-sky-600 hover:text-sky-800 cursor-pointer"
                                                             title="Edit Item">
                                                         <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
@@ -254,119 +257,75 @@ window.invoiceShowApp = function invoiceShowApp() {
                                     </tr>
                                 @endforeach
                             @else
-                                <!-- Kategori A: Talangan Pabean -->
-                                <tr class="bg-slate-100/60 dark:bg-[#252528] font-bold text-slate-700 dark:text-slate-200">
-                                    <td colspan="4" class="py-2.5 px-4 text-[11px]">
-                                        A. PUNGUTAN RESMI PABEAN (REIMBURSABLE / TALANGAN BEBAS PPN JASA)
-                                    </td>
-                                </tr>
-                                <tr>
-                                    <td class="py-2.5 px-4 text-center text-slate-400">1</td>
-                                    <td class="py-2.5 px-4">
-                                        <div class="font-medium text-slate-900 dark:text-white">Bea Masuk & Pajak Impor (Billing MPN G3)</div>
-                                        <div class="text-[11px] text-slate-500 dark:text-slate-400 font-mono">Kode Billing: {{ $invoice->shipment?->ceisaDocument?->kode_billing ?? '-' }}</div>
-                                    </td>
-                                    <td class="py-2.5 px-4 text-center">
-                                        <span class="px-2 py-0.5 rounded text-[11px] font-medium bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-800">Talangan</span>
-                                    </td>
-                                    <td class="py-2.5 px-4 text-right font-mono font-semibold text-slate-800 dark:text-slate-200 tabular-nums">
-                                        Rp {{ number_format($invoice->talangan_pabean_idr, 0, ',', '.') }}
-                                    </td>
-                                </tr>
-
-                                <!-- Kategori B: Pelayaran -->
-                                <tr class="bg-slate-100/60 dark:bg-[#252528] font-bold text-slate-700 dark:text-slate-200">
-                                    <td colspan="4" class="py-2.5 px-4 text-[11px]">
-                                        B. BIAYA PELAYARAN & TERMINAL PELABUHAN (SHIPPING LINE CHARGES)
-                                    </td>
-                                </tr>
-                                <tr>
-                                    <td class="py-2.5 px-4 text-center text-slate-400">2</td>
-                                    <td class="py-2.5 px-4">
-                                        <div class="font-medium text-slate-900 dark:text-white">Penebusan Delivery Order (DO), THC, & Lift On/Off</div>
-                                        <div class="text-[11px] text-slate-500 dark:text-slate-400">Shipping Line: {{ $invoice->shipment?->shippingVendor?->name ?? ($invoice->shipment?->nama_kapal ?? 'Pelayaran Resmi') }}</div>
-                                    </td>
-                                    <td class="py-2.5 px-4 text-center">
-                                        <span class="px-2 py-0.5 rounded text-[11px] font-medium bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-800">Pelayaran</span>
-                                    </td>
-                                    <td class="py-2.5 px-4 text-right font-mono font-semibold text-slate-800 dark:text-slate-200 tabular-nums">
-                                        Rp {{ number_format($invoice->biaya_pelayaran_idr, 0, ',', '.') }}
-                                    </td>
-                                </tr>
-
-                                <!-- Kategori C: Jasa PPJK & Trucking -->
-                                <tr class="bg-slate-100/60 dark:bg-[#252528] font-bold text-slate-700 dark:text-slate-200">
-                                    <td colspan="4" class="py-2.5 px-4 text-[11px]">
-                                        C. JASA PENGURUSAN PPJK & TRUCKING (FORWARDING SERVICES - KENA PPN)
-                                    </td>
-                                </tr>
-                                <tr>
-                                    <td class="py-2.5 px-4 text-center text-slate-400">3</td>
-                                    <td class="py-2.5 px-4">
-                                        <div class="font-medium text-slate-900 dark:text-white">Customs Clearance, EDI Pabean & Penanganan Dokumen</div>
-                                        <div class="text-[11px] text-slate-500 dark:text-slate-400">Handling Fee PIB BC 2.0 / PEB BC 3.0</div>
-                                    </td>
-                                    <td class="py-2.5 px-4 text-center">
-                                        <span class="px-2 py-0.5 rounded text-[11px] font-medium bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-400 border border-sky-200 dark:border-sky-800">Jasa PPJK</span>
-                                    </td>
-                                    <td class="py-2.5 px-4 text-right font-mono font-semibold text-slate-800 dark:text-slate-200 tabular-nums">
-                                        Rp {{ number_format($invoice->jasa_ppjk_idr, 0, ',', '.') }}
-                                    </td>
-                                </tr>
-                                <tr>
-                                    <td class="py-2.5 px-4 text-center text-slate-400">4</td>
-                                    <td class="py-2.5 px-4">
-                                        <div class="font-medium text-slate-900 dark:text-white">Trucking Inland Transport Trailer</div>
-                                        <div class="text-[11px] text-slate-500 dark:text-slate-400">Pelabuhan Tanjung Priok &rarr; Gudang Destinasi Importir</div>
-                                    </td>
-                                    <td class="py-2.5 px-4 text-center">
-                                        <span class="px-2 py-0.5 rounded text-[11px] font-medium bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-400 border border-sky-200 dark:border-sky-800">Transport</span>
-                                    </td>
-                                    <td class="py-2.5 px-4 text-right font-mono font-semibold text-slate-800 dark:text-slate-200 tabular-nums">
-                                        Rp {{ number_format($invoice->biaya_trucking_idr, 0, ',', '.') }}
-                                    </td>
-                                </tr>
+                                @php
+                                    $legacyRows = array_values(array_filter([
+                                        [
+                                            'description' => 'Bea Masuk & Pajak Impor (Billing MPN G3: ' . ($invoice->shipment?->ceisaDocument?->kode_billing ?? '-') . ')',
+                                            'amount' => (float) ($invoice->talangan_pabean_idr ?? 0),
+                                        ],
+                                        [
+                                            'description' => 'Penebusan Delivery Order (DO), THC, & Terminal Pelabuhan (' . ($invoice->shipment?->shippingVendor?->name ?? ($invoice->shipment?->nama_kapal ?? 'Pelayaran Resmi')) . ')',
+                                            'amount' => (float) ($invoice->biaya_pelayaran_idr ?? 0),
+                                        ],
+                                        [
+                                            'description' => 'Biaya Pengurusan Dokumen & Penanganan Kargo',
+                                            'amount' => (float) ($invoice->jasa_ppjk_idr ?? 0),
+                                        ],
+                                        [
+                                            'description' => 'Trucking Inland Transport Trailer',
+                                            'amount' => (float) ($invoice->biaya_trucking_idr ?? 0),
+                                        ],
+                                    ], static fn ($r) => $r['amount'] > 0));
+                                @endphp
+                                @forelse($legacyRows as $idx => $row)
+                                    <tr>
+                                        <td class="py-2.5 px-4 text-center text-slate-400">{{ $idx + 1 }}</td>
+                                        <td class="py-2.5 px-4 font-medium text-slate-900 dark:text-white">{{ $row['description'] }}</td>
+                                        <td class="py-2.5 px-4 text-right font-mono tabular-nums text-slate-700 dark:text-slate-300">1</td>
+                                        <td class="py-2.5 px-4 text-center text-slate-600 dark:text-slate-300">Shipment</td>
+                                        <td class="py-2.5 px-4 text-right font-mono tabular-nums text-slate-700 dark:text-slate-300">Rp {{ number_format($row['amount'], 0, ',', '.') }}</td>
+                                        <td class="py-2.5 px-4 text-right font-mono font-semibold text-slate-800 dark:text-slate-200 tabular-nums">Rp {{ number_format($row['amount'], 0, ',', '.') }}</td>
+                                    </tr>
+                                @empty
+                                    <tr>
+                                        <td colspan="6" class="py-6 px-4 text-center text-slate-400">Belum ada item pada invoice ini.</td>
+                                    </tr>
+                                @endforelse
                             @endif
                         </tbody>
                         <tfoot class="bg-slate-50 dark:bg-[#252528] divide-y divide-slate-100 dark:divide-white/5 font-semibold border-t border-slate-200 dark:border-white/10">
                             <tr>
-                                <td colspan="3" class="py-2 px-4 text-right text-slate-600 dark:text-slate-300">Subtotal Biaya (A + B + C):</td>
+                                <td colspan="5" class="py-2 px-4 text-right text-slate-600 dark:text-slate-300">Subtotal:</td>
                                 <td class="py-2 px-4 text-right font-mono font-bold text-slate-900 dark:text-white tabular-nums">
                                     Rp {{ number_format($invoice->subtotal_idr, 0, ',', '.') }}
                                 </td>
                             </tr>
+                            @if((float) ($invoice->ppn_jasa_idr ?? 0) > 0)
                             <tr>
-                                <td colspan="3" class="py-2 px-4 text-right text-sky-700 dark:text-sky-400">
-                                    PPN Jasa Forwarding ({{ number_format((float) ($invoice->ppn_rate_pct ?? 1.1), 1) }}% atas Jasa sesuai PMK 71/2022):
+                                <td colspan="5" class="py-2 px-4 text-right text-sky-700 dark:text-sky-400">
+                                    PPN ({{ number_format((float) ($invoice->ppn_rate_pct ?? 1.1), 1) }}%):
                                 </td>
                                 <td class="py-2 px-4 text-right font-mono font-bold text-sky-700 dark:text-sky-400 tabular-nums">
                                     Rp {{ number_format($invoice->ppn_jasa_idr, 0, ',', '.') }}
                                 </td>
                             </tr>
-                            @if((float) ($invoice->pph_amount_idr ?? 0) > 0)
-                            <tr>
-                                <td colspan="3" class="py-2 px-4 text-right text-purple-700 dark:text-purple-400">
-                                    Estimasi Potongan {{ $invoice->pph_type ?? 'PPh' }} ({{ number_format((float) ($invoice->pph_rate_pct ?? 0), 1) }}%):
-                                </td>
-                                <td class="py-2 px-4 text-right font-mono font-bold text-purple-700 dark:text-purple-400 tabular-nums">
-                                    Rp {{ number_format($invoice->pph_amount_idr, 0, ',', '.') }}
-                                </td>
-                            </tr>
                             @endif
                             <tr class="bg-slate-900 text-white font-bold text-sm">
-                                <td colspan="3" class="py-3 px-4 text-right">TOTAL TAGIHAN INVOICE (IDR):</td>
+                                <td colspan="5" class="py-3 px-4 text-right">TOTAL TAGIHAN INVOICE (IDR):</td>
                                 <td class="py-3 px-4 text-right font-mono text-emerald-400 tabular-nums">
                                     Rp {{ number_format($invoice->total_tagihan_idr, 0, ',', '.') }}
                                 </td>
                             </tr>
+                            @if((float) ($invoice->deposit_deducted_idr ?? 0) > 0)
                             <tr>
-                                <td colspan="3" class="py-2 px-4 text-right text-slate-600 dark:text-slate-300">Potongan Deposit Klien (Escrow):</td>
+                                <td colspan="5" class="py-2 px-4 text-right text-slate-600 dark:text-slate-300">Potongan Deposit Klien (Escrow):</td>
                                 <td class="py-2 px-4 text-right font-mono font-bold text-amber-600 dark:text-amber-400 tabular-nums">
                                     Rp {{ number_format($invoice->deposit_deducted_idr ?? 0, 0, ',', '.') }}
                                 </td>
                             </tr>
+                            @endif
                             <tr>
-                                <td colspan="3" class="py-2 px-4 text-right text-slate-900 dark:text-white">SISA TAGIHAN BELUM LUNAS (IDR):</td>
+                                <td colspan="5" class="py-2 px-4 text-right text-slate-900 dark:text-white">SISA TAGIHAN BELUM LUNAS (IDR):</td>
                                 <td class="py-2 px-4 text-right font-mono font-semibold text-rose-600 dark:text-rose-400 tabular-nums">
                                     Rp {{ number_format($invoice->sisa_tagihan_idr ?? $invoice->total_tagihan_idr, 0, ',', '.') }}
                                 </td>
@@ -484,6 +443,42 @@ window.invoiceShowApp = function invoiceShowApp() {
                     <div>
                         <span class="text-slate-400 dark:text-slate-500 block text-[11px] uppercase font-bold">Muatan Petikemas</span>
                         <span class="text-slate-700 dark:text-slate-300">{{ $invoice->shipment->nomor_kontainer ?? '1x40HC' }}</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Card Pendataan Internal (Akuntansi & Pajak — Tidak Tampil pada Invoice Cetak) -->
+            <div class="bg-slate-50 dark:bg-[#1C1C1E] p-5 rounded-2xl border border-dashed border-slate-300 dark:border-white/15 text-xs">
+                <div class="pb-2 mb-3 border-b border-slate-200 dark:border-white/10">
+                    <h3 class="font-bold text-slate-900 dark:text-white">Pendataan Internal</h3>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Hanya untuk pembukuan &amp; pajak (tidak tampil di invoice)</p>
+                </div>
+                <div class="space-y-2 font-mono text-[11px]">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="font-sans text-slate-500 dark:text-slate-400">Klasifikasi Invoice</span>
+                        <span class="font-semibold text-slate-800 dark:text-slate-200">{{ $invoice->invoice_type ?? 'JASA' }}</span>
+                    </div>
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="font-sans text-slate-500 dark:text-slate-400">Total Rembes/Talangan</span>
+                        <span class="font-semibold text-slate-800 dark:text-slate-200 tabular-nums">Rp {{ number_format((float) ($invoice->talangan_pabean_idr ?? 0), 0, ',', '.') }}</span>
+                    </div>
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="font-sans text-slate-500 dark:text-slate-400">DPP Jasa</span>
+                        <span class="font-semibold text-slate-800 dark:text-slate-200 tabular-nums">Rp {{ number_format((float) ($invoice->biaya_pelayaran_idr ?? 0) + (float) ($invoice->jasa_ppjk_idr ?? 0) + (float) ($invoice->biaya_trucking_idr ?? 0), 0, ',', '.') }}</span>
+                    </div>
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="font-sans text-slate-500 dark:text-slate-400">PPN ({{ number_format((float) ($invoice->ppn_rate_pct ?? 1.1), 1) }}%)</span>
+                        <span class="font-semibold text-sky-700 dark:text-sky-400 tabular-nums">Rp {{ number_format((float) ($invoice->ppn_jasa_idr ?? 0), 0, ',', '.') }}</span>
+                    </div>
+                    @if((float) ($invoice->pph_amount_idr ?? 0) > 0)
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="font-sans text-slate-500 dark:text-slate-400">Estimasi {{ $invoice->pph_type ?? 'PPh' }} ({{ number_format((float) ($invoice->pph_rate_pct ?? 0), 1) }}%)</span>
+                        <span class="font-semibold text-purple-700 dark:text-purple-400 tabular-nums">Rp {{ number_format((float) $invoice->pph_amount_idr, 0, ',', '.') }}</span>
+                    </div>
+                    @endif
+                    <div class="flex items-center justify-between gap-2 pt-1.5 border-t border-slate-200 dark:border-white/10">
+                        <span class="font-sans text-slate-500 dark:text-slate-400">Total HPP Tercatat</span>
+                        <span class="font-semibold text-slate-800 dark:text-slate-200 tabular-nums">Rp {{ number_format((float) ($invoice->hpp_idr ?? 0), 0, ',', '.') }}</span>
                     </div>
                 </div>
             </div>
@@ -761,17 +756,12 @@ window.invoiceShowApp = function invoiceShowApp() {
                 </div>
                 <div class="grid grid-cols-2 gap-3">
                     <div>
-                        <label class="block font-semibold mb-1">Jenis</label>
-                        <select name="line_kind" x-model="manualKind" class="input-apple !h-9 !text-xs w-full">
-                            @if(!$invoice->isRembes())
-                                <option value="JASA">Jasa (Kena PPN)</option>
-                            @endif
-                            <option value="REMBES">Rembes (Cost-to-Cost)</option>
-                        </select>
-                    </div>
-                    <div>
                         <label class="block font-semibold mb-1">Qty</label>
                         <input type="number" step="0.01" name="qty" x-model.number="manualQty" min="0.01" class="input-apple !h-9 !text-xs w-full font-mono">
+                    </div>
+                    <div>
+                        <label class="block font-semibold mb-1">Satuan</label>
+                        <input type="text" name="unit" x-model="manualUnit" list="invoice-unit-options" maxlength="30" class="input-apple !h-9 !text-xs w-full" placeholder="Shipment / Kontainer / Dokumen">
                     </div>
                 </div>
                 <div class="grid grid-cols-2 gap-3">
@@ -783,6 +773,16 @@ window.invoiceShowApp = function invoiceShowApp() {
                         <label class="block font-semibold mb-1">HPP Item (IDR)</label>
                         <input type="number" step="any" name="hpp_idr" x-model.number="manualHpp" min="0" class="input-apple !h-9 !text-xs w-full font-mono">
                     </div>
+                </div>
+                <div>
+                    <label class="block font-semibold mb-1">Klasifikasi Pendataan (Internal)</label>
+                    <select name="line_kind" x-model="manualKind" class="input-apple !h-9 !text-xs w-full">
+                        @if(!$invoice->isRembes())
+                            <option value="JASA">Jasa (Kena PPN)</option>
+                        @endif
+                        <option value="REMBES">Rembes (Non-PPN)</option>
+                    </select>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">Hanya untuk pendataan internal &amp; perhitungan pajak, tidak ditampilkan pada invoice.</p>
                 </div>
                 <div class="flex justify-end gap-2 pt-2">
                     <button type="button" @click="showAddItemModal = false" class="btn-apple-gray !h-8 !px-3">Batal</button>
@@ -825,6 +825,7 @@ window.invoiceShowApp = function invoiceShowApp() {
                         <input type="hidden" :name="'items[' + pIdx + '][description]'" :value="pExp.description">
                         <input type="hidden" :name="'items[' + pIdx + '][line_kind]'" :value="{{ $invoice->isRembes() ? "'REMBES'" : 'pExp.line_kind' }}">
                         <input type="hidden" :name="'items[' + pIdx + '][qty]'" :value="pExp.qty || 1">
+                        <input type="hidden" :name="'items[' + pIdx + '][unit]'" :value="pExp.unit || 'Shipment'">
                         <input type="hidden" :name="'items[' + pIdx + '][unit_price_idr]'" :value="pExp.unit_price_idr || pExp.amount">
                         <input type="hidden" :name="'items[' + pIdx + '][hpp_idr]'" :value="pExp.hpp_idr || 0">
                         <input type="hidden" :name="'items[' + pIdx + '][cost_item_id]'" :value="pExp.cost_item_id || ''">
@@ -859,17 +860,12 @@ window.invoiceShowApp = function invoiceShowApp() {
                 </div>
                 <div class="grid grid-cols-2 gap-3">
                     <div>
-                        <label class="block font-semibold mb-1">Jenis</label>
-                        <select name="line_kind" x-model="editKind" class="input-apple !h-9 !text-xs w-full">
-                            @if(!$invoice->isRembes())
-                                <option value="JASA">Jasa (Kena PPN)</option>
-                            @endif
-                            <option value="REMBES">Rembes (Cost-to-Cost)</option>
-                        </select>
-                    </div>
-                    <div>
                         <label class="block font-semibold mb-1">Qty</label>
                         <input type="number" step="0.01" name="qty" x-model.number="editQty" min="0.01" required class="input-apple !h-9 !text-xs w-full font-mono">
+                    </div>
+                    <div>
+                        <label class="block font-semibold mb-1">Satuan</label>
+                        <input type="text" name="unit" x-model="editUnit" list="invoice-unit-options" maxlength="30" class="input-apple !h-9 !text-xs w-full" placeholder="Shipment / Kontainer / Dokumen">
                     </div>
                 </div>
                 <div class="grid grid-cols-2 gap-3">
@@ -881,6 +877,16 @@ window.invoiceShowApp = function invoiceShowApp() {
                         <label class="block font-semibold mb-1">HPP Item (IDR)</label>
                         <input type="number" step="any" name="hpp_idr" x-model.number="editHpp" min="0" class="input-apple !h-9 !text-xs w-full font-mono">
                     </div>
+                </div>
+                <div>
+                    <label class="block font-semibold mb-1">Klasifikasi Pendataan (Internal)</label>
+                    <select name="line_kind" x-model="editKind" class="input-apple !h-9 !text-xs w-full">
+                        @if(!$invoice->isRembes())
+                            <option value="JASA">Jasa (Kena PPN)</option>
+                        @endif
+                        <option value="REMBES">Rembes (Non-PPN)</option>
+                    </select>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">Hanya untuk pendataan internal &amp; perhitungan pajak, tidak ditampilkan pada invoice.</p>
                 </div>
                 <div class="flex justify-end gap-2 pt-2">
                     <button type="button" @click="showEditItemModal = false" class="btn-apple-gray !h-8 !px-3">Batal</button>
@@ -919,6 +925,24 @@ window.invoiceShowApp = function invoiceShowApp() {
             </form>
         </div>
     </div>
+
+    <datalist id="invoice-unit-options">
+        <option value="Shipment">
+        <option value="Kontainer">
+        <option value="20ft">
+        <option value="40ft">
+        <option value="40HC">
+        <option value="Dokumen">
+        <option value="BL">
+        <option value="Trip">
+        <option value="Unit">
+        <option value="Kg">
+        <option value="CBM">
+        <option value="Hari">
+        <option value="Lot">
+        <option value="Paket">
+        <option value="Pcs">
+    </datalist>
 
 </div>
 @endsection

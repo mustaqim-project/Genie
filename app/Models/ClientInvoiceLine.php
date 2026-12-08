@@ -19,6 +19,7 @@ class ClientInvoiceLine extends Model
         'description',
         'line_kind',
         'qty',
+        'unit',
         'unit_price_idr',
         'hpp_idr',
         'amount',

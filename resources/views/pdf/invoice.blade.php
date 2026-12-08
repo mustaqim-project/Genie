@@ -180,74 +180,71 @@
         <thead>
             <tr>
                 <th width="5%" class="text-center">No</th>
-                <th width="55%">Deskripsi Komponen Biaya</th>
-                <th width="15%" class="text-center">Kategori</th>
-                <th width="25%" class="text-right">Jumlah (IDR)</th>
+                <th width="40%">Deskripsi</th>
+                <th width="9%" class="text-right">Qty</th>
+                <th width="12%" class="text-center">Satuan</th>
+                <th width="16%" class="text-right">Harga Satuan (IDR)</th>
+                <th width="18%" class="text-right">Jumlah (IDR)</th>
             </tr>
         </thead>
         <tbody>
             @if($invoice->lines && $invoice->lines->isNotEmpty())
                 @foreach($invoice->lines as $idx => $line)
                     @php
-                        $kindUpper = strtoupper((string) ($line->line_kind ?? ''));
-                        $descLower = strtolower((string) $line->description);
-                        $categoryLabel = $kindUpper === 'REMBES'
-                            ? 'Rembes'
-                            : (str_contains($descLower, 'truck') ? 'Transport' : (str_contains($descLower, 'pelayaran') || str_contains($descLower, 'lolo') || str_contains($descLower, 'tps') ? 'Pelayaran' : 'Jasa PPJK'));
                         $qtyLine = (float) ($line->qty ?? 1);
-                        $unitLine = (float) ($line->unit_price_idr ?? $line->amount ?? 0);
+                        $unitLabel = trim((string) ($line->unit ?? '')) ?: '-';
+                        $unitLine = (float) ($line->unit_price_idr ?? ($qtyLine > 0 ? ((float) $line->amount / $qtyLine) : $line->amount));
+                        $qtyFormatted = number_format($qtyLine, $qtyLine == floor($qtyLine) ? 0 : 2, ',', '.');
                     @endphp
                     <tr>
                         <td class="text-center">{{ $idx + 1 }}</td>
-                        <td>
-                            {{ $line->description }}
-                            @if($qtyLine != 1.0)
-                                <br><small style="color:#64748b;">{{ number_format($qtyLine, 2, ',', '.') }} &times; Rp {{ number_format($unitLine, 0, ',', '.') }}</small>
-                            @endif
-                        </td>
-                        <td class="text-center"><small>{{ $categoryLabel }}</small></td>
-                        <td class="text-right">{{ number_format($line->amount, 0, ',', '.') }}</td>
+                        <td>{{ $line->description }}</td>
+                        <td class="text-right">{{ $qtyFormatted }}</td>
+                        <td class="text-center">{{ $unitLabel }}</td>
+                        <td class="text-right">{{ number_format($unitLine, 0, ',', '.') }}</td>
+                        <td class="text-right font-bold">{{ number_format($line->amount, 0, ',', '.') }}</td>
                     </tr>
                 @endforeach
             @else
-                <!-- 1. Biaya Pabean (Talangan Reimbursable) -->
-                <tr class="category-header">
-                    <td colspan="4">A. PUNGUTAN RESMI PABEAN (REIMBURSABLE / TALANGAN BEBAS PPN JASA)</td>
-                </tr>
-                <tr>
-                    <td class="text-center">1</td>
-                    <td>Talangan Bea Masuk & Pajak Impor — Billing MPN G3 No. {{ $invoice->shipment?->billing_code ?? '-' }}</td>
-                    <td class="text-center"><small>Talangan</small></td>
-                    <td class="text-right">{{ number_format($invoice->talangan_pabean_idr, 0, ',', '.') }}</td>
-                </tr>
-
-                <!-- 2. Biaya Pelayaran & Terminal -->
-                <tr class="category-header">
-                    <td colspan="4">B. BIAYA PELAYARAN & TERMINAL PELABUHAN (SHIPPING LINE & PORT CHARGES)</td>
-                </tr>
-                <tr>
-                    <td class="text-center">2</td>
-                    <td>Penebusan Delivery Order (DO), THC, & Port Charges Pelayaran</td>
-                    <td class="text-center"><small>Pelayaran</small></td>
-                    <td class="text-right">{{ number_format($invoice->biaya_pelayaran_idr, 0, ',', '.') }}</td>
-                </tr>
-
-                <!-- 3. Jasa PPJK & Transportasi -->
-                <tr class="category-header">
-                    <td colspan="4">C. JASA PENGURUSAN PPJK & TRUCKING (FORWARDING SERVICES)</td>
-                </tr>
-                <tr>
-                    <td class="text-center">3</td>
-                    <td>Customs Clearance, EDI Pabean & Penanganan Dokumen PPJK</td>
-                    <td class="text-center"><small>Jasa PPJK</small></td>
-                    <td class="text-right">{{ number_format($invoice->jasa_ppjk_idr, 0, ',', '.') }}</td>
-                </tr>
-                <tr>
-                    <td class="text-center">4</td>
-                    <td>Trucking Inland Transport Trailer (Pelabuhan &rarr; Gudang Klien)</td>
-                    <td class="text-center"><small>Transport</small></td>
-                    <td class="text-right">{{ number_format($invoice->biaya_trucking_idr, 0, ',', '.') }}</td>
-                </tr>
+                @php
+                    $legacyRows = array_values(array_filter([
+                        [
+                            'description' => 'Bea Masuk & Pajak Impor — Billing MPN G3 No. ' . ($invoice->shipment?->ceisaDocument?->kode_billing ?? ($invoice->shipment?->billing_code ?? '-')),
+                            'amount' => (float) ($invoice->talangan_pabean_idr ?? 0),
+                        ],
+                        [
+                            'description' => 'Penebusan Delivery Order (DO), THC, & Port Charges Pelayaran',
+                            'amount' => (float) ($invoice->biaya_pelayaran_idr ?? 0),
+                        ],
+                        [
+                            'description' => 'Biaya Pengurusan Dokumen & Penanganan Kargo',
+                            'amount' => (float) ($invoice->jasa_ppjk_idr ?? 0),
+                        ],
+                        [
+                            'description' => 'Trucking Inland Transport Trailer',
+                            'amount' => (float) ($invoice->biaya_trucking_idr ?? 0),
+                        ],
+                    ], static fn ($r) => $r['amount'] > 0));
+                @endphp
+                @forelse($legacyRows as $idx => $row)
+                    <tr>
+                        <td class="text-center">{{ $idx + 1 }}</td>
+                        <td>{{ $row['description'] }}</td>
+                        <td class="text-right">1</td>
+                        <td class="text-center">Shipment</td>
+                        <td class="text-right">{{ number_format($row['amount'], 0, ',', '.') }}</td>
+                        <td class="text-right font-bold">{{ number_format($row['amount'], 0, ',', '.') }}</td>
+                    </tr>
+                @empty
+                    <tr>
+                        <td class="text-center">1</td>
+                        <td>Biaya Layanan Pengiriman</td>
+                        <td class="text-right">1</td>
+                        <td class="text-center">Shipment</td>
+                        <td class="text-right">0</td>
+                        <td class="text-right font-bold">0</td>
+                    </tr>
+                @endforelse
             @endif
         </tbody>
     </table>
@@ -271,28 +268,22 @@
             <td width="45%" style="vertical-align: top;">
                 <table class="total-box">
                     <tr>
-                        <td class="font-bold">Total Talangan Pabean (A):</td>
-                        <td class="text-right font-bold">Rp {{ number_format($invoice->talangan_pabean_idr, 0, ',', '.') }}</td>
+                        <td class="font-bold">Subtotal:</td>
+                        <td class="text-right font-bold">Rp {{ number_format($invoice->subtotal_idr, 0, ',', '.') }}</td>
                     </tr>
-                    <tr>
-                        <td class="font-bold">Total Biaya Pelayaran (B):</td>
-                        <td class="text-right font-bold">Rp {{ number_format($invoice->biaya_pelayaran_idr, 0, ',', '.') }}</td>
-                    </tr>
-                    <tr>
-                        <td class="font-bold">Jasa PPJK & Trucking (C):</td>
-                        <td class="text-right font-bold">Rp {{ number_format($invoice->jasa_ppjk_idr + $invoice->biaya_trucking_idr, 0, ',', '.') }}</td>
-                    </tr>
-                    <tr>
-                        <td class="font-bold">PPN Jasa ({{ number_format((float) ($invoice->ppn_rate_pct ?? 1.1), 1) }}% DPP Nilai Lain):</td>
-                        <td class="text-right">Rp {{ number_format($invoice->ppn_jasa_idr, 0, ',', '.') }}</td>
-                    </tr>
+                    @if((float) ($invoice->ppn_jasa_idr ?? 0) > 0)
+                        <tr>
+                            <td class="font-bold">PPN ({{ number_format((float) ($invoice->ppn_rate_pct ?? 1.1), 1) }}%):</td>
+                            <td class="text-right">Rp {{ number_format($invoice->ppn_jasa_idr, 0, ',', '.') }}</td>
+                        </tr>
+                    @endif
                     <tr class="grand-total">
                         <td style="padding: 8px;">TOTAL TAGIHAN:</td>
                         <td class="text-right" style="padding: 8px;">Rp {{ number_format($invoice->total_tagihan_idr, 0, ',', '.') }}</td>
                     </tr>
                     @if((float) ($invoice->deposit_deducted_idr ?? 0) > 0)
                         <tr>
-                            <td class="font-bold">Potongan Deposit Klien:</td>
+                            <td class="font-bold">Potongan Deposit:</td>
                             <td class="text-right font-bold">Rp {{ number_format($invoice->deposit_deducted_idr, 0, ',', '.') }}</td>
                         </tr>
                     @endif

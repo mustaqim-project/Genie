@@ -331,10 +331,24 @@ class ClientInvoiceTest extends TestCase
         $this->assertCount(4, $inv->lines()->get());
         $this->assertEqualsWithDelta(750000.0, (float) $inv->talangan_pabean_idr, 0.01);
 
-        // 4. Test halaman create_from_project ter-preload dan MCP finance_manage_invoice (project_expenses + items[] + add/update/remove)
-        $this->get(route('finance.invoices.index', ['create_from_project' => $shipment->id]))
+        // 4. Test halaman pembuatan invoice terpisah (standalone + create_from_project + redirect legacy) dan MCP finance_manage_invoice
+        $this->get(route('finance.invoices.index'))
+            ->assertOk()
+            ->assertSee(route('finance.invoices.create'))
+            ->assertDontSee('showCreateModal');
+
+        $this->get(route('finance.invoices.create'))
+            ->assertOk()
+            ->assertSee('Buat Invoice Penagihan Klien')
+            ->assertSee('Satuan')
+            ->assertSee('Qty');
+
+        $this->get(route('finance.invoices.create', ['create_from_project' => $shipment->id]))
             ->assertOk()
             ->assertSee('SHP-INV-PROJ-01');
+
+        $this->get(route('finance.invoices.index', ['create_from_project' => $shipment->id]))
+            ->assertRedirect(route('finance.invoices.create', ['create_from_project' => $shipment->id]));
 
         $token = McpCredential::generateToken($admin, 'Finance Invoice MCP Test', ['*'])['token'];
         $this->withToken($token)->postJson('/api/mcp/execute', [
@@ -414,5 +428,131 @@ class ClientInvoiceTest extends TestCase
                 ],
             ],
         ])->assertOk()->assertJsonPath('result.structured_data.subtotal_idr', 2300000);
+    }
+
+    public function test_invoice_supports_custom_qty_and_unit_while_hiding_jasa_rembes_from_invoice_display(): void
+    {
+        $admin = User::where('email', 'admin@agungtrans.co.id')->firstOrFail();
+        $this->actingAs($admin);
+
+        $client = Client::create([
+            'code' => 'CL-UNIT-01',
+            'name' => 'PT Satuan Tagihan Mandiri',
+            'client_type' => 'IMPORTIR_UMUM',
+        ]);
+
+        // 1. Terbitkan invoice dengan qty desimal & satuan custom + campuran JASA & REMBES
+        $this->post(route('finance.invoices.store'), [
+            'client_id' => $client->id,
+            'invoice_type' => 'GABUNGAN',
+            'tanggal' => now()->format('Y-m-d'),
+            'jatuh_tempo' => now()->addDays(14)->format('Y-m-d'),
+            'items' => [
+                [
+                    'description' => 'Handling Petikemas 40HC',
+                    'line_kind' => 'JASA',
+                    'qty' => 2,
+                    'unit' => 'Kontainer',
+                    'unit_price_idr' => 1500000,
+                ],
+                [
+                    'description' => 'Bea Masuk & Pajak Impor',
+                    'line_kind' => 'REMBES',
+                    'qty' => 1,
+                    'unit' => 'Dokumen',
+                    'unit_price_idr' => 4000000,
+                ],
+            ],
+        ])->assertStatus(302);
+
+        $invoice = ClientInvoice::with('lines')->where('client_id', $client->id)->firstOrFail();
+        $this->assertCount(2, $invoice->lines);
+        $this->assertEqualsWithDelta(4000000.0, (float) $invoice->talangan_pabean_idr, 0.01);
+        $this->assertEqualsWithDelta(3000000.0, (float) $invoice->jasa_ppjk_idr, 0.01);
+        // PPN 1.1% hanya dari DPP Jasa 3.000.000 = 33.000 (pendataan internal tetap akurat)
+        $this->assertEqualsWithDelta(33000.0, (float) $invoice->ppn_jasa_idr, 0.01);
+        $this->assertEqualsWithDelta(7033000.0, (float) $invoice->total_tagihan_idr, 0.01);
+
+        // 2. Tambah & ubah item dengan qty + unit custom
+        $this->post(route('finance.invoices.items.store', $invoice->id), [
+            'description' => 'Biaya Trucking Pelabuhan',
+            'line_kind' => 'JASA',
+            'qty' => 3,
+            'unit' => 'Trip',
+            'unit_price_idr' => 1000000,
+        ])->assertStatus(302);
+
+        $truckLine = $invoice->fresh('lines')->lines->firstWhere('description', 'Biaya Trucking Pelabuhan');
+        $this->assertNotNull($truckLine);
+        $this->assertSame('Trip', $truckLine->unit);
+        $this->assertEqualsWithDelta(3.0, (float) $truckLine->qty, 0.01);
+
+        $this->put(route('finance.invoices.items.update', [$invoice->id, $truckLine->id]), [
+            'description' => 'Biaya Trucking Pelabuhan',
+            'line_kind' => 'JASA',
+            'qty' => 2.5,
+            'unit' => 'Lot',
+            'unit_price_idr' => 1000000,
+        ])->assertStatus(302);
+
+        $truckLine->refresh();
+        $this->assertSame('Lot', $truckLine->unit);
+        $this->assertEqualsWithDelta(2.5, (float) $truckLine->qty, 0.01);
+        $this->assertEqualsWithDelta(2500000.0, (float) $truckLine->amount, 0.01);
+
+        // 3. Cek PDF invoice menampilkan Qty, Satuan, Harga Satuan dan TIDAK menampilkan Jasa/Rembes/Talangan
+        $pdfRes = $this->get(route('pdf.invoice', $invoice->id))->assertOk();
+        $pdfRes->assertSee('Satuan');
+        $pdfRes->assertSee('Harga Satuan (IDR)');
+        $pdfRes->assertSee('Kontainer');
+        $pdfRes->assertSee('Dokumen');
+        $pdfRes->assertSee('Lot');
+        $pdfRes->assertSee('2,50');
+        $pdfRes->assertDontSee('Rembes');
+        $pdfRes->assertDontSee('REIMBURSABLE');
+        $pdfRes->assertDontSee('Total Talangan Pabean');
+        $pdfRes->assertDontSee('PPN Jasa');
+
+        // 4. Cek halaman detail invoice menampilkan Qty & Satuan di tabel, serta memindahkan Rembes/Jasa ke panel Pendataan Internal
+        $showRes = $this->get(route('finance.invoices.show', $invoice->id))->assertOk();
+        $showRes->assertSee('Rincian Item Tagihan');
+        $showRes->assertSee('Kontainer');
+        $showRes->assertSee('Dokumen');
+        $showRes->assertSee('Lot');
+        $showRes->assertSee('Pendataan Internal');
+        $showRes->assertDontSee('<th class="py-3 px-4 text-center">Kategori</th>', false);
+        $showRes->assertDontSee('Rembes (Non-PPN)</span>', false);
+        $showRes->assertDontSee('Jasa (PPN)</span>', false);
+        $showRes->assertDontSee('Talangan Bea Cukai (Reimbursable)');
+
+        // 5. Cek MCP tool menyimpan & mengembalikan field unit
+        $token = McpCredential::generateToken($admin, 'Invoice Unit MCP Test', ['*'])['token'];
+        $mcpCreate = $this->withToken($token)->postJson('/api/mcp/execute', [
+            'jsonrpc' => '2.0',
+            'id' => 201,
+            'method' => 'tools/call',
+            'params' => [
+                'name' => 'finance_manage_invoice',
+                'arguments' => [
+                    'action' => 'create',
+                    'client_id' => $client->id,
+                    'invoice_type' => 'GABUNGAN',
+                    'items' => [
+                        ['description' => 'Sewa Gudang', 'line_kind' => 'REMBES', 'qty' => 4, 'unit' => 'Hari', 'unit_price_idr' => 250000],
+                    ],
+                ],
+            ],
+        ])->assertOk();
+
+        $mcpInvNo = $mcpCreate->json('result.structured_data.invoice.invoice_no');
+        $this->withToken($token)->postJson('/api/mcp/execute', [
+            'jsonrpc' => '2.0',
+            'id' => 202,
+            'method' => 'tools/call',
+            'params' => [
+                'name' => 'finance_manage_invoice',
+                'arguments' => ['action' => 'get', 'invoice_no' => $mcpInvNo],
+            ],
+        ])->assertOk()->assertJsonPath('result.structured_data.invoice.lines.0.unit', 'Hari');
     }
 }

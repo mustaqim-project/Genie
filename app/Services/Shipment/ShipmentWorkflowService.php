@@ -1242,6 +1242,10 @@ class ShipmentWorkflowService
                 $talanganPabean += $amt;
                 $lineItems[] = [
                     'description' => 'Talangan Bea Masuk & Pajak Impor (MPN G3)' . ($ceisaDoc->kode_billing ? " - Billing {$ceisaDoc->kode_billing}" : ''),
+                    'line_kind' => 'REMBES',
+                    'qty' => 1,
+                    'unit' => 'Shipment',
+                    'unit_price_idr' => $amt,
                     'amount' => $amt,
                 ];
             }
@@ -1259,6 +1263,10 @@ class ShipmentWorkflowService
                 }
                 $lineItems[] = [
                     'description' => ($cost->category_label ?? $cost->cost_category) . ($cost->vendor_name ? " ({$cost->vendor_name})" : ''),
+                    'line_kind' => in_array(strtoupper((string) $cost->cost_category), ['DO', 'EXTEND_DO_1', 'EXTEND_DO_2', 'EXTEND_DO_3', 'BHDL', 'STG', 'TKC', 'LOLO'], true) ? 'REMBES' : 'JASA',
+                    'qty' => 1,
+                    'unit' => 'Shipment',
+                    'unit_price_idr' => $amt,
                     'amount' => $amt,
                 ];
             }
@@ -1279,6 +1287,10 @@ class ShipmentWorkflowService
                 }
                 $lineItems[] = [
                     'description' => ($bill->vendor_type_label ?? $vType) . ($bill->ref_no ? " - Ref: {$bill->ref_no}" : ''),
+                    'line_kind' => in_array($vType, ['CUSTOMS', 'TPS', 'SHIPPING_LINE'], true) ? 'REMBES' : 'JASA',
+                    'qty' => 1,
+                    'unit' => 'Shipment',
+                    'unit_price_idr' => $amt,
                     'amount' => $amt,
                 ];
             }
@@ -1301,9 +1313,15 @@ class ShipmentWorkflowService
                             if ($amt <= 0) {
                                 continue;
                             }
+                            $qQty = (float) ($qLine->quantity ?? 1);
+                            $qUnitPrice = (float) ($qLine->unit_price_idr ?? ($qQty > 0 ? round($amt / $qQty, 2) : $amt));
                             $jasaPpjk += $amt;
                             $lineItems[] = [
                                 'description' => $qLine->description,
+                                'line_kind' => 'JASA',
+                                'qty' => $qQty,
+                                'unit' => trim((string) ($qLine->unit ?? '')) ?: null,
+                                'unit_price_idr' => $qUnitPrice,
                                 'amount' => $amt,
                             ];
                         }
@@ -1312,6 +1330,10 @@ class ShipmentWorkflowService
                         $jasaPpjk += $amt;
                         $lineItems[] = [
                             'description' => "Jasa Kepabeanan PPJK sesuai Penawaran {$quotation->quotation_no}",
+                            'line_kind' => 'JASA',
+                            'qty' => 1,
+                            'unit' => 'Shipment',
+                            'unit_price_idr' => $amt,
                             'amount' => $amt,
                         ];
                     }
@@ -1352,6 +1374,10 @@ class ShipmentWorkflowService
                 \App\Models\ClientInvoiceLine::create([
                     'invoice_id' => $invoice->id,
                     'description' => $lineItem['description'],
+                    'line_kind' => $lineItem['line_kind'] ?? 'JASA',
+                    'qty' => $lineItem['qty'] ?? 1,
+                    'unit' => $lineItem['unit'] ?? null,
+                    'unit_price_idr' => $lineItem['unit_price_idr'] ?? $lineItem['amount'],
                     'amount' => $lineItem['amount'],
                 ]);
             }

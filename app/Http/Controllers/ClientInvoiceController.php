@@ -38,6 +38,12 @@ class ClientInvoiceController extends Controller implements HasMiddleware
     {
         Gate::authorize('finance.view');
 
+        if ($request->filled('create_from_project')) {
+            return redirect()->route('finance.invoices.create', [
+                'create_from_project' => $request->query('create_from_project'),
+            ]);
+        }
+
         $query = ClientInvoice::with(['client', 'shipment']);
 
         if ($request->filled('status')) {
@@ -67,6 +73,17 @@ class ClientInvoiceController extends Controller implements HasMiddleware
             'rembes_amount' => ClientInvoice::where('invoice_type', 'REMBES')->sum('total_tagihan_idr'),
         ];
 
+        return view('finance.invoices_index', compact('invoices', 'stats'));
+    }
+
+    /**
+     * Halaman Pembuatan Invoice Penagihan Klien (AR) Terpisah
+     * Hak Akses: finance.invoice / finance.manage (ClientInvoicePolicy::create)
+     */
+    public function create(Request $request)
+    {
+        Gate::authorize('create', ClientInvoice::class);
+
         $fallbackPpn = (float) \App\Models\SystemSetting::get('finance_ppn_jasa_rate_pct', 1.1);
         $fallbackPph23 = (float) \App\Models\SystemSetting::get('finance_pph23_rate_pct', 2.0);
         $fallbackPphFinal = (float) \App\Models\SystemSetting::get('finance_pph_final_rate_pct', 0.5);
@@ -81,10 +98,12 @@ class ClientInvoiceController extends Controller implements HasMiddleware
         $shipments = Shipment::with('client:id,name,npwp')->latest()->take(100)->get();
         $masterCostItems = MasterCostItem::where('is_active', true)->orderBy('category')->orderBy('name')->get();
 
-        $preselectedProjectId = $request->query('create_from_project');
+        $preselectedProjectId = $request->query('create_from_project') ?? $request->query('shipment_id');
         $preselectedProjectData = null;
         if ($preselectedProjectId) {
-            $preShipment = Shipment::where('id', $preselectedProjectId)->orWhere('project_no', $preselectedProjectId)->first();
+            $preShipment = Shipment::where('id', $preselectedProjectId)
+                ->orWhere('project_no', $preselectedProjectId)
+                ->first();
             if ($preShipment) {
                 $preselectedProjectId = $preShipment->id;
                 $preselectedProjectData = app(ProjectExpenseCollectorService::class)->collectForShipment($preShipment);
@@ -93,9 +112,7 @@ class ClientInvoiceController extends Controller implements HasMiddleware
             }
         }
 
-        return view('finance.invoices_index', compact(
-            'invoices',
-            'stats',
+        return view('finance.invoices_create', compact(
             'clients',
             'shipments',
             'taxConfig',
@@ -165,6 +182,7 @@ class ClientInvoiceController extends Controller implements HasMiddleware
             'items.*.cost_bucket' => 'nullable|string|in:REMBES,PELAYARAN,JASA_PPJK,TRUCKING',
             'items.*.cost_item_id' => 'nullable|uuid|exists:cost_items,id',
             'items.*.qty' => 'nullable|numeric|min:0.01',
+            'items.*.unit' => 'nullable|string|max:30',
             'items.*.unit_price_idr' => 'required_with:items|numeric|min:0',
             'items.*.hpp_idr' => 'nullable|numeric|min:0',
         ]);
@@ -297,6 +315,7 @@ class ClientInvoiceController extends Controller implements HasMiddleware
                         'description' => $it['description'],
                         'line_kind' => $invoiceType === ClientInvoice::TYPE_REMBES ? 'REMBES' : ($it['line_kind'] ?? 'JASA'),
                         'qty' => $qty,
+                        'unit' => trim((string) ($it['unit'] ?? '')) ?: null,
                         'unit_price_idr' => $unit,
                         'hpp_idr' => (float) ($it['hpp_idr'] ?? 0),
                         'amount' => round($qty * $unit, 2),
@@ -318,6 +337,7 @@ class ClientInvoiceController extends Controller implements HasMiddleware
                             'description' => $comp['label'],
                             'line_kind' => $comp['kind'],
                             'qty' => 1,
+                            'unit' => 'Shipment',
                             'unit_price_idr' => $comp['amount'],
                             'hpp_idr' => $comp['kind'] === 'JASA' && $hppTotal > 0 ? $hppTotal : 0,
                             'amount' => $comp['amount'],
@@ -539,6 +559,7 @@ class ClientInvoiceController extends Controller implements HasMiddleware
                 'items.*.description' => 'required|string|max:255',
                 'items.*.line_kind' => 'nullable|in:JASA,REMBES',
                 'items.*.qty' => 'nullable|numeric|min:0.01',
+                'items.*.unit' => 'nullable|string|max:30',
                 'items.*.unit_price_idr' => 'required|numeric|min:0',
                 'items.*.hpp_idr' => 'nullable|numeric|min:0',
                 'items.*.cost_item_id' => 'nullable|uuid|exists:cost_items,id',
@@ -554,6 +575,7 @@ class ClientInvoiceController extends Controller implements HasMiddleware
                     'description' => $row['description'],
                     'line_kind' => $kind,
                     'qty' => $qty,
+                    'unit' => trim((string) ($row['unit'] ?? '')) ?: null,
                     'unit_price_idr' => $unit,
                     'hpp_idr' => (float) ($row['hpp_idr'] ?? 0),
                     'amount' => round($qty * $unit, 2),
@@ -571,6 +593,7 @@ class ClientInvoiceController extends Controller implements HasMiddleware
             'description' => 'required|string|max:255',
             'line_kind' => 'nullable|in:JASA,REMBES',
             'qty' => 'nullable|numeric|min:0.01',
+            'unit' => 'nullable|string|max:30',
             'unit_price_idr' => 'required|numeric|min:0',
             'hpp_idr' => 'nullable|numeric|min:0',
             'cost_item_id' => 'nullable|uuid|exists:cost_items,id',
@@ -585,6 +608,7 @@ class ClientInvoiceController extends Controller implements HasMiddleware
             'description' => $validated['description'],
             'line_kind' => $kind,
             'qty' => $qty,
+            'unit' => trim((string) ($validated['unit'] ?? '')) ?: null,
             'unit_price_idr' => $unit,
             'hpp_idr' => (float) ($validated['hpp_idr'] ?? 0),
             'amount' => round($qty * $unit, 2),
@@ -612,6 +636,7 @@ class ClientInvoiceController extends Controller implements HasMiddleware
             'description' => 'required|string|max:255',
             'line_kind' => 'nullable|in:JASA,REMBES',
             'qty' => 'nullable|numeric|min:0.01',
+            'unit' => 'nullable|string|max:30',
             'unit_price_idr' => 'required|numeric|min:0',
             'hpp_idr' => 'nullable|numeric|min:0',
         ]);
@@ -624,6 +649,7 @@ class ClientInvoiceController extends Controller implements HasMiddleware
             'description' => $validated['description'],
             'line_kind' => $kind,
             'qty' => $qty,
+            'unit' => array_key_exists('unit', $validated) ? (trim((string) $validated['unit']) ?: null) : $line->unit,
             'unit_price_idr' => $unit,
             'hpp_idr' => (float) ($validated['hpp_idr'] ?? $line->hpp_idr ?? 0),
             'amount' => round($qty * $unit, 2),
@@ -731,6 +757,7 @@ class ClientInvoiceController extends Controller implements HasMiddleware
                     'description' => $line->description,
                     'line_kind' => $line->line_kind ?? 'JASA',
                     'qty' => $line->qty ?? 1,
+                    'unit' => $line->unit,
                     'unit_price_idr' => $line->unit_price_idr ?? $line->amount,
                     'hpp_idr' => $line->hpp_idr ?? 0,
                     'amount' => $line->amount,

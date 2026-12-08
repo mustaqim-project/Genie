@@ -411,9 +411,15 @@ class QuotationController extends Controller implements HasMiddleware
                 // Salin seluruh baris rincian quotation ke client_invoice_lines
                 if ($quotation->lines->isNotEmpty()) {
                     foreach ($quotation->lines as $line) {
+                        $lineQty = (float) ($line->quantity ?? 1);
+                        $lineUnitPrice = (float) ($line->unit_price_idr ?? ($lineQty > 0 ? round((float) $line->subtotal_idr / $lineQty, 2) : (float) $line->subtotal_idr));
                         \App\Models\ClientInvoiceLine::create([
                             'invoice_id' => $inv->id,
-                            'description' => $line->description . ($line->quantity > 1 ? " ({$line->quantity} {$line->unit})" : ''),
+                            'description' => $line->description,
+                            'line_kind' => 'JASA',
+                            'qty' => $lineQty,
+                            'unit' => trim((string) ($line->unit ?? '')) ?: null,
+                            'unit_price_idr' => $lineUnitPrice,
                             'amount' => $line->subtotal_idr,
                         ]);
                     }
@@ -421,6 +427,10 @@ class QuotationController extends Controller implements HasMiddleware
                     \App\Models\ClientInvoiceLine::create([
                         'invoice_id' => $inv->id,
                         'description' => "Jasa Logistik & Kepabeanan sesuai Penawaran {$quotation->quotation_no}",
+                        'line_kind' => 'JASA',
+                        'qty' => 1,
+                        'unit' => 'Shipment',
+                        'unit_price_idr' => $quotation->subtotal_idr,
                         'amount' => $quotation->subtotal_idr,
                     ]);
                 }
