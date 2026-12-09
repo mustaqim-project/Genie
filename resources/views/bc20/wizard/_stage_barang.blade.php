@@ -163,7 +163,7 @@
                     <th class="px-3 py-2.5">HS</th>
                     <th class="px-3 py-2.5 text-center">Lartas</th>
                     <th class="px-3 py-2.5">Uraian</th>
-                    <th class="px-3 py-2.5 min-w-[210px]">Kolom 33 (Form E / Fasilitas)</th>
+                    <th class="px-3 py-2.5 min-w-[210px]">Fasilitas</th>
                     <th class="px-3 py-2.5 text-center">Spesifikasi Lain</th>
                     <th class="px-3 py-2.5 text-right">Total Nilai</th>
                     <th class="px-3 py-2.5 text-right">NW</th>
