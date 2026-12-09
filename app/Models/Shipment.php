@@ -118,6 +118,18 @@ class Shipment extends Model
         'doc_review_sent_by_id',
         'doc_review_revision',
         'doc_review_checklist',
+        'ceisa_submitted_stage',
+        'ceisa_verified_at',
+        'ceisa_verified_by_id',
+        'billing_payment_by',
+        'billing_bpn_number',
+        'billing_paid_at',
+        'billing_bpn_file_path',
+        'billing_email_sent_at',
+        'do_shipping_account_checked_at',
+        'do_shipping_account_checked_by_id',
+        'do_shipping_account_status',
+        'do_paid_by_customer_remark',
         'created_by_user_id',
     ];
 
@@ -145,6 +157,11 @@ class Shipment extends Model
         'portal_last_accessed_at' => 'datetime',
         'doc_review_approved_at' => 'datetime',
         'doc_review_sent_at' => 'datetime',
+        'ceisa_verified_at' => 'datetime',
+        'billing_paid_at' => 'datetime',
+        'billing_email_sent_at' => 'datetime',
+        'do_shipping_account_checked_at' => 'datetime',
+        'do_paid_by_customer_remark' => 'boolean',
         'doc_review_revision' => 'integer',
         'doc_review_checklist' => 'array',
         'customs_hold_steps' => 'array',
@@ -1311,6 +1328,25 @@ class Shipment extends Model
     public function expenseRequests()
     {
         return $this->hasMany(ExpenseRequest::class, 'shipment_id')->latest();
+    }
+
+    public function stepLogs()
+    {
+        return $this->hasMany(ShipmentStepLog::class, 'shipment_id')
+            ->orderBy('track')
+            ->orderBy('step_number');
+    }
+
+    public function doExtensions()
+    {
+        return $this->hasMany(DoExtension::class, 'shipment_id')->orderByDesc('extension_no');
+    }
+
+    public function isBillingPaid(): bool
+    {
+        return !empty($this->billing_paid_at)
+            || in_array((string) $this->status_tahap, ['BILLING_PAID', 'DO_PROCESSING', 'DO_RELEASED', 'TRAFFIC_SPPB', 'SPPB_RELEASED', 'TRAFFIC_HOLD', 'GATE_OUT', 'DELIVERED_POD', 'INVOICED_P19', 'COMPLETED'], true)
+            || strtoupper((string) ($this->ceisaDocument?->status_billing ?? '')) === 'PAID';
     }
 
     public function isDocReviewApproved(): bool

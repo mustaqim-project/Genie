@@ -178,17 +178,114 @@ class ClientPortalController extends Controller implements HasMiddleware
         $request->validate([
             'document_type' => 'required|string',
             'document_file' => 'required|file|mimes:pdf,jpg,jpeg,png,doc,docx,xlsx,xls|max:15360',
+            'bpn_number' => 'nullable|string|max:80',
         ]);
 
         $file = $request->file('document_file');
+        $docType = strtoupper(trim((string) $request->document_type));
         $doc = $this->workflowService->uploadDocument(
             $shipment,
-            $request->document_type,
+            $docType,
             $file,
             'Diunggah mandiri oleh Klien via Portal Pelacakan Proyek.'
         );
 
+        if ($docType === 'BUKTI_BAYAR_BILLING') {
+            $this->finalizeCustomerBpnUpload($shipment, $doc->file_path, $request->input('bpn_number'));
+        } else {
+            try {
+                app(\App\Services\Shipment\WorkflowStepKpiService::class)->incrementRevision(
+                    $shipment,
+                    \App\Models\ShipmentStepLog::TRACK_DRAFTER,
+                    'DRAFTER_11_MONITOR_DOCS',
+                    "Customer unggah dokumen [{$docType}] via Portal."
+                );
+            } catch (\Throwable) {
+            }
+        }
+
         return back()->with('success', "Berkas [{$doc->catatan}] berhasil dikirim ke Tim Dokumen untuk verifikasi.");
+    }
+
+    /**
+     * Customer mengunggah BPN (Bukti Penerimaan Negara) pembayaran Billing Pabean via Portal Link.
+     */
+    public function uploadBpnByToken(string $token, Request $request)
+    {
+        $shipment = Shipment::with(['ceisaDocument', 'client'])->where('portal_token', $token)->firstOrFail();
+
+        if ($shipment->portal_expires_at && $shipment->portal_expires_at->isPast()) {
+            return back()->with('error', 'Tautan pelacakan telah kedaluwarsa. Tidak dapat mengunggah BPN.');
+        }
+
+        $validated = $request->validate([
+            'bpn_file' => 'required|file|mimes:pdf,jpg,jpeg,png|max:15360',
+            'bpn_number' => 'nullable|string|max:80',
+            'paid_at' => 'nullable|date',
+        ]);
+
+        $doc = $this->workflowService->uploadDocument(
+            $shipment,
+            'BUKTI_BAYAR_BILLING',
+            $request->file('bpn_file'),
+            'BPN Pembayaran Billing Pabean (Dibayar Customer via Portal'
+            . (!empty($validated['bpn_number']) ? " • NTPN: {$validated['bpn_number']}" : '') . ')'
+        );
+
+        $this->finalizeCustomerBpnUpload(
+            $shipment,
+            $doc->file_path,
+            $validated['bpn_number'] ?? null,
+            $validated['paid_at'] ?? null
+        );
+
+        return back()->with('success', 'BPN Billing Pabean berhasil diunggah ke sistem & diteruskan ke Tim Dokumen.');
+    }
+
+    protected function finalizeCustomerBpnUpload(Shipment $shipment, ?string $bpnFilePath, ?string $bpnNumber = null, ?string $paidAt = null): void
+    {
+        $paidTimestamp = $paidAt ? \Carbon\Carbon::parse($paidAt) : now();
+        $updates = [
+            'billing_payment_by' => 'CUSTOMER',
+            'billing_paid_at' => $paidTimestamp,
+            'billing_bpn_file_path' => $bpnFilePath,
+        ];
+        if (!empty($bpnNumber)) {
+            $updates['billing_bpn_number'] = trim($bpnNumber);
+        }
+        if (in_array((string) $shipment->status_tahap, ['CEISA_SUBMITTED', 'BILLING_ISSUED', 'DRAFT_REVIEW', 'HS_DETECTED'], true)) {
+            $updates['status_tahap'] = 'BILLING_PAID';
+        }
+        $shipment->update($updates);
+
+        if ($shipment->ceisaDocument) {
+            $ceisaUpdates = ['status_billing' => 'PAID'];
+            if (in_array((string) $shipment->ceisaDocument->status, ['BILLING', 'SUBMITTED', 'TERKIRIM', 'PROSES'], true)) {
+                $ceisaUpdates['status'] = 'BILLING_PAID';
+            }
+            $shipment->ceisaDocument->update($ceisaUpdates);
+        }
+
+        \App\Models\ShipmentEvent::create([
+            'shipment_id' => $shipment->id,
+            'process_code' => 'BILLING_BPN_CUSTOMER_UPLOADED',
+            'from_status' => $shipment->status_tahap,
+            'to_status' => $shipment->fresh()->status_tahap ?? 'BILLING_PAID',
+            'actor_id' => null,
+            'note' => 'Customer mengunggah BPN Pembayaran Billing Pabean via Portal' . (!empty($bpnNumber) ? " (NTPN/BPN: {$bpnNumber})" : '') . '.',
+            'created_at' => now(),
+        ]);
+
+        try {
+            app(\App\Services\Shipment\WorkflowStepKpiService::class)->completeStep(
+                $shipment,
+                \App\Models\ShipmentStepLog::TRACK_DRAFTER,
+                'DRAFTER_08_BILLING_BPN',
+                null,
+                'BPN pembayaran billing diunggah oleh Customer' . (!empty($bpnNumber) ? " (NTPN: {$bpnNumber})" : '') . '.'
+            );
+        } catch (\Throwable) {
+        }
     }
 
     /**
@@ -256,6 +353,16 @@ class ClientPortalController extends Controller implements HasMiddleware
             'created_at' => now(),
         ]);
 
+        try {
+            app(\App\Services\Shipment\WorkflowStepKpiService::class)->incrementRevision(
+                $shipment,
+                \App\Models\ShipmentStepLog::TRACK_DRAFTER,
+                'DRAFTER_04_CLIENT_APPROVAL',
+                "Customer {$authorName} meminta revisi pada {$validated['section_key']}."
+            );
+        } catch (\Throwable) {
+        }
+
         return back()->with('success', 'Komentar Anda pada preview PIB/PEB berhasil tersimpan & dikirim ke Tim Dokumen.');
     }
 
@@ -297,6 +404,19 @@ class ClientPortalController extends Controller implements HasMiddleware
             'note' => "Customer Menyetujui Draft PIB/PEB secara resmi via Portal Klien oleh {$signer}.",
             'created_at' => now(),
         ]);
+
+        try {
+            app(\App\Services\Shipment\WorkflowStepKpiService::class)->completeStep(
+                $shipment,
+                \App\Models\ShipmentStepLog::TRACK_DRAFTER,
+                'DRAFTER_04_CLIENT_APPROVAL',
+                null,
+                "Customer menyetujui draft via Portal ({$signer}).",
+                true,
+                ['approved_by' => 'CUSTOMER', 'signer' => $signer]
+            );
+        } catch (\Throwable) {
+        }
 
         return back()->with('success', 'Terima kasih! Draft PIB/PEB telah resmi Anda setujui dan proses pengajuan/penagihan dapat dilanjutkan.');
     }
@@ -425,8 +545,40 @@ class ClientPortalController extends Controller implements HasMiddleware
         $paymentReq->update([
             'proof_file_path' => $proofPath,
             'status' => 'PROOF_UPLOADED',
+            'paid_by_remark' => $paymentReq->paid_by_remark ?: 'DO DIBAYAR LANGSUNG OLEH CUSTOMER',
             'notes' => trim(($paymentReq->notes ? $paymentReq->notes . ' | ' : '') . 'Bukti Klien: ' . ($request->input('notes') ?: 'Terlampir')),
         ]);
+
+        \App\Models\ShipmentEvent::create([
+            'shipment_id' => $shipment->id,
+            'process_code' => 'DO_CLIENT_PROOF_UPLOADED',
+            'from_status' => $shipment->status_tahap,
+            'to_status' => $shipment->status_tahap ?? 'DO_PROCESSING',
+            'actor_id' => null,
+            'note' => "Customer mengunggah bukti bayar DO {$paymentReq->request_no} (Remark: DO Dibayar Customer).",
+            'created_at' => now(),
+        ]);
+
+        // Notifikasi langsung ke tim Finance & DO saat customer upload bukti bayar DO
+        try {
+            if (\Illuminate\Support\Facades\Schema::hasTable('erp_notifications')) {
+                $notifyUsers = \App\Models\User::where('is_active', true)
+                    ->whereHas('roles', fn ($q) => $q->whereIn('code', ['R-FIN', 'R-DO', 'R-ADM']))
+                    ->pluck('id');
+
+                foreach ($notifyUsers as $uid) {
+                    \App\Models\ErpNotification::create([
+                        'user_id' => $uid,
+                        'kind' => 'DO_CLIENT_PROOF_UPLOADED',
+                        'channel' => 'ERP_PORTAL',
+                        'shipment_id' => $shipment->id,
+                        'title' => "Bukti Bayar DO Customer ({$shipment->project_no})",
+                        'body' => "Customer mengunggah bukti bayar {$paymentReq->request_no} sebesar Rp " . number_format((float) $paymentReq->amount_idr, 0, ',', '.') . '. Mohon verifikasi di Finance Hub.',
+                    ]);
+                }
+            }
+        } catch (\Throwable) {
+        }
 
         return back()->with('success', "Bukti pembayaran DO {$paymentReq->request_no} berhasil dikirim ke tim Finance & DO untuk verifikasi.");
     }

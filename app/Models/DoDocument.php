@@ -15,9 +15,17 @@ class DoDocument extends Model
     protected $keyType = 'string';
     public $incrementing = false;
 
+    public const CATEGORY_INVOICE_DO = 'INVOICE_DO';
+    public const CATEGORY_VALID_DO = 'VALID_DO';
+    public const CATEGORY_EXT_INVOICE = 'EXTENSION_INVOICE';
+    public const CATEGORY_EXT_DO = 'EXTENSION_DO';
+    public const CATEGORY_OTHER = 'OTHER';
+
     protected $fillable = [
         'shipment_id',
         'title',
+        'doc_category',
+        'do_extension_id',
         'original_filename',
         'file_path',
         'mime_type',

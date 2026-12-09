@@ -369,6 +369,31 @@ class DivisionMailService
             }
 
             Log::info("Email Draft Pabean dikirim ke {$to} dari Divisi Dokumen ({$cfg['from_address']})");
+
+            // Sinkronkan portal token, status review draft, & KPI Step 3-4 agar konsisten dengan DocumentReviewController
+            try {
+                if (empty($shipment->portal_token) || ($shipment->portal_expires_at && $shipment->portal_expires_at->isPast())) {
+                    $shipment->generatePortalToken(30);
+                }
+                $shipment->update([
+                    'doc_review_sent_at' => now(),
+                    'doc_review_sent_by_id' => auth()->id(),
+                    'doc_review_status' => $shipment->isDocReviewApproved() ? 'APPROVED' : 'PENDING',
+                ]);
+                $kpi = app(\App\Services\Shipment\WorkflowStepKpiService::class);
+                $actorId = auth()->id() ? (string) auth()->id() : null;
+                $kpi->completeStep($shipment, \App\Models\ShipmentStepLog::TRACK_DRAFTER, 'DRAFTER_03_CHECK_DRAFT', $actorId, 'Draft pabean dikirim ke customer.');
+                $kpi->startStep(
+                    $shipment,
+                    \App\Models\ShipmentStepLog::TRACK_DRAFTER,
+                    'DRAFTER_04_CLIENT_APPROVAL',
+                    $actorId,
+                    "Draft Pabean dikirim via email Divisi Dokumen ke {$to}.",
+                    \App\Models\ShipmentStepLog::STATUS_WAITING_EXTERNAL
+                );
+            } catch (\Throwable) {
+            }
+
             return [
                 'success' => true,
                 'from' => $cfg['from_address'],

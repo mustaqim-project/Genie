@@ -876,4 +876,175 @@ class TrafficRadarAndDemurrageM4Test extends TestCase
         $this->assertSame('2026-12-06', $doc->raw_payload['tanggalTiba'] ?? null);
         $this->assertSame('2026-12-06', $shipment->eta_date?->format('Y-m-d'));
     }
+
+    public function test_traffic_can_request_expense_to_finance_and_full_recording_without_pnl_double_count(): void
+    {
+        Storage::fake('private');
+        Mail::fake();
+        app(\App\Services\Email\EmailAccountService::class)->ensureDefaultAccounts();
+
+        $trafficUser = $this->makeRoleUser('R-TRF', ['traffic.view', 'traffic.process'], ['name' => 'Staff Traffic Lapangan']);
+        $financeUser = $this->makeRoleUser('R-FIN', ['finance.view', 'finance.manage', 'finance.pay', 'finance.ap_approve'], ['name' => 'Staff Finance Approver']);
+        $financeAuditor = $this->makeRoleUser('R-ADM', ['finance.view', 'document.view'], ['name' => 'Finance PnL Manager']);
+
+        $client = $this->makeClient();
+        $shipment = Shipment::create([
+            'project_no' => 'SHP-TRF-EXP-001',
+            'shipment_number' => 'SHP-TRF-EXP-001',
+            'client_id' => $client->id,
+            'jenis_layanan' => 'IMPORT_BC20',
+            'nomor_bl_awb' => 'BL-TRF-EXP-001',
+            'status_tahap' => 'DO_RELEASED',
+            'do_is_released' => true,
+            'created_by_user_id' => $trafficUser->id,
+        ]);
+
+        $bank = \App\Models\CashBankAccount::create([
+            'name' => 'Bank BCA Operasional Traffic',
+            'bank' => 'BCA',
+            'account_no' => '7778889990',
+            'is_active' => true,
+        ]);
+        \App\Models\CashBankTransaction::create([
+            'account_id' => $bank->id,
+            'trx_date' => now()->toDateString(),
+            'amount' => 5000000,
+            'description' => 'Saldo Awal Operasional',
+        ]);
+
+        // 1. Dashboard /core/traffic menampilkan baris proyek, tombol & modal Request Biaya ke Finance
+        $this->actingAs($trafficUser)
+            ->get(route('core.traffic.index'))
+            ->assertStatus(200)
+            ->assertSee('SHP-TRF-EXP-001')
+            ->assertSee('modal-traffic-expense-request', false)
+            ->assertSee('Req Biaya');
+
+        // 2. Traffic mengajukan biaya operasional ke Finance + lampiran bon
+        $this->actingAs($trafficUser)
+            ->post(route('core.traffic.expense-request.store', $shipment->id), [
+                'category' => 'LOLO',
+                'amount_idr' => 850000,
+                'description' => 'Biaya Lift Off Container Priok',
+                'payee_name' => 'PT Depo Nusantara',
+                'payee_account' => 'BCA 8889990001',
+                'attachment' => UploadedFile::fake()->createWithContent('kwitansi_lolo.pdf', '%PDF-1.4 Kwitansi LOLO Priok'),
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $exp = \App\Models\ExpenseRequest::where('shipment_id', $shipment->id)->firstOrFail();
+        $this->assertSame('TRAFFIC', $exp->requester_division);
+        $this->assertSame('LOLO', $exp->category);
+        $this->assertSame('PENDING', $exp->status);
+        $this->assertEquals(850000.0, (float) $exp->amount_idr);
+        $this->assertNotEmpty($exp->attachment_path);
+        Storage::disk('private')->assertExists($exp->attachment_path);
+
+        $this->assertDatabaseHas('shipment_events', [
+            'shipment_id' => $shipment->id,
+            'process_code' => 'TRAFFIC_EXPENSE_REQUESTED',
+        ]);
+        $this->assertDatabaseHas('audit_logs', [
+            'action' => 'TRAFFIC_EXPENSE_REQUESTED',
+            'object_type' => 'ExpenseRequest',
+            'object_id' => $exp->id,
+        ]);
+        $this->assertDatabaseHas('erp_notifications', [
+            'user_id' => $financeUser->id,
+            'kind' => 'TRAFFIC_EXPENSE_REQUESTED',
+            'shipment_id' => $shipment->id,
+        ]);
+        $sentEmail = \App\Models\EmailMessage::where('direction', 'OUTBOUND')
+            ->where('subject', 'like', "%{$exp->request_no}%")
+            ->firstOrFail();
+        $this->assertGreaterThanOrEqual(1, $sentEmail->attachments()->count());
+
+        // 3. Finance melihat pengajuan di /finance/approvals & dapat mengunduh lampiran
+        $this->actingAs($financeUser)
+            ->get(route('finance.approvals'))
+            ->assertStatus(200)
+            ->assertSee($exp->request_no)
+            ->assertSee('PT Depo Nusantara')
+            ->assertSee('BCA 8889990001')
+            ->assertSee('Lampiran');
+
+        $this->actingAs($financeUser)
+            ->get(route('finance.expenses.file', ['id' => $exp->id, 'type' => 'attachment']))
+            ->assertStatus(200);
+
+        // 4. Finance menyetujui & mencairkan pengajuan biaya
+        $this->actingAs($financeUser)
+            ->post(route('finance.expenses.approve', $exp->id))
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $this->assertDatabaseHas('shipment_events', [
+            'shipment_id' => $shipment->id,
+            'process_code' => 'EXPENSE_APPROVED',
+        ]);
+        $this->assertDatabaseHas('erp_notifications', [
+            'user_id' => $trafficUser->id,
+            'kind' => 'EXPENSE_APPROVED',
+            'shipment_id' => $shipment->id,
+        ]);
+
+        $this->actingAs($financeUser)
+            ->post(route('finance.expenses.pay', $exp->id), [
+                'account_id' => $bank->id,
+                'proof_file' => UploadedFile::fake()->createWithContent('bukti_bayar_lolo.pdf', '%PDF-1.4 Bukti Transfer LOLO Priok'),
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $exp->refresh();
+        $this->assertSame('PAID', $exp->status);
+        Storage::disk('private')->assertExists($exp->payment_proof_path);
+
+        $this->actingAs($financeUser)
+            ->get(route('finance.expenses.file', ['id' => $exp->id, 'type' => 'proof']))
+            ->assertStatus(200);
+
+        $this->assertDatabaseHas('cash_bank_transactions', [
+            'account_id' => $bank->id,
+            'ref_type' => 'EXPENSE_REQUEST',
+            'ref_id' => $exp->id,
+            'amount' => -850000,
+        ]);
+        $this->assertDatabaseHas('shipment_operation_costs', [
+            'shipment_id' => $shipment->id,
+            'cost_category' => 'LOLO',
+            'invoice_number' => $exp->request_no,
+            'amount' => 850000,
+            'status' => 'PAID',
+        ]);
+        $this->assertDatabaseHas('shipment_events', [
+            'shipment_id' => $shipment->id,
+            'process_code' => 'EXPENSE_PAID',
+        ]);
+        $this->assertDatabaseHas('erp_notifications', [
+            'user_id' => $trafficUser->id,
+            'kind' => 'EXPENSE_PAID',
+            'shipment_id' => $shipment->id,
+        ]);
+
+        // 5. Tidak terjadi double counting di PnL maupun Project Expense Collector
+        $pnlRes = $this->actingAs($financeAuditor)->get(route('finance.pnl'));
+        $pnlRes->assertStatus(200);
+        $this->assertEquals(850000.0, (float) $pnlRes->viewData('totalCost'));
+
+        $collectorRes = $this->actingAs($financeAuditor)
+            ->getJson(route('finance.invoices.project-expenses', $shipment->id))
+            ->assertStatus(200)
+            ->assertJsonPath('success', true);
+        $this->assertCount(1, $collectorRes->json('expenses'));
+        $this->assertEquals(850000.0, (float) $collectorRes->json('summary.total_amount_idr'));
+
+        // 6. Status PAID terlihat kembali di /core/traffic
+        $this->actingAs($trafficUser)
+            ->get(route('core.traffic.index'))
+            ->assertStatus(200)
+            ->assertSee($exp->request_no)
+            ->assertSee('PAID');
+    }
 }

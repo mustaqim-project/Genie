@@ -2,16 +2,23 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AuditLog;
+use App\Models\EmailAccount;
+use App\Models\ErpNotification;
+use App\Models\ExpenseRequest;
 use App\Models\InspectionPhoto;
 use App\Models\Shipment;
 use App\Models\ShipmentEvent;
 use App\Models\ShipmentOperationCost;
+use App\Models\User;
+use App\Services\Email\EmailCenterService;
 use App\Services\Shipment\ShipmentWorkflowService;
 use App\Services\Tracking\LiveRadarTrackingService;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 
 class TrafficWorkflowController extends Controller implements HasMiddleware
@@ -26,8 +33,9 @@ class TrafficWorkflowController extends Controller implements HasMiddleware
             new Middleware('permission:traffic.view|traffic.behandle|traffic.process|traffic.manage|document.view', only: ['showInspectionPhoto']),
             new Middleware('permission:traffic.behandle|traffic.process|traffic.manage', only: ['uploadInspectionPhotos']),
             new Middleware('permission:traffic.process|traffic.manage', only: ['updateCustomsStatus', 'updateCustomsResponses', 'updateTracking', 'detectLiveArrival', 'storeOperationCost', 'deliverPod', 'deleteInspectionPhoto']),
+            new Middleware('permission:traffic.process|traffic.manage|traffic.gateout', only: ['storeExpenseRequest']),
             new Middleware('permission:traffic.gateout|traffic.manage', only: ['gateOut']),
-            new Middleware('permission:traffic.manage', except: ['index', 'show', 'showInspectionPhoto', 'uploadInspectionPhotos', 'updateCustomsStatus', 'updateCustomsResponses', 'updateTracking', 'detectLiveArrival', 'storeOperationCost', 'deliverPod', 'deleteInspectionPhoto', 'gateOut']),
+            new Middleware('permission:traffic.manage', except: ['index', 'show', 'showInspectionPhoto', 'uploadInspectionPhotos', 'updateCustomsStatus', 'updateCustomsResponses', 'updateTracking', 'detectLiveArrival', 'storeOperationCost', 'storeExpenseRequest', 'deliverPod', 'deleteInspectionPhoto', 'gateOut']),
         ];
     }
     protected ShipmentWorkflowService $workflowService;
@@ -45,7 +53,7 @@ class TrafficWorkflowController extends Controller implements HasMiddleware
     {
         Gate::authorize('traffic.view');
 
-        $query = Shipment::with(['client', 'ceisaDocument', 'shippingVendor', 'inspectionPhotos', 'operationCosts'])
+        $query = Shipment::with(['client', 'ceisaDocument', 'shippingVendor', 'inspectionPhotos', 'operationCosts', 'expenseRequests'])
             ->where(function ($q) {
                 $q->whereIn('status_tahap', [
                     'DO_RELEASED',
@@ -83,7 +91,9 @@ class TrafficWorkflowController extends Controller implements HasMiddleware
             $truckingVendors = $shippingVendors;
         }
 
-        return view('core.traffic_index', compact('shipments', 'shippingVendors', 'truckingVendors'));
+        $financeEmail = EmailAccount::where('code', 'finance')->where('is_active', true)->value('email_address');
+
+        return view('core.traffic_index', compact('shipments', 'shippingVendors', 'truckingVendors', 'financeEmail'));
     }
 
     /**
@@ -285,6 +295,19 @@ class TrafficWorkflowController extends Controller implements HasMiddleware
                 $request->file('response_doc_file'),
                 "Dokumen respon pabean {$docType} diunggah oleh Tim Traffic."
             );
+        }
+
+        if (!empty($validated['customs_channel'])) {
+            try {
+                app(\App\Services\Shipment\WorkflowStepKpiService::class)->completeStep(
+                    $shipment,
+                    \App\Models\ShipmentStepLog::TRACK_DRAFTER,
+                    'DRAFTER_09_CHANNEL_RESPONSE',
+                    auth()->id() ? (string) auth()->id() : null,
+                    "Respon penjaluran {$validated['customs_channel']} diterima."
+                );
+            } catch (\Throwable) {
+            }
         }
 
         ShipmentEvent::create([
@@ -560,5 +583,144 @@ class TrafficWorkflowController extends Controller implements HasMiddleware
         ]);
 
         return back()->with('success', 'Biaya operasional [' . (ShipmentOperationCost::CATEGORIES[$validated['cost_category']] ?? $validated['cost_category']) . '] berhasil dicatat.');
+    }
+
+    /**
+     * Ajukan Request Biaya / Pengeluaran Operasional dari Tim Traffic ke Finance.
+     * Mencatat ExpenseRequest (PENDING), email notifikasi ke Finance, ErpNotification, ShipmentEvent, & AuditLog.
+     */
+    public function storeExpenseRequest(string $id, Request $request, EmailCenterService $emailCenter)
+    {
+        if (!Gate::any(['traffic.process', 'traffic.manage', 'traffic.gateout'])) {
+            abort(403, 'Anda tidak memiliki hak akses untuk mengajukan biaya Traffic ke Finance.');
+        }
+
+        $validated = $request->validate([
+            'category' => 'required|string|max:40',
+            'description' => 'required|string|max:255',
+            'amount_idr' => 'required|numeric|min:1',
+            'payee_name' => 'nullable|string|max:160',
+            'payee_account' => 'nullable|string|max:255',
+            'attachment' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:10240',
+            'cc_emails' => 'nullable|string|max:2000',
+        ]);
+
+        $shipment = Shipment::with(['client'])->findOrFail($id);
+
+        $attachmentPath = null;
+        $attachmentName = null;
+        $attachmentMime = null;
+        if ($request->hasFile('attachment')) {
+            $file = $request->file('attachment');
+            $attachmentPath = $file->store('expense_requests', 'private');
+            $attachmentName = $file->getClientOriginalName();
+            $attachmentMime = $file->getClientMimeType();
+        }
+
+        $category = strtoupper(trim($validated['category']));
+        $exp = ExpenseRequest::create([
+            'request_no' => ExpenseRequest::generateRequestNo(),
+            'shipment_id' => $shipment->id,
+            'requester_division' => 'TRAFFIC',
+            'category' => $category,
+            'description' => trim($validated['description']),
+            'amount_idr' => (float) $validated['amount_idr'],
+            'payee_name' => $validated['payee_name'] ?? null,
+            'payee_account' => $validated['payee_account'] ?? null,
+            'attachment_path' => $attachmentPath,
+            'status' => 'PENDING',
+            'requested_by_user_id' => $request->user()?->id,
+        ]);
+
+        $storedAttachments = [];
+        if ($attachmentPath && Storage::disk('private')->exists($attachmentPath)) {
+            $storedAttachments[] = [
+                'disk' => 'private',
+                'path' => $attachmentPath,
+                'filename' => $attachmentName ?: ('Lampiran_Traffic_' . $exp->request_no . '.pdf'),
+                'mime_type' => $attachmentMime ?: 'application/pdf',
+            ];
+        }
+
+        $trafficAccount = EmailAccount::where('code', 'traffic')->where('is_active', true)->first();
+        $financeEmail = EmailAccount::where('code', 'finance')->where('is_active', true)->value('email_address');
+        $ccList = $emailCenter->normalizeEmailList($validated['cc_emails'] ?? '');
+
+        $emailSent = false;
+        $emailError = null;
+        $hasEmailChannel = (bool) ($trafficAccount && $financeEmail);
+
+        if ($hasEmailChannel) {
+            try {
+                $bodyHtml = '<p>Yth. <strong>Tim Finance</strong>,</p>'
+                    . '<p>Tim <strong>Traffic &amp; Lapangan</strong> mengajukan permohonan pencairan biaya operasional untuk proyek <strong>' . e($shipment->project_no ?? $shipment->shipment_number) . '</strong> (B/L: <strong>' . e($shipment->nomor_bl_awb ?? $shipment->bl_number ?? '-') . '</strong>):</p>'
+                    . '<ul><li><strong>No. Request:</strong> ' . e($exp->request_no) . '</li>'
+                    . '<li><strong>Kategori:</strong> ' . e($exp->category) . '</li>'
+                    . '<li><strong>Uraian:</strong> ' . e($exp->description) . '</li>'
+                    . '<li><strong>Nominal:</strong> Rp ' . number_format((float) $exp->amount_idr, 0, ',', '.') . '</li>'
+                    . (!empty($exp->payee_name) ? '<li><strong>Vendor / Penerima:</strong> ' . e($exp->payee_name) . '</li>' : '')
+                    . (!empty($exp->payee_account) ? '<li><strong>Rekening Tujuan:</strong> ' . e($exp->payee_account) . '</li>' : '')
+                    . '</ul>'
+                    . '<p><a href="' . e(route('finance.approvals')) . '" style="display:inline-block;background:#0284c7;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:bold;">Buka Pusat Approval Finance</a></p>';
+
+                $emailCenter->compose($request->user(), $trafficAccount, [
+                    'to' => [$financeEmail],
+                    'cc' => $ccList,
+                    'subject' => "[Pengajuan Biaya Traffic] " . ($shipment->project_no ?? $shipment->shipment_number) . " — {$exp->request_no} ({$exp->category})",
+                    'body_html' => $bodyHtml,
+                    'shipment_id' => $shipment->id,
+                    'append_signature' => true,
+                    'stored_attachments' => $storedAttachments,
+                ]);
+                $emailSent = true;
+            } catch (\Throwable $e) {
+                $emailError = $e->getMessage();
+                Log::warning('Traffic expense request email fallback: ' . $emailError);
+            }
+        }
+
+        try {
+            $financeUsers = User::where('is_active', true)
+                ->whereHas('roles', fn ($q) => $q->whereIn('code', ['R-FIN', 'R-DIR', 'R-SA']))
+                ->pluck('id');
+
+            foreach ($financeUsers as $uid) {
+                ErpNotification::create([
+                    'user_id' => $uid,
+                    'kind' => 'TRAFFIC_EXPENSE_REQUESTED',
+                    'channel' => 'ERP_PORTAL',
+                    'shipment_id' => $shipment->id,
+                    'title' => "Req Biaya Traffic {$exp->request_no} (" . ($shipment->project_no ?? '-') . ')',
+                    'body' => "{$exp->category}: {$exp->description} sebesar Rp " . number_format((float) $exp->amount_idr, 0, ',', '.') . '. Menunggu approval & pencairan Finance.',
+                ]);
+            }
+        } catch (\Throwable) {
+        }
+
+        ShipmentEvent::create([
+            'shipment_id' => $shipment->id,
+            'process_code' => 'TRAFFIC_EXPENSE_REQUESTED',
+            'from_status' => $shipment->status_tahap,
+            'to_status' => $shipment->status_tahap ?? 'TRAFFIC_SPPB',
+            'actor_id' => $request->user()?->id,
+            'note' => "Pengajuan biaya Traffic {$exp->request_no} ({$exp->category}) sebesar Rp " . number_format((float) $exp->amount_idr, 0, ',', '.') . " ke Finance: {$exp->description}."
+                . ($emailError ? " [EMAIL GAGAL: {$emailError}]" : ''),
+            'created_at' => now(),
+        ]);
+
+        AuditLog::record('TRAFFIC_EXPENSE_REQUESTED', 'ExpenseRequest', $exp->id, null, [
+            'shipment_id' => $shipment->id,
+            'request_no' => $exp->request_no,
+            'category' => $exp->category,
+            'amount_idr' => (float) $exp->amount_idr,
+            'payee_name' => $exp->payee_name,
+        ]);
+
+        $amountFormatted = 'Rp ' . number_format((float) $exp->amount_idr, 0, ',', '.');
+        if ($hasEmailChannel && !$emailSent) {
+            return back()->with('warning', "Pengajuan biaya {$exp->request_no} ({$amountFormatted}) tercatat ke antrian Finance, NAMUN email notifikasi ke {$financeEmail} gagal dikirim ({$emailError}).");
+        }
+
+        return back()->with('success', "Pengajuan biaya {$exp->request_no} ({$amountFormatted}) berhasil dikirim ke Finance" . ($emailSent ? " (notifikasi email terkirim ke {$financeEmail})." : ' dan tercatat di Pusat Approval Keuangan.'));
     }
 }

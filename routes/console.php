@@ -39,6 +39,9 @@ Schedule::command('hrm:check-pkwt-reminders')->dailyAt('08:00')->withoutOverlapp
 Schedule::command('email:sync-imap')->everyFifteenMinutes()->withoutOverlapping()->timezone(config('app.timezone', 'Asia/Jakarta'));
 Schedule::command('email:dispatch-scheduled')->everyFiveMinutes()->withoutOverlapping()->timezone(config('app.timezone', 'Asia/Jakarta'));
 
+// Jadwal Rutin: Auto-sync status & penjaluran dokumen CEISA aktif (read-only GET /status) setiap jam
+Schedule::command('ceisa:sync-all --skip-kurs --skip-hs')->hourly()->withoutOverlapping()->timezone(config('app.timezone', 'Asia/Jakarta'));
+
 // Alias untuk audit dan CLI check
 Artisan::command('demurrage:check-alerts {--dry-run?}', function () {
     return $this->call('shipment:check-demurrage', array_filter(['--dry-run' => $this->option('dry-run')]));

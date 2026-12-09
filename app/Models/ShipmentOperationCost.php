@@ -60,4 +60,24 @@ class ShipmentOperationCost extends Model
     {
         return self::CATEGORIES[$this->cost_category] ?? $this->cost_category;
     }
+
+    /**
+     * Deteksi apakah biaya operasional ini berasal dari pencairan ExpenseRequest yang ada di $expenseNos.
+     *
+     * @param  array<int, string>  $expenseNos
+     */
+    public function isGeneratedFromExpenseNos(array $expenseNos): bool
+    {
+        if (empty($expenseNos)) {
+            return false;
+        }
+        if (!empty($this->invoice_number) && in_array((string) $this->invoice_number, $expenseNos, true)) {
+            return true;
+        }
+        if (preg_match('/^Expense (EXP-\d{6}-\d+)/', (string) ($this->notes ?? ''), $matches)) {
+            return in_array($matches[1], $expenseNos, true);
+        }
+
+        return false;
+    }
 }

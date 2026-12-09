@@ -233,13 +233,15 @@ if (!window.createProjectModalManagerRegistered) {
                 }
             },
             showQuickClientModal: false,
-            quickClient: { name: '', npwp: '', pic_name: '', phone: '', email: '', address: '', surat_kuasa_expired_at: new Date(Date.now() + 365 * 86400000).toISOString().slice(0, 10) },
+            quickClient: { name: '', npwp: '', nib: '', client_type: defaultType === 'EXPORT' ? 'EKSPORTIR' : 'IMPORTIR_UMUM', pic_name: '', phone: '', email: '', address: '', surat_kuasa_expired_at: new Date(Date.now() + 365 * 86400000).toISOString().slice(0, 10) },
             quickClientLoading: false,
             quickClientError: '',
             openQuickClient() {
                 this.quickClient = {
                     name: this.detected.client_name || '',
                     npwp: this.detected.client_npwp || '',
+                    nib: this.detected.client_nib || '',
+                    client_type: this.detected.type === 'EXPORT' ? 'EKSPORTIR' : 'IMPORTIR_UMUM',
                     pic_name: this.detected.client_pic_name || '',
                     phone: this.detected.client_phone || '',
                     email: this.detected.client_email || '',
@@ -372,14 +374,26 @@ if (!window.createProjectModalManagerRegistered) {
                 this.quickClientLoading = true;
                 this.quickClientError = '';
                 try {
+                    const formData = new FormData();
+                    Object.entries(this.quickClient).forEach(([k, v]) => {
+                        if (v !== null && v !== undefined && v !== '') {
+                            formData.append(k, v);
+                        }
+                    });
+                    [['qcNibFile', 'nib_file'], ['qcNpwpFile', 'npwp_file'], ['qcKtpFile', 'ktp_file'], ['qcSkFile', 'surat_kuasa_file']].forEach(([refName, field]) => {
+                        const input = this.$refs?.[refName];
+                        if (input?.files?.[0]) {
+                            formData.append(field, input.files[0]);
+                        }
+                    });
+
                     const response = await fetch('{{ route('crm.clients.store') }}', {
                         method: 'POST',
                         headers: {
-                            'Content-Type': 'application/json',
                             'Accept': 'application/json',
                             'X-CSRF-TOKEN': '{{ csrf_token() }}'
                         },
-                        body: JSON.stringify(this.quickClient)
+                        body: formData
                     });
                     const res = await response.json();
                     if (res.status === 'success' && res.data) {
@@ -1132,11 +1146,28 @@ if (!window.createProjectModalManagerRegistered) {
 
                     <div class="grid grid-cols-2 gap-2">
                         <div>
-                            <label class="block font-semibold text-black dark:text-white mb-1 text-[11px]">NPWP (16 Digit)</label>
+                            <label class="block font-semibold text-black dark:text-white mb-1 text-[11px]">NPWP (15/16 Digit)</label>
                             <input type="text" x-model="quickClient.npwp" placeholder="75.296.714.1-041.000" class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] text-black dark:text-white font-mono focus:outline-none focus:border-[#0284c7]">
                         </div>
                         <div>
-                            <label class="block font-semibold text-black dark:text-white mb-1 text-[11px]">Nama PIC</label>
+                            <label class="block font-semibold text-black dark:text-white mb-1 text-[11px]">NIB (Nomor Induk Berusaha)</label>
+                            <input type="text" x-model="quickClient.nib" placeholder="9120001234567" class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] text-black dark:text-white font-mono focus:outline-none focus:border-[#0284c7]">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="block font-semibold text-black dark:text-white mb-1 text-[11px]">Tipe Kepabeanan</label>
+                            <select x-model="quickClient.client_type" class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] text-black dark:text-white focus:outline-none focus:border-[#0284c7]">
+                                <option value="IMPORTIR_UMUM">Importir Umum (BC 2.0)</option>
+                                <option value="IMPORTIR_PRODUSEN">Importir Produsen (BC 2.0)</option>
+                                <option value="EKSPORTIR">Eksportir (BC 3.0)</option>
+                                <option value="IMPORTIR_EKSPORTIR">Importir &amp; Eksportir</option>
+                                <option value="PPJK_PARTNER">PPJK Partner</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block font-semibold text-black dark:text-white mb-1 text-[11px]">Nama PIC / Direktur</label>
                             <input type="text" x-model="quickClient.pic_name" placeholder="Bpk. Hendra" class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] text-black dark:text-white focus:outline-none focus:border-[#0284c7]">
                         </div>
                     </div>
@@ -1161,6 +1192,28 @@ if (!window.createProjectModalManagerRegistered) {
                         <label class="block font-semibold text-black dark:text-white mb-1 text-[11px]">Masa Berlaku Surat Kuasa PPJK (Min. 30 Hari)</label>
                         <input type="date" x-model="quickClient.surat_kuasa_expired_at" class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] text-black dark:text-white focus:outline-none focus:border-[#0284c7]">
                     </div>
+
+                    <details class="rounded-xl bg-slate-50 dark:bg-white/[0.03] border border-black/5 dark:border-white/10 p-2.5 text-[11px]">
+                        <summary class="font-semibold text-[#0284c7] cursor-pointer">Upload Berkas Legalitas (NIB, NPWP, KTP, Surat Kuasa — Opsional / Bisa Paralel)</summary>
+                        <div class="grid grid-cols-2 gap-2 mt-2">
+                            <div>
+                                <label class="block text-[10px] text-slate-500 mb-0.5">Scan NIB</label>
+                                <input type="file" x-ref="qcNibFile" accept=".pdf,.jpg,.jpeg,.png" class="w-full text-[10px]">
+                            </div>
+                            <div>
+                                <label class="block text-[10px] text-slate-500 mb-0.5">Scan NPWP</label>
+                                <input type="file" x-ref="qcNpwpFile" accept=".pdf,.jpg,.jpeg,.png" class="w-full text-[10px]">
+                            </div>
+                            <div>
+                                <label class="block text-[10px] text-slate-500 mb-0.5">Scan KTP PIC/Direktur</label>
+                                <input type="file" x-ref="qcKtpFile" accept=".pdf,.jpg,.jpeg,.png" class="w-full text-[10px]">
+                            </div>
+                            <div>
+                                <label class="block text-[10px] text-slate-500 mb-0.5">Surat Kuasa PPJK</label>
+                                <input type="file" x-ref="qcSkFile" accept=".pdf,.jpg,.jpeg,.png" class="w-full text-[10px]">
+                            </div>
+                        </div>
+                    </details>
 
                     <div class="pt-2 border-t border-black/5 dark:border-white/5 flex items-center justify-end space-x-2">
                         <button type="button" @click="showQuickClientModal = false" class="btn-apple-gray !h-8 text-[11px] cursor-pointer">Batal</button>

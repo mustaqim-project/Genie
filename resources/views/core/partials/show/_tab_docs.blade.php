@@ -176,4 +176,70 @@
                     </div>
                 @endif
             </div>
+
+            {{-- Step 11: Pantau Proses & Upload Dokumen Tambahan / Respon NPD ke CEISA --}}
+            <div class="pt-6 border-t border-black/[0.06] dark:border-white/[0.06] space-y-3">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div>
+                        <h3 class="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                            <i data-lucide="file-plus-2" class="w-4 h-4 text-[#0284c7]"></i>
+                            <span>Pantau Proses &amp; Upload Dokumen Tambahan / NPD ke CEISA (Step 11)</span>
+                        </h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                            Unggah dokumen susulan (NPD Jalur Kuning/Merah, Dokumen Tambahan, COO/SKA, atau Revisi) ke arsip shipment dan dorong langsung ke CEISA 4.0 jika diperlukan.
+                        </p>
+                    </div>
+                    @php
+                        $drafterMonitorStep = $shipment->stepLogs?->firstWhere('step_code', 'DRAFTER_11_MONITOR_DOCS');
+                    @endphp
+                    @if($drafterMonitorStep)
+                        <span class="px-2.5 py-1 rounded-full text-[11px] font-mono font-semibold bg-sky-50 text-[#0284c7] dark:bg-sky-950/40 dark:text-sky-300 border border-sky-200/70">
+                            KPI Step 11: {{ $drafterMonitorStep->status }} ({{ $drafterMonitorStep->duration_minutes !== null ? $drafterMonitorStep->duration_minutes . 'm' : 'Aktif' }})
+                        </span>
+                    @endif
+                </div>
+
+                <form action="{{ route('core.document.upload-ceisa-supporting', $shipment->id) }}" method="POST" enctype="multipart/form-data"
+                      class="rounded-2xl bg-black/[0.02] dark:bg-white/[0.02] border border-black/[0.06] dark:border-white/[0.06] p-4 space-y-3">
+                    @csrf
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+                        <div>
+                            <label class="block font-semibold mb-1 text-slate-700 dark:text-slate-300">Jenis Dokumen Tambahan *</label>
+                            <select name="jenis_dokumen" required class="w-full px-3 py-2 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-xs">
+                                <option value="NPD (Nota Permintaan Data)">NPD (Nota Permintaan Data / Jalur Kuning-Merah)</option>
+                                <option value="DOKUMEN_TAMBAHAN">Dokumen Tambahan / Susulan Pabean</option>
+                                <option value="COO_SKA">Certificate of Origin (COO / SKA / Form D/E)</option>
+                                <option value="PACKING_LIST_REVISI">Revisi Packing List</option>
+                                <option value="INVOICE_REVISI">Revisi Commercial Invoice</option>
+                                <option value="LAINNYA">Lainnya</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block font-semibold mb-1 text-slate-700 dark:text-slate-300">Seri Dokumen CEISA</label>
+                            <input type="number" name="seri_dokumen" min="1" value="1"
+                                   class="w-full px-3 py-2 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-xs font-mono">
+                        </div>
+                        <div>
+                            <label class="block font-semibold mb-1 text-slate-700 dark:text-slate-300">File Dokumen (PDF / Gambar) *</label>
+                            <input type="file" name="document_file" accept=".pdf,.jpg,.jpeg,.png" required class="w-full text-xs">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs items-center">
+                        <div>
+                            <input type="text" name="notes" placeholder="Catatan untuk CEISA / Tim Dok (mis. Respon NPD Bea Cukai tgl...)"
+                                   class="w-full px-3 py-2 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-xs">
+                        </div>
+                        <div class="flex flex-wrap items-center justify-between gap-3">
+                            <label class="inline-flex items-center gap-2 text-xs text-slate-700 dark:text-slate-300 cursor-pointer">
+                                <input type="checkbox" name="push_to_ceisa" value="1" {{ $shipment->ceisaDocument && !config('ceisa.api.read_only', true) ? 'checked' : '' }}
+                                       class="rounded border-slate-300 text-[#0284c7] focus:ring-[#0284c7]">
+                                <span>Push otomatis ke CEISA 4.0 (<code class="font-mono">/file/dokumen</code>)</span>
+                            </label>
+                            <button type="submit" class="btn-apple-filled !h-9 !px-4 text-xs cursor-pointer">
+                                Upload Dokumen Tambahan
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
         </div>

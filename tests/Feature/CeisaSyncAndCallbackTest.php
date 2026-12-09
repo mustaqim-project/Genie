@@ -541,4 +541,287 @@ class CeisaSyncAndCallbackTest extends TestCase
         $this->assertEquals(1, $shipment->items()->count());
         $this->assertEquals('8430.69.00', $shipment->items()->first()->kode_hs);
     }
+
+    private function grantCustomsPullPermissions(User $user): void
+    {
+        $codes = ['document.view', 'document.create', 'document.edit', 'document.edit_after_ceisa', 'document.verify', 'ceisa.submit'];
+        $permIds = [];
+        foreach ($codes as $code) {
+            $permIds[] = \App\Models\Permission::firstOrCreate(
+                ['code' => $code],
+                ['name' => $code, 'module' => 'Core']
+            )->id;
+        }
+        $role = $user->roles()->firstOrFail();
+        $role->permissions()->syncWithoutDetaching($permIds);
+        $user->load('roles.permissions');
+    }
+
+    public function test_bc20_parallel_pull_from_ceisa_updates_nomor_aju_pib_data_channels_flags_and_kpi(): void
+    {
+        $this->grantCustomsPullPermissions($this->user);
+
+        $client = Client::create([
+            'code' => 'CL-PULL-20',
+            'name' => 'PT Tarik Paralel Maju',
+            'npwp' => '012345678901234',
+        ]);
+
+        $draftAju = '00002004030020261209000001';
+        $ceisaAju = '00002004030020261209000888';
+
+        $doc = CeisaDocument::create([
+            'nomor_aju' => $draftAju,
+            'jenis_dokumen' => '20',
+            'kode_kantor' => '040300',
+            'status' => 'DRAFT',
+            'raw_payload' => ['header' => ['nomorAju' => $draftAju]],
+        ]);
+
+        $shipment = Shipment::create([
+            'project_no' => 'PRJ-PULL-BC20-01',
+            'client_id' => $client->id,
+            'ceisa_document_id' => $doc->id,
+            'jenis_layanan' => 'IMPORT_BC20',
+            'nomor_bl_awb' => 'BL-DRAFT-01',
+            'tgl_bl_awb' => now(),
+            'pelabuhan_muat' => 'CNSHA',
+            'pelabuhan_bongkar' => 'IDTPP',
+            'eta_date' => now()->addDays(2),
+            'status_tahap' => 'DOC_READY',
+            'created_by_user_id' => $this->user->id,
+        ]);
+
+        $this->actingAs($this->user)
+            ->get(route('bc20.show', $doc->id))
+            ->assertStatus(200)
+            ->assertSee('Tarik Data dari CEISA (Realtime)')
+            ->assertSee(route('bc20.pull-ceisa', $doc->id), false);
+
+        $this->actingAs($this->user)
+            ->get(route('bc20.edit', $doc->id))
+            ->assertStatus(200)
+            ->assertSee('Tarik Data dari CEISA (Realtime)')
+            ->assertSee(route('bc20.pull-ceisa', $doc->id), false);
+
+        $this->mock(CeisaClientService::class, function ($mock) use ($ceisaAju) {
+            $mock->shouldReceive('send')
+                ->once()
+                ->with('GET', '/status/' . $ceisaAju, [], $ceisaAju)
+                ->andReturn([
+                    'success' => true,
+                    'status_code' => 200,
+                    'data' => [
+                        'nomorAju' => $ceisaAju,
+                        'kodeKantor' => '040300',
+                        'nomorDaftar' => '123456',
+                        'tanggalDaftar' => '2026-12-09',
+                        'jalur' => 'MERAH',
+                        'nomorBc11' => 'BC11-8899',
+                        'tanggalBc11' => '2026-12-08',
+                        'posBc11' => '0012',
+                        'kodeTps' => 'JICT',
+                        'kodeValuta' => 'USD',
+                        'ndbm' => 16150,
+                        'cif' => 42000,
+                        'bruto' => 18500,
+                        'netto' => 17200,
+                        'namaImportir' => 'PT TARIK PARALEL MAJU',
+                        'npwpImportir' => '012345678901234',
+                        'namaPemasok' => 'SHENZHEN TECH LTD',
+                        'negaraPemasok' => 'CN',
+                        'nomorBl' => 'BL-CEISA-PARALLEL-01',
+                        'namaKapal' => 'MV NORTHERN STAR',
+                        'pelabuhanMuat' => 'CNSHK',
+                        'pelabuhanBongkar' => 'IDTPP',
+                        'entitas' => [
+                            ['seriEntitas' => 1, 'kodeEntitas' => '1', 'namaEntitas' => 'PT TARIK PARALEL MAJU', 'nomorIdentitas' => '012345678901234'],
+                            ['seriEntitas' => 2, 'kodeEntitas' => '5', 'namaEntitas' => 'SHENZHEN TECH LTD', 'kodeNegara' => 'CN'],
+                        ],
+                        'barang' => [
+                            ['seriBarang' => 1, 'posTarif' => '84713020', 'uraian' => 'INDUSTRIAL TABLET TERMINAL', 'cif' => 42000],
+                        ],
+                        'billing' => [
+                            'kodeBilling' => '820261209998877',
+                            'totalNominal' => 125000000,
+                            'statusBayar' => 'PAID',
+                        ],
+                        'dataStatus' => [
+                            ['kodeProses' => '210', 'waktuStatus' => '2026-12-09T09:00:00+07:00', 'keterangan' => 'Pembayaran Billing Terverifikasi'],
+                        ],
+                        'dataRespon' => [
+                            ['kodeRespon' => 'SPJM', 'nomorRespon' => 'SPJM-TICKET-99', 'tanggalRespon' => '2026-12-09', 'keterangan' => 'Pemeriksaan Fisik SPJM'],
+                            ['kodeRespon' => 'NPD', 'nomorRespon' => 'NPD-01', 'tanggalRespon' => '2026-12-09', 'keterangan' => 'Nota Permintaan Dokumen'],
+                            ['kodeRespon' => 'DNP', 'nomorRespon' => 'DNP-01', 'tanggalRespon' => '2026-12-09', 'keterangan' => 'Deklarasi Nilai Pabean'],
+                            ['kodeRespon' => 'NHI', 'nomorRespon' => 'NHI-01', 'tanggalRespon' => '2026-12-09', 'keterangan' => 'Nota Hasil Intelijen'],
+                            ['kodeRespon' => 'SPPB', 'nomorRespon' => 'SPPB-040300-2026-888', 'tanggalRespon' => '2026-12-09', 'keterangan' => 'Persetujuan Pengeluaran Barang (SPPB)'],
+                        ],
+                    ],
+                ]);
+        });
+
+        $this->actingAs($this->user)
+            ->post(route('bc20.pull-ceisa', $doc->id), ['nomor_aju' => $ceisaAju])
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $freshDoc = $doc->fresh();
+        $this->assertSame($ceisaAju, $freshDoc->nomor_aju);
+        $this->assertSame('123456', $freshDoc->nomor_daftar);
+        $this->assertSame('820261209998877', $freshDoc->kode_billing);
+        $this->assertSame('SPPB-040300-2026-888', $freshDoc->nomor_sppb_npe);
+        $this->assertSame('MERAH', $freshDoc->jalur);
+        $this->assertSame('BC11-8899', $freshDoc->nomor_bc11);
+        $this->assertSame('JICT', $freshDoc->kode_tps);
+        $this->assertSame('SHENZHEN TECH LTD', $freshDoc->nama_mitra_luar_negeri);
+        $this->assertEquals(42000.0, (float) $freshDoc->total_nilai);
+        $this->assertEquals(18500.0, (float) $freshDoc->total_bruto);
+        $this->assertSame($ceisaAju, $freshDoc->raw_payload['nomorAju'] ?? null);
+        $this->assertCount(1, $freshDoc->raw_payload['barang'] ?? []);
+
+        $freshShip = $shipment->fresh();
+        $this->assertTrue((bool) $freshShip->spjm_received);
+        $this->assertSame('SPJM-TICKET-99', $freshShip->spjm_ticket);
+        $this->assertTrue((bool) $freshShip->sppb_received);
+        $this->assertTrue((bool) $freshShip->npd_received);
+        $this->assertTrue((bool) $freshShip->dnp_received);
+        $this->assertTrue((bool) $freshShip->nhi_received);
+        $this->assertSame('MERAH', $freshShip->customs_channel);
+        $this->assertSame('BL-CEISA-PARALLEL-01', $freshShip->nomor_bl_awb);
+        $this->assertSame('MV NORTHERN STAR', $freshShip->nama_kapal);
+        $this->assertSame('TRAFFIC_SPPB', $freshShip->status_tahap);
+
+        foreach ([
+            'DRAFTER_05_SUBMIT_CEISA',
+            'DRAFTER_06_RECHECK_CEISA',
+            'DRAFTER_07_SUBMIT_PIB_FINAL',
+            'DRAFTER_08_BILLING_BPN',
+            'DRAFTER_09_CHANNEL_RESPONSE',
+            'DRAFTER_10_DONE',
+        ] as $stepCode) {
+            $this->assertDatabaseHas('shipment_step_logs', [
+                'shipment_id' => $shipment->id,
+                'step_code' => $stepCode,
+                'status' => \App\Models\ShipmentStepLog::STATUS_COMPLETED,
+            ]);
+        }
+
+        $this->assertDatabaseHas('shipment_events', [
+            'shipment_id' => $shipment->id,
+            'process_code' => 'CEISA_PARALLEL_PULL',
+        ]);
+        $this->assertDatabaseHas('ceisa_document_versions', [
+            'ceisa_document_id' => $doc->id,
+            'action_type' => 'CEISA_PULL',
+        ]);
+        $this->assertDatabaseHas('audit_logs', [
+            'action' => 'CEISA_PULL_SYNC',
+            'object_type' => 'CeisaDocument',
+            'object_id' => $doc->id,
+        ]);
+    }
+
+    public function test_bc30_parallel_pull_from_ceisa_updates_peb_npe_and_rejects_duplicate_or_mismatched_aju(): void
+    {
+        $this->grantCustomsPullPermissions($this->user);
+
+        $client = Client::create([
+            'code' => 'CL-PULL-30',
+            'name' => 'PT Ekspor Paralel Nusantara',
+            'npwp' => '012345678901234',
+        ]);
+
+        $bc30Aju = '00003004030020261209000111';
+        $takenAju = '00003004030020261209000999';
+        $newPeAju = '00003004030020261209000777';
+
+        CeisaDocument::create([
+            'nomor_aju' => $takenAju,
+            'jenis_dokumen' => '30',
+            'status' => 'DRAFT',
+        ]);
+
+        $bc30 = CeisaDocument::create([
+            'nomor_aju' => $bc30Aju,
+            'jenis_dokumen' => '30',
+            'kode_kantor' => '040300',
+            'status' => 'DRAFT',
+            'raw_payload' => ['header' => ['nomorAju' => $bc30Aju]],
+        ]);
+
+        $shipment = Shipment::create([
+            'project_no' => 'PRJ-PULL-BC30-01',
+            'client_id' => $client->id,
+            'ceisa_document_id' => $bc30->id,
+            'jenis_layanan' => 'EKSPORT_BC30',
+            'nomor_bl_awb' => 'BL-EXP-DRAFT-01',
+            'tgl_bl_awb' => now(),
+            'pelabuhan_muat' => 'IDTPP',
+            'pelabuhan_bongkar' => 'SGSIN',
+            'eta_date' => now()->addDays(3),
+            'status_tahap' => 'DOC_READY',
+            'created_by_user_id' => $this->user->id,
+        ]);
+
+        $this->actingAs($this->user)
+            ->get(route('bc30.show', $bc30->id))
+            ->assertStatus(200)
+            ->assertSee('Tarik Data dari CEISA (Realtime)')
+            ->assertSee(route('bc30.pull-ceisa', $bc30->id), false);
+
+        $this->actingAs($this->user)
+            ->get(route('bc30.edit', $bc30->id))
+            ->assertStatus(200)
+            ->assertSee('Tarik Data dari CEISA (Realtime)')
+            ->assertSee(route('bc30.pull-ceisa', $bc30->id), false);
+
+        // Tolak prefix BC 2.0 (000020...) di dokumen BC 3.0 & tolak duplicate nomor_aju milik dokumen lain
+        $this->actingAs($this->user)
+            ->post(route('bc30.pull-ceisa', $bc30->id), ['nomor_aju' => '00002004030020261209000555'])
+            ->assertRedirect()
+            ->assertSessionHas('error');
+
+        $this->actingAs($this->user)
+            ->post(route('bc30.pull-ceisa', $bc30->id), ['nomor_aju' => $takenAju])
+            ->assertRedirect()
+            ->assertSessionHas('error');
+
+        $this->mock(CeisaClientService::class, function ($mock) use ($newPeAju) {
+            $mock->shouldReceive('send')
+                ->once()
+                ->with('GET', '/status/' . $newPeAju, [], $newPeAju)
+                ->andReturn([
+                    'success' => true,
+                    'status_code' => 200,
+                    'data' => [
+                        'nomorAju' => $newPeAju,
+                        'jenisDokumen' => '30',
+                        'nomorDaftar' => '654321',
+                        'tanggalDaftar' => '2026-12-09',
+                        'fob' => 88000,
+                        'dataRespon' => [
+                            ['kodeRespon' => 'SPJK', 'nomorRespon' => 'SPJK-01', 'tanggalRespon' => '2026-12-09', 'keterangan' => 'Jalur Kuning SPJK'],
+                            ['kodeRespon' => 'NPD', 'nomorRespon' => 'NPD-EXP-01', 'tanggalRespon' => '2026-12-09', 'keterangan' => 'Nota Permintaan Dokumen'],
+                            ['kodeRespon' => 'NPE', 'nomorRespon' => 'NPE-040300-2026-777', 'tanggalRespon' => '2026-12-09', 'keterangan' => 'Nota Pelayanan Ekspor terbit'],
+                        ],
+                    ],
+                ]);
+        });
+
+        $this->actingAs($this->user)
+            ->post(route('bc30.pull-ceisa', $bc30->id), ['nomor_aju' => $newPeAju])
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $freshBc30 = $bc30->fresh();
+        $this->assertSame($newPeAju, $freshBc30->nomor_aju);
+        $this->assertSame('NPE', $freshBc30->status);
+        $this->assertSame('NPE-040300-2026-777', $freshBc30->nomor_sppb_npe);
+        $this->assertEquals(88000.0, (float) $freshBc30->total_nilai);
+
+        $freshShip = $shipment->fresh();
+        $this->assertSame('NPE_ISSUED', $freshShip->status_tahap);
+        $this->assertTrue((bool) $freshShip->sppb_received);
+        $this->assertTrue((bool) $freshShip->npd_received);
+    }
 }

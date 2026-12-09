@@ -148,6 +148,30 @@
                 </thead>
                 <tbody class="divide-y divide-black/5 dark:divide-white/5">
                     @forelse($shipments as $shp)
+                        @php
+                            $trafficExpensesSummary = ($shp->expenseRequests ?? collect())->sortByDesc('created_at')->map(fn ($er) => [
+                                'id' => (string) $er->id,
+                                'request_no' => (string) $er->request_no,
+                                'category' => (string) $er->category,
+                                'description' => (string) $er->description,
+                                'amount_idr' => (float) $er->amount_idr,
+                                'status' => (string) $er->status,
+                                'payee_name' => (string) ($er->payee_name ?? ''),
+                                'payee_account' => (string) ($er->payee_account ?? ''),
+                                'attachment_url' => !empty($er->attachment_path) ? route('finance.expenses.file', ['id' => $er->id, 'type' => 'attachment']) : '',
+                                'proof_url' => !empty($er->payment_proof_path) ? route('finance.expenses.file', ['id' => $er->id, 'type' => 'proof']) : '',
+                            ])->values()->all();
+                            $trafficExpensePayload = [
+                                'id' => (string) $shp->id,
+                                'project_no' => (string) ($shp->shipment_number ?? $shp->project_no ?? '-'),
+                                'bl' => (string) ($shp->nomor_bl_awb ?? $shp->bl_number ?? '-'),
+                                'client_name' => (string) ($shp->client->name ?? '-'),
+                                'vendor_name' => (string) ($shp->trucking_vendor_name ?: ($shp->shippingVendor?->name ?? '')),
+                                'finance_email' => (string) ($financeEmail ?? ''),
+                                'expenses' => $trafficExpensesSummary,
+                            ];
+                            $trafficExpensePayloadJson = htmlspecialchars(json_encode($trafficExpensePayload, JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8');
+                        @endphp
                         <tr class="hover:bg-black/[0.02] dark:hover:bg-white/[0.02] transition-colors">
                             <td class="py-3 px-4 font-mono">
                                 <span class="font-bold text-black dark:text-white">{{ $shp->shipment_number ?? $shp->project_no }}</span>
@@ -264,11 +288,24 @@
                                     </span>
                                 @endif
                             </td>
-                            <td class="py-3 px-4">
+                            <td class="py-3 px-4 space-y-1">
                                 <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold font-mono
                                     {{ $shp->status === 'DELIVERED' ? 'bg-[#34C759]/15 text-[#248A3D] dark:text-[#30D158]' : ($shp->status === 'GATE_OUT' ? 'bg-[#0284c7]/15 text-[#0284c7]' : 'bg-black/[0.06] dark:bg-white/[0.08] text-black/70 dark:text-white/70') }}">
                                     {{ $shp->status }}
                                 </span>
+                                @foreach(($shp->expenseRequests ?? collect())->sortByDesc('created_at')->take(3) as $er)
+                                    @php
+                                        $erCls = match (strtoupper((string) $er->status)) {
+                                            'PAID' => 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300',
+                                            'APPROVED' => 'bg-sky-50 text-sky-700 border-sky-200 dark:bg-sky-950/40 dark:text-sky-300',
+                                            'REJECTED' => 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300',
+                                            default => 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300',
+                                        };
+                                    @endphp
+                                    <div class="text-[10px] font-mono px-2 py-0.5 rounded border {{ $erCls }} inline-block">
+                                        {{ $er->request_no }} ({{ $er->category }}) Rp {{ number_format((float) $er->amount_idr, 0, ',', '.') }} &bull; <strong>{{ $er->status }}</strong>
+                                    </div>
+                                @endforeach
                             </td>
                             <td class="py-3 px-4 text-right whitespace-nowrap">
                                 <div class="inline-flex items-center justify-end gap-1.5">
@@ -300,7 +337,23 @@
                                         </span>
                                     @endif
 
+                                    <button type="button"
+                                            data-traffic-expense="{!! $trafficExpensePayloadJson !!}"
+                                            onclick="openTrafficExpenseModalFromBtn(this)"
+                                            class="btn-apple-tinted !h-8 !px-2.5 !text-[11px] cursor-pointer">
+                                        <i data-lucide="wallet" class="w-3.5 h-3.5"></i>
+                                        <span>Req Biaya</span>
+                                    </button>
+
                                     <x-action-menu :width="256" title="Opsi Traffic & Surat Jalan">
+                                        <button type="button"
+                                                data-traffic-expense="{!! $trafficExpensePayloadJson !!}"
+                                                onclick="openTrafficExpenseModalFromBtn(this)"
+                                                @click="open = false"
+                                                class="action-menu-item text-sky-600 dark:text-sky-400">
+                                            <i data-lucide="wallet" class="w-3.5 h-3.5 shrink-0"></i>
+                                            <span>Ajukan Biaya ke Finance</span>
+                                        </button>
                                         <button type="button"
                                                 data-shipment-id="{{ $shp->id }}"
                                                 data-shipment-number="{{ $shp->shipment_number ?? $shp->project_no }}"
@@ -1489,7 +1542,185 @@ function openTrafficEmailModal(shipmentId, shipmentNumber, vesselName, clientEma
     </div>
 </div>
 
+<!-- Modal Pengajuan Biaya Operasional Traffic ke Finance (Tercatat sbg Pengeluaran & Approval Finance) -->
+<div id="modal-traffic-expense-request" class="hidden fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6">
+    <div onclick="document.getElementById('modal-traffic-expense-request').classList.add('hidden')" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
+    <div class="relative z-10 w-full sm:max-w-[94vw] lg:max-w-3xl max-h-[94vh] overflow-y-auto rounded-t-[28px] sm:rounded-[24px] bg-white dark:bg-[#1C1C1E] border border-black/10 dark:border-white/10 shadow-2xl p-5 sm:p-6 pb-24 sm:pb-6 text-[13px] space-y-4">
+        <div class="w-12 h-1.5 bg-black/10 dark:bg-white/10 rounded-full mx-auto mb-2 sm:hidden"></div>
+        <div class="flex items-center justify-between pb-3 border-b border-black/5 dark:border-white/5">
+            <div>
+                <h3 class="text-[16px] font-bold text-black dark:text-white flex items-center gap-2">
+                    <i data-lucide="wallet" class="w-5 h-5 text-[#0284c7]"></i>
+                    <span>Ajukan Biaya Operasional Traffic ke Finance</span>
+                </h3>
+                <p id="traffic_exp_proj_label" class="text-[11px] text-black/50 dark:text-white/50 mt-0.5">-</p>
+            </div>
+            <button type="button" onclick="document.getElementById('modal-traffic-expense-request').classList.add('hidden')" class="p-1 rounded-[8px] text-black/40 dark:text-white/40 hover:text-black dark:hover:text-white cursor-pointer">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+        </div>
+
+        <div id="traffic_exp_history" class="space-y-2 empty:hidden"></div>
+
+        <form id="form-traffic-expense" action="" method="POST" enctype="multipart/form-data" class="space-y-3.5 pt-2 border-t border-black/5 dark:border-white/5">
+            @csrf
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                    <label class="block font-semibold text-black dark:text-white mb-1 text-[12px]">Kategori Biaya Operasional *</label>
+                    <select id="traffic_exp_category" name="category" required class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-black dark:text-white text-xs">
+                        <option value="TRUCKING">Trucking / Armada Angkut</option>
+                        <option value="LOLO">LOLO (Lift On / Lift Off)</option>
+                        <option value="STG">STG (Storage / Penumpukan TPS)</option>
+                        <option value="BHDL">BHDL (Behandle / Pemeriksaan Fisik)</option>
+                        <option value="TKC">TKC / Gerak Kontainer</option>
+                        <option value="UANG_JALAN">Uang Jalan Supir / Lapangan</option>
+                        <option value="DEMURRAGE">Demurrage / Detention Pelayaran</option>
+                        <option value="KARANTINA">Biaya Karantina / Instansi</option>
+                        <option value="OTHER">Biaya Operasional Traffic Lainnya</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block font-semibold text-black dark:text-white mb-1 text-[12px]">Nominal Pengajuan (IDR) *</label>
+                    <input type="number" step="1" min="1" id="traffic_exp_amount" name="amount_idr" required placeholder="Contoh: 850000" class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-black dark:text-white font-mono text-xs">
+                </div>
+            </div>
+
+            <div>
+                <label class="block font-semibold text-black dark:text-white mb-1 text-[12px]">Uraian / Keterangan Pengeluaran *</label>
+                <input type="text" id="traffic_exp_description" name="description" required placeholder="Contoh: Biaya LOLO & Penumpukan TPS Pelabuhan Priok 1x40HC" class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-black dark:text-white text-xs">
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                    <label class="block font-semibold text-black dark:text-white mb-1 text-[12px]">Vendor / Supir / Penerima Transfer</label>
+                    <input type="text" id="traffic_exp_payee" name="payee_name" placeholder="Contoh: PT Depo Nusantara / Supir Budi" class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-black dark:text-white text-xs">
+                </div>
+                <div>
+                    <label class="block font-semibold text-black dark:text-white mb-1 text-[12px]">Bank &amp; No. Rekening Tujuan</label>
+                    <input type="text" id="traffic_exp_account" name="payee_account" placeholder="Contoh: BCA 1234567890 a.n PT Depo" class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-black dark:text-white font-mono text-xs">
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                    <label class="block font-semibold text-black dark:text-white mb-1 text-[12px]">Lampiran Bon / Invoice TPS / SJ (PDF/JPG/PNG)</label>
+                    <input type="file" name="attachment" accept=".pdf,.jpg,.jpeg,.png" class="w-full text-xs text-black/70 dark:text-white/70">
+                </div>
+                <div>
+                    <label class="block font-semibold text-black dark:text-white mb-1 text-[12px]">CC Email Tambahan (Opsional)</label>
+                    <input type="text" name="cc_emails" placeholder="ops@perusahaan.co.id" class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-black dark:text-white font-mono text-xs">
+                </div>
+            </div>
+
+            <div class="pt-3 border-t border-black/5 dark:border-white/5 flex items-center justify-between gap-2">
+                <span class="text-[11px] text-black/50 dark:text-white/50">Otomatis masuk antrian Finance &rarr; Jurnal &rarr; Rekap Pengeluaran Proyek &amp; PnL setelah dicairkan.</span>
+                <div class="flex gap-2 shrink-0">
+                    <button type="button" onclick="document.getElementById('modal-traffic-expense-request').classList.add('hidden')" class="btn-apple-gray !h-9 text-[12px] cursor-pointer">Batal</button>
+                    <button type="submit" class="btn-apple-filled !h-9 text-[12px] cursor-pointer">Kirim Req Biaya ke Finance</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
 <script>
+function openTrafficExpenseModalFromBtn(btn) {
+    const raw = btn.getAttribute('data-traffic-expense');
+    if (!raw) return;
+    openTrafficExpenseModal(JSON.parse(raw));
+}
+
+function openTrafficExpenseModal(payload) {
+    const p = payload || {};
+    const form = document.getElementById('form-traffic-expense');
+    const modal = document.getElementById('modal-traffic-expense-request');
+    if (!form || !modal) return;
+
+    form.action = `/core/traffic/${p.id}/expense-request`;
+    const labelEl = document.getElementById('traffic_exp_proj_label');
+    if (labelEl) {
+        const finInfo = p.finance_email ? ` • Email Finance: ${p.finance_email}` : '';
+        labelEl.textContent = `Proyek: ${p.project_no || '-'} • B/L: ${p.bl || '-'} • Importir: ${p.client_name || '-'}${finInfo}`;
+    }
+
+    const payeeEl = document.getElementById('traffic_exp_payee');
+    const amountEl = document.getElementById('traffic_exp_amount');
+    const descEl = document.getElementById('traffic_exp_description');
+    const accEl = document.getElementById('traffic_exp_account');
+    if (payeeEl) payeeEl.value = p.vendor_name || '';
+    if (amountEl) amountEl.value = '';
+    if (descEl) descEl.value = '';
+    if (accEl) accEl.value = '';
+
+    const histEl = document.getElementById('traffic_exp_history');
+    if (histEl) {
+        histEl.replaceChildren();
+        const items = Array.isArray(p.expenses) ? p.expenses : [];
+        if (items.length > 0) {
+            const title = document.createElement('div');
+            title.className = 'text-xs font-bold text-slate-800 dark:text-slate-100';
+            title.textContent = 'Riwayat Pengajuan Biaya Traffic ke Finance';
+            histEl.appendChild(title);
+
+            items.forEach((item) => {
+                const row = document.createElement('div');
+                row.className = 'rounded-xl bg-black/[0.02] dark:bg-white/[0.03] border border-black/[0.06] dark:border-white/[0.08] p-2.5 flex flex-wrap items-center justify-between gap-2 text-xs';
+
+                const left = document.createElement('div');
+                const topLine = document.createElement('div');
+                topLine.className = 'font-mono font-bold text-slate-800 dark:text-slate-100';
+                topLine.textContent = `${item.request_no} (${item.category}) • Rp ${Number(item.amount_idr || 0).toLocaleString('id-ID')}`;
+                const subLine = document.createElement('div');
+                subLine.className = 'text-[11px] text-slate-500 dark:text-slate-400';
+                const payeeTxt = item.payee_name ? ` • Penerima: ${item.payee_name}` : '';
+                subLine.textContent = `${item.description || '-'}${payeeTxt}`;
+                left.appendChild(topLine);
+                left.appendChild(subLine);
+
+                const right = document.createElement('div');
+                right.className = 'flex items-center gap-1.5';
+                const badge = document.createElement('span');
+                badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-mono font-bold ' +
+                    (item.status === 'PAID'
+                        ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300'
+                        : (item.status === 'APPROVED'
+                            ? 'bg-sky-100 text-sky-700 dark:bg-sky-950/50 dark:text-sky-300'
+                            : (item.status === 'REJECTED'
+                                ? 'bg-rose-100 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300'
+                                : 'bg-amber-100 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300')));
+                badge.textContent = item.status;
+                right.appendChild(badge);
+
+                if (item.attachment_url) {
+                    const aAtt = document.createElement('a');
+                    aAtt.href = item.attachment_url;
+                    aAtt.target = '_blank';
+                    aAtt.rel = 'noopener noreferrer';
+                    aAtt.className = 'px-2 py-0.5 rounded bg-sky-100 text-[#0284c7] font-mono text-[10px] hover:underline';
+                    aAtt.textContent = 'Lampiran ↓';
+                    right.appendChild(aAtt);
+                }
+                if (item.proof_url) {
+                    const aProof = document.createElement('a');
+                    aProof.href = item.proof_url;
+                    aProof.target = '_blank';
+                    aProof.rel = 'noopener noreferrer';
+                    aProof.className = 'px-2 py-0.5 rounded bg-emerald-100 text-emerald-700 font-mono text-[10px] hover:underline';
+                    aProof.textContent = 'Bukti Bayar ↓';
+                    right.appendChild(aProof);
+                }
+
+                row.appendChild(left);
+                row.appendChild(right);
+                histEl.appendChild(row);
+            });
+        }
+    }
+
+    modal.classList.remove('hidden');
+    if (window.lucide) window.lucide.createIcons();
+}
+
 function openCustomsStatusModal(actionUrl, projectNo, currentChannel) {
     var form = document.getElementById('form-customs-status');
     var modal = document.getElementById('modalCustomsStatus');

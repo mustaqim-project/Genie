@@ -199,8 +199,14 @@
                             $rembes = (float) $activeInvs->where('invoice_type', 'REMBES')->sum('total_tagihan_idr');
                             $hpp = (float) $activeInvs->sum('hpp_idr');
                             $doCost = (float) ($shipment->biaya_tebus_do_idr ?? 0)
-                                + (float) $shipment->doPaymentRequests->where('status', 'PAID')->sum('amount_idr');
-                            $opsCost = (float) $shipment->operationCosts->sum('amount')
+                                + (float) $shipment->doPaymentRequests
+                                    ->where('status', 'PAID')
+                                    ->where('payment_option', \App\Models\DoPaymentRequest::OPTION_FINANCE_PAY)
+                                    ->sum('amount_idr');
+                            $paidExpNos = $shipment->expenseRequests->where('status', 'PAID')->pluck('request_no')->filter()->all();
+                            $opsCost = (float) $shipment->operationCosts
+                                ->reject(fn ($oc) => strtoupper((string) $oc->cost_category) === 'REFUND' || $oc->isGeneratedFromExpenseNos($paidExpNos))
+                                ->sum('amount')
                                 + (float) $shipment->expenseRequests->where('status', 'PAID')->sum('amount_idr')
                                 + (float) $shipment->vendorBills->whereIn('status', ['APPROVED', 'PARTIAL', 'PAID'])->sum('amount');
                             $totCost = $hpp + $doCost + $opsCost;

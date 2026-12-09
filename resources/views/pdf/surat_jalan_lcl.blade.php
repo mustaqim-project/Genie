@@ -29,7 +29,7 @@
 </head>
 <body>
 
-    @php($company = \App\Support\CompanyProfile::get())
+    <?php $company = \App\Support\CompanyProfile::get(); ?>
     <table class="header-table">
         <tr>
             <td style="width: 55%;">
@@ -126,12 +126,12 @@
         </tbody>
     </table>
 
-    @php
+    <?php
         $dtLcl = \App\Models\DocumentTemplate::getTemplate('SJ_LCL_DEFAULT', 'traffic');
         $termsLcl = $dtLcl?->terms_and_conditions ?? '1. Jumlah koli, kemasan, dan tanda marking kargo wajib dicocokkan dengan delivery note sebelum serah terima kargo. 2. Kargo parsial ditimbang dan dihitung ulang di gudang CFS penimbunan sementara. 3. Lembar stempel penerima menjadi bukti sah penyerahan kargo freight forwarder.';
         $signeeLcl = $dtLcl?->signee_name ?? \App\Models\SystemSetting::get('surat_jalan_signee_name', 'Bambang Wijaya (Manager Ops Lapangan)');
         $phoneLcl = $dtLcl?->emergency_phone ?? \App\Models\SystemSetting::get('surat_jalan_emergency_phone', '+62 811-3322-1100');
-    @endphp
+    ?>
 
     <div style="background: #fffbeb; border: 1px solid #fef3c7; padding: 6px 10px; border-radius: 4px; font-size: 8.5px; color: #92400e; margin-bottom: 8px;">
         <b>SYARAT &amp; KETENTUAN PENGIRIMAN KARGO LCL / UDARA:</b><br>

@@ -89,7 +89,7 @@ class EmailCenterService
         $messageId = $this->generateMessageId($account->email_address);
         $threadId = !empty($payload['thread_id']) ? (string) $payload['thread_id'] : (string) Str::uuid();
 
-        [$linkType, $linkId, $linkedModule] = $this->resolveContextualLink($payload, $subject, $plainText);
+        [$linkType, $linkId, $linkedModule] = $this->resolveContextualLink($payload, $subject, $plainText, $account->code);
 
         $emailMessage = DB::transaction(function () use (
             $user, $account, $folder, $status, $messageId, $threadId, $payload,
@@ -117,7 +117,9 @@ class EmailCenterService
                 'body_text' => $plainText,
                 'snippet' => Str::limit($plainText, 200),
                 'is_read' => true,
-                'has_attachments' => count($uploadedFiles) > 0,
+                'has_attachments' => count($uploadedFiles) > 0
+                    || !empty($payload['stored_attachments'])
+                    || !empty($payload['raw_attachments']),
                 'linked_module' => $linkedModule,
                 'linkable_type' => $linkType,
                 'linkable_id' => $linkId,
@@ -126,6 +128,7 @@ class EmailCenterService
             ]);
 
             $this->storeUploadedAttachments($msg, $account, $uploadedFiles);
+            $this->storeExtraPayloadAttachments($msg, $account, $payload);
 
             return $msg->fresh('attachments');
         });
@@ -626,6 +629,72 @@ class EmailCenterService
     }
 
     /**
+     * Lampirkan berkas tersimpan di Storage (stored_attachments) dan konten biner (raw_attachments).
+     */
+    protected function storeExtraPayloadAttachments(EmailMessage $message, EmailAccount $account, array $payload): void
+    {
+        $dir = 'email-attachments/' . $account->code . '/' . now()->format('Ym');
+
+        foreach ((array) ($payload['stored_attachments'] ?? []) as $item) {
+            if (!is_array($item) || empty($item['path'])) {
+                continue;
+            }
+            $disk = (string) ($item['disk'] ?? 'private');
+            $srcPath = ltrim((string) $item['path'], '/\\');
+            if (str_contains($srcPath, '..') || !Storage::disk($disk)->exists($srcPath)) {
+                continue;
+            }
+            $content = Storage::disk($disk)->get($srcPath);
+            $size = strlen($content);
+            if ($size === 0 || $size > self::MAX_ATTACHMENT_BYTES) {
+                continue;
+            }
+            $rawName = (string) ($item['filename'] ?? basename($srcPath));
+            $safeName = Str::limit(preg_replace('/[^A-Za-z0-9._-]/', '_', basename($rawName)) ?: 'attachment.bin', 140, '');
+            $destPath = $dir . '/' . Str::uuid() . '_' . $safeName;
+            Storage::disk('private')->put($destPath, $content);
+
+            $mime = (string) ($item['mime_type'] ?? '');
+            if ($mime === '') {
+                $mime = Storage::disk($disk)->mimeType($srcPath) ?: 'application/octet-stream';
+            }
+
+            EmailAttachment::create([
+                'email_message_id' => $message->id,
+                'filename' => $safeName,
+                'mime_type' => $mime,
+                'size_bytes' => $size,
+                'storage_disk' => 'private',
+                'storage_path' => $destPath,
+            ]);
+        }
+
+        foreach ((array) ($payload['raw_attachments'] ?? []) as $item) {
+            if (!is_array($item) || !isset($item['content']) || $item['content'] === '') {
+                continue;
+            }
+            $content = (string) $item['content'];
+            $size = strlen($content);
+            if ($size > self::MAX_ATTACHMENT_BYTES) {
+                continue;
+            }
+            $rawName = (string) ($item['filename'] ?? 'document.pdf');
+            $safeName = Str::limit(preg_replace('/[^A-Za-z0-9._-]/', '_', basename($rawName)) ?: 'document.pdf', 140, '');
+            $destPath = $dir . '/' . Str::uuid() . '_' . $safeName;
+            Storage::disk('private')->put($destPath, $content);
+
+            EmailAttachment::create([
+                'email_message_id' => $message->id,
+                'filename' => $safeName,
+                'mime_type' => (string) ($item['mime_type'] ?? 'application/pdf'),
+                'size_bytes' => $size,
+                'storage_disk' => 'private',
+                'storage_path' => $destPath,
+            ]);
+        }
+    }
+
+    /**
      * @return array<int, string>
      */
     public function normalizeEmailList(mixed $input): array
@@ -690,6 +759,10 @@ class EmailCenterService
     {
         if (!empty($payload['linkable_type']) && !empty($payload['linkable_id'])) {
             return [(string) $payload['linkable_type'], (string) $payload['linkable_id'], $payload['linked_module'] ?? $fallbackModule];
+        }
+
+        if (!empty($payload['shipment_id'])) {
+            return [Shipment::class, (string) $payload['shipment_id'], $payload['linked_module'] ?? ($fallbackModule ?: 'document')];
         }
 
         $haystack = $subject . ' ' . $bodyText;

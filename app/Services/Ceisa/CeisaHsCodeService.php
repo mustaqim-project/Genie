@@ -1643,6 +1643,19 @@ class CeisaHsCodeService
             'status_tahap' => 'DRAFT_REVIEW',
         ]);
 
+        try {
+            $kpi = app(\App\Services\Shipment\WorkflowStepKpiService::class);
+            $actorId = auth()->id() ? (string) auth()->id() : null;
+            $kpi->completeStep(
+                $shipment,
+                \App\Models\ShipmentStepLog::TRACK_DRAFTER,
+                'DRAFTER_02_INPUT_GENERATE_PIB',
+                $actorId,
+                "Draft BC {$doc->jenis_dokumen} ({$doc->nomor_aju}) digenerate."
+            );
+        } catch (\Throwable) {
+        }
+
         // Jalankan Pre-Flight Check Skema secara otomatis
         try {
             $schemaCheck = $this->documentService->checkSchema($doc);

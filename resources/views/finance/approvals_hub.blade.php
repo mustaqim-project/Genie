@@ -86,7 +86,30 @@
                         <tr>
                             <td class="p-3 font-mono font-bold">{{ $exp->request_no }}</td>
                             <td class="p-3">{{ $exp->requester_division }} @if($exp->shipment) • <span class="font-mono text-[#0284c7]">{{ $exp->shipment->project_no }}</span> @endif</td>
-                            <td class="p-3"><strong>{{ $exp->category }}</strong> — {{ $exp->description }}</td>
+                            <td class="p-3">
+                                <div><strong>{{ $exp->category }}</strong> — {{ $exp->description }}</div>
+                                @if(!empty($exp->payee_name) || !empty($exp->payee_account))
+                                    <div class="text-[11px] text-slate-500 mt-0.5 font-mono">
+                                        {{ $exp->payee_name ?: '-' }} @if(!empty($exp->payee_account)) &bull; {{ $exp->payee_account }} @endif
+                                    </div>
+                                @endif
+                                @if(!empty($exp->attachment_path) || !empty($exp->payment_proof_path))
+                                    <div class="mt-1 flex flex-wrap items-center gap-1.5 text-[10px] font-mono">
+                                        @if(!empty($exp->attachment_path))
+                                            <a href="{{ route('finance.expenses.file', ['id' => $exp->id, 'type' => 'attachment']) }}" target="_blank" rel="noopener noreferrer"
+                                               class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-sky-100 dark:bg-sky-950/50 text-[#0284c7] dark:text-sky-300 hover:underline font-semibold">
+                                                <span>Lampiran &darr;</span>
+                                            </a>
+                                        @endif
+                                        @if(!empty($exp->payment_proof_path))
+                                            <a href="{{ route('finance.expenses.file', ['id' => $exp->id, 'type' => 'proof']) }}" target="_blank" rel="noopener noreferrer"
+                                               class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-100 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 hover:underline font-semibold">
+                                                <span>Bukti Bayar &darr;</span>
+                                            </a>
+                                        @endif
+                                    </div>
+                                @endif
+                            </td>
                             <td class="p-3 text-right font-mono font-bold tabular-nums">Rp {{ number_format((float) $exp->amount_idr, 0, ',', '.') }}</td>
                             <td class="p-3"><span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 dark:bg-white/10">{{ $exp->status }}</span></td>
                             <td class="p-3 text-right space-x-1">
@@ -127,8 +150,36 @@
                 @forelse($doPayments as $dp)
                     <div class="p-3.5 flex items-center justify-between gap-2">
                         <div>
-                            <div class="font-mono font-bold">{{ $dp->request_no }} • Rp {{ number_format((float) $dp->amount_idr, 0, ',', '.') }}</div>
-                            <div class="text-[11px] text-slate-500">{{ $dp->payment_option === 'CLIENT_PAY' ? 'Opsi 2: Client Direct' : 'Opsi 1: Bayar Finance' }} • Status: <strong>{{ $dp->status }}</strong></div>
+                            <div class="font-mono font-bold flex flex-wrap items-center gap-1.5">
+                                <span>{{ $dp->request_no }} • Rp {{ number_format((float) $dp->amount_idr, 0, ',', '.') }}</span>
+                                @if($dp->is_extension)
+                                    <span class="px-1.5 py-0.5 rounded bg-purple-100 dark:bg-purple-950/50 text-purple-700 dark:text-purple-300 text-[10px] font-bold">PERPANJANG DO</span>
+                                @endif
+                            </div>
+                            <div class="text-[11px] text-slate-500">
+                                {{ $dp->payment_option === 'CLIENT_PAY' ? 'Opsi 2: Client Direct' : 'Opsi 1: Bayar Finance' }} • Status: <strong>{{ $dp->status }}</strong>
+                            </div>
+                            @if($dp->payment_option === 'CLIENT_PAY' || !empty($dp->paid_by_remark))
+                                <div class="mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-100 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 text-[10px] font-bold">
+                                    <span>REMARK: {{ $dp->paid_by_remark ?: 'DO DIBAYAR LANGSUNG OLEH CUSTOMER' }}</span>
+                                </div>
+                            @endif
+                            @if(!empty($dp->invoice_file_path) || !empty($dp->proof_file_path))
+                                <div class="mt-1.5 flex flex-wrap items-center gap-1.5 text-[10px] font-mono">
+                                    @if(!empty($dp->invoice_file_path))
+                                        <a href="{{ route('finance.do-payments.file', ['id' => $dp->id, 'type' => 'invoice']) }}" target="_blank" rel="noopener noreferrer"
+                                           class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-sky-100 dark:bg-sky-950/50 text-[#0284c7] dark:text-sky-300 hover:underline font-semibold">
+                                            <span>Invoice DO &darr;</span>
+                                        </a>
+                                    @endif
+                                    @if(!empty($dp->proof_file_path))
+                                        <a href="{{ route('finance.do-payments.file', ['id' => $dp->id, 'type' => 'proof']) }}" target="_blank" rel="noopener noreferrer"
+                                           class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-100 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 hover:underline font-semibold">
+                                            <span>Bukti Transfer &darr;</span>
+                                        </a>
+                                    @endif
+                                </div>
+                            @endif
                         </div>
                         @if($dp->status !== 'PAID')
                             <form action="{{ route('finance.do-payments.pay', $dp->id) }}" method="POST" enctype="multipart/form-data" class="flex items-center gap-1">

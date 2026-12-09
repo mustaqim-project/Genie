@@ -173,6 +173,26 @@ class ShipmentWorkflowService
         // Otomatis inisialisasi data Delivery Order (DO) untuk proyek PIB & PEB
         $this->ensureDoInitializedForShipment($shipment);
 
+        // Inisialisasi pencatatan KPI per step (Tim Dok Drafter 11 Step + Tim DO 9 Step)
+        try {
+            $kpi = app(WorkflowStepKpiService::class);
+            $kpi->ensureInitialized($shipment);
+            $actor = $userId ? (string) $userId : (auth()->id() ? (string) auth()->id() : null);
+            $kycComplete = (bool) ($client->legal_completeness['is_complete'] ?? false);
+            if ($kycComplete) {
+                $kpi->completeStep($shipment, \App\Models\ShipmentStepLog::TRACK_DRAFTER, 'DRAFTER_01_LEGAL_CUSTOMER', $actor, 'Legalitas customer lengkap (NIB, NPWP, KTP, Surat Kuasa).');
+            } else {
+                $kpi->startStep($shipment, \App\Models\ShipmentStepLog::TRACK_DRAFTER, 'DRAFTER_01_LEGAL_CUSTOMER', $actor, 'Menunggu kelengkapan legalitas customer.');
+                $kpi->startStep($shipment, \App\Models\ShipmentStepLog::TRACK_DRAFTER, 'DRAFTER_02_INPUT_GENERATE_PIB', $actor);
+            }
+            if (!empty($shipment->nomor_bl_awb)) {
+                $kpi->completeStep($shipment, \App\Models\ShipmentStepLog::TRACK_DO, 'DO_01_INTAKE_DRAFT', $actor, 'Draft impor & B/L masuk ke antrean DO.');
+            } else {
+                $kpi->startStep($shipment, \App\Models\ShipmentStepLog::TRACK_DO, 'DO_01_INTAKE_DRAFT', $actor);
+            }
+        } catch (\Throwable) {
+        }
+
         return $shipment;
     }
 
@@ -1008,8 +1028,12 @@ class ShipmentWorkflowService
      * 7. TIM DO: Kirim Permintaan Invoice Pelayaran Otomatis via Email
      * AUDIT-HIGH-02: Mendukung pemanggilan fleksibel (email eksplisit & catatan permohonan)
      */
-    public function sendVendorEmailForDo(Shipment $shipment, ?string $recipientOrNotes = null, ?string $customNotes = null): array
-    {
+    public function sendVendorEmailForDo(
+        Shipment $shipment,
+        ?string $recipientOrNotes = null,
+        ?string $customNotes = null,
+        array $options = []
+    ): array {
         $vendor = $shipment->vendor ?? $shipment->shippingVendor;
         $company = SystemSetting::get('company_profile', []);
         $companyName = $company['name'] ?? 'PT AGUNG TRANS SOLUSINDO';
@@ -1036,9 +1060,14 @@ class ShipmentWorkflowService
         $vendorName = $vendor?->name ?? 'Pelayaran / Shipping Line';
         $clientName = $shipment->client?->name ?? 'Klien';
 
-        // Format Konten Email Permintaan Invoice Pelayaran
-        $subject = "URGENT: Permintaan Invoice THC & DO Release - BL No: {$shipment->nomor_bl_awb} - {$clientName}";
-        $body = "Kepada Yth. Tim Finance & Rilis DO {$vendorName},\n\n"
+        // Format Konten Email Permintaan Invoice Pelayaran (bisa di-override per pengiriman)
+        $defaultSubject = "URGENT: Permintaan Invoice THC & DO Release - BL No: {$shipment->nomor_bl_awb} - {$clientName}";
+        $customSubject = isset($options['subject']) ? trim((string) $options['subject']) : '';
+        $subject = $customSubject !== '' ? $customSubject : $defaultSubject;
+
+        $customBody = isset($options['body']) ? trim((string) $options['body']) : '';
+        $hasCustomBody = $customBody !== '';
+        $defaultBody = "Kepada Yth. Tim Finance & Rilis DO {$vendorName},\n\n"
               . "Dengan hormat,\n"
               . "Kami dari {$companyName} (PPJK Resmi) memohon rincian invoice tagihan pelayaran (Ocean Freight, THC, Cleaning, dan DO Fee) untuk pengapalan berikut:\n\n"
               . "- No. B/L : {$shipment->nomor_bl_awb}\n"
@@ -1052,18 +1081,44 @@ class ShipmentWorkflowService
               . "Salam,\n"
               . "Tim Delivery Order (DO) - {$companyName}\n"
               . "Hotline Operasional: {$companyPhone}";
+        $body = $hasCustomBody ? $customBody : $defaultBody;
+
+        $rawCc = $options['cc'] ?? [];
+        if (is_string($rawCc)) {
+            $rawCc = preg_split('/[\s,;]+/', trim($rawCc), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        }
+        $ccList = [];
+        foreach ((array) $rawCc as $ccItem) {
+            $ccEmail = strtolower(trim((string) $ccItem));
+            if ($ccEmail !== '' && filter_var($ccEmail, FILTER_VALIDATE_EMAIL) && $ccEmail !== strtolower((string) $recipient)) {
+                $ccList[] = $ccEmail;
+            }
+        }
+        $ccList = array_values(array_unique($ccList));
 
         $shipment->update([
             'status_do' => 'EMAIL_SENT',
-            'do_email_sent_at' => now(),
             'do_email_recipient' => $recipient,
             'status_tahap' => 'DO_PROCESSING',
         ]);
 
         // Kirim email riil via Mailable melalui akun email DO (FIX-10 + Email Center Isolation)
+        $emailSent = false;
+        $emailError = null;
         try {
             $mailer = \App\Services\DivisionMailService::getMailer('do');
-            $mailer->to($recipient)->send(new \App\Mail\VendorDoRequestMail($shipment, $notes));
+            $pending = $mailer->to($recipient);
+            if (!empty($ccList)) {
+                $pending->cc($ccList);
+            }
+            $pending->send(new \App\Mail\VendorDoRequestMail(
+                $shipment,
+                $notes,
+                $subject,
+                $hasCustomBody ? $body : null
+            ));
+            $emailSent = true;
+            $shipment->update(['do_email_sent_at' => now()]);
 
             if (\Illuminate\Support\Facades\Schema::hasTable('email_messages')) {
                 app(\App\Services\Email\EmailCenterService::class)->mirrorOutboundHistory(
@@ -1077,14 +1132,18 @@ class ShipmentWorkflowService
                 );
             }
         } catch (\Throwable $e) {
-            \Illuminate\Support\Facades\Log::warning("Gagal mengirim email permintaan DO ke vendor {$recipient}: " . $e->getMessage());
+            $emailError = $e->getMessage();
+            \Illuminate\Support\Facades\Log::warning("Gagal mengirim email permintaan DO ke vendor {$recipient}: " . $emailError);
         }
 
         return [
             'recipient' => $recipient,
+            'cc' => $ccList,
             'subject' => $subject,
             'body' => $body,
-            'sent_at' => now()->format('d/m/Y H:i:s'),
+            'email_sent' => $emailSent,
+            'email_error' => $emailError,
+            'sent_at' => $emailSent ? now()->format('d/m/Y H:i:s') : null,
         ];
     }
 
@@ -1108,15 +1167,58 @@ class ShipmentWorkflowService
             'status_tahap' => 'DO_RELEASED', // Diteruskan ke Tim Traffic
         ]);
 
-        // Tandai dokumen DO_ORIGINAL sebagai UPLOADED & VERIFIED
-        $doc = $shipment->documents()->where('jenis_dokumen', 'DO_ORIGINAL')->first();
-        if ($doc) {
-            $doc->update([
+        // Simpan / perbarui dokumen DO_ORIGINAL (buat otomatis bila slot belum ada agar file Valid DO tidak hilang)
+        $ext = $doFilePath ? strtolower(pathinfo($doFilePath, PATHINFO_EXTENSION) ?: 'pdf') : 'pdf';
+        $safeDoNo = preg_replace('/[^A-Za-z0-9._-]/', '_', $nomorDo) ?: date('Ymd');
+        \App\Models\ShipmentDocument::updateOrCreate(
+            [
+                'shipment_id' => $shipment->id,
+                'jenis_dokumen' => 'DO_ORIGINAL',
+            ],
+            [
                 'status' => 'VERIFIED',
-                'nama_file' => 'DO_' . $nomorDo . '.pdf',
-                'file_path' => $doFilePath ?? $doc->file_path,
+                'nama_file' => 'DO_' . $safeDoNo . '.' . $ext,
+                'file_path' => $doFilePath ?? ($shipment->documents()->where('jenis_dokumen', 'DO_ORIGINAL')->value('file_path')),
                 'verified_at' => now(),
+                'is_current' => true,
+            ]
+        );
+
+        // Catat juga ke do_documents kategori VALID_DO bila berkas fisik diunggah
+        if ($doFilePath && Schema::hasTable('do_documents')) {
+            try {
+                \App\Models\DoDocument::create([
+                    'shipment_id' => $shipment->id,
+                    'title' => "Valid DO Resmi ({$nomorDo})",
+                    'doc_category' => \App\Models\DoDocument::CATEGORY_VALID_DO,
+                    'original_filename' => basename($doFilePath),
+                    'file_path' => $doFilePath,
+                    'mime_type' => $ext === 'pdf' ? 'application/pdf' : ('image/' . ($ext === 'jpg' ? 'jpeg' : $ext)),
+                    'file_size_kb' => Storage::disk('private')->exists($doFilePath)
+                        ? (int) max(1, round(Storage::disk('private')->size($doFilePath) / 1024))
+                        : 1,
+                    'uploaded_by_user_id' => auth()->id(),
+                ]);
+            } catch (\Throwable) {
+            }
+        }
+
+        // Catat event & KPI DO Step 7 (Upload Valid DO) & Step 8 (Done) -> buka Step 9 (Monitor & Perpanjang)
+        try {
+            \App\Models\ShipmentEvent::create([
+                'shipment_id' => $shipment->id,
+                'process_code' => 'DO_RELEASED',
+                'from_status' => $shipment->status_tahap ?? 'DO_PROCESSING',
+                'to_status' => 'DO_RELEASED',
+                'actor_id' => auth()->id(),
+                'note' => "Valid DO No. {$nomorDo} diunggah & dirilis (Berlaku s/d " . Carbon::parse($doExpiredAt ?? now()->addDays(7))->format('d/m/Y') . ').',
+                'created_at' => now(),
             ]);
+            $kpi = app(WorkflowStepKpiService::class);
+            $actorId = auth()->id() ? (string) auth()->id() : null;
+            $kpi->completeStep($shipment, \App\Models\ShipmentStepLog::TRACK_DO, 'DO_07_UPLOAD_VALID_DO', $actorId, "Upload Valid DO No. {$nomorDo}.");
+            $kpi->completeStep($shipment, \App\Models\ShipmentStepLog::TRACK_DO, 'DO_08_DONE', $actorId, 'Proses DO selesai dirilis ke Traffic.');
+        } catch (\Throwable) {
         }
 
         // Email Automation Hook (DO Released: masuk antrian approval atau langsung kirim sesuai setting rule)
@@ -1235,9 +1337,9 @@ class ShipmentWorkflowService
             $quotationId = null;
             $lineItems = [];
 
-            // 1. Talangan Pabean dari CeisaDocument (jika ada total_billing)
+            // 1. Talangan Pabean dari CeisaDocument (hanya bila BUKAN dibayar langsung oleh customer)
             $ceisaDoc = $shipment->ceisaDocument;
-            if ($ceisaDoc && (float) ($ceisaDoc->total_billing ?? 0) > 0) {
+            if ($ceisaDoc && (float) ($ceisaDoc->total_billing ?? 0) > 0 && ($shipment->billing_payment_by ?? 'FINANCE') !== 'CUSTOMER') {
                 $amt = (float) $ceisaDoc->total_billing;
                 $talanganPabean += $amt;
                 $lineItems[] = [
@@ -1647,6 +1749,16 @@ class ShipmentWorkflowService
         // Tetapkan PIC 11 Pos & otomatis buat antrian Delivery Order (DO)
         $this->autoAssignPics($shipment);
         $this->ensureDoInitializedForShipment($shipment);
+
+        try {
+            $kpi = app(WorkflowStepKpiService::class);
+            $kpi->ensureInitialized($shipment);
+            $actor = auth()->id() ? (string) auth()->id() : null;
+            if ($client && ($client->legal_completeness['is_complete'] ?? false)) {
+                $kpi->completeStep($shipment, \App\Models\ShipmentStepLog::TRACK_DRAFTER, 'DRAFTER_01_LEGAL_CUSTOMER', $actor, 'Legalitas customer lengkap.');
+            }
+        } catch (\Throwable) {
+        }
 
         return $shipment;
     }

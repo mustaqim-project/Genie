@@ -296,7 +296,24 @@
             <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
         </a>
     </div>
+
+    {{-- Step 5 -> 6 -> 7: Alur Dua Tahap Submit CEISA, Cek Ulang Kesesuaian & Submit PIB Final --}}
+    @include('bc20.components.ceisa_two_stage_control', [
+        'doc' => $bc20,
+        'shipment' => $shipment,
+        'docLabel' => 'PIB',
+        'verifyRouteName' => 'bc20.verify-submission',
+        'finalRouteName' => 'bc20.submit-final',
+    ])
     @endif
+
+    {{-- Tarik Data Paralel CEISA 4.0 via Nomor Aju (Update PIB, Jalur & Respon Realtime) --}}
+    @include('bc20.components.ceisa_parallel_pull_control', [
+        'doc' => $bc20,
+        'shipment' => $shipment ?? null,
+        'docLabel' => 'BC 2.0 (PIB)',
+        'pullRoute' => route('bc20.pull-ceisa', $bc20->id),
+    ])
 
     <!-- Skema Alur Waterfall Pabean & Tracking Dokumen Terpadu (Sinergi Create-Edit-Detail) -->
     @php

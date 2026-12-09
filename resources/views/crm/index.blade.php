@@ -18,7 +18,7 @@
     >
         <x-slot name="actions">
             @canany(['crm.manage', 'document.create'])
-            <button type="button" @click="showCreateClientModal = true"
+            <button type="button" @click="openCreateClient()"
                 class="btn-apple-filled !h-9 !px-3.5 text-xs flex items-center gap-1.5 shadow-xs cursor-pointer">
                 <i data-lucide="plus" class="w-4 h-4 shrink-0"></i>
                 <span>Tambah Klien Baru</span>
@@ -210,7 +210,7 @@
                     <i data-lucide="download" class="w-3.5 h-3.5"></i> Export CSV
                 </a>
                 @canany(['crm.manage', 'document.create'])
-                <button type="button" @click="showCreateClientModal = true" class="btn-apple-filled !h-8 !px-3 !text-xs inline-flex items-center gap-1.5 cursor-pointer">
+                <button type="button" @click="openCreateClient()" class="btn-apple-filled !h-8 !px-3 !text-xs inline-flex items-center gap-1.5 cursor-pointer">
                     <i data-lucide="plus" class="w-3.5 h-3.5"></i>
                     <span>Tambah Klien</span>
                 </button>
@@ -407,7 +407,7 @@
 
     <!-- 6. MODAL: FORM TAMBAH KLIEN / PEMILIK BARANG BARU -->
     @canany(['crm.manage', 'document.create'])
-    <div x-show="showCreateClientModal" 
+    <div x-show="showCreateClientModal"
          class="fixed inset-0 z-[200] overflow-y-auto flex items-end sm:items-center justify-center p-0 sm:p-4 md:p-6"
          role="dialog"
          aria-modal="true"
@@ -430,89 +430,29 @@
              x-transition:leave="transition ease-in duration-150"
              x-transition:leave-start="opacity-100 translate-y-0 sm:scale-100"
              x-transition:leave-end="opacity-0 translate-y-8 sm:translate-y-0 sm:scale-95"
-             class="relative z-10 bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-3xl border border-slate-200/90 dark:border-white/10 shadow-2xl w-full sm:max-w-[94vw] lg:max-w-3xl p-6 text-xs max-h-[92vh] overflow-y-auto pb-24 sm:pb-6">
-            
+             class="relative z-10 bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-3xl border border-slate-200/90 dark:border-white/10 shadow-2xl w-full sm:max-w-[94vw] lg:max-w-3xl p-6 text-xs max-h-[92vh] overflow-y-auto space-y-4 pb-24 sm:pb-6">
+
             <div class="sm:hidden w-12 h-1.5 bg-slate-200 dark:bg-white/20 rounded-full mx-auto -mt-2 mb-4"></div>
 
-            <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-white/10 mb-4">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-white/10">
                 <div>
                     <h3 class="text-base font-bold text-slate-900 dark:text-white">Tambah Data Klien / Pemilik Barang</h3>
-                    <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Pendaftaran importir/eksportir ke direktori kontak & opsi pilihan dokumen kargo</p>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Pendaftaran importir/eksportir beserta unggah beberapa berkas legalitas sekaligus</p>
                 </div>
-                <button type="button" @click="showCreateClientModal = false" class="btn-apple-gray !p-2 rounded-full cursor-pointer">
+                <button type="button" @click="showCreateClientModal = false" aria-label="Tutup modal tambah klien" class="btn-apple-gray !p-1.5 rounded-full cursor-pointer">
                     <i data-lucide="x" class="w-4 h-4"></i>
                 </button>
             </div>
 
-            <form action="{{ route('crm.clients.store') }}" method="POST" class="space-y-4">
+            <form id="form-create-client" action="{{ route('crm.clients.store') }}" method="POST" enctype="multipart/form-data" class="space-y-4">
                 @csrf
-                
-                <div>
-                    <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Nama Perusahaan / Importir <span class="text-rose-500">*</span></label>
-                    <input type="text" name="name" required placeholder="Contoh: PT. JINDI MATERIAL INDONESIA" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white focus:ring-2 focus:ring-[#0284c7] focus:outline-none">
-                </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
-                        <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">NPWP Perusahaan (16 Digit)</label>
-                        <input type="text" name="npwp" placeholder="Contoh: 75.296.714.1-041.000" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white focus:ring-2 focus:ring-[#0284c7] focus:outline-none font-mono">
-                    </div>
-                    <div>
-                        <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">NIB (Nomor Induk Berusaha)</label>
-                        <input type="text" name="nib" placeholder="Contoh: 1234567890123" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white focus:ring-2 focus:ring-[#0284c7] focus:outline-none font-mono">
-                    </div>
-                </div>
+                @include('crm.partials._client_form_fields', ['mode' => 'create'])
+                @include('crm.partials._client_legal_upload', ['mode' => 'create', 'canUpload' => true])
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
-                        <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Nama PIC (Contact Person)</label>
-                        <input type="text" name="pic_name" placeholder="Contoh: Bpk. Hendra / Ibu Maya" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white focus:ring-2 focus:ring-[#0284c7] focus:outline-none">
-                    </div>
-                    <div>
-                        <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Nomor WhatsApp / HP</label>
-                        <input type="text" name="phone" placeholder="Contoh: 081290008888" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white focus:ring-2 focus:ring-[#0284c7] focus:outline-none">
-                    </div>
-                </div>
-
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
-                        <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Email Resmi Klien</label>
-                        <input type="email" name="email" placeholder="import@perusahaan.co.id" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white focus:ring-2 focus:ring-[#0284c7] focus:outline-none">
-                    </div>
-                    <div>
-                        <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Masa Berlaku Surat Kuasa PPJK</label>
-                        <input type="date" name="surat_kuasa_expired_at" value="{{ now()->addYear()->format('Y-m-d') }}" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white focus:ring-2 focus:ring-[#0284c7] focus:outline-none">
-                    </div>
-                </div>
-
-                <div>
-                    <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Tipe Klien / Usaha</label>
-                    <select name="client_type" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white focus:ring-2 focus:ring-[#0284c7] focus:outline-none">
-                        @foreach(\App\Models\Client::CLIENT_TYPES as $tKey => $tLabel)
-                            <option value="{{ $tKey }}">{{ $tLabel }}</option>
-                        @endforeach
-                    </select>
-                </div>
-
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
-                        <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Kota / Kawasan Industri</label>
-                        <input type="text" name="city" placeholder="Contoh: Cikarang / Jakarta Utara" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white focus:ring-2 focus:ring-[#0284c7] focus:outline-none">
-                    </div>
-                    <div>
-                        <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Termin Kredit (TOP Hari)</label>
-                        <input type="number" name="payment_terms_days" value="14" min="0" max="365" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white focus:ring-2 focus:ring-[#0284c7] focus:outline-none font-mono">
-                    </div>
-                </div>
-
-                <div>
-                    <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Alamat Domisili Perusahaan</label>
-                    <textarea name="address" rows="2" placeholder="Jalan, Kawasan Industri, Gedung, Kota, Kode Pos" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white focus:ring-2 focus:ring-[#0284c7] focus:outline-none"></textarea>
-                </div>
-
-                <div class="pt-3 border-t border-slate-100 dark:border-white/10 flex items-center justify-end space-x-2">
-                    <button type="button" @click="showCreateClientModal = false" class="btn-apple-gray cursor-pointer">Batal</button>
-                    <button type="submit" class="btn-apple-filled cursor-pointer">
+                <div class="pt-3 border-t border-slate-100 dark:border-white/10 flex items-center justify-end gap-2">
+                    <button type="button" @click="showCreateClientModal = false" class="btn-apple-gray !h-9 !px-4 !text-xs cursor-pointer">Batal</button>
+                    <button type="submit" class="btn-apple-filled !h-9 !px-4 !text-xs cursor-pointer">
                         <i data-lucide="check" class="w-4 h-4"></i>
                         <span>Simpan Data Klien</span>
                     </button>
@@ -524,83 +464,36 @@
 
     <!-- 7. MODAL EDIT KLIEN -->
     @can('crm.manage')
-    <div x-show="showEditClientModal" x-cloak class="fixed inset-0 z-[210] overflow-y-auto flex items-end sm:items-center justify-center p-0 sm:p-4">
-        <div class="fixed inset-0 bg-black/60 backdrop-blur-sm" @click="showEditClientModal = false"></div>
+    <div x-show="showEditClientModal"
+         class="fixed inset-0 z-[210] overflow-y-auto flex items-end sm:items-center justify-center p-0 sm:p-4 md:p-6"
+         role="dialog"
+         aria-modal="true"
+         x-cloak>
+        <div class="fixed inset-0 bg-black/60 dark:bg-black/80 backdrop-blur-md" @click="showEditClientModal = false" aria-hidden="true"></div>
         <div class="relative z-10 bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-3xl border border-slate-200/90 dark:border-white/10 shadow-2xl w-full sm:max-w-[94vw] lg:max-w-3xl p-6 text-xs max-h-[92vh] overflow-y-auto space-y-4 pb-24 sm:pb-6">
+            <div class="sm:hidden w-12 h-1.5 bg-slate-200 dark:bg-white/20 rounded-full mx-auto -mt-2 mb-4"></div>
+
             <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-white/10">
-                <h3 class="text-base font-bold text-slate-900 dark:text-white">Edit Profil Klien</h3>
+                <div>
+                    <h3 class="text-base font-bold text-slate-900 dark:text-white">Edit Profil &amp; Legalitas Klien</h3>
+                    <p class="text-[11px] font-mono text-slate-500 dark:text-slate-400 mt-0.5" x-text="(editClient.name || '') + (editClient.code ? ' • ' + editClient.code : '')"></p>
+                </div>
                 <button type="button" @click="showEditClientModal = false" aria-label="Tutup modal edit klien" class="btn-apple-gray !p-1.5 rounded-full cursor-pointer"><i data-lucide="x" class="w-4 h-4"></i></button>
             </div>
-            <form :action="'/crm/clients/' + editClient.id" method="POST" class="space-y-3">
+
+            <form id="form-edit-client" :action="'/crm/clients/' + editClient.id" method="POST" enctype="multipart/form-data" class="space-y-4">
                 @csrf
                 @method('PUT')
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <div class="sm:col-span-2">
-                        <label class="block font-semibold mb-1">Nama Perusahaan *</label>
-                        <input type="text" name="name" x-model="editClient.name" required class="input-apple !h-9 !text-xs w-full">
-                    </div>
-                    <div>
-                        <label class="block font-semibold mb-1">Tipe Klien</label>
-                        <select name="client_type" x-model="editClient.client_type" class="input-apple !h-9 !text-xs w-full">
-                            @foreach(\App\Models\Client::CLIENT_TYPES as $tKey => $tLabel)
-                                <option value="{{ $tKey }}">{{ $tLabel }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                </div>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
-                        <label class="block font-semibold mb-1">NPWP</label>
-                        <input type="text" name="npwp" x-model="editClient.npwp" class="input-apple !h-9 !text-xs font-mono w-full">
-                    </div>
-                    <div>
-                        <label class="block font-semibold mb-1">NIB</label>
-                        <input type="text" name="nib" x-model="editClient.nib" class="input-apple !h-9 !text-xs font-mono w-full">
-                    </div>
-                </div>
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <div>
-                        <label class="block font-semibold mb-1">Nama PIC</label>
-                        <input type="text" name="pic_name" x-model="editClient.pic_name" class="input-apple !h-9 !text-xs w-full">
-                    </div>
-                    <div>
-                        <label class="block font-semibold mb-1">Telepon / WA</label>
-                        <input type="text" name="phone" x-model="editClient.phone" class="input-apple !h-9 !text-xs w-full">
-                    </div>
-                    <div>
-                        <label class="block font-semibold mb-1">Email Resmi</label>
-                        <input type="email" name="email" x-model="editClient.email" class="input-apple !h-9 !text-xs w-full">
-                    </div>
-                </div>
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <div>
-                        <label class="block font-semibold mb-1">Kota</label>
-                        <input type="text" name="city" x-model="editClient.city" class="input-apple !h-9 !text-xs w-full">
-                    </div>
-                    <div>
-                        <label class="block font-semibold mb-1">TOP (Hari)</label>
-                        <input type="number" name="payment_terms_days" x-model="editClient.payment_terms_days" min="0" max="365" class="input-apple !h-9 !text-xs font-mono w-full">
-                    </div>
-                    <div>
-                        <label class="block font-semibold mb-1">Limit Kredit (Rp)</label>
-                        <input type="number" name="credit_limit_idr" x-model="editClient.credit_limit_idr" min="0" step="1000" class="input-apple !h-9 !text-xs font-mono w-full">
-                    </div>
-                </div>
-                <div>
-                    <label class="block font-semibold mb-1">Masa Berlaku Surat Kuasa PPJK</label>
-                    <input type="date" name="surat_kuasa_expired_at" x-model="editClient.surat_kuasa_expired_at" class="input-apple !h-9 !text-xs w-full">
-                </div>
-                <div>
-                    <label class="block font-semibold mb-1">Alamat Domisili</label>
-                    <textarea name="address" x-model="editClient.address" rows="2" class="input-apple !py-1.5 !text-xs w-full"></textarea>
-                </div>
-                <div>
-                    <label class="block font-semibold mb-1">Catatan Klien</label>
-                    <textarea name="notes" x-model="editClient.notes" rows="2" class="input-apple !py-1.5 !text-xs w-full"></textarea>
-                </div>
+
+                @include('crm.partials._client_form_fields', ['mode' => 'edit', 'modelVar' => 'editClient'])
+                @include('crm.partials._client_legal_upload', ['mode' => 'edit', 'modelVar' => 'editClient', 'canUpload' => true])
+
                 <div class="flex justify-end gap-2 pt-3 border-t border-slate-100 dark:border-white/10">
-                    <button type="button" @click="showEditClientModal = false" class="btn-apple-gray !h-9 !px-4 !text-xs">Batal</button>
-                    <button type="submit" class="btn-apple-filled !h-9 !px-4 !text-xs">Simpan Perubahan</button>
+                    <button type="button" @click="showEditClientModal = false" class="btn-apple-gray !h-9 !px-4 !text-xs cursor-pointer">Batal</button>
+                    <button type="submit" class="btn-apple-filled !h-9 !px-4 !text-xs cursor-pointer">
+                        <i data-lucide="check" class="w-4 h-4"></i>
+                        <span>Simpan Perubahan</span>
+                    </button>
                 </div>
             </form>
         </div>
@@ -608,15 +501,35 @@
     @endcan
 
     <!-- 8. MODAL DETAIL & LEGALITAS KLIEN -->
-    <div x-show="showDetailClientModal" x-cloak class="fixed inset-0 z-[210] overflow-y-auto flex items-end sm:items-center justify-center p-0 sm:p-4">
-        <div class="fixed inset-0 bg-black/60 backdrop-blur-sm" @click="showDetailClientModal = false"></div>
+    @php
+        $canUploadLegalDetail = \Illuminate\Support\Facades\Gate::any(['crm.manage', 'document.create', 'document.edit']);
+    @endphp
+    <div x-show="showDetailClientModal"
+         class="fixed inset-0 z-[210] overflow-y-auto flex items-end sm:items-center justify-center p-0 sm:p-4 md:p-6"
+         role="dialog"
+         aria-modal="true"
+         x-cloak>
+        <div class="fixed inset-0 bg-black/60 dark:bg-black/80 backdrop-blur-md" @click="showDetailClientModal = false" aria-hidden="true"></div>
         <div class="relative z-10 bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-3xl border border-slate-200/90 dark:border-white/10 shadow-2xl w-full sm:max-w-[94vw] lg:max-w-3xl p-6 text-xs max-h-[92vh] overflow-y-auto space-y-4 pb-24 sm:pb-6">
+            <div class="sm:hidden w-12 h-1.5 bg-slate-200 dark:bg-white/20 rounded-full mx-auto -mt-2 mb-4"></div>
+
             <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-white/10">
                 <div>
                     <h3 class="text-base font-bold text-slate-900 dark:text-white" x-text="detailClient ? detailClient.name : 'Detail Klien'"></h3>
-                    <p class="text-[11px] font-mono text-slate-400" x-text="detailClient ? (detailClient.code + ' • ' + (detailClient.client_type_label || '')) : ''"></p>
+                    <p class="text-[11px] font-mono text-slate-500 dark:text-slate-400 mt-0.5" x-text="detailClient ? (detailClient.code + ' • ' + (detailClient.client_type_label || '')) : ''"></p>
                 </div>
-                <button type="button" @click="showDetailClientModal = false" aria-label="Tutup modal detail klien" class="btn-apple-gray !p-1.5 rounded-full cursor-pointer"><i data-lucide="x" class="w-4 h-4"></i></button>
+                <div class="flex items-center gap-2">
+                    @can('crm.manage')
+                    <button type="button"
+                            x-show="detailClient"
+                            @click="const cur = detailClient; showDetailClientModal = false; openEditClient(cur.id, cur);"
+                            class="btn-apple-gray !h-8 !px-3 !text-xs cursor-pointer">
+                        <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                        <span>Edit Klien</span>
+                    </button>
+                    @endcan
+                    <button type="button" @click="showDetailClientModal = false" aria-label="Tutup modal detail klien" class="btn-apple-gray !p-1.5 rounded-full cursor-pointer"><i data-lucide="x" class="w-4 h-4"></i></button>
+                </div>
             </div>
 
             <div x-show="detailLoading" class="py-8 text-center text-slate-400">Memuat detail &amp; dokumen legalitas klien...</div>
@@ -633,42 +546,33 @@
                             <div class="text-lg font-bold font-mono text-slate-900 dark:text-white" x-text="detailClient.invoices_count || 0"></div>
                         </div>
                         <div class="p-3 rounded-xl bg-slate-50 dark:bg-white/[0.04]">
-                            <div class="text-[11px] uppercase font-bold text-slate-400">TOP</div>
-                            <div class="text-lg font-bold font-mono text-sky-600" x-text="(detailClient.payment_terms_days || 14) + ' hr'"></div>
+                            <div class="text-[11px] uppercase font-bold text-slate-400">CLV (Rp)</div>
+                            <div class="text-base font-bold font-mono text-sky-600 tabular-nums" x-text="'Rp ' + new Intl.NumberFormat('id-ID').format(Number(detailClient.clv_idr || 0))"></div>
                         </div>
                     </div>
 
-                    <div class="rounded-xl border border-black/[0.06] dark:border-white/[0.08] p-3.5 space-y-2">
-                        <div class="text-[11px] font-bold tracking-normal text-slate-500">Dokumen Legalitas Terunggah (Private Vault)</div>
-                        <template x-if="!detailClient.legal_files || detailClient.legal_files.length === 0">
-                            <div class="text-slate-400 italic">Belum ada file NIB/NPWP/Surat Kuasa yang diunggah.</div>
-                        </template>
-                        <div class="flex flex-wrap gap-2">
-                            <template x-for="f in (detailClient.legal_files || [])" :key="f.filename">
-                                <a :href="f.download_url" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-white/10 text-slate-700 dark:text-slate-200 hover:text-sky-600 dark:hover:text-sky-400 font-mono text-[11px]">
-                                    <i data-lucide="file-down" class="w-3.5 h-3.5"></i>
-                                    <span x-text="f.filename"></span>
-                                </a>
-                            </template>
-                        </div>
-                    </div>
+                    @include('crm.partials._client_form_fields', ['mode' => 'detail', 'modelVar' => 'detailClient'])
+
+                    @if($canUploadLegalDetail)
+                        <form id="form-detail-legal-upload"
+                              :action="'/crm/clients/' + detailClient.id + '/upload-legal'"
+                              method="POST"
+                              enctype="multipart/form-data"
+                              class="space-y-3">
+                            @csrf
+                            @include('crm.partials._client_legal_upload', ['mode' => 'detail', 'modelVar' => 'detailClient', 'canUpload' => true])
+                            <div class="flex justify-end">
+                                <button type="submit" class="btn-apple-filled !h-9 !px-4 !text-xs cursor-pointer">
+                                    <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+                                    <span>Unggah Legalitas Terpilih</span>
+                                </button>
+                            </div>
+                        </form>
+                    @else
+                        @include('crm.partials._client_legal_upload', ['mode' => 'detail', 'modelVar' => 'detailClient', 'canUpload' => false])
+                    @endif
 
                     @can('crm.manage')
-                    <form :action="'/crm/clients/' + detailClient.id + '/upload-legal'" method="POST" enctype="multipart/form-data" class="rounded-xl bg-slate-50 dark:bg-white/[0.04] p-3.5 space-y-2.5">
-                        @csrf
-                        <div class="text-[11px] font-bold tracking-normal text-slate-600 dark:text-slate-300">Unggah Legalitas Baru (PDF/JPG/PNG)</div>
-                        <div class="flex flex-wrap items-center gap-2">
-                            <select name="doc_type" class="input-apple !h-8 !py-1 !text-xs w-36" required>
-                                <option value="SURAT_KUASA">Surat Kuasa</option>
-                                <option value="NPWP">NPWP</option>
-                                <option value="NIB">NIB</option>
-                                <option value="LAINNYA">Lainnya</option>
-                            </select>
-                            <input type="file" name="file" accept=".pdf,.jpg,.jpeg,.png" required class="text-[11px] flex-1">
-                            <button type="submit" class="btn-apple-filled !h-8 !px-3 !text-xs">Upload</button>
-                        </div>
-                    </form>
-
                     <!-- Daftar PIC Kontak Klien (crm_contacts) -->
                     <div class="rounded-xl border border-black/[0.06] dark:border-white/[0.08] p-3.5 space-y-2.5">
                         <div class="flex items-center justify-between">
@@ -753,6 +657,7 @@
 <script>
 window.__crmClients = {{ \Illuminate\Support\Js::from($clients->getCollection()->keyBy('id')->map(fn ($c) => [
     'id' => $c->id,
+    'code' => $c->code,
     'name' => $c->name,
     'client_type' => $c->client_type ?: 'IMPORTIR_UMUM',
     'npwp' => $c->npwp ?? '',
@@ -766,6 +671,7 @@ window.__crmClients = {{ \Illuminate\Support\Js::from($clients->getCollection()-
     'surat_kuasa_expired_at' => $c->surat_kuasa_expired_at ? $c->surat_kuasa_expired_at->format('Y-m-d') : '',
     'address' => $c->address ?? '',
     'notes' => $c->notes ?? '',
+    'kyc_status' => $c->kyc_status ?? 'PENDING',
 ])) }};
 
 function crmClientManager() {
@@ -777,16 +683,80 @@ function crmClientManager() {
         detailLoading: false,
         detailClient: null,
         editClient: {
-            id: '', name: '', client_type: 'IMPORTIR_UMUM', npwp: '', nib: '',
+            id: '', code: '', name: '', client_type: 'IMPORTIR_UMUM', npwp: '', nib: '',
             pic_name: '', phone: '', email: '', city: '',
             payment_terms_days: 14, credit_limit_idr: 0,
             surat_kuasa_expired_at: '', address: '', notes: '',
+            kyc_status: 'PENDING', legal_files: [], legal_completeness: null,
         },
-        openEditClient(id) {
+        init() {
+            const params = new URLSearchParams(window.location.search);
+            const cid = params.get('client_id');
+            if (cid) {
+                this.openDetailClient(cid);
+            }
+        },
+        openCreateClient() {
+            const form = document.getElementById('form-create-client');
+            if (form) form.reset();
+            this.showCreateClientModal = true;
+        },
+        async openEditClient(id, prefetched = null) {
+            const form = document.getElementById('form-edit-client');
+            if (form) {
+                form.querySelectorAll('input[type="file"]').forEach((el) => {
+                    el.value = '';
+                });
+            }
             const row = (window.__crmClients || {})[id];
+            if (prefetched) {
+                this.editClient = {
+                    ...(row || {}),
+                    id: prefetched.id || id,
+                    code: prefetched.code || (row ? row.code : ''),
+                    name: prefetched.name ?? (row ? row.name : ''),
+                    client_type: prefetched.client_type || (row ? row.client_type : 'IMPORTIR_UMUM'),
+                    npwp: prefetched.npwp ?? '',
+                    nib: prefetched.nib ?? '',
+                    pic_name: prefetched.pic_name ?? '',
+                    phone: prefetched.phone ?? '',
+                    email: prefetched.email ?? '',
+                    city: prefetched.city ?? '',
+                    payment_terms_days: prefetched.payment_terms_days ?? 14,
+                    credit_limit_idr: prefetched.credit_limit_idr ?? 0,
+                    surat_kuasa_expired_at: prefetched.surat_kuasa_expired_at_input ?? (row ? row.surat_kuasa_expired_at : ''),
+                    address: prefetched.address ?? '',
+                    notes: prefetched.notes ?? '',
+                    kyc_status: prefetched.kyc_status || 'PENDING',
+                    legal_files: Array.isArray(prefetched.legal_files) ? prefetched.legal_files : [],
+                    legal_completeness: prefetched.legal_completeness || null,
+                };
+                this.showEditClientModal = true;
+                return;
+            }
             if (!row) return;
-            this.editClient = { ...row };
+            this.editClient = {
+                ...row,
+                legal_files: [],
+                legal_completeness: null,
+            };
             this.showEditClientModal = true;
+            try {
+                const res = await fetch('/crm/clients/' + id, {
+                    headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+                });
+                const json = await res.json();
+                if (json && json.data) {
+                    this.editClient = {
+                        ...this.editClient,
+                        legal_files: Array.isArray(json.data.legal_files) ? json.data.legal_files : [],
+                        legal_completeness: json.data.legal_completeness || null,
+                        kyc_status: json.data.kyc_status || this.editClient.kyc_status,
+                        surat_kuasa_expired_at: json.data.surat_kuasa_expired_at_input ?? this.editClient.surat_kuasa_expired_at,
+                    };
+                }
+            } catch (e) {
+            }
         },
         async openDetailClient(id) {
             this.showDetailClientModal = true;

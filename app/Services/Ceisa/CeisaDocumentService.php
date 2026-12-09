@@ -106,9 +106,15 @@ class CeisaDocumentService
             $document->refresh();
 
             // Proteksi anti-pengiriman ganda (idempotency guard)
+            // Izinkan Submit Final ($isFinal=true) bila dokumen berada pada tahap VERIFIED setelah cek ulang CEISA.
+            $linkedShipment = $document->shipment ?? \App\Models\Shipment::where('ceisa_document_id', $document->id)->first();
             $currentStatus = strtoupper((string) $document->status);
+            $canFinalSubmitVerified = $isFinal
+                && $linkedShipment
+                && $linkedShipment->ceisa_submitted_stage === 'VERIFIED'
+                && in_array($currentStatus, ['SUBMITTED', 'TERKIRIM', 'PROSES'], true);
             $lockedSubmittedStatuses = ['SUBMITTED', 'TERKIRIM', 'PROSES', 'PAID', 'BILLING', 'SPPB', 'NPE', 'GATE_OUT', 'SELESAI'];
-            if (!$isRevision && in_array($currentStatus, $lockedSubmittedStatuses, true)) {
+            if (!$isRevision && !$canFinalSubmitVerified && in_array($currentStatus, $lockedSubmittedStatuses, true)) {
                 return [
                     'status_code' => 409,
                     'success' => false,
@@ -121,7 +127,6 @@ class CeisaDocumentService
                 ];
             }
 
-            $linkedShipment = $document->shipment ?? \App\Models\Shipment::where('ceisa_document_id', $document->id)->first();
             if ($linkedShipment && $linkedShipment->requiresDocReviewApprovalBlocking()) {
                 return [
                     'status_code' => 422,
@@ -130,6 +135,19 @@ class CeisaDocumentService
                     'data' => [
                         'status' => 'blocked',
                         'message' => 'Menunggu persetujuan review dokumen (Client/SPV).',
+                    ],
+                ];
+            }
+
+            if ($isFinal && !$isRevision && (!$linkedShipment || $linkedShipment->ceisa_submitted_stage !== 'VERIFIED')) {
+                return [
+                    'status_code' => 409,
+                    'success' => false,
+                    'duplicate_blocked' => false,
+                    'message' => 'Submit Final ditolak: Dokumen wajib disubmit Pra-Final ke CEISA (Step 5) dan diverifikasi sesuai hasil submit-nya (Step 6) terlebih dahulu.',
+                    'data' => [
+                        'status' => 'blocked',
+                        'message' => 'Wajib melalui Step 5 (Submit CEISA) dan Step 6 (Verifikasi Kesesuaian) terlebih dahulu.',
                     ],
                 ];
             }
@@ -229,6 +247,21 @@ class CeisaDocumentService
 
                 $document->update($updates);
                 $this->syncLinkedShipmentStage($document->fresh());
+
+                if ($linkedShipment) {
+                    $stageValue = $isFinal ? 'FINAL_SUBMITTED' : ($linkedShipment->ceisa_submitted_stage ?: 'PRE_CHECK');
+                    $linkedShipment->update(['ceisa_submitted_stage' => $stageValue]);
+                    try {
+                        $kpi = app(\App\Services\Shipment\WorkflowStepKpiService::class);
+                        $actorId = auth()->id() ? (string) auth()->id() : null;
+                        if ($isFinal) {
+                            $kpi->completeStep($linkedShipment, \App\Models\ShipmentStepLog::TRACK_DRAFTER, 'DRAFTER_07_SUBMIT_PIB_FINAL', $actorId, "Submit " . ($document->jenis_dokumen === '30' ? 'PEB' : 'PIB') . " Final ({$document->nomor_aju}) berhasil.");
+                        } else {
+                            $kpi->completeStep($linkedShipment, \App\Models\ShipmentStepLog::TRACK_DRAFTER, 'DRAFTER_05_SUBMIT_CEISA', $actorId, "Submit pra-final ke CEISA ({$document->nomor_aju}) berhasil.");
+                        }
+                    } catch (\Throwable) {
+                    }
+                }
             } else {
                 $statusCode = (int) ($result['status_code'] ?? 0);
                 $resData = is_array($result['data'] ?? null) ? $result['data'] : [];
@@ -371,8 +404,9 @@ class CeisaDocumentService
 
     protected function applyParsedStatusResponse(CeisaDocument $document, array $data): void
     {
+        $ceisaData = is_array($data['data'] ?? null) ? $data['data'] : $data;
         $parsed = CeisaDocumentSyncService::parseCeisaStatusResponse(
-            is_array($data['data'] ?? null) ? $data['data'] : $data,
+            $ceisaData,
             (string) ($document->jenis_dokumen ?? '20')
         );
 
@@ -409,7 +443,23 @@ class CeisaDocumentService
         }
 
         $document->update($updates);
-        $this->syncLinkedShipmentStage($document->fresh());
+        $freshDoc = $document->fresh();
+
+        $shipment = \App\Models\Shipment::withoutGlobalScopes()
+            ->where('ceisa_document_id', $freshDoc->id)
+            ->first();
+
+        if ($shipment) {
+            app(CeisaDocumentSyncService::class)->syncShipmentFromCeisaData(
+                $freshDoc,
+                $shipment,
+                $ceisaData,
+                $parsed,
+                auth()->id() ? (string) auth()->id() : null
+            );
+        } else {
+            $this->syncLinkedShipmentStage($freshDoc);
+        }
     }
 
     /**
@@ -542,6 +592,75 @@ class CeisaDocumentService
         if (!empty($updatePayload)) {
             $shipment->update($updatePayload);
         }
+
+        if (!empty($document->jalur) || in_array($docStatus, ['SPPB', 'NPE', 'HOLD', 'SPJM', 'MERAH', 'JALUR_HIJAU', 'JALUR_KUNING', 'JALUR_MERAH'], true)) {
+            try {
+                $kpi = app(\App\Services\Shipment\WorkflowStepKpiService::class);
+                $actorId = auth()->id() ? (string) auth()->id() : null;
+                $channel = strtoupper((string) ($document->jalur ?: $shipment->customs_channel ?: $docStatus));
+                $kpi->completeStep(
+                    $shipment,
+                    \App\Models\ShipmentStepLog::TRACK_DRAFTER,
+                    'DRAFTER_09_CHANNEL_RESPONSE',
+                    $actorId,
+                    "Respon penjaluran diterima: {$channel}."
+                );
+            } catch (\Throwable) {
+            }
+        }
+    }
+
+    /**
+     * Step 6 Tim Dok Drafter (BC 2.0 & BC 3.0): Verifikasi hasil submit pra-final CEISA sesuai data lokal GENIE.
+     *
+     * @return array{success: bool, message: string}
+     */
+    public function verifyPreCheckSubmission(CeisaDocument $document, ?string $actorId = null, ?string $notes = null): array
+    {
+        $status = strtoupper((string) $document->status);
+        if (!in_array($status, ['SUBMITTED', 'TERKIRIM', 'PROSES', 'BILLING', 'SPPB', 'NPE'], true)) {
+            return [
+                'success' => false,
+                'message' => 'Verifikasi hasil submit hanya dapat dilakukan setelah dokumen disubmit ke CEISA (Step 5).',
+            ];
+        }
+
+        $shipment = $document->shipment ?? \App\Models\Shipment::where('ceisa_document_id', $document->id)->first();
+        if ($shipment) {
+            $shipment->update([
+                'ceisa_submitted_stage' => 'VERIFIED',
+                'ceisa_verified_at' => now(),
+                'ceisa_verified_by_id' => $actorId,
+            ]);
+
+            \App\Models\ShipmentEvent::create([
+                'shipment_id' => $shipment->id,
+                'process_code' => 'CEISA_PRECHECK_VERIFIED',
+                'from_status' => $shipment->status_tahap,
+                'to_status' => $shipment->status_tahap ?? 'CEISA_SUBMITTED',
+                'actor_id' => $actorId,
+                'note' => trim((string) $notes) ?: "Hasil submit CEISA ({$document->nomor_aju}) diverifikasi sesuai data GENIE.",
+                'created_at' => now(),
+            ]);
+
+            try {
+                app(\App\Services\Shipment\WorkflowStepKpiService::class)->completeStep(
+                    $shipment,
+                    \App\Models\ShipmentStepLog::TRACK_DRAFTER,
+                    'DRAFTER_06_RECHECK_CEISA',
+                    $actorId,
+                    'Kesesuaian data submit CEISA dikonfirmasi Drafter.'
+                );
+            } catch (\Throwable) {
+            }
+        }
+
+        $docLabel = (string) $document->jenis_dokumen === '30' ? 'PEB' : 'PIB';
+
+        return [
+            'success' => true,
+            'message' => "Hasil submit CEISA ({$document->nomor_aju}) ditandai SESUAI. Lanjutkan ke Step 7 (Submit {$docLabel} Final).",
+        ];
     }
 
     /**

@@ -30,6 +30,7 @@ class DocumentReviewController extends Controller implements HasMiddleware
                 'createRevision',
                 'sendReviewEmail',
                 'importPackingListExcel',
+                'markChecked',
             ]),
             new Middleware('permission:document.approve|workflow.rollback_stage', only: ['approve']),
         ];
@@ -363,7 +364,49 @@ class DocumentReviewController extends Controller implements HasMiddleware
             'created_at' => now(),
         ]);
 
+        try {
+            app(\App\Services\Shipment\WorkflowStepKpiService::class)->incrementRevision(
+                $shipment,
+                \App\Models\ShipmentStepLog::TRACK_DRAFTER,
+                'DRAFTER_04_CLIENT_APPROVAL',
+                "Revisi Draft Rev-{$nextRevision}.",
+                $request->user()?->id ? (string) $request->user()->id : null
+            );
+        } catch (\Throwable) {
+        }
+
         return back()->with('success', "Revisi Draft Rev-{$nextRevision} disimpan. Riwayat komentar sebelumnya tetap terdokumentasi.");
+    }
+
+    /**
+     * Step 3 Tim Dok Drafter: Tandai hasil generate draft PIB/PEB telah dicek internal.
+     */
+    public function markChecked(Request $request, string $id)
+    {
+        $shipment = Shipment::findOrFail($id);
+
+        try {
+            app(\App\Services\Shipment\WorkflowStepKpiService::class)->completeStep(
+                $shipment,
+                \App\Models\ShipmentStepLog::TRACK_DRAFTER,
+                'DRAFTER_03_CHECK_DRAFT',
+                $request->user()?->id ? (string) $request->user()->id : null,
+                'Hasil generate draft PIB/PEB telah dicek internal Drafter.'
+            );
+        } catch (\Throwable) {
+        }
+
+        ShipmentEvent::create([
+            'shipment_id' => $shipment->id,
+            'process_code' => 'DOC_DRAFT_CHECKED',
+            'from_status' => $shipment->status_tahap,
+            'to_status' => $shipment->status_tahap ?? 'DRAFT_REVIEW',
+            'actor_id' => $request->user()?->id,
+            'note' => 'Drafter menandai hasil generate draft PIB/PEB telah diperiksa (Siap kirim approval customer).',
+            'created_at' => now(),
+        ]);
+
+        return back()->with('success', 'Pengecekan hasil generate draft PIB/PEB dicatat ke KPI Step 3.');
     }
 
     public function approve(Request $request, string $id)
@@ -404,6 +447,17 @@ class DocumentReviewController extends Controller implements HasMiddleware
             'created_at' => now(),
         ]);
 
+        try {
+            app(\App\Services\Shipment\WorkflowStepKpiService::class)->completeStep(
+                $shipment,
+                \App\Models\ShipmentStepLog::TRACK_DRAFTER,
+                'DRAFTER_04_CLIENT_APPROVAL',
+                (string) $user->id,
+                "Disetujui SPV/Manager ({$user->name}, Rev-" . ($shipment->doc_review_revision ?? 1) . ').'
+            );
+        } catch (\Throwable) {
+        }
+
         if ($request->wantsJson()) {
             return response()->json(['success' => true, 'doc_review_status' => 'APPROVED']);
         }
@@ -413,9 +467,10 @@ class DocumentReviewController extends Controller implements HasMiddleware
 
     public function sendReviewEmail(Request $request, string $id, EmailCenterService $emailCenter)
     {
-        $shipment = Shipment::with('client')->findOrFail($id);
+        $shipment = Shipment::with(['client', 'ceisaDocument'])->findOrFail($id);
         $validated = $request->validate([
             'recipient_email' => 'nullable|email|max:160',
+            'cc_emails' => 'nullable|string|max:2000',
             'notes' => 'nullable|string|max:1000',
         ]);
 
@@ -423,6 +478,8 @@ class DocumentReviewController extends Controller implements HasMiddleware
         if (empty($recipient)) {
             return back()->with('error', 'Email klien belum diisi. Lengkapi di Master Client atau ketik manual email tujuan.');
         }
+
+        $ccList = $emailCenter->normalizeEmailList($validated['cc_emails'] ?? '');
 
         if (empty($shipment->portal_token) || ($shipment->portal_expires_at && $shipment->portal_expires_at->isPast())) {
             $token = Str::random(36);
@@ -458,26 +515,51 @@ class DocumentReviewController extends Controller implements HasMiddleware
         $account = EmailAccount::where('code', 'document')->where('is_active', true)->first()
             ?? EmailAccount::where('is_active', true)->first();
 
+        $rawAttachments = [];
+        try {
+            if ($shipment->ceisaDocument) {
+                $pdfView = $isExport ? 'pdf.peb' : 'pdf.pib';
+                $pdfBytes = \Barryvdh\DomPDF\Facade\Pdf::loadView($pdfView, compact('shipment'))->setPaper('a4')->output();
+                $rawAttachments[] = [
+                    'filename' => ($isExport ? 'Draft_PEB_' : 'Draft_PIB_') . ($shipment->project_no ?: 'doc') . '.pdf',
+                    'content' => $pdfBytes,
+                    'mime_type' => 'application/pdf',
+                ];
+            }
+        } catch (\Throwable $e) {
+            Log::warning('Draft PDF generation for review email skipped: ' . $e->getMessage());
+        }
+
+        $emailSent = false;
+        $emailError = null;
         $emailStatusMsg = 'Link review dicatat ke sistem.';
-        if ($account) {
+        if (!$account) {
+            $emailError = 'Akun email Divisi Dokumen / default belum aktif.';
+            $emailStatusMsg = "Link review dibuat untuk {$recipient}, NAMUN email gagal dikirim ({$emailError}).";
+        } else {
             try {
                 $bodyHtml = "<p>Yth. <strong>" . e($shipment->client?->nama_perusahaan ?? $shipment->client?->name ?? 'Customer') . "</strong>,</p>"
                     . "<p>Mohon review dan persetujuan Draft <strong>{$docKind}</strong> untuk proyek <strong>" . e($shipment->project_no) . "</strong> (Rev-" . ($shipment->doc_review_revision ?? 1) . ").</p>"
+                    . (!empty($rawAttachments) ? "<p>Terlampir dokumen PDF Draft {$docKind} untuk diperiksa bersama.</p>" : '')
                     . ($notes !== '' ? "<p><strong>Catatan Tim Dokumen:</strong> " . nl2br(e($notes)) . "</p>" : '')
                     . "<p><a href=\"" . e($reviewLink) . "\" style=\"display:inline-block;padding:10px 18px;background:#0284c7;color:#fff;border-radius:8px;text-decoration:none;font-weight:bold;\">Buka Preview &amp; Beri Komentar / Approve</a></p>"
                     . "<p>Tautan langsung: <br><a href=\"" . e($reviewLink) . "\">" . e($reviewLink) . "</a></p>";
 
                 $emailCenter->compose($request->user(), $account, [
                     'to' => [$recipient],
-                    'subject' => "[Review {$docKind}] {$shipment->project_no} — Mohon Persetujuan Draft",
+                    'cc' => $ccList,
+                    'subject' => "[Approval Draft {$docKind}] {$shipment->project_no} — Mohon Review & Persetujuan",
                     'body_html' => $bodyHtml,
                     'shipment_id' => $shipment->id,
                     'append_signature' => true,
+                    'raw_attachments' => $rawAttachments,
                 ]);
-                $emailStatusMsg = "Email undangan review dikirim ke {$recipient} melalui akun {$account->email_address}.";
+                $emailSent = true;
+                $emailStatusMsg = "Email undangan review" . (!empty($rawAttachments) ? ' (+ Draft PDF)' : '') . " dikirim ke {$recipient} melalui akun {$account->email_address}.";
             } catch (\Throwable $e) {
-                Log::warning('Send review email fallback notice: ' . $e->getMessage());
-                $emailStatusMsg = "Link review dibuat untuk {$recipient} (SMTP belum dikonfigurasi/aktif: {$e->getMessage()}).";
+                $emailError = $e->getMessage();
+                Log::warning('Send review email fallback notice: ' . $emailError);
+                $emailStatusMsg = "Link review dibuat untuk {$recipient}, NAMUN email gagal dikirim ({$emailError}).";
             }
         }
 
@@ -487,17 +569,32 @@ class DocumentReviewController extends Controller implements HasMiddleware
             'doc_review_status' => $shipment->isDocReviewApproved() ? 'APPROVED' : 'PENDING',
         ]);
 
+        try {
+            $kpi = app(\App\Services\Shipment\WorkflowStepKpiService::class);
+            $actorId = $request->user()?->id ? (string) $request->user()->id : null;
+            $kpi->completeStep($shipment, \App\Models\ShipmentStepLog::TRACK_DRAFTER, 'DRAFTER_03_CHECK_DRAFT', $actorId, 'Draft selesai dicek sebelum dikirim ke customer.');
+            $kpi->startStep(
+                $shipment,
+                \App\Models\ShipmentStepLog::TRACK_DRAFTER,
+                'DRAFTER_04_CLIENT_APPROVAL',
+                $actorId,
+                $emailSent ? "Link approval (+ PDF) dikirim ke {$recipient}." : "Link approval dibuat (pengiriman email tertunda/gagal).",
+                \App\Models\ShipmentStepLog::STATUS_WAITING_EXTERNAL
+            );
+        } catch (\Throwable) {
+        }
+
         ShipmentEvent::create([
             'shipment_id' => $shipment->id,
             'process_code' => 'DOC_REVIEW_SENT',
             'from_status' => $shipment->status_tahap,
             'to_status' => $shipment->status_tahap ?? 'PENDING',
             'actor_id' => $request->user()?->id,
-            'note' => "Link Review {$docKind} dikirim ke {$recipient}: {$reviewLink}",
+            'note' => "Link Review {$docKind} " . ($emailSent ? "dikirim ke {$recipient}" : "dibuat untuk {$recipient} [EMAIL GAGAL: {$emailError}]") . ": {$reviewLink}",
             'created_at' => now(),
         ]);
 
-        return back()->with('success', $emailStatusMsg . ' Link review portal: ' . $reviewLink);
+        return back()->with($emailSent ? 'success' : 'warning', $emailStatusMsg . ' Link review portal: ' . $reviewLink);
     }
 
     /**

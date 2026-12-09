@@ -29,7 +29,7 @@
 </head>
 <body>
 
-    @php($company = \App\Support\CompanyProfile::get())
+    <?php $company = \App\Support\CompanyProfile::get(); ?>
     <table class="header-table">
         <tr>
             <td style="width: 55%;">
@@ -97,12 +97,12 @@
         </tbody>
     </table>
 
-    @php
+    <?php
         $dtEd = \App\Models\DocumentTemplate::getTemplate('SJ_EMPTY_DEPO_DEFAULT', 'traffic');
         $termsEd = $dtEd?->terms_and_conditions ?? '1. Kontainer kosong wajib dikembalikan ke depo pelayaran dalam kondisi bersih, kering, dan bebas bau/residu. 2. Petugas depo pelayaran wajib menerbitkan bukti EIR (Equipment Interchange Receipt) penerimaan empty. 3. Kerusakan fisik pada dinding/lantai kontainer menjadi tanggung jawab sesuai ketentuan repair pelayaran.';
         $signeeEd = $dtEd?->signee_name ?? \App\Models\SystemSetting::get('surat_jalan_signee_name', 'Bambang Wijaya (Manager Ops Lapangan)');
         $phoneEd = $dtEd?->emergency_phone ?? \App\Models\SystemSetting::get('surat_jalan_emergency_phone', '+62 811-3322-1100');
-    @endphp
+    ?>
 
     <div style="background: #faf5ff; border: 1px solid #f3e8ff; padding: 6px 10px; border-radius: 4px; font-size: 8.5px; color: #6b21a8; margin-bottom: 8px;">
         <b>KETENTUAN PENGEMBALIAN EMPTY DEPO PELAYARAN (EIR RETURN):</b><br>

@@ -16,16 +16,25 @@ class VendorDoRequestMail extends Mailable
     public Shipment $shipment;
     public ?string $customNotes;
     public string $emailSubject;
+    public ?string $customBody = null;
 
     /**
      * Create a new message instance.
      */
-    public function __construct(Shipment $shipment, ?string $customNotes = null)
-    {
+    public function __construct(
+        Shipment $shipment,
+        ?string $customNotes = null,
+        ?string $customSubject = null,
+        ?string $customBody = null
+    ) {
         $this->shipment = $shipment;
         $this->customNotes = $customNotes;
         $clientName = $shipment->client?->name ?? 'Klien';
-        $this->emailSubject = "URGENT: Permintaan Invoice THC & DO Release - BL No: {$shipment->nomor_bl_awb} - {$clientName}";
+        $defaultSubject = "URGENT: Permintaan Invoice THC & DO Release - BL No: {$shipment->nomor_bl_awb} - {$clientName}";
+        $trimmedSubject = $customSubject !== null ? trim($customSubject) : '';
+        $this->emailSubject = $trimmedSubject !== '' ? $trimmedSubject : $defaultSubject;
+        $trimmedBody = $customBody !== null ? trim($customBody) : '';
+        $this->customBody = $trimmedBody !== '' ? $trimmedBody : null;
     }
 
     /**

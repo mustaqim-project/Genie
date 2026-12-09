@@ -28,7 +28,7 @@
 </head>
 <body>
 
-    @php($company = \App\Support\CompanyProfile::get())
+    <?php $company = \App\Support\CompanyProfile::get(); ?>
     <table class="header-table">
         <tr>
             <td style="width: 55%;">
@@ -124,12 +124,12 @@
         </tbody>
     </table>
 
-    @php
+    <?php
         $dtFcl = \App\Models\DocumentTemplate::getTemplate('SJ_FCL_DEFAULT', 'traffic');
         $termsFcl = $dtFcl?->terms_and_conditions ?? \App\Models\SystemSetting::get('surat_jalan_terms', '1. Segel kontainer/koli wajib dalam keadaan utuh saat serah terima. 2. Penerima wajib membubuhkan stempel resmi, tanda tangan, nama jelas & jam terima barang pada lembar putih. 3. Klaim kerusakan/kekurangan kargo harus dicatat langsung di lembar surat jalan sebelum truk meninggalkan lokasi.');
         $signeeFcl = $dtFcl?->signee_name ?? \App\Models\SystemSetting::get('surat_jalan_signee_name', 'Bambang Wijaya (Manager Ops Lapangan)');
         $phoneFcl = $dtFcl?->emergency_phone ?? \App\Models\SystemSetting::get('surat_jalan_emergency_phone', '+62 811-3322-1100');
-    @endphp
+    ?>
 
     <div style="background: #fffbeb; border: 1px solid #fef3c7; padding: 6px 10px; border-radius: 4px; font-size: 8.5px; color: #92400e; margin-bottom: 8px;">
         <b>SYARAT &amp; KETENTUAN PENGIRIMAN (SOP LOGISTIK):</b><br>

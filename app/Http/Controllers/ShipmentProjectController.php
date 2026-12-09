@@ -22,12 +22,14 @@ class ShipmentProjectController extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
-            new Middleware('permission:document.view', only: ['index', 'show', 'downloadDocument', 'previewDocument', 'previewItemDocument', 'systemSources', 'loadModal', 'loadShowModal', 'verifyPackingList', 'discrepancies']),
+            new Middleware('permission:document.view|do.view', only: ['show', 'downloadDocument', 'previewDocument', 'previewItemDocument']),
+            new Middleware('permission:document.view', only: ['index', 'systemSources', 'loadModal', 'loadShowModal', 'verifyPackingList', 'discrepancies']),
             new Middleware('permission:document.verify', only: ['verifyDocument', 'verifyAllDocuments', 'verifyItemDocument']),
             new Middleware('permission:document.verify|document.edit', only: ['resolveDiscrepancy']),
             new Middleware('permission:document.submit|ceisa.submit', only: ['generateAndSubmitCeisa']),
             new Middleware('permission:workflow.rollback_stage', only: ['rollbackStage']),
-            new Middleware('permission:document.create|document.edit', except: ['index', 'show', 'downloadDocument', 'previewDocument', 'previewItemDocument', 'systemSources', 'loadModal', 'loadShowModal', 'verifyPackingList', 'discrepancies', 'verifyDocument', 'verifyAllDocuments', 'verifyItemDocument', 'resolveDiscrepancy', 'generateAndSubmitCeisa', 'rollbackStage']),
+            new Middleware('permission:document.create|document.edit|crm.manage', only: ['quickCreateClient']),
+            new Middleware('permission:document.create|document.edit', except: ['index', 'show', 'downloadDocument', 'previewDocument', 'previewItemDocument', 'systemSources', 'loadModal', 'loadShowModal', 'verifyPackingList', 'discrepancies', 'verifyDocument', 'verifyAllDocuments', 'verifyItemDocument', 'resolveDiscrepancy', 'generateAndSubmitCeisa', 'rollbackStage', 'quickCreateClient']),
         ];
     }
     protected ShipmentWorkflowService $workflowService;
@@ -630,9 +632,11 @@ class ShipmentProjectController extends Controller implements HasMiddleware
      */
     public function show(string $id)
     {
-        Gate::authorize('document.view');
+        if (!Gate::any(['document.view', 'do.view'])) {
+            abort(403, 'Anda tidak memiliki hak akses untuk melihat detail proyek.');
+        }
 
-        $shipment = Shipment::with([
+        $relations = [
             'client',
             'shippingVendor',
             'documents.verifier',
@@ -642,25 +646,28 @@ class ShipmentProjectController extends Controller implements HasMiddleware
             'ceisaDocument.logs',
             'inspectionPhotos.uploader',
             'operationCosts',
-            'invoice'
-        ])->find($id);
+            'invoice',
+            'stepLogs',
+            'doDocuments',
+            'doPaymentRequests',
+            'doExtensions',
+        ];
+
+        $shipment = Shipment::with($relations)->find($id);
 
         if (!$shipment) {
             $ceisaDoc = \App\Models\CeisaDocument::find($id);
             if ($ceisaDoc) {
                 $shipment = $ceisaDoc->shipment ?? $this->workflowService->ensureShipmentForCeisaDocument($ceisaDoc);
-                $shipment->load([
-                    'client',
-                    'shippingVendor',
-                    'documents.verifier',
-                    'items.customsDocuments.verifier',
-                    'itemCustomsDocuments.verifier',
-                    'itemCustomsDocuments.item',
-                    'ceisaDocument.logs',
-                    'inspectionPhotos.uploader',
-                    'operationCosts',
-                    'invoice'
-                ]);
+                $shipment->load($relations);
+            }
+        }
+
+        if ($shipment && $shipment->stepLogs->isEmpty()) {
+            try {
+                app(\App\Services\Shipment\WorkflowStepKpiService::class)->ensureInitialized($shipment);
+                $shipment->load('stepLogs');
+            } catch (\Throwable) {
             }
         }
 
@@ -1535,5 +1542,340 @@ class ShipmentProjectController extends Controller implements HasMiddleware
         }
 
         return back()->with('success', "Discrepancy [{$disc->field_label}] berhasil ditandai {$validated['status']}.");
+    }
+
+    /**
+     * Step 1 Tim Dok Drafter: Input Customer Baru + Data & Berkas Legal (NIB, NPWP, KTP, Surat Kuasa) langsung dari Dokumen.
+     */
+    public function quickCreateClient(Request $request)
+    {
+        if (!Gate::any(['document.create', 'document.edit', 'crm.manage'])) {
+            abort(403, 'Anda tidak memiliki hak akses untuk mendaftarkan data legal customer.');
+        }
+
+        $validated = $request->validate([
+            'name' => 'required|string|max:160',
+            'client_type' => 'nullable|in:IMPORTIR_UMUM,IMPORTIR_PRODUSEN,EKSPORTIR,IMPORTIR_EKSPORTIR,PPJK_PARTNER',
+            'npwp' => 'nullable|string|max:35',
+            'nib' => 'nullable|string|max:35',
+            'email' => 'nullable|email|max:160',
+            'phone' => 'nullable|string|max:40',
+            'pic_name' => 'nullable|string|max:120',
+            'address' => 'nullable|string|max:300',
+            'surat_kuasa_expired_at' => 'nullable|date',
+            'nib_file' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:10240',
+            'npwp_file' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:10240',
+            'ktp_file' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:10240',
+            'surat_kuasa_file' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:10240',
+            'akta_sk_file' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:10240',
+            'api_file' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:10240',
+        ]);
+
+        $count = Client::withTrashed()->count() + 1;
+        $code = 'CLI-' . str_pad((string) $count, 4, '0', STR_PAD_LEFT);
+        while (Client::withTrashed()->where('code', $code)->exists()) {
+            $count++;
+            $code = 'CLI-' . str_pad((string) $count, 4, '0', STR_PAD_LEFT);
+        }
+
+        $client = Client::create([
+            'code' => $code,
+            'name' => $validated['name'],
+            'client_type' => $validated['client_type'] ?? 'IMPORTIR_UMUM',
+            'npwp' => $validated['npwp'] ?? null,
+            'nib' => $validated['nib'] ?? null,
+            'email' => $validated['email'] ?? null,
+            'phone' => $validated['phone'] ?? null,
+            'pic_name' => $validated['pic_name'] ?? null,
+            'address' => $validated['address'] ?? null,
+            'surat_kuasa_expired_at' => $validated['surat_kuasa_expired_at'] ?? now()->addYear()->toDateString(),
+            'is_active' => true,
+        ]);
+
+        $client->storeLegalFilesFromRequest($request);
+        $kycStatus = $client->refreshKycStatus();
+
+        \App\Models\AuditLog::record('DRAFTER_QUICK_CREATE_CLIENT', 'Client', $client->id, null, [
+            'name' => $client->name,
+            'npwp' => $client->npwp,
+            'nib' => $client->nib,
+            'kyc_status' => $kycStatus,
+        ]);
+
+        if ($request->wantsJson() || $request->ajax()) {
+            return response()->json([
+                'status' => 'success',
+                'message' => "Customer baru [{$client->name}] & legalitas berhasil didaftarkan ({$kycStatus}).",
+                'data' => [
+                    'id' => $client->id,
+                    'code' => $client->code,
+                    'name' => $client->name,
+                    'npwp' => $client->npwp,
+                    'nib' => $client->nib,
+                    'kyc_status' => $kycStatus,
+                ],
+            ]);
+        }
+
+        return back()->with('success', "Customer baru {$client->name} ({$client->code}) & berkas legal berhasil ditambahkan (KYC: {$kycStatus}).");
+    }
+
+    /**
+     * Step 1 Paralel: Lengkapi data & berkas legalitas customer (NIB, NPWP, KTP, Surat Kuasa, Akta/API) langsung dari proyek
+     * sembari penyusunan PIB/PEB berjalan paralel.
+     */
+    public function uploadClientLegal(Request $request, string $id)
+    {
+        if (!Gate::any(['document.create', 'document.edit', 'crm.manage'])) {
+            abort(403, 'Anda tidak memiliki hak akses untuk melengkapi legalitas customer.');
+        }
+
+        $shipment = Shipment::with('client')->findOrFail($id);
+        $client = $shipment->client;
+        if (!$client) {
+            return back()->with('error', 'Data customer pada proyek ini belum terhubung.');
+        }
+
+        $validated = $request->validate([
+            'npwp' => 'nullable|string|max:35',
+            'nib' => 'nullable|string|max:35',
+            'pic_name' => 'nullable|string|max:120',
+            'email' => 'nullable|email|max:160',
+            'phone' => 'nullable|string|max:50',
+            'surat_kuasa_expired_at' => 'nullable|date',
+            'nib_file' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:10240',
+            'npwp_file' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:10240',
+            'ktp_file' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:10240',
+            'surat_kuasa_file' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:10240',
+            'akta_sk_file' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:10240',
+            'api_file' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:10240',
+        ]);
+
+        $clientUpdates = [];
+        foreach (['npwp', 'nib', 'pic_name', 'email', 'phone', 'surat_kuasa_expired_at'] as $attr) {
+            if (array_key_exists($attr, $validated) && $validated[$attr] !== null && $validated[$attr] !== '') {
+                $clientUpdates[$attr] = $validated[$attr];
+            }
+        }
+        if (!empty($clientUpdates)) {
+            $client->update($clientUpdates);
+        }
+
+        $savedFiles = $client->storeLegalFilesFromRequest($request);
+        $actorId = $request->user()?->id ? (string) $request->user()->id : null;
+        $kycStatus = $client->syncDrafterLegalKpiAcrossShipments($actorId);
+
+        \App\Models\AuditLog::record('SHIPMENT_CLIENT_LEGAL_UPDATED', 'Client', $client->id, null, [
+            'shipment_id' => $shipment->id,
+            'saved_files' => $savedFiles,
+            'kyc_status' => $kycStatus,
+        ]);
+
+        return back()->with('success', "Legalitas customer [{$client->name}] diperbarui (KYC: {$kycStatus}, Kelengkapan: {$client->legal_completeness['score_pct']}%).");
+    }
+
+    /**
+     * Step 8 Tim Dok Drafter: Kirim info Kode Billing MPN G3 ke Customer + minta upload BPN di Portal Link.
+     */
+    public function sendBillingEmailToCustomer(Request $request, string $id, \App\Services\Email\EmailCenterService $emailCenter)
+    {
+        $shipment = Shipment::with(['client', 'ceisaDocument'])->findOrFail($id);
+        $validated = $request->validate([
+            'recipient_email' => 'nullable|email|max:160',
+            'cc_emails' => 'nullable|string|max:2000',
+            'custom_notes' => 'nullable|string|max:1500',
+        ]);
+
+        $recipient = trim((string) ($validated['recipient_email'] ?? $shipment->client?->email ?? ''));
+        if ($recipient === '') {
+            return back()->with('error', 'Alamat email customer belum diisi. Lengkapi di Master Client atau ketik email tujuan.');
+        }
+
+        if (empty($shipment->portal_token) || ($shipment->portal_expires_at && $shipment->portal_expires_at->isPast())) {
+            $shipment->generatePortalToken(30);
+            $shipment->refresh();
+        }
+
+        $portalUploadUrl = route('portal.track', $shipment->portal_token) . '#billing-bpn';
+        $ceisaDoc = $shipment->ceisaDocument;
+        $billingCode = $shipment->billing_code ?? $ceisaDoc?->kode_billing ?? 'MENUNGGU_KODE_BILLING';
+        $totalBilling = (float) ($ceisaDoc?->total_billing ?? ($shipment->estimated_taxes['total_billing'] ?? 0));
+        $ccList = $emailCenter->normalizeEmailList($validated['cc_emails'] ?? '');
+        $notes = trim((string) ($validated['custom_notes'] ?? ''));
+
+        $rawAttachments = [];
+        try {
+            $pdfBytes = \Barryvdh\DomPDF\Facade\Pdf::loadView('pdf.billing_mpn', compact('shipment'))->setPaper('a4')->output();
+            $rawAttachments[] = [
+                'filename' => 'Billing_MPNG3_' . ($shipment->project_no ?: 'doc') . '.pdf',
+                'content' => $pdfBytes,
+                'mime_type' => 'application/pdf',
+            ];
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('Billing PDF generation skipped: ' . $e->getMessage());
+        }
+
+        $account = \App\Models\EmailAccount::where('code', 'document')->where('is_active', true)->first()
+            ?? \App\Models\EmailAccount::where('code', 'finance')->where('is_active', true)->first()
+            ?? \App\Models\EmailAccount::where('is_active', true)->first();
+
+        $subject = "[Info Billing Pabean & Upload BPN] {$shipment->project_no} — Kode Billing: {$billingCode}";
+        $bodyHtml = view('emails.customs_billing_notice', [
+            'shipment' => $shipment,
+            'billingCode' => $billingCode,
+            'totalBilling' => $totalBilling,
+            'portalUploadUrl' => $portalUploadUrl,
+            'customNotes' => $notes,
+        ])->render();
+
+        $emailSent = false;
+        $emailError = null;
+        $sentNotice = "Link upload BPN portal disiapkan untuk {$recipient}.";
+        if (!$account) {
+            $emailError = 'Akun email divisi (document/finance) belum aktif.';
+            $sentNotice = "Info Billing & link portal BPN dicatat, NAMUN email ke {$recipient} gagal dikirim ({$emailError}).";
+        } else {
+            try {
+                $emailCenter->compose($request->user(), $account, [
+                    'to' => [$recipient],
+                    'cc' => $ccList,
+                    'subject' => $subject,
+                    'body_html' => $bodyHtml,
+                    'shipment_id' => $shipment->id,
+                    'append_signature' => true,
+                    'raw_attachments' => $rawAttachments,
+                ]);
+                $emailSent = true;
+                $sentNotice = "Email info Kode Billing ({$billingCode}) & link upload BPN berhasil dikirim ke {$recipient}.";
+            } catch (\Throwable $e) {
+                $emailError = $e->getMessage();
+                \Illuminate\Support\Facades\Log::warning('Billing email dispatch fallback notice: ' . $emailError);
+                $sentNotice = "Info Billing & link portal BPN dicatat untuk {$recipient}, NAMUN email gagal dikirim ({$emailError}).";
+            }
+        }
+
+        $shipment->update([
+            'billing_email_sent_at' => $emailSent ? now() : $shipment->billing_email_sent_at,
+            'billing_payment_by' => $shipment->billing_payment_by ?: 'CUSTOMER',
+        ]);
+
+        \App\Models\ShipmentEvent::create([
+            'shipment_id' => $shipment->id,
+            'process_code' => 'BILLING_INFO_SENT_TO_CUSTOMER',
+            'from_status' => $shipment->status_tahap,
+            'to_status' => $shipment->status_tahap ?? 'BILLING_ISSUED',
+            'actor_id' => auth()->id(),
+            'note' => "Info Kode Billing {$billingCode} (Rp " . number_format($totalBilling, 0, ',', '.') . ") "
+                . ($emailSent ? "dikirim ke {$recipient}" : "dicatat untuk {$recipient} [EMAIL GAGAL: {$emailError}]")
+                . ". Portal BPN: {$portalUploadUrl}",
+            'created_at' => now(),
+        ]);
+
+        try {
+            $kpi = app(\App\Services\Shipment\WorkflowStepKpiService::class);
+            $actorId = auth()->id() ? (string) auth()->id() : null;
+            $kpi->startStep(
+                $shipment,
+                \App\Models\ShipmentStepLog::TRACK_DRAFTER,
+                'DRAFTER_08_BILLING_BPN',
+                $actorId,
+                $emailSent ? "Email billing dikirim ke {$recipient}, menunggu upload BPN." : "Info billing dicatat (email tertunda/gagal), menunggu upload BPN.",
+                \App\Models\ShipmentStepLog::STATUS_WAITING_EXTERNAL
+            );
+        } catch (\Throwable) {
+        }
+
+        return back()->with($emailSent ? 'success' : 'warning', $sentNotice);
+    }
+
+    /**
+     * Step 10 Tim Dok Drafter: Tandai tahapan Tim Dok (Drafter) selesai setelah penjaluran diterima.
+     */
+    public function completeDrafterStage(Request $request, string $id)
+    {
+        $shipment = Shipment::findOrFail($id);
+        $actorId = auth()->id() ? (string) auth()->id() : null;
+
+        try {
+            $kpi = app(\App\Services\Shipment\WorkflowStepKpiService::class);
+            $kpi->completeStep($shipment, \App\Models\ShipmentStepLog::TRACK_DRAFTER, 'DRAFTER_09_CHANNEL_RESPONSE', $actorId, 'Respon penjaluran dikonfirmasi.');
+            $kpi->completeStep($shipment, \App\Models\ShipmentStepLog::TRACK_DRAFTER, 'DRAFTER_10_DONE', $actorId, 'Tahap Tim Dok Drafter ditandai Done.');
+        } catch (\Throwable) {
+        }
+
+        \App\Models\ShipmentEvent::create([
+            'shipment_id' => $shipment->id,
+            'process_code' => 'DRAFTER_DONE',
+            'from_status' => $shipment->status_tahap,
+            'to_status' => $shipment->status_tahap ?? 'BILLING_PAID',
+            'actor_id' => auth()->id(),
+            'note' => trim((string) $request->input('notes', '')) ?: 'Proses Tim Dok (Drafter) selesai setelah penjaluran.',
+            'created_at' => now(),
+        ]);
+
+        return back()->with('success', "Proses Tim Dok (Drafter) untuk {$shipment->project_no} ditandai Selesai (Done).");
+    }
+
+    /**
+     * Step 11 Tim Dok Drafter: Pantau proses & upload dokumen tambahan / respon NPD ke sistem & CEISA.
+     */
+    public function uploadSupportingToCeisa(Request $request, string $id, \App\Services\Ceisa\CeisaDocumentService $ceisaDocService)
+    {
+        $shipment = Shipment::with('ceisaDocument')->findOrFail($id);
+        $validated = $request->validate([
+            'jenis_dokumen' => 'nullable|string|max:50',
+            'seri_dokumen' => 'nullable|integer|min:1',
+            'document_file' => 'required|file|mimes:pdf,jpg,jpeg,png|max:15360',
+            'push_to_ceisa' => 'nullable|boolean',
+            'notes' => 'nullable|string|max:500',
+        ]);
+
+        $docSlot = strtoupper(trim((string) ($validated['jenis_dokumen'] ?? 'ETC')));
+        if (!in_array($docSlot, ['PERIJINAN_LARTAS', 'COO_FORME', 'ETC', 'INVOICE', 'PACKING_LIST', 'BL_AWB'], true)) {
+            $docSlot = 'ETC';
+        }
+
+        $doc = $this->workflowService->uploadDocument(
+            $shipment,
+            $docSlot,
+            $request->file('document_file'),
+            trim((string) ($validated['notes'] ?? '')) ?: 'Dokumen tambahan pemantauan pasca-penjaluran.'
+        );
+
+        $ceisaMsg = '';
+        if ($request->boolean('push_to_ceisa', true) && $shipment->ceisaDocument && !(bool) config('ceisa.api.read_only', true)) {
+            $diskPath = $this->workflowService->resolveDiskFilePath($doc->file_path);
+            if ($diskPath && file_exists($diskPath)) {
+                try {
+                    $res = $ceisaDocService->uploadSupportingDocument(
+                        $shipment->ceisaDocument,
+                        (int) ($validated['seri_dokumen'] ?? 1),
+                        $diskPath
+                    );
+                    $ceisaMsg = ($res['success'] ?? false)
+                        ? ' Berkas juga berhasil di-push ke CEISA (/file/dokumen).'
+                        : ' Disimpan lokal (CEISA info: ' . ($res['message'] ?? 'pending') . ').';
+                } catch (\Throwable $e) {
+                    $ceisaMsg = ' Disimpan lokal (push CEISA gagal: ' . $e->getMessage() . ').';
+                }
+            }
+        }
+
+        try {
+            $kpi = app(\App\Services\Shipment\WorkflowStepKpiService::class);
+            $actorId = auth()->id() ? (string) auth()->id() : null;
+            $kpi->completeStep(
+                $shipment,
+                \App\Models\ShipmentStepLog::TRACK_DRAFTER,
+                'DRAFTER_11_MONITOR_DOCS',
+                $actorId,
+                "Dokumen tambahan [{$docSlot}] diunggah." . $ceisaMsg,
+                false
+            );
+            $kpi->incrementRevision($shipment, \App\Models\ShipmentStepLog::TRACK_DRAFTER, 'DRAFTER_11_MONITOR_DOCS', null, $actorId, false);
+        } catch (\Throwable) {
+        }
+
+        return back()->with('success', "Dokumen tambahan [{$doc->nama_file}] berhasil diunggah." . $ceisaMsg);
     }
 }

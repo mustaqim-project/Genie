@@ -223,8 +223,14 @@ class FinanceController extends Controller implements HasMiddleware
                 $rembes = (float) $activeInvs->sum('talangan_pabean_idr');
                 $hpp = (float) $activeInvs->sum('hpp_idr');
 
-                $costDo = (float) $shipment->doPaymentRequests->where('status', 'PAID')->sum('amount_idr');
-                $costOps = (float) $shipment->operationCosts->where('cost_category', '!=', 'REFUND')->sum('amount')
+                $paidExpNos = $shipment->expenseRequests->where('status', 'PAID')->pluck('request_no')->filter()->all();
+                $costDo = (float) $shipment->doPaymentRequests
+                    ->where('status', 'PAID')
+                    ->where('payment_option', \App\Models\DoPaymentRequest::OPTION_FINANCE_PAY)
+                    ->sum('amount_idr');
+                $costOps = (float) $shipment->operationCosts
+                    ->reject(fn ($oc) => strtoupper((string) $oc->cost_category) === 'REFUND' || $oc->isGeneratedFromExpenseNos($paidExpNos))
+                    ->sum('amount')
                     + (float) $shipment->expenseRequests->where('status', 'PAID')->sum('amount_idr');
                 $costVendor = (float) $shipment->vendorBills->whereIn('status', ['APPROVED', 'PARTIAL', 'PAID'])->sum('amount');
 
@@ -317,8 +323,14 @@ class FinanceController extends Controller implements HasMiddleware
                     $revenue = (float) $activeInvs->sum('total_tagihan_idr');
                     $rembes = (float) $activeInvs->sum('talangan_pabean_idr');
                     $hpp = (float) $activeInvs->sum('hpp_idr');
-                    $costDo = (float) $s->doPaymentRequests->where('status', 'PAID')->sum('amount_idr');
-                    $costOps = (float) $s->operationCosts->where('cost_category', '!=', 'REFUND')->sum('amount')
+                    $paidExpNos = $s->expenseRequests->where('status', 'PAID')->pluck('request_no')->filter()->all();
+                    $costDo = (float) $s->doPaymentRequests
+                        ->where('status', 'PAID')
+                        ->where('payment_option', \App\Models\DoPaymentRequest::OPTION_FINANCE_PAY)
+                        ->sum('amount_idr');
+                    $costOps = (float) $s->operationCosts
+                        ->reject(fn ($oc) => strtoupper((string) $oc->cost_category) === 'REFUND' || $oc->isGeneratedFromExpenseNos($paidExpNos))
+                        ->sum('amount')
                         + (float) $s->expenseRequests->where('status', 'PAID')->sum('amount_idr');
                     $costVendor = (float) $s->vendorBills->whereIn('status', ['APPROVED', 'PARTIAL', 'PAID'])->sum('amount');
                     $costTotal = $costDo + $costOps + $costVendor;

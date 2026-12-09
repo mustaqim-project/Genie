@@ -32,7 +32,9 @@ class BC30Controller extends Controller implements HasMiddleware
             new Middleware('permission:document.create|document.edit|document.edit_after_ceisa', only: ['detectCarrier']),
             new Middleware('permission:document.edit|document.edit_after_ceisa', only: ['edit', 'update', 'uploadWizardDocument', 'uploadWizardBundle', 'resyncExtraction']),
             new Middleware('permission:document.edit_after_ceisa', only: ['reopenDraft']),
-            new Middleware('permission:ceisa.submit', only: ['submit', 'retrySubmit', 'checkSchema', 'checkStatus', 'fetchResponse']),
+            new Middleware('permission:ceisa.submit|document.verify', only: ['verifyCeisaSubmission']),
+            new Middleware('permission:document.edit|document.edit_after_ceisa|ceisa.submit', only: ['pullFromCeisa']),
+            new Middleware('permission:ceisa.submit', only: ['submit', 'retrySubmit', 'checkSchema', 'checkStatus', 'fetchResponse', 'submitFinal']),
         ];
     }
 
@@ -399,6 +401,8 @@ class BC30Controller extends Controller implements HasMiddleware
             $this->workflowService->ensureShipmentForCeisaDocument($doc);
         }
 
+        $this->recordWizardDraftKpi($doc->fresh(), $request, false);
+
         return redirect()->route('bc30.edit', $doc->id)
             ->with('success', "Dokumen BC 3.0 (PEB) & Delivery Order (DO) otomatis berhasil dibuat dengan Nomor Aju: {$nomorAju}. Silakan tinjau pada wizard 9 tahap.");
     }
@@ -593,6 +597,36 @@ class BC30Controller extends Controller implements HasMiddleware
     }
 
     /**
+     * Step 6 Tim Dok Drafter (BC 3.0 PEB): Verifikasi kesesuaian hasil submit CEISA sebelum PEB Final.
+     */
+    public function verifyCeisaSubmission(Request $request, CeisaDocument $bc30)
+    {
+        $this->ensureBc30($bc30);
+
+        return $this->handleVerifyCeisaSubmission($request, $bc30);
+    }
+
+    /**
+     * Step 7 Tim Dok Drafter (BC 3.0 PEB): Submit PEB Final (isFinal=true) setelah verifikasi ulang.
+     */
+    public function submitFinal(Request $request, CeisaDocument $bc30)
+    {
+        $this->ensureBc30($bc30);
+
+        return $this->handleFinalCeisaSubmit($request, $bc30);
+    }
+
+    /**
+     * Tarik data paralel dari CEISA 4.0 menggunakan Nomor Aju untuk memperbarui dokumen PEB BC 3.0 & status internal GENIE.
+     */
+    public function pullFromCeisa(Request $request, CeisaDocument $bc30)
+    {
+        $this->ensureBc30($bc30);
+
+        return $this->handlePullFromCeisa($request, $bc30);
+    }
+
+    /**
      * Tampilan Wizard 9-Tahap & Split-Screen Dokumen BC 3.0 (PEB)
      */
     public function edit(CeisaDocument $bc30)
@@ -768,6 +802,8 @@ class BC30Controller extends Controller implements HasMiddleware
             ]);
             \App\Services\Ceisa\ShipmentItemSyncService::syncFromPayload($bc30->shipment, $payload, 'BC30');
         }
+
+        $this->recordWizardDraftKpi($bc30->fresh(), $request, true);
 
         if ($request->wantsJson()) {
             return response()->json([

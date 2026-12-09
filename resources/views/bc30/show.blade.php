@@ -308,6 +308,25 @@
         @endif
     </div>
 
+    {{-- Step 5 -> 6 -> 7: Alur Dua Tahap Submit CEISA, Cek Ulang Kesesuaian & Submit PEB Final --}}
+    @if(isset($shipment))
+        @include('bc20.components.ceisa_two_stage_control', [
+            'doc' => $bc30,
+            'shipment' => $shipment,
+            'docLabel' => 'PEB',
+            'verifyRouteName' => 'bc30.verify-submission',
+            'finalRouteName' => 'bc30.submit-final',
+        ])
+    @endif
+
+    {{-- Tarik Data Paralel CEISA 4.0 via Nomor Aju (Update PEB, Jalur & Respon Realtime) --}}
+    @include('bc20.components.ceisa_parallel_pull_control', [
+        'doc' => $bc30,
+        'shipment' => $shipment ?? null,
+        'docLabel' => 'BC 3.0 (PEB)',
+        'pullRoute' => route('bc30.pull-ceisa', $bc30->id),
+    ])
+
     <!-- 4. Skema Alur Waterfall Pabean & Tracking Dokumen Terpadu (Match BC 2.0) -->
     @php
         $waterfallStage = 4;

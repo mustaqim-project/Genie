@@ -120,9 +120,15 @@ class ProjectExpenseCollectorService
         }
 
         // 2. Biaya Operasional Lapangan / DO / Trucking
+        $activeExpNos = $shipment->expenseRequests
+            ->filter(fn ($er) => strtoupper((string) $er->status) !== 'REJECTED')
+            ->pluck('request_no')
+            ->filter()
+            ->all();
+
         foreach ($shipment->operationCosts as $oc) {
             $cat = strtoupper((string) $oc->cost_category);
-            if ($cat === 'REFUND') {
+            if ($cat === 'REFUND' || $oc->isGeneratedFromExpenseNos($activeExpNos)) {
                 continue;
             }
             $linkedCi = $costItemLookup['OPERATION_COST:' . $oc->id] ?? null;

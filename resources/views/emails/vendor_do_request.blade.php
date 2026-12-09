@@ -26,6 +26,11 @@
         <div style="font-size: 13px; color: #636366;">Divisi Delivery Order & Hubungan Pelayaran</div>
     </div>
 
+    @if(!empty($customBody))
+    <div style="font-size: 14px; line-height: 1.65; color: #1c1c1e;">
+        {!! nl2br(e($customBody)) !!}
+    </div>
+    @else
     <p>Kepada Yth.<br><strong>Tim Finance & Rilis DO {{ $shipment->vendor?->name ?? 'Pelayaran' }}</strong></p>
 
     <p>Dengan hormat,<br>
@@ -64,6 +69,7 @@
     <p>Mohon dapat mengirimkan invoice beserta nomor rekening bank resmi pelayaran agar kami dapat segera melakukan settlement pembayaran sebelum masa <em>Free Time</em> kontainer berakhir.</p>
 
     <p>Terima kasih atas kerja samanya.</p>
+    @endif
 
     <div class="footer">
         <strong>{{ $company['name'] ?? 'PT AGUNG TRANS SOLUSINDO' }}</strong><br>

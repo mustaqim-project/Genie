@@ -45,6 +45,7 @@ Route::middleware('throttle:60,1')->group(function () {
     Route::post('/portal/track/{token}/review/approve', [\App\Http\Controllers\ClientPortalController::class, 'approveReviewByToken'])->name('portal.review.approve');
     Route::get('/portal/track/{token}/preview-doc/{docId}', [\App\Http\Controllers\ClientPortalController::class, 'previewDocumentByToken'])->name('portal.preview-doc');
     Route::post('/portal/track/{token}/do-payment/{reqId}/proof', [\App\Http\Controllers\ClientPortalController::class, 'uploadDoPaymentProof'])->name('portal.do-payment.proof');
+Route::post('/portal/track/{token}/bpn', [\App\Http\Controllers\ClientPortalController::class, 'uploadBpnByToken'])->name('portal.bpn.store');
     Route::get('/portal/{token}', [\App\Http\Controllers\ClientPortalController::class, 'index']);
 });
 
@@ -106,9 +107,12 @@ Route::middleware('auth')->group(function () {
         Route::post('/{bc20}/reopen-draft', [BC20Controller::class, 'reopenDraft'])->name('reopen-draft');
         Route::post('/{bc20}/check-schema', [BC20Controller::class, 'checkSchema'])->name('check-schema');
         Route::post('/{bc20}/submit', [BC20Controller::class, 'submit'])->name('submit');
+        Route::post('/{bc20}/verify-submission', [BC20Controller::class, 'verifyCeisaSubmission'])->name('verify-submission');
+        Route::post('/{bc20}/submit-final', [BC20Controller::class, 'submitFinal'])->name('submit-final');
         Route::post('/{bc20}/retry-submit', [BC20Controller::class, 'retrySubmit'])->name('retry-submit');
         Route::post('/{bc20}/check-status', [BC20Controller::class, 'checkStatus'])->name('check-status');
         Route::post('/{bc20}/fetch-response', [BC20Controller::class, 'fetchResponse'])->name('fetch-response');
+        Route::post('/{bc20}/pull-ceisa', [BC20Controller::class, 'pullFromCeisa'])->name('pull-ceisa');
     });
 
     Route::prefix('bc-30')->name('bc30.')->group(function () {
@@ -130,9 +134,12 @@ Route::middleware('auth')->group(function () {
         Route::post('/{bc30}/resync-extraction', [BC30Controller::class, 'resyncExtraction'])->name('resync-extraction');
         Route::post('/{bc30}/check-schema', [BC30Controller::class, 'checkSchema'])->name('check-schema');
         Route::post('/{bc30}/submit', [BC30Controller::class, 'submit'])->name('submit');
+        Route::post('/{bc30}/verify-submission', [BC30Controller::class, 'verifyCeisaSubmission'])->name('verify-submission');
+        Route::post('/{bc30}/submit-final', [BC30Controller::class, 'submitFinal'])->name('submit-final');
         Route::post('/{bc30}/retry-submit', [BC30Controller::class, 'retrySubmit'])->name('retry-submit');
         Route::post('/{bc30}/check-status', [BC30Controller::class, 'checkStatus'])->name('check-status');
         Route::post('/{bc30}/fetch-response', [BC30Controller::class, 'fetchResponse'])->name('fetch-response');
+        Route::post('/{bc30}/pull-ceisa', [BC30Controller::class, 'pullFromCeisa'])->name('pull-ceisa');
     });
 
     // 2. Core Bisnis - Tim DO & Tim Traffic (Unified Redirects to Active Workflows)
@@ -346,6 +353,11 @@ Route::middleware('auth')->group(function () {
         Route::get('/export', [\App\Http\Controllers\DivisionReportController::class, 'export'])->name('export');
     });
 
+    Route::prefix('reports/workflow-kpi')->name('reports.workflow-kpi.')->group(function () {
+        Route::get('/', [\App\Http\Controllers\DivisionReportController::class, 'workflowKpi'])->name('index');
+        Route::get('/export', [\App\Http\Controllers\DivisionReportController::class, 'exportWorkflowKpi'])->name('export');
+    });
+
     // 5. Finance
     Route::prefix('finance')->name('finance.')->group(function () {
         Route::get('/', [FinanceController::class, 'index'])->name('index');
@@ -521,6 +533,8 @@ Route::middleware('auth')->group(function () {
         Route::get('/system-sources', [\App\Http\Controllers\ShipmentProjectController::class, 'systemSources'])->name('system-sources');
         Route::post('/create-from-source', [\App\Http\Controllers\ShipmentProjectController::class, 'createFromSystemSource'])->name('create-from-source');
         Route::post('/store', [\App\Http\Controllers\ShipmentProjectController::class, 'store'])->name('store');
+        Route::post('/quick-client', [\App\Http\Controllers\ShipmentProjectController::class, 'quickCreateClient'])->name('quick-client');
+        Route::post('/{id}/client-legal', [\App\Http\Controllers\ShipmentProjectController::class, 'uploadClientLegal'])->name('client-legal.store');
         Route::post('/parse-documents', [\App\Http\Controllers\ShipmentProjectController::class, 'parseDocuments'])->name('parse-documents');
         Route::get('/modals/{modal}', [\App\Http\Controllers\ShipmentProjectController::class, 'loadModal'])->name('modals.index');
         Route::get('/{id}/modals/{modal}', [\App\Http\Controllers\ShipmentProjectController::class, 'loadShowModal'])->name('modals.show');
@@ -551,9 +565,13 @@ Route::middleware('auth')->group(function () {
         Route::post('/{id}/review/checklist', [\App\Http\Controllers\DocumentReviewController::class, 'toggleChecklist'])->name('review.checklist');
         Route::post('/{id}/review/revision', [\App\Http\Controllers\DocumentReviewController::class, 'createRevision'])->name('review.revision');
         Route::post('/{id}/review/approve', [\App\Http\Controllers\DocumentReviewController::class, 'approve'])->name('review.approve');
+        Route::post('/{id}/review/checked', [\App\Http\Controllers\DocumentReviewController::class, 'markChecked'])->name('review.checked');
         Route::post('/{id}/review/send-email', [\App\Http\Controllers\DocumentReviewController::class, 'sendReviewEmail'])->name('review.send-email');
         Route::post('/{id}/import-packing-list-excel', [\App\Http\Controllers\DocumentReviewController::class, 'importPackingListExcel'])->name('import-packing-list-excel');
         Route::post('/{id}/submit-ceisa', [\App\Http\Controllers\ShipmentProjectController::class, 'generateAndSubmitCeisa'])->name('submit-ceisa');
+        Route::post('/{id}/send-billing-email', [\App\Http\Controllers\ShipmentProjectController::class, 'sendBillingEmailToCustomer'])->name('send-billing-email');
+        Route::post('/{id}/complete-drafter', [\App\Http\Controllers\ShipmentProjectController::class, 'completeDrafterStage'])->name('complete-drafter');
+        Route::post('/{id}/upload-ceisa-supporting', [\App\Http\Controllers\ShipmentProjectController::class, 'uploadSupportingToCeisa'])->name('upload-ceisa-supporting');
         Route::post('/{id}/generate-portal', [\App\Http\Controllers\ClientPortalController::class, 'generateToken'])->name('generate-portal');
         Route::post('/{id}/rollback-stage', [\App\Http\Controllers\ShipmentProjectController::class, 'rollbackStage'])->name('rollback-stage');
         Route::get('/{id}/discrepancies', [\App\Http\Controllers\ShipmentProjectController::class, 'discrepancies'])->name('discrepancies');
@@ -594,6 +612,9 @@ Route::middleware('auth')->group(function () {
         Route::post('/{id}/documents', [\App\Http\Controllers\DoWorkflowController::class, 'uploadDocument'])->name('documents.store');
         Route::get('/{id}/download-all-pdf', [\App\Http\Controllers\DoWorkflowController::class, 'downloadAllPdf'])->name('download-all-pdf');
         Route::post('/{id}/payment-request', [\App\Http\Controllers\DoWorkflowController::class, 'storePaymentRequest'])->name('payment-request.store');
+        Route::post('/{id}/check-shipping-account', [\App\Http\Controllers\DoWorkflowController::class, 'storeShippingAccountCheck'])->name('shipping-account.store');
+        Route::post('/{id}/extensions', [\App\Http\Controllers\DoWorkflowController::class, 'requestExtension'])->name('extensions.store');
+        Route::post('/{id}/extensions/{extId}/complete', [\App\Http\Controllers\DoWorkflowController::class, 'completeExtension'])->name('extensions.complete');
         Route::post('/{id}/release-do', [\App\Http\Controllers\DoWorkflowController::class, 'releaseDo'])->name('release-do');
     });
 
@@ -614,6 +635,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/{id}/inspection-photos/{photoId}', [\App\Http\Controllers\TrafficWorkflowController::class, 'showInspectionPhoto'])->name('inspection-photos.show');
         Route::delete('/{id}/inspection-photos/{photoId}', [\App\Http\Controllers\TrafficWorkflowController::class, 'deleteInspectionPhoto'])->name('inspection-photos.destroy');
         Route::post('/{id}/operation-costs', [\App\Http\Controllers\TrafficWorkflowController::class, 'storeOperationCost'])->name('operation-costs.store');
+        Route::post('/{id}/expense-request', [\App\Http\Controllers\TrafficWorkflowController::class, 'storeExpenseRequest'])->name('expense-request.store');
         Route::post('/{id}/gate-out', [\App\Http\Controllers\TrafficWorkflowController::class, 'gateOut'])->name('gate-out');
         Route::post('/{id}/deliver-pod', [\App\Http\Controllers\TrafficWorkflowController::class, 'deliverPod'])->name('deliver-pod');
     });
@@ -667,6 +689,8 @@ Route::middleware('auth')->group(function () {
     Route::post('/finance/expenses/{id}/approve', [\App\Http\Controllers\FinanceOpsController::class, 'approveExpense'])->name('finance.expenses.approve');
     Route::post('/finance/expenses/{id}/pay', [\App\Http\Controllers\FinanceOpsController::class, 'payExpense'])->name('finance.expenses.pay');
     Route::post('/finance/expenses/{id}/reject', [\App\Http\Controllers\FinanceOpsController::class, 'rejectExpense'])->name('finance.expenses.reject');
+    Route::get('/finance/expenses/{id}/file/{type}', [\App\Http\Controllers\FinanceOpsController::class, 'downloadExpenseFile'])->name('finance.expenses.file');
+    Route::get('/finance/do-payments/{id}/file/{type}', [\App\Http\Controllers\FinanceOpsController::class, 'downloadDoPaymentFile'])->name('finance.do-payments.file');
     Route::post('/finance/do-payments/{id}/pay', [\App\Http\Controllers\FinanceOpsController::class, 'payDoPayment'])->name('finance.do-payments.pay');
     Route::post('/finance/payroll-runs/{id}/recap-paid', [\App\Http\Controllers\FinanceOpsController::class, 'markPayrollRecapPaid'])->name('finance.payroll-runs.recap-paid');
     Route::get('/finance/reports', [\App\Http\Controllers\FinanceOpsController::class, 'reports'])->name('finance.reports');

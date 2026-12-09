@@ -31,21 +31,32 @@ class DoPaymentRequest extends Model
         'proof_file_path',
         'status',
         'notes',
+        'paid_by_remark',
+        'is_extension',
+        'do_extension_id',
         'requested_by_user_id',
         'approved_by_user_id',
         'approved_at',
         'paid_at',
+        'email_sent_at',
     ];
 
     protected $casts = [
         'amount_idr' => 'decimal:2',
+        'is_extension' => 'boolean',
         'approved_at' => 'datetime',
         'paid_at' => 'datetime',
+        'email_sent_at' => 'datetime',
     ];
 
     public function shipment()
     {
         return $this->belongsTo(Shipment::class, 'shipment_id');
+    }
+
+    public function extension()
+    {
+        return $this->belongsTo(DoExtension::class, 'do_extension_id');
     }
 
     public function requester()

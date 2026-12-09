@@ -29,10 +29,10 @@ class CrmController extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
-            new Middleware('permission:crm.view', only: ['index', 'exportClients', 'showClient']),
-            new Middleware('permission:crm.view|crm.manage', only: ['downloadClientLegal']),
-            new Middleware('permission:crm.manage|document.create', only: ['storeClient']),
-            new Middleware('permission:crm.manage', except: ['index', 'exportClients', 'showClient', 'storeClient', 'downloadClientLegal']),
+            new Middleware('permission:crm.view|document.view|document.create|document.edit', only: ['showClient', 'downloadClientLegal']),
+            new Middleware('permission:crm.view', only: ['index', 'exportClients']),
+            new Middleware('permission:crm.manage|document.create|document.edit', only: ['storeClient', 'uploadClientLegal']),
+            new Middleware('permission:crm.manage', except: ['index', 'exportClients', 'showClient', 'storeClient', 'uploadClientLegal', 'downloadClientLegal']),
         ];
     }
 
@@ -153,11 +153,49 @@ class CrmController extends Controller implements HasMiddleware
     }
 
     /**
+     * Aturan validasi bersama untuk unggahan beberapa dokumen legalitas sekaligus.
+     *
+     * @return array<string, string>
+     */
+    private function legalFileValidationRules(): array
+    {
+        return [
+            'nib_file' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:10240',
+            'npwp_file' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:10240',
+            'ktp_file' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:10240',
+            'surat_kuasa_file' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:10240',
+            'akta_sk_file' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:10240',
+            'api_file' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:10240',
+            'extra_legal_files' => 'nullable|array|max:15',
+            'extra_legal_files.*' => 'file|mimes:pdf,jpg,jpeg,png|max:10240',
+        ];
+    }
+
+    /**
+     * Susun payload daftar berkas legalitas klien dari repositori aman.
+     *
+     * @return array<int, array{filename: string, doc_type: string, download_url: string}>
+     */
+    private function buildLegalFilesPayload(Client $client): array
+    {
+        return collect($client->legal_files_meta)
+            ->map(function (array $meta) use ($client) {
+                return [
+                    'filename' => $meta['filename'],
+                    'doc_type' => $meta['doc_type'],
+                    'download_url' => route('crm.clients.legal-download', ['id' => $client->id, 'filename' => $meta['filename']]),
+                ];
+            })
+            ->values()
+            ->all();
+    }
+
+    /**
      * Daftarkan Klien / Pemilik Barang Baru (CRM Master Directory & Dokumen Proyek)
      */
     public function storeClient(Request $request)
     {
-        $validated = $request->validate([
+        $validated = $request->validate(array_merge([
             'name' => 'required|string|max:255',
             'npwp' => 'nullable|string|max:35',
             'nib' => 'nullable|string|max:35',
@@ -173,7 +211,7 @@ class CrmController extends Controller implements HasMiddleware
             'credit_limit_idr' => 'nullable|numeric|min:0',
             'payment_terms_days' => 'nullable|integer|min:0|max:365',
             'notes' => 'nullable|string',
-        ]);
+        ], $this->legalFileValidationRules()));
 
         $nextNum = Client::withTrashed()->count() + 1;
         do {
@@ -201,6 +239,18 @@ class CrmController extends Controller implements HasMiddleware
             'is_active' => true,
         ]);
 
+        $savedFiles = $client->storeLegalFilesFromRequest($request);
+        $kycStatus = $client->refreshKycStatus();
+
+        if (!empty($savedFiles)) {
+            AuditLog::record('UPLOAD_CLIENT_LEGAL', 'Client', $client->id, null, [
+                'doc_type' => 'MULTI',
+                'file_names' => $savedFiles,
+                'uploaded_count' => count($savedFiles),
+                'kyc_status' => $kycStatus,
+            ]);
+        }
+
         if ($request->wantsJson() || $request->ajax()) {
             return response()->json([
                 'status' => 'success',
@@ -209,13 +259,19 @@ class CrmController extends Controller implements HasMiddleware
                     'id' => $client->id,
                     'name' => $client->name,
                     'npwp' => $client->npwp ?? '-',
+                    'nib' => $client->nib ?? '-',
                     'code' => $client->code,
                     'client_type' => $client->client_type,
+                    'kyc_status' => $kycStatus,
+                    'uploaded_legal_count' => count($savedFiles),
                 ],
             ]);
         }
 
-        return back()->with('success', "Klien {$client->name} ({$client->code}) berhasil ditambahkan ke direktori.");
+        $msg = "Klien {$client->name} ({$client->code}) berhasil ditambahkan ke direktori"
+            . (count($savedFiles) > 0 ? ' beserta ' . count($savedFiles) . ' berkas legalitas.' : '.');
+
+        return back()->with('success', $msg);
     }
 
     /**
@@ -228,23 +284,18 @@ class CrmController extends Controller implements HasMiddleware
             ->withSum(['invoices as clv_idr' => fn ($q) => $q->where('status', '!=', 'VOID')], 'total_tagihan_idr')
             ->findOrFail($id);
 
-        $legalFiles = collect(Storage::disk('private')->files("clients/{$client->id}"))
-            ->map(function (string $path) use ($client) {
-                $name = basename($path);
-                return [
-                    'filename' => $name,
-                    'download_url' => route('crm.clients.legal-download', ['id' => $client->id, 'filename' => $name]),
-                ];
-            })
-            ->values();
+        $legalFiles = $this->buildLegalFilesPayload($client);
 
         if (request()->wantsJson() || request()->ajax()) {
             return response()->json([
                 'status' => 'success',
                 'data' => array_merge($client->toArray(), [
                     'client_type_label' => $client->client_type_label,
+                    'kyc_status' => $client->kyc_status,
+                    'legal_completeness' => $client->legal_completeness,
                     'saldo_deposit_aktif' => $client->saldo_deposit_aktif,
                     'surat_kuasa_remaining_days' => $client->suratKuasaRemainingDays(),
+                    'surat_kuasa_expired_at_input' => $client->surat_kuasa_expired_at ? $client->surat_kuasa_expired_at->format('Y-m-d') : '',
                     'legal_files' => $legalFiles,
                     'contacts' => $client->contacts,
                     'warehouses' => $client->warehouses,
@@ -262,7 +313,7 @@ class CrmController extends Controller implements HasMiddleware
     {
         $client = Client::findOrFail($id);
 
-        $validated = $request->validate([
+        $validated = $request->validate(array_merge([
             'name' => 'required|string|max:255',
             'npwp' => 'nullable|string|max:35',
             'nib' => 'nullable|string|max:35',
@@ -279,7 +330,7 @@ class CrmController extends Controller implements HasMiddleware
             'payment_terms_days' => 'nullable|integer|min:0|max:365',
             'notes' => 'nullable|string',
             'is_active' => 'nullable|boolean',
-        ]);
+        ], $this->legalFileValidationRules()));
 
         $client->update([
             'name' => trim($validated['name']),
@@ -300,15 +351,33 @@ class CrmController extends Controller implements HasMiddleware
             'is_active' => isset($validated['is_active']) ? (bool) $validated['is_active'] : $client->is_active,
         ]);
 
+        $savedFiles = $client->storeLegalFilesFromRequest($request);
+        $kycStatus = $client->syncDrafterLegalKpiAcrossShipments($request->user()?->id ? (string) $request->user()->id : null);
+
+        if (!empty($savedFiles)) {
+            AuditLog::record('UPLOAD_CLIENT_LEGAL', 'Client', $client->id, null, [
+                'doc_type' => 'MULTI',
+                'file_names' => $savedFiles,
+                'uploaded_count' => count($savedFiles),
+                'kyc_status' => $kycStatus,
+            ]);
+        }
+
         if ($request->wantsJson() || $request->ajax()) {
             return response()->json([
                 'status' => 'success',
                 'message' => "Profil Klien {$client->name} berhasil diperbarui.",
-                'data' => $client,
+                'data' => array_merge($client->fresh()->toArray(), [
+                    'kyc_status' => $kycStatus,
+                    'uploaded_legal_count' => count($savedFiles),
+                ]),
             ]);
         }
 
-        return back()->with('success', "Profil Klien {$client->name} ({$client->code}) berhasil diperbarui.");
+        $msg = "Profil Klien {$client->name} ({$client->code}) berhasil diperbarui"
+            . (count($savedFiles) > 0 ? ' beserta ' . count($savedFiles) . ' berkas legalitas baru.' : '.');
+
+        return back()->with('success', $msg);
     }
 
     /**
@@ -334,37 +403,60 @@ class CrmController extends Controller implements HasMiddleware
     }
 
     /**
-     * Unggah berkas legalitas klien (NIB, NPWP, Surat Kuasa PPJK PDF).
+     * Unggah beberapa berkas legalitas klien sekaligus (NIB, NPWP, KTP, Surat Kuasa PPJK, Akta/SK, API, & tambahan).
      */
     public function uploadClientLegal(Request $request, string $id)
     {
         $client = Client::findOrFail($id);
 
-        $validated = $request->validate([
-            'doc_type' => 'required|in:NIB,NPWP,SURAT_KUASA,LAINNYA',
-            'file' => 'required|file|mimes:pdf,jpg,jpeg,png|max:10240',
-        ]);
+        $validated = $request->validate(array_merge([
+            'doc_type' => 'nullable|in:NIB,NPWP,KTP,SURAT_KUASA,AKTA_SK,API,LAINNYA',
+            'file' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:10240',
+            'files' => 'nullable|array|max:15',
+            'files.*' => 'file|mimes:pdf,jpg,jpeg,png|max:10240',
+        ], $this->legalFileValidationRules()));
 
-        $file = $request->file('file');
-        $extension = strtolower($file->getClientOriginalExtension());
-        $fileName = strtolower($validated['doc_type']) . '_' . time() . '.' . $extension;
-        Storage::disk('private')->putFileAs("clients/{$client->id}", $file, $fileName);
+        if (($request->hasFile('file') || $request->hasFile('files')) && !$request->filled('doc_type')) {
+            $request->merge(['doc_type' => 'LAINNYA']);
+        }
+
+        $saved = $client->storeLegalFilesFromRequest($request);
+        if (empty($saved)) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'file' => ['Minimal satu berkas legalitas wajib dipilih untuk diunggah.'],
+            ]);
+        }
+
+        $fileName = $saved[0];
+        $docTypeMeta = $validated['doc_type'] ?? (count($saved) > 1 ? 'MULTI' : 'LAINNYA');
+        $kycStatus = $client->syncDrafterLegalKpiAcrossShipments($request->user()?->id ? (string) $request->user()->id : null);
 
         AuditLog::record('UPLOAD_CLIENT_LEGAL', 'Client', $client->id, null, [
-            'doc_type' => $validated['doc_type'],
+            'doc_type' => $docTypeMeta,
             'file_name' => $fileName,
+            'file_names' => $saved,
+            'uploaded_count' => count($saved),
+            'kyc_status' => $kycStatus,
         ]);
+
+        $legalFiles = $this->buildLegalFilesPayload($client);
+        $count = count($saved);
 
         if ($request->wantsJson() || $request->ajax()) {
             return response()->json([
                 'status' => 'success',
-                'message' => "Dokumen legalitas [{$validated['doc_type']}] untuk klien {$client->name} berhasil diunggah.",
+                'message' => "{$count} dokumen legalitas untuk klien {$client->name} berhasil diunggah.",
                 'file_name' => $fileName,
+                'file_names' => $saved,
+                'uploaded_count' => $count,
+                'kyc_status' => $kycStatus,
+                'legal_completeness' => $client->legal_completeness,
                 'download_url' => route('crm.clients.legal-download', ['id' => $client->id, 'filename' => $fileName]),
+                'legal_files' => $legalFiles,
             ]);
         }
 
-        return back()->with('success', "Dokumen legalitas [{$validated['doc_type']}] untuk klien {$client->name} berhasil diunggah ke repositori aman.");
+        return back()->with('success', "{$count} berkas legalitas untuk klien {$client->name} berhasil diunggah ke repositori aman.");
     }
 
     /**

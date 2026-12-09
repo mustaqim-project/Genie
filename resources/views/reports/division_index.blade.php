@@ -13,6 +13,10 @@
         ]"
     >
         <x-slot name="actions">
+            <a href="{{ route('reports.workflow-kpi.index') }}" class="btn-apple-filled w-full sm:w-auto">
+                <i data-lucide="activity" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+                <span>KPI Per Step (Dok &amp; DO)</span>
+            </a>
             <a href="{{ route('finance.pnl') }}" class="btn-apple-gray w-full sm:w-auto">
                 <i data-lucide="coins" class="w-4 h-4 text-sky-600 dark:text-sky-400 shrink-0" aria-hidden="true"></i>
                 <span>Laporan PnL per Job</span>

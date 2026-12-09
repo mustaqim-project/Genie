@@ -20,7 +20,8 @@ class DivisionReportController extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
-            new Middleware('permission:dashboard.financial|finance.view|accounting.view'),
+            new Middleware('permission:dashboard.financial|finance.view|accounting.view', except: ['workflowKpi', 'exportWorkflowKpi']),
+            new Middleware('permission:dashboard.financial|finance.view|accounting.view|document.view|do.view', only: ['workflowKpi', 'exportWorkflowKpi']),
         ];
     }
     /**
@@ -327,5 +328,120 @@ class DivisionReportController extends Controller implements HasMiddleware
             'Content-Type' => 'text/csv; charset=UTF-8',
             'Content-Disposition' => "attachment; filename=\"{$filename}\"",
         ]);
+    }
+
+    /**
+     * Laporan & Cockpit KPI Per Step (11 Step Tim Dok Drafter + 9 Step Tim DO + Rekap Per PIC)
+     */
+    public function workflowKpi(Request $request, \App\Services\Shipment\WorkflowStepKpiService $kpiService)
+    {
+        [$dateFrom, $dateTo, $track, $trackFilter, $userId, $shipmentId, $selectedShipment] = $this->resolveWorkflowKpiFilters($request, $kpiService);
+
+        $metrics = $kpiService->calculateSummaryMetrics($dateFrom, $dateTo, $trackFilter, $userId, $shipmentId);
+        $users = \App\Models\User::where('is_active', true)->orderBy('name')->get(['id', 'name']);
+        $shipments = Shipment::orderByDesc('created_at')->limit(60)->get(['id', 'project_no', 'nomor_bl_awb']);
+
+        return view('reports.workflow_kpi_index', [
+            'metrics' => $metrics,
+            'users' => $users,
+            'shipments' => $shipments,
+            'dateFrom' => $dateFrom,
+            'dateTo' => $dateTo,
+            'track' => $track,
+            'selectedUserId' => $userId,
+            'selectedShipmentId' => $shipmentId,
+            'selectedShipment' => $selectedShipment,
+        ]);
+    }
+
+    /**
+     * Export CSV Laporan KPI Per Step
+     */
+    public function exportWorkflowKpi(Request $request, \App\Services\Shipment\WorkflowStepKpiService $kpiService): StreamedResponse
+    {
+        [$dateFrom, $dateTo, $track, $trackFilter, $userId, $shipmentId] = $this->resolveWorkflowKpiFilters($request, $kpiService);
+
+        $metrics = $kpiService->calculateSummaryMetrics($dateFrom, $dateTo, $trackFilter, $userId, $shipmentId);
+        $filename = 'KPI_Workflow_Per_Step_' . date('Ymd_His') . '.csv';
+
+        return response()->streamDownload(function () use ($metrics, $trackFilter) {
+            $handle = fopen('php://output', 'w');
+            fputs($handle, "\xEF\xBB\xBF");
+
+            fputcsv($handle, [
+                'Track Divisi',
+                'No. Step',
+                'Kode Step',
+                'Nama Langkah',
+                'Target SLA (Menit)',
+                'Selesai',
+                'Berjalan',
+                'Menunggu Eksternal',
+                'Belum Mulai',
+                'On-Time',
+                'Terlambat (Late)',
+                'On-Time Rate (%)',
+                'Rata-Rata Durasi (Menit)',
+                'Durasi Maks (Menit)',
+                'Total Revisi',
+            ]);
+
+            foreach ($metrics['by_track'] as $trk => $rows) {
+                if ($trackFilter && $trk !== $trackFilter) {
+                    continue;
+                }
+                foreach ($rows as $row) {
+                    fputcsv($handle, [
+                        $row['track'],
+                        $row['step_number'],
+                        $row['step_code'],
+                        $row['step_title'],
+                        $row['target_sla_minutes'],
+                        $row['completed'],
+                        $row['in_progress'],
+                        $row['waiting_external'],
+                        $row['pending'],
+                        $row['on_time'],
+                        $row['late'],
+                        $row['on_time_rate'],
+                        $row['avg_duration_minutes'],
+                        $row['max_duration_minutes'],
+                        $row['total_revisions'],
+                    ]);
+                }
+            }
+
+            fclose($handle);
+        }, $filename, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => "attachment; filename=\"{$filename}\"",
+        ]);
+    }
+
+    /**
+     * Ekstrak parameter filter laporan KPI dan pastikan log KPI shipment terinisialisasi.
+     *
+     * @return array{0: ?string, 1: ?string, 2: string, 3: ?string, 4: ?string, 5: ?string, 6: ?Shipment}
+     */
+    protected function resolveWorkflowKpiFilters(Request $request, \App\Services\Shipment\WorkflowStepKpiService $kpiService): array
+    {
+        $dateFrom = $request->query('date_from') ?: $request->query('start_date');
+        $dateTo = $request->query('date_to') ?: $request->query('end_date');
+        $track = strtoupper((string) $request->query('track', 'ALL'));
+        $trackFilter = in_array($track, ['DRAFTER', 'DO'], true) ? $track : null;
+        $userId = $request->query('user_id') ?: null;
+        $shipmentId = $request->query('shipment_id') ?: null;
+
+        $selectedShipment = null;
+        if ($shipmentId) {
+            $selectedShipment = Shipment::with('client')->find($shipmentId);
+            if ($selectedShipment) {
+                $kpiService->ensureInitialized($selectedShipment);
+            } else {
+                $shipmentId = null;
+            }
+        }
+
+        return [$dateFrom, $dateTo, $track, $trackFilter, $userId, $shipmentId, $selectedShipment];
     }
 }

@@ -5,6 +5,9 @@ namespace Tests\Feature\Logistics;
 use App\Console\Commands\CheckDemurrageAlertsCommand;
 use App\Mail\VendorDoRequestMail;
 use App\Models\Client;
+use App\Models\EmailAccount;
+use App\Models\EmailMessage;
+use App\Models\Permission;
 use App\Models\Role;
 use App\Models\Shipment;
 use App\Models\ShippingVendor;
@@ -200,5 +203,123 @@ class DoReleaseAndDemurrageTest extends TestCase
             $initialTodoCount,
             Todo::where('title', 'like', "%{$shipmentH2->project_no}%")->count()
         );
+    }
+
+    public function test_do_email_endpoint_supports_editable_body_subject_and_flexible_multi_cc(): void
+    {
+        Mail::fake();
+
+        $doRole = Role::where('code', 'R-DO')->firstOrFail();
+        $permIds = collect(['do.view', 'do.process', 'do.manage'])->map(function (string $code) {
+            return Permission::firstOrCreate(['code' => $code], ['name' => $code, 'module' => 'Core'])->id;
+        })->all();
+        $doRole->permissions()->syncWithoutDetaching($permIds);
+        $this->doStaff->load('roles.permissions');
+
+        $doAccount = EmailAccount::create([
+            'code' => 'do',
+            'name' => 'DO Desk',
+            'email_address' => 'do@agungtrans.co.id',
+            'display_name' => 'DO Desk',
+            'reply_to' => 'do@agungtrans.co.id',
+            'required_permission' => 'do.view',
+            'is_active' => true,
+        ]);
+
+        EmailAccount::create([
+            'code' => 'finance',
+            'name' => 'Finance Desk',
+            'email_address' => 'finance@agungtrans.co.id',
+            'display_name' => 'Finance Desk',
+            'reply_to' => 'finance@agungtrans.co.id',
+            'is_active' => true,
+        ]);
+
+        $customBody = "Halo Tim ONE,\n\nMohon rilis e-DO untuk B/L CUSTOM-BL-778.\nHarap konfirmasi tagihan ke Finance kami.\n\nTerima kasih.";
+
+        $response = $this->actingAs($this->doStaff)
+            ->post(route('core.do.send-email', $this->shipment->id), [
+                'recipient_email' => 'ops@one-line.com',
+                'cc_finance' => '0',
+                'cc_emails' => 'finance@agungtrans.co.id, boss@agungtrans.co.id; doc@agungtrans.co.id, ops@one-line.com, boss@agungtrans.co.id',
+                'bl_number' => 'CUSTOM-BL-778',
+                'eta_date' => '2026-12-15T10:30',
+                'email_subject' => 'Permohonan Rilis DO Mendesak - CUSTOM-BL-778',
+                'email_body' => $customBody,
+            ]);
+
+        $response->assertRedirect();
+        $response->assertSessionHasNoErrors();
+
+        $msg = EmailMessage::where('email_account_id', $doAccount->id)->latest('created_at')->first();
+        $this->assertNotNull($msg);
+        $this->assertEquals(['ops@one-line.com'], $msg->to_addresses);
+        $this->assertEquals([
+            'finance@agungtrans.co.id',
+            'boss@agungtrans.co.id',
+            'doc@agungtrans.co.id',
+        ], $msg->cc_addresses);
+        $this->assertEquals('Permohonan Rilis DO Mendesak - CUSTOM-BL-778', $msg->subject);
+        $this->assertStringContainsString('Mohon rilis e-DO untuk B/L CUSTOM-BL-778.', (string) $msg->body_text);
+        $this->assertStringContainsString('<br', (string) $msg->body_html);
+
+        $this->shipment->refresh();
+        $this->assertEquals('CUSTOM-BL-778', $this->shipment->nomor_bl_awb);
+        $this->assertEquals('DO_REQUESTED', $this->shipment->status_do);
+        $this->assertEquals('DO_PROCESSING', $this->shipment->status_tahap);
+    }
+
+    public function test_do_email_rejects_invalid_cc_email_and_fallback_renders_custom_and_default_body(): void
+    {
+        Mail::fake();
+
+        $doRole = Role::where('code', 'R-DO')->firstOrFail();
+        $permIds = collect(['do.view', 'do.process', 'do.manage'])->map(function (string $code) {
+            return Permission::firstOrCreate(['code' => $code], ['name' => $code, 'module' => 'Core'])->id;
+        })->all();
+        $doRole->permissions()->syncWithoutDetaching($permIds);
+        $this->doStaff->load('roles.permissions');
+
+        $badResp = $this->actingAs($this->doStaff)
+            ->post(route('core.do.send-email', $this->shipment->id), [
+                'recipient_email' => 'ops@one-line.com',
+                'cc_finance' => '0',
+                'cc_emails' => 'valid.cc@agungtrans.co.id, bukan-email-valid',
+                'email_subject' => 'Tes CC Invalid',
+                'email_body' => 'Body tes',
+            ]);
+
+        $badResp->assertSessionHasErrors(['cc_emails']);
+        Mail::assertNothingSent();
+
+        // Fallback tanpa EmailAccount 'do' aktif -> menggunakan VendorDoRequestMail + CC + customBody
+        $okResp = $this->actingAs($this->doStaff)
+            ->post(route('core.do.send-email', $this->shipment->id), [
+                'recipient_email' => 'vendor@one-line.com',
+                'cc_finance' => '0',
+                'cc_emails' => 'cc1@agungtrans.co.id; cc2@agungtrans.co.id',
+                'email_subject' => 'Subjek Fallback Custom',
+                'email_body' => "Baris Satu Fallback\nBaris Dua Fallback",
+            ]);
+
+        $okResp->assertRedirect();
+        $okResp->assertSessionHasNoErrors();
+
+        Mail::assertSent(VendorDoRequestMail::class, function (VendorDoRequestMail $mail) {
+            $rendered = $mail->render();
+
+            return $mail->hasTo('vendor@one-line.com')
+                && $mail->hasCc('cc1@agungtrans.co.id')
+                && $mail->hasCc('cc2@agungtrans.co.id')
+                && $mail->emailSubject === 'Subjek Fallback Custom'
+                && str_contains($rendered, 'Baris Satu Fallback')
+                && str_contains($rendered, 'Baris Dua Fallback')
+                && !str_contains($rendered, '<table class="detail-table">');
+        });
+
+        $defaultMail = new VendorDoRequestMail($this->shipment, 'Catatan Tambahan Default');
+        $defaultRendered = $defaultMail->render();
+        $this->assertStringContainsString('Nomor B/L / AWB', $defaultRendered);
+        $this->assertStringContainsString('Catatan Tambahan Default', $defaultRendered);
     }
 }

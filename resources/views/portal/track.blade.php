@@ -11,12 +11,20 @@
             const params = new URLSearchParams(window.location.search);
             let initialTab = @json(($shipment->doc_review_sent_at !== null && ($shipment->doc_review_status ?? 'PENDING') !== 'APPROVED') ? 'review' : 'tracking');
             if (params.get('tab') === 'review' || hash === '#pib-review') initialTab = 'review';
-            else if (params.get('tab') === 'documents' || hash === '#do-payment') initialTab = 'documents';
+            else if (params.get('tab') === 'documents' || hash === '#do-payment' || hash === '#billing-bpn') initialTab = 'documents';
 
             return {
                 darkMode: localStorage.getItem('genie-portal-theme') === 'dark' || (!('genie-portal-theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches),
                 copiedText: null,
                 activeTab: initialTab,
+                init() {
+                    if (hash === '#billing-bpn' || hash === '#do-payment' || hash === '#pib-review') {
+                        this.$nextTick(() => {
+                            const target = document.querySelector(hash);
+                            if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                        });
+                    }
+                },
                 copyToClipboard(text, label) {
                     navigator.clipboard.writeText(text);
                     this.copiedText = label;
@@ -75,8 +83,8 @@
         ];
         $cleanStatus = $statusLabels[$shipment->status_tahap] ?? str_replace('_', ' ', (string) $shipment->status_tahap);
         $reviewStatus = $shipment->doc_review_status ?? 'PENDING';
-        $billingCode = $shipment->ceisaDocument?->kode_billing ?? null;
-        $totalBilling = $shipment->ceisaDocument?->total_billing ?? ($shipment->total_nilai_idr ? $shipment->total_nilai_idr * 0.11 : 0);
+        $billingCode = $shipment->ceisaDocument?->kode_billing ?: ($shipment->billing_code ?: null);
+        $totalBilling = $shipment->ceisaDocument?->total_billing ?? ($shipment->estimated_taxes['total_billing'] ?? ($shipment->total_nilai_idr ? $shipment->total_nilai_idr * 0.11 : 0));
         $phases = [
             ['title' => 'Pengumpulan Dokumen', 'desc' => 'Invoice, Packing List & B/L diterima.'],
             ['title' => 'Pabean & Pajak', 'desc' => 'Draft diajukan & Billing MPN terbit.'],
@@ -338,25 +346,46 @@
         <div x-show="activeTab === 'documents'" x-cloak class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
             <!-- Left 7 Cols: Billing G3 + Dokumen Resmi + Tagihan -->
             <div class="lg:col-span-7 space-y-5">
-                @if($billingCode)
-                <div class="p-4 sm:p-5 rounded-2xl bg-slate-900 text-white shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                    <div>
-                        <div class="text-[11px] tracking-normal text-slate-400 font-bold">Kode Billing Pabean G3 · {{ $shipment->ceisaDocument?->status_billing === 'PAID' ? 'LUNAS' : 'SIAP DISETOR' }}</div>
-                        <div class="text-xl font-bold font-mono tracking-wider text-[#32D74B] mt-0.5">{{ $billingCode }}</div>
-                        <div class="text-[11px] text-slate-300 mt-1 font-mono">Rp {{ number_format((float) $totalBilling, 0, ',', '.') }} · Batas {{ $shipment->ceisaDocument?->tgl_jatuh_tempo_billing ? \Carbon\Carbon::parse($shipment->ceisaDocument->tgl_jatuh_tempo_billing)->format('d/m/Y') : '3 Hari Kerja' }}</div>
+                @if($billingCode || $shipment->billing_email_sent_at || $shipment->billing_bpn_file_path || $shipment->billing_bpn_number)
+                <div id="billing-bpn" class="p-4 sm:p-5 rounded-2xl bg-slate-900 text-white shadow-sm space-y-4">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div>
+                            <div class="text-[11px] tracking-normal text-slate-400 font-bold">Kode Billing Pabean G3 · {{ $shipment->isBillingPaid() ? 'LUNAS / BPN DITERIMA' : 'SIAP DISETOR' }}</div>
+                            <div class="text-xl font-bold font-mono tracking-wider text-[#32D74B] mt-0.5">{{ $billingCode ?? 'MENUNGGU_KODE_BILLING' }}</div>
+                            <div class="text-[11px] text-slate-300 mt-1 font-mono">Rp {{ number_format((float) $totalBilling, 0, ',', '.') }} · Batas {{ $shipment->ceisaDocument?->tgl_jatuh_tempo_billing ? \Carbon\Carbon::parse($shipment->ceisaDocument->tgl_jatuh_tempo_billing)->format('d/m/Y') : '3 Hari Kerja' }}</div>
+                        </div>
+                        <div class="flex items-center gap-2 shrink-0">
+                            <button type="button"
+                                    @click="copyToClipboard('{{ $billingCode }}', 'billing')"
+                                    class="min-h-[44px] px-3.5 rounded-xl bg-white/10 dark:bg-[#1C1C1E] hover:bg-white/20 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer">
+                                <i data-lucide="copy" class="w-3.5 h-3.5 shrink-0"></i>
+                                <span x-text="copiedText === 'billing' ? 'Tersalin!' : 'Salin Kode'">Salin Kode</span>
+                            </button>
+                            <a href="{{ route('pdf.billing', $shipment->id) }}" target="_blank"
+                               class="min-h-[44px] px-3.5 rounded-xl bg-[#0284c7] hover:bg-[#0071E3] text-white text-xs font-semibold inline-flex items-center gap-1.5" rel="noopener noreferrer">
+                                <i data-lucide="download" class="w-3.5 h-3.5 shrink-0"></i>
+                                <span>PDF</span>
+                            </a>
+                        </div>
                     </div>
-                    <div class="flex items-center gap-2 shrink-0">
-                        <button type="button"
-                                @click="copyToClipboard('{{ $billingCode }}', 'billing')"
-                                class="min-h-[44px] px-3.5 rounded-xl bg-white/10 dark:bg-[#1C1C1E] hover:bg-white/20 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer">
-                            <i data-lucide="copy" class="w-3.5 h-3.5 shrink-0"></i>
-                            <span x-text="copiedText === 'billing' ? 'Tersalin!' : 'Salin Kode'">Salin Kode</span>
-                        </button>
-                        <a href="{{ route('pdf.billing', $shipment->id) }}" target="_blank"
-                           class="min-h-[44px] px-3.5 rounded-xl bg-[#0284c7] hover:bg-[#0071E3] text-white text-xs font-semibold inline-flex items-center gap-1.5" rel="noopener noreferrer">
-                            <i data-lucide="download" class="w-3.5 h-3.5 shrink-0"></i>
-                            <span>PDF</span>
-                        </a>
+
+                    <div class="pt-3 border-t border-white/10">
+                        @if($shipment->billing_bpn_file_path || $shipment->billing_bpn_number)
+                            <div class="text-xs text-[#32D74B] font-semibold flex flex-wrap items-center gap-2">
+                                <i data-lucide="check-circle" class="w-4 h-4 shrink-0"></i>
+                                <span>BPN Terunggah{{ $shipment->billing_bpn_number ? ' (NTPN: ' . $shipment->billing_bpn_number . ')' : '' }} · {{ $shipment->billing_paid_at?->format('d/m/Y H:i') }}</span>
+                            </div>
+                        @endif
+                        <form action="{{ route('portal.bpn.store', $portalReviewToken) }}" method="POST" enctype="multipart/form-data" class="mt-2.5 flex flex-wrap items-center gap-2 text-xs">
+                            @csrf
+                            <input type="text" name="bpn_number" placeholder="No. NTPN / BPN (Opsional)" value="{{ $shipment->billing_bpn_number }}"
+                                   class="h-10 px-3 rounded-xl bg-white/10 border border-white/15 text-white placeholder:text-slate-400 text-xs font-mono w-full sm:w-48">
+                            <input type="file" name="bpn_file" required accept=".pdf,.jpg,.jpeg,.png"
+                                   class="text-[11px] text-slate-300 flex-1 min-w-[180px]">
+                            <button type="submit" class="min-h-[40px] px-4 rounded-xl bg-[#34C759] hover:bg-[#2EB84F] text-white text-xs font-bold cursor-pointer shrink-0">
+                                Upload BPN Billing
+                            </button>
+                        </form>
                     </div>
                 </div>
                 @endif
@@ -451,6 +480,7 @@
                     <div>
                         <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 tracking-normal mb-1">Jenis Dokumen</label>
                         <select name="document_type" required class="w-full h-11 px-3 rounded-xl border border-black/10 dark:border-white/15 bg-slate-50 dark:bg-[#2C2C2E] text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0284c7]/25">
+                            <option value="BUKTI_BAYAR_BILLING">BPN / Bukti Bayar Billing Pabean</option>
                             <option value="PACKING_LIST">Packing List (Revisi)</option>
                             <option value="COMMERCIAL_INVOICE">Commercial Invoice (Revisi)</option>
                             <option value="CERTIFICATE_OF_ORIGIN">COO (Form E / Form D / AKFTA)</option>

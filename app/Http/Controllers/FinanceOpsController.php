@@ -7,16 +7,20 @@ use App\Models\CashBankAccount;
 use App\Models\CashBankTransaction;
 use App\Models\ClientInvoice;
 use App\Models\DoPaymentRequest;
+use App\Models\ErpNotification;
 use App\Models\ExpenseRequest;
 use App\Models\PayrollRun;
 use App\Models\Shipment;
+use App\Models\ShipmentEvent;
 use App\Models\ShipmentOperationCost;
+use App\Models\User;
 use App\Models\VendorBill;
 use App\Models\VendorPayment;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 class FinanceOpsController extends Controller implements HasMiddleware
 {
@@ -24,6 +28,8 @@ class FinanceOpsController extends Controller implements HasMiddleware
     {
         return [
             new Middleware('permission:finance.view|finance.manage', only: ['approvals', 'reports', 'exportReports']),
+            new Middleware('permission:finance.view|finance.manage|finance.pay|finance.ap_approve|do.view', only: ['downloadDoPaymentFile']),
+            new Middleware('permission:finance.view|finance.manage|finance.pay|finance.ap_approve|traffic.view|do.view|document.view', only: ['downloadExpenseFile']),
             new Middleware('permission:finance.manage|finance.pay|traffic.process|do.process|document.create', only: ['storeExpense']),
             new Middleware('permission:finance.manage|finance.pay|finance.ap_approve', only: [
                 'approveExpense',
@@ -44,8 +50,8 @@ class FinanceOpsController extends Controller implements HasMiddleware
      */
     public function approvals()
     {
-        $expenseRequests = ExpenseRequest::with(['shipment', 'requester'])->latest()->take(50)->get();
-        $doPayments = DoPaymentRequest::with('shipment.client')->latest()->take(50)->get();
+        $expenseRequests = ExpenseRequest::with(['shipment' => fn ($q) => $q->withoutGlobalScopes(), 'requester'])->latest()->take(50)->get();
+        $doPayments = DoPaymentRequest::with(['shipment' => fn ($q) => $q->withoutGlobalScopes()->with('client')])->latest()->take(50)->get();
         $clientProofInvoices = ClientInvoice::with(['client', 'shipment'])
             ->where(function ($q) {
                 $q->whereNotNull('proof_file_path')
@@ -99,6 +105,21 @@ class FinanceOpsController extends Controller implements HasMiddleware
             'requested_by_user_id' => $request->user()?->id,
         ]);
 
+        $this->recordExpenseShipmentEvent(
+            $exp,
+            'EXPENSE_REQUESTED',
+            $request->user()?->id,
+            "Pengajuan expense {$exp->request_no} ({$exp->requester_division} / {$exp->category}) sebesar Rp " . number_format((float) $exp->amount_idr, 0, ',', '.') . ": {$exp->description}."
+        );
+
+        $this->notifyExpenseStakeholders(
+            $exp,
+            'EXPENSE_REQUESTED',
+            "Pengajuan Biaya {$exp->request_no} ({$exp->requester_division})",
+            "{$exp->category}: {$exp->description} sebesar Rp " . number_format((float) $exp->amount_idr, 0, ',', '.') . '.',
+            true
+        );
+
         return back()->with('success', "Pengajuan Expense {$exp->request_no} (Rp " . number_format((float) $exp->amount_idr, 0, ',', '.') . ') berhasil diajukan ke Finance.');
     }
 
@@ -121,11 +142,26 @@ class FinanceOpsController extends Controller implements HasMiddleware
                     'approved_at' => now(),
                 ]);
 
+                $this->recordExpenseShipmentEvent(
+                    $exp,
+                    'EXPENSE_APPROVED',
+                    $user?->id,
+                    "Expense {$exp->request_no} ({$exp->category}) disetujui Finance, menunggu pencairan."
+                );
+
                 return $exp;
             });
         } catch (\DomainException $e) {
             return back()->with('error', $e->getMessage());
         }
+
+        $this->notifyExpenseStakeholders(
+            $exp,
+            'EXPENSE_APPROVED',
+            "Expense Disetujui ({$exp->request_no})",
+            "Pengajuan biaya {$exp->category} sebesar Rp " . number_format((float) $exp->amount_idr, 0, ',', '.') . ' telah disetujui Finance.',
+            false
+        );
 
         return back()->with('success', "Expense {$exp->request_no} disetujui dan siap dicairkan.");
     }
@@ -174,11 +210,14 @@ class FinanceOpsController extends Controller implements HasMiddleware
                 if ($exp->shipment_id) {
                     ShipmentOperationCost::create([
                         'shipment_id' => $exp->shipment_id,
-                        'cost_category' => strtoupper($exp->category),
+                        'cost_category' => substr(strtoupper((string) $exp->category), 0, 40),
                         'vendor_name' => $exp->payee_name,
+                        'invoice_number' => $exp->request_no,
                         'amount' => $amount,
                         'status' => 'PAID',
+                        'cost_date' => $paidDate,
                         'notes' => "Expense {$exp->request_no}: {$exp->description}",
+                        'created_by' => $request->user()?->id,
                     ]);
                 }
 
@@ -195,6 +234,13 @@ class FinanceOpsController extends Controller implements HasMiddleware
                     $request->user()?->id
                 );
 
+                $this->recordExpenseShipmentEvent(
+                    $exp,
+                    'EXPENSE_PAID',
+                    $request->user()?->id,
+                    "Expense {$exp->request_no} ({$exp->category}) Rp " . number_format($amount, 0, ',', '.') . " dicairkan dari rekening {$account->name}."
+                );
+
                 return [$exp, $account];
             });
         } catch (\DomainException $e) {
@@ -202,6 +248,15 @@ class FinanceOpsController extends Controller implements HasMiddleware
         }
 
         [$exp, $account] = $result;
+
+        $this->notifyExpenseStakeholders(
+            $exp,
+            'EXPENSE_PAID',
+            "Expense Dicairkan ({$exp->request_no})",
+            "Pengajuan biaya {$exp->category} sebesar Rp " . number_format((float) $exp->amount_idr, 0, ',', '.') . " telah dibayar dari rekening {$account->name}.",
+            false
+        );
+
         return back()->with('success', "Expense {$exp->request_no} telah dibayar dari rekening {$account->name}.");
     }
 
@@ -211,12 +266,92 @@ class FinanceOpsController extends Controller implements HasMiddleware
         if (!in_array($exp->status, ['PENDING', 'APPROVED'], true)) {
             return back()->with('error', "Expense {$exp->request_no} berstatus {$exp->status} dan tidak dapat ditolak.");
         }
+        $reason = (string) $request->input('reason', 'Ditolak oleh Finance');
         $exp->update([
             'status' => 'REJECTED',
-            'rejection_reason' => $request->input('reason', 'Ditolak oleh Finance'),
+            'rejection_reason' => $reason,
         ]);
 
+        $this->recordExpenseShipmentEvent(
+            $exp,
+            'EXPENSE_REJECTED',
+            $request->user()?->id,
+            "Expense {$exp->request_no} ({$exp->category}) ditolak Finance: {$reason}."
+        );
+
+        $this->notifyExpenseStakeholders(
+            $exp,
+            'EXPENSE_REJECTED',
+            "Expense Ditolak ({$exp->request_no})",
+            "Pengajuan biaya {$exp->category} ditolak Finance: {$reason}",
+            false
+        );
+
         return back()->with('success', "Expense {$exp->request_no} ditolak.");
+    }
+
+    /**
+     * Unduh / Pratinjau aman lampiran pengajuan expense atau bukti bayar Finance.
+     */
+    public function downloadExpenseFile(string $id, string $type)
+    {
+        if (!in_array($type, ['attachment', 'proof'], true)) {
+            abort(404);
+        }
+
+        $exp = ExpenseRequest::findOrFail($id);
+        $path = $type === 'attachment' ? $exp->attachment_path : $exp->payment_proof_path;
+        if (!$path || !Storage::disk('private')->exists($path)) {
+            abort(404, 'Berkas lampiran expense tidak ditemukan.');
+        }
+
+        return Storage::disk('private')->response($path);
+    }
+
+    private function recordExpenseShipmentEvent(ExpenseRequest $exp, string $processCode, mixed $actorId, string $note): void
+    {
+        if (!$exp->shipment_id) {
+            return;
+        }
+
+        $shipment = Shipment::withoutGlobalScopes()->find($exp->shipment_id);
+        if (!$shipment) {
+            return;
+        }
+
+        ShipmentEvent::create([
+            'shipment_id' => $shipment->id,
+            'process_code' => $processCode,
+            'from_status' => $shipment->status_tahap,
+            'to_status' => $shipment->status_tahap ?? 'TRAFFIC_SPPB',
+            'actor_id' => $actorId,
+            'note' => $note,
+            'created_at' => now(),
+        ]);
+    }
+
+    private function notifyExpenseStakeholders(ExpenseRequest $exp, string $kind, string $title, string $body, bool $notifyFinance = false): void
+    {
+        try {
+            $recipientIds = $notifyFinance
+                ? User::where('is_active', true)
+                    ->whereHas('roles', fn ($q) => $q->whereIn('code', ['R-FIN', 'R-DIR', 'R-SA']))
+                    ->pluck('id')
+                    ->all()
+                : array_filter([$exp->requested_by_user_id]);
+
+            foreach (array_unique($recipientIds) as $uid) {
+                ErpNotification::create([
+                    'user_id' => $uid,
+                    'kind' => $kind,
+                    'channel' => 'ERP_PORTAL',
+                    'shipment_id' => $exp->shipment_id,
+                    'title' => $title,
+                    'body' => $body,
+                ]);
+            }
+        } catch (\Throwable) {
+        }
     }
 
     public function payDoPayment(string $id, Request $request)
@@ -282,6 +417,34 @@ class FinanceOpsController extends Controller implements HasMiddleware
                     'paid_at' => now(),
                 ]);
 
+                if (!empty($dp->do_extension_id)) {
+                    \App\Models\DoExtension::where('id', $dp->do_extension_id)
+                        ->update(['status' => 'PAID']);
+                }
+
+                $dpShipment = $dp->shipment_id ? Shipment::withoutGlobalScopes()->find($dp->shipment_id) : null;
+                if ($dpShipment) {
+                    \App\Models\ShipmentEvent::create([
+                        'shipment_id' => $dpShipment->id,
+                        'process_code' => 'DO_PAYMENT_PAID',
+                        'from_status' => $dpShipment->status_tahap,
+                        'to_status' => $dpShipment->status_tahap ?? 'DO_PROCESSING',
+                        'actor_id' => $user?->id,
+                        'note' => "Pembayaran DO {$dp->request_no} diverifikasi PAID" . (!empty($dp->paid_by_remark) ? " ({$dp->paid_by_remark})" : '') . '.',
+                        'created_at' => now(),
+                    ]);
+                    try {
+                        app(\App\Services\Shipment\WorkflowStepKpiService::class)->completeStep(
+                            $dpShipment,
+                            \App\Models\ShipmentStepLog::TRACK_DO,
+                            'DO_06_AWAIT_PAYMENT',
+                            $user?->id ? (string) $user->id : null,
+                            "Pembayaran DO {$dp->request_no} lunas ({$dp->payment_option})."
+                        );
+                    } catch (\Throwable) {
+                    }
+                }
+
                 return $dp;
             });
         } catch (\DomainException $e) {
@@ -289,6 +452,24 @@ class FinanceOpsController extends Controller implements HasMiddleware
         }
 
         return back()->with('success', "Pengajuan DO {$dp->request_no} disetujui & ditandai PAID.");
+    }
+
+    /**
+     * Unduh / Pratinjau aman lampiran Invoice DO atau Bukti Transfer pembayaran DO dari disk private.
+     */
+    public function downloadDoPaymentFile(string $id, string $type)
+    {
+        if (!in_array($type, ['invoice', 'proof'], true)) {
+            abort(404);
+        }
+
+        $dp = DoPaymentRequest::findOrFail($id);
+        $path = $type === 'invoice' ? $dp->invoice_file_path : $dp->proof_file_path;
+        if (!$path || !\Illuminate\Support\Facades\Storage::disk('private')->exists($path)) {
+            abort(404, 'Berkas lampiran pembayaran DO tidak ditemukan.');
+        }
+
+        return \Illuminate\Support\Facades\Storage::disk('private')->response($path);
     }
 
     public function markPayrollRecapPaid(string $id, Request $request)

@@ -23,8 +23,13 @@
             </button>
             @endcan
 
-            <x-action-menu label="Lainnya" size="md" :width="240">
+            <x-action-menu label="Lainnya" size="md" :width="255">
                 @can('document.create')
+                <button type="button" @click="$dispatch('open-quick-client-modal'); open = false" class="action-menu-item font-semibold text-emerald-600 dark:text-emerald-400">
+                    <i data-lucide="user-plus" class="w-4 h-4 shrink-0"></i>
+                    <span>Input Customer Legal Baru (KYC)</span>
+                </button>
+                <div class="action-menu-divider"></div>
                 <button type="button" onclick="openLazyIndexModal('create-bc20-core', 'modal-create-bc20-core')" @click="open = false" class="action-menu-item">
                     <i data-lucide="arrow-down-left" class="w-4 h-4 text-[#0284c7] shrink-0"></i>
                     <span>Buat Impor BC 2.0 (PIB)</span>
@@ -36,11 +41,15 @@
                 @endcan
                 <button type="button" @click="aiModalOpen = true; open = false" class="action-menu-item">
                     <i data-lucide="sparkles" class="w-4 h-4 text-sky-500 shrink-0"></i>
-                    <span>Deteksi HS Code & Lartas AI</span>
+                    <span>Deteksi HS Code &amp; Lartas AI</span>
                 </button>
                 <a href="{{ route('core.import.index') }}" @click="open = false" class="action-menu-item">
                     <i data-lucide="archive" class="w-4 h-4 text-amber-500 shrink-0"></i>
                     <span>Unggah Arsip Massal (ZIP)</span>
+                </a>
+                <a href="{{ route('reports.workflow-kpi.index') }}" @click="open = false" class="action-menu-item">
+                    <i data-lucide="bar-chart-3" class="w-4 h-4 text-[#0284c7] shrink-0"></i>
+                    <span>KPI Workflow Per Step</span>
                 </a>
                 @can('setting.manage')
                 <div class="action-menu-divider"></div>

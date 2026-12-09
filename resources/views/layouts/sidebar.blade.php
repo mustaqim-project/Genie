@@ -197,6 +197,16 @@
                 <span x-show="!sidebarCollapsed" class="truncate">Laporan 4 Divisi (.xlsx)</span>
             </a>
             @endif
+
+            @if($isSuper || $u->hasAnyPermission(['dashboard.financial', 'finance.view', 'accounting.view', 'document.view', 'do.view']))
+            <a href="{{ route('reports.workflow-kpi.index') }}"
+               :class="sidebarCollapsed ? 'lg:w-10 lg:h-10 lg:mx-auto lg:px-0 lg:justify-center' : 'w-full px-2.5 py-2'"
+               class="{{ $navLinkBase }} {{ request()->routeIs('reports.workflow-kpi.*') ? $navLinkActive : $navLinkIdle }}"
+               title="Laporan KPI Per Step (Tim Dok Drafter & Tim DO)">
+                <i data-lucide="activity" class="w-4 h-4 flex-shrink-0 {{ request()->routeIs('reports.workflow-kpi.*') ? 'text-white' : 'text-slate-400 dark:text-slate-500 group-hover:text-slate-900 dark:group-hover:text-white' }}"></i>
+                <span x-show="!sidebarCollapsed" class="truncate">KPI Per Step (Dok &amp; DO)</span>
+            </a>
+            @endif
         </div>
 
         <!-- ============================================================== -->

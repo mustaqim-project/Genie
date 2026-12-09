@@ -31,7 +31,9 @@ class BC20Controller extends Controller implements HasMiddleware
             new Middleware('permission:document.create|document.edit|document.edit_after_ceisa', only: ['detectCarrier']),
             new Middleware('permission:document.edit|document.edit_after_ceisa', only: ['edit', 'update', 'uploadWizardDocument', 'uploadWizardBundle', 'resyncExtraction', 'complianceCheck']),
             new Middleware('permission:document.edit_after_ceisa', only: ['reopenDraft']),
-            new Middleware('permission:ceisa.submit', only: ['submit', 'retrySubmit', 'checkSchema', 'checkStatus', 'fetchResponse']),
+            new Middleware('permission:ceisa.submit|document.verify', only: ['verifyCeisaSubmission']),
+            new Middleware('permission:document.edit|document.edit_after_ceisa|ceisa.submit', only: ['pullFromCeisa']),
+            new Middleware('permission:ceisa.submit', only: ['submit', 'retrySubmit', 'checkSchema', 'checkStatus', 'fetchResponse', 'submitFinal']),
         ];
     }
 
@@ -323,6 +325,8 @@ class BC20Controller extends Controller implements HasMiddleware
             $this->workflowService->ensureShipmentForCeisaDocument($doc);
         }
 
+        $this->recordWizardDraftKpi($doc->fresh(), $request, false);
+
         return redirect()->route('bc20.show', $doc->id)
             ->with('success', "Dokumen BC 2.0 (PIB) & Delivery Order (DO) otomatis berhasil dibuat dengan Nomor Aju: {$nomorAju}");
     }
@@ -497,6 +501,36 @@ class BC20Controller extends Controller implements HasMiddleware
         } catch (\Throwable $e) {
             return back()->with('error', 'Gagal ambil respon: ' . $e->getMessage());
         }
+    }
+
+    /**
+     * Step 6 Tim Dok Drafter: Cek ulang & konfirmasi kesesuaian hasil submit CEISA sebelum Submit Final PIB.
+     */
+    public function verifyCeisaSubmission(Request $request, CeisaDocument $bc20)
+    {
+        $this->ensureBc20($bc20);
+
+        return $this->handleVerifyCeisaSubmission($request, $bc20);
+    }
+
+    /**
+     * Step 7 Tim Dok Drafter: Submit PIB Final (isFinal=true) setelah verifikasi ulang.
+     */
+    public function submitFinal(Request $request, CeisaDocument $bc20)
+    {
+        $this->ensureBc20($bc20);
+
+        return $this->handleFinalCeisaSubmit($request, $bc20);
+    }
+
+    /**
+     * Tarik data paralel dari CEISA 4.0 menggunakan Nomor Aju untuk memperbarui dokumen PIB BC 2.0 & status internal GENIE.
+     */
+    public function pullFromCeisa(Request $request, CeisaDocument $bc20)
+    {
+        $this->ensureBc20($bc20);
+
+        return $this->handlePullFromCeisa($request, $bc20);
     }
 
     /**
@@ -701,6 +735,8 @@ class BC20Controller extends Controller implements HasMiddleware
             ]);
             \App\Services\Ceisa\ShipmentItemSyncService::syncFromPayload($bc20->shipment, $payload, 'BC20');
         }
+
+        $this->recordWizardDraftKpi($bc20->fresh(), $request, true);
 
         if ($request->wantsJson() || $request->ajax()) {
             return response()->json([

@@ -17,30 +17,40 @@
         ]"
     >
         <x-slot name="actions">
-            @if($shipment->ceisaDocument)
-                <a href="{{ $docKind === 'PEB' ? route('pdf.peb', $shipment->ceisaDocument->id) : route('pdf.pib', $shipment->ceisaDocument->id) }}"
-                   target="_blank"
-                   class="btn-apple-gray !h-9 !px-3.5 !text-xs" rel="noopener noreferrer">
-                    <i data-lucide="printer" class="w-3.5 h-3.5 text-[#0284c7] shrink-0"></i>
-                    <span>Cetak PDF {{ $docKind }}</span>
-                </a>
-            @endif
-            <form action="{{ route('core.document.review.revision', $shipment->id) }}" method="POST" class="inline">
-                @csrf
-                <button type="submit" class="btn-apple-gray !h-9 !px-3.5 !text-xs">
-                    <i data-lucide="git-branch" class="w-3.5 h-3.5 shrink-0"></i>
-                    <span>Naikkan Revisi (Rev-{{ (int) ($shipment->doc_review_revision ?? 1) + 1 }})</span>
-                </button>
-            </form>
             <form action="{{ route('core.document.review.send-email', $shipment->id) }}" method="POST" class="inline-flex items-center gap-1.5">
                 @csrf
                 <input type="email" name="recipient_email" value="{{ $shipment->client?->email }}" placeholder="Email customer..."
-                       class="h-9 px-3 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-xs w-48">
+                       class="h-9 px-3 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-xs w-44">
                 <button type="submit" class="btn-apple-filled !h-9 !px-3.5 !text-xs">
                     <i data-lucide="mail" class="w-3.5 h-3.5 shrink-0"></i>
-                    <span>Kirim Link Review</span>
+                    <span>Kirim Approval (+ PDF)</span>
                 </button>
             </form>
+
+            <x-action-menu label="Lainnya" size="md" :width="240">
+                <form action="{{ route('core.document.review.checked', $shipment->id) }}" method="POST">
+                    @csrf
+                    <button type="submit" class="action-menu-item text-emerald-600 dark:text-emerald-400">
+                        <i data-lucide="check-check" class="w-3.5 h-3.5 shrink-0"></i>
+                        <span>Tandai Cek Generate OK</span>
+                    </button>
+                </form>
+                @if($shipment->ceisaDocument)
+                    <a href="{{ $docKind === 'PEB' ? route('pdf.peb', $shipment->ceisaDocument->id) : route('pdf.pib', $shipment->ceisaDocument->id) }}"
+                       target="_blank" rel="noopener noreferrer"
+                       class="action-menu-item">
+                        <i data-lucide="printer" class="w-3.5 h-3.5 text-[#0284c7] shrink-0"></i>
+                        <span>Cetak PDF {{ $docKind }}</span>
+                    </a>
+                @endif
+                <form action="{{ route('core.document.review.revision', $shipment->id) }}" method="POST">
+                    @csrf
+                    <button type="submit" class="action-menu-item">
+                        <i data-lucide="git-branch" class="w-3.5 h-3.5 text-amber-500 shrink-0"></i>
+                        <span>Naikkan Revisi (Rev-{{ (int) ($shipment->doc_review_revision ?? 1) + 1 }})</span>
+                    </button>
+                </form>
+            </x-action-menu>
         </x-slot>
     </x-module-header>
 

@@ -1652,6 +1652,14 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
         </div>
     @endif
 
+    {{-- Tarik Data Paralel CEISA 4.0 via Nomor Aju (Di Luar Form Utama Wizard) --}}
+    @include('bc20.components.ceisa_parallel_pull_control', [
+        'doc' => $bc30,
+        'shipment' => $shipment ?? null,
+        'docLabel' => 'BC 3.0 (PEB)',
+        'pullRoute' => route('bc30.pull-ceisa', $bc30->id),
+    ])
+
     <!-- Main Split-Screen Workspace -->
     <form action="{{ route('bc30.update', $bc30->id) }}" method="POST" id="bc30WizardForm" @submit="prepareFormSubmit($event)">
         @csrf

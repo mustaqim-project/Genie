@@ -2,10 +2,13 @@
 
 namespace App\Services\Ceisa;
 
+use App\Models\AuditLog;
 use App\Models\CeisaDocument;
+use App\Models\Client;
 use App\Models\Shipment;
 use App\Models\ShipmentDocument;
-use App\Models\Client;
+use App\Models\ShipmentEvent;
+use App\Models\ShipmentStepLog;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
@@ -162,17 +165,13 @@ class CeisaDocumentSyncService
             }
 
             if ($shipment) {
-                // Perbarui status shipment terkini sesuai tahapan di Genie
-                $shipmentUpdates = [
-                    'ceisa_document_id' => $doc->id,
-                    'status_tahap' => self::resolveShipmentStage($status, $jalur, $kodeBilling, $shipment->status_tahap, $jenisDokumen === '30' || (bool) $shipment->is_export),
-                ];
-
-                if ($jalur) {
-                    $shipmentUpdates['customs_channel'] = strtoupper($jalur);
-                }
-
-                $shipment->update($shipmentUpdates);
+                $this->syncShipmentFromCeisaData(
+                    $doc,
+                    $shipment,
+                    $ceisaData,
+                    $parsed,
+                    auth()->id() ? (string) auth()->id() : null
+                );
             }
 
             return [
@@ -184,8 +183,490 @@ class CeisaDocumentSyncService
                 'jalur' => $jalur,
                 'nomor_sppb_npe' => $nomorRespon,
                 'kode_billing' => $kodeBilling,
+                'flags' => $parsed['detected_flags'] ?? [],
+                'spjm_received' => (bool) ($parsed['spjm_received'] ?? false),
+                'sppb_received' => (bool) ($parsed['sppb_received'] ?? false),
+                'npd_received' => (bool) ($parsed['npd_received'] ?? false),
+                'dnp_received' => (bool) ($parsed['dnp_received'] ?? false),
+                'nhi_received' => (bool) ($parsed['nhi_received'] ?? false),
             ];
         });
+    }
+
+    /**
+     * Tarik data CEISA secara paralel langsung ke dokumen BC 2.0 / BC 3.0 yang sedang dibuka (Edit / Detail),
+     * memperbarui Nomor Aju, data PIB/PEB (raw_payload & ringkasan dokumen), status jalur/respon
+     * (SPJM/SPJK/SPPB/NPE/NPD/DNP/NHI), shipment internal, KPI Drafter, riwayat versi, & audit log.
+     */
+    public function pullIntoDocument(CeisaDocument $document, ?string $targetNomorAju = null, ?string $actorId = null): array
+    {
+        $effectiveAju = trim((string) ($targetNomorAju ?: $document->nomor_aju));
+        $cleanAju = preg_replace('/[^0-9A-Za-z]/', '', $effectiveAju);
+
+        if ($cleanAju === '' || strlen($cleanAju) < 10) {
+            return [
+                'success' => false,
+                'message' => 'Nomor Aju CEISA minimal 10 karakter wajib diisi untuk melakukan penarikan data.',
+            ];
+        }
+
+        $docKind = (string) ($document->jenis_dokumen ?: '20');
+        if ($docKind === '20' && str_starts_with($cleanAju, '000030')) {
+            return [
+                'success' => false,
+                'message' => "Nomor Aju {$effectiveAju} teridentifikasi sebagai PEB (BC 3.0), bukan dokumen impor BC 2.0.",
+            ];
+        }
+        if ($docKind === '30' && str_starts_with($cleanAju, '000020')) {
+            return [
+                'success' => false,
+                'message' => "Nomor Aju {$effectiveAju} teridentifikasi sebagai PIB (BC 2.0), bukan dokumen ekspor BC 3.0.",
+            ];
+        }
+
+        $conflict = CeisaDocument::where('id', '!=', $document->id)
+            ->where(function ($q) use ($effectiveAju, $cleanAju) {
+                $q->where('nomor_aju', $effectiveAju)
+                    ->orWhereRaw("REPLACE(nomor_aju, '-', '') = ?", [$cleanAju]);
+            })
+            ->first();
+
+        if ($conflict) {
+            return [
+                'success' => false,
+                'message' => "Nomor Aju {$effectiveAju} sudah terdaftar pada dokumen lain ({$conflict->nomor_aju}). Gunakan dokumen tersebut atau masukkan Nomor Aju unik.",
+            ];
+        }
+
+        $baseEndpoint = config('ceisa.endpoints.status_dokumen', '/status');
+        $endpoint = rtrim($baseEndpoint, '/') . '/' . $effectiveAju;
+        $response = $this->clientService->send('GET', $endpoint, [], $effectiveAju);
+
+        if (!($response['success'] ?? false)) {
+            return [
+                'success' => false,
+                'message' => 'Gagal menarik data dari CEISA: ' . ($response['message'] ?? 'Respon gateway tidak valid.'),
+                'nomor_aju' => $effectiveAju,
+            ];
+        }
+
+        $rawBody = $response['data'] ?? [];
+        if (strtolower((string) ($rawBody['status'] ?? '')) === 'failed') {
+            return [
+                'success' => false,
+                'message' => 'CEISA (' . $effectiveAju . '): ' . ($rawBody['message'] ?? 'Data tidak ditemukan.'),
+                'nomor_aju' => $effectiveAju,
+            ];
+        }
+
+        $ceisaData = (isset($rawBody['data']) && is_array($rawBody['data'])) ? $rawBody['data'] : $rawBody;
+        $parsed = self::parseCeisaStatusResponse($ceisaData, $docKind);
+
+        return DB::transaction(function () use ($document, $effectiveAju, $docKind, $ceisaData, $parsed, $actorId) {
+            $statusBefore = (string) $document->status;
+            $existingRaw = is_array($document->raw_payload) ? $document->raw_payload : [];
+            $mergedPayload = $this->mergeCeisaPayload($existingRaw, $ceisaData, $parsed, $effectiveAju);
+
+            $kodeKantor = (string) ($ceisaData['kodeKantor'] ?? ($mergedPayload['kodeKantor'] ?? ($document->kode_kantor ?: config('ceisa.company.default_kode_kantor', '040300'))));
+            $namaKantor = config("ceisa.kantor_pabean.{$kodeKantor}", $document->nama_kantor ?: 'Kantor Pelayanan Bea Cukai');
+
+            [$localName, $localNpwp, $foreignName, $foreignCountry] = $this->extractEntitySummary($ceisaData, $mergedPayload, $docKind);
+
+            $kodeValuta = $ceisaData['kodeValuta'] ?? ($mergedPayload['kodeValuta'] ?? $document->kode_valuta);
+            $ndbmKurs = $this->pickPositiveFloat($ceisaData['ndbm'] ?? ($mergedPayload['ndbm'] ?? null), $document->ndbm_kurs);
+            $totalNilai = $this->pickPositiveFloat($ceisaData['cif'] ?? $ceisaData['fob'] ?? ($mergedPayload['cif'] ?? $mergedPayload['fob'] ?? null), $document->total_nilai);
+            $totalNilaiIdr = $this->pickPositiveFloat($ceisaData['cifRupiah'] ?? $ceisaData['fobRupiah'] ?? null, $document->total_nilai_idr);
+            if ($totalNilaiIdr === null && $totalNilai !== null && $ndbmKurs !== null) {
+                $totalNilaiIdr = round($totalNilai * $ndbmKurs, 2);
+            }
+
+            $totalBruto = $this->pickPositiveFloat($ceisaData['bruto'] ?? ($mergedPayload['bruto'] ?? null), $document->total_bruto);
+            $totalNetto = $this->pickPositiveFloat($ceisaData['netto'] ?? ($mergedPayload['netto'] ?? null), $document->total_netto);
+            $totalKemasan = isset($ceisaData['jumlahKemasan']) && (int) $ceisaData['jumlahKemasan'] > 0
+                ? (int) $ceisaData['jumlahKemasan']
+                : (!empty($mergedPayload['kemasan']) ? count($mergedPayload['kemasan']) : $document->total_kemasan);
+            $totalKontainer = isset($ceisaData['jumlahKontainer']) && (int) $ceisaData['jumlahKontainer'] > 0
+                ? (int) $ceisaData['jumlahKontainer']
+                : (!empty($mergedPayload['kontainer']) ? count($mergedPayload['kontainer']) : $document->total_kontainer);
+            $totalBarang = !empty($mergedPayload['barang']) ? count($mergedPayload['barang']) : $document->total_barang;
+
+            $docUpdates = [
+                'nomor_aju' => $effectiveAju,
+                'kode_kantor' => $kodeKantor,
+                'nama_kantor' => $namaKantor,
+                'status' => $parsed['status'],
+                'status_description' => $parsed['status_description'],
+                'status_billing' => $parsed['status_billing'],
+                'kode_valuta' => $kodeValuta,
+                'ndbm_kurs' => $ndbmKurs,
+                'total_nilai' => $totalNilai,
+                'total_nilai_idr' => $totalNilaiIdr,
+                'total_bruto' => $totalBruto,
+                'total_netto' => $totalNetto,
+                'total_kemasan' => $totalKemasan,
+                'total_kontainer' => $totalKontainer,
+                'total_barang' => $totalBarang,
+                'nama_perusahaan_lokal' => $localName ?: $document->nama_perusahaan_lokal,
+                'npwp_perusahaan_lokal' => $localNpwp ?: $document->npwp_perusahaan_lokal,
+                'nama_mitra_luar_negeri' => $foreignName ?: $document->nama_mitra_luar_negeri,
+                'negara_mitra_luar_negeri' => $foreignCountry ?: $document->negara_mitra_luar_negeri,
+                'nomor_bc11' => $ceisaData['nomorBc11'] ?? ($mergedPayload['nomorBc11'] ?? $document->nomor_bc11),
+                'tanggal_bc11' => self::normalizeCeisaDate($ceisaData['tanggalBc11'] ?? ($mergedPayload['tanggalBc11'] ?? null)) ?? $document->tanggal_bc11,
+                'pos_bc11' => $ceisaData['posBc11'] ?? ($mergedPayload['posBc11'] ?? $document->pos_bc11),
+                'subpos_bc11' => $ceisaData['subposBc11'] ?? ($mergedPayload['subposBc11'] ?? $document->subpos_bc11),
+                'kode_tps' => $ceisaData['kodeTps'] ?? ($mergedPayload['kodeTps'] ?? $document->kode_tps),
+                'tanggal_tiba' => self::normalizeCeisaDate($ceisaData['tanggalTiba'] ?? ($mergedPayload['tanggalTiba'] ?? null)) ?? $document->tanggal_tiba,
+                'raw_payload' => $mergedPayload,
+                'last_response' => $ceisaData,
+            ];
+
+            if (!empty($parsed['nomor_daftar'])) {
+                $docUpdates['nomor_daftar'] = $parsed['nomor_daftar'];
+            }
+            if (!empty($parsed['tanggal_daftar'])) {
+                $docUpdates['tanggal_daftar'] = $parsed['tanggal_daftar'];
+            }
+            if (!empty($parsed['jalur'])) {
+                $docUpdates['jalur'] = strtoupper($parsed['jalur']);
+            }
+            if (!empty($parsed['nomor_sppb_npe'])) {
+                $docUpdates['nomor_sppb_npe'] = $parsed['nomor_sppb_npe'];
+            }
+            if (!empty($parsed['tanggal_sppb_npe'])) {
+                $docUpdates['tanggal_sppb_npe'] = $parsed['tanggal_sppb_npe'];
+            }
+            if (!empty($parsed['kode_billing'])) {
+                $docUpdates['kode_billing'] = $parsed['kode_billing'];
+            }
+            if (!empty($parsed['total_billing'])) {
+                $docUpdates['total_billing'] = $parsed['total_billing'];
+            }
+            if (!empty($parsed['tgl_jatuh_tempo_billing'])) {
+                $docUpdates['tgl_jatuh_tempo_billing'] = $parsed['tgl_jatuh_tempo_billing'];
+            }
+            if (empty($document->submitted_at) && (!empty($parsed['nomor_daftar']) || !empty($parsed['kode_billing']) || strtoupper((string) $parsed['status']) !== 'DRAFT')) {
+                $docUpdates['submitted_at'] = now();
+            }
+
+            $document->update($docUpdates);
+            $freshDoc = $document->fresh();
+
+            $this->documentService->recordVersionSnapshot(
+                $freshDoc,
+                'CEISA_PULL',
+                "Tarik data paralel CEISA (Aju: {$effectiveAju})",
+                $statusBefore,
+                (string) $freshDoc->status
+            );
+
+            $shipment = Shipment::withoutGlobalScopes()
+                ->where('ceisa_document_id', $freshDoc->id)
+                ->first();
+
+            if ($shipment) {
+                $shipment = $this->syncShipmentFromCeisaData($freshDoc, $shipment, $ceisaData, $parsed, $actorId);
+
+                $flagText = !empty($parsed['detected_flags'])
+                    ? implode(', ', $parsed['detected_flags'])
+                    : (string) $freshDoc->status;
+
+                ShipmentEvent::create([
+                    'shipment_id' => $shipment->id,
+                    'process_code' => 'CEISA_PARALLEL_PULL',
+                    'from_status' => $shipment->status_tahap,
+                    'to_status' => $shipment->status_tahap ?? 'CEISA_SUBMITTED',
+                    'actor_id' => $actorId,
+                    'note' => trim(sprintf(
+                        'Tarik data paralel dari CEISA (Aju: %s, Status: %s, Jalur: %s, No Daftar: %s, Billing: %s, Respon: %s).',
+                        $freshDoc->nomor_aju,
+                        $freshDoc->status,
+                        $freshDoc->jalur ?: '-',
+                        $freshDoc->nomor_daftar ?: '-',
+                        $freshDoc->kode_billing ?: '-',
+                        $flagText
+                    )),
+                    'created_at' => now(),
+                ]);
+            }
+
+            AuditLog::record('CEISA_PULL_SYNC', 'CeisaDocument', $freshDoc->id, null, [
+                'nomor_aju' => $freshDoc->nomor_aju,
+                'status' => $freshDoc->status,
+                'jalur' => $freshDoc->jalur,
+                'nomor_daftar' => $freshDoc->nomor_daftar,
+                'kode_billing' => $freshDoc->kode_billing,
+                'flags' => $parsed['detected_flags'] ?? [],
+                'shipment_id' => $shipment?->id,
+            ]);
+
+            $flagSummary = !empty($parsed['detected_flags']) ? ' (' . implode(', ', $parsed['detected_flags']) . ')' : '';
+
+            return [
+                'success' => true,
+                'message' => "Data CEISA (Aju {$freshDoc->nomor_aju}) berhasil ditarik realtime — Status: {$freshDoc->status}"
+                    . ($freshDoc->jalur ? " • Jalur {$freshDoc->jalur}" : '')
+                    . $flagSummary . '.',
+                'document' => $freshDoc,
+                'shipment' => $shipment?->fresh(),
+                'nomor_aju' => $freshDoc->nomor_aju,
+                'status' => $freshDoc->status,
+                'jalur' => $freshDoc->jalur,
+                'nomor_daftar' => $freshDoc->nomor_daftar,
+                'kode_billing' => $freshDoc->kode_billing,
+                'nomor_sppb_npe' => $freshDoc->nomor_sppb_npe,
+                'flags' => $parsed['detected_flags'] ?? [],
+                'spjm_received' => (bool) ($parsed['spjm_received'] ?? false),
+                'sppb_received' => (bool) ($parsed['sppb_received'] ?? false),
+                'npd_received' => (bool) ($parsed['npd_received'] ?? false),
+                'dnp_received' => (bool) ($parsed['dnp_received'] ?? false),
+                'nhi_received' => (bool) ($parsed['nhi_received'] ?? false),
+            ];
+        });
+    }
+
+    /**
+     * Sinkronisasi state internal Shipment dan KPI Drafter berdasarkan data & respon CEISA terbaru.
+     */
+    public function syncShipmentFromCeisaData(
+        CeisaDocument $doc,
+        Shipment $shipment,
+        array $ceisaData,
+        array $parsed,
+        ?string $actorId = null
+    ): Shipment {
+        $isExport = (string) $doc->jenis_dokumen === '30' || (bool) $shipment->is_export;
+        $status = (string) ($parsed['status'] ?? $doc->status);
+        $jalur = $parsed['jalur'] ?? $doc->jalur;
+        $kodeBilling = $parsed['kode_billing'] ?? $doc->kode_billing;
+
+        $targetTahap = self::resolveShipmentStage($status, $jalur, $kodeBilling, $shipment->status_tahap, $isExport);
+        $updates = [
+            'ceisa_document_id' => $doc->id,
+            'status_tahap' => $targetTahap,
+        ];
+
+        if (!empty($jalur)) {
+            $updates['customs_channel'] = strtoupper((string) $jalur);
+        }
+        if (!empty($parsed['spjm_received'])) {
+            $updates['spjm_received'] = true;
+            if (!empty($parsed['spjm_ticket'])) {
+                $updates['spjm_ticket'] = $parsed['spjm_ticket'];
+            }
+            if (!empty($parsed['spjm_received_at']) && empty($shipment->spjm_received_at)) {
+                $updates['spjm_received_at'] = $parsed['spjm_received_at'];
+            } elseif (empty($shipment->spjm_received_at)) {
+                $updates['spjm_received_at'] = now();
+            }
+        }
+        if (!empty($parsed['sppb_received'])) {
+            $updates['sppb_received'] = true;
+        }
+        if (!empty($parsed['npd_received'])) {
+            $updates['npd_received'] = true;
+        }
+        if (!empty($parsed['dnp_received'])) {
+            $updates['dnp_received'] = true;
+        }
+        if (!empty($parsed['nhi_received'])) {
+            $updates['nhi_received'] = true;
+        }
+
+        if (!empty($parsed['nomor_daftar']) || !empty($kodeBilling) || !empty($jalur) || !empty($parsed['sppb_received']) || !empty($parsed['spjm_received'])) {
+            $updates['ceisa_submitted_stage'] = 'FINAL_SUBMITTED';
+        }
+
+        $firstCarrier = is_array($ceisaData['pengangkut'][0] ?? null) ? $ceisaData['pengangkut'][0] : [];
+        $firstContainer = is_array($ceisaData['kontainer'][0] ?? null) ? $ceisaData['kontainer'][0] : [];
+
+        $blNo = $ceisaData['nomorBl'] ?? $ceisaData['blNumber'] ?? null;
+        if (!empty($blNo)) {
+            $updates['nomor_bl_awb'] = (string) $blNo;
+        }
+        $blDate = self::normalizeCeisaDate($ceisaData['tanggalBl'] ?? null);
+        if (!empty($blDate)) {
+            $updates['tgl_bl_awb'] = $blDate;
+        }
+        $vesselName = $ceisaData['namaKapal'] ?? ($firstCarrier['namaPengangkut'] ?? null);
+        if (!empty($vesselName)) {
+            $updates['nama_kapal'] = (string) $vesselName;
+        }
+        $voyageNo = $ceisaData['voyage'] ?? ($firstCarrier['nomorPengangkut'] ?? null);
+        if (!empty($voyageNo)) {
+            $updates['voyage_no'] = (string) $voyageNo;
+        }
+        $containerNo = $ceisaData['nomorKontainer'] ?? ($firstContainer['nomorKontainer'] ?? null);
+        if (!empty($containerNo)) {
+            $updates['nomor_kontainer'] = (string) $containerNo;
+        }
+        if (!empty($ceisaData['pelabuhanMuat'])) {
+            $updates['pelabuhan_muat'] = (string) $ceisaData['pelabuhanMuat'];
+        }
+        if (!empty($ceisaData['pelabuhanBongkar'])) {
+            $updates['pelabuhan_bongkar'] = (string) $ceisaData['pelabuhanBongkar'];
+        }
+        if (!empty($ceisaData['kodeTps'])) {
+            $updates['tps_location'] = (string) $ceisaData['kodeTps'];
+        }
+        if (!empty($ceisaData['bruto']) && (float) $ceisaData['bruto'] > 0) {
+            $updates['total_bruto'] = (float) $ceisaData['bruto'];
+        }
+        if (!empty($ceisaData['netto']) && (float) $ceisaData['netto'] > 0) {
+            $updates['total_netto'] = (float) $ceisaData['netto'];
+        }
+        if (!empty($ceisaData['jumlahKemasan']) && (int) $ceisaData['jumlahKemasan'] > 0) {
+            $updates['total_kemasan'] = (int) $ceisaData['jumlahKemasan'];
+        }
+        if (!empty($ceisaData['jenisKemasan'])) {
+            $updates['jenis_kemasan'] = (string) $ceisaData['jenisKemasan'];
+        }
+        if (!empty($ceisaData['kodeValuta'])) {
+            $updates['kode_valuta'] = (string) $ceisaData['kodeValuta'];
+        }
+        if (!empty($ceisaData['cif']) || !empty($ceisaData['fob'])) {
+            $updates['total_nilai_valuta'] = (float) ($ceisaData['cif'] ?? $ceisaData['fob']);
+        }
+        if (!empty($ceisaData['ndbm']) && (float) $ceisaData['ndbm'] > 0) {
+            $updates['ndbm_kurs'] = (float) $ceisaData['ndbm'];
+        }
+        if (!empty($ceisaData['cifRupiah']) && (float) $ceisaData['cifRupiah'] > 0) {
+            $updates['total_nilai_idr'] = (float) $ceisaData['cifRupiah'];
+        }
+
+        $shipment->update($updates);
+        $shipment = $shipment->fresh();
+
+        try {
+            $kpi = app(\App\Services\Shipment\WorkflowStepKpiService::class);
+            $kpi->ensureInitialized($shipment);
+
+            $isSubmittedOrRegistered = !empty($parsed['nomor_daftar'])
+                || !empty($kodeBilling)
+                || !empty($jalur)
+                || !empty($parsed['sppb_received'])
+                || !empty($parsed['spjm_received'])
+                || !in_array(strtoupper($status), ['DRAFT', ''], true);
+
+            if ($isSubmittedOrRegistered) {
+                $kpi->completeStep($shipment, ShipmentStepLog::TRACK_DRAFTER, 'DRAFTER_05_SUBMIT_CEISA', $actorId, "Submit CEISA tersinkron (Aju: {$doc->nomor_aju}).", false);
+                $kpi->completeStep($shipment, ShipmentStepLog::TRACK_DRAFTER, 'DRAFTER_06_RECHECK_CEISA', $actorId, "Data CEISA terverifikasi via tarikan realtime ({$doc->nomor_aju}).", false);
+                $kpi->completeStep($shipment, ShipmentStepLog::TRACK_DRAFTER, 'DRAFTER_07_SUBMIT_PIB_FINAL', $actorId, "Status akhir CEISA tersinkron ({$status}).", false);
+            }
+
+            if (strtoupper((string) ($parsed['status_billing'] ?? '')) === 'PAID' || !empty($parsed['sppb_received']) || !empty($parsed['spjm_received'])) {
+                $kpi->completeStep($shipment, ShipmentStepLog::TRACK_DRAFTER, 'DRAFTER_08_BILLING_BPN', $actorId, "Status pembayaran billing/respon CEISA tersinkron.", false);
+            }
+
+            $hasChannelOrFlag = !empty($jalur)
+                || !empty($parsed['sppb_received'])
+                || !empty($parsed['spjm_received'])
+                || !empty($parsed['spjk_received'])
+                || !empty($parsed['npd_received'])
+                || !empty($parsed['dnp_received'])
+                || !empty($parsed['nhi_received'])
+                || in_array(strtoupper($status), ['SPPB', 'NPE', 'SPJM', 'MERAH', 'HIJAU', 'KUNING', 'GATE_OUT', 'SELESAI'], true);
+
+            if ($hasChannelOrFlag) {
+                $channelText = strtoupper((string) ($jalur ?: $status));
+                $flagsLabel = !empty($parsed['detected_flags']) ? ' [' . implode(', ', $parsed['detected_flags']) . ']' : '';
+                $kpi->completeStep($shipment, ShipmentStepLog::TRACK_DRAFTER, 'DRAFTER_09_CHANNEL_RESPONSE', $actorId, "Respon penjaluran CEISA tersinkron: {$channelText}{$flagsLabel}.", false);
+            }
+
+            if (!empty($parsed['sppb_received'])) {
+                $kpi->completeStep($shipment, ShipmentStepLog::TRACK_DRAFTER, 'DRAFTER_10_DONE', $actorId, "SPPB/NPE ({$doc->nomor_sppb_npe}) diterima dari CEISA.", false);
+            }
+        } catch (\Throwable) {
+        }
+
+        return $shipment;
+    }
+
+    /**
+     * Gabungkan payload CEISA ke raw_payload dokumen lokal tanpa menghapus field yang belum tersedia di respon CEISA.
+     */
+    protected function mergeCeisaPayload(array $existing, array $ceisaData, array $parsed, string $effectiveAju): array
+    {
+        $merged = $existing;
+        $merged['nomorAju'] = $effectiveAju;
+
+        if (!isset($merged['header']) || !is_array($merged['header'])) {
+            $merged['header'] = [];
+        }
+        $merged['header']['nomorAju'] = $effectiveAju;
+
+        $scalarKeys = [
+            'kodeKantor', 'nomorBc11', 'tanggalBc11', 'posBc11', 'subposBc11',
+            'kodeTutupPu', 'kodeTps', 'tanggalTiba', 'kodeValuta', 'ndbm',
+            'cif', 'fob', 'cifRupiah', 'fobRupiah', 'bruto', 'netto',
+            'pelabuhanMuat', 'pelabuhanBongkar', 'pelabuhanTransit', 'pelabuhanTujuan',
+            'kodeCaraBayar', 'kodeJenisImpor', 'kodeJenisProsedur', 'kodeJenisEkspor',
+        ];
+        foreach ($scalarKeys as $k) {
+            if (array_key_exists($k, $ceisaData) && $ceisaData[$k] !== null && $ceisaData[$k] !== '') {
+                $merged[$k] = $ceisaData[$k];
+            }
+        }
+
+        if (!empty($parsed['nomor_daftar'])) {
+            $merged['nomorDaftar'] = $parsed['nomor_daftar'];
+            $merged['header']['nomorDaftar'] = $parsed['nomor_daftar'];
+        }
+        if (!empty($parsed['tanggal_daftar'])) {
+            $merged['tanggalDaftar'] = $parsed['tanggal_daftar'];
+            $merged['header']['tanggalDaftar'] = $parsed['tanggal_daftar'];
+        }
+        if (!empty($merged['kodeKantor'])) {
+            $merged['header']['kodeKantor'] = $merged['kodeKantor'];
+        }
+
+        $arraySections = ['entitas', 'pengangkut', 'kemasan', 'kontainer', 'dokumen', 'barang', 'pungutan', 'bankDevisa', 'kesiapanBarang'];
+        foreach ($arraySections as $section) {
+            if (!empty($ceisaData[$section]) && is_array($ceisaData[$section])) {
+                $merged[$section] = $ceisaData[$section];
+            }
+        }
+
+        return $merged;
+    }
+
+    /**
+     * Ekstrak ringkasan entitas lokal & mitra luar negeri dari respon CEISA / merged payload.
+     *
+     * @return array{0: ?string, 1: ?string, 2: ?string, 3: ?string}
+     */
+    protected function extractEntitySummary(array $ceisaData, array $mergedPayload, string $docKind): array
+    {
+        $localName = $ceisaData['namaImportir'] ?? $ceisaData['namaEksportir'] ?? null;
+        $localNpwp = $ceisaData['npwpImportir'] ?? $ceisaData['npwpEksportir'] ?? null;
+        $foreignName = $ceisaData['namaPemasok'] ?? $ceisaData['namaPembeli'] ?? $ceisaData['namaMitra'] ?? null;
+        $foreignCountry = $ceisaData['negaraPemasok'] ?? $ceisaData['negaraPembeli'] ?? $ceisaData['negaraTujuan'] ?? null;
+
+        $entitas = is_array($mergedPayload['entitas'] ?? null) ? $mergedPayload['entitas'] : [];
+        foreach ($entitas as $ent) {
+            if (!is_array($ent)) {
+                continue;
+            }
+            $kodeEnt = (string) ($ent['kodeEntitas'] ?? '');
+            if ((($docKind === '20' && in_array($kodeEnt, ['1', '7'], true)) || ($docKind === '30' && in_array($kodeEnt, ['2', '7'], true)))) {
+                $localName = $localName ?: ($ent['namaEntitas'] ?? null);
+                $localNpwp = $localNpwp ?: ($ent['nomorIdentitas'] ?? null);
+            }
+            if (in_array($kodeEnt, ['5', '6', '8', '9', '10'], true)) {
+                $foreignName = $foreignName ?: ($ent['namaEntitas'] ?? null);
+                $foreignCountry = $foreignCountry ?: ($ent['kodeNegara'] ?? null);
+            }
+        }
+
+        return [$localName, $localNpwp, $foreignName, $foreignCountry];
+    }
+
+    protected function pickPositiveFloat(mixed $incoming, mixed $fallback): ?float
+    {
+        if ($incoming !== null && $incoming !== '' && (float) $incoming > 0) {
+            return (float) $incoming;
+        }
+
+        return $fallback !== null ? (float) $fallback : null;
     }
 
     /**
@@ -274,7 +755,7 @@ class CeisaDocumentSyncService
         $upperJalur = strtoupper(trim((string) $jalur));
 
         // Pertahankan tahapan pasca-kepabeanan jika sudah selesai di TPS/gudang/keuangan
-        if (in_array($currentStage, ['DELIVERED_POD', 'INVOICED_P19', 'COMPLETED'], true)) {
+        if (in_array($currentStage, ['TRAFFIC_GATE_OUT', 'GATE_OUT', 'DELIVERED', 'DELIVERED_POD', 'INVOICED_P19', 'COMPLETED'], true)) {
             return $currentStage;
         }
 
@@ -286,7 +767,7 @@ class CeisaDocumentSyncService
             return $isExport ? 'NPE_ISSUED' : 'TRAFFIC_SPPB';
         }
 
-        if ($upperJalur === 'MERAH' || str_contains($upperStatus, 'SPJM') || str_contains($upperStatus, 'PERIKSA') || str_contains($upperStatus, 'NHI') || str_contains($upperStatus, 'HOLD') || str_contains($upperStatus, 'REJECT')) {
+        if ($upperJalur === 'MERAH' || $upperJalur === 'HOLD' || str_contains($upperStatus, 'SPJM') || str_contains($upperStatus, 'PERIKSA') || str_contains($upperStatus, 'NHI') || str_contains($upperStatus, 'HOLD') || str_contains($upperStatus, 'REJECT')) {
             return 'TRAFFIC_HOLD';
         }
 
@@ -368,6 +849,15 @@ class CeisaDocumentSyncService
         $nomorSppbNpe = null;
         $tanggalSppbNpe = null;
         $hasSpjm = false;
+        $spjmTicket = null;
+        $spjmReceivedAt = null;
+        $hasSpjk = false;
+        $hasNpd = false;
+        $npdNumber = null;
+        $hasDnp = false;
+        $dnpNumber = null;
+        $hasNhi = false;
+        $nhiNumber = null;
         $hasSptnp = false;
         $hasReject = false;
         $kodeBilling = null;
@@ -376,21 +866,36 @@ class CeisaDocumentSyncService
         foreach ($dataRespon as $respon) {
             $kode = strtoupper(trim((string) ($respon['kodeRespon'] ?? '')));
             $ket = strtoupper(trim((string) ($respon['keterangan'] ?? '')));
+            $noResp = !empty($respon['nomorRespon']) ? trim((string) $respon['nomorRespon']) : null;
+            $respDate = self::normalizeCeisaDate($respon['tanggalRespon'] ?? $respon['waktuRespon'] ?? null);
 
             if ($kode === 'SPPB' || $kode === 'NPE' || $kode === '2003' || str_contains($ket, 'SPPB') || str_contains($ket, 'NPE')) {
                 $hasSppbNpe = true;
                 $sppbNpeType = ($kode === 'NPE' || str_contains($ket, 'NPE')) ? 'NPE' : 'SPPB';
-                if (!empty($respon['nomorRespon'])) {
-                    $nomorSppbNpe = $respon['nomorRespon'];
+                if ($noResp) {
+                    $nomorSppbNpe = $noResp;
                 }
-                $tanggalSppbNpe = self::normalizeCeisaDate($respon['tanggalRespon'] ?? $respon['waktuRespon'] ?? null) ?? $tanggalSppbNpe;
-            } elseif ($kode === 'SPJM' || str_contains($ket, 'SPJM')) {
+                $tanggalSppbNpe = $respDate ?? $tanggalSppbNpe;
+            } elseif ($kode === 'SPJM' || $kode === '2001' || str_contains($ket, 'SPJM')) {
                 $hasSpjm = true;
+                $spjmTicket = $noResp ?: $spjmTicket;
+                $spjmReceivedAt = $respDate ?? $spjmReceivedAt;
+            } elseif ($kode === 'SPJK' || $kode === '2002' || str_contains($ket, 'SPJK') || str_contains($ket, 'JALUR KUNING')) {
+                $hasSpjk = true;
+            } elseif ($kode === 'NPD' || $kode === '2010' || $kode === '2011' || str_contains($ket, 'NPD') || str_contains($ket, 'NOTA PERMINTAAN DOKUMEN')) {
+                $hasNpd = true;
+                $npdNumber = $noResp ?: $npdNumber;
+            } elseif ($kode === 'DNP' || $kode === 'INP' || $kode === '2012' || str_contains($ket, 'DNP') || str_contains($ket, 'DEKLARASI NILAI PABEAN') || str_contains($ket, 'INFORMASI NILAI PABEAN')) {
+                $hasDnp = true;
+                $dnpNumber = $noResp ?: $dnpNumber;
+            } elseif ($kode === 'NHI' || $kode === '2015' || str_contains($ket, 'NHI') || str_contains($ket, 'NOTA HASIL INTELIJEN')) {
+                $hasNhi = true;
+                $nhiNumber = $noResp ?: $nhiNumber;
             } elseif ($kode === 'BILLING' || $kode === '2020' || $kode === '2028' || str_contains($ket, 'BILLING')) {
                 if (str_contains($ket, 'SPTNP') || $kode === '2028') {
-                    $kodeBillingSptnp = $respon['nomorRespon'] ?? $kodeBillingSptnp;
+                    $kodeBillingSptnp = $noResp ?? $kodeBillingSptnp;
                 } else {
-                    $kodeBilling = $respon['nomorRespon'] ?? $kodeBilling;
+                    $kodeBilling = $noResp ?? $kodeBilling;
                 }
             } elseif ($kode === '2026' || str_contains($ket, 'SPTNP')) {
                 $hasSptnp = true;
@@ -399,7 +904,24 @@ class CeisaDocumentSyncService
             }
         }
 
-        // Fallback struktur billing/sppb/npe langsung jika ada (mock/legacy)
+        // Fallback struktur billing/sppb/npe & flag langsung jika dikirim oleh respon/simulator CEISA
+        if (!empty($ceisaData['spjmReceived']) || !empty($ceisaData['spjm_received'])) {
+            $hasSpjm = true;
+            $spjmTicket = $ceisaData['spjmTicket'] ?? $spjmTicket;
+        }
+        if (!empty($ceisaData['spjkReceived']) || !empty($ceisaData['spjk_received'])) {
+            $hasSpjk = true;
+        }
+        if (!empty($ceisaData['npdReceived']) || !empty($ceisaData['npd_received'])) {
+            $hasNpd = true;
+        }
+        if (!empty($ceisaData['dnpReceived']) || !empty($ceisaData['dnp_received'])) {
+            $hasDnp = true;
+        }
+        if (!empty($ceisaData['nhiReceived']) || !empty($ceisaData['nhi_received'])) {
+            $hasNhi = true;
+        }
+
         $totalBilling = 0.0;
         $tglBillingExpired = null;
         if (!empty($ceisaData['billing']) && is_array($ceisaData['billing'])) {
@@ -424,7 +946,7 @@ class CeisaDocumentSyncService
         $explicitPayStatus = $ceisaData['billing']['statusBayar'] ?? null;
         if ($explicitPayStatus) {
             $statusBilling = strtoupper((string) $explicitPayStatus);
-        } elseif ($hasPaymentVerification || $hasSppbNpe || $hasGateOut || $hasSelesai || $hasSpjm) {
+        } elseif ($hasPaymentVerification || $hasSppbNpe || $hasGateOut || $hasSelesai || $hasSpjm || $hasSpjk) {
             $statusBilling = 'PAID';
         } else {
             $statusBilling = 'UNPAID';
@@ -440,6 +962,10 @@ class CeisaDocumentSyncService
             $status = $sppbNpeType;
         } elseif ($hasSpjm || $hasSpjmStatus) {
             $status = 'SPJM';
+        } elseif ($hasNhi) {
+            $status = 'HOLD';
+        } elseif ($hasSpjk) {
+            $status = 'JALUR_KUNING';
         } elseif ($hasReject) {
             $status = 'REJECT';
         } elseif ($latestStatusItem) {
@@ -465,7 +991,19 @@ class CeisaDocumentSyncService
             $descParts[] = $nomorSppbNpe ? "{$sppbNpeType} ({$nomorSppbNpe})" : $sppbNpeType;
         }
         if ($hasSpjm || $hasSpjmStatus) {
-            $descParts[] = 'SPJM';
+            $descParts[] = $spjmTicket ? "SPJM ({$spjmTicket})" : 'SPJM';
+        }
+        if ($hasSpjk) {
+            $descParts[] = 'SPJK';
+        }
+        if ($hasNpd) {
+            $descParts[] = 'NPD';
+        }
+        if ($hasDnp) {
+            $descParts[] = 'DNP';
+        }
+        if ($hasNhi) {
+            $descParts[] = 'NHI';
         }
         if ($hasSptnp || $hasSptnpStatus) {
             $descParts[] = 'SPTNP';
@@ -478,10 +1016,25 @@ class CeisaDocumentSyncService
         if (!$jalur) {
             if ($hasSpjm || $hasSpjmStatus) {
                 $jalur = 'MERAH';
+            } elseif ($hasNhi && !$hasSppbNpe) {
+                $jalur = 'HOLD';
+            } elseif ($hasSpjk) {
+                $jalur = 'KUNING';
             } elseif ($hasSppbNpe) {
                 $jalur = 'HIJAU';
             }
         }
+
+        $detectedFlags = array_values(array_unique(array_filter([
+            ($kodeBilling ?? $kodeBillingSptnp) ? 'BILLING' : null,
+            ($hasSpjm || $hasSpjmStatus) ? 'SPJM' : null,
+            $hasSpjk ? 'SPJK' : null,
+            $hasNpd ? 'NPD' : null,
+            $hasDnp ? 'DNP' : null,
+            $hasNhi ? 'NHI' : null,
+            $hasSppbNpe ? $sppbNpeType : null,
+            ($hasSptnp || $hasSptnpStatus) ? 'SPTNP' : null,
+        ])));
 
         return [
             'status' => $status,
@@ -495,6 +1048,19 @@ class CeisaDocumentSyncService
             'total_billing' => $totalBilling,
             'tgl_jatuh_tempo_billing' => $tglBillingExpired,
             'status_billing' => $statusBilling,
+            'sppb_received' => $hasSppbNpe,
+            'spjm_received' => $hasSpjm || $hasSpjmStatus,
+            'spjm_ticket' => $spjmTicket,
+            'spjm_received_at' => $spjmReceivedAt,
+            'spjk_received' => $hasSpjk,
+            'npd_received' => $hasNpd,
+            'npd_number' => $npdNumber,
+            'dnp_received' => $hasDnp,
+            'dnp_number' => $dnpNumber,
+            'nhi_received' => $hasNhi,
+            'nhi_number' => $nhiNumber,
+            'has_sptnp' => $hasSptnp || $hasSptnpStatus,
+            'detected_flags' => $detectedFlags,
         ];
     }
 

@@ -29,7 +29,7 @@
 </head>
 <body>
 
-    @php($company = \App\Support\CompanyProfile::get())
+    <?php $company = \App\Support\CompanyProfile::get(); ?>
     <table class="header-table">
         <tr>
             <td style="width: 55%;">
@@ -116,12 +116,12 @@
         </tbody>
     </table>
 
-    @php
+    <?php
         $dtIf = \App\Models\DocumentTemplate::getTemplate('SJ_INTER_FACTORY_DEFAULT', 'traffic');
         $termsIf = $dtIf?->terms_and_conditions ?? '1. Pengeluaran barang antar Kawasan Berikat wajib dilengkapi persetujuan pabean BC 2.7 / BC 4.0 yang telah terbit barcode. 2. Truk pengangkut wajib memiliki izin subkontrak / pergerakan barang berikat dari Kantor Pelayanan Bea dan Cukai. 3. Lembar pelindung pengangkutan wajib dibawa sopir selama perjalanan.';
         $signeeIf = $dtIf?->signee_name ?? \App\Models\SystemSetting::get('surat_jalan_signee_name', 'Bambang Wijaya (Manager Ops Lapangan)');
         $phoneIf = $dtIf?->emergency_phone ?? \App\Models\SystemSetting::get('surat_jalan_emergency_phone', '+62 811-3322-1100');
-    @endphp
+    ?>
 
     <div style="background: #ecfdf5; border: 1px solid #d1fae5; padding: 6px 10px; border-radius: 4px; font-size: 8.5px; color: #065f46; margin-bottom: 8px;">
         <b>KLAUSUL KEPABEANAN ANTAR KAWASAN BERIKAT (BC 2.7 / BC 4.0):</b><br>

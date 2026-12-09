@@ -37,6 +37,71 @@
     <!-- 2. Ringkasan Proyek 3 Kolom Bento -->
     @include('core.partials.show._bento_summary')
 
+    <!-- 2B. KPI Workflow Per Step Tracker (11 Step Drafter & 9 Step DO) -->
+    @php
+        $kpiStepLogs = $shipment->stepLogs ?? collect();
+        $drafterLogs = $kpiStepLogs->where('track', 'DRAFTER')->sortBy('step_number');
+        $doLogs = $kpiStepLogs->where('track', 'DO')->sortBy('step_number');
+        $drafterDoneCount = $drafterLogs->where('status', 'COMPLETED')->count();
+        $doDoneCount = $doLogs->where('status', 'COMPLETED')->count();
+    @endphp
+    @if($kpiStepLogs->isNotEmpty())
+    <div x-data="{ showKpiDetail: false }" class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] p-4 shadow-xs space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-3 text-xs">
+                <span class="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
+                    <i data-lucide="activity" class="w-4 h-4 text-[#0284c7]"></i>
+                    <span>KPI SLA Per Step</span>
+                </span>
+                <span class="px-2.5 py-0.5 rounded-full font-mono bg-sky-50 text-[#0284c7] dark:bg-sky-950/40 dark:text-sky-300 border border-sky-200/70">
+                    Tim Dok: {{ $drafterDoneCount }}/11 Step
+                </span>
+                <span class="px-2.5 py-0.5 rounded-full font-mono bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300 border border-amber-200/70">
+                    Tim DO: {{ $doDoneCount }}/9 Step
+                </span>
+            </div>
+            <div class="flex items-center gap-2">
+                <button type="button" @click="showKpiDetail = !showKpiDetail" class="btn-apple-gray !h-8 !px-3 !text-[11px] cursor-pointer">
+                    <span x-text="showKpiDetail ? 'Sembunyikan Detail Step' : 'Lihat Rincian 20 Step KPI'"></span>
+                </button>
+                <a href="{{ route('reports.workflow-kpi.index', ['shipment_id' => $shipment->id]) }}" class="btn-apple-tinted !h-8 !px-3 !text-[11px]">
+                    Laporan KPI
+                </a>
+            </div>
+        </div>
+        <div x-show="showKpiDetail" x-cloak class="grid grid-cols-1 lg:grid-cols-2 gap-4 pt-2 border-t border-black/[0.05] dark:border-white/[0.06] text-xs">
+            @foreach([['Tim Dok (Drafter — 11 Step)', $drafterLogs], ['Tim Dok (DO / Slim — 9 Step)', $doLogs]] as [$trackLabel, $trackRows])
+            <div class="space-y-1.5">
+                <div class="font-bold text-slate-800 dark:text-slate-100 mb-2">{{ $trackLabel }}</div>
+                @foreach($trackRows as $st)
+                <div class="flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-black/[0.02] dark:bg-white/[0.03] border border-black/[0.04] dark:border-white/[0.05]">
+                    <div class="min-w-0">
+                        <span class="font-mono font-bold text-slate-500 mr-1">#{{ $st->step_number }}</span>
+                        <span class="text-slate-800 dark:text-slate-200">{{ $st->step_title }}</span>
+                        @if($st->revision_count > 0)
+                            <span class="ml-1 px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-mono">Rev: {{ $st->revision_count }}x</span>
+                        @endif
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0 font-mono text-[11px]">
+                        @if($st->duration_minutes !== null)
+                            <span class="text-slate-500">{{ $st->duration_minutes }}m/{{ $st->target_sla_minutes }}m</span>
+                        @endif
+                        <span class="px-2 py-0.5 rounded-full font-semibold
+                            {{ $st->sla_status === 'LATE' ? 'bg-rose-100 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300'
+                                : ($st->status === 'COMPLETED' ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300'
+                                : ($st->status === 'IN_PROGRESS' ? 'bg-sky-100 text-[#0284c7] dark:bg-sky-950/50 dark:text-sky-300'
+                                : 'bg-slate-100 text-slate-500 dark:bg-white/10 dark:text-slate-400')) }}">
+                            {{ $st->status === 'COMPLETED' && $st->sla_status ? $st->sla_status : $st->status }}
+                        </span>
+                    </div>
+                </div>
+                @endforeach
+            </div>
+            @endforeach
+        </div>
+    </div>
+    @endif
+
     <!-- 3. TABS NAVIGASI WORKSPACE UTAMA -->
     <div id="workspace-tabs" 
          x-data="{ activeTab: 'docs' }"
