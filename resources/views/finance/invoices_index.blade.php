@@ -14,14 +14,9 @@
         ]"
     >
         <x-slot name="actions">
-            <x-contextual-email-trigger account-code="finance" linked-module="finance" linkable-type="App\Models\ClientInvoice" label="Email Center Finance" />
             <a href="{{ route('finance.deposits.index') }}" class="btn-apple-gray !h-9 !px-3.5 !text-xs">
                 <i data-lucide="wallet" class="w-3.5 h-3.5 text-emerald-600 shrink-0"></i>
                 <span>Deposit Klien</span>
-            </a>
-            <a href="{{ route('finance.index') }}" class="btn-apple-gray !h-9 !px-3.5 !text-xs">
-                <i data-lucide="arrow-left" class="w-3.5 h-3.5 shrink-0"></i>
-                <span>Pusat Keuangan</span>
             </a>
             @can('create', \App\Models\ClientInvoice::class)
             <a href="{{ route('finance.invoices.create') }}" class="btn-apple-filled !h-9 !px-4 !text-xs">
@@ -29,6 +24,16 @@
                 <span>Terbitkan Invoice</span>
             </a>
             @endcan
+            <x-action-menu label="Lainnya" size="md" :width="215">
+                <a href="{{ route('finance.index') }}" class="action-menu-item">
+                    <i data-lucide="arrow-left" class="w-3.5 h-3.5 text-slate-500 shrink-0"></i>
+                    <span>Pusat Keuangan</span>
+                </a>
+                <a href="{{ route('email-center.index', ['account' => 'finance', 'compose' => 1, 'linked_module' => 'finance']) }}" class="action-menu-item">
+                    <i data-lucide="mail" class="w-3.5 h-3.5 text-sky-600 dark:text-sky-400 shrink-0"></i>
+                    <span>Email Center Finance</span>
+                </a>
+            </x-action-menu>
         </x-slot>
     </x-module-header>
 
@@ -214,48 +219,61 @@
                                     </span>
                                 @endif
                             </td>
-                            <td class="py-3.5 px-4 text-right space-x-1.5 whitespace-nowrap sticky right-0 z-10 bg-white/95 dark:bg-[#1C1C1E]/95 backdrop-blur-md border-l border-black/[0.06] dark:border-white/[0.06] shadow-[-6px_0_12px_rgba(0,0,0,0.06)] table-freeze-right">
-                                <a href="{{ route('finance.invoices.show', $inv->id) }}"
-                                   class="btn-apple-gray text-[11px] px-2.5 py-1 inline-flex items-center gap-1">
-                                    <span>Detail</span>
-                                    <i data-lucide="chevron-right" class="w-3 h-3"></i>
-                                </a>
-                                <button type="button" 
-                                        @click="showSendMailModal = true; mailTarget = { id: '{{ $inv->id }}', no: '{{ $inv->invoice_number ?? $inv->invoice_no }}', client: '{{ addslashes($inv->client?->name ?? '') }}', email: '{{ addslashes($inv->client?->email ?? '') }}', total: 'Rp {{ number_format($inv->total_tagihan ?? $inv->total_amount ?? 0, 0, ',', '.') }}', previewUrl: '{{ route('emails.preview.invoice', $inv->id) }}', sendUrl: '{{ route('finance.invoices.send-email', $inv->id) }}' }"
-                                        class="btn-apple-gray text-[11px] px-2.5 py-1 inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-400 font-semibold"
-                                        title="Kirim Email Tagihan Resmi (Divisi Finance)">
-                                    <i data-lucide="send" class="w-3 h-3"></i>
-                                    <span>Kirim Email</span>
-                                </button>
-                                <a href="{{ route('emails.preview.invoice', $inv->id) }}" target="_blank"
-                                   class="btn-apple-gray text-[11px] px-2.5 py-1 inline-flex items-center gap-1 text-purple-600 dark:text-purple-400"
-                                   title="Pratinjau Template Email Penagihan Invoice (Finance)" rel="noopener noreferrer">
-                                    <i data-lucide="eye" class="w-3 h-3"></i>
-                                    <span>Preview</span>
-                                </a>
-                                <a href="{{ route('pdf.invoice', $inv->id) }}" target="_blank"
-                                   class="btn-apple-tinted text-[11px] px-2.5 py-1 inline-flex items-center gap-1" rel="noopener noreferrer">
-                                    <i data-lucide="printer" class="w-3 h-3"></i>
-                                    <span>PDF</span>
-                                </a>
-                                @if($inv->status !== 'PAID' && $inv->client && $inv->client->saldo_deposit_aktif > 0)
-                                    <a href="{{ route('finance.deposits.index', ['client_id' => $inv->client_id]) }}"
-                                       class="btn-apple-tinted text-[11px] px-2 py-1 inline-flex items-center gap-1 text-emerald-700 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200"
-                                       title="Potong dari Deposit Klien (Saldo: Rp {{ number_format($inv->client->saldo_deposit_aktif, 0, ',', '.') }})">
-                                        <i data-lucide="wallet" class="w-3 h-3 text-emerald-600"></i>
-                                        <span>Potong Deposit</span>
+                            <td class="py-3.5 px-4 text-right whitespace-nowrap sticky right-0 z-10 bg-white/95 dark:bg-[#1C1C1E]/95 backdrop-blur-md border-l border-black/[0.06] dark:border-white/[0.06] shadow-[-6px_0_12px_rgba(0,0,0,0.06)] table-freeze-right">
+                                <div class="inline-flex items-center justify-end gap-1.5">
+                                    <a href="{{ route('finance.invoices.show', $inv->id) }}"
+                                       class="btn-apple-gray text-[11px] px-2.5 py-1 inline-flex items-center gap-1">
+                                        <span>Detail</span>
+                                        <i data-lucide="chevron-right" class="w-3 h-3"></i>
                                     </a>
-                                @endif
-                                @if($inv->status !== 'PAID')
-                                    <form action="{{ route('finance.invoices.pay', $inv->id) }}" method="POST" class="inline-block" onsubmit="return confirmSweetAlert(event, 'Tandai invoice {{ $inv->invoice_number ?? $inv->invoice_no }} sebagai lunas?', { isDanger: false, confirmText: 'Ya, Tandai Lunas', icon: 'question' })">
-                                        @csrf
-                                        <input type="hidden" name="payment_date" value="{{ now()->format('Y-m-d') }}">
-                                        <input type="hidden" name="payment_method" value="Bank Transfer BCA">
-                                        <button type="submit" class="btn-apple-filled text-[11px] px-2.5 py-1 cursor-pointer">
-                                            Tandai Lunas
+
+                                    @if($inv->status !== 'PAID')
+                                        <form action="{{ route('finance.invoices.pay', $inv->id) }}" method="POST" class="inline-block" onsubmit="return confirmSweetAlert(event, 'Tandai invoice {{ $inv->invoice_number ?? $inv->invoice_no }} sebagai lunas?', { isDanger: false, confirmText: 'Ya, Tandai Lunas', icon: 'question' })">
+                                            @csrf
+                                            <input type="hidden" name="payment_date" value="{{ now()->format('Y-m-d') }}">
+                                            <input type="hidden" name="payment_method" value="Bank Transfer BCA">
+                                            <button type="submit" class="btn-apple-filled text-[11px] px-2.5 py-1 cursor-pointer">
+                                                Tandai Lunas
+                                            </button>
+                                        </form>
+                                    @else
+                                        <a href="{{ route('pdf.invoice', $inv->id) }}" target="_blank" rel="noopener noreferrer"
+                                           class="btn-apple-tinted text-[11px] px-2.5 py-1 inline-flex items-center gap-1">
+                                            <i data-lucide="printer" class="w-3 h-3"></i>
+                                            <span>PDF</span>
+                                        </a>
+                                    @endif
+
+                                    <x-action-menu :width="225" title="Opsi Invoice">
+                                        <button type="button"
+                                                @click="showSendMailModal = true; mailTarget = { id: '{{ $inv->id }}', no: '{{ $inv->invoice_number ?? $inv->invoice_no }}', client: '{{ addslashes($inv->client?->name ?? '') }}', email: '{{ addslashes($inv->client?->email ?? '') }}', total: 'Rp {{ number_format($inv->total_tagihan ?? $inv->total_amount ?? 0, 0, ',', '.') }}', previewUrl: '{{ route('emails.preview.invoice', $inv->id) }}', sendUrl: '{{ route('finance.invoices.send-email', $inv->id) }}' }; open = false"
+                                                class="action-menu-item text-emerald-700 dark:text-emerald-400">
+                                            <i data-lucide="send" class="w-3.5 h-3.5 shrink-0"></i>
+                                            <span>Kirim Email Tagihan</span>
                                         </button>
-                                    </form>
-                                @endif
+                                        <a href="{{ route('emails.preview.invoice', $inv->id) }}" target="_blank" rel="noopener noreferrer"
+                                           class="action-menu-item text-purple-600 dark:text-purple-400">
+                                            <i data-lucide="eye" class="w-3.5 h-3.5 shrink-0"></i>
+                                            <span>Preview Email</span>
+                                        </a>
+                                        @if($inv->status !== 'PAID')
+                                            <a href="{{ route('pdf.invoice', $inv->id) }}" target="_blank" rel="noopener noreferrer"
+                                               class="action-menu-item">
+                                                <i data-lucide="printer" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
+                                                <span>Cetak PDF Invoice</span>
+                                            </a>
+                                            @if($inv->client && $inv->client->saldo_deposit_aktif > 0)
+                                                <div class="action-menu-divider"></div>
+                                                <a href="{{ route('finance.deposits.index', ['client_id' => $inv->client_id]) }}"
+                                                   class="action-menu-item text-emerald-700 dark:text-emerald-400"
+                                                   title="Saldo: Rp {{ number_format($inv->client->saldo_deposit_aktif, 0, ',', '.') }}">
+                                                    <i data-lucide="wallet" class="w-3.5 h-3.5 shrink-0"></i>
+                                                    <span>Potong Deposit Klien</span>
+                                                </a>
+                                            @endif
+                                        @endif
+                                    </x-action-menu>
+                                </div>
                             </td>
                         </tr>
                     @empty

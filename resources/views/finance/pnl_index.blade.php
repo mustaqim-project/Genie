@@ -5,8 +5,8 @@
 @section('content')
 <div class="w-full px-4 sm:px-6 lg:px-8 space-y-6 pt-4 pb-28 lg:pb-12">
     <x-module-header
-        title="Laporan Profit &amp; Loss (PnL) per Job Order"
-        subtitle="Analisis profitabilitas setiap shipment: Revenue Invoice dikurangi seluruh Beban DO, Storage, LOLO, Trucking &amp; Behandle"
+        title="Laporan Profit & Loss (PnL) per Job Order"
+        subtitle="Analisis profitabilitas setiap shipment: Revenue Invoice dikurangi seluruh Beban DO, Storage, LOLO, Trucking & Behandle"
         :breadcrumbs="[
             ['label' => 'Finance', 'url' => route('finance.index')],
             ['label' => 'Laporan PnL per Job'],

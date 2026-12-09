@@ -8,7 +8,7 @@
             <button type="button" @click="detectCarrierLive()" :disabled="carrierDetecting || isReadOnly"
                     class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 text-white text-[11px] font-semibold inline-flex items-center gap-1.5 shadow-xs cursor-pointer">
                 <i data-lucide="radar" class="w-3.5 h-3.5" :class="{ 'animate-spin': carrierDetecting }"></i>
-                <span x-text="carrierDetecting ? 'Mendeteksi...' : 'Deteksi Bendera &amp; Posisi Live'"></span>
+                <span x-text="carrierDetecting ? 'Mendeteksi...' : 'Deteksi Bendera & Posisi Live'"></span>
             </button>
             <span class="px-2 py-0.5 rounded-lg bg-sky-50 dark:bg-sky-950/40 text-[#0284c7] font-bold font-mono text-[11px]">
                 TRANSPORT &amp; ROUTING

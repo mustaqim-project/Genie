@@ -1094,7 +1094,7 @@ if (!window.createProjectModalManagerRegistered) {
                 </button>
                 <button type="submit" class="btn-apple-filled !h-9 text-[12px] cursor-pointer">
                     <i data-lucide="check" class="w-4 h-4"></i>
-                    <span x-text="afterAction === 'fill_bc_form' ? 'Simpan Draft &amp; Isi Form BC' : 'Simpan Draft Proyek'"></span>
+                    <span x-text="afterAction === 'fill_bc_form' ? 'Simpan Draft & Isi Form BC' : 'Simpan Draft Proyek'"></span>
                 </button>
             </div>
         </form>

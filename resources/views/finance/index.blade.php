@@ -14,31 +14,20 @@
                 <i data-lucide="landmark" class="w-4 h-4 text-[#0284c7] shrink-0"></i>
                 <span>Kas &amp; Bank</span>
             </a>
-            <div class="relative" x-data="{ openMore: false }">
-                <button type="button"
-                        @click="openMore = !openMore"
-                        @click.outside="openMore = false"
-                        class="btn-apple-gray !h-9 !px-3 !text-xs">
-                    <span>Lainnya</span>
-                    <i data-lucide="chevron-down" class="w-3.5 h-3.5 shrink-0"></i>
-                </button>
-                <div x-show="openMore" x-cloak class="absolute right-0 mt-1.5 w-48 rounded-xl bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 shadow-xl z-[60] py-1 text-xs divide-y divide-black/5 dark:divide-white/10">
-                    <div class="py-1">
-                        <a href="{{ route('finance.bills.index') }}" class="flex items-center gap-2 px-3.5 py-2 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10">
-                            <i data-lucide="receipt" class="w-3.5 h-3.5 text-rose-500"></i>
-                            <span>Hutang Vendor AP</span>
-                        </a>
-                        <a href="{{ route('finance.deposits.index') }}" class="flex items-center gap-2 px-3.5 py-2 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10">
-                            <i data-lucide="wallet" class="w-3.5 h-3.5 text-emerald-600"></i>
-                            <span>Deposit Klien</span>
-                        </a>
-                        <a href="{{ route('finance.pnl') }}" class="flex items-center gap-2 px-3.5 py-2 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10">
-                            <i data-lucide="coins" class="w-3.5 h-3.5 text-purple-600"></i>
-                            <span>Laporan PnL</span>
-                        </a>
-                    </div>
-                </div>
-            </div>
+            <x-action-menu label="Lainnya" size="md" :width="210">
+                <a href="{{ route('finance.bills.index') }}" class="action-menu-item">
+                    <i data-lucide="receipt" class="w-3.5 h-3.5 text-rose-500 shrink-0"></i>
+                    <span>Hutang Vendor AP</span>
+                </a>
+                <a href="{{ route('finance.deposits.index') }}" class="action-menu-item">
+                    <i data-lucide="wallet" class="w-3.5 h-3.5 text-emerald-600 shrink-0"></i>
+                    <span>Deposit Klien</span>
+                </a>
+                <a href="{{ route('finance.pnl') }}" class="action-menu-item">
+                    <i data-lucide="coins" class="w-3.5 h-3.5 text-purple-600 shrink-0"></i>
+                    <span>Laporan PnL</span>
+                </a>
+            </x-action-menu>
             <a href="{{ route('finance.invoices.index') }}" class="btn-apple-filled !h-9 !px-4 !text-xs">
                 <i data-lucide="file-text" class="w-4 h-4 shrink-0"></i>
                 <span>Daftar Invoice</span>

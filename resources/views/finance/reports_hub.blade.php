@@ -7,7 +7,7 @@
 
     <x-module-header
         title="Pusat 9 Laporan Keuangan Finance"
-        subtitle="Cash Flow, AR + Aging, AP, Expense, Pembayaran Vendor, Pembayaran Customer, Invoice Belum Lunas, Rekonsiliasi Bank &amp; Biaya per Project."
+        subtitle="Cash Flow, AR + Aging, AP, Expense, Pembayaran Vendor, Pembayaran Customer, Invoice Belum Lunas, Rekonsiliasi Bank & Biaya per Project."
         :breadcrumbs="[
             ['label' => 'Finance', 'url' => route('finance.index')],
             ['label' => 'Pusat 9 Laporan'],

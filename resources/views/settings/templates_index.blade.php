@@ -241,56 +241,59 @@
                                     <span>{{ $tpl->is_active ? 'Aktif' : 'Non-Aktif' }}</span>
                                 </span>
                             </td>
-                            <td class="py-3.5 px-4 text-right space-x-1 whitespace-nowrap">
-                                <!-- Preview Live -->
-                                <button type="button" 
-                                        @click="openPreview('{{ $tpl->id }}')" 
-                                        class="btn-apple-gray !py-1 !px-2 text-indigo-600 dark:text-indigo-400" 
-                                        title="Pratinjau Live Template">
-                                    <i data-lucide="eye" class="w-3.5 h-3.5"></i>
-                                    <span>Preview</span>
-                                </button>
-
-                                <!-- Edit -->
-                                <button type="button" 
-                                        @click="openEdit({{ json_encode($tpl) }})" 
-                                        class="btn-apple-gray !py-1 !px-2 text-sky-600 dark:text-sky-400" 
-                                        title="Edit Teks & Klausul Template">
-                                    <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
-                                    <span>Edit</span>
-                                </button>
-
-                                <!-- Set Default -->
-                                @if(!$tpl->is_default)
-                                <form action="{{ route('settings.templates.set-default', $tpl->id) }}" method="POST" class="inline">
-                                    @csrf
-                                    <button type="submit" class="btn-apple-gray !py-1 !px-2 text-emerald-600" title="Tetapkan sebagai Format Default">
-                                        <i data-lucide="star" class="w-3.5 h-3.5"></i>
+                            <td class="py-3.5 px-4 text-right whitespace-nowrap">
+                                <div class="inline-flex items-center justify-end gap-1.5">
+                                    <button type="button"
+                                            @click="openPreview('{{ $tpl->id }}')"
+                                            class="btn-apple-gray !py-1 !px-2.5 text-indigo-600 dark:text-indigo-400"
+                                            title="Pratinjau Live Template">
+                                        <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+                                        <span>Preview</span>
                                     </button>
-                                </form>
-                                @endif
 
-                                <!-- Duplicate -->
-                                <form action="{{ route('settings.templates.duplicate', $tpl->id) }}" method="POST" class="inline">
-                                    @csrf
-                                    <button type="submit" class="btn-apple-gray !py-1 !px-2 text-slate-500" title="Duplikasi Template">
-                                        <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                                    <button type="button"
+                                            @click="openEdit({{ json_encode($tpl) }})"
+                                            class="btn-apple-gray !py-1 !px-2.5 text-sky-600 dark:text-sky-400"
+                                            title="Edit Teks & Klausul Template">
+                                        <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
+                                        <span>Edit</span>
                                     </button>
-                                </form>
 
-                                <!-- Delete (non-system only) -->
-                                @if(!$tpl->is_system)
-                                @can('setting.manage')
-                                <form action="{{ route('settings.templates.destroy', $tpl->id) }}" method="POST" class="inline"
-                                      data-confirm="Hapus template {{ addslashes($tpl->name) }} secara permanen?">
-                                    @csrf
-                                    @method('DELETE')
-                                    <button type="submit" class="btn-apple-gray !py-1 !px-2 text-rose-600" title="Hapus Template Kustom">
-                                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-                                    </button>
-                                </form>
-                                @endcan
-                                @endif
+                                    <x-action-menu :width="210" title="Opsi Template">
+                                        @if(!$tpl->is_default)
+                                            <form action="{{ route('settings.templates.set-default', $tpl->id) }}" method="POST">
+                                                @csrf
+                                                <button type="submit" class="action-menu-item text-emerald-600 dark:text-emerald-400">
+                                                    <i data-lucide="star" class="w-3.5 h-3.5 shrink-0"></i>
+                                                    <span>Tetapkan Default</span>
+                                                </button>
+                                            </form>
+                                        @endif
+
+                                        <form action="{{ route('settings.templates.duplicate', $tpl->id) }}" method="POST">
+                                            @csrf
+                                            <button type="submit" class="action-menu-item">
+                                                <i data-lucide="copy" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
+                                                <span>Duplikasi Template</span>
+                                            </button>
+                                        </form>
+
+                                        @if(!$tpl->is_system)
+                                            @can('setting.manage')
+                                                <div class="action-menu-divider"></div>
+                                                <form action="{{ route('settings.templates.destroy', $tpl->id) }}" method="POST"
+                                                      data-confirm="Hapus template {{ addslashes($tpl->name) }} secara permanen?">
+                                                    @csrf
+                                                    @method('DELETE')
+                                                    <button type="submit" class="action-menu-item-danger">
+                                                        <i data-lucide="trash-2" class="w-3.5 h-3.5 shrink-0"></i>
+                                                        <span>Hapus Template</span>
+                                                    </button>
+                                                </form>
+                                            @endcan
+                                        @endif
+                                    </x-action-menu>
+                                </div>
                             </td>
                         </tr>
                     @empty

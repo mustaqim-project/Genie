@@ -14,7 +14,7 @@
      }">
 
     <x-module-header
-        title="Buku Kas &amp; Bank Operasional"
+        title="Buku Kas & Bank Operasional"
         subtitle="Saldo multi-rekening, mutasi kas real-time, pindah buku antar-bank, dan rekonsiliasi pembukuan"
         badge="Liquidity"
         badge-tone="emerald"
@@ -28,36 +28,27 @@
                 <i data-lucide="file-spreadsheet" class="w-4 h-4 text-[#0284c7] shrink-0"></i>
                 <span>Rekonsiliasi</span>
             </a>
-            <div class="relative" x-data="{ openMore: false }">
-                <button type="button" @click="openMore = !openMore" @click.outside="openMore = false" class="btn-apple-gray !h-9 !px-3 !text-xs">
-                    <span>Lainnya</span>
-                    <i data-lucide="chevron-down" class="w-3.5 h-3.5 shrink-0"></i>
+            <x-action-menu label="Lainnya" size="md" :width="210">
+                <a href="{{ route('finance.approvals') }}" class="action-menu-item">
+                    <i data-lucide="check-square" class="w-3.5 h-3.5 text-[#0284c7] shrink-0"></i>
+                    <span>Approval Center</span>
+                </a>
+                <a href="{{ route('finance.reports') }}" class="action-menu-item">
+                    <i data-lucide="bar-chart-3" class="w-3.5 h-3.5 text-indigo-600 shrink-0"></i>
+                    <span>Laporan Finance</span>
+                </a>
+                @can('finance.manage')
+                <div class="action-menu-divider"></div>
+                <button type="button" @click="showTransferModal = true; open = false" class="action-menu-item">
+                    <i data-lucide="arrow-left-right" class="w-3.5 h-3.5 text-[#0284c7] shrink-0"></i>
+                    <span>Pindah Buku</span>
                 </button>
-                <div x-show="openMore" x-cloak class="absolute right-0 mt-1.5 w-52 rounded-xl bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 shadow-xl z-[60] py-1 text-xs divide-y divide-black/5 dark:divide-white/10">
-                    <div class="py-1">
-                        <a href="{{ route('finance.approvals') }}" class="flex items-center gap-2 px-3.5 py-2 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10">
-                            <i data-lucide="check-square" class="w-3.5 h-3.5 text-[#0284c7]"></i>
-                            <span>Approval Center</span>
-                        </a>
-                        <a href="{{ route('finance.reports') }}" class="flex items-center gap-2 px-3.5 py-2 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10">
-                            <i data-lucide="bar-chart-3" class="w-3.5 h-3.5 text-indigo-600"></i>
-                            <span>Laporan Finance</span>
-                        </a>
-                    </div>
-                    @can('finance.manage')
-                    <div class="py-1">
-                        <button type="button" @click="showTransferModal = true; openMore = false" class="w-full flex items-center gap-2 px-3.5 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10 cursor-pointer">
-                            <i data-lucide="arrow-left-right" class="w-3.5 h-3.5 text-[#0284c7]"></i>
-                            <span>Pindah Buku</span>
-                        </button>
-                        <button type="button" @click="showAccountModal = true; openMore = false" class="w-full flex items-center gap-2 px-3.5 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10 cursor-pointer">
-                            <i data-lucide="landmark" class="w-3.5 h-3.5 text-emerald-600"></i>
-                            <span>Buka Rekening Baru</span>
-                        </button>
-                    </div>
-                    @endcan
-                </div>
-            </div>
+                <button type="button" @click="showAccountModal = true; open = false" class="action-menu-item">
+                    <i data-lucide="landmark" class="w-3.5 h-3.5 text-emerald-600 shrink-0"></i>
+                    <span>Buka Rekening Baru</span>
+                </button>
+                @endcan
+            </x-action-menu>
             @can('finance.manage')
             <button type="button" @click="showTrxModal = true" class="btn-apple-filled !h-9 !px-4 !text-xs">
                 <i data-lucide="plus" class="w-4 h-4 shrink-0"></i>

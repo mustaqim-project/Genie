@@ -5,7 +5,7 @@
 @section('content')
 <div class="w-full px-4 sm:px-6 lg:px-8 space-y-6 pt-4 pb-28 lg:pb-12">
     <x-module-header
-        title="Master Pos Tarif HS Code &amp; Gateway CEISA 4.0"
+        title="Master Pos Tarif HS Code & Gateway CEISA 4.0"
         subtitle="Sinkronisasi database Pos Tarif BTKI 2022 (PMK 26/PMK.010/2022), tarif pungutan kepabeanan, regulasi Lartas, dan konfigurasi API DJBC."
         :breadcrumbs="[
             ['label' => 'Dashboard', 'url' => route('dashboard')],
@@ -29,38 +29,29 @@
                 </button>
             </form>
 
-            <div class="relative" x-data="{ openMore: false }">
-                <button type="button"
-                        @click="openMore = !openMore"
-                        @click.outside="openMore = false"
-                        class="btn-apple-gray">
-                    <span>Lainnya</span>
-                    <i data-lucide="chevron-down" class="w-3.5 h-3.5" aria-hidden="true"></i>
-                </button>
-                <div x-show="openMore" x-cloak class="absolute right-0 mt-1.5 w-56 rounded-xl bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 shadow-xl z-[60] py-1 text-xs divide-y divide-black/5 dark:divide-white/10">
-                    <form action="{{ route('config.sync-hs-codes') }}" method="POST">
-                        @csrf
-                        <button type="submit" class="w-full flex items-center gap-2 px-3.5 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10 cursor-pointer">
-                            <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" aria-hidden="true"></i>
-                            <span>Sinkronkan Master BTKI</span>
-                        </button>
-                    </form>
-                    <form action="{{ route('config.sync-hs-api') }}" method="POST">
-                        @csrf
-                        <button type="submit" class="w-full flex items-center gap-2 px-3.5 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10 cursor-pointer">
-                            <i data-lucide="cloud-download" class="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400 shrink-0" aria-hidden="true"></i>
-                            <span>Tarik BM/PPN/PPh CEISA Live</span>
-                        </button>
-                    </form>
-                    <form action="{{ route('config.test-auth') }}" method="POST">
-                        @csrf
-                        <button type="submit" class="w-full flex items-center gap-2 px-3.5 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10 cursor-pointer">
-                            <i data-lucide="zap" class="w-3.5 h-3.5 text-sky-600 dark:text-sky-400 shrink-0" aria-hidden="true"></i>
-                            <span>Uji Token OAuth DJBC</span>
-                        </button>
-                    </form>
-                </div>
-            </div>
+            <x-action-menu label="Lainnya" size="md" :width="230">
+                <form action="{{ route('config.sync-hs-codes') }}" method="POST">
+                    @csrf
+                    <button type="submit" class="action-menu-item">
+                        <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" aria-hidden="true"></i>
+                        <span>Sinkronkan Master BTKI</span>
+                    </button>
+                </form>
+                <form action="{{ route('config.sync-hs-api') }}" method="POST">
+                    @csrf
+                    <button type="submit" class="action-menu-item">
+                        <i data-lucide="cloud-download" class="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400 shrink-0" aria-hidden="true"></i>
+                        <span>Tarik BM/PPN/PPh CEISA Live</span>
+                    </button>
+                </form>
+                <form action="{{ route('config.test-auth') }}" method="POST">
+                    @csrf
+                    <button type="submit" class="action-menu-item">
+                        <i data-lucide="zap" class="w-3.5 h-3.5 text-sky-600 dark:text-sky-400 shrink-0" aria-hidden="true"></i>
+                        <span>Uji Token OAuth DJBC</span>
+                    </button>
+                </form>
+            </x-action-menu>
         </x-slot>
     </x-module-header>
 

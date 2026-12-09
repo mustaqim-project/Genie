@@ -6,42 +6,50 @@
 <div class="w-full px-4 sm:px-6 lg:px-8 space-y-6 pt-4 pb-28 lg:pb-12" x-data="{ showAddModal: false }">
 
     <x-module-header
-        title="Kalender Kegiatan &amp; Agenda"
-        subtitle="Jadwal rapat, tenggat proyek &amp; tugas, jadwal maintenance aset, dan sinkronisasi dua arah dengan Google Calendar."
+        title="Kalender Kegiatan & Agenda"
+        subtitle="Jadwal rapat, tenggat proyek & tugas, jadwal maintenance aset, dan sinkronisasi dua arah dengan Google Calendar."
         :breadcrumbs="[
             ['label' => 'Dashboard', 'url' => route('dashboard')],
             ['label' => 'Kalender Agenda']
         ]"
     >
         <x-slot name="actions">
-            <a href="{{ route('calendar.ics') }}" class="btn-apple-gray w-full sm:w-auto">
-                <i data-lucide="download" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
-                <span>Export .ICS</span>
-            </a>
-
             @if($googleToken)
                 <form method="POST" action="{{ route('calendar.google.sync') }}" class="inline w-full sm:w-auto">
                     @csrf
-                    <button type="submit" class="btn-apple-gray w-full sm:w-auto !text-emerald-700 dark:!text-emerald-300">
-                        <i data-lucide="refresh-cw" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+                    <button type="submit" class="btn-apple-gray !h-9 !px-3.5 !text-xs w-full sm:w-auto !text-emerald-700 dark:!text-emerald-300 cursor-pointer">
+                        <i data-lucide="refresh-cw" class="w-3.5 h-3.5 shrink-0" aria-hidden="true"></i>
                         <span>Sinkron Google</span>
                     </button>
                 </form>
-                <form method="POST" action="{{ route('calendar.google.disconnect') }}" class="inline w-full sm:w-auto">
-                    @csrf
-                    <button type="submit" class="btn-apple-gray w-full sm:w-auto !text-rose-600 dark:!text-rose-400">Putuskan</button>
-                </form>
             @else
-                <a href="{{ route('calendar.google.connect') }}" class="btn-apple-gray w-full sm:w-auto">
-                    <i data-lucide="calendar-check" class="w-4 h-4 text-sky-600 dark:text-sky-400 shrink-0" aria-hidden="true"></i>
+                <a href="{{ route('calendar.google.connect') }}" class="btn-apple-gray !h-9 !px-3.5 !text-xs w-full sm:w-auto">
+                    <i data-lucide="calendar-check" class="w-3.5 h-3.5 text-sky-600 dark:text-sky-400 shrink-0" aria-hidden="true"></i>
                     <span>Hubungkan Google</span>
                 </a>
             @endif
 
-            <button type="button" @click="showAddModal = true" class="btn-apple-filled w-full sm:w-auto">
-                <i data-lucide="plus" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <button type="button" @click="showAddModal = true" class="btn-apple-filled !h-9 !px-4 !text-xs w-full sm:w-auto cursor-pointer">
+                <i data-lucide="plus" class="w-3.5 h-3.5 shrink-0" aria-hidden="true"></i>
                 <span>Tambah Agenda</span>
             </button>
+
+            <x-action-menu label="Lainnya" size="md" :width="200">
+                <a href="{{ route('calendar.ics') }}" class="action-menu-item">
+                    <i data-lucide="download" class="w-3.5 h-3.5 text-[#0284c7] shrink-0" aria-hidden="true"></i>
+                    <span>Export .ICS</span>
+                </a>
+                @if($googleToken)
+                    <div class="action-menu-divider"></div>
+                    <form method="POST" action="{{ route('calendar.google.disconnect') }}">
+                        @csrf
+                        <button type="submit" class="action-menu-item action-menu-item-danger">
+                            <i data-lucide="unlink" class="w-3.5 h-3.5 shrink-0" aria-hidden="true"></i>
+                            <span>Putuskan Google Calendar</span>
+                        </button>
+                    </form>
+                @endif
+            </x-action-menu>
         </x-slot>
     </x-module-header>
 

@@ -6,7 +6,7 @@
 <div class="w-full px-4 sm:px-6 lg:px-8 space-y-6 pt-4 pb-28 lg:pb-12" x-data="{ currentTab: '{{ $activeTab }}' }">
 
     <x-module-header
-        title="Akuntansi, Laba Rugi, Neraca &amp; Job Costing"
+        title="Akuntansi, Laba Rugi, Neraca & Job Costing"
         subtitle="Buku Besar Double-Entry Otomatis, Laporan Laba Rugi Forwarding (PMK 71/2022), Neraca Seimbang, dan Analisis Margin per Pengiriman"
         :breadcrumbs="[
             ['label' => 'Dashboard', 'url' => route('dashboard')],
@@ -23,26 +23,26 @@
                 <input type="date" name="date_to" value="{{ $dateTo->format('Y-m-d') }}" class="bg-transparent border-0 font-medium text-slate-700 dark:text-slate-200 focus:ring-0 cursor-pointer text-xs p-0" onchange="this.form.submit()">
             </form>
 
-            <a href="{{ route('accounting.coa.index') }}" class="btn-apple-gray w-full sm:w-auto">
-                <i data-lucide="book-open" class="w-4 h-4 text-sky-600 dark:text-sky-400 shrink-0" aria-hidden="true"></i>
-                <span>Bagan Akun (COA)</span>
-            </a>
-
-            <a href="{{ route('finance.cost-items.index') }}" class="btn-apple-gray w-full sm:w-auto">
-                <i data-lucide="layers" class="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" aria-hidden="true"></i>
-                <span>Komponen Biaya</span>
-            </a>
-
-            <a href="{{ route('accounting.governance.index') }}" class="btn-apple-gray w-full sm:w-auto">
-                <i data-lucide="landmark" class="w-4 h-4 text-sky-600 dark:text-sky-400 shrink-0" aria-hidden="true"></i>
-                <span>Depresiasi &amp; Budget</span>
-            </a>
-
             <a href="{{ route('accounting.export-ledger', ['date_from' => $dateFrom->format('Y-m-d'), 'date_to' => $dateTo->format('Y-m-d')]) }}"
-               class="btn-apple-filled w-full sm:w-auto">
-                <i data-lucide="download" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+               class="btn-apple-filled !h-9 !px-4 !text-xs w-full sm:w-auto">
+                <i data-lucide="download" class="w-3.5 h-3.5 shrink-0" aria-hidden="true"></i>
                 <span>Export Jurnal CSV</span>
             </a>
+
+            <x-action-menu label="Lainnya" size="md" :width="216">
+                <a href="{{ route('accounting.coa.index') }}" class="action-menu-item">
+                    <i data-lucide="book-open" class="w-3.5 h-3.5 text-sky-600 dark:text-sky-400 shrink-0" aria-hidden="true"></i>
+                    <span>Bagan Akun (COA)</span>
+                </a>
+                <a href="{{ route('finance.cost-items.index') }}" class="action-menu-item">
+                    <i data-lucide="layers" class="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400 shrink-0" aria-hidden="true"></i>
+                    <span>Komponen Biaya</span>
+                </a>
+                <a href="{{ route('accounting.governance.index') }}" class="action-menu-item">
+                    <i data-lucide="landmark" class="w-3.5 h-3.5 text-sky-600 dark:text-sky-400 shrink-0" aria-hidden="true"></i>
+                    <span>Depresiasi & Budget</span>
+                </a>
+            </x-action-menu>
         </x-slot>
     </x-module-header>
 

@@ -6,9 +6,9 @@
 <div class="w-full px-4 sm:px-6 lg:px-8 space-y-6 pt-4 pb-28 lg:pb-12">
 
     <x-module-header
-        title="Manajemen Delivery Order &amp; Pelayaran"
-        subtitle="Email DO editable + CC Finance, edit ETA, upload fleksibel + bundel 1 PDF, Surat Tugas DO &amp; SPJM, serta pengajuan pembayaran (Finance vs Client)."
-        badge="Penebusan DO, ETA &amp; Pembayaran"
+        title="Manajemen Delivery Order & Pelayaran"
+        subtitle="Email DO editable + CC Finance, edit ETA, upload fleksibel + bundel 1 PDF, Surat Tugas DO & SPJM, serta pengajuan pembayaran (Finance vs Client)."
+        badge="Penebusan DO, ETA & Pembayaran"
         badge-tone="amber"
         :breadcrumbs="[
             ['label' => 'Core Bisnis'],
@@ -129,29 +129,8 @@
                                     </div>
                                 @endforeach
                             </td>
-                            <td class="py-3 px-4 text-right space-y-1.5 whitespace-nowrap">
-                                <div class="flex flex-wrap justify-end gap-1">
-                                    <button type="button"
-                                            onclick="openDoEmailModal('{{ $shp->id }}', '{{ addslashes($defaultRecipient) }}', '{{ addslashes($shp->nomor_bl_awb ?? '') }}', '{{ $etaInputVal }}')"
-                                            class="btn-apple-tinted !h-8 !px-2.5 !text-[11px] cursor-pointer">
-                                        <i data-lucide="mail" class="w-3.5 h-3.5"></i>
-                                        <span>Email DO</span>
-                                    </button>
-
-                                    <button type="button"
-                                            onclick="openDoDocsModal('{{ $shp->id }}', '{{ addslashes($shp->project_no) }}')"
-                                            class="btn-apple-gray !h-8 !px-2.5 !text-[11px] cursor-pointer">
-                                        <i data-lucide="upload" class="w-3.5 h-3.5"></i>
-                                        <span>Upload DO</span>
-                                    </button>
-
-                                    <button type="button"
-                                            onclick="openDoPaymentModal('{{ $shp->id }}', '{{ addslashes($shp->shippingVendor?->name ?? '') }}')"
-                                            class="btn-apple-gray !h-8 !px-2.5 !text-[11px] cursor-pointer">
-                                        <i data-lucide="wallet" class="w-3.5 h-3.5"></i>
-                                        <span>Bayar DO</span>
-                                    </button>
-
+                            <td class="py-3 px-4 text-right whitespace-nowrap">
+                                <div class="inline-flex items-center justify-end gap-1.5">
                                     @if(!$shp->do_is_released && $shp->status_do !== 'DO_RELEASED')
                                         <button type="button"
                                                 onclick="openReleaseModal('{{ $shp->id }}', '{{ $shp->project_no }}')"
@@ -159,12 +138,58 @@
                                             <i data-lucide="check-circle" class="w-3.5 h-3.5"></i>
                                             <span>Rilis DO</span>
                                         </button>
+                                    @else
+                                        <button type="button"
+                                                onclick="openDoEmailModal('{{ $shp->id }}', '{{ addslashes($defaultRecipient) }}', '{{ addslashes($shp->nomor_bl_awb ?? '') }}', '{{ $etaInputVal }}')"
+                                                class="btn-apple-tinted !h-8 !px-2.5 !text-[11px] cursor-pointer">
+                                            <i data-lucide="mail" class="w-3.5 h-3.5"></i>
+                                            <span>Email DO</span>
+                                        </button>
                                     @endif
-                                </div>
-                                <div class="flex flex-wrap justify-end gap-1">
-                                    <a href="{{ route('pdf.do-request', $shp->id) }}" target="_blank" class="btn-apple-gray !h-7 !px-2 !text-[11px]" rel="noopener noreferrer">Surat DO</a>
-                                    <a href="{{ route('pdf.surat-tugas-do', $shp->id) }}" target="_blank" class="btn-apple-gray !h-7 !px-2 !text-[11px]" rel="noopener noreferrer">Surat Tugas DO</a>
-                                    <a href="{{ route('pdf.surat-tugas-spjm', $shp->id) }}" target="_blank" class="btn-apple-gray !h-7 !px-2 !text-[11px] {{ $isSpjm ? '!border-rose-400 !text-rose-600' : '' }}" rel="noopener noreferrer">Surat Tugas SPJM</a>
+
+                                    <x-action-menu :width="225" title="Opsi Dokumen DO">
+                                        @if(!$shp->do_is_released && $shp->status_do !== 'DO_RELEASED')
+                                            <button type="button"
+                                                    onclick="openDoEmailModal('{{ $shp->id }}', '{{ addslashes($defaultRecipient) }}', '{{ addslashes($shp->nomor_bl_awb ?? '') }}', '{{ $etaInputVal }}')"
+                                                    @click="open = false"
+                                                    class="action-menu-item text-sky-600 dark:text-sky-400">
+                                                <i data-lucide="mail" class="w-3.5 h-3.5 shrink-0"></i>
+                                                <span>Email Request DO</span>
+                                            </button>
+                                        @endif
+                                        <button type="button"
+                                                onclick="openDoDocsModal('{{ $shp->id }}', '{{ addslashes($shp->project_no) }}')"
+                                                @click="open = false"
+                                                class="action-menu-item">
+                                            <i data-lucide="upload" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
+                                            <span>Upload DO</span>
+                                        </button>
+                                        <button type="button"
+                                                onclick="openDoPaymentModal('{{ $shp->id }}', '{{ addslashes($shp->shippingVendor?->name ?? '') }}')"
+                                                @click="open = false"
+                                                class="action-menu-item">
+                                            <i data-lucide="wallet" class="w-3.5 h-3.5 text-emerald-500 shrink-0"></i>
+                                            <span>Bayar DO</span>
+                                        </button>
+
+                                        <div class="action-menu-divider"></div>
+
+                                        <a href="{{ route('pdf.do-request', $shp->id) }}" target="_blank" rel="noopener noreferrer"
+                                           class="action-menu-item">
+                                            <i data-lucide="file-text" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
+                                            <span>Surat DO</span>
+                                        </a>
+                                        <a href="{{ route('pdf.surat-tugas-do', $shp->id) }}" target="_blank" rel="noopener noreferrer"
+                                           class="action-menu-item">
+                                            <i data-lucide="file-check" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
+                                            <span>Surat Tugas DO</span>
+                                        </a>
+                                        <a href="{{ route('pdf.surat-tugas-spjm', $shp->id) }}" target="_blank" rel="noopener noreferrer"
+                                           class="action-menu-item {{ $isSpjm ? '!text-rose-600 dark:!text-rose-400 font-semibold' : '' }}">
+                                            <i data-lucide="shield-alert" class="w-3.5 h-3.5 shrink-0"></i>
+                                            <span>Surat Tugas SPJM</span>
+                                        </a>
+                                    </x-action-menu>
                                 </div>
                             </td>
                         </tr>

@@ -11,7 +11,7 @@
      }">
 
     <x-module-header
-        title="Master Komponen Biaya Operasional &amp; Tarif"
+        title="Master Komponen Biaya Operasional & Tarif"
         subtitle="Standarisasi item jasa PPJK, pelayaran, DO, trucking, dan talangan pabean beserta mapping akun COA otomatis"
         badge="Cost Catalog"
         badge-tone="sky"

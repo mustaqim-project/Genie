@@ -150,93 +150,135 @@
                                     {{ $quo->status }}
                                 </span>
                             </td>
-                            <td class="py-3.5 px-4 text-right space-x-1.5 whitespace-nowrap">
-                                <button type="button" 
-                                        @click="showSendMailModal = true; mailTarget = { id: '{{ $quo->id }}', no: '{{ $quo->quotation_no ?? ('QUO-'.$quo->id) }}', client: '{{ addslashes($quo->client?->name ?? '') }}', email: '{{ addslashes($quo->client?->email ?? '') }}', previewUrl: '{{ route('emails.preview.quotation', $quo->id) }}', sendUrl: '{{ route('crm.quotations.send-email', $quo->id) }}' }"
-                                        class="btn-apple-gray !py-1 !px-2.5 !text-[11px] text-amber-600 dark:text-amber-400 font-semibold inline-flex items-center gap-1"
-                                        title="Kirim Email Penawaran Resmi (Divisi Marketing)">
-                                    <i data-lucide="send" class="w-3.5 h-3.5"></i>
-                                    <span>Kirim Email</span>
-                                </button>
-                                <a href="{{ route('emails.preview.quotation', $quo->id) }}" target="_blank"
-                                   class="btn-apple-gray !py-1 !px-2.5 !text-[11px] text-sky-600 dark:text-sky-400"
-                                   title="Pratinjau Template Email Penawaran Harga (Marketing)" rel="noopener noreferrer">
-                                    <i data-lucide="eye" class="w-3.5 h-3.5"></i>
-                                    <span>Preview</span>
-                                </a>
-                                <a href="{{ route('pdf.quotation', $quo->id) }}" target="_blank"
-                                   class="btn-apple-gray !py-1 !px-2.5 !text-[11px]" rel="noopener noreferrer">
-                                    <i data-lucide="printer" class="w-3.5 h-3.5 text-slate-500 dark:text-slate-400"></i>
-                                    <span>PDF</span>
-                                </a>
-                                @if($quo->discount_approval_status === 'PENDING_APPROVAL')
-                                    <form action="{{ route('crm.quotations.approve-discount', $quo->id) }}" method="POST" class="inline-block">
-                                        @csrf
-                                        <input type="hidden" name="action" value="APPROVE">
-                                        <button type="submit" class="btn-apple-filled !py-1 !px-2.5 !text-[11px] !bg-amber-600 hover:!bg-amber-700 inline-flex items-center gap-1" title="Setujui Diskon > 10% (Direksi)">
-                                            <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
-                                            <span>Approve Diskon</span>
+                            <td class="py-3.5 px-4 text-right whitespace-nowrap">
+                                <div class="inline-flex items-center justify-end gap-1.5">
+                                    @if($quo->discount_approval_status === 'PENDING_APPROVAL')
+                                        <form action="{{ route('crm.quotations.approve-discount', $quo->id) }}" method="POST" class="inline-block">
+                                            @csrf
+                                            <input type="hidden" name="action" value="APPROVE">
+                                            <button type="submit" class="btn-apple-filled !py-1 !px-2.5 !text-[11px] !bg-amber-600 hover:!bg-amber-700 inline-flex items-center gap-1" title="Setujui Diskon > 10% (Direksi)">
+                                                <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
+                                                <span>Approve Diskon</span>
+                                            </button>
+                                        </form>
+                                    @elseif($quo->status === 'SENT')
+                                        <form action="{{ route('crm.quotations.status', $quo->id) }}" method="POST" class="inline-block">
+                                            @csrf
+                                            <input type="hidden" name="status" value="ACCEPTED">
+                                            <button type="submit" class="btn-apple-filled !py-1 !px-2.5 !text-[11px] !bg-emerald-600 hover:!bg-emerald-700 inline-flex items-center gap-1">
+                                                <i data-lucide="check" class="w-3.5 h-3.5"></i>
+                                                <span>Deal</span>
+                                            </button>
+                                        </form>
+                                    @elseif(in_array($quo->status, ['ACCEPTED', 'APPROVED']))
+                                        <form action="{{ route('crm.quotations.convert-to-invoice', $quo->id) }}" method="POST" class="inline-block" data-confirm="Konversi Penawaran Harga ini menjadi Invoice Penagihan Klien?">
+                                            @csrf
+                                            <button type="submit" class="btn-apple-filled !py-1 !px-2.5 !text-[11px] !bg-blue-600 hover:!bg-blue-700 inline-flex items-center gap-1" title="Konversi Otomatis ke Invoice Klien">
+                                                <i data-lucide="receipt" class="w-3.5 h-3.5"></i>
+                                                <span>Jadikan Invoice</span>
+                                            </button>
+                                        </form>
+                                    @elseif(!in_array($quo->status, ['REJECTED', 'EXPIRED'], true))
+                                        <form action="{{ route('crm.quotations.convert-to-so', $quo->id) }}" method="POST" class="inline-block">
+                                            @csrf
+                                            <button type="submit"
+                                                    class="btn-apple-filled !py-1 !px-2.5 !text-[11px] !bg-indigo-600 hover:!bg-indigo-700 inline-flex items-center gap-1"
+                                                    title="Konversi ke Sales Order">
+                                                <i data-lucide="file-check" class="w-3.5 h-3.5"></i>
+                                                <span>Jadikan SO</span>
+                                            </button>
+                                        </form>
+                                    @endif
+
+                                    <a href="{{ route('pdf.quotation', $quo->id) }}" target="_blank" rel="noopener noreferrer"
+                                       class="btn-apple-gray !py-1 !px-2.5 !text-[11px]">
+                                        <i data-lucide="printer" class="w-3.5 h-3.5 text-slate-500 dark:text-slate-400"></i>
+                                        <span>PDF</span>
+                                    </a>
+
+                                    <x-action-menu :width="230" title="Opsi Penawaran">
+                                        <button type="button"
+                                                @click="showSendMailModal = true; mailTarget = { id: '{{ $quo->id }}', no: '{{ $quo->quotation_no ?? ('QUO-'.$quo->id) }}', client: '{{ addslashes($quo->client?->name ?? '') }}', email: '{{ addslashes($quo->client?->email ?? '') }}', previewUrl: '{{ route('emails.preview.quotation', $quo->id) }}', sendUrl: '{{ route('crm.quotations.send-email', $quo->id) }}' }; open = false"
+                                                class="action-menu-item text-amber-600 dark:text-amber-400">
+                                            <i data-lucide="send" class="w-3.5 h-3.5 shrink-0"></i>
+                                            <span>Kirim Email Penawaran</span>
                                         </button>
-                                    </form>
-                                @endif
-                                @if($quo->status === 'SENT')
-                                    <form action="{{ route('crm.quotations.status', $quo->id) }}" method="POST" class="inline-block">
-                                        @csrf
-                                        <input type="hidden" name="status" value="ACCEPTED">
-                                        <button type="submit" class="btn-apple-filled !py-1 !px-2.5 !text-[11px] !bg-emerald-600 hover:!bg-emerald-700">
-                                            <i data-lucide="check" class="w-3.5 h-3.5"></i>
-                                            <span>Deal</span>
-                                        </button>
-                                    </form>
-                                @endif
-                                @if(!in_array($quo->status, ['REJECTED', 'EXPIRED'], true))
-                                    <form action="{{ route('crm.quotations.convert-to-so', $quo->id) }}" method="POST" class="inline-block">
-                                        @csrf
-                                        <button type="submit"
-                                                class="btn-apple-filled !py-1 !px-2.5 !text-[11px] !bg-indigo-600 hover:!bg-indigo-700 inline-flex items-center gap-1 {{ $quo->discount_approval_status === 'PENDING_APPROVAL' ? 'opacity-60' : '' }}"
-                                                title="{{ $quo->discount_approval_status === 'PENDING_APPROVAL' ? 'Menunggu approval diskon > 10%' : 'Konversi ke Sales Order' }}">
-                                            <i data-lucide="file-check" class="w-3.5 h-3.5"></i>
-                                            <span>Jadikan SO</span>
-                                        </button>
-                                    </form>
-                                    <button type="button"
-                                            onclick="openConvertToProjectModal('{{ route('crm.quotations.convert-to-project', $quo->id) }}', '{{ $quo->quotation_no ?? $quo->quotation_number }}')"
-                                            class="btn-apple-filled !py-1 !px-2.5 !text-[11px] !bg-teal-600 hover:!bg-teal-700 inline-flex items-center gap-1"
-                                            title="Konversi Penawaran menjadi Project Shipment Tim Document">
-                                        <i data-lucide="folder-plus" class="w-3.5 h-3.5"></i>
-                                        <span>Buka Project</span>
-                                    </button>
-                                @endif
-                                @if(in_array($quo->status, ['ACCEPTED', 'APPROVED', 'SENT']))
-                                    <form action="{{ route('crm.quotations.convert-to-invoice', $quo->id) }}" method="POST" class="inline-block" data-confirm="Konversi Penawaran Harga ini menjadi Invoice Penagihan Klien?">
-                                        @csrf
-                                        <button type="submit" class="btn-apple-filled !py-1 !px-2.5 !text-[11px] !bg-blue-600 hover:!bg-blue-700 inline-flex items-center gap-1" title="Konversi Otomatis ke Invoice Klien">
-                                            <i data-lucide="receipt" class="w-3.5 h-3.5"></i>
-                                            <span>Jadikan Invoice</span>
-                                        </button>
-                                    </form>
-                                @endif
-                                @if($quo->status !== 'ACCEPTED')
-                                    <button type="button"
-                                            @click="editQuo = {{ \Illuminate\Support\Js::from([
-                                                'id' => $quo->id,
-                                                'origin_port' => $quo->pelabuhan_asal ?? '',
-                                                'destination_port' => $quo->pelabuhan_tujuan ?? '',
-                                                'total_estimate' => (float) ($quo->subtotal_idr ?? 0),
-                                                'valid_until' => $quo->valid_until ? \Carbon\Carbon::parse($quo->valid_until)->format('Y-m-d') : '',
-                                                'terms' => $quo->syarat_ketentuan ?? '',
-                                            ]) }}; showEditModal = true"
-                                            class="btn-apple-gray !py-1 !px-2.5 !text-[11px]">
-                                        Edit
-                                    </button>
-                                    @can('crm.manage')
-                                    <form action="{{ route('crm.quotations.destroy', $quo->id) }}" method="POST" class="inline-block" onsubmit="return confirmSweetAlert(event, 'Hapus penawaran {{ $quo->quotation_no }} ke Recycle Bin?', { isDanger: true, confirmText: 'Ya, Lanjutkan' });">
-                                        @csrf
-                                        @method('DELETE')
-                                        <button type="submit" class="btn-apple-gray !py-1 !px-2.5 !text-[11px] text-rose-600">Hapus</button>
-                                    </form>
-                                    @endcan
-                                @endif
+                                        <a href="{{ route('emails.preview.quotation', $quo->id) }}" target="_blank" rel="noopener noreferrer"
+                                           class="action-menu-item text-sky-600 dark:text-sky-400">
+                                            <i data-lucide="eye" class="w-3.5 h-3.5 shrink-0"></i>
+                                            <span>Preview Email</span>
+                                        </a>
+
+                                        @if($quo->discount_approval_status === 'PENDING_APPROVAL' && $quo->status === 'SENT')
+                                            <form action="{{ route('crm.quotations.status', $quo->id) }}" method="POST">
+                                                @csrf
+                                                <input type="hidden" name="status" value="ACCEPTED">
+                                                <button type="submit" class="action-menu-item text-emerald-600 dark:text-emerald-400">
+                                                    <i data-lucide="check" class="w-3.5 h-3.5 shrink-0"></i>
+                                                    <span>Tandai Deal</span>
+                                                </button>
+                                            </form>
+                                        @endif
+
+                                        @if(!in_array($quo->status, ['REJECTED', 'EXPIRED'], true))
+                                            <div class="action-menu-divider"></div>
+                                            @if($quo->discount_approval_status === 'PENDING_APPROVAL' || $quo->status === 'SENT' || in_array($quo->status, ['ACCEPTED', 'APPROVED']))
+                                                <form action="{{ route('crm.quotations.convert-to-so', $quo->id) }}" method="POST">
+                                                    @csrf
+                                                    <button type="submit"
+                                                            class="action-menu-item text-indigo-600 dark:text-indigo-400 {{ $quo->discount_approval_status === 'PENDING_APPROVAL' ? 'opacity-70' : '' }}">
+                                                        <i data-lucide="file-check" class="w-3.5 h-3.5 shrink-0"></i>
+                                                        <span>Jadikan Sales Order (SO)</span>
+                                                    </button>
+                                                </form>
+                                            @endif
+                                            <button type="button"
+                                                    onclick="openConvertToProjectModal('{{ route('crm.quotations.convert-to-project', $quo->id) }}', '{{ $quo->quotation_no ?? $quo->quotation_number }}')"
+                                                    @click="open = false"
+                                                    class="action-menu-item text-teal-600 dark:text-teal-400">
+                                                <i data-lucide="folder-plus" class="w-3.5 h-3.5 shrink-0"></i>
+                                                <span>Buka Project Shipment</span>
+                                            </button>
+                                        @endif
+
+                                        @if($quo->status === 'SENT')
+                                            <form action="{{ route('crm.quotations.convert-to-invoice', $quo->id) }}" method="POST" data-confirm="Konversi Penawaran Harga ini menjadi Invoice Penagihan Klien?">
+                                                @csrf
+                                                <button type="submit" class="action-menu-item text-blue-600 dark:text-blue-400">
+                                                    <i data-lucide="receipt" class="w-3.5 h-3.5 shrink-0"></i>
+                                                    <span>Jadikan Invoice</span>
+                                                </button>
+                                            </form>
+                                        @endif
+
+                                        @if($quo->status !== 'ACCEPTED')
+                                            <div class="action-menu-divider"></div>
+                                            <button type="button"
+                                                    @click="editQuo = {{ \Illuminate\Support\Js::from([
+                                                        'id' => $quo->id,
+                                                        'origin_port' => $quo->pelabuhan_asal ?? '',
+                                                        'destination_port' => $quo->pelabuhan_tujuan ?? '',
+                                                        'total_estimate' => (float) ($quo->subtotal_idr ?? 0),
+                                                        'valid_until' => $quo->valid_until ? \Carbon\Carbon::parse($quo->valid_until)->format('Y-m-d') : '',
+                                                        'terms' => $quo->syarat_ketentuan ?? '',
+                                                    ]) }}; showEditModal = true; open = false"
+                                                    class="action-menu-item">
+                                                <i data-lucide="edit-3" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
+                                                <span>Edit Penawaran</span>
+                                            </button>
+                                            @can('crm.manage')
+                                                <form action="{{ route('crm.quotations.destroy', $quo->id) }}" method="POST" onsubmit="return confirmSweetAlert(event, 'Hapus penawaran {{ $quo->quotation_no }} ke Recycle Bin?', { isDanger: true, confirmText: 'Ya, Lanjutkan' });">
+                                                    @csrf
+                                                    @method('DELETE')
+                                                    <button type="submit" class="action-menu-item-danger">
+                                                        <i data-lucide="trash-2" class="w-3.5 h-3.5 shrink-0"></i>
+                                                        <span>Hapus</span>
+                                                    </button>
+                                                </form>
+                                            @endcan
+                                        @endif
+                                    </x-action-menu>
+                                </div>
                             </td>
                         </tr>
                     @empty

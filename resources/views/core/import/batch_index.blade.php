@@ -6,7 +6,7 @@
 <div class="w-full px-4 sm:px-6 lg:px-8 space-y-6 pt-4 pb-28 lg:pb-12">
 
     <x-module-header
-        title="Unggah Arsip Massal (ZIP) &amp; Ekstraksi OCR"
+        title="Unggah Arsip Massal (ZIP) & Ekstraksi OCR"
         subtitle="Khusus unggah puluhan berkas atau file ZIP sekaligus untuk dipindai OCR di antrean latar belakang, serta persetujuan lompat tahap proyek historis."
         badge="Arsip Batch"
         badge-tone="emerald"

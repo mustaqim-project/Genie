@@ -6,7 +6,7 @@
 <div class="w-full px-4 sm:px-6 lg:px-8 space-y-6 pt-4 pb-28 lg:pb-12">
 
     <x-module-header
-        title="Rekonsiliasi Rekening Koran BCA &amp; Mandiri"
+        title="Rekonsiliasi Rekening Koran BCA & Mandiri"
         subtitle="Upload mutasi rekening koran format CSV atau XLSX pada range tanggal tertentu dan cocokkan otomatis/manual terhadap transaksi GENIE ERP."
         :breadcrumbs="[
             ['label' => 'Finance', 'url' => route('finance.index')],

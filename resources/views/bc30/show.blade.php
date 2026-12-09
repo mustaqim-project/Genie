@@ -95,157 +95,136 @@
         ]"
     >
         <x-slot name="actions">
-            @if(isset($shipment))
-                <a href="{{ route('core.document.show', $shipment->id) }}" class="btn-apple-gray !h-9 !px-3 !text-xs" title="Buka Workspace Proyek Ekspor">
-                    <i data-lucide="package" class="w-3.5 h-3.5 text-[#0284c7] shrink-0"></i>
-                    <span class="font-mono">{{ $shipment->shipment_number ?? $shipment->project_no }}</span>
+            @php
+                $canEditDraft = auth()->user()->isSuperAdmin() || auth()->user()->hasAnyPermission(['document.edit', 'document.edit_after_ceisa']);
+                $canEditAfterCeisa = auth()->user()->isSuperAdmin() || auth()->user()->hasPermission('document.edit_after_ceisa');
+                $isRetryable = in_array(strtoupper((string) $bc30->status), ['SUBMISSION_PENDING_RETRY', 'REJECT'], true) && !$isBillingLocked;
+                $isEditableStatus = in_array($bc30->status, ['DRAFT', 'SUBMISSION_PENDING_RETRY', 'REJECT'], true);
+            @endphp
+
+            {{-- Secondary (1 button) --}}
+            @if(($isEditableStatus || $isBillingLocked) && ($canEditDraft || $isBillingLocked))
+                <a href="{{ route('bc30.edit', $bc30->id) }}" class="btn-apple-gray !h-9 !px-3.5 !text-xs">
+                    <i data-lucide="{{ ($isBillingLocked && !$bc30->isFromCeisaPull()) ? 'eye' : 'edit-3' }}" class="w-3.5 h-3.5 text-[#0284c7] shrink-0"></i>
+                    <span>{{ ($isBillingLocked && !$bc30->isFromCeisaPull()) ? 'Mode Inspeksi' : 'Edit 9 Tahap' }}</span>
+                </a>
+            @else
+                <a href="{{ route('pdf.peb', ['id' => $shipment?->id ?? $bc30->id, 'download' => 1]) }}" class="btn-apple-gray !h-9 !px-3.5 !text-xs">
+                    <i data-lucide="file-down" class="w-3.5 h-3.5 text-rose-600 dark:text-rose-400 shrink-0"></i>
+                    <span>Unduh PDF PEB</span>
                 </a>
             @endif
-                <!-- Cetak Formulir PEB BC 3.0 (PDF) -->
-                <a href="{{ route('pdf.peb', ['id' => $shipment?->id ?? $bc30->id, 'download' => 1]) }}"
-                   class="w-9 h-9 rounded-xl border border-rose-200 dark:border-rose-900/60 bg-rose-50/70 dark:bg-rose-950/30 hover:bg-rose-100 text-rose-600 dark:text-rose-400 inline-flex items-center justify-center transition-colors shadow-2xs cursor-pointer"
-                   title="Unduh Formulir PEB BC 3.0 (PDF)"
-                   aria-label="Unduh PDF PEB">
-                    <i data-lucide="file-down" class="w-4 h-4"></i>
-                </a>
 
-                <!-- Ekspor Payload JSON CEISA 4.0 -->
-                <a href="{{ route('bc30.export-json', $bc30->id) }}"
-                   class="w-9 h-9 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] hover:bg-slate-100 dark:hover:bg-white/10 text-slate-700 dark:text-slate-200 inline-flex items-center justify-center transition-colors shadow-2xs cursor-pointer"
-                   title="Unduh Payload JSON Resmi CEISA 4.0 (PEB)"
-                   aria-label="Unduh JSON CEISA">
-                    <i data-lucide="braces" class="w-4 h-4 text-indigo-600 dark:text-indigo-400"></i>
-                </a>
-
-                <!-- Duplikat / Clone Draft BC 3.0 -->
-                @if(auth()->user()->isSuperAdmin() || auth()->user()->hasPermission('document.create'))
-                    <form action="{{ route('bc30.clone', $bc30->id) }}" method="POST" class="inline"
-                          onsubmit="return confirmSweetAlert(event, 'Duplikat dokumen BC 3.0 ({{ $bc30->nomor_aju }}) menjadi DRAFT baru untuk pengapalan ekspor berulang?');">
-                        @csrf
-                        <button type="submit"
-                                class="w-9 h-9 rounded-xl border border-teal-200 dark:border-teal-900/60 bg-teal-50/70 dark:bg-teal-950/30 hover:bg-teal-100 text-teal-700 dark:text-teal-400 inline-flex items-center justify-center transition-colors shadow-2xs cursor-pointer"
-                                title="Clone / Duplikat Menjadi Draft PEB Baru"
-                                aria-label="Duplikat Draft">
-                            <i data-lucide="copy" class="w-4 h-4"></i>
-                        </button>
-                    </form>
-                @endif
-
-                <!-- Cockpit Tracking 11 Pos -->
-                <a href="{{ route('core.tracking.index', ['mode' => 'tracking_dok', 'search' => $shipment?->project_no ?? $bc30->nomor_aju]) }}"
-                   target="_blank"
-                   class="w-9 h-9 rounded-xl border border-sky-300 dark:border-sky-800 bg-sky-50/80 dark:bg-sky-950/40 hover:bg-sky-100 dark:hover:bg-sky-900/60 text-[#0284c7] inline-flex items-center justify-center transition-colors shadow-2xs cursor-pointer"
-                   title="Buka Cockpit Tracking Dokumen (11 Pos Operasional)" rel="noopener noreferrer">
-                    <i data-lucide="compass" class="w-4 h-4"></i>
-                </a>
-
-                @php
-                    $canEditDraft = auth()->user()->isSuperAdmin() || auth()->user()->hasAnyPermission(['document.edit', 'document.edit_after_ceisa']);
-                    $canEditAfterCeisa = auth()->user()->isSuperAdmin() || auth()->user()->hasPermission('document.edit_after_ceisa');
-                @endphp
-
-                @if($isBillingLocked)
-                    <a href="{{ route('bc30.edit', $bc30->id) }}"
-                       class="btn-apple-filled !w-9 !h-9 !p-0 inline-flex items-center justify-center rounded-xl shadow-xs cursor-pointer"
-                       title="{{ $bc30->isFromCeisaPull() ? 'Lengkapi Data Operasional (9 Tahap)' : 'Tinjau Tahapan Dokumen (Mode Inspeksi)' }}">
-                        <i data-lucide="{{ $bc30->isFromCeisaPull() ? 'edit-3' : 'eye' }}" class="w-4 h-4"></i>
-                    </a>
-                    <div class="w-9 h-9 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-700 dark:text-amber-400 inline-flex items-center justify-center"
-                         title="Respon Resmi (NPE / Billing) telah diterbitkan oleh DJBC. Dokumen terkunci.">
-                        <i data-lucide="lock" class="w-4 h-4 text-amber-600"></i>
-                    </div>
-                @else
-                    @if($bc30->status === 'DRAFT' || $bc30->status === 'SUBMISSION_PENDING_RETRY' || $bc30->status === 'REJECT')
-                        @if($canEditDraft)
-                            <a href="{{ route('bc30.edit', $bc30->id) }}"
-                               class="btn-apple-filled !w-9 !h-9 !p-0 inline-flex items-center justify-center rounded-xl shadow-xs cursor-pointer"
-                               title="Edit Tahapan PEB (Wizard 9 Tahap & Split-Screen Preview)">
-                                <i data-lucide="edit-3" class="w-4 h-4"></i>
-                            </a>
-                        @endif
-                        @if($bc30->isDraftDeletable() && (auth()->user()->isSuperAdmin() || auth()->user()->hasAnyPermission(['document.create', 'document.edit', 'document.delete'])))
-                            <form action="{{ route('bc30.destroy', $bc30->id) }}" method="POST" class="inline"
-                                  onsubmit="return confirmSweetAlert(event, 'Hapus draft BC 3.0 ({{ $bc30->nomor_aju }}) beserta proyek draft & seluruh aset berkas dokumennya?');">
-                                @csrf
-                                @method('DELETE')
-                                <button type="submit"
-                                        class="w-9 h-9 rounded-xl border border-rose-300 dark:border-rose-900 bg-rose-50/80 dark:bg-rose-950/40 hover:bg-rose-100 text-rose-600 dark:text-rose-400 inline-flex items-center justify-center transition-colors shadow-2xs cursor-pointer"
-                                        title="Hapus Draft & Berkas">
-                                    <i data-lucide="trash-2" class="w-4 h-4"></i>
-                                </button>
-                            </form>
-                        @endif
-                    @else
-                        @if($canEditAfterCeisa)
-                            <a href="{{ route('bc30.edit', $bc30->id) }}"
-                               class="w-9 h-9 rounded-xl border border-amber-300 dark:border-amber-800 bg-amber-50/80 dark:bg-amber-950/40 hover:bg-amber-100 text-amber-700 dark:text-amber-400 inline-flex items-center justify-center transition-colors shadow-2xs cursor-pointer"
-                               title="Revisi Data Pasca-CEISA">
-                                <i data-lucide="edit-3" class="w-4 h-4"></i>
-                            </a>
-                            <form action="{{ route('bc30.reopen-draft', $bc30->id) }}" method="POST" class="inline"
-                                  onsubmit="return confirmSweetAlert(event, 'Apakah Anda yakin ingin membuka kembali dokumen ini ke status DRAFT untuk revisi ulang skema CEISA?');">
-                                @csrf
-                                <button type="submit"
-                                        class="w-9 h-9 rounded-xl border border-indigo-300 dark:border-indigo-800 bg-indigo-50/80 dark:bg-indigo-950/40 hover:bg-indigo-100 text-indigo-600 dark:text-indigo-400 inline-flex items-center justify-center transition-colors shadow-2xs cursor-pointer"
-                                        title="Buka Kembali ke Status DRAFT">
-                                    <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
-                                </button>
-                            </form>
-                        @endif
-                    @endif
-                @endif
-
-                <!-- Validasi Skema -->
-                <form action="{{ route('bc30.check-schema', $bc30->id) }}" method="POST" class="inline">
+            {{-- Primary (1 button) --}}
+            @if($isRetryable)
+                <form action="{{ route('bc30.retry-submit', $bc30->id) }}" method="POST" class="inline">
                     @csrf
-                    <button type="submit"
-                            class="w-9 h-9 rounded-xl border border-purple-300 dark:border-purple-800 bg-purple-50/80 dark:bg-purple-950/40 hover:bg-purple-100 text-purple-700 dark:text-purple-400 inline-flex items-center justify-center transition-colors shadow-2xs cursor-pointer"
-                            title="Validasi Skema Dokumen PEB CEISA 4.0">
-                        <i data-lucide="check-square" class="w-4 h-4"></i>
+                    <button type="submit" class="btn-apple-filled !h-9 !px-3.5 !text-xs !bg-emerald-600 hover:!bg-emerald-700 cursor-pointer">
+                        <i data-lucide="rotate-cw" class="w-3.5 h-3.5 shrink-0"></i>
+                        <span>Kirim Ulang</span>
                     </button>
                 </form>
-
-                <!-- Kirim ke CEISA 4.0 atau Kirim Ulang (Retry) -->
-                @if(in_array(strtoupper((string) $bc30->status), ['SUBMISSION_PENDING_RETRY', 'REJECT'], true) && !$isBillingLocked)
-                    <form action="{{ route('bc30.retry-submit', $bc30->id) }}" method="POST" class="inline">
-                        @csrf
-                        <button type="submit"
-                                class="h-9 px-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs inline-flex items-center gap-1.5 shadow-xs cursor-pointer"
-                                title="Kirim Ulang (Retry) Dokumen ke CEISA 4.0">
-                            <i data-lucide="rotate-cw" class="w-3.5 h-3.5"></i>
-                            <span>Kirim Ulang (Retry)</span>
-                        </button>
-                    </form>
-                @elseif($bc30->status === 'DRAFT' && !$isBillingLocked)
-                    <form action="{{ route('bc30.submit', $bc30->id) }}" method="POST" class="inline">
-                        @csrf
-                        <button type="submit"
-                                class="btn-apple-filled !w-9 !h-9 !p-0 inline-flex items-center justify-center rounded-xl shadow-xs cursor-pointer !bg-emerald-600 hover:!bg-emerald-700"
-                                title="Kirim Dokumen PEB ke CEISA 4.0">
-                            <i data-lucide="send" class="w-4 h-4"></i>
-                        </button>
-                    </form>
-                @endif
-
-                <!-- Cek Status -->
-                <form action="{{ route('bc30.check-status', $bc30->id) }}" method="POST" class="inline">
+            @elseif($bc30->status === 'DRAFT' && !$isBillingLocked)
+                <form action="{{ route('bc30.submit', $bc30->id) }}" method="POST" class="inline">
                     @csrf
-                    <button type="submit"
-                            class="w-9 h-9 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] hover:bg-slate-100 text-slate-700 dark:text-slate-200 inline-flex items-center justify-center transition-colors shadow-2xs cursor-pointer"
-                            title="Cek Status Dokumen dari CEISA 4.0">
-                        <i data-lucide="refresh-cw" class="w-4 h-4 text-slate-500"></i>
+                    <button type="submit" class="btn-apple-filled !h-9 !px-4 !text-xs !bg-emerald-600 hover:!bg-emerald-700 cursor-pointer">
+                        <i data-lucide="send" class="w-3.5 h-3.5 shrink-0"></i>
+                        <span>Kirim PEB CEISA</span>
                     </button>
                 </form>
-
-                <!-- Tarik Respon NPE -->
+            @else
                 <form action="{{ route('bc30.fetch-response', $bc30->id) }}" method="POST" class="inline">
                     @csrf
-                    <button type="submit"
-                            class="w-9 h-9 rounded-xl border border-sky-300 dark:border-sky-800 bg-sky-50/80 dark:bg-sky-950/40 hover:bg-sky-100 text-[#0284c7] inline-flex items-center justify-center transition-colors shadow-2xs cursor-pointer"
-                            title="Tarik Respon Resmi (NPE / Billing) dari CEISA 4.0">
-                        <i data-lucide="download" class="w-4 h-4"></i>
+                    <button type="submit" class="btn-apple-filled !h-9 !px-3.5 !text-xs cursor-pointer">
+                        <i data-lucide="download" class="w-3.5 h-3.5 shrink-0"></i>
+                        <span>Tarik Respon NPE</span>
                     </button>
                 </form>
+            @endif
+
+            {{-- Overflow Menu (Lainnya) --}}
+            <x-action-menu label="Lainnya" size="md" :width="248">
+                @if(isset($shipment))
+                    <a href="{{ route('core.document.show', $shipment->id) }}" class="action-menu-item">
+                        <i data-lucide="package" class="w-3.5 h-3.5 text-[#0284c7] shrink-0"></i>
+                        <span>Workspace Proyek ({{ $shipment->shipment_number ?? $shipment->project_no }})</span>
+                    </a>
+                @endif
+                <a href="{{ route('core.tracking.index', ['mode' => 'tracking_dok', 'search' => $shipment?->project_no ?? $bc30->nomor_aju]) }}" target="_blank" rel="noopener noreferrer" class="action-menu-item">
+                    <i data-lucide="compass" class="w-3.5 h-3.5 text-[#0284c7] shrink-0"></i>
+                    <span>Tracking 11 Pos</span>
+                </a>
+                <a href="{{ route('pdf.peb', ['id' => $shipment?->id ?? $bc30->id, 'download' => 1]) }}" class="action-menu-item">
+                    <i data-lucide="file-down" class="w-3.5 h-3.5 text-rose-500 shrink-0"></i>
+                    <span>Unduh PDF PEB BC 3.0</span>
+                </a>
+                <a href="{{ route('bc30.export-json', $bc30->id) }}" class="action-menu-item">
+                    <i data-lucide="braces" class="w-3.5 h-3.5 text-indigo-500 shrink-0"></i>
+                    <span>Unduh Payload JSON CEISA</span>
+                </a>
+                @if(auth()->user()->isSuperAdmin() || auth()->user()->hasPermission('document.create'))
+                    <form action="{{ route('bc30.clone', $bc30->id) }}" method="POST" onsubmit="return confirmSweetAlert(event, 'Duplikat dokumen BC 3.0 ({{ $bc30->nomor_aju }}) menjadi DRAFT baru untuk pengapalan ekspor berulang?');">
+                        @csrf
+                        <button type="submit" class="action-menu-item">
+                            <i data-lucide="copy" class="w-3.5 h-3.5 text-teal-600 shrink-0"></i>
+                            <span>Duplikat Draft PEB</span>
+                        </button>
+                    </form>
+                @endif
+
+                <div class="action-menu-divider"></div>
+
+                <form action="{{ route('bc30.check-schema', $bc30->id) }}" method="POST">
+                    @csrf
+                    <button type="submit" class="action-menu-item">
+                        <i data-lucide="check-square" class="w-3.5 h-3.5 text-purple-600 shrink-0"></i>
+                        <span>Validasi Skema PEB</span>
+                    </button>
+                </form>
+                <form action="{{ route('bc30.check-status', $bc30->id) }}" method="POST">
+                    @csrf
+                    <button type="submit" class="action-menu-item">
+                        <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-slate-500 shrink-0"></i>
+                        <span>Cek Status dari CEISA</span>
+                    </button>
+                </form>
+                @if($isRetryable || ($bc30->status === 'DRAFT' && !$isBillingLocked))
+                    <form action="{{ route('bc30.fetch-response', $bc30->id) }}" method="POST">
+                        @csrf
+                        <button type="submit" class="action-menu-item">
+                            <i data-lucide="download" class="w-3.5 h-3.5 text-[#0284c7] shrink-0"></i>
+                            <span>Tarik Respon (NPE / Billing)</span>
+                        </button>
+                    </form>
+                @endif
+
+                @if(!$isBillingLocked && !$isEditableStatus && $canEditAfterCeisa)
+                    <div class="action-menu-divider"></div>
+                    <a href="{{ route('bc30.edit', $bc30->id) }}" class="action-menu-item">
+                        <i data-lucide="edit-3" class="w-3.5 h-3.5 text-amber-600 shrink-0"></i>
+                        <span>Revisi Pasca-CEISA</span>
+                    </a>
+                    <form action="{{ route('bc30.reopen-draft', $bc30->id) }}" method="POST" onsubmit="return confirmSweetAlert(event, 'Apakah Anda yakin ingin membuka kembali dokumen ini ke status DRAFT untuk revisi ulang skema CEISA?');">
+                        @csrf
+                        <button type="submit" class="action-menu-item">
+                            <i data-lucide="rotate-ccw" class="w-3.5 h-3.5 text-indigo-600 shrink-0"></i>
+                            <span>Kembalikan ke DRAFT</span>
+                        </button>
+                    </form>
+                @endif
+
+                @if(!$isBillingLocked && $isEditableStatus && $bc30->isDraftDeletable() && (auth()->user()->isSuperAdmin() || auth()->user()->hasAnyPermission(['document.create', 'document.edit', 'document.delete'])))
+                    <div class="action-menu-divider"></div>
+                    <form action="{{ route('bc30.destroy', $bc30->id) }}" method="POST" onsubmit="return confirmSweetAlert(event, 'Hapus draft BC 3.0 ({{ $bc30->nomor_aju }}) beserta proyek draft & seluruh aset berkas dokumennya?');">
+                        @csrf
+                        @method('DELETE')
+                        <button type="submit" class="action-menu-item action-menu-item-danger">
+                            <i data-lucide="trash-2" class="w-3.5 h-3.5 shrink-0"></i>
+                            <span>Hapus Draft & Berkas</span>
+                        </button>
+                    </form>
+                @endif
+            </x-action-menu>
         </x-slot>
     </x-module-header>
 

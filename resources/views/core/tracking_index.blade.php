@@ -548,94 +548,81 @@
                                     'delivery_date' => $s->delivery_date?->format('Y-m-d') ?? '',
                                 ];
                             @endphp
-                            @if($ceisa)
-                                @if($ceisa->jenis_dokumen === '20')
-                                <a href="{{ route('bc20.edit', $ceisa->id) }}"
-                                   class="inline-flex items-center gap-1 px-2 py-1 rounded-[7px] text-[11px] font-semibold bg-emerald-50 text-emerald-700 hover:bg-emerald-600 hover:text-white transition-colors mr-1 whitespace-nowrap"
-                                   title="Buka Form Wizard BC 2.0 (PIB Impor)">
-                                    <i data-lucide="file-edit" class="w-3 h-3"></i>
-                                    <span>BC 2.0</span>
+                            <div class="inline-flex items-center justify-end gap-1.5">
+                                <a href="{{ route('core.document.show', $s->id) }}"
+                                   class="inline-flex items-center gap-0.5 px-2.5 py-1 rounded-[7px] text-[11px] font-semibold bg-black/[0.04] dark:bg-white/[0.08] hover:bg-black hover:text-white dark:hover:bg-white dark:hover:text-black transition-colors text-black/75 dark:text-white/75 whitespace-nowrap">
+                                    <span>Buka</span>
                                 </a>
-                                @elseif($ceisa->jenis_dokumen === '30')
-                                <a href="{{ route('bc30.edit', $ceisa->id) }}"
-                                   class="inline-flex items-center gap-1 px-2 py-1 rounded-[7px] text-[11px] font-semibold bg-amber-50 text-amber-700 hover:bg-amber-600 hover:text-white transition-colors mr-1 whitespace-nowrap"
-                                   title="Buka Form Wizard BC 3.0 (PEB Ekspor)">
-                                    <i data-lucide="file-edit" class="w-3 h-3"></i>
-                                    <span>BC 3.0</span>
-                                </a>
-                                @endif
-                            @endif
-                            <button type="button"
-                                    onclick="openVesselTrackingModal(
-                                        '{{ $s->id }}',
-                                        '{{ $s->shipment_number ?? $s->project_no }}',
-                                        '{{ addslashes($s->nama_kapal ?? '') }}',
-                                        '{{ addslashes($s->voyage_no ?? '') }}',
-                                        '{{ $s->shipping_vendor_id ?? '' }}',
-                                        '{{ addslashes($s->nomor_bl_awb ?? '') }}',
-                                        '{{ addslashes($s->pelabuhan_muat ?? '') }}',
-                                        '{{ addslashes($s->pelabuhan_bongkar ?? '') }}',
-                                        '{{ addslashes($s->tps_location ?? '') }}',
-                                        '{{ $s->eta_date ? $s->eta_date->format('Y-m-d\TH:i') : '' }}',
-                                        '{{ $s->actual_arrival_date ? $s->actual_arrival_date->format('Y-m-d\TH:i') : '' }}',
-                                        '{{ addslashes($s->catatan ?? '') }}',
-                                        {{ $s->is_air_freight ? 'true' : 'false' }},
-                                        {{ json_encode($s->tracking_links) }}
-                                    )"
-                                    class="inline-flex items-center gap-1 px-2 py-1 rounded-[7px] text-[11px] font-semibold bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 hover:bg-[#0284c7] hover:text-white transition-colors mr-1 cursor-pointer whitespace-nowrap"
-                                    title="Live Tracking Radar AIS & Atur ETA">
-                                <i data-lucide="radar" class="w-3 h-3"></i>
-                                <span>Radar</span>
-                            </button>
-                            <!-- Dropdown Cetak Surat Jalan (4 Template Resmi MoM) -->
-                            <div class="relative inline-block text-left" x-data="{ open: false }">
-                                <button type="button" 
-                                        @click="open = !open" 
-                                        @click.away="open = false"
-                                        class="inline-flex items-center gap-0.5 px-2 py-1 rounded-[7px] text-[11px] font-semibold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-600 hover:text-white transition-colors mr-1 cursor-pointer whitespace-nowrap"
-                                        title="Cetak Surat Jalan Resmi (4 Template)">
-                                    <i data-lucide="printer" class="w-3 h-3"></i>
-                                    <span>SJ</span>
-                                    <i data-lucide="chevron-down" class="w-2.5 h-2.5 opacity-60"></i>
+                                <button type="button"
+                                        data-tracking="{{ htmlspecialchars(json_encode($editPayload), ENT_QUOTES, 'UTF-8') }}"
+                                        onclick="openTrackingEditModal(this)"
+                                        class="inline-flex items-center gap-1 px-2.5 py-1 rounded-[7px] text-[11px] font-semibold bg-[#0284c7]/10 text-[#0284c7] hover:bg-[#0284c7] hover:text-white transition-colors cursor-pointer whitespace-nowrap">
+                                    <span>Edit</span>
                                 </button>
-                                <div x-show="open" 
-                                     x-cloak
-                                     class="origin-top-right absolute right-0 mt-1 w-56 rounded-xl shadow-xl bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/10 z-50 py-1 text-left text-xs divide-y divide-slate-100 dark:divide-white/5">
-                                    <div class="px-2.5 py-1 text-[11px] font-bold text-slate-400 tracking-normal">
-                                        Pilih Template Surat Jalan:
+
+                                <x-action-menu :width="235" title="Opsi Tracking & Dokumen">
+                                    <button type="button"
+                                            onclick="openVesselTrackingModal(
+                                                '{{ $s->id }}',
+                                                '{{ $s->shipment_number ?? $s->project_no }}',
+                                                '{{ addslashes($s->nama_kapal ?? '') }}',
+                                                '{{ addslashes($s->voyage_no ?? '') }}',
+                                                '{{ $s->shipping_vendor_id ?? '' }}',
+                                                '{{ addslashes($s->nomor_bl_awb ?? '') }}',
+                                                '{{ addslashes($s->pelabuhan_muat ?? '') }}',
+                                                '{{ addslashes($s->pelabuhan_bongkar ?? '') }}',
+                                                '{{ addslashes($s->tps_location ?? '') }}',
+                                                '{{ $s->eta_date ? $s->eta_date->format('Y-m-d\TH:i') : '' }}',
+                                                '{{ $s->actual_arrival_date ? $s->actual_arrival_date->format('Y-m-d\TH:i') : '' }}',
+                                                '{{ addslashes($s->catatan ?? '') }}',
+                                                {{ $s->is_air_freight ? 'true' : 'false' }},
+                                                {{ json_encode($s->tracking_links) }}
+                                            )"
+                                            @click="open = false"
+                                            class="action-menu-item text-sky-600 dark:text-sky-400">
+                                        <i data-lucide="radar" class="w-3.5 h-3.5 shrink-0"></i>
+                                        <span>Live Tracking Radar AIS</span>
+                                    </button>
+
+                                    @if($ceisa && $ceisa->jenis_dokumen === '20')
+                                        <a href="{{ route('bc20.edit', $ceisa->id) }}" class="action-menu-item text-emerald-700 dark:text-emerald-400">
+                                            <i data-lucide="file-edit" class="w-3.5 h-3.5 shrink-0"></i>
+                                            <span>Form Wizard BC 2.0 (PIB)</span>
+                                        </a>
+                                    @elseif($ceisa && $ceisa->jenis_dokumen === '30')
+                                        <a href="{{ route('bc30.edit', $ceisa->id) }}" class="action-menu-item text-amber-700 dark:text-amber-400">
+                                            <i data-lucide="file-edit" class="w-3.5 h-3.5 shrink-0"></i>
+                                            <span>Form Wizard BC 3.0 (PEB)</span>
+                                        </a>
+                                    @endif
+
+                                    <div class="action-menu-divider"></div>
+
+                                    <div class="px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                                        Cetak Surat Jalan
                                     </div>
-                                    <a href="{{ route('pdf.surat-jalan', $s->id) }}?template=fcl" target="_blank"
-                                       class="flex items-center gap-2 px-2.5 py-1.5 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/5" rel="noopener noreferrer">
+                                    <a href="{{ route('pdf.surat-jalan', $s->id) }}?template=fcl" target="_blank" rel="noopener noreferrer"
+                                       class="action-menu-item">
                                         <i data-lucide="container" class="w-3.5 h-3.5 text-blue-500 shrink-0"></i>
                                         <span>1. Kontainer FCL</span>
                                     </a>
-                                    <a href="{{ route('pdf.surat-jalan', $s->id) }}?template=lcl" target="_blank"
-                                       class="flex items-center gap-2 px-2.5 py-1.5 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/5" rel="noopener noreferrer">
+                                    <a href="{{ route('pdf.surat-jalan', $s->id) }}?template=lcl" target="_blank" rel="noopener noreferrer"
+                                       class="action-menu-item">
                                         <i data-lucide="package" class="w-3.5 h-3.5 text-amber-500 shrink-0"></i>
                                         <span>2. LCL / Air Freight</span>
                                     </a>
-                                    <a href="{{ route('pdf.surat-jalan', $s->id) }}?template=inter_factory" target="_blank"
-                                       class="flex items-center gap-2 px-2.5 py-1.5 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/5" rel="noopener noreferrer">
+                                    <a href="{{ route('pdf.surat-jalan', $s->id) }}?template=inter_factory" target="_blank" rel="noopener noreferrer"
+                                       class="action-menu-item">
                                         <i data-lucide="factory" class="w-3.5 h-3.5 text-emerald-500 shrink-0"></i>
                                         <span>3. Antar Pabrik KB</span>
                                     </a>
-                                    <a href="{{ route('pdf.surat-jalan', $s->id) }}?template=empty_depo" target="_blank"
-                                       class="flex items-center gap-2 px-2.5 py-1.5 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/5" rel="noopener noreferrer">
+                                    <a href="{{ route('pdf.surat-jalan', $s->id) }}?template=empty_depo" target="_blank" rel="noopener noreferrer"
+                                       class="action-menu-item">
                                         <i data-lucide="archive-restore" class="w-3.5 h-3.5 text-purple-500 shrink-0"></i>
                                         <span>4. Empty Depo Return</span>
                                     </a>
-                                </div>
+                                </x-action-menu>
                             </div>
-                            <button type="button"
-                                    data-tracking="{{ htmlspecialchars(json_encode($editPayload), ENT_QUOTES, 'UTF-8') }}"
-                                    onclick="openTrackingEditModal(this)"
-                                    class="inline-flex items-center gap-1 px-2 py-1 rounded-[7px] text-[11px] font-semibold bg-[#0284c7]/10 text-[#0284c7] hover:bg-[#0284c7] hover:text-white transition-colors mr-1 cursor-pointer whitespace-nowrap">
-                                Edit
-                            </button>
-                            <a href="{{ route('core.document.show', $s->id) }}"
-                               class="inline-flex items-center gap-0.5 px-2 py-1 rounded-[7px] text-[11px] font-semibold bg-black/[0.04] dark:bg-white/[0.08] hover:bg-black hover:text-white dark:hover:bg-white dark:hover:text-black transition-colors text-black/75 dark:text-white/75 whitespace-nowrap">
-                                Buka
-                            </a>
                         </td>
                     </tr>
                     @empty

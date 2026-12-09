@@ -8,7 +8,7 @@
 
     <x-module-header
         title="Pusat Operasional Traffic Lapangan"
-        subtitle="Surat Tugas Pengeluaran Barang (Laut/Udara, Tonase FCL &amp; Kubikasi LCL), Expense Traffic, Link Vendor Trucking &amp; Tugas Messenger."
+        subtitle="Surat Tugas Pengeluaran Barang (Laut/Udara, Tonase FCL & Kubikasi LCL), Expense Traffic, Link Vendor Trucking & Tugas Messenger."
         :breadcrumbs="[
             ['label' => 'Tim Traffic', 'url' => route('core.traffic.index')],
             ['label' => 'Pusat Operasional Traffic'],

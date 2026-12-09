@@ -6,7 +6,7 @@
 <div class="w-full px-4 sm:px-6 lg:px-8 space-y-6 pt-4 pb-28 lg:pb-12" x-data="{ activeTab: 'ppn_keluaran', editTaxRule: null, editExRate: null }">
 
     <x-module-header
-        title="Kepatuhan Pajak &amp; Rekapitulasi PPN / PPh 23"
+        title="Kepatuhan Pajak & Rekapitulasi PPN / PPh 23"
         subtitle="Standar PMK No. 71/PMK.03/2022 (DPP Nilai Lain PPN Efektif 1.1%), Rekap Faktur Masukan, dan Estimasi PPh 23"
         badge="PMK 71/2022"
         badge-tone="sky"

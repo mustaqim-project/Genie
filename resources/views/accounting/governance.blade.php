@@ -7,8 +7,8 @@
      x-data="{ tab: 'depreciation', editDeed: null, editSh: null, editBg: null }">
 
     <x-module-header
-        title="Accounting Governance — Depresiasi, Akta &amp; Annual Budget"
-        subtitle="Penyusutan aset perusahaan berkala, histori Akta &amp; Pemegang Saham, dan Manajemen Annual Budget terpisah."
+        title="Accounting Governance — Depresiasi, Akta & Annual Budget"
+        subtitle="Penyusutan aset perusahaan berkala, histori Akta & Pemegang Saham, dan Manajemen Annual Budget terpisah."
         :breadcrumbs="[
             ['label' => 'Dashboard', 'url' => route('dashboard')],
             ['label' => 'Akuntansi & GL', 'url' => route('accounting.index')],

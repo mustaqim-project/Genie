@@ -6,7 +6,7 @@
 <div class="w-full px-4 sm:px-6 lg:px-8 space-y-6 pt-4 pb-28 lg:pb-12">
 
     <x-module-header
-        title="Pusat Kebijakan HRM &amp; Kepatuhan"
+        title="Pusat Kebijakan HRM & Kepatuhan"
         :subtitle="'Periode Cut-Off Tanggal ' . $cutOff['cutoff_day'] . ': ' . $cutOff['start']->format('d M Y') . ' – ' . $cutOff['end']->format('d M Y') . ' · Reminder PKWT H-14 · Exit Clearance · Pengajuan Gaji HRD → Finance.'"
         :breadcrumbs="[
             ['label' => 'HRM Hub', 'url' => route('hrm.index')],

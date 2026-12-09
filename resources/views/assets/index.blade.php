@@ -17,7 +17,7 @@
      }">
 
     <x-module-header
-        title="Manajemen Aset Perusahaan &amp; Karyawan"
+        title="Manajemen Aset Perusahaan & Karyawan"
         subtitle="Pendataan bangunan, tanah, kendaraan, mesin, peralatan IT, penyusutan nilai buku, dan serah terima aset karyawan."
         :breadcrumbs="[
             ['label' => 'Dashboard', 'url' => route('dashboard')],
@@ -25,26 +25,34 @@
         ]"
     >
         <x-slot name="actions">
-            @if(auth()->user()?->isSuperAdmin() || auth()->user()?->hasAnyPermission(['accounting.view', 'finance.view']))
-            <a href="{{ route('accounting.governance.index') }}" class="btn-apple-gray w-full sm:w-auto">
-                <i data-lucide="calculator" class="w-4 h-4 text-indigo-600 shrink-0" aria-hidden="true"></i>
-                <span>Hitung Depresiasi</span>
-            </a>
-            @endif
-            <a href="{{ route('assets.export') }}" class="btn-apple-gray w-full sm:w-auto">
-                <i data-lucide="download" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <a href="{{ route('assets.export') }}" class="btn-apple-gray !h-9 !px-3.5 !text-xs w-full sm:w-auto">
+                <i data-lucide="download" class="w-3.5 h-3.5 shrink-0" aria-hidden="true"></i>
                 <span>Export CSV</span>
             </a>
+
             @can('hrm.manage')
-            <button type="button" @click="showCategoryModal = true" class="btn-apple-gray w-full sm:w-auto">
-                <i data-lucide="tags" class="w-4 h-4 text-[#0284c7] shrink-0" aria-hidden="true"></i>
-                <span>Kategori Aset</span>
-            </button>
-            <button type="button" @click="showAddModal = true" class="btn-apple-filled w-full sm:w-auto">
-                <i data-lucide="plus" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <button type="button" @click="showAddModal = true" class="btn-apple-filled !h-9 !px-4 !text-xs w-full sm:w-auto cursor-pointer">
+                <i data-lucide="plus" class="w-3.5 h-3.5 shrink-0" aria-hidden="true"></i>
                 <span>Daftarkan Aset</span>
             </button>
             @endcan
+
+            @if(auth()->user()?->isSuperAdmin() || auth()->user()?->hasAnyPermission(['accounting.view', 'finance.view', 'hrm.manage']))
+            <x-action-menu label="Lainnya" size="md" :width="210">
+                @can('hrm.manage')
+                <button type="button" @click="showCategoryModal = true; open = false" class="action-menu-item">
+                    <i data-lucide="tags" class="w-3.5 h-3.5 text-[#0284c7] shrink-0" aria-hidden="true"></i>
+                    <span>Kategori Aset</span>
+                </button>
+                @endcan
+                @if(auth()->user()?->isSuperAdmin() || auth()->user()?->hasAnyPermission(['accounting.view', 'finance.view']))
+                <a href="{{ route('accounting.governance.index') }}" class="action-menu-item">
+                    <i data-lucide="calculator" class="w-3.5 h-3.5 text-indigo-600 shrink-0" aria-hidden="true"></i>
+                    <span>Hitung Depresiasi</span>
+                </a>
+                @endif
+            </x-action-menu>
+            @endif
         </x-slot>
     </x-module-header>
 
@@ -150,62 +158,98 @@
                                 </div>
                             @endif
                         </td>
-                        <td class="px-4 py-3 text-right space-x-1 whitespace-nowrap">
-                            @if(auth()->user()?->isSuperAdmin() || auth()->user()?->hasAnyPermission(['accounting.manage', 'finance.manage']))
-                                <button type="button"
-                                        @click="valuationAsset = {{ \Illuminate\Support\Js::from([
-                                            'id' => $asset->id,
-                                            'code' => $asset->code,
-                                            'name' => $asset->name,
-                                            'book_value' => (float) $asset->book_value,
-                                            'valuation_mode' => 'APPRAISAL',
-                                            'direction' => 'UP',
-                                            'amount_idr' => (float) $asset->book_value,
-                                        ]) }}; showValuationModal = true"
-                                        class="px-2.5 py-1.5 rounded-lg bg-indigo-50 dark:bg-indigo-500/20 text-indigo-700 dark:text-indigo-300 text-[11px] font-semibold cursor-pointer">
-                                    Revaluasi
-                                </button>
-                            @endif
-                            @can('hrm.manage')
-                                <button type="button"
-                                        @click="editAsset = {{ \Illuminate\Support\Js::from([
-                                            'id' => $asset->id,
-                                            'code' => $asset->code,
-                                            'name' => $asset->name,
-                                            'category' => $asset->category,
-                                            'ownership_scope' => $asset->ownership_scope,
-                                            'serial_or_cert_no' => $asset->serial_or_cert_no ?? '',
-                                            'location' => $asset->location ?? '',
-                                            'condition' => $asset->condition ?? 'GOOD',
-                                            'purchase_value' => (float) $asset->purchase_value,
-                                            'useful_life_years' => (int) ($asset->useful_life_years ?? 5),
-                                            'salvage_value' => (float) ($asset->salvage_value ?? 0),
-                                            'depreciation_method' => $asset->depreciation_method ?? 'STRAIGHT_LINE',
-                                        ]) }}; showEditModal = true"
-                                        class="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-white/10 text-slate-700 dark:text-slate-200 text-[11px] font-semibold cursor-pointer">
-                                    Edit
-                                </button>
-                                @if($asset->ownership_scope === 'EMPLOYEE_ASSIGNABLE' && $asset->status !== 'ASSIGNED')
+                        <td class="px-4 py-3 text-right whitespace-nowrap">
+                            @php
+                                $canRevalueAsset = auth()->user()?->isSuperAdmin() || auth()->user()?->hasAnyPermission(['accounting.manage', 'finance.manage']);
+                                $canManageAsset = auth()->user()?->can('hrm.manage');
+                            @endphp
+                            <div class="inline-flex items-center justify-end gap-1.5">
+                                @if($canManageAsset && $asset->ownership_scope === 'EMPLOYEE_ASSIGNABLE' && $asset->status !== 'ASSIGNED')
                                     <button type="button" @click="assignAssetId = '{{ $asset->id }}'; assignAssetName = '{{ addslashes($asset->name) }}'; showAssignModal = true"
                                             class="px-3 py-1.5 rounded-lg bg-[#0284c7] text-white text-[11px] font-semibold cursor-pointer">
                                         Serahkan
                                     </button>
-                                @elseif($asset->status === 'ASSIGNED')
+                                @elseif($canManageAsset && $asset->status === 'ASSIGNED')
                                     <form method="POST" action="{{ route('assets.return', $asset->id) }}" class="inline">
                                         @csrf
                                         <button type="submit" class="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-white/10 text-slate-700 dark:text-slate-200 text-[11px] font-semibold cursor-pointer">
                                             Kembalikan
                                         </button>
                                     </form>
+                                @elseif($canManageAsset)
+                                    <button type="button"
+                                            @click="editAsset = {{ \Illuminate\Support\Js::from([
+                                                'id' => $asset->id,
+                                                'code' => $asset->code,
+                                                'name' => $asset->name,
+                                                'category' => $asset->category,
+                                                'ownership_scope' => $asset->ownership_scope,
+                                                'serial_or_cert_no' => $asset->serial_or_cert_no ?? '',
+                                                'location' => $asset->location ?? '',
+                                                'condition' => $asset->condition ?? 'GOOD',
+                                                'purchase_value' => (float) $asset->purchase_value,
+                                                'useful_life_years' => (int) ($asset->useful_life_years ?? 5),
+                                                'salvage_value' => (float) ($asset->salvage_value ?? 0),
+                                                'depreciation_method' => $asset->depreciation_method ?? 'STRAIGHT_LINE',
+                                            ]) }}; showEditModal = true"
+                                            class="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-white/10 text-slate-700 dark:text-slate-200 text-[11px] font-semibold cursor-pointer">
+                                        Edit
+                                    </button>
                                 @endif
-                                @if($asset->status !== 'ASSIGNED')
-                                    <form method="POST" action="{{ route('assets.destroy', $asset->id) }}" class="inline" onsubmit="return confirmSweetAlert(event, 'Hapus aset {{ $asset->code }} ke Recycle Bin?', { isDanger: true, confirmText: 'Ya, Lanjutkan' });">
-                                        @csrf
-                                        @method('DELETE')
-                                        <button type="submit" class="px-2.5 py-1.5 rounded-lg bg-rose-50 text-rose-600 text-[11px] font-semibold cursor-pointer">Hapus</button>
-                                    </form>
+
+                                @if($canRevalueAsset || $canManageAsset)
+                                    <x-action-menu :width="210" title="Opsi Aset">
+                                        @if($canRevalueAsset)
+                                            <button type="button"
+                                                    @click="valuationAsset = {{ \Illuminate\Support\Js::from([
+                                                        'id' => $asset->id,
+                                                        'code' => $asset->code,
+                                                        'name' => $asset->name,
+                                                        'book_value' => (float) $asset->book_value,
+                                                        'valuation_mode' => 'APPRAISAL',
+                                                        'direction' => 'UP',
+                                                        'amount_idr' => (float) $asset->book_value,
+                                                    ]) }}; showValuationModal = true; open = false"
+                                                    class="action-menu-item text-indigo-700 dark:text-indigo-300">
+                                                <i data-lucide="trending-up" class="w-3.5 h-3.5 shrink-0"></i>
+                                                <span>Revaluasi Nilai Buku</span>
+                                            </button>
+                                        @endif
+                                        @if($canManageAsset && (($asset->ownership_scope === 'EMPLOYEE_ASSIGNABLE' && $asset->status !== 'ASSIGNED') || $asset->status === 'ASSIGNED'))
+                                            <button type="button"
+                                                    @click="editAsset = {{ \Illuminate\Support\Js::from([
+                                                        'id' => $asset->id,
+                                                        'code' => $asset->code,
+                                                        'name' => $asset->name,
+                                                        'category' => $asset->category,
+                                                        'ownership_scope' => $asset->ownership_scope,
+                                                        'serial_or_cert_no' => $asset->serial_or_cert_no ?? '',
+                                                        'location' => $asset->location ?? '',
+                                                        'condition' => $asset->condition ?? 'GOOD',
+                                                        'purchase_value' => (float) $asset->purchase_value,
+                                                        'useful_life_years' => (int) ($asset->useful_life_years ?? 5),
+                                                        'salvage_value' => (float) ($asset->salvage_value ?? 0),
+                                                        'depreciation_method' => $asset->depreciation_method ?? 'STRAIGHT_LINE',
+                                                    ]) }}; showEditModal = true; open = false"
+                                                    class="action-menu-item">
+                                                <i data-lucide="edit-3" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
+                                                <span>Edit Aset</span>
+                                            </button>
+                                        @endif
+                                        @if($canManageAsset && $asset->status !== 'ASSIGNED')
+                                            <div class="action-menu-divider"></div>
+                                            <form method="POST" action="{{ route('assets.destroy', $asset->id) }}" onsubmit="return confirmSweetAlert(event, 'Hapus aset {{ $asset->code }} ke Recycle Bin?', { isDanger: true, confirmText: 'Ya, Lanjutkan' });">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button type="submit" class="action-menu-item-danger">
+                                                    <i data-lucide="trash-2" class="w-3.5 h-3.5 shrink-0"></i>
+                                                    <span>Hapus Aset</span>
+                                                </button>
+                                            </form>
+                                        @endif
+                                    </x-action-menu>
                                 @endif
-                            @endcan
+                            </div>
                         </td>
                     </tr>
                     @empty

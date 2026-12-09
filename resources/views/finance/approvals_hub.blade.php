@@ -6,8 +6,8 @@
 <div class="w-full px-4 sm:px-6 lg:px-8 space-y-6 pt-4 pb-28 lg:pb-12">
 
     <x-module-header
-        title="Pusat Approval Keuangan &amp; Pencairan"
-        subtitle="Approval Pengajuan Expense (Traffic/DO/Dokumen), Pembayaran DO (Opsi 1 &amp; 2), Verifikasi Transfer Klien, dan Rekap Gaji HRD."
+        title="Pusat Approval Keuangan & Pencairan"
+        subtitle="Approval Pengajuan Expense (Traffic/DO/Dokumen), Pembayaran DO (Opsi 1 & 2), Verifikasi Transfer Klien, dan Rekap Gaji HRD."
         :breadcrumbs="[
             ['label' => 'Finance', 'url' => route('finance.index')],
             ['label' => 'Pusat Approval Keuangan'],

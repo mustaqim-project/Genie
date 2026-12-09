@@ -11,8 +11,8 @@
             : ['label' => 'Operasional', 'url' => route('dashboard')];
     @endphp
     <x-module-header
-        title="Master Vendor Pelayaran &amp; Pengiriman Truk"
-        subtitle="Direktori terpusat mitra Vendor Pelayaran (Shipping Line &amp; DO) dan Vendor Pengiriman Truk (Ekspedisi / Trucking) lengkap dengan info armada, area layanan, rekening pembayaran, serta histori proyek."
+        title="Master Vendor Pelayaran & Pengiriman Truk"
+        subtitle="Direktori terpusat mitra Vendor Pelayaran (Shipping Line & DO) dan Vendor Pengiriman Truk (Ekspedisi / Trucking) lengkap dengan info armada, area layanan, rekening pembayaran, serta histori proyek."
         :breadcrumbs="[$vendorCrumb, ['label' => 'Master Vendor']]"
     >
         <x-slot name="actions">
@@ -166,56 +166,42 @@
                                 @endif
                             </td>
                             <td class="px-5 py-3.5 text-right whitespace-nowrap sticky right-0 z-10 bg-white/95 dark:bg-[#1C1C1E]/95 backdrop-blur-md border-l border-black/5 dark:border-white/10">
-                                <div class="inline-flex items-center justify-end gap-1.5"
-                                     x-data="{ openMenu: false, mTop: 0, mRight: 16, toggleMenu(btn) { const r = btn.getBoundingClientRect(); this.mTop = Math.min(r.bottom + 4, window.innerHeight - 170); this.mRight = Math.max(12, window.innerWidth - r.right); this.openMenu = !this.openMenu; } }">
+                                <div class="inline-flex items-center justify-end gap-1.5">
                                     <a href="{{ route('vendors.show', $vendor->id) }}" class="btn-apple-gray !h-8 !px-2.5 !text-[11px]" title="Detail Vendor">
                                         Detail
                                     </a>
                                     <button type="button" @click="openEdit('{{ $vendor->id }}')" class="btn-apple-gray !h-8 !px-2.5 !text-[11px]" title="Edit Vendor">
                                         Edit
                                     </button>
-                                    <button type="button"
-                                            @click="toggleMenu($el)"
-                                            @keydown.escape.window="openMenu = false"
-                                            class="btn-apple-gray !h-8 !w-8 !p-0 flex items-center justify-center"
-                                            title="Aksi lainnya"
-                                            aria-label="Aksi lainnya untuk {{ $vendor->name }}">
-                                        <i data-lucide="more-horizontal" class="w-4 h-4"></i>
-                                    </button>
 
-                                    <div x-show="openMenu"
-                                         x-cloak
-                                         @click.outside="openMenu = false"
-                                         :style="'top:' + mTop + 'px; right:' + mRight + 'px;'"
-                                         class="fixed z-[60] w-48 rounded-xl bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 shadow-xl py-1 text-left text-xs divide-y divide-black/5 dark:divide-white/10">
-                                        <div class="py-1">
-                                            @if($vendor->pic_email)
-                                                <a href="{{ route('email-center.index', ['account' => $isTruck ? 'traffic' : 'do', 'compose' => 1, 'to' => $vendor->pic_email, 'subject' => 'Koordinasi Operasional ' . $vendor->name]) }}"
-                                                   class="flex items-center gap-2 px-3 py-2 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10">
-                                                    <i data-lucide="mail" class="w-3.5 h-3.5 text-sky-600 dark:text-sky-400"></i>
-                                                    <span>Kirim Email</span>
-                                                </a>
-                                            @endif
-                                            <form action="{{ route('vendors.toggle-status', $vendor->id) }}" method="POST">
-                                                @csrf
-                                                @method('PATCH')
-                                                <button type="submit" class="w-full flex items-center gap-2 px-3 py-2 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10 cursor-pointer">
-                                                    <i data-lucide="{{ $vendor->is_active ? 'pause-circle' : 'play-circle' }}" class="w-3.5 h-3.5 text-amber-600"></i>
-                                                    <span>{{ $vendor->is_active ? 'Nonaktifkan' : 'Aktifkan' }}</span>
-                                                </button>
-                                            </form>
-                                        </div>
-                                        <div class="py-1">
-                                            <form action="{{ route('vendors.destroy', $vendor->id) }}" method="POST" onsubmit="return confirmSweetAlert(event, 'Hapus vendor {{ addslashes($vendor->name) }}?', { isDanger: true, confirmText: 'Ya, Lanjutkan' });">
-                                                @csrf
-                                                @method('DELETE')
-                                                <button type="submit" class="w-full flex items-center gap-2 px-3 py-2 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 cursor-pointer">
-                                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-                                                    <span>Hapus Vendor</span>
-                                                </button>
-                                            </form>
-                                        </div>
-                                    </div>
+                                    <x-action-menu :width="205" :title="'Opsi ' . $vendor->name">
+                                        @if($vendor->pic_email)
+                                            <a href="{{ route('email-center.index', ['account' => $isTruck ? 'traffic' : 'do', 'compose' => 1, 'to' => $vendor->pic_email, 'subject' => 'Koordinasi Operasional ' . $vendor->name]) }}"
+                                               class="action-menu-item">
+                                                <i data-lucide="mail" class="w-3.5 h-3.5 text-sky-600 dark:text-sky-400 shrink-0"></i>
+                                                <span>Kirim Email</span>
+                                            </a>
+                                        @endif
+                                        <form action="{{ route('vendors.toggle-status', $vendor->id) }}" method="POST">
+                                            @csrf
+                                            @method('PATCH')
+                                            <button type="submit" class="action-menu-item">
+                                                <i data-lucide="{{ $vendor->is_active ? 'pause-circle' : 'play-circle' }}" class="w-3.5 h-3.5 text-amber-600 shrink-0"></i>
+                                                <span>{{ $vendor->is_active ? 'Nonaktifkan' : 'Aktifkan' }}</span>
+                                            </button>
+                                        </form>
+
+                                        <div class="action-menu-divider"></div>
+
+                                        <form action="{{ route('vendors.destroy', $vendor->id) }}" method="POST" onsubmit="return confirmSweetAlert(event, 'Hapus vendor {{ addslashes($vendor->name) }}?', { isDanger: true, confirmText: 'Ya, Lanjutkan' });">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" class="action-menu-item-danger">
+                                                <i data-lucide="trash-2" class="w-3.5 h-3.5 shrink-0"></i>
+                                                <span>Hapus Vendor</span>
+                                            </button>
+                                        </form>
+                                    </x-action-menu>
                                 </div>
                             </td>
                         </tr>

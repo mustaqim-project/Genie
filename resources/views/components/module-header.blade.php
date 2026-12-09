@@ -8,6 +8,10 @@
 ])
 
 @php
+    $cleanTitle = html_entity_decode((string) $title, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    $cleanSubtitle = $subtitle !== null ? html_entity_decode((string) $subtitle, ENT_QUOTES | ENT_HTML5, 'UTF-8') : null;
+    $cleanBadge = $badge !== null ? html_entity_decode((string) $badge, ENT_QUOTES | ENT_HTML5, 'UTF-8') : null;
+
     $badgeClass = match ($badgeTone) {
         'sky' => 'bg-sky-600/12 text-sky-700 dark:text-sky-300 border border-sky-600/20',
         'emerald' => 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20',
@@ -23,15 +27,15 @@
             <x-breadcrumb :items="$breadcrumbs" />
         @endif
         <div class="flex flex-wrap items-center gap-2.5">
-            <h1 class="text-[22px] sm:text-[26px] font-semibold text-black dark:text-white tracking-tight break-words sm:truncate mb-0">{{ $title }}</h1>
-            @if ($badge)
+            <h1 class="text-[22px] sm:text-[26px] font-semibold text-black dark:text-white tracking-tight break-words sm:truncate mb-0">{{ $cleanTitle }}</h1>
+            @if ($cleanBadge)
                 <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium {{ $badgeClass }}">
-                    {{ $badge }}
+                    {{ $cleanBadge }}
                 </span>
             @endif
         </div>
-        @if ($subtitle)
-            <p class="text-[13px] text-black/55 dark:text-white/55 mt-1 leading-snug max-w-[75ch]">{{ $subtitle }}</p>
+        @if ($cleanSubtitle)
+            <p class="text-[13px] text-black/55 dark:text-white/55 mt-1 leading-snug max-w-[75ch]">{{ $cleanSubtitle }}</p>
         @endif
     </div>
 

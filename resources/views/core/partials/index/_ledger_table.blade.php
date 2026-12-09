@@ -251,77 +251,80 @@
                                 @endif
                             </td>
 
-                            <td class="py-3.5 px-3 text-center space-x-1 whitespace-nowrap sticky right-0 z-20 bg-white dark:bg-[#1C1C1E] border-b border-l border-black/5 dark:border-white/10 shadow-[-6px_0_12px_rgba(0,0,0,0.06)] group-hover:bg-[#F9F9FA] dark:group-hover:bg-[#202022] table-freeze-right">
-                                @if($ceisaDetailRoute)
-                                    <a href="{{ $ceisaDetailRoute }}"
-                                       class="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-sky-300 dark:border-sky-800 bg-sky-50/80 dark:bg-sky-950/40 hover:bg-sky-100 dark:hover:bg-sky-900/60 {{ $isExport ? 'text-indigo-600 dark:text-indigo-400' : 'text-[#0284c7]' }} transition-colors"
-                                       title="Buka pelacakan alur 11 Pos dan detail pabean {{ $isExport ? 'BC 3.0' : 'BC 2.0' }}"
-                                       aria-label="Pelacakan 11 Pos">
-                                        <i data-lucide="compass" class="w-4 h-4"></i>
+                            <td class="py-3.5 px-3 text-center whitespace-nowrap sticky right-0 z-20 bg-white dark:bg-[#1C1C1E] border-b border-l border-black/5 dark:border-white/10 shadow-[-6px_0_12px_rgba(0,0,0,0.06)] group-hover:bg-[#F9F9FA] dark:group-hover:bg-[#202022] table-freeze-right">
+                                @php
+                                    $hasExtraLedgerMenu = ($canEditCeisa && $ceisaEditRoute) || $shp || ($entry->is_draft_deletable && (auth()->user()->isSuperAdmin() || auth()->user()->hasAnyPermission(['document.create', 'document.edit', 'document.delete'])));
+                                @endphp
+                                <div class="inline-flex items-center justify-center gap-1.5">
+                                    <a href="{{ $shp ? route('core.document.show', $shp->id) : route('core.document.show', $ceisa->id) }}"
+                                       class="btn-apple-gray !h-7 !px-2.5 !text-[11px] inline-flex items-center gap-1"
+                                       title="Buka Detail Proyek">
+                                        <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+                                        <span>Detail</span>
                                     </a>
-                                @endif
 
-                                @if($canEditCeisa && $ceisaEditRoute)
-                                    <a href="{{ $ceisaEditRoute }}"
-                                       class="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-amber-300 dark:border-amber-800 bg-amber-50/80 dark:bg-amber-950/40 hover:bg-amber-100 dark:hover:bg-amber-900/60 text-amber-700 dark:text-amber-400 transition-colors"
-                                       title="Buka Editor / Wizard {{ $isExport ? 'BC 3.0 PEB' : 'BC 2.0 PIB' }}"
-                                       aria-label="Edit Dokumen">
-                                        <i data-lucide="edit-3" class="w-4 h-4"></i>
-                                    </a>
-                                @endif
-
-                                <a href="{{ $shp ? route('core.document.show', $shp->id) : route('core.document.show', $ceisa->id) }}"
-                                   class="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-white/5 hover:bg-slate-100 dark:hover:bg-white/10 text-slate-700 dark:text-slate-200 transition-colors"
-                                   title="Buka Detail Proyek"
-                                   aria-label="Detail Proyek">
-                                    <i data-lucide="eye" class="w-4 h-4"></i>
-                                </a>
-
-                                @if($shp)
-                                    <button type="button"
-                                            onclick="openPortalModal('{{ $shp->id }}', '{{ $shp->project_no }}', '{{ addslashes($shp->client->name ?? '-') }}', '{{ $shp->portal_token ? route('portal.track', $shp->portal_token) : '' }}', '{{ $shp->portal_status }}', '{{ $shp->portal_expires_at ? $shp->portal_expires_at->format('d/m/Y H:i') : '' }}', '{{ $shp->portal_duration_days ?? 7 }}', '{{ $shp->client->pic_phone ?? ($shp->client->phone ?? '') }}', '{{ $shp->nomor_bl_awb ?? '' }}')"
-                                            class="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-slate-200 dark:border-white/15 hover:bg-slate-100 dark:hover:bg-white/10 {{ $shp->isPortalActive() ? '!text-[#0284c7] !border-[#0284c7]/30 bg-[#0284c7]/5' : 'text-slate-500' }} transition-colors cursor-pointer"
-                                            title="Bagikan Tautan Portal Klien"
-                                            aria-label="Bagikan Portal">
-                                        <i data-lucide="share-2" class="w-4 h-4"></i>
-                                    </button>
-
-                                    @if($isExport)
-                                        <a href="{{ route('pdf.peb', $shp->id) }}" target="_blank"
-                                           class="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-white/5 hover:bg-slate-100 dark:hover:bg-white/10 text-slate-700 dark:text-slate-200 transition-colors"
-                                           title="Cetak PEB BC 3.0 (PDF)"
-                                           aria-label="Cetak PEB" rel="noopener noreferrer">
-                                            <i data-lucide="printer" class="w-4 h-4"></i>
-                                        </a>
-                                    @else
-                                        <a href="{{ route('pdf.pib', $shp->id) }}" target="_blank"
-                                           class="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-white/5 hover:bg-slate-100 dark:hover:bg-white/10 text-slate-700 dark:text-slate-200 transition-colors"
-                                           title="Cetak PIB BC 2.0 (PDF)"
-                                           aria-label="Cetak PIB" rel="noopener noreferrer">
-                                            <i data-lucide="printer" class="w-4 h-4"></i>
+                                    @if($ceisaDetailRoute)
+                                        <a href="{{ $ceisaDetailRoute }}"
+                                           class="inline-flex items-center justify-center gap-1 h-7 px-2 rounded-lg border border-sky-300 dark:border-sky-800 bg-sky-50/80 dark:bg-sky-950/40 hover:bg-sky-100 dark:hover:bg-sky-900/60 {{ $isExport ? 'text-indigo-600 dark:text-indigo-400' : 'text-[#0284c7]' }} text-[11px] font-semibold transition-colors"
+                                           title="Buka pelacakan alur 11 Pos dan detail pabean {{ $isExport ? 'BC 3.0' : 'BC 2.0' }}"
+                                           aria-label="Pelacakan 11 Pos">
+                                            <i data-lucide="compass" class="w-3.5 h-3.5"></i>
+                                            <span>11 Pos</span>
                                         </a>
                                     @endif
-                                @endif
 
-                                @if($entry->is_draft_deletable && (auth()->user()->isSuperAdmin() || auth()->user()->hasAnyPermission(['document.create', 'document.edit', 'document.delete'])))
-                                    @php
-                                        $destroyAction = $shp
-                                            ? route('core.document.destroy', $shp->id)
-                                             : ($isExport ? route('bc30.destroy', $ceisa->id) : route('bc20.destroy', $ceisa->id));
-                                        $destroyLabel = $shp ? $shp->project_no : ($ceisa?->nomor_aju ?? 'Draft');
-                                    @endphp
-                                    <form action="{{ $destroyAction }}" method="POST" class="inline"
-                                          onsubmit="return confirmSweetAlert(event, 'Hapus draft {{ $destroyLabel }} beserta seluruh aset berkas fisiknya? Tindakan ini tidak dapat dibatalkan.');">
-                                        @csrf
-                                        @method('DELETE')
-                                        <button type="submit"
-                                                class="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-rose-300 dark:border-rose-900 bg-rose-50/80 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-900/60 text-rose-600 dark:text-rose-400 transition-colors cursor-pointer"
-                                                title="Hapus Draft Dokumen"
-                                                aria-label="Hapus Draft">
-                                            <i data-lucide="trash-2" class="w-4 h-4"></i>
-                                        </button>
-                                    </form>
-                                @endif
+                                    @if($hasExtraLedgerMenu)
+                                        <x-action-menu :width="225" title="Opsi Dokumen">
+                                            @if($canEditCeisa && $ceisaEditRoute)
+                                                <a href="{{ $ceisaEditRoute }}" class="action-menu-item text-amber-700 dark:text-amber-400">
+                                                    <i data-lucide="edit-3" class="w-3.5 h-3.5 shrink-0"></i>
+                                                    <span>Edit {{ $isExport ? 'BC 3.0 PEB' : 'BC 2.0 PIB' }}</span>
+                                                </a>
+                                            @endif
+                                            @if($shp)
+                                                <button type="button"
+                                                        onclick="openPortalModal('{{ $shp->id }}', '{{ $shp->project_no }}', '{{ addslashes($shp->client->name ?? '-') }}', '{{ $shp->portal_token ? route('portal.track', $shp->portal_token) : '' }}', '{{ $shp->portal_status }}', '{{ $shp->portal_expires_at ? $shp->portal_expires_at->format('d/m/Y H:i') : '' }}', '{{ $shp->portal_duration_days ?? 7 }}', '{{ $shp->client->pic_phone ?? ($shp->client->phone ?? '') }}', '{{ $shp->nomor_bl_awb ?? '' }}')"
+                                                        @click="open = false"
+                                                        class="action-menu-item {{ $shp->isPortalActive() ? 'text-[#0284c7]' : '' }}">
+                                                    <i data-lucide="share-2" class="w-3.5 h-3.5 shrink-0"></i>
+                                                    <span>Bagikan Portal Klien</span>
+                                                </button>
+                                                @if($isExport)
+                                                    <a href="{{ route('pdf.peb', $shp->id) }}" target="_blank" rel="noopener noreferrer"
+                                                       class="action-menu-item">
+                                                        <i data-lucide="printer" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
+                                                        <span>Cetak PEB BC 3.0 (PDF)</span>
+                                                    </a>
+                                                @else
+                                                    <a href="{{ route('pdf.pib', $shp->id) }}" target="_blank" rel="noopener noreferrer"
+                                                       class="action-menu-item">
+                                                        <i data-lucide="printer" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
+                                                        <span>Cetak PIB BC 2.0 (PDF)</span>
+                                                    </a>
+                                                @endif
+                                            @endif
+
+                                            @if($entry->is_draft_deletable && (auth()->user()->isSuperAdmin() || auth()->user()->hasAnyPermission(['document.create', 'document.edit', 'document.delete'])))
+                                                @php
+                                                    $destroyAction = $shp
+                                                        ? route('core.document.destroy', $shp->id)
+                                                         : ($isExport ? route('bc30.destroy', $ceisa->id) : route('bc20.destroy', $ceisa->id));
+                                                    $destroyLabel = $shp ? $shp->project_no : ($ceisa?->nomor_aju ?? 'Draft');
+                                                @endphp
+                                                <div class="action-menu-divider"></div>
+                                                <form action="{{ $destroyAction }}" method="POST"
+                                                      onsubmit="return confirmSweetAlert(event, 'Hapus draft {{ $destroyLabel }} beserta seluruh aset berkas fisiknya? Tindakan ini tidak dapat dibatalkan.');">
+                                                    @csrf
+                                                    @method('DELETE')
+                                                    <button type="submit" class="action-menu-item-danger">
+                                                        <i data-lucide="trash-2" class="w-3.5 h-3.5 shrink-0"></i>
+                                                        <span>Hapus Draft</span>
+                                                    </button>
+                                                </form>
+                                            @endif
+                                        </x-action-menu>
+                                    @endif
+                                </div>
                             </td>
                         </tr>
                     @empty

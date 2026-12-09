@@ -408,19 +408,24 @@
         ]"
     >
         <x-slot name="actions">
-            <x-contextual-email-trigger account-code="hrm" linked-module="hrm" label="Email Center HRM" />
-            <a href="{{ route('hrm.ops.index') }}" class="btn-apple-gray">
-                <i data-lucide="calendar-clock" class="w-4 h-4 text-sky-600 shrink-0"></i>
-                <span>PKWT H-14, Exit &amp; Cut-Off 25</span>
+            <a href="{{ route('hrm.ops.index') }}" class="btn-apple-gray !h-9 !px-3.5 !text-xs">
+                <i data-lucide="calendar-clock" class="w-3.5 h-3.5 text-sky-600 shrink-0"></i>
+                <span>Operasional &amp; PKWT</span>
             </a>
-            <a href="{{ route('hrm.portal') }}" target="_blank" class="btn-apple-gray" rel="noopener noreferrer">
-                <i data-lucide="external-link" class="w-4 h-4 text-sky-600 shrink-0"></i>
-                <span>Portal Mandiri Staf (ESS)</span>
-            </a>
-            <button type="button" @click="showCreateEmployeeModal = true" class="btn-apple-filled cursor-pointer">
-                <i data-lucide="plus" class="w-4 h-4 shrink-0"></i>
+            <button type="button" @click="showCreateEmployeeModal = true" class="btn-apple-filled !h-9 !px-4 !text-xs cursor-pointer">
+                <i data-lucide="plus" class="w-3.5 h-3.5 shrink-0"></i>
                 <span>Tambah Pegawai</span>
             </button>
+            <x-action-menu label="Lainnya" size="md" :width="225">
+                <a href="{{ route('hrm.portal') }}" target="_blank" rel="noopener noreferrer" class="action-menu-item">
+                    <i data-lucide="external-link" class="w-3.5 h-3.5 text-sky-600 shrink-0"></i>
+                    <span>Portal Mandiri Staf (ESS)</span>
+                </a>
+                <a href="{{ route('email-center.index', ['account' => 'hrm', 'compose' => 1, 'linked_module' => 'hrm']) }}" class="action-menu-item">
+                    <i data-lucide="mail" class="w-3.5 h-3.5 text-purple-600 shrink-0"></i>
+                    <span>Email Center HRM</span>
+                </a>
+            </x-action-menu>
         </x-slot>
     </x-module-header>
 
@@ -1899,7 +1904,7 @@
             <div class="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-white/10">
                 <div>
                     <h3 class="text-base font-bold text-slate-900 dark:text-white"
-                        x-text="locationModalMode === 'edit' ? 'Edit Titik Geofence &amp; Lokasi Peta' : 'Tambah Titik Geofence Baru via Peta'"></h3>
+                        x-text="locationModalMode === 'edit' ? 'Edit Titik Geofence & Lokasi Peta' : 'Tambah Titik Geofence Baru via Peta'"></h3>
                     <p class="text-[11px] text-slate-500 dark:text-slate-400">Klik peta, geser pin, cari nama tempat, atau gunakan GPS perangkat saat ini.</p>
                 </div>
                 <button type="button" @click="showCreateLocationModal = false" class="text-slate-400 hover:text-slate-600 dark:hover:text-white p-2 cursor-pointer" aria-label="Tutup Modal Geofence">

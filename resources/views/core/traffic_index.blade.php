@@ -51,15 +51,26 @@
                 <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
                 <span>Sinkronkan Antrean</span>
             </button>
-            <x-contextual-email-trigger account-code="traffic" linked-module="traffic" linkable-type="App\Models\Shipment" label="Email Center Traffic" />
+
             <a href="{{ route('core.document.index') }}" class="btn-apple-gray !h-9 !px-3.5 !text-xs">
                 <i data-lucide="arrow-left" class="w-3.5 h-3.5 shrink-0"></i>
-                <span>Kembali ke Dokumen</span>
+                <span>Dokumen</span>
             </a>
             <a href="{{ route('core.traffic.ops') }}" class="btn-apple-filled !h-9 !px-3.5 !text-xs">
                 <i data-lucide="clipboard-list" class="w-3.5 h-3.5 shrink-0"></i>
                 <span>Surat Tugas &amp; Messenger</span>
             </a>
+
+            <x-action-menu label="Lainnya" size="md" :width="215">
+                <a href="{{ route('email-center.index', ['account' => 'traffic', 'compose' => 1, 'linked_module' => 'traffic']) }}" class="action-menu-item">
+                    <i data-lucide="mail" class="w-3.5 h-3.5 text-sky-600 dark:text-sky-400 shrink-0"></i>
+                    <span>Email Center Traffic</span>
+                </a>
+                <a href="{{ route('core.tracking.index', ['mode' => 'tracking_ops']) }}" class="action-menu-item">
+                    <i data-lucide="compass" class="w-3.5 h-3.5 text-emerald-600 shrink-0"></i>
+                    <span>Cockpit Tracking 11 Pos</span>
+                </a>
+            </x-action-menu>
         </x-slot>
     </x-module-header>
 
@@ -259,131 +270,102 @@
                                     {{ $shp->status }}
                                 </span>
                             </td>
-                            <td class="py-3 px-4 text-right space-x-1.5 whitespace-nowrap">
-                                <!-- Dropdown Cetak Surat Jalan (4 Template Resmi MoM) -->
-                                <div class="relative inline-block text-left" x-data="{ open: false }">
-                                    <button type="button" 
-                                            @click="open = !open" 
-                                            @click.away="open = false"
-                                            class="btn-apple-gray !h-8 !px-2.5 !text-[11px] inline-flex items-center gap-1 text-[#0284c7] font-semibold"
-                                            title="Cetak Surat Jalan Resmi (4 Template Sesuai MoM)">
-                                        <i data-lucide="printer" class="w-3.5 h-3.5"></i>
-                                        <span>Surat Jalan</span>
-                                        <i data-lucide="chevron-down" class="w-3 h-3 text-slate-400"></i>
-                                    </button>
-                                    <div x-show="open" 
-                                         x-cloak
-                                         x-transition:enter="transition ease-out duration-100"
-                                         x-transition:enter-start="transform opacity-0 scale-95"
-                                         x-transition:enter-end="transform opacity-100 scale-100"
-                                         x-transition:leave="transition ease-in duration-75"
-                                         x-transition:leave-start="transform opacity-100 scale-100"
-                                         x-transition:leave-end="transform opacity-0 scale-95"
-                                         class="origin-top-right absolute right-0 mt-1 w-64 rounded-xl shadow-xl bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/10 ring-1 ring-black ring-opacity-5 z-50 py-1.5 text-left text-xs divide-y divide-slate-100 dark:divide-white/5">
-                                        <div class="px-3 py-1.5 text-[11px] font-bold text-slate-400 tracking-normal">
-                                            Pilih Format Surat Jalan:
+                            <td class="py-3 px-4 text-right whitespace-nowrap">
+                                <div class="inline-flex items-center justify-end gap-1.5">
+                                    @if($shp->status === 'GATE_OUT')
+                                        <button type="button"
+                                                data-shipment-id="{{ $shp->id }}"
+                                                data-shipment-number="{{ $shp->shipment_number ?? $shp->project_no }}"
+                                                onclick="openPodModal(this.dataset.shipmentId, this.dataset.shipmentNumber)"
+                                                class="btn-apple-filled !bg-[#34C759] hover:!bg-[#248A3D] !h-8 !px-3 !text-[11px]">
+                                            <i data-lucide="check" class="w-3.5 h-3.5"></i>
+                                            <span>Konfirmasi POD</span>
+                                        </button>
+                                    @elseif($shp->status !== 'DELIVERED')
+                                        <button type="button"
+                                                data-shipment-id="{{ $shp->id }}"
+                                                data-shipment-number="{{ $shp->shipment_number ?? $shp->project_no }}"
+                                                data-client="{{ $shp->client->name ?? '' }}"
+                                                data-vendor="{{ $shp->trucking_vendor_name ?? '' }}"
+                                                onclick="openGateOutModalFromBtn(this)"
+                                                {{ !$shp->do_is_released ? 'disabled title="Wajib rilis DO terlebih dahulu"' : '' }}
+                                                class="btn-apple-filled !h-8 !px-3 !text-[11px] {{ !$shp->do_is_released ? 'opacity-40 cursor-not-allowed' : '' }}">
+                                            <i data-lucide="truck" class="w-3.5 h-3.5"></i>
+                                            <span>Pilih Trucking &amp; Gate Out</span>
+                                        </button>
+                                    @else
+                                        <span class="inline-flex items-center gap-1 text-[#248A3D] dark:text-[#30D158] font-semibold text-[11px] bg-[#34C759]/15 px-2.5 py-1 rounded-full border border-[#34C759]/25">
+                                            <i data-lucide="check-circle" class="w-3.5 h-3.5"></i>
+                                            <span>Kargo Selesai (POD)</span>
+                                        </span>
+                                    @endif
+
+                                    <x-action-menu :width="256" title="Opsi Traffic & Surat Jalan">
+                                        <button type="button"
+                                                data-shipment-id="{{ $shp->id }}"
+                                                data-shipment-number="{{ $shp->shipment_number ?? $shp->project_no }}"
+                                                data-costs="{{ json_encode($shp->operationCosts->values()) }}"
+                                                data-vendor="{{ $shp->trucking_vendor_name ?? '' }}"
+                                                onclick="openCostRecapModalFromBtn(this)"
+                                                @click="open = false"
+                                                class="action-menu-item">
+                                            <i data-lucide="receipt" class="w-3.5 h-3.5 text-emerald-600 shrink-0"></i>
+                                            <span>Biaya: Rp {{ number_format((float) $shp->operationCosts->sum('amount'), 0, ',', '.') }}</span>
+                                        </button>
+                                        <button type="button"
+                                                data-shipment-id="{{ $shp->id }}"
+                                                data-shipment-number="{{ $shp->shipment_number ?? $shp->project_no }}"
+                                                data-container="{{ $shp->nomor_kontainer ?? '' }}"
+                                                data-seal="{{ $shp->new_seal_number ?? '' }}"
+                                                onclick="openPhotoInspectionModalFromBtn(this)"
+                                                @click="open = false"
+                                                class="action-menu-item">
+                                            <i data-lucide="camera" class="w-3.5 h-3.5 text-[#0284c7] shrink-0"></i>
+                                            <span>Foto SPJM / Segel</span>
+                                        </button>
+
+                                        <div class="action-menu-divider"></div>
+
+                                        <button type="button"
+                                                onclick="openTrafficEmailModal('{{ $shp->id }}', '{{ $shp->shipment_number ?? $shp->project_no }}', '{{ addslashes($shp->vessel_name ?? '') }}', '{{ addslashes($shp->client?->email ?? '') }}')"
+                                                @click="open = false"
+                                                class="action-menu-item text-sky-600 dark:text-sky-400">
+                                            <i data-lucide="send" class="w-3.5 h-3.5 shrink-0"></i>
+                                            <span>Kirim Email ETA</span>
+                                        </button>
+                                        <a href="{{ route('emails.preview.traffic', $shp->id) }}" target="_blank" rel="noopener noreferrer"
+                                           class="action-menu-item">
+                                            <i data-lucide="eye" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
+                                            <span>Preview Email ETA</span>
+                                        </a>
+
+                                        <div class="action-menu-divider"></div>
+
+                                        <div class="px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                                            Cetak Surat Jalan
                                         </div>
-                                        <a href="{{ route('pdf.surat-jalan', $shp->id) }}?template=fcl" target="_blank"
-                                           class="flex items-center gap-2.5 px-3 py-2 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/5 transition-colors" rel="noopener noreferrer">
-                                            <i data-lucide="container" class="w-4 h-4 text-blue-500 shrink-0"></i>
-                                            <div>
-                                                <div class="font-bold text-[11px]">Template 1: Kontainer FCL</div>
-                                                <div class="text-[11px] text-slate-400">Pelabuhan ke Gudang Klien</div>
-                                            </div>
+                                        <a href="{{ route('pdf.surat-jalan', $shp->id) }}?template=fcl" target="_blank" rel="noopener noreferrer"
+                                           class="action-menu-item">
+                                            <i data-lucide="container" class="w-3.5 h-3.5 text-blue-500 shrink-0"></i>
+                                            <span>Template 1: Kontainer FCL</span>
                                         </a>
-                                        <a href="{{ route('pdf.surat-jalan', $shp->id) }}?template=lcl" target="_blank"
-                                           class="flex items-center gap-2.5 px-3 py-2 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/5 transition-colors" rel="noopener noreferrer">
-                                            <i data-lucide="package" class="w-4 h-4 text-amber-500 shrink-0"></i>
-                                            <div>
-                                                <div class="font-bold text-[11px]">Template 2: LCL / Air Freight</div>
-                                                <div class="text-[11px] text-slate-400">Kargo Parsial, CFS & Kargo Udara</div>
-                                            </div>
+                                        <a href="{{ route('pdf.surat-jalan', $shp->id) }}?template=lcl" target="_blank" rel="noopener noreferrer"
+                                           class="action-menu-item">
+                                            <i data-lucide="package" class="w-3.5 h-3.5 text-amber-500 shrink-0"></i>
+                                            <span>Template 2: LCL / Air Freight</span>
                                         </a>
-                                        <a href="{{ route('pdf.surat-jalan', $shp->id) }}?template=inter_factory" target="_blank"
-                                           class="flex items-center gap-2.5 px-3 py-2 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/5 transition-colors" rel="noopener noreferrer">
-                                            <i data-lucide="factory" class="w-4 h-4 text-emerald-500 shrink-0"></i>
-                                            <div>
-                                                <div class="font-bold text-[11px]">Template 3: Antar Pabrik KB</div>
-                                                <div class="text-[11px] text-slate-400">BC 2.7 / BC 4.0 Kawasan Berikat</div>
-                                            </div>
+                                        <a href="{{ route('pdf.surat-jalan', $shp->id) }}?template=inter_factory" target="_blank" rel="noopener noreferrer"
+                                           class="action-menu-item">
+                                            <i data-lucide="factory" class="w-3.5 h-3.5 text-emerald-500 shrink-0"></i>
+                                            <span>Template 3: Antar Pabrik KB</span>
                                         </a>
-                                        <a href="{{ route('pdf.surat-jalan', $shp->id) }}?template=empty_depo" target="_blank"
-                                           class="flex items-center gap-2.5 px-3 py-2 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/5 transition-colors" rel="noopener noreferrer">
-                                            <i data-lucide="archive-restore" class="w-4 h-4 text-purple-500 shrink-0"></i>
-                                            <div>
-                                                <div class="font-bold text-[11px]">Template 4: Pengembalian Empty</div>
-                                                <div class="text-[11px] text-slate-400">Balik Kontainer Kosong ke Depo</div>
-                                            </div>
+                                        <a href="{{ route('pdf.surat-jalan', $shp->id) }}?template=empty_depo" target="_blank" rel="noopener noreferrer"
+                                           class="action-menu-item">
+                                            <i data-lucide="archive-restore" class="w-3.5 h-3.5 text-purple-500 shrink-0"></i>
+                                            <span>Template 4: Pengembalian Empty</span>
                                         </a>
-                                    </div>
+                                    </x-action-menu>
                                 </div>
-
-                                <!-- Tombol Email ETA / Status Kargo -->
-                                <button type="button" 
-                                        onclick="openTrafficEmailModal('{{ $shp->id }}', '{{ $shp->shipment_number ?? $shp->project_no }}', '{{ addslashes($shp->vessel_name ?? '') }}', '{{ addslashes($shp->client?->email ?? '') }}')"
-                                        class="btn-apple-gray !h-8 !px-2.5 !text-[11px] inline-flex items-center gap-1 text-sky-600 dark:text-sky-400 font-semibold"
-                                        title="Kirim Email Resmi Status Kargo &amp; ETA (Divisi Traffic)">
-                                    <i data-lucide="send" class="w-3.5 h-3.5"></i>
-                                    <span>Kirim ETA</span>
-                                </button>
-                                <a href="{{ route('emails.preview.traffic', $shp->id) }}" target="_blank"
-                                   class="btn-apple-gray !h-8 !px-2 !text-[11px] inline-flex items-center gap-1 text-slate-500 hover:text-sky-600"
-                                   title="Pratinjau Template Email Status Kargo / ETA (Divisi Traffic)" rel="noopener noreferrer">
-                                    <i data-lucide="eye" class="w-3.5 h-3.5"></i>
-                                </a>
-
-                                <!-- Tombol Rekap Biaya Operasional (DO, Storage, LOLO, Trucking) -->
-                                <button type="button"
-                                        data-shipment-id="{{ $shp->id }}"
-                                        data-shipment-number="{{ $shp->shipment_number ?? $shp->project_no }}"
-                                        data-costs="{{ json_encode($shp->operationCosts->values()) }}"
-                                        data-vendor="{{ $shp->trucking_vendor_name ?? '' }}"
-                                        onclick="openCostRecapModalFromBtn(this)"
-                                        class="btn-apple-gray !h-8 !px-2.5 !text-[11px] inline-flex items-center gap-1.5"
-                                        title="Rekap Biaya Operasional & Trucking">
-                                    <i data-lucide="receipt" class="w-3.5 h-3.5 text-emerald-600"></i>
-                                    <span>Biaya: Rp {{ number_format((float) $shp->operationCosts->sum('amount'), 0, ',', '.') }}</span>
-                                </button>
-
-                                <button type="button"
-                                        data-shipment-id="{{ $shp->id }}"
-                                        data-shipment-number="{{ $shp->shipment_number ?? $shp->project_no }}"
-                                        data-container="{{ $shp->nomor_kontainer ?? '' }}"
-                                        data-seal="{{ $shp->new_seal_number ?? '' }}"
-                                        onclick="openPhotoInspectionModalFromBtn(this)"
-                                        class="btn-apple-gray !h-8 !px-2.5 !text-[11px] inline-flex items-center gap-1">
-                                    <i data-lucide="camera" class="w-3.5 h-3.5 text-[#0284c7]"></i>
-                                    <span>Foto SPJM/Segel</span>
-                                </button>
-                                @if($shp->status === 'GATE_OUT')
-                                    <!-- Tombol Konfirmasi POD Modal Trigger -->
-                                    <button type="button" 
-                                            data-shipment-id="{{ $shp->id }}"
-                                            data-shipment-number="{{ $shp->shipment_number ?? $shp->project_no }}"
-                                            onclick="openPodModal(this.dataset.shipmentId, this.dataset.shipmentNumber)"
-                                            class="btn-apple-filled !bg-[#34C759] hover:!bg-[#248A3D] !h-8 !px-3 !text-[11px]">
-                                        <i data-lucide="check" class="w-3.5 h-3.5"></i>
-                                        <span>Konfirmasi POD</span>
-                                    </button>
-                                @elseif($shp->status !== 'DELIVERED')
-                                    <!-- Tombol Gate Out Modal Trigger -->
-                                    <button type="button" 
-                                            data-shipment-id="{{ $shp->id }}"
-                                            data-shipment-number="{{ $shp->shipment_number ?? $shp->project_no }}"
-                                            data-client="{{ $shp->client->name ?? '' }}"
-                                            data-vendor="{{ $shp->trucking_vendor_name ?? '' }}"
-                                            onclick="openGateOutModalFromBtn(this)"
-                                            {{ !$shp->do_is_released ? 'disabled title="Wajib rilis DO terlebih dahulu"' : '' }}
-                                            class="btn-apple-filled !h-8 !px-3 !text-[11px] {{ !$shp->do_is_released ? 'opacity-40 cursor-not-allowed' : '' }}">
-                                        <i data-lucide="truck" class="w-3.5 h-3.5"></i>
-                                        <span>Pilih Trucking &amp; Gate Out</span>
-                                    </button>
-                                @else
-                                    <span class="inline-flex items-center gap-1 text-[#248A3D] dark:text-[#30D158] font-semibold text-[11px] bg-[#34C759]/15 px-2.5 py-1 rounded-full border border-[#34C759]/25">
-                                        <i data-lucide="check-circle" class="w-3.5 h-3.5"></i>
-                                        <span>Kargo Selesai (POD)</span>
-                                    </span>
-                                @endif
                             </td>
                         </tr>
                     @empty

@@ -20,7 +20,7 @@
      }">
 
     <x-module-header
-        title="Hutang Vendor (AP) &amp; Pembayaran"
+        title="Hutang Vendor (AP) & Pembayaran"
         subtitle="Tagihan pelayaran (THC/DO/Demurrage), subkon truk inland, depo, dan jadwal umur hutang vendor"
         badge="Payables"
         badge-tone="rose"

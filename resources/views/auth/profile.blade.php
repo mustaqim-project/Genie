@@ -5,7 +5,7 @@
 @section('content')
 <div class="w-full px-4 sm:px-6 lg:px-8 space-y-6 pt-4 pb-28 lg:pb-12">
     <x-module-header
-        title="Profil &amp; Keamanan Akun"
+        title="Profil & Keamanan Akun"
         subtitle="Kelola data profil pribadi, kata sandi, dan periksa ringkasan hak akses otorisasi Anda"
         :breadcrumbs="[
             ['label' => 'Dashboard', 'url' => route('dashboard')],

@@ -3,7 +3,7 @@
         <button type="button" @click="detectCarrierLive()" :disabled="carrierDetecting"
                 class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-semibold inline-flex items-center gap-1.5 shadow-xs cursor-pointer">
             <i data-lucide="radar" class="w-3.5 h-3.5" :class="{ 'animate-spin': carrierDetecting }"></i>
-            <span x-text="carrierDetecting ? 'Mendeteksi AIS/ADS-B...' : 'Deteksi Bendera &amp; ETA Live (Open API)'"></span>
+            <span x-text="carrierDetecting ? 'Mendeteksi AIS/ADS-B...' : 'Deteksi Bendera & ETA Live (Open API)'"></span>
         </button>
         <button type="button" @click="smartSyncBc11()"
                 class="px-3.5 py-2 rounded-xl bg-[#0284c7] hover:bg-[#0066D6] text-white text-xs font-semibold inline-flex items-center gap-1.5 shadow-xs cursor-pointer">

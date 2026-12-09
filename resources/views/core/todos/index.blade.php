@@ -5,7 +5,7 @@
 @section('content')
 <div class="w-full px-4 sm:px-6 lg:px-8 space-y-6 pt-4 pb-28 lg:pb-12">
     <x-module-header
-        title="To-Do List &amp; Delegasi Tugas"
+        title="To-Do List & Delegasi Tugas"
         subtitle="Papan manajemen antrean tugas harian, delegasi antar staf, dan pemantauan progres pekerjaan lintas divisi."
         badge="Manajemen Tugas"
         badge-tone="sky"
@@ -18,21 +18,23 @@
                 <a href="{{ route('todos.index', ['scope' => 'all']) }}" class="px-3 py-1.5 rounded-lg text-xs font-medium transition whitespace-nowrap {{ $viewScope === 'all' ? 'bg-white dark:bg-[#2C2C2E] text-[#0284c7] shadow-xs font-semibold' : 'text-slate-600 dark:text-neutral-400 hover:text-slate-900 dark:hover:text-white' }}">Semua Divisi</a>
             </div>
 
-            @if(auth()->user()->hasPermission('setting.manage'))
-            <form action="{{ route('todos.trigger-daily-briefing') }}" method="POST" class="inline">
-                @csrf
-                <input type="hidden" name="force" value="1">
-                <button type="submit" title="Jalankan & kirim ulang To-Do List Harian 07:00 WIB ke seluruh pengguna sekarang" class="btn-apple-gray !h-9 !px-3.5 !text-xs">
-                    <i data-lucide="bell-ring" class="w-3.5 h-3.5 text-amber-500 shrink-0"></i>
-                    <span>Kirim Briefing 07:00</span>
-                </button>
-            </form>
-            @endif
-
-            <button type="button" onclick="document.getElementById('modalNewTodo').classList.remove('hidden')" class="btn-apple-filled !h-9 !px-4 !text-xs">
+            <button type="button" onclick="document.getElementById('modalNewTodo').classList.remove('hidden')" class="btn-apple-filled !h-9 !px-4 !text-xs cursor-pointer">
                 <i data-lucide="plus" class="w-3.5 h-3.5 shrink-0"></i>
                 <span>Buat Tugas Baru</span>
             </button>
+
+            @if(auth()->user()->hasPermission('setting.manage'))
+            <x-action-menu label="Lainnya" size="md" :width="220">
+                <form action="{{ route('todos.trigger-daily-briefing') }}" method="POST">
+                    @csrf
+                    <input type="hidden" name="force" value="1">
+                    <button type="submit" class="action-menu-item">
+                        <i data-lucide="bell-ring" class="w-3.5 h-3.5 text-amber-500 shrink-0"></i>
+                        <span>Kirim Briefing 07:00 WIB</span>
+                    </button>
+                </form>
+            </x-action-menu>
+            @endif
         </x-slot>
     </x-module-header>
 

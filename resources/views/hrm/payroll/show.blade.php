@@ -20,13 +20,6 @@
         ]"
     >
         <x-slot name="actions">
-            <a href="{{ route('hrm.payrolls.export-bank', $payrollRun->id) }}"
-               class="btn-apple-gray !h-9 !px-3.5 !text-xs"
-               title="Format Transfer BCA KlikBCA Bisnis">
-                <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5 text-purple-600 shrink-0"></i>
-                <span>CSV Bank BCA</span>
-            </a>
-
             <a href="{{ route('hrm.payrolls.export-excel', $payrollRun->id) }}"
                class="btn-apple-gray !h-9 !px-3.5 !text-xs">
                 <i data-lucide="download" class="w-3.5 h-3.5 text-emerald-600 shrink-0"></i>
@@ -36,18 +29,25 @@
             @if($payrollRun->status === 'DRAFT')
                 <form method="POST" action="{{ route('hrm.payroll.approve', $payrollRun->id) }}" onsubmit="return confirmSweetAlert(event, 'Setujui batch payroll ini?', { isDanger: false, confirmText: 'Ya, Setujui', icon: 'question' });">
                     @csrf
-                    <button type="submit" class="btn-apple-filled !h-9 !px-4 !text-xs">
-                        Setujui Batch (Approve)
+                    <button type="submit" class="btn-apple-filled !h-9 !px-4 !text-xs cursor-pointer">
+                        Setujui Batch
                     </button>
                 </form>
             @elseif($payrollRun->status === 'APPROVED')
                 <form method="POST" action="{{ route('hrm.payroll.disburse', $payrollRun->id) }}" onsubmit="return confirmSweetAlert(event, 'Cairkan dan selesaikan pemotongan kasbon?', { isDanger: false, confirmText: 'Ya, Cairkan', icon: 'question' });">
                     @csrf
-                    <button type="submit" class="btn-apple-filled !h-9 !px-4 !text-xs !bg-emerald-600 hover:!bg-emerald-700">
-                        Cairkan Payroll (Disburse)
+                    <button type="submit" class="btn-apple-filled !h-9 !px-4 !text-xs !bg-emerald-600 hover:!bg-emerald-700 cursor-pointer">
+                        Cairkan Payroll
                     </button>
                 </form>
             @endif
+
+            <x-action-menu label="Lainnya" size="md" :width="200">
+                <a href="{{ route('hrm.payrolls.export-bank', $payrollRun->id) }}" class="action-menu-item">
+                    <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5 text-purple-600 shrink-0"></i>
+                    <span>CSV Bank BCA</span>
+                </a>
+            </x-action-menu>
         </x-slot>
     </x-module-header>
 

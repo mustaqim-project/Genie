@@ -51,39 +51,24 @@
                     <span>Sync IMAP</span>
                 </button>
             </form>
-            <div class="relative" x-data="{ openMore: false }">
-                <button type="button"
-                        @click="openMore = !openMore"
-                        @click.outside="openMore = false"
-                        class="btn-apple-gray cursor-pointer">
-                    <span>Lainnya</span>
-                    @if($canManageAccounts && ($pendingApprovalCount ?? 0) > 0)
-                        <span class="px-1.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500 text-white">{{ $pendingApprovalCount }}</span>
-                    @endif
-                    <i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>
-                </button>
-                <div x-show="openMore" x-cloak class="absolute right-0 mt-1.5 w-56 rounded-xl bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 shadow-xl z-[60] py-1 text-xs divide-y divide-black/5 dark:divide-white/10">
-                    <a href="{{ route('email-center.index', ['account' => $activeAccount->code]) }}"
-                       class="flex items-center gap-2 px-3.5 py-2 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10">
-                        <i data-lucide="inbox" class="w-3.5 h-3.5 text-[#0284c7]"></i>
-                        <span>Kotak Email</span>
+            <x-action-menu label="Lainnya" size="md" :width="230">
+                <a href="{{ route('email-center.index', ['account' => $activeAccount->code]) }}" class="action-menu-item">
+                    <i data-lucide="inbox" class="w-3.5 h-3.5 text-[#0284c7] shrink-0"></i>
+                    <span>Kotak Email</span>
+                </a>
+                @if($canManageAccounts)
+                    <a href="{{ route('email-center.accounts') }}" class="action-menu-item">
+                        <i data-lucide="server-cog" class="w-3.5 h-3.5 text-slate-500 shrink-0"></i>
+                        <span>5 Akun SMTP &amp; IMAP</span>
                     </a>
-                    @if($canManageAccounts)
-                        <a href="{{ route('email-center.accounts') }}"
-                           class="flex items-center gap-2 px-3.5 py-2 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10">
-                            <i data-lucide="server-cog" class="w-3.5 h-3.5 text-slate-500"></i>
-                            <span>5 Akun SMTP &amp; IMAP</span>
-                        </a>
-                        <a href="{{ route('email-center.automations') }}"
-                           class="flex items-center justify-between gap-2 px-3.5 py-2 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10">
-                            <span class="inline-flex items-center gap-2"><i data-lucide="workflow" class="w-3.5 h-3.5 text-purple-600"></i> Automation Rules</span>
-                            @if(($pendingApprovalCount ?? 0) > 0)
-                                <span class="px-1.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500 text-white">{{ $pendingApprovalCount }}</span>
-                            @endif
-                        </a>
-                    @endif
-                </div>
-            </div>
+                    <a href="{{ route('email-center.automations') }}" class="action-menu-item justify-between">
+                        <span class="inline-flex items-center gap-2"><i data-lucide="workflow" class="w-3.5 h-3.5 text-purple-600 shrink-0"></i> Automation Rules</span>
+                        @if(($pendingApprovalCount ?? 0) > 0)
+                            <span class="px-1.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500 text-white">{{ $pendingApprovalCount }}</span>
+                        @endif
+                    </a>
+                @endif
+            </x-action-menu>
         </x-slot>
     </x-module-header>
 

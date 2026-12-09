@@ -105,43 +105,54 @@ window.invoiceShowApp = function invoiceShowApp() {
         ]"
     >
         <x-slot name="actions">
-            <button type="button" @click="showSendMailModal = true"
-                    class="btn-apple-gray text-purple-700 dark:text-purple-300 font-semibold inline-flex items-center gap-1.5"
-                    title="Kirim Email Tagihan Resmi (Divisi Finance)">
-                <i data-lucide="send" class="w-4 h-4 text-purple-600"></i>
-                <span>Kirim Email Tagihan</span>
-            </button>
-            <a href="{{ route('emails.preview.invoice', $invoice->id) }}" target="_blank"
-               class="btn-apple-gray text-slate-600"
-               title="Review Pratinjau Email" rel="noopener noreferrer">
-                <i data-lucide="eye" class="w-4 h-4"></i>
-            </a>
-            <a href="{{ route('pdf.invoice', $invoice->id) }}" target="_blank"
-               class="btn-apple-gray" rel="noopener noreferrer">
-                <i data-lucide="printer" class="w-4 h-4 text-sky-600 dark:text-sky-400"></i>
+            {{-- Secondary (1 button) --}}
+            <a href="{{ route('pdf.invoice', $invoice->id) }}" target="_blank" rel="noopener noreferrer"
+               class="btn-apple-gray !h-9 !px-3.5 !text-xs">
+                <i data-lucide="printer" class="w-3.5 h-3.5 text-sky-600 dark:text-sky-400 shrink-0"></i>
                 <span>Cetak Invoice (PDF)</span>
             </a>
 
-            @if($invoice->isEditableBeforePayment())
-                <button type="button" @click="showAddItemModal = true" class="btn-apple-gray">
-                    <i data-lucide="plus" class="w-4 h-4 text-[#0284c7]"></i>
-                    <span>Tambah Item</span>
-                </button>
-            @elseif($invoice->status !== 'VOID')
-                <button type="button" @click="showReviseModal = true" class="btn-apple-gray !text-amber-700 dark:!text-amber-300">
-                    <i data-lucide="file-diff" class="w-4 h-4"></i>
-                    <span>Revisi Invoice</span>
-                </button>
-            @endif
+            {{-- Primary (1 button) --}}
             @if($invoice->status !== 'PAID' && $invoice->status !== 'VOID')
                 @can('pay', $invoice)
                 <button type="button" @click="showPayModal = true"
-                        class="btn-apple-filled !bg-emerald-600 hover:!bg-emerald-700 dark:!bg-emerald-600 text-white">
-                    <i data-lucide="check-circle" class="w-4 h-4"></i>
+                        class="btn-apple-filled !h-9 !px-4 !text-xs !bg-emerald-600 hover:!bg-emerald-700 dark:!bg-emerald-600 text-white cursor-pointer">
+                    <i data-lucide="check-circle" class="w-3.5 h-3.5 shrink-0"></i>
                     <span>Catat Pembayaran</span>
                 </button>
                 @endcan
+            @else
+                <button type="button" @click="showSendMailModal = true"
+                        class="btn-apple-filled !h-9 !px-4 !text-xs cursor-pointer">
+                    <i data-lucide="send" class="w-3.5 h-3.5 shrink-0"></i>
+                    <span>Kirim Email Tagihan</span>
+                </button>
             @endif
+
+            {{-- Overflow Menu (Lainnya) --}}
+            <x-action-menu label="Lainnya" size="md" :width="220">
+                @if($invoice->status !== 'PAID' && $invoice->status !== 'VOID')
+                    <button type="button" @click="showSendMailModal = true; open = false" class="action-menu-item">
+                        <i data-lucide="send" class="w-3.5 h-3.5 text-purple-600 shrink-0"></i>
+                        <span>Kirim Email Tagihan</span>
+                    </button>
+                @endif
+                <a href="{{ route('emails.preview.invoice', $invoice->id) }}" target="_blank" rel="noopener noreferrer" class="action-menu-item">
+                    <i data-lucide="eye" class="w-3.5 h-3.5 text-slate-500 shrink-0"></i>
+                    <span>Pratinjau Email Tagihan</span>
+                </a>
+                @if($invoice->isEditableBeforePayment())
+                    <button type="button" @click="showAddItemModal = true; open = false" class="action-menu-item">
+                        <i data-lucide="plus" class="w-3.5 h-3.5 text-[#0284c7] shrink-0"></i>
+                        <span>Tambah Item Tagihan</span>
+                    </button>
+                @elseif($invoice->status !== 'VOID')
+                    <button type="button" @click="showReviseModal = true; open = false" class="action-menu-item text-amber-700 dark:text-amber-300">
+                        <i data-lucide="file-diff" class="w-3.5 h-3.5 shrink-0"></i>
+                        <span>Revisi Invoice</span>
+                    </button>
+                @endif
+            </x-action-menu>
         </x-slot>
     </x-module-header>
 
