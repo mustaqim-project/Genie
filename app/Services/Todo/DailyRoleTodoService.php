@@ -579,11 +579,11 @@ class DailyRoleTodoService
             ];
         }
 
-        // 2. Pengawasan Gate-Out TPS & Upload Berita Acara POD di lapangan
+        // 2. Pengawasan Gate-Out TPS & Upload Berita Acara POD di lapangan (paralel dengan DO)
         $gateOutQueue = Shipment::withoutGlobalScopes()
             ->with(['client'])
             ->whereNull('closed_at')
-            ->whereIn('status_tahap', ['TRAFFIC_SPPB', 'SPPB_RELEASED', 'GATE_OUT'])
+            ->whereIn('status_tahap', ['CEISA_SUBMITTED', 'BILLING_ISSUED', 'DO_PROCESSING', 'DO_REQUESTED', 'DO_RELEASED', 'TRAFFIC_SPPB', 'SPPB_RELEASED', 'GATE_OUT'])
             ->orderBy('free_time_expired_at')
             ->limit(5)
             ->get();
@@ -655,10 +655,10 @@ class DailyRoleTodoService
             ];
         }
 
-        // 3. SPPB rilis siap tugaskan trucking & Gate Out
+        // 3. Armada / Gate Out (berjalan paralel dengan proses DO)
         $readyTrucks = Shipment::withoutGlobalScopes()
             ->whereNull('closed_at')
-            ->whereIn('status_tahap', ['DO_RELEASED', 'TRAFFIC_SPPB', 'SPPB_RELEASED'])
+            ->whereIn('status_tahap', ['CEISA_SUBMITTED', 'BILLING_ISSUED', 'DO_PROCESSING', 'DO_REQUESTED', 'DO_RELEASED', 'TRAFFIC_SPPB', 'SPPB_RELEASED'])
             ->whereNull('gate_out_at')
             ->orderBy('free_time_expired_at')
             ->limit(5)

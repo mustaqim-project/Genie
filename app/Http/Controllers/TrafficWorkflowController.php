@@ -54,28 +54,33 @@ class TrafficWorkflowController extends Controller implements HasMiddleware
         Gate::authorize('traffic.view');
 
         $query = Shipment::with(['client', 'ceisaDocument', 'shippingVendor', 'inspectionPhotos', 'operationCosts', 'expenseRequests'])
-            ->where(function ($q) {
-                $q->whereIn('status_tahap', [
-                    'DO_RELEASED',
-                    'TRAFFIC_SPPB',
-                    'SPPB_RELEASED',
-                    'TRAFFIC_HOLD',
-                    'INSPECTION_CUSTOMS',
-                    'STUFFING',
-                    'GATE_IN_CY',
-                    'NPE_ISSUED',
-                    'VESSEL_DEPARTED',
-                    'TRAFFIC_GATE_OUT',
-                    'GATE_OUT',
-                    'DELIVERED_POD',
-                    'DELIVERED',
-                    'P06_CUSTOMS_CLEARANCE',
-                    'P08_TRAFFIC_DELIVERY',
-                ])->orWhere(function ($exp) {
-                    $exp->where('jenis_layanan', 'EKSPORT_BC30')
-                        ->whereIn('status_tahap', ['CEISA_SUBMITTED', 'BILLING_ISSUED']);
-                });
-            });
+            ->whereNull('closed_at')
+            ->whereIn('status_tahap', [
+                'DOC_COLLECTING',
+                'DOC_READY',
+                'HS_DETECTED',
+                'DRAFT_REVIEW',
+                'CEISA_SUBMITTED',
+                'BILLING_ISSUED',
+                'DO_PROCESSING',
+                'DO_REQUESTED',
+                'DO_RELEASED',
+                'P07_DO_RELEASE',
+                'TRAFFIC_SPPB',
+                'SPPB_RELEASED',
+                'TRAFFIC_HOLD',
+                'INSPECTION_CUSTOMS',
+                'STUFFING',
+                'GATE_IN_CY',
+                'NPE_ISSUED',
+                'VESSEL_DEPARTED',
+                'TRAFFIC_GATE_OUT',
+                'GATE_OUT',
+                'DELIVERED_POD',
+                'DELIVERED',
+                'P06_CUSTOMS_CLEARANCE',
+                'P08_TRAFFIC_DELIVERY',
+            ]);
 
         if ($request->filled('channel')) {
             $query->where('customs_channel', $request->channel);
@@ -142,10 +147,6 @@ class TrafficWorkflowController extends Controller implements HasMiddleware
         ]);
 
         $shipment = Shipment::findOrFail($id);
-
-        if (!$shipment->do_is_released) {
-            return back()->with('error', 'DO belum dirilis! Kontainer tidak dapat keluar sebelum DO sah dari pelayaran.');
-        }
 
         $explicitGateOutAt = !empty($validated['gate_out_at'])
             ? \Carbon\Carbon::parse($validated['gate_out_at'])

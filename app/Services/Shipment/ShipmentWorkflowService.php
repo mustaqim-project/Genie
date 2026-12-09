@@ -1172,12 +1172,34 @@ class ShipmentWorkflowService
             $doFilePath = $data['do_file_path'] ?? null;
         }
 
-        $shipment->update([
+        $downstreamStatuses = [
+            'TRAFFIC_SPPB',
+            'SPPB_RELEASED',
+            'TRAFFIC_HOLD',
+            'INSPECTION_CUSTOMS',
+            'STUFFING',
+            'GATE_IN_CY',
+            'NPE_ISSUED',
+            'VESSEL_DEPARTED',
+            'TRAFFIC_GATE_OUT',
+            'GATE_OUT',
+            'DELIVERED_POD',
+            'DELIVERED',
+            'P08_TRAFFIC_DELIVERY',
+            'INVOICED_P19',
+            'P09_COMPLETED',
+            'COMPLETED',
+        ];
+        $releaseUpdates = [
             'nomor_do' => $nomorDo,
             'do_expired_at' => Carbon::parse($doExpiredAt ?? now()->addDays(7)),
             'status_do' => 'DO_RELEASED',
-            'status_tahap' => 'DO_RELEASED', // Diteruskan ke Tim Traffic
-        ]);
+        ];
+        // Jangan memundurkan status_tahap apabila Tim Traffic sudah melangkah lebih dulu secara paralel
+        if (!in_array((string) $shipment->status_tahap, $downstreamStatuses, true)) {
+            $releaseUpdates['status_tahap'] = 'DO_RELEASED';
+        }
+        $shipment->update($releaseUpdates);
 
         // Simpan / perbarui dokumen DO_ORIGINAL (buat otomatis bila slot belum ada agar file Valid DO tidak hilang)
         $ext = $doFilePath ? strtolower(pathinfo($doFilePath, PATHINFO_EXTENSION) ?: 'pdf') : 'pdf';
@@ -1273,10 +1295,16 @@ class ShipmentWorkflowService
             $updateData['catatan'] = $extra['traffic_notes'];
         }
 
+        $postGateOutStatuses = ['TRAFFIC_GATE_OUT', 'GATE_OUT', 'DELIVERED_POD', 'DELIVERED', 'INVOICED_P19', 'P09_COMPLETED', 'COMPLETED'];
+
         if (in_array($actionType, ['SPPB_UPDATE', 'SPPB_RELEASED'])) {
-            $updateData['status_tahap'] = 'TRAFFIC_SPPB';
+            if (!in_array((string) $shipment->status_tahap, $postGateOutStatuses, true)) {
+                $updateData['status_tahap'] = 'TRAFFIC_SPPB';
+            }
         } elseif ($actionType === 'INSPECTION_CUSTOMS' || $actionType === 'HOLD') {
-            $updateData['status_tahap'] = 'TRAFFIC_HOLD';
+            if (!in_array((string) $shipment->status_tahap, $postGateOutStatuses, true)) {
+                $updateData['status_tahap'] = 'TRAFFIC_HOLD';
+            }
             // Set 4 checklist langkah pemeriksaan awal
             $updateData['customs_hold_steps'] = [
                 ['name' => 'Kunjungan pemeriksa Bea Cukai', 'is_completed' => false],

@@ -259,32 +259,58 @@ class Bc20CompleteLifecycleTest extends TestCase
     }
 
     /**
-     * Test validasi: Gate Out DITOLAK jika DO belum dirilis oleh pelayaran
+     * Test paralel: Tim DO dan Tim Traffic berjalan bersamaan tanpa saling menunggu Rilis DO
      */
-    public function test_gate_out_is_rejected_if_do_is_not_released(): void
+    public function test_do_and_traffic_run_in_parallel_without_waiting_for_do_release(): void
     {
         $shipment = Shipment::create([
             'project_no' => Shipment::generateProjectNo(),
             'client_id' => $this->client->id,
             'shipping_vendor_id' => $this->vendor->id,
             'jenis_layanan' => 'IMPORT_BC20',
-            'nomor_bl_awb' => 'BL-UNRELEASED-001',
+            'nomor_bl_awb' => 'BL-PARALLEL-001',
             'status_tahap' => 'BILLING_ISSUED',
             'status_do' => 'PENDING_REQUEST',
             'nomor_do' => null, // DO belum rilis
         ]);
 
+        // 1. Shipment impor muncul bersamaan di Dashboard DO maupun Radar Traffic
+        $this->actingAs($this->operator)
+            ->get(route('core.do.index'))
+            ->assertOk()
+            ->assertSee($shipment->project_no);
+
+        $this->actingAs($this->operator)
+            ->get(route('core.traffic.index'))
+            ->assertOk()
+            ->assertSee($shipment->project_no)
+            ->assertSee('PARALEL (DO PROSES)')
+            ->assertDontSee('Wajib rilis DO terlebih dahulu');
+
+        // 2. Tim Traffic dapat mengeksekusi Gate Out secara paralel walau DO belum dirilis di sistem
         $response = $this->actingAs($this->operator)
             ->post(route('core.traffic.gate-out', $shipment->id), [
                 'truck_plate_number' => 'B 1234 XYZ',
-                'driver_name' => 'Supir Belum Sah',
-                'surat_jalan_number' => 'SJ-FAIL-001',
+                'driver_name' => 'Supir Paralel',
+                'surat_jalan_number' => 'SJ-PAR-001',
             ]);
 
-        $response->assertSessionHas('error');
-        $this->assertStringContainsString('DO belum dirilis', session('error'));
+        $response->assertSessionHas('success');
         $shipment->refresh();
-        $this->assertNotEquals('GATE_OUT', $shipment->status_tahap);
+        $this->assertEquals('GATE_OUT', $shipment->status_tahap);
+
+        // 3. Ketika Tim DO menyusul mencatat Rilis DO secara paralel, status Traffic tidak mundur ke DO_RELEASED
+        $this->actingAs($this->operator)
+            ->post(route('core.do.release-do', $shipment->id), [
+                'do_number' => 'DO-PAR-2026-099',
+                'do_expired_at' => now()->addDays(7)->format('Y-m-d'),
+            ])
+            ->assertSessionHas('success');
+
+        $shipment->refresh();
+        $this->assertEquals('DO-PAR-2026-099', $shipment->nomor_do);
+        $this->assertEquals('DO_RELEASED', $shipment->status_do);
+        $this->assertEquals('GATE_OUT', $shipment->status_tahap);
     }
 
     /**

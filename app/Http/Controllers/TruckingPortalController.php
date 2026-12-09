@@ -71,7 +71,7 @@ class TruckingPortalController extends Controller
             'driver_phone' => $validated['driver_phone'],
             'truck_plate_number' => strtoupper($validated['truck_plate_number']),
         ];
-        if ($eventType === 'GATE_OUT' && $shipment->do_is_released) {
+        if ($eventType === 'GATE_OUT') {
             $shipUpdates['gate_out_at'] = $shipment->gate_out_at ?? now();
             $shipUpdates['status_tahap'] = 'GATE_OUT';
         } elseif ($eventType === 'POD_DELIVERED') {

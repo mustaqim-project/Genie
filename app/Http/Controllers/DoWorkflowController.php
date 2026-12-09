@@ -56,10 +56,19 @@ class DoWorkflowController extends Controller implements HasMiddleware
             'DO_RELEASED',
             'P07_DO_RELEASE',
             'TRAFFIC_SPPB',
+            'SPPB_RELEASED',
             'TRAFFIC_HOLD',
+            'INSPECTION_CUSTOMS',
+            'STUFFING',
+            'GATE_IN_CY',
+            'VESSEL_DEPARTED',
             'TRAFFIC_GATE_OUT',
+            'GATE_OUT',
             'NPE_ISSUED',
             'DELIVERED_POD',
+            'DELIVERED',
+            'P06_CUSTOMS_CLEARANCE',
+            'P08_TRAFFIC_DELIVERY',
         ];
 
         $query = Shipment::with(['client.shippingAccounts', 'shippingVendor', 'ceisaDocument', 'doDocuments', 'doPaymentRequests', 'doExtensions', 'stepLogs'])

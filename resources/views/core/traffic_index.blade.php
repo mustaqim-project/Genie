@@ -279,12 +279,12 @@
                                 @if($shp->do_is_released)
                                     <span class="text-[#248A3D] dark:text-[#30D158] font-bold font-mono text-[11px] flex items-center gap-1">
                                         <i data-lucide="check" class="w-3.5 h-3.5"></i>
-                                        <span>RILIS ({{ $shp->do_number }})</span>
+                                        <span>RILIS ({{ $shp->do_number ?: 'DO Valid' }})</span>
                                     </span>
                                 @else
-                                    <span class="text-[#FF3B30] font-bold font-mono text-[11px] flex items-center gap-1">
-                                        <i data-lucide="x" class="w-3.5 h-3.5"></i>
-                                        <span>BELUM RILIS</span>
+                                    <span class="text-amber-600 dark:text-amber-400 font-semibold font-mono text-[11px] flex items-center gap-1" title="Tim DO &amp; Traffic berjalan paralel tanpa saling mengunci">
+                                        <i data-lucide="clock" class="w-3.5 h-3.5"></i>
+                                        <span>PARALEL (DO PROSES)</span>
                                     </span>
                                 @endif
                             </td>
@@ -325,8 +325,7 @@
                                                 data-client="{{ $shp->client->name ?? '' }}"
                                                 data-vendor="{{ $shp->trucking_vendor_name ?? '' }}"
                                                 onclick="openGateOutModalFromBtn(this)"
-                                                {{ !$shp->do_is_released ? 'disabled title="Wajib rilis DO terlebih dahulu"' : '' }}
-                                                class="btn-apple-filled !h-8 !px-3 !text-[11px] {{ !$shp->do_is_released ? 'opacity-40 cursor-not-allowed' : '' }}">
+                                                class="btn-apple-filled !h-8 !px-3 !text-[11px] cursor-pointer">
                                             <i data-lucide="truck" class="w-3.5 h-3.5"></i>
                                             <span>Pilih Trucking &amp; Gate Out</span>
                                         </button>
