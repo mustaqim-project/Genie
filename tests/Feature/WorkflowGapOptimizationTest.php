@@ -1162,8 +1162,9 @@ class WorkflowGapOptimizationTest extends TestCase
         $mcpRel = $mcpTool->execute(['shipment_id' => $shipment->id, 'action' => 'release_do', 'nomor_do' => 'DO-MCP-99']);
         $this->assertSame('DO_RELEASED', $mcpRel['status_do']);
 
-        // PDF Surat Permohonan DO harus memakai nomor kontainer asli, bukan dummy MSKU-9182740
+        // PDF Surat Permohonan DO harus memakai nomor kontainer asli & tidak boleh merender modal edit template saat mode isPdf=true
         $pdfHtml = view('pdf.do_request', ['shipment' => $shipment->fresh(['client', 'shippingVendor']), 'isPdf' => true])->render();
+        $this->assertStringNotContainsString('Konfigurasi Template & Kalimat Surat DO', $pdfHtml);
         $this->assertStringContainsString('TEMU-8877665', $pdfHtml);
         $this->assertStringNotContainsString('MSKU-9182740', $pdfHtml);
     }

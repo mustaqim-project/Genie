@@ -638,7 +638,7 @@
             <!-- Keterangan Kolom 33 PIB (Form E / Fasilitas & Persyaratan) -->
             <div class="p-3 rounded-xl bg-slate-50 dark:bg-white/[0.04] border border-black/[0.05] dark:border-white/10 space-y-2 text-xs">
                 <div class="flex flex-wrap items-center justify-between gap-2">
-                    <label for="barang_modal_col33" class="font-bold text-slate-700 dark:text-slate-200">Kolom 33 PIB — Keterangan Fasilitas / Form E &amp; No. Urut</label>
+                    <label for="barang_modal_col33" class="font-bold text-slate-700 dark:text-slate-200">Keterangan Fasilitas / Form E &amp; No. Urut</label>
                     <button type="button"
                             @click="barangForm.keterangan_fasilitas = buildDefaultKolom33(barangForm)"
                             class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 text-[11px] font-semibold cursor-pointer transition-colors">

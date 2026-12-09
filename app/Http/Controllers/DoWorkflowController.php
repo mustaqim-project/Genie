@@ -256,7 +256,7 @@ class DoWorkflowController extends Controller implements HasMiddleware
 
         // Kirim tepat 1 email resmi via Email Center (jika akun DO aktif & recipient tersedia), fallback ke workflowService jika perlu
         $doAccount = EmailAccount::where('code', 'do')->where('is_active', true)->first();
-        $rawAttachments = $request->boolean('attach_do_letter', true)
+        $rawAttachments = $request->boolean('attach_do_letter', false)
             ? $this->buildDoRequestPdfAttachments($shipment, 'Surat_Permohonan_DO_')
             : [];
         $uploadedFiles = array_values(array_filter((array) $request->file('attachments', []), fn ($f) => $f instanceof \Illuminate\Http\UploadedFile && $f->isValid()));
@@ -1030,7 +1030,7 @@ class DoWorkflowController extends Controller implements HasMiddleware
                   . '<strong>Alasan:</strong> ' . e($validated['reason']) . '</p>'
                   . '<p>Mohon dapat mengirimkan invoice biaya perpanjangan DO beserta nomor rekening resmi pelayaran.</p>';
 
-            $extAttachments = $request->boolean('attach_extension_letter', true)
+            $extAttachments = $request->boolean('attach_extension_letter', false)
                 ? $this->buildDoRequestPdfAttachments($shipment, "Surat_Perpanjangan_DO_Ke{$nextNo}_")
                 : [];
             $extUploads = array_values(array_filter((array) $request->file('attachments', []), fn ($f) => $f instanceof \Illuminate\Http\UploadedFile && $f->isValid()));
@@ -1190,7 +1190,7 @@ class DoWorkflowController extends Controller implements HasMiddleware
     protected function buildDoRequestPdfAttachments(Shipment $shipment, string $filenamePrefix = 'Surat_Permohonan_DO_'): array
     {
         try {
-            $doPdf = Pdf::loadView('pdf.do_request', compact('shipment'))->setPaper('a4')->output();
+            $doPdf = Pdf::loadView('pdf.do_request', ['shipment' => $shipment, 'isPdf' => true])->setPaper('a4')->output();
 
             return [[
                 'filename' => $filenamePrefix . ($shipment->project_no ?: 'doc') . '.pdf',

@@ -253,6 +253,7 @@ class DoReleaseAndDemurrageTest extends TestCase
 
         $msg = EmailMessage::where('email_account_id', $doAccount->id)->latest('created_at')->first();
         $this->assertNotNull($msg);
+        $this->assertSame(0, $msg->attachments()->count());
         $this->assertEquals(['ops@one-line.com'], $msg->to_addresses);
         $this->assertEquals([
             'finance@agungtrans.co.id',

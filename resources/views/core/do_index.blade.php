@@ -654,7 +654,8 @@
                                 <span>Attachment File Email (Multi-File)</span>
                             </label>
                             <label class="inline-flex items-center gap-2 text-[12px] font-medium text-slate-700 dark:text-slate-200 cursor-pointer">
-                                <input type="checkbox" id="do_email_attach_pdf" name="attach_do_letter" value="1" checked onchange="refreshDoEmailPreview()" class="rounded border-slate-300 text-[#0284c7] focus:ring-[#0284c7]">
+                                <input type="hidden" name="attach_do_letter" value="0">
+                                <input type="checkbox" id="do_email_attach_pdf" name="attach_do_letter" value="1" onchange="refreshDoEmailPreview()" class="rounded border-slate-300 text-[#0284c7] focus:ring-[#0284c7]">
                                 <span>Lampirkan PDF Surat Permohonan Rilis DO</span>
                             </label>
                         </div>
@@ -1062,7 +1063,8 @@
                         <div class="flex flex-wrap items-center justify-between gap-2">
                             <label for="do_ext_attachments" class="block font-semibold text-[12px] text-slate-800 dark:text-slate-200">Lampiran Tambahan (Multi-File)</label>
                             <label class="inline-flex items-center gap-2 text-xs font-medium text-slate-700 dark:text-slate-200 cursor-pointer">
-                                <input type="checkbox" name="attach_extension_letter" value="1" checked class="rounded border-slate-300 text-[#0284c7]">
+                                <input type="hidden" name="attach_extension_letter" value="0">
+                                <input type="checkbox" id="do_ext_attach_pdf" name="attach_extension_letter" value="1" class="rounded border-slate-300 text-[#0284c7]">
                                 <span>Lampirkan PDF Surat Perpanjangan DO</span>
                             </label>
                         </div>
@@ -1304,7 +1306,7 @@ function refreshDoEmailPreview() {
     const hdrVal = document.getElementById('do_email_header')?.value || '';
     const bodyVal = document.getElementById('do_email_body')?.value || '';
     const ftrVal = document.getElementById('do_email_footer')?.value || '';
-    const attachPdf = document.getElementById('do_email_attach_pdf')?.checked ?? true;
+    const attachPdf = document.getElementById('do_email_attach_pdf')?.checked ?? false;
     const files = Array.from(document.getElementById('do_email_attachments')?.files || []);
 
     const prevTo = document.getElementById('do_prev_to');
@@ -1352,6 +1354,8 @@ function openDoEmailModalWithPayload(payload) {
     if (ccInput) ccInput.value = '';
     const bccInput = document.getElementById('do_email_bcc');
     if (bccInput) bccInput.value = '';
+    const attachPdfEl = document.getElementById('do_email_attach_pdf');
+    if (attachPdfEl) attachPdfEl.checked = false;
     const fileInput = document.getElementById('do_email_attachments');
     if (fileInput) {
         fileInput.value = '';
