@@ -419,7 +419,7 @@ class ShipmentWorkflowService
                 $norm = (string) ($entry['norm'] ?? '');
                 $isDir = (bool) ($entry['is_dir'] ?? false);
 
-                if ($norm === '' || $isDir || str_starts_with($norm, '__MACOSX/')) {
+                if ($norm === '' || $isDir || str_contains($norm, '__MACOSX/')) {
                     continue;
                 }
                 if (str_contains($norm, '..') || str_starts_with($norm, '/') || preg_match('/^[A-Za-z]:/', $norm)) {
@@ -428,7 +428,12 @@ class ShipmentWorkflowService
 
                 $name = (string) ($entry['base_name'] ?? basename($norm));
                 $ext = (string) ($entry['ext'] ?? strtolower(pathinfo($name, PATHINFO_EXTENSION)));
-                if ($name === '' || str_starts_with($name, '.') || !array_key_exists($ext, DocumentUploadGuard::ALLOWED_DOCUMENT_MIMES)) {
+                if (
+                    $name === ''
+                    || str_starts_with($name, '.')
+                    || in_array(strtolower($name), ['thumbs.db', 'desktop.ini'], true)
+                    || !array_key_exists($ext, DocumentUploadGuard::ALLOWED_DOCUMENT_MIMES)
+                ) {
                     continue;
                 }
 
@@ -467,7 +472,7 @@ class ShipmentWorkflowService
 
                 $text = $this->extractionService->extractTextFromFile($resolvedEntry);
                 $detected = $this->extractionService->classifyBundleFile($name, $text);
-                $shortCode = strtoupper((string) ($userClassifications[$name] ?? $detected['doc_type']));
+                $shortCode = strtoupper((string) ($userClassifications[$norm] ?? $userClassifications[$name] ?? $detected['doc_type']));
                 $targetSlot = $docCodeMap[$shortCode] ?? 'ETC';
 
                 $uploadedProxy = new \Illuminate\Http\UploadedFile(

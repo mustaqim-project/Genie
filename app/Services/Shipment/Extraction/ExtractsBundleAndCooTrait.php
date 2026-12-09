@@ -216,7 +216,12 @@ trait ExtractsBundleAndCooTrait
                             }
                             $norm = $entryItem['norm'];
                             $baseName = $entryItem['base_name'];
-                            if (str_starts_with($norm, '__MACOSX/') || str_starts_with($baseName, '._') || str_starts_with($baseName, '.')) {
+                            if (
+                                str_contains($norm, '__MACOSX/')
+                                || str_starts_with($baseName, '._')
+                                || str_starts_with($baseName, '.')
+                                || in_array(strtolower($baseName), ['thumbs.db', 'desktop.ini'], true)
+                            ) {
                                 continue;
                             }
                             $subExt = $entryItem['ext'];
@@ -246,14 +251,14 @@ trait ExtractsBundleAndCooTrait
                             $extractedRes = $this->extractTextAndPages($extractedPath);
                             $text = $extractedRes['text'];
                             $subMime = (string) (@mime_content_type($extractedPath) ?: 'application/octet-stream');
-                            $classified = $this->classifyBundleFile($subName, $text, $key);
+                            $classified = $this->classifyBundleFile($subName, $text, is_numeric($key) || str_starts_with((string) $key, 'bundle_files') || str_starts_with((string) $key, 'documents') ? null : $key);
                             $isEmptyText = !empty($extractedRes['is_empty_text']);
                             $isImg = in_array($subExt, ['jpg', 'jpeg', 'png', 'webp', 'bmp'], true) || $isEmptyText;
                             if ($isEmptyText || (in_array($subExt, ['jpg', 'jpeg', 'png', 'webp', 'bmp'], true) && empty($extractedRes['ocr_used']))) {
                                 $hasImageOnly = true;
                             }
                             $fileNames[] = $subName;
-                            $combinedText .= "\n--- FILE: {$subName} ({$classified['doc_type']}) ---\n" . $text;
+                            $combinedText .= "\n--- FILE: {$norm} ({$classified['doc_type']}) ---\n" . $text;
                             $pdfPageUrls = ($includeVisionImages && $subExt === 'pdf' && (!empty($extractedRes['needs_vision_render']) || $isEmptyText || !empty($extractedRes['ocr_used'])))
                                 ? $this->renderPdfPagesAsDataUrls($extractedPath, 4)
                                 : [];
@@ -262,6 +267,7 @@ trait ExtractsBundleAndCooTrait
                                 : ($pdfPageUrls[0] ?? null);
                             $filesData[] = [
                                 'filename' => $subName,
+                                'zip_path' => $norm,
                                 'name' => $subName,
                                 'mime_type' => $subMime,
                                 'doc_type' => $classified['doc_type'],
@@ -273,6 +279,8 @@ trait ExtractsBundleAndCooTrait
                             ];
                             $bundleFilesDetected[] = array_merge($classified, [
                                 'filename' => $subName,
+                                'zip_path' => $norm,
+                                'folder_path' => str_contains($norm, '/') ? trim(dirname($norm), './') : '',
                                 'extension' => $subExt,
                                 'text_length' => $isEmptyText ? 0 : strlen(trim($text)),
                                 'is_image_only' => $isImg,

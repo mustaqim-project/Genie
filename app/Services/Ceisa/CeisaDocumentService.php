@@ -671,15 +671,16 @@ class CeisaDocumentService
      */
     /**
      * Pembaca entri ZIP yang kompatibel di semua runtime PHP (ZipArchive atau Pure-PHP Central Directory / gzinflate fallback).
-     * Menerapkan proteksi Zip-Slip, kedalaman subdirektori (maks 2 tingkat), nested ZIP, ukuran total & rasio kompresi.
+     * Menerapkan proteksi Zip-Slip, kedalaman subdirektori aman (default maks 10 tingkat), nested ZIP, ukuran total & rasio kompresi.
      *
-     * @return array<int, array{name:string,norm:string,base_name:string,ext:string,is_dir:bool,size:int,bytes:string}>
+     * @return array<int, array{index:int,name:string,norm:string,base_name:string,ext:string,is_dir:bool,size:int,bytes:string}>
      */
     public static function readZipEntriesSafe(
         string $zipPath,
         int $maxEntries = 500,
         int $maxUncompressed = 2147483648,
-        float $maxRatio = 100.0
+        float $maxRatio = 100.0,
+        int $maxFolderDepth = 10
     ): array {
         if (!@is_file($zipPath) || (@filesize($zipPath) ?: 0) < 22) {
             throw new \InvalidArgumentException('File arsip ZIP tidak valid atau rusak.');
@@ -707,14 +708,30 @@ class CeisaDocumentService
                         throw new \InvalidArgumentException("Zip Security Error: Path traversal tidak diizinkan ({$name}).");
                     }
                     $parts = array_values(array_filter(explode('/', rtrim($norm, '/')), fn ($p) => $p !== ''));
-                    $isDir = str_ends_with($norm, '/');
-                    if (($isDir && count($parts) > 2) || (!$isDir && count($parts) > 3)) {
-                        throw new \InvalidArgumentException("Zip Security Error: Kedalaman subdirektori melebihi batas maksimal 2 tingkat ({$name}).");
+                    $baseName = $parts !== [] ? (string) end($parts) : basename($norm);
+                    if (
+                        in_array('__MACOSX', $parts, true)
+                        || str_starts_with($baseName, '._')
+                        || in_array(strtolower($baseName), ['.ds_store', 'thumbs.db', 'desktop.ini'], true)
+                    ) {
+                        continue;
                     }
-                    $baseName = basename($norm);
+                    $extAttr = (int) ($stat['external_attributes'] ?? 0);
+                    $statSize = (int) ($stat['size'] ?? 0);
+                    $isDir = str_ends_with($norm, '/')
+                        || ($statSize === 0 && !str_contains($baseName, '.') && ((($extAttr & 0x10) !== 0) || ((($extAttr >> 16) & 0x4000) !== 0)));
+                    $folderDepth = $isDir ? count($parts) : max(0, count($parts) - 1);
+                    if ($folderDepth > $maxFolderDepth) {
+                        throw new \InvalidArgumentException("Zip Security Error: Kedalaman subdirektori melebihi batas maksimal {$maxFolderDepth} tingkat ({$name}).");
+                    }
                     $ext = strtolower(pathinfo($baseName, PATHINFO_EXTENSION));
                     if (!$isDir && $ext === 'zip') {
                         throw new \InvalidArgumentException("Zip Security Error: Arsip ZIP bersarang tidak diizinkan ({$name}).");
+                    }
+                    $rawBytes = '';
+                    if (!$isDir) {
+                        $extracted = $zip->getFromIndex($i);
+                        $rawBytes = is_string($extracted) ? $extracted : '';
                     }
                     $entriesMeta[] = [
                         'index' => $i,
@@ -723,8 +740,8 @@ class CeisaDocumentService
                         'base_name' => $baseName,
                         'ext' => $ext,
                         'is_dir' => $isDir,
-                        'size' => (int) ($stat['size'] ?? 0),
-                        'bytes' => $isDir ? '' : (string) ($zip->getFromIndex($i) ?: ''),
+                        'size' => $statSize > 0 ? $statSize : strlen($rawBytes),
+                        'bytes' => $rawBytes,
                     ];
                 }
             } finally {
@@ -749,7 +766,6 @@ class CeisaDocumentService
             $idx = 0;
 
             while ($ptr + 46 <= $cdEnd && substr($data, $ptr, 4) === "PK\x01\x02" && $idx < $totalEntries) {
-                $cd = unpack('vmethod/Vcrc/VcompSize/VuncompSize/vnameLen/vextraLen/vcommentLen', substr($data, $ptr + 10, 16) . substr($data, $ptr + 28, 6));
                 $cdHdr = unpack('vmethod', substr($data, $ptr + 10, 2));
                 $cdSizes = unpack('VcompSize/VuncompSize/vnameLen/vextraLen/vcommentLen', substr($data, $ptr + 20, 14));
                 $lhOffset = (int) unpack('Voff', substr($data, $ptr + 42, 4))['off'];
@@ -770,11 +786,19 @@ class CeisaDocumentService
                     throw new \InvalidArgumentException("Zip Security Error: Path traversal tidak diizinkan ({$name}).");
                 }
                 $parts = array_values(array_filter(explode('/', rtrim($norm, '/')), fn ($p) => $p !== ''));
-                $isDir = str_ends_with($norm, '/');
-                if (($isDir && count($parts) > 2) || (!$isDir && count($parts) > 3)) {
-                    throw new \InvalidArgumentException("Zip Security Error: Kedalaman subdirektori melebihi batas maksimal 2 tingkat ({$name}).");
+                $baseName = $parts !== [] ? (string) end($parts) : basename($norm);
+                if (
+                    in_array('__MACOSX', $parts, true)
+                    || str_starts_with($baseName, '._')
+                    || in_array(strtolower($baseName), ['.ds_store', 'thumbs.db', 'desktop.ini'], true)
+                ) {
+                    continue;
                 }
-                $baseName = basename($norm);
+                $isDir = str_ends_with($norm, '/');
+                $folderDepth = $isDir ? count($parts) : max(0, count($parts) - 1);
+                if ($folderDepth > $maxFolderDepth) {
+                    throw new \InvalidArgumentException("Zip Security Error: Kedalaman subdirektori melebihi batas maksimal {$maxFolderDepth} tingkat ({$name}).");
+                }
                 $ext = strtolower(pathinfo($baseName, PATHINFO_EXTENSION));
                 if (!$isDir && $ext === 'zip') {
                     throw new \InvalidArgumentException("Zip Security Error: Arsip ZIP bersarang tidak diizinkan ({$name}).");
@@ -812,7 +836,7 @@ class CeisaDocumentService
 
         $totalUncompressed = array_sum(array_column($entriesMeta, 'size'));
         $compressionRatio = $compressedSize > 0 ? ($totalUncompressed / $compressedSize) : 0;
-        if ($totalUncompressed > $maxUncompressed || $compressionRatio > $maxRatio) {
+        if ($totalUncompressed > $maxUncompressed || ($totalUncompressed > 65536 && $compressionRatio > $maxRatio)) {
             throw new \InvalidArgumentException("Zip Bomb Terdeteksi: Rasio kompresi ({$compressionRatio}:1) atau ukuran melebihi batas aman.");
         }
 
@@ -826,7 +850,7 @@ class CeisaDocumentService
      */
     public static function extractSafeBundleZip(\Illuminate\Http\UploadedFile $zipFile, string $dirPrefix = 'genie_wiz_'): array
     {
-        $entries = self::readZipEntriesSafe($zipFile->getRealPath(), 50);
+        $entries = self::readZipEntriesSafe($zipFile->getRealPath(), 250);
 
         $tmpDir = sys_get_temp_dir() . DIRECTORY_SEPARATOR . $dirPrefix . uniqid('', true);
         if (!@mkdir($tmpDir, 0755, true) && !is_dir($tmpDir)) {

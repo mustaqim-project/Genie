@@ -336,9 +336,9 @@ class CorePpjkValidationAndBr03Test extends TestCase
             ->assertStatus(422)
             ->assertJsonPath('status', 'error');
 
-        // 3. Depth > 2 via parse-documents
+        // 3. Extreme depth > 10 levels via parse-documents (masih ditolak; folder normal <= 10 tingkat diizinkan)
         $deepZip = $this->makeZipUploadedFile('bundle_deep.zip', [
-            'a/b/c/deep.pdf' => '%PDF-1.4 deep',
+            'd1/d2/d3/d4/d5/d6/d7/d8/d9/d10/d11/deep.pdf' => '%PDF-1.4 deep',
         ]);
         $this->actingAs($this->docStaff)
             ->postJson(route('core.document.parse-documents'), [

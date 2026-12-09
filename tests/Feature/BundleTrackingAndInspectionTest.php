@@ -243,4 +243,92 @@ class BundleTrackingAndInspectionTest extends TestCase
 
         $this->assertEquals(1, ShipmentOperationCost::where('shipment_id', $shipment->id)->where('cost_category', 'BHDL')->count());
     }
+
+    public function test_zip_bundle_with_nested_folders_reads_all_files_on_parse_and_create_pib_peb(): void
+    {
+        Storage::fake('public');
+        Storage::fake('private');
+        Http::fake();
+
+        $client = Client::create([
+            'code' => 'CL-ZIPDIR-' . rand(100, 999),
+            'name' => 'PT Folder Zip Nusantara',
+            'npwp' => '03.456.789.0-123.000',
+            'address' => 'Kawasan Industri MM2100 Bekasi',
+            'nib' => '9876543210123',
+            'surat_kuasa_expired_at' => now()->addDays(90),
+            'is_active' => true,
+        ]);
+
+        $blText = "BILL OF LADING\nB/L NO: MAEU-DIR-889900\nVESSEL: MV MAERSK KALAMATA\nVOYAGE: 412S\nPORT OF LOADING: CNSHA\nPORT OF DISCHARGE: IDTPP\nCONSIGNEE: PT FOLDER ZIP NUSANTARA\nCONTAINER NO: MSKU1234567 40HC\nTOTAL PACKAGES: 50 CTN\nGROSS WEIGHT: 8500.00 KGS\n";
+        $invText = "COMMERCIAL INVOICE\nINVOICE NO: INV-DIR-2026-01\nCURRENCY: USD\nTOTAL CIF: USD 18,500.00\n";
+        $plCsv = "NO,DESCRIPTION,HS CODE,QTY,NET WEIGHT,GROSS WEIGHT,TOTAL FOB\n1,STAINLESS STEEL VALVE PART,8481.80.99,50,8000,8500,18500.00\n";
+        $cooText = "CERTIFICATE OF ORIGIN FORM E\nNO: E26889900\n";
+
+        $zipPath = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'bundle_folders_' . uniqid('', true) . '.zip';
+        $zip = new \ZipArchive();
+        $this->assertTrue($zip->open($zipPath, \ZipArchive::CREATE | \ZipArchive::OVERWRITE) === true);
+        // Folder bersarang > 2 tingkat + subfolder + sampah __MACOSX
+        $zip->addEmptyDir('Shipment_2026');
+        $zip->addEmptyDir('Shipment_2026/01_Shipping');
+        $zip->addEmptyDir('Shipment_2026/02_Finance/Invoice_Detail/Lampiran');
+        $zip->addFromString('Shipment_2026/01_Shipping/bill_of_lading.txt', $blText);
+        $zip->addFromString('Shipment_2026/02_Finance/Invoice_Detail/Lampiran/commercial_invoice.txt', $invText);
+        $zip->addFromString('Shipment_2026/03_Packing/packing_list.csv', $plCsv);
+        $zip->addFromString('Shipment_2026/04_COO/form_e_coo.txt', $cooText);
+        $zip->addFromString('__MACOSX/Shipment_2026/02_Finance/Invoice_Detail/._commercial_invoice.txt', 'MacOS junk');
+        $zip->close();
+
+        try {
+            // 1. Parse preview di Pilih Bundle Dokumen (Create PIB)
+            $zipUploadPreview = new UploadedFile($zipPath, 'dokumen_lengkap.zip', 'application/zip', null, true);
+            $previewResp = $this->actingAs($this->user)->postJson(route('core.document.parse-documents'), [
+                'client_id' => $client->id,
+                'use_ai' => '0',
+                'type' => 'IMPORT',
+                'bundle_files' => [$zipUploadPreview],
+            ]);
+
+            $previewResp->assertOk()
+                ->assertJsonPath('status', 'success')
+                ->assertJsonPath('data.bl_number', 'MAEU-DIR-889900');
+
+            $detectedFiles = collect($previewResp->json('data.bundle_files_detected'));
+            $this->assertCount(4, $detectedFiles);
+            $this->assertEquals(
+                ['BL', 'COO', 'INV', 'PL'],
+                $detectedFiles->pluck('doc_type')->sort()->values()->all()
+            );
+            $this->assertTrue($detectedFiles->contains('zip_path', 'Shipment_2026/02_Finance/Invoice_Detail/Lampiran/commercial_invoice.txt'));
+            $this->assertGreaterThanOrEqual(1, count($previewResp->json('data.items') ?? []));
+
+            // 2. Submit pembuatan proyek PIB dari ZIP berisi folder tersebut
+            $zipUploadStore = new UploadedFile($zipPath, 'dokumen_lengkap.zip', 'application/zip', null, true);
+            $storeResp = $this->actingAs($this->user)->post(route('core.document.store'), [
+                'client_id' => $client->id,
+                'use_ai' => '0',
+                'after_action' => 'fill_bc_form',
+                'type' => 'IMPORT',
+                'bundle_files' => [$zipUploadStore],
+                'bundle_classifications' => [
+                    'Shipment_2026/01_Shipping/bill_of_lading.txt' => 'BL',
+                    'Shipment_2026/02_Finance/Invoice_Detail/Lampiran/commercial_invoice.txt' => 'INV',
+                    'Shipment_2026/03_Packing/packing_list.csv' => 'PL',
+                    'Shipment_2026/04_COO/form_e_coo.txt' => 'COO',
+                ],
+            ]);
+
+            $storeResp->assertRedirect();
+            $shipment = Shipment::where('client_id', $client->id)->latest('created_at')->firstOrFail();
+            $this->assertSame('MAEU-DIR-889900', $shipment->nomor_bl_awb);
+
+            $storedNames = $shipment->documents()->whereNotNull('file_path')->pluck('nama_file')->all();
+            $this->assertContains('bill_of_lading.txt', $storedNames);
+            $this->assertContains('commercial_invoice.txt', $storedNames);
+            $this->assertContains('packing_list.csv', $storedNames);
+            $this->assertContains('form_e_coo.txt', $storedNames);
+        } finally {
+            @unlink($zipPath);
+        }
+    }
 }

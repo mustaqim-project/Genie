@@ -596,10 +596,14 @@ class WorkflowGapOptimizationTest extends TestCase
             'do_extension_id' => $ext->id,
         ]);
 
-        // Verifikasi view Tim DO & Laporan Divisi render bersih dengan data badge baru
+        // Verifikasi view Tim DO & Laporan Divisi render bersih tanpa tahapan Cek Akun Pelayaran & tanpa label Step pada menu
         $this->actingAs($this->operator)->get(route('core.do.index'))
             ->assertStatus(200)
-            ->assertSee('Akun Pelayaran OK')
+            ->assertDontSee('Cek Akun Pelayaran')
+            ->assertDontSee('(Step 2)')
+            ->assertDontSee('(Step 3)')
+            ->assertDontSee('(Step 5)')
+            ->assertDontSee('(Step 9)')
             ->assertSee('DO DIBAYAR CUSTOMER')
             ->assertSee('Extend #1: EXTENDED');
         $this->actingAs($this->operator)->get(route('reports.division.index'))->assertStatus(200);

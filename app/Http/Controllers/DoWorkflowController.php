@@ -339,10 +339,6 @@ class DoWorkflowController extends Controller implements HasMiddleware
 
         $ccNote = !empty($ccList) ? ' (CC: ' . implode(', ', $ccList) . ')' : '';
 
-        if (!$shipment->do_shipping_account_checked_at && $emailSent) {
-            session()->flash('warning', 'Pengingat SOP: Cek Akun Pelayaran Customer (Step 2) belum ditandai untuk proyek ini.');
-        }
-
         if ($emailSent) {
             return back()->with('success', "Email DO dikirim ke {$recipient}{$ccNote} untuk B/L {$shipment->nomor_bl_awb}. Status diperbarui ke DO_PROCESSING.");
         }
@@ -1073,7 +1069,7 @@ class DoWorkflowController extends Controller implements HasMiddleware
         try {
             $kpi = app(WorkflowStepKpiService::class);
             $actorId = $request->user()?->id ? (string) $request->user()->id : null;
-            $kpi->incrementRevision($shipment, ShipmentStepLog::TRACK_DO, 'DO_09_MONITOR_EXTEND', "Perpanjangan DO Ke-{$nextNo} diajukan — siklus kembali ke Step 3.", $actorId, false);
+            $kpi->incrementRevision($shipment, ShipmentStepLog::TRACK_DO, 'DO_09_MONITOR_EXTEND', "Perpanjangan DO Ke-{$nextNo} diajukan — siklus perpanjangan dimulai.", $actorId, false);
             $kpi->incrementRevision($shipment, ShipmentStepLog::TRACK_DO, 'DO_03_REQUEST_INV_DO', "Request invoice perpanjangan DO Ke-{$nextNo} ke pelayaran.", $actorId, true);
             if ($recipient === '' || $extEmailSent) {
                 $kpi->completeStep($shipment, ShipmentStepLog::TRACK_DO, 'DO_03_REQUEST_INV_DO', $actorId, "Permohonan invoice perpanjangan DO Ke-{$nextNo} terkirim/dicatat.", false);

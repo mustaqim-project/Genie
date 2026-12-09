@@ -62,7 +62,7 @@
                         Monitoring Masa Berlaku Valid DO &amp; Persiapan Perpanjangan DO
                     </h2>
                     <p class="text-[12px] text-slate-600 dark:text-slate-400 mt-0.5 leading-relaxed">
-                        Tanggal Valid DO wajib dicatat saat upload Valid DO agar tim siap mengajukan perpanjangan DO (kembali ke Step 3) sebelum masa berlaku habis.
+                        Tanggal Valid DO wajib dicatat saat upload Valid DO agar tim siap mengajukan perpanjangan DO sebelum masa berlaku habis.
                     </p>
                 </div>
             </div>
@@ -221,34 +221,6 @@
                             ];
                             $doEmailPayloadJson = htmlspecialchars(json_encode($doEmailPayload, JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8');
 
-                            $matchedShippingAcc = $shp->client?->shippingAccounts
-                                ? ($shp->client->shippingAccounts->firstWhere('shipping_vendor_id', $shp->shipping_vendor_id) ?? $shp->client->shippingAccounts->first())
-                                : null;
-                            $shippingAccStatus = $shp->do_shipping_account_status ?? $matchedShippingAcc?->account_status;
-                            $normalizedAccOption = match ($shippingAccStatus) {
-                                'ACTIVE', 'AVAILABLE' => 'AVAILABLE',
-                                'PENDING_REG', 'MISSING_NEED_REG' => 'MISSING_NEED_REG',
-                                'NOT_REQUIRED' => 'NOT_REQUIRED',
-                                default => 'AVAILABLE',
-                            };
-                            $shippingAccountPayload = [
-                                'id' => (string) $shp->id,
-                                'project_no' => (string) ($shp->project_no ?? '-'),
-                                'client_name' => (string) ($shp->client?->nama_perusahaan ?? $shp->client?->name ?? 'Klien'),
-                                'vendor_name' => (string) ($shp->shippingVendor?->name ?? ($shp->nama_kapal ?? 'Pelayaran')),
-                                'account_status' => $normalizedAccOption,
-                                'account_code' => (string) ($matchedShippingAcc?->account_code ?? ''),
-                                'account_email' => (string) ($matchedShippingAcc?->account_email ?? ''),
-                                'notes' => (string) ($matchedShippingAcc?->notes ?? ''),
-                                'existing_accounts' => ($shp->client?->shippingAccounts ?? collect())->map(fn ($acc) => [
-                                    'line' => (string) $acc->shipping_line_name,
-                                    'code' => (string) ($acc->account_code ?? '-'),
-                                    'email' => (string) ($acc->account_email ?? '-'),
-                                    'status' => (string) $acc->account_status,
-                                ])->values()->all(),
-                            ];
-                            $shippingAccountPayloadJson = htmlspecialchars(json_encode($shippingAccountPayload, JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8');
-
                             $extensionsSummary = ($shp->doExtensions ?? collect())->sortBy('extension_no')->map(fn ($ext) => [
                                 'id' => (string) $ext->id,
                                 'no' => (int) $ext->extension_no,
@@ -310,31 +282,6 @@
                                     <button type="button"
                                             onclick="openEtaModal('{{ $shp->id }}', '{{ $etaInputVal }}')"
                                             class="text-[12px] font-medium text-[#0284c7] dark:text-[#38bdf8] hover:underline whitespace-nowrap cursor-pointer">Edit ETA</button>
-                                </div>
-                                <div class="mt-2">
-                                    <button type="button"
-                                            data-shipping-account="{!! $shippingAccountPayloadJson !!}"
-                                            onclick="openShippingAccountModalFromBtn(this)"
-                                            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-medium cursor-pointer transition-colors whitespace-nowrap
-                                                {{ in_array($shippingAccStatus, ['AVAILABLE', 'ACTIVE', 'NOT_REQUIRED'], true)
-                                                    ? 'bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60'
-                                                    : (in_array($shippingAccStatus, ['MISSING_NEED_REG', 'PENDING_REG'], true)
-                                                        ? 'bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60'
-                                                        : 'bg-slate-100 text-slate-700 border border-slate-200 hover:bg-slate-200/70 dark:bg-white/10 dark:text-slate-200 dark:border-white/10') }}">
-                                        @if($shippingAccStatus === 'NOT_REQUIRED')
-                                            <i data-lucide="check" aria-hidden="true" class="w-3 h-3 shrink-0"></i>
-                                            <span>Tanpa Akun Khusus</span>
-                                        @elseif(in_array($shippingAccStatus, ['AVAILABLE', 'ACTIVE'], true))
-                                            <i data-lucide="check" aria-hidden="true" class="w-3 h-3 shrink-0"></i>
-                                            <span>Akun Pelayaran OK</span>
-                                        @elseif(in_array($shippingAccStatus, ['MISSING_NEED_REG', 'PENDING_REG'], true))
-                                            <i data-lucide="alert-circle" aria-hidden="true" class="w-3 h-3 shrink-0"></i>
-                                            <span>Akun Pelayaran: Daftar Baru</span>
-                                        @else
-                                            <i data-lucide="user-check" aria-hidden="true" class="w-3 h-3 shrink-0"></i>
-                                            <span>Cek Akun Pelayaran</span>
-                                        @endif
-                                    </button>
                                 </div>
                             </td>
                             @php
@@ -460,14 +407,6 @@
                                     @endif
 
                                     <x-action-menu :width="245" title="Opsi Dokumen DO">
-                                        <button type="button"
-                                                data-shipping-account="{!! $shippingAccountPayloadJson !!}"
-                                                onclick="openShippingAccountModalFromBtn(this)"
-                                                @click="open = false"
-                                                class="action-menu-item">
-                                            <i data-lucide="user-check" aria-hidden="true" class="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0"></i>
-                                            <span>Cek Akun Pelayaran (Step 2)</span>
-                                        </button>
                                         @if((!$shp->do_is_released && $shp->status_do !== 'DO_RELEASED') || $needsExtendAlert)
                                             <button type="button"
                                                     data-do-email="{!! $doEmailPayloadJson !!}"
@@ -475,7 +414,7 @@
                                                     @click="open = false"
                                                     class="action-menu-item text-[#0284c7] dark:text-[#38bdf8]">
                                                 <i data-lucide="mail" aria-hidden="true" class="w-3.5 h-3.5 shrink-0"></i>
-                                                <span>Email Request DO (Step 3)</span>
+                                                <span>Email Request DO</span>
                                             </button>
                                         @endif
                                         <button type="button"
@@ -484,7 +423,7 @@
                                                 @click="open = false"
                                                 class="action-menu-item">
                                             <i data-lucide="upload" aria-hidden="true" class="w-3.5 h-3.5 text-slate-500 shrink-0"></i>
-                                            <span>Upload Inv / Valid DO (Step 4 &amp; 7)</span>
+                                            <span>Upload Inv / Valid DO</span>
                                         </button>
                                         <button type="button"
                                                 data-do-payment="{!! $doPaymentPayloadJson !!}"
@@ -492,7 +431,7 @@
                                                 @click="open = false"
                                                 class="action-menu-item">
                                             <i data-lucide="wallet" aria-hidden="true" class="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0"></i>
-                                            <span>Req Bayar DO (Step 5)</span>
+                                            <span>Req Bayar DO</span>
                                         </button>
                                         @if(!$needsExtendAlert)
                                             <button type="button"
@@ -501,7 +440,7 @@
                                                     @click="open = false"
                                                     class="action-menu-item text-amber-700 dark:text-amber-400">
                                                 <i data-lucide="calendar-plus" aria-hidden="true" class="w-3.5 h-3.5 shrink-0"></i>
-                                                <span>Perpanjang DO (Step 9)</span>
+                                                <span>Perpanjang DO</span>
                                             </button>
                                         @endif
 
@@ -629,7 +568,7 @@
                 <input type="hidden" id="do_email_cc_hidden" name="cc_emails" value="">
 
                 <!-- Kolom Kiri: Editor Email Asli -->
-                <div class="xl:col-span-7 space-y-4">
+                <div class="xl:col-span-7 min-w-0 space-y-4">
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                         <div>
                             <label for="do_email_recipient" class="block font-semibold mb-1.5 text-[12px] text-slate-800 dark:text-slate-200">Kepada (To) *</label>
@@ -734,8 +673,8 @@
                 </div>
 
                 <!-- Kolom Kanan: Live Preview Email Seperti Email Asli -->
-                <div class="xl:col-span-5">
-                    <div class="sticky top-20 rounded-2xl border border-black/[0.08] dark:border-white/[0.1] bg-slate-50/70 dark:bg-[#141416] overflow-hidden">
+                <div class="xl:col-span-5 min-w-0">
+                    <div class="sticky top-24 rounded-2xl border border-black/[0.08] dark:border-white/[0.1] bg-slate-50/70 dark:bg-[#141416] overflow-hidden">
                         <div class="px-4 py-3 bg-white dark:bg-[#1C1C1E] border-b border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between">
                             <span class="text-xs font-semibold text-slate-800 dark:text-white flex items-center gap-1.5">
                                 <i data-lucide="eye" aria-hidden="true" class="w-3.5 h-3.5 text-[#0284c7] shrink-0"></i>
@@ -838,10 +777,10 @@
                         <label for="do_docs_category" class="block font-semibold mb-1.5 text-[12px] text-slate-800 dark:text-slate-200">Kategori Dokumen DO *</label>
                         <select id="do_docs_category" name="doc_category" onchange="toggleDoDocsCategoryFields()"
                                 class="w-full min-h-[40px] px-3 py-2 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-[12px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
-                            <option value="INVOICE_DO">Invoice DO Pelayaran (Step 4)</option>
-                            <option value="VALID_DO">Valid DO Resmi (Step 7)</option>
-                            <option value="EXTENSION_INVOICE">Invoice Perpanjangan DO (Step 9 &rarr; Step 4)</option>
-                            <option value="EXTENSION_DO">Valid DO Perpanjangan (Step 9 &rarr; Step 7)</option>
+                            <option value="INVOICE_DO">Invoice DO Pelayaran</option>
+                            <option value="VALID_DO">Valid DO Resmi</option>
+                            <option value="EXTENSION_INVOICE">Invoice Perpanjangan DO</option>
+                            <option value="EXTENSION_DO">Valid DO Perpanjangan</option>
                             <option value="OTHER">Dokumen Pendukung Lainnya</option>
                         </select>
                     </div>
@@ -920,7 +859,7 @@
                 <div id="do_pay_client_notice" class="hidden rounded-xl bg-indigo-50/80 dark:bg-indigo-950/35 border border-indigo-200 dark:border-indigo-800/60 p-4 text-xs text-indigo-900 dark:text-indigo-200 space-y-3">
                     <div class="font-semibold flex items-center gap-1.5">
                         <i data-lucide="info" aria-hidden="true" class="w-4 h-4 shrink-0 text-indigo-600 dark:text-indigo-300"></i>
-                        <span>Remark Pembayaran Customer &amp; Pengiriman Email (Step 5)</span>
+                        <span>Remark Pembayaran Customer &amp; Pengiriman Email</span>
                     </div>
                     <p class="text-[12px] leading-relaxed">
                         Sistem otomatis memberi remark <strong>DO DIBAYAR LANGSUNG OLEH CUSTOMER</strong> di sistem &amp; email, mengirim email beserta lampiran Invoice DO <strong>To Customer</strong>, dan <strong>CC Finance</strong> agar tidak tercatat sebagai beban talangan perusahaan.
@@ -963,7 +902,7 @@
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                        <label for="do_pay_existing_doc" class="block font-semibold mb-1.5 text-[12px] text-slate-800 dark:text-slate-200">Pilih Invoice DO Tersimpan (Step 4)</label>
+                        <label for="do_pay_existing_doc" class="block font-semibold mb-1.5 text-[12px] text-slate-800 dark:text-slate-200">Pilih Invoice DO Tersimpan</label>
                         <select id="do_pay_existing_doc" name="existing_do_document_id"
                                 class="w-full min-h-[40px] px-3 py-2 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
                             <option value="">-- Atau Upload File Baru di Samping --</option>
@@ -1036,77 +975,7 @@
     </div>
 </div>
 
-<!-- Modal 6: Cek Akun Pelayaran Customer (Step 2 Tim DO) -->
-<div id="modal-do-shipping-account" role="dialog" aria-modal="true" aria-labelledby="modal-do-shipping-account-title" class="hidden fixed inset-0 z-[200] flex items-stretch justify-stretch p-0">
-    <div onclick="closeDoModal('modal-do-shipping-account')" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
-    <div class="relative z-10 w-full min-h-[100dvh] max-h-[100dvh] overflow-y-auto bg-white dark:bg-[#1C1C1E] text-[13px] flex flex-col">
-        <div class="sticky top-0 z-10 bg-white/95 dark:bg-[#1C1C1E]/95 backdrop-blur-md border-b border-black/[0.08] dark:border-white/[0.1] px-5 sm:px-8 py-4">
-            <div class="max-w-3xl mx-auto w-full flex items-center justify-between gap-3">
-                <div class="flex items-center gap-3 min-w-0">
-                    <div class="w-9 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
-                        <i data-lucide="user-check" aria-hidden="true" class="w-4 h-4"></i>
-                    </div>
-                    <div class="min-w-0">
-                        <h3 id="modal-do-shipping-account-title" class="text-[16px] font-semibold text-slate-900 dark:text-white truncate">Cek Akun Pelayaran Customer (Step 2)</h3>
-                        <p class="text-[12px] text-slate-500 dark:text-slate-400 mt-0.5 truncate">
-                            Proyek: <span id="do_acc_proj" class="font-mono font-semibold text-[#0284c7] dark:text-[#38bdf8]">-</span> &middot;
-                            Customer: <span id="do_acc_client" class="font-medium text-slate-700 dark:text-slate-200">-</span>
-                        </p>
-                    </div>
-                </div>
-                <button type="button" onclick="closeDoModal('modal-do-shipping-account')" aria-label="Tutup dialog" class="btn-apple-gray !min-h-[36px] !px-3 !text-xs shrink-0 whitespace-nowrap cursor-pointer">
-                    <i data-lucide="x" aria-hidden="true" class="w-4 h-4 shrink-0"></i>
-                    <span>Tutup</span>
-                </button>
-            </div>
-        </div>
-        <div class="flex-1 w-full px-5 sm:px-8 py-6 pb-28 sm:pb-10">
-            <div class="max-w-3xl mx-auto w-full space-y-5">
-                <div id="do_acc_existing_list" class="space-y-1.5 empty:hidden"></div>
-                <form id="form-do-shipping-account" action="" method="POST" class="space-y-4">
-                    @csrf
-                    <div>
-                        <label for="do_acc_status" class="block font-semibold mb-1.5 text-[12px] text-slate-800 dark:text-slate-200">Hasil Cek Ketersediaan Akun Pelayaran *</label>
-                        <select id="do_acc_status" name="account_status" required
-                                class="w-full min-h-[40px] px-3 py-2 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
-                            <option value="AVAILABLE">Tersedia / Aktif — Customer Sudah Terdaftar di Portal Pelayaran</option>
-                            <option value="MISSING_NEED_REG">Belum Ada — Perlu Registrasi / Pembuatan Akun Baru</option>
-                            <option value="NOT_REQUIRED">Tidak Perlu Akun Khusus Pelayaran</option>
-                        </select>
-                    </div>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div>
-                            <label for="do_acc_line" class="block font-semibold mb-1.5 text-[12px] text-slate-800 dark:text-slate-200">Nama Pelayaran *</label>
-                            <input type="text" id="do_acc_line" name="shipping_line_name" required placeholder="Maersk / MSC / CMA CGM"
-                                   class="w-full min-h-[40px] px-3 py-2 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
-                        </div>
-                        <div>
-                            <label for="do_acc_code" class="block font-semibold mb-1.5 text-[12px] text-slate-800 dark:text-slate-200">Kode / Username Akun Pelayaran</label>
-                            <input type="text" id="do_acc_code" name="account_code" placeholder="ID Portal Pelayaran"
-                                   class="w-full min-h-[40px] px-3 py-2 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white font-mono text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
-                        </div>
-                    </div>
-                    <div>
-                        <label for="do_acc_email" class="block font-semibold mb-1.5 text-[12px] text-slate-800 dark:text-slate-200">Email Terdaftar di Pelayaran</label>
-                        <input type="email" id="do_acc_email" name="account_email" placeholder="account@customer.co.id"
-                               class="w-full min-h-[40px] px-3 py-2 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white font-mono text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
-                    </div>
-                    <div>
-                        <label for="do_acc_notes" class="block font-semibold mb-1.5 text-[12px] text-slate-800 dark:text-slate-200">Catatan Verifikasi / Tindak Lanjut</label>
-                        <input type="text" id="do_acc_notes" name="notes" placeholder="Catatan registrasi atau akun aktif"
-                               class="w-full min-h-[40px] px-3 py-2 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
-                    </div>
-                    <div class="flex items-center justify-end gap-2.5 pt-4 border-t border-black/[0.06] dark:border-white/[0.08]">
-                        <button type="button" onclick="closeDoModal('modal-do-shipping-account')" class="btn-apple-gray !min-h-[40px] !px-4 whitespace-nowrap cursor-pointer">Batal</button>
-                        <button type="submit" class="btn-apple-filled !min-h-[40px] !px-5 whitespace-nowrap cursor-pointer">Simpan Hasil Cek Akun</button>
-                    </div>
-                </form>
-            </div>
-        </div>
-    </div>
-</div>
-
-<!-- Modal 7: Perpanjangan DO (Step 9 Tim DO) -->
+<!-- Modal 6: Perpanjangan DO -->
 <div id="modal-do-extension" role="dialog" aria-modal="true" aria-labelledby="modal-do-extension-title" class="hidden fixed inset-0 z-[200] flex items-stretch justify-stretch p-0">
     <div onclick="closeDoModal('modal-do-extension')" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
     <div class="relative z-10 w-full min-h-[100dvh] max-h-[100dvh] overflow-y-auto bg-white dark:bg-[#1C1C1E] text-[13px] flex flex-col">
@@ -1117,7 +986,7 @@
                         <i data-lucide="calendar-plus" aria-hidden="true" class="w-4 h-4"></i>
                     </div>
                     <div class="min-w-0">
-                        <h3 id="modal-do-extension-title" class="text-[16px] font-semibold text-slate-900 dark:text-white truncate">Perpanjangan Masa Berlaku DO (Step 9)</h3>
+                        <h3 id="modal-do-extension-title" class="text-[16px] font-semibold text-slate-900 dark:text-white truncate">Perpanjangan Masa Berlaku DO</h3>
                         <p class="text-[12px] text-slate-500 dark:text-slate-400 mt-0.5 truncate">
                             Proyek: <span id="do_ext_proj" class="font-mono font-semibold text-[#0284c7] dark:text-[#38bdf8]">-</span> &middot;
                             Expired DO Saat Ini: <span id="do_ext_current_exp" class="font-mono font-semibold text-amber-700 dark:text-amber-300 tabular-nums">-</span>
@@ -1134,12 +1003,12 @@
         <div class="flex-1 w-full px-5 sm:px-8 py-6 pb-28 sm:pb-10">
             <div class="max-w-5xl mx-auto w-full space-y-5">
                 <div class="rounded-xl bg-sky-50/80 dark:bg-sky-950/30 border border-sky-200 dark:border-sky-800/60 p-3.5 text-[12px] text-sky-900 dark:text-sky-100 space-y-1">
-                    <div class="font-semibold">Alur Siklus Perpanjangan DO (Kembali ke Step 3):</div>
+                    <div class="font-semibold">Alur Siklus Perpanjangan DO:</div>
                     <div class="leading-relaxed">
-                        <span class="font-mono font-semibold">Step 3:</span> Kirim ulang email permohonan perpanjangan ke pelayaran &rarr;
-                        <span class="font-mono font-semibold">Step 4:</span> Upload invoice perpanjangan &rarr;
-                        <span class="font-mono font-semibold">Step 5-6:</span> Req &amp; tunggu pembayaran Finance/Customer &rarr;
-                        <span class="font-mono font-semibold">Step 7-8:</span> Upload Valid DO &amp; tgl valid baru.
+                        Kirim ulang email permohonan perpanjangan ke pelayaran &rarr;
+                        Upload invoice perpanjangan &rarr;
+                        Ajukan &amp; tunggu pembayaran Finance/Customer &rarr;
+                        Upload Valid DO &amp; tanggal berlaku baru.
                     </div>
                 </div>
 
@@ -1230,7 +1099,6 @@ const DO_MODAL_IDS = [
     'modal-do-eta',
     'modal-do-docs',
     'modal-do-payment',
-    'modal-do-shipping-account',
     'modal-do-extension',
 ];
 
@@ -1689,49 +1557,6 @@ function openDoPaymentModalFromBtn(btn) {
     if (!raw) return;
     const payload = JSON.parse(raw);
     openDoPaymentModal(payload.id, payload.vendor_name || '', payload);
-}
-
-function openShippingAccountModalFromBtn(btn) {
-    const raw = btn.getAttribute('data-shipping-account');
-    if (!raw) return;
-    const p = JSON.parse(raw);
-
-    document.getElementById('form-do-shipping-account').action = `/core/do/${p.id}/check-shipping-account`;
-    document.getElementById('do_acc_proj').textContent = p.project_no || '-';
-    document.getElementById('do_acc_client').textContent = p.client_name || '-';
-    document.getElementById('do_acc_status').value = p.account_status || 'AVAILABLE';
-    document.getElementById('do_acc_line').value = p.vendor_name || '';
-    document.getElementById('do_acc_code').value = p.account_code || '';
-    document.getElementById('do_acc_email').value = p.account_email || '';
-    document.getElementById('do_acc_notes').value = p.notes || '';
-
-    const listEl = document.getElementById('do_acc_existing_list');
-    if (listEl) {
-        listEl.replaceChildren();
-        const accounts = Array.isArray(p.existing_accounts) ? p.existing_accounts : [];
-        if (accounts.length > 0) {
-            const heading = document.createElement('div');
-            heading.className = 'text-[11px] font-bold text-slate-600 dark:text-slate-300';
-            heading.textContent = 'Akun Pelayaran Tersimpan Milik Customer Ini:';
-            listEl.appendChild(heading);
-
-            accounts.forEach((acc) => {
-                const row = document.createElement('div');
-                row.className = 'flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 rounded-lg bg-black/[0.03] dark:bg-white/[0.04] text-[11px]';
-                const left = document.createElement('span');
-                left.className = 'font-medium';
-                left.textContent = `${acc.line} (${acc.code}) — ${acc.email}`;
-                const right = document.createElement('span');
-                right.className = 'font-mono font-bold text-[#0284c7]';
-                right.textContent = acc.status;
-                row.appendChild(left);
-                row.appendChild(right);
-                listEl.appendChild(row);
-            });
-        }
-    }
-
-    document.getElementById('modal-do-shipping-account').classList.remove('hidden');
 }
 
 function openDoExtensionModalFromBtn(btn) {
