@@ -78,6 +78,14 @@ class DoWorkflowController extends Controller implements HasMiddleware
             }
         }
 
+        $applyDoReleasedScope = static function ($q): void {
+            $q->where('status_do', 'DO_RELEASED')
+                ->orWhere('status_tahap', 'DO_RELEASED')
+                ->orWhere(function ($nq) {
+                    $nq->whereNotNull('nomor_do')->where('nomor_do', '!=', '');
+                });
+        };
+
         if ($request->filled('valid_do_status')) {
             $validStatus = strtolower(trim((string) $request->valid_do_status));
             if ($validStatus === 'expired') {
@@ -89,10 +97,7 @@ class DoWorkflowController extends Controller implements HasMiddleware
                     ->where('do_expired_at', '<=', now()->addDays(3))
                     ->whereNotIn('status_tahap', ['TRAFFIC_GATE_OUT', 'DELIVERED_POD']);
             } elseif ($validStatus === 'missing_date') {
-                $query->where(function ($q) {
-                    $q->where('status_do', 'DO_RELEASED')
-                        ->orWhere('do_is_released', true);
-                })
+                $query->where($applyDoReleasedScope)
                     ->whereNull('do_expired_at')
                     ->whereNotIn('status_tahap', ['TRAFFIC_GATE_OUT', 'DELIVERED_POD']);
             }
@@ -112,7 +117,7 @@ class DoWorkflowController extends Controller implements HasMiddleware
             'expired_count' => (clone $monitoringBase)->whereNotNull('do_expired_at')->where('do_expired_at', '<', now())->count(),
             'critical_count' => (clone $monitoringBase)->whereNotNull('do_expired_at')->where('do_expired_at', '>=', now())->where('do_expired_at', '<=', now()->addDay())->count(),
             'warning_count' => (clone $monitoringBase)->whereNotNull('do_expired_at')->where('do_expired_at', '>', now()->addDay())->where('do_expired_at', '<=', now()->addDays(3))->count(),
-            'missing_date_count' => (clone $monitoringBase)->where(fn ($q) => $q->where('status_do', 'DO_RELEASED')->orWhere('do_is_released', true))->whereNull('do_expired_at')->count(),
+            'missing_date_count' => (clone $monitoringBase)->where($applyDoReleasedScope)->whereNull('do_expired_at')->count(),
         ];
 
         $expiringDoAlerts = (clone $monitoringBase)

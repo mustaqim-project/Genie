@@ -24,6 +24,7 @@ use App\Services\Email\EmailAccountService;
 use App\Services\Shipment\ShipmentWorkflowService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
@@ -907,7 +908,27 @@ class WorkflowGapOptimizationTest extends TestCase
             'do_expired_at' => $expSafeAt->format('Y-m-d\TH:i'),
         ])->assertRedirect()->assertSessionHas('success');
 
+        // Shipment DO Released tanpa tanggal do_expired_at wajib terhitung di missing_date_count dan bebas kolom virtual do_is_released pada SQL
+        $this->actingAs($this->operator)->post(route('core.document.store'), [
+            'client_id' => $client->id,
+            'shipping_vendor_id' => $this->vendor->id,
+            'type' => 'IMPORT',
+            'bl_number' => 'BL-MISSING-DO-DATE-03',
+        ])->assertRedirect();
+        $missingDateShipment = Shipment::where('nomor_bl_awb', 'BL-MISSING-DO-DATE-03')->firstOrFail();
+        $missingDateShipment->update([
+            'status_do' => 'DO_RELEASED',
+            'status_tahap' => 'DO_RELEASED',
+            'nomor_do' => 'DO-NODATE-003',
+            'do_expired_at' => null,
+        ]);
+
         // Dashboard DO wajib menampilkan tanggal Valid DO, alert kritis <= 24j, serta filter valid_do_status
+        $executedSql = [];
+        DB::listen(static function ($query) use (&$executedSql): void {
+            $executedSql[] = $query->sql;
+        });
+
         $resDash = $this->actingAs($this->operator)->get(route('core.do.index'));
         $resDash->assertStatus(200)
             ->assertSee('Monitoring Masa Berlaku Valid DO')
@@ -915,6 +936,18 @@ class WorkflowGapOptimizationTest extends TestCase
             ->assertSee('Valid DO s/d ' . $expCriticalAt->format('d/m/Y H:i'))
             ->assertSee('KRITIS')
             ->assertSee('id="do_docs_expired_at"', false);
+
+        $this->assertGreaterThanOrEqual(1, (int) ($resDash->viewData('validDoSummary')['missing_date_count'] ?? 0));
+
+        $resMissingFilter = $this->actingAs($this->operator)->get(route('core.do.index', ['valid_do_status' => 'missing_date']));
+        $resMissingFilter->assertStatus(200);
+        $missingIds = $resMissingFilter->viewData('shipments')->pluck('id')->all();
+        $this->assertContains($missingDateShipment->id, $missingIds);
+        $this->assertNotContains($safeShipment->id, $missingIds);
+
+        foreach ($executedSql as $sql) {
+            $this->assertStringNotContainsString('do_is_released', strtolower($sql));
+        }
 
         $resExpiringFilter = $this->actingAs($this->operator)->get(route('core.do.index', ['valid_do_status' => 'expiring']));
         $resExpiringFilter->assertStatus(200);
