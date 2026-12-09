@@ -251,9 +251,75 @@ window.bc20WizardManager = function bc20WizardManager() {
                 kode_fasilitas_ppn: '1',
                 kode_fasilitas_pph: '1',
                 barang_dokumen: [],
+                keterangan_fasilitas: this.buildDefaultKolom33({ pernyataan_lartas: 'NON', kode_fasilitas_bm: '1', barang_dokumen: [] }),
                 hs_info: ''
             });
             this.$nextTick(() => { if (window.lucide) window.lucide.createIcons(); });
+        },
+
+        getFormEDocument(linkedDocs = []) {
+            const docs = Array.isArray(this.w?.dokumen) ? this.w.dokumen : [];
+            const linkedSeris = (Array.isArray(linkedDocs) ? linkedDocs : [])
+                .map(d => Number(d?.seriDokumen ?? d))
+                .filter(n => n > 0);
+            if (linkedSeris.length > 0) {
+                const matched = docs.find((d, idx) => String(d?.kodeDokumen || '').trim() === '861' && linkedSeris.includes(Number(d?.seriDokumen || (idx + 1))));
+                if (matched) {
+                    const seri = Number(matched.seriDokumen || (docs.indexOf(matched) + 1));
+                    return { ...matched, seriDokumen: seri };
+                }
+            }
+            const idx861 = docs.findIndex(d => String(d?.kodeDokumen || '').trim() === '861');
+            if (idx861 !== -1) {
+                const d = docs[idx861];
+                return { ...d, seriDokumen: Number(d?.seriDokumen || (idx861 + 1)) };
+            }
+            return null;
+        },
+
+        buildDefaultKolom33(item = {}) {
+            const formE = this.getFormEDocument(item?.barang_dokumen || []);
+            if (formE) {
+                const seri = formE.seriDokumen || 1;
+                const no = String(formE.nomorDokumen || '').trim();
+                return (no && no !== '-')
+                    ? `- PREFERENSI TARIF IMPORTASI ASEAN-CHINA (ACFTA) - FORM E NO. ${no} (${seri})`
+                    : `- PREFERENSI TARIF IMPORTASI ASEAN-CHINA (ACFTA) - FORM E (${seri})`;
+            }
+            if (String(item?.kode_fasilitas_bm || '1') === '4') {
+                return '- PREFERENSI TARIF IMPORTASI ASEAN-CHINA (ACFTA)';
+            }
+            if (String(item?.pernyataan_lartas || 'NON').toUpperCase() === 'LARTAS') {
+                return '- WAJIB PEMENUHAN LARTAS';
+            }
+            return '-';
+        },
+
+        syncKolom33FromFormE(forceOverwrite = false) {
+            const formE = this.getFormEDocument();
+            if (forceOverwrite && !formE) {
+                this.showToast('Dokumen Form E / SKA (kode 861) belum ada pada daftar Dokumen Pelengkap. Tambahkan atau perbarui kode 861 terlebih dahulu.', 'warning');
+                return;
+            }
+            let updated = 0;
+            (this.w.barang || []).forEach((item) => {
+                const cur = String(item.keterangan_fasilitas || '').trim();
+                const isDefaultOrEmpty = cur === '' || cur === '-' || cur.toUpperCase().includes('ACFTA') || cur.toUpperCase().includes('FORM E');
+                if (forceOverwrite || isDefaultOrEmpty) {
+                    item.keterangan_fasilitas = this.buildDefaultKolom33(item);
+                    updated++;
+                }
+            });
+            if (this.barangModalOpen && this.barangForm) {
+                const curModal = String(this.barangForm.keterangan_fasilitas || '').trim();
+                if (forceOverwrite || curModal === '' || curModal === '-' || curModal.toUpperCase().includes('ACFTA') || curModal.toUpperCase().includes('FORM E')) {
+                    this.barangForm.keterangan_fasilitas = this.buildDefaultKolom33(this.barangForm);
+                }
+            }
+            if (forceOverwrite && formE) {
+                const labelNo = formE.nomorDokumen && formE.nomorDokumen !== '-' ? `No. ${formE.nomorDokumen} ` : '';
+                this.showToast(`Kolom 33 untuk ${updated} barang disesuaikan dengan Form E ${labelNo}(Seri #${formE.seriDokumen}).`);
+            }
         },
 
         setPreviewIndex(idx) {
@@ -743,10 +809,12 @@ window.bc20WizardManager = function bc20WizardManager() {
                         kode_fasilitas_ppn: '1',
                         kode_fasilitas_pph: '1',
                         barang_dokumen: [],
+                        keterangan_fasilitas: it.keterangan_fasilitas || this.buildDefaultKolom33({ pernyataan_lartas: it.has_lartas ? 'LARTAS' : 'NON', kode_fasilitas_bm: '1', barang_dokumen: [] }),
                         hs_info: it.hs_legal_basis || it.pos_tarif_desc || ''
                     };
                 });
             }
+            this.syncKolom33FromFormE(false);
 
             this.recalculatePungutan(false);
             if (this.showPreview && this.pdfMode === 'canvas') {
@@ -942,6 +1010,9 @@ window.bc20WizardManager = function bc20WizardManager() {
                 this.w.dokumen[this.editingDocIndex] = Object.assign({}, this.docForm, { seriDokumen: this.editingDocIndex + 1 });
             }
             this.renumberDocs();
+            if (String(this.docForm?.kodeDokumen || '') === '861') {
+                this.syncKolom33FromFormE(false);
+            }
             if (syncedUploadData) {
                 this.applyExtractedSyncData(syncedUploadData);
             }
@@ -1369,7 +1440,9 @@ window.bc20WizardManager = function bc20WizardManager() {
                     netto: parseFloat(this.w.transaksi.netto || 1), bruto: parseFloat(this.w.transaksi.bruto || 1),
                     fob: parseFloat(this.w.transaksi.fob || 100),
                     tarif_bm: 0, tarif_ppn: 11, tarif_pph: 2.5,
-                    kode_fasilitas_bm: '1', kode_fasilitas_ppn: '1', kode_fasilitas_pph: '1', hs_info: ''
+                    kode_fasilitas_bm: '1', kode_fasilitas_ppn: '1', kode_fasilitas_pph: '1',
+                    keterangan_fasilitas: this.buildDefaultKolom33({ pernyataan_lartas: 'NON', kode_fasilitas_bm: '1', barang_dokumen: [] }),
+                    hs_info: ''
                 }];
             }
         },
@@ -1387,7 +1460,9 @@ window.bc20WizardManager = function bc20WizardManager() {
                 jumlah: 1, satuan: 'PCE', satuan_cipl: '', jumlah_kemasan: 1, kemasan: 'CT', netto: 100, bruto: 110, fob: 1000,
                 tarif_bm: 0, tarif_ppn: 11, tarif_pph: 2.5,
                 kode_fasilitas_bm: '1', kode_fasilitas_ppn: '1', kode_fasilitas_pph: '1',
-                barang_dokumen: [], hs_info: ''
+                barang_dokumen: [],
+                keterangan_fasilitas: this.buildDefaultKolom33({ pernyataan_lartas: 'NON', kode_fasilitas_bm: '1', barang_dokumen: [] }),
+                hs_info: ''
             };
             this.barangModalOpen = true;
         },
@@ -1680,6 +1755,7 @@ window.bc20WizardManager = function bc20WizardManager() {
                     kode_fasilitas_ppn: '1',
                     kode_fasilitas_pph: '1',
                     barang_dokumen: [],
+                    keterangan_fasilitas: this.buildDefaultKolom33({ pernyataan_lartas: 'NON', kode_fasilitas_bm: '1', barang_dokumen: [] }),
                     hs_info: ''
                 });
             }

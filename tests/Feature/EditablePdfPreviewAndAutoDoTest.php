@@ -249,4 +249,157 @@ class EditablePdfPreviewAndAutoDoTest extends TestCase
             ->assertSee('x-model="w.entitas.eksportir_nama"', false)
             ->assertSee('x-model="w.pengangkut.tanggal_ekspor"', false);
     }
+
+    public function test_pib_column_33_syncs_with_form_e_and_is_editable_from_barang_tab_and_preview(): void
+    {
+        $bc20 = CeisaDocument::create([
+            'nomor_aju' => '00002004030020261209000011',
+            'jenis_dokumen' => '20',
+            'kode_kantor' => '040300',
+            'nama_kantor' => 'KPU BC Tanjung Priok',
+            'status' => 'DRAFT',
+            'kode_valuta' => 'USD',
+            'ndbm_kurs' => 16000,
+            'raw_payload' => \App\Services\Ceisa\DocumentBC20Service::buildPayload([
+                'nomor_aju' => '00002004030020261209000011',
+                'kode_kantor' => '040300',
+                'ndbm_kurs' => 16000,
+                'kode_valuta' => 'USD',
+                'fob' => 10000,
+                'freight' => 500,
+                'asuransi' => 50,
+                'bruto' => 1200,
+                'netto' => 1000,
+                'supplier_nama' => 'JIANGSU MATERIALS CO',
+                'supplier_negara' => 'CN',
+                'invoice_no' => 'INV-FE-001',
+                'invoice_date' => '2026-12-01',
+                'nama_sarana_pengangkut' => 'COSCO HOPE',
+                'pelabuhan_muat' => 'CNSHA',
+                'pelabuhan_bongkar' => 'IDTPP',
+                'dokumen' => [
+                    ['seriDokumen' => 1, 'kodeDokumen' => '380', 'nomorDokumen' => 'INV-FE-001', 'tanggalDokumen' => '2026-12-01'],
+                    ['seriDokumen' => 2, 'kodeDokumen' => '705', 'nomorDokumen' => 'BL-FE-001', 'tanggalDokumen' => '2026-12-02'],
+                    ['seriDokumen' => 3, 'kodeDokumen' => '861', 'nomorDokumen' => 'E26889900', 'tanggalDokumen' => '2026-12-02'],
+                ],
+                'barang' => [[
+                    'hs_code' => '38244000',
+                    'uraian' => 'PCE CONCRETE ADMIXTURE',
+                    'jumlah' => 10,
+                    'satuan' => 'TNE',
+                    'netto' => 1000,
+                    'bruto' => 1200,
+                    'fob' => 10000,
+                    'tarif_bm' => 0,
+                    'kode_fasilitas_bm' => '4',
+                ]],
+            ]),
+        ]);
+
+        $shipment = Shipment::create([
+            'project_no' => 'SHP-FE-COL33-01',
+            'client_id' => $this->client->id,
+            'ceisa_document_id' => $bc20->id,
+            'jenis_layanan' => 'IMPORT_BC20',
+            'nomor_bl_awb' => 'BL-FE-001',
+            'status_tahap' => 'DRAFT_REVIEW',
+        ]);
+
+        // 1. Default Kolom 33 otomatis mengikuti Form E (861) No. E26889900 seri 3
+        $pdfDefaultHtml = $this->actingAs($this->admin)
+            ->get(route('pdf.pib', $shipment->id))
+            ->assertOk()
+            ->getContent();
+        $this->assertStringContainsString('FORM E NO. E26889900 (3)', $pdfDefaultHtml);
+
+        // 2. Halaman Edit PIB menyediakan editor Kolom 33 di Tab Barang & Preview PDF PIB
+        $this->actingAs($this->admin)
+            ->get(route('bc20.edit', $bc20->id))
+            ->assertOk()
+            ->assertSee('x-model="w.barang[item._origIdx].keterangan_fasilitas"', false)
+            ->assertSee('x-model="barangForm.keterangan_fasilitas"', false)
+            ->assertSee('x-model="item.keterangan_fasilitas"', false)
+            ->assertSee('Sesuaikan Kolom 33 (Form E)');
+
+        // 3. Simpan perubahan custom Kolom 33 via wizard_payload (dipakai Tab Barang & Preview)
+        $wizardPayload = [
+            'header' => ['kode_kantor' => '040300', 'pelabuhan_bongkar' => 'IDTPP'],
+            'entitas' => [
+                'importir_nama' => $this->client->name,
+                'importir_npwp' => $this->client->npwp,
+                'importir_alamat' => $this->client->address,
+                'supplier_nama' => 'JIANGSU MATERIALS CO',
+                'supplier_negara' => 'CN',
+            ],
+            'dokumen' => [
+                ['seriDokumen' => 1, 'kodeDokumen' => '380', 'nomorDokumen' => 'INV-FE-001', 'tanggalDokumen' => '2026-12-01'],
+                ['seriDokumen' => 2, 'kodeDokumen' => '705', 'nomorDokumen' => 'BL-FE-001', 'tanggalDokumen' => '2026-12-02'],
+                ['seriDokumen' => 3, 'kodeDokumen' => '861', 'nomorDokumen' => 'E26889900-REV', 'tanggalDokumen' => '2026-12-03'],
+            ],
+            'pengangkut' => [
+                'nama_sarana_pengangkut' => 'COSCO HOPE',
+                'pelabuhan_muat' => 'CNSHA',
+                'pelabuhan_bongkar' => 'IDTPP',
+            ],
+            'kemasan' => [['seriKemasan' => 1, 'kodeJenisKemasan' => 'PK', 'jumlahKemasan' => 10, 'merkKemasan' => '-']],
+            'transaksi' => [
+                'kode_valuta' => 'USD',
+                'ndbm_kurs' => 16000,
+                'fob' => 10000,
+                'freight' => 500,
+                'asuransi' => 50,
+                'bruto' => 1200,
+                'netto' => 1000,
+            ],
+            'barang' => [
+                [
+                    'seri' => 1,
+                    'hs_code' => '38244000',
+                    'uraian' => 'PCE CONCRETE ADMIXTURE',
+                    'negara_asal' => 'CN',
+                    'jumlah' => 10,
+                    'satuan' => 'TNE',
+                    'jumlah_kemasan' => 10,
+                    'kemasan' => 'PK',
+                    'netto' => 500,
+                    'bruto' => 600,
+                    'fob' => 5000,
+                    'tarif_bm' => 0,
+                    'kode_fasilitas_bm' => '4',
+                    'keterangan_fasilitas' => '- SKEMA ACFTA FORM E NO. E26889900-REV SERI 3 (EDIT MANUAL)',
+                ],
+                [
+                    'seri' => 2,
+                    'hs_code' => '38244000',
+                    'uraian' => 'PCE RETARDER ADMIXTURE',
+                    'negara_asal' => 'CN',
+                    'jumlah' => 10,
+                    'satuan' => 'TNE',
+                    'jumlah_kemasan' => 10,
+                    'kemasan' => 'PK',
+                    'netto' => 500,
+                    'bruto' => 600,
+                    'fob' => 5000,
+                    'tarif_bm' => 0,
+                    'kode_fasilitas_bm' => '4',
+                    'keterangan_fasilitas' => '',
+                ],
+            ],
+        ];
+
+        $this->actingAs($this->admin)
+            ->putJson(route('bc20.update', $bc20->id), [
+                'wizard_payload' => json_encode($wizardPayload),
+            ])
+            ->assertOk()
+            ->assertJson(['success' => true]);
+
+        $pdfUpdatedHtml = $this->actingAs($this->admin)
+            ->get(route('pdf.pib', $shipment->id))
+            ->assertOk()
+            ->getContent();
+
+        $this->assertStringContainsString('- SKEMA ACFTA FORM E NO. E26889900-REV SERI 3 (EDIT MANUAL)', $pdfUpdatedHtml);
+        $this->assertStringContainsString('FORM E NO. E26889900-REV (3)', $pdfUpdatedHtml);
+    }
 }

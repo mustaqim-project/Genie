@@ -108,6 +108,12 @@
                 <i data-lucide="plus" class="w-3.5 h-3.5"></i>
                 <span>Tambah Barang</span>
             </button>
+            <button type="button" @click="syncKolom33FromFormE(true)"
+                    class="px-3 py-1.5 rounded-xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50/80 dark:bg-emerald-950/30 hover:bg-emerald-100 text-emerald-800 dark:text-emerald-300 font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                    title="Sesuaikan otomatis isi Kolom 33 seluruh barang dengan dokumen Form E (861)">
+                <i data-lucide="file-badge" class="w-3.5 h-3.5 shrink-0"></i>
+                <span>Sesuaikan Kolom 33 (Form E)</span>
+            </button>
             <button type="button" @click="syncAllHsRates()" :disabled="syncingRates"
                     class="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] hover:bg-slate-50 text-slate-700 dark:text-slate-200 font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50">
                 <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-emerald-600" :class="syncingRates ? 'animate-spin' : ''"></i>
@@ -157,6 +163,7 @@
                     <th class="px-3 py-2.5">HS</th>
                     <th class="px-3 py-2.5 text-center">Lartas</th>
                     <th class="px-3 py-2.5">Uraian</th>
+                    <th class="px-3 py-2.5 min-w-[210px]">Kolom 33 (Form E / Fasilitas)</th>
                     <th class="px-3 py-2.5 text-center">Spesifikasi Lain</th>
                     <th class="px-3 py-2.5 text-right">Total Nilai</th>
                     <th class="px-3 py-2.5 text-right">NW</th>
@@ -207,6 +214,13 @@
                                     <span>Cek Rekomendasi HS</span>
                                 </button>
                             </div>
+                        </td>
+                        <td class="px-3 py-3 min-w-[210px]">
+                            <input type="text"
+                                   x-model="w.barang[item._origIdx].keterangan_fasilitas"
+                                   placeholder="- PREFERENSI TARIF ... / Form E"
+                                   aria-label="Keterangan Kolom 33 Form E / Fasilitas"
+                                   class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-800 dark:text-slate-100 text-[11px] font-mono focus:outline-none focus:ring-2 focus:ring-[#0284c7]/30 focus:border-[#0284c7]">
                         </td>
                         <td class="px-3 py-3 text-center text-slate-500 font-mono text-[11px]" x-text="item.spesifikasi || '-'"></td>
                         <td class="px-3 py-3 text-right font-mono font-bold tabular-nums text-slate-900 dark:text-white" x-text="formatDecimal(item.fob)"></td>
@@ -619,6 +633,22 @@
                         </select>
                     </div>
                 </div>
+            </div>
+
+            <!-- Keterangan Kolom 33 PIB (Form E / Fasilitas & Persyaratan) -->
+            <div class="p-3 rounded-xl bg-slate-50 dark:bg-white/[0.04] border border-black/[0.05] dark:border-white/10 space-y-2 text-xs">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <label for="barang_modal_col33" class="font-bold text-slate-700 dark:text-slate-200">Kolom 33 PIB — Keterangan Fasilitas / Form E &amp; No. Urut</label>
+                    <button type="button"
+                            @click="barangForm.keterangan_fasilitas = buildDefaultKolom33(barangForm)"
+                            class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 text-[11px] font-semibold cursor-pointer transition-colors">
+                        Sesuaikan Form E (861)
+                    </button>
+                </div>
+                <textarea id="barang_modal_col33" rows="2" x-model="barangForm.keterangan_fasilitas"
+                          placeholder="- PREFERENSI TARIF IMPORTASI ASEAN-CHINA (ACFTA) - FORM E NO. ... (Seri)"
+                          class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#1C1C1E] dark:text-white font-mono text-[11px] focus:outline-none focus:ring-2 focus:ring-[#0284c7]/30 focus:border-[#0284c7]"></textarea>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400">Otomatis mengacu ke dokumen Form E / SKA (kode 861) jika tersedia, dan dapat diedit bebas sesuai kebutuhan PIB.</p>
             </div>
 
             <!-- Penautan Dokumen Pelengkap / Fasilitas / Lartas untuk Seri Barang Ini -->

@@ -155,7 +155,16 @@
         '6' => 'LNS',
     ];
 
-    $buildRenderRow = static function (int $idx, ?array $pbRow, ?\App\Models\ShipmentItem $si, string $defaultNegara) use ($fasilitasLabelMap): array {
+    $pdfDokumenForCol33 = $payloadDocsRaw->isNotEmpty()
+        ? $payloadDocsRaw->values()->all()
+        : array_values(array_filter([
+            ['seriDokumen' => 1, 'kodeDokumen' => '705', 'nomorDokumen' => trim((string) ($shipment->nomor_bl_awb ?? '')), 'tanggalDokumen' => $shipment->bl_date?->format('Y-m-d') ?? ''],
+            ['seriDokumen' => 2, 'kodeDokumen' => '380', 'nomorDokumen' => trim((string) ($shipment->nomor_invoice ?? '')), 'tanggalDokumen' => $shipment->invoice_date?->format('Y-m-d') ?? ''],
+            ['seriDokumen' => 3, 'kodeDokumen' => '217', 'nomorDokumen' => trim((string) ($shipment->nomor_packing_list ?? '')), 'tanggalDokumen' => $shipment->invoice_date?->format('Y-m-d') ?? ''],
+            $cooShipDoc ? ['seriDokumen' => 4, 'kodeDokumen' => '861', 'nomorDokumen' => trim((string) ($cooShipDoc->nomor_dokumen ?? $cooShipDoc->nama_file ?? '')), 'tanggalDokumen' => $cooShipDoc->created_at?->format('Y-m-d') ?? ''] : null,
+        ]));
+
+    $buildRenderRow = static function (int $idx, ?array $pbRow, ?\App\Models\ShipmentItem $si, string $defaultNegara) use ($fasilitasLabelMap, $pdfDokumenForCol33): array {
         $seri = (int) ($pbRow['seriBarang'] ?? ($si?->nomor_urut ?? ($idx + 1)));
         $satUnit = strtoupper(trim((string) ($pbRow['kodeSatuanBarang'] ?? ($si?->satuan_barang ?? ($si?->jenis_kemasan ?: 'PCE')))));
         $satQty = (float) ($pbRow['jumlahSatuan'] ?? ($si?->jumlah_satuan ?? ($si?->jumlah_kemasan ?? 1)));
@@ -191,8 +200,14 @@
         $ppnInfo = $tarifMap['PPN'] ?? ['tarif' => (float) ($si?->tarif_ppn_persen ?? 11), 'persen' => 100.0, 'fas' => 'BYR'];
         $pphInfo = $tarifMap['PPH'] ?? ['tarif' => (float) ($si?->tarif_pph_persen ?? 2.5), 'persen' => 100.0, 'fas' => 'BYR'];
 
-        $hasAcfta = ($bmInfo['tarif'] == 0.0 || str_contains(strtolower((string) ($si?->hs_legal_basis ?? '')), 'acfta'));
         $lartasFlag = strtoupper((string) ($pbRow['pernyataanLartas'] ?? ''));
+        $isLartas = $lartasFlag === 'Y' || (bool) ($si?->has_lartas ?? false);
+        $col33Item = array_merge($pbRow ?? [], [
+            'pernyataanLartas' => $isLartas ? 'Y' : ($pbRow['pernyataanLartas'] ?? 'T'),
+            'hs_legal_basis' => $si?->hs_legal_basis ?? '',
+        ]);
+        $keterangan33 = \App\Services\Ceisa\DocumentBC20Service::resolveDefaultColumn33($col33Item, $pdfDokumenForCol33);
+        $hasAcfta = str_contains(strtoupper($keterangan33), 'ACFTA') || str_contains(strtoupper($keterangan33), 'FORM E');
         $kondisiRaw = strtoupper(trim((string) ($pbRow['kodeKondisiBarang'] ?? '1')));
         $kondisiLabel = match ($kondisiRaw) {
             '3', 'BUKAN BARU', 'BEKAS' => 'BUKAN BARU',
@@ -225,7 +240,8 @@
             'ppn' => $ppnInfo,
             'pph' => $pphInfo,
             'has_acfta' => $hasAcfta,
-            'is_lartas' => $lartasFlag === 'Y' || (bool) ($si?->has_lartas ?? false),
+            'keterangan_33' => $keterangan33,
+            'is_lartas' => $isLartas,
         ];
     };
 
@@ -828,7 +844,7 @@
                                             Kondisi Brg : {{ $r['kondisi'] }} &nbsp;|&nbsp; Negara : {{ $r['negara'] }}
                                         </span>
                                     </td>
-                                    <td>{{ $r['has_acfta'] ? '- PREFERENSI TARIF IMPORTASI ASEAN-CHINA (ACFTA) (4)' : ($r['is_lartas'] ? '- WAJIB PEMENUHAN LARTAS' : '-') }}</td>
+                                    <td style="font-size: 6.4pt;">{!! nl2br(e($r['keterangan_33'] ?: '-')) !!}</td>
                                     <td>
                                         BM {{ number_format($r['bm']['tarif'], 2) }}% {{ number_format($r['bm']['persen'], 0) }}% {{ $r['bm']['fas'] }}<br>
                                         PPH {{ number_format($r['pph']['tarif'], 2) }}% {{ number_format($r['pph']['persen'], 0) }}% {{ $r['pph']['fas'] }}<br>
@@ -1063,15 +1079,9 @@
                                     </span>
                                 </td>
                                 <td>
-                                    @if($r['has_acfta'])
-                                        <div style="font-size: 6.4pt;">
-                                            - PREFERENSI TARIF IMPORTASI ASEAN-CHINA (ACFTA) (4)
-                                        </div>
-                                    @elseif($r['is_lartas'])
-                                        <div style="font-size: 6.4pt;">- WAJIB PEMENUHAN LARTAS</div>
-                                    @else
-                                        -
-                                    @endif
+                                    <div style="font-size: 6.4pt;">
+                                        {!! nl2br(e($r['keterangan_33'] ?: '-')) !!}
+                                    </div>
                                 </td>
                                 <td>
                                     BM {{ number_format($r['bm']['tarif'], 2) }}% {{ number_format($r['bm']['persen'], 0) }}% {{ $r['bm']['fas'] }}<br>

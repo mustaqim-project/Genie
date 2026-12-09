@@ -213,6 +213,45 @@ class DocumentBC20Service
             $rawUraian = (string) ($item['uraian'] ?? ($item['uraian_barang'] ?? 'Barang Impor'));
             $sanitizedUraian = CustomsItemSanitizer::sanitizeUraianAndUnit($rawUraian, (string) $satuan);
 
+            $barangDocs = array_values((array) ($item['barangDokumen'] ?? ($item['barang_dokumen'] ?? [])));
+            $rawKeterangan33 = trim((string) ($item['keterangan_fasilitas'] ?? ($item['keteranganFasilitas'] ?? '')));
+            $formEDoc = self::findFormEDocument($data['dokumen'] ?? []);
+            if ($rawKeterangan33 === '') {
+                $itemForCol33 = [
+                    'kodeFasilitasBm' => $fasBm,
+                    'pernyataanLartas' => $lartasFlag,
+                    'barangDokumen' => $barangDocs,
+                    'tarifBm' => $tarifBm,
+                    'hs_legal_basis' => $item['hs_legal_basis'] ?? ($item['hs_info'] ?? ''),
+                ];
+                $rawKeterangan33 = self::resolveDefaultColumn33($itemForCol33, $data['dokumen'] ?? []);
+            }
+
+            // Jika Kolom 33 / fasilitas merujuk ke Form E / ACFTA dan dokumen 861 tersedia, pastikan seri Form E tertaut di barangDokumen
+            if (
+                $formEDoc !== null
+                && (
+                    $fasBm === '4'
+                    || str_contains(strtoupper($rawKeterangan33), 'FORM E')
+                    || str_contains(strtoupper($rawKeterangan33), 'ACFTA')
+                )
+            ) {
+                $formESeri = (string) $formEDoc['seriDokumen'];
+                $alreadyLinkedFormE = collect($barangDocs)->contains(
+                    fn ($bd) => (string) ($bd['seriDokumen'] ?? '') === $formESeri
+                );
+                if (!$alreadyLinkedFormE) {
+                    $barangDocs[] = [
+                        'seriDokumen' => (int) $formESeri,
+                        'seriIzin' => count($barangDocs) + 1,
+                        'seriBarang' => $seri,
+                        'kodeDokumen' => '861',
+                        'nomorDokumen' => $formEDoc['nomorDokumen'],
+                        'tanggalDokumen' => $formEDoc['tanggalDokumen'],
+                    ];
+                }
+            }
+
             $formattedBarang[] = [
                 'seriBarang' => $seri,
                 'groupBarang' => (int) ($item['group'] ?? ($item['groupBarang'] ?? 1)),
@@ -253,13 +292,14 @@ class DocumentBC20Service
                 'saldoAkhir' => $itemJumlah,
                 'pernyataanLartas' => $lartasFlag,
                 'lartasLabel' => $lartasFlag === 'Y' ? 'LARTAS' : 'NON',
+                'keteranganFasilitas' => $rawKeterangan33,
                 'persentaseImpor' => 100,
                 'metodePenentuanNilai' => $item['metode_nilai'] ?? 'Metode 1',
                 'alasanMetodePenentuanNilai' => null,
                 'statementPerbedaanHarga' => 'T',
                 'barangVd' => [],
                 'barangSpekKhusus' => [],
-                'barangDokumen' => $item['barangDokumen'] ?? ($item['barang_dokumen'] ?? []),
+                'barangDokumen' => $barangDocs,
                 'barangTarif' => [
                     [
                         'kodeJenisPungutan' => 'BM',
@@ -786,5 +826,96 @@ class DocumentBC20Service
                 'items_kemasan' => $sumBarangKemasan,
             ],
         ];
+    }
+
+    /**
+     * Cari dokumen Form E / SKA (kode 861) pada daftar dokumen PIB dan kembalikan seri + nomornya.
+     *
+     * @param  array<int, array<string, mixed>>  $dokumenList
+     * @return array{seriDokumen:int,kodeDokumen:string,nomorDokumen:string,tanggalDokumen:string}|null
+     */
+    public static function findFormEDocument(array $dokumenList, array $linkedBarangDokumen = []): ?array
+    {
+        $normalizedDocs = [];
+        foreach (array_values($dokumenList) as $idx => $doc) {
+            if (!is_array($doc)) {
+                continue;
+            }
+            $kode = trim((string) ($doc['kodeDokumen'] ?? ($doc['kode'] ?? '')));
+            $seri = (int) ($doc['seriDokumen'] ?? ($doc['no'] ?? ($idx + 1)));
+            $nomor = trim((string) ($doc['nomorDokumen'] ?? ($doc['nomor'] ?? '')));
+            $tanggal = trim((string) ($doc['tanggalDokumen'] ?? ($doc['tanggal'] ?? '')));
+            $normalizedDocs[] = [
+                'seriDokumen' => $seri,
+                'kodeDokumen' => $kode,
+                'nomorDokumen' => $nomor,
+                'tanggalDokumen' => $tanggal,
+            ];
+        }
+
+        if ($normalizedDocs === []) {
+            return null;
+        }
+
+        $linkedSeris = collect($linkedBarangDokumen)
+            ->map(fn ($bd) => (int) ($bd['seriDokumen'] ?? 0))
+            ->filter(fn ($s) => $s > 0)
+            ->all();
+
+        if ($linkedSeris !== []) {
+            foreach ($normalizedDocs as $nd) {
+                if ($nd['kodeDokumen'] === '861' && in_array($nd['seriDokumen'], $linkedSeris, true)) {
+                    return $nd;
+                }
+            }
+        }
+
+        foreach ($normalizedDocs as $nd) {
+            if ($nd['kodeDokumen'] === '861') {
+                return $nd;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Susun nilai default Kolom 33 PIB (Keterangan - Fasilitas & No. Urut) berdasarkan dokumen Form E (861) & Lartas.
+     *
+     * @param  array<string, mixed>  $item
+     * @param  array<int, array<string, mixed>>  $dokumenList
+     */
+    public static function resolveDefaultColumn33(array $item, array $dokumenList): string
+    {
+        $explicit = trim((string) ($item['keteranganFasilitas'] ?? ($item['keterangan_fasilitas'] ?? '')));
+        if ($explicit !== '') {
+            return $explicit;
+        }
+
+        $linkedDocs = array_values((array) ($item['barangDokumen'] ?? ($item['barang_dokumen'] ?? [])));
+        $formE = self::findFormEDocument($dokumenList, $linkedDocs);
+        if ($formE !== null) {
+            $seri = $formE['seriDokumen'];
+            $no = $formE['nomorDokumen'];
+            $hasValidNo = $no !== '' && $no !== '-';
+            return $hasValidNo
+                ? "- PREFERENSI TARIF IMPORTASI ASEAN-CHINA (ACFTA) - FORM E NO. {$no} ({$seri})"
+                : "- PREFERENSI TARIF IMPORTASI ASEAN-CHINA (ACFTA) - FORM E ({$seri})";
+        }
+
+        $tarifs = collect($item['barangTarif'] ?? [])->keyBy('kodeJenisPungutan');
+        $bmFas = (string) ($item['kodeFasilitasBm'] ?? ($item['kode_fasilitas_bm'] ?? ($tarifs->get('BM')['kodeFasilitasTarif'] ?? '1')));
+        $hsBasis = strtolower((string) ($item['hs_legal_basis'] ?? ''));
+        if ($bmFas === '4' || str_contains($hsBasis, 'acfta')) {
+            return '- PREFERENSI TARIF IMPORTASI ASEAN-CHINA (ACFTA)';
+        }
+
+        $lartasFlag = strtoupper(trim((string) ($item['pernyataanLartas'] ?? ($item['pernyataan_lartas'] ?? 'T'))));
+        $isLartas = in_array($lartasFlag, ['Y', 'YA', 'LARTAS', '1', 'TRUE'], true) || !empty($item['is_lartas']);
+        if ($isLartas) {
+            return '- WAJIB PEMENUHAN LARTAS';
+        }
+
+        return '-';
     }
 }

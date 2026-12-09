@@ -452,18 +452,22 @@
             <!-- Rincian Barang Impor -->
             <table>
                 <tr>
-                    <td colspan="12" class="band">
-                        <div class="flex items-center justify-between">
+                    <td colspan="13" class="band">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
                             <span>RINCIAN BARANG IMPOR (<span x-text="w.barang.length"></span> POS)</span>
-                            <button type="button" x-show="!isReadOnly" @click="addQuickBarangRow()" class="text-[9.5px] font-bold text-[#0284c7] hover:underline cursor-pointer">+ Tambah Barang</button>
+                            <div class="flex items-center gap-3" x-show="!isReadOnly">
+                                <button type="button" @click="syncKolom33FromFormE(true)" class="text-[9.5px] font-bold text-emerald-700 hover:underline cursor-pointer">Sesuaikan Kolom 33 (Form E)</button>
+                                <button type="button" @click="addQuickBarangRow()" class="text-[9.5px] font-bold text-[#0284c7] hover:underline cursor-pointer">+ Tambah Barang</button>
+                            </div>
                         </div>
                     </td>
                 </tr>
                 <tr class="bg-slate-100 text-[9.5px]">
-                    <th style="width: 30px;">No</th>
-                    <th style="width: 90px;">Pos Tarif HS</th>
-                    <th>Uraian Jenis Barang, Merek, Tipe</th>
-                    <th style="width: 45px;">Asal</th>
+                    <th style="width: 28px;">No</th>
+                    <th style="width: 82px;">Pos Tarif HS</th>
+                    <th>32. Uraian Jenis Barang, Merek, Tipe</th>
+                    <th style="width: 170px;">33. Keterangan (Form E / Fasilitas)</th>
+                    <th style="width: 42px;">Asal</th>
                     <th style="width: 60px;">Qty</th>
                     <th style="width: 52px;">Sat</th>
                     <th style="width: 65px;">Netto (Kg)</th>
@@ -483,6 +487,9 @@
                                 <input type="text" x-model="item.merk" :disabled="isReadOnly" placeholder="Merek" class="pdf-input text-[9.5px]">
                                 <input type="text" x-model="item.tipe" :disabled="isReadOnly" placeholder="Tipe" class="pdf-input text-[9.5px]">
                             </div>
+                        </td>
+                        <td>
+                            <textarea rows="2" x-model="item.keterangan_fasilitas" :disabled="isReadOnly" placeholder="- FORM E / Fasilitas" class="pdf-input font-mono text-[9px] leading-tight"></textarea>
                         </td>
                         <td><input type="text" x-model="item.negara_asal" :disabled="isReadOnly" class="pdf-input font-mono uppercase text-center" maxlength="2"></td>
                         <td><input type="number" step="any" x-model.number="item.jumlah" :disabled="isReadOnly" class="pdf-input font-mono text-right"></td>

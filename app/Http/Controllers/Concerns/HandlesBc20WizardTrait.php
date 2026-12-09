@@ -773,16 +773,21 @@ trait HandlesBc20WizardTrait
         $defaultPpnRate = \App\Models\TaxRule::activeRate('PPN_UMUM', null, 11.0);
         $fallbackNegaraAsal = strtoupper(trim((string) ($ePengirim['kodeNegara'] ?? '')));
 
-        $formattedBarang = array_values(array_map(function ($b, $idx) use ($defaultPpnRate, $fallbackNegaraAsal) {
+        $formattedBarang = array_values(array_map(function ($b, $idx) use ($defaultPpnRate, $fallbackNegaraAsal, $dokumenList) {
             $tarifs = collect($b['barangTarif'] ?? [])->keyBy('kodeJenisPungutan');
             $bm = $tarifs->get('BM', []);
             $ppn = $tarifs->get('PPN', []);
             $pph = $tarifs->get('PPH', []);
+            $ket33 = trim((string) ($b['keteranganFasilitas'] ?? ($b['keterangan_fasilitas'] ?? '')));
+            if ($ket33 === '') {
+                $ket33 = \App\Services\Ceisa\DocumentBC20Service::resolveDefaultColumn33($b, $dokumenList);
+            }
             return [
                 'seri' => (int) ($b['seriBarang'] ?? ($idx + 1)),
                 'group' => (int) ($b['groupBarang'] ?? ($b['group'] ?? 1)),
                 'hs_code' => (string) ($b['posTarif'] ?? ($b['hs_code'] ?? ($b['kodeHs'] ?? ''))),
                 'pernyataan_lartas' => (($b['pernyataanLartas'] ?? 'T') === 'Y' ? 'LARTAS' : 'NON'),
+                'keterangan_fasilitas' => $ket33,
                 'uraian' => (string) ($b['uraian'] ?? ($b['uraianBarang'] ?? '')),
                 'merk' => (string) ($b['merk'] ?? 'TANPA MEREK'),
                 'tipe' => (string) ($b['tipe'] ?? 'TANPA TIPE'),
