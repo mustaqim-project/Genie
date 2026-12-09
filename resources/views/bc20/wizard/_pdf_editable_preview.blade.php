@@ -488,8 +488,17 @@
                                 <input type="text" x-model="item.tipe" :disabled="isReadOnly" placeholder="Tipe" class="pdf-input text-[9.5px]">
                             </div>
                         </td>
-                        <td>
-                            <textarea rows="2" x-model="item.keterangan_fasilitas" :disabled="isReadOnly" placeholder="- FORM E / Fasilitas" class="pdf-input font-mono text-[9px] leading-tight"></textarea>
+                        <td class="space-y-1">
+                            <select x-show="!isReadOnly"
+                                    :value="getKolom33Preset(item)"
+                                    @change="applyKolom33Preset(item, $event.target.value)"
+                                    aria-label="Pilih Skema Kolom 33 Preview"
+                                    class="pdf-input text-[8.5px] font-semibold bg-slate-50">
+                                <template x-for="p in kolom33Presets" :key="'prev-col33-' + idx + '-' + p.key">
+                                    <option :value="p.key" x-text="p.label"></option>
+                                </template>
+                            </select>
+                            <textarea rows="2" x-model="item.keterangan_fasilitas" :disabled="isReadOnly" placeholder="- FORM E / ATIGA / LARTAS / Fasilitas" class="pdf-input font-mono text-[9px] leading-tight"></textarea>
                         </td>
                         <td><input type="text" x-model="item.negara_asal" :disabled="isReadOnly" class="pdf-input font-mono uppercase text-center" maxlength="2"></td>
                         <td><input type="number" step="any" x-model.number="item.jumlah" :disabled="isReadOnly" class="pdf-input font-mono text-right"></td>

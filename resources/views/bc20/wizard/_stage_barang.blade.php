@@ -215,10 +215,18 @@
                                 </button>
                             </div>
                         </td>
-                        <td class="px-3 py-3 min-w-[210px]">
+                        <td class="px-3 py-3 min-w-[235px] space-y-1">
+                            <select :value="getKolom33Preset(w.barang[item._origIdx])"
+                                    @change="applyKolom33Preset(w.barang[item._origIdx], $event.target.value)"
+                                    aria-label="Pilih Skema Fasilitas Kolom 33"
+                                    class="w-full px-2 py-1 rounded-md border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-[#1C1C1E] text-slate-700 dark:text-slate-200 text-[10px] font-semibold focus:outline-none focus:ring-1 focus:ring-[#0284c7]">
+                                <template x-for="p in kolom33Presets" :key="'tbl-col33-' + p.key">
+                                    <option :value="p.key" x-text="p.label"></option>
+                                </template>
+                            </select>
                             <input type="text"
                                    x-model="w.barang[item._origIdx].keterangan_fasilitas"
-                                   placeholder="- PREFERENSI TARIF ... / Form E"
+                                   placeholder="- PREFERENSI TARIF ... / Form E / Lartas"
                                    aria-label="Keterangan Kolom 33 Form E / Fasilitas"
                                    class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-800 dark:text-slate-100 text-[11px] font-mono focus:outline-none focus:ring-2 focus:ring-[#0284c7]/30 focus:border-[#0284c7]">
                         </td>
@@ -635,20 +643,30 @@
                 </div>
             </div>
 
-            <!-- Keterangan Kolom 33 PIB (Form E / Fasilitas & Persyaratan) -->
+            <!-- Keterangan Kolom 33 PIB (Multi-Skema FTA / Fasilitas / Lartas & No. Urut) -->
             <div class="p-3 rounded-xl bg-slate-50 dark:bg-white/[0.04] border border-black/[0.05] dark:border-white/10 space-y-2 text-xs">
                 <div class="flex flex-wrap items-center justify-between gap-2">
-                    <label for="barang_modal_col33" class="font-bold text-slate-700 dark:text-slate-200">Keterangan Fasilitas / Form E &amp; No. Urut</label>
-                    <button type="button"
-                            @click="barangForm.keterangan_fasilitas = buildDefaultKolom33(barangForm)"
-                            class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 text-[11px] font-semibold cursor-pointer transition-colors">
-                        Sesuaikan Form E (861)
-                    </button>
+                    <label for="barang_modal_col33" class="font-bold text-slate-700 dark:text-slate-200">Keterangan Fasilitas / SKA &amp; No. Urut (Kolom 33)</label>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <select :value="getKolom33Preset(barangForm)"
+                                @change="applyKolom33Preset(barangForm, $event.target.value)"
+                                aria-label="Pilih Skema Preset Kolom 33 Modal"
+                                class="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-white/15 bg-white dark:bg-[#1C1C1E] text-slate-700 dark:text-slate-200 text-[11px] font-semibold">
+                            <template x-for="p in kolom33Presets" :key="'mdl-col33-' + p.key">
+                                <option :value="p.key" x-text="p.label"></option>
+                            </template>
+                        </select>
+                        <button type="button"
+                                @click="barangForm.keterangan_fasilitas = buildDefaultKolom33(barangForm, 'AUTO')"
+                                class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 text-[11px] font-semibold cursor-pointer transition-colors">
+                            Auto-Deteksi (Dok / Negara)
+                        </button>
+                    </div>
                 </div>
                 <textarea id="barang_modal_col33" rows="2" x-model="barangForm.keterangan_fasilitas"
-                          placeholder="- PREFERENSI TARIF IMPORTASI ASEAN-CHINA (ACFTA) - FORM E NO. ... (Seri)"
+                          placeholder="- PREFERENSI TARIF IMPORTASI (ACFTA / ATIGA / AKFTA / IJEPA / LARTAS / SK 911)"
                           class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#1C1C1E] dark:text-white font-mono text-[11px] focus:outline-none focus:ring-2 focus:ring-[#0284c7]/30 focus:border-[#0284c7]"></textarea>
-                <p class="text-[11px] text-slate-500 dark:text-slate-400">Otomatis mengacu ke dokumen Form E / SKA (kode 861) jika tersedia, dan dapat diedit bebas sesuai kebutuhan PIB.</p>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400">Otomatis mendeteksi Form E (ACFTA), Form D (ATIGA), Form AK (AKFTA), IJEPA, SK 911, atau Lartas berdasarkan dokumen tertaut &amp; negara asal, serta bebas diedit manual.</p>
             </div>
 
             <!-- Penautan Dokumen Pelengkap / Fasilitas / Lartas untuk Seri Barang Ini -->

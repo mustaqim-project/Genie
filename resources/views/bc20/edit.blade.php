@@ -224,9 +224,29 @@ window.bc20WizardManager = function bc20WizardManager() {
             this.$nextTick(() => { if (window.lucide) window.lucide.createIcons(); });
         },
 
+        // Keterangan Kolom 33 PIB Presets (Multi-Skema FTA, Fasilitas & Lartas)
+        kolom33Presets: [
+            { key: 'AUTO', label: 'Auto-Deteksi (Dok & Negara)' },
+            { key: 'ACFTA', label: 'ACFTA - Form E (China)' },
+            { key: 'ATIGA', label: 'ATIGA - Form D (ASEAN)' },
+            { key: 'AKFTA', label: 'AKFTA - Form AK (Korea)' },
+            { key: 'IJEPA', label: 'IJEPA - SKA (Jepang)' },
+            { key: 'AJCEP', label: 'AJCEP - Form AJ (ASEAN-JP)' },
+            { key: 'AANZFTA', label: 'AANZFTA - Form AANZ (AU/NZ)' },
+            { key: 'AIFTA', label: 'AIFTA - Form AI (India)' },
+            { key: 'RCEP', label: 'RCEP - SKA RCEP' },
+            { key: 'SKA_UMUM', label: 'COO / SKA Umum (861/860)' },
+            { key: 'KITE', label: 'KITE Pembebasan' },
+            { key: 'SK_911', label: 'SK Pembebasan / Keringanan (911)' },
+            { key: 'LARTAS', label: 'Wajib Pemenuhan Lartas' },
+            { key: 'NONE', label: 'Tanpa Fasilitas (-)' },
+            { key: 'CUSTOM', label: 'Custom / Edit Manual' },
+        ],
+        lartasDocCodes: ['810', '814', '831', '852', '853', '854', '862', '872', '943', '944', '951'],
+
         addQuickBarangRow() {
             if (!Array.isArray(this.w.barang)) this.w.barang = [];
-            this.w.barang.push({
+            const newItem = {
                 seri: this.w.barang.length + 1,
                 group: 1,
                 hs_code: '',
@@ -251,74 +271,264 @@ window.bc20WizardManager = function bc20WizardManager() {
                 kode_fasilitas_ppn: '1',
                 kode_fasilitas_pph: '1',
                 barang_dokumen: [],
-                keterangan_fasilitas: this.buildDefaultKolom33({ pernyataan_lartas: 'NON', kode_fasilitas_bm: '1', barang_dokumen: [] }),
+                keterangan_fasilitas: '-',
                 hs_info: ''
-            });
+            };
+            newItem.keterangan_fasilitas = this.buildDefaultKolom33(newItem);
+            this.w.barang.push(newItem);
             this.$nextTick(() => { if (window.lucide) window.lucide.createIcons(); });
         },
 
-        getFormEDocument(linkedDocs = []) {
+        normalizeDokumenForKolom33() {
             const docs = Array.isArray(this.w?.dokumen) ? this.w.dokumen : [];
+            return docs.map((d, idx) => ({
+                seriDokumen: Number(d?.seriDokumen || (idx + 1)),
+                kodeDokumen: String(d?.kodeDokumen || '').trim(),
+                nomorDokumen: String(d?.nomorDokumen || '').trim(),
+                tanggalDokumen: String(d?.tanggalDokumen || '').trim(),
+                namaDokumen: String(d?.namaDokumen || d?.uraian || '').trim(),
+            }));
+        },
+
+        findDocForKolom33(linkedDocs = [], codes = ['861', '860'], allowHeaderFallback = true) {
+            const docs = this.normalizeDokumenForKolom33();
             const linkedSeris = (Array.isArray(linkedDocs) ? linkedDocs : [])
                 .map(d => Number(d?.seriDokumen ?? d))
                 .filter(n => n > 0);
             if (linkedSeris.length > 0) {
-                const matched = docs.find((d, idx) => String(d?.kodeDokumen || '').trim() === '861' && linkedSeris.includes(Number(d?.seriDokumen || (idx + 1))));
-                if (matched) {
-                    const seri = Number(matched.seriDokumen || (docs.indexOf(matched) + 1));
-                    return { ...matched, seriDokumen: seri };
-                }
+                const linkedMatch = docs.find(d => codes.includes(d.kodeDokumen) && linkedSeris.includes(d.seriDokumen));
+                if (linkedMatch) return linkedMatch;
             }
-            const idx861 = docs.findIndex(d => String(d?.kodeDokumen || '').trim() === '861');
-            if (idx861 !== -1) {
-                const d = docs[idx861];
-                return { ...d, seriDokumen: Number(d?.seriDokumen || (idx861 + 1)) };
+            if (!allowHeaderFallback) return null;
+            for (const code of codes) {
+                const headerMatch = docs.find(d => d.kodeDokumen === code);
+                if (headerMatch) return headerMatch;
             }
             return null;
         },
 
-        buildDefaultKolom33(item = {}) {
-            const formE = this.getFormEDocument(item?.barang_dokumen || []);
-            if (formE) {
-                const seri = formE.seriDokumen || 1;
-                const no = String(formE.nomorDokumen || '').trim();
-                return (no && no !== '-')
-                    ? `- PREFERENSI TARIF IMPORTASI ASEAN-CHINA (ACFTA) - FORM E NO. ${no} (${seri})`
-                    : `- PREFERENSI TARIF IMPORTASI ASEAN-CHINA (ACFTA) - FORM E (${seri})`;
+        getFormEDocument(linkedDocs = []) {
+            return this.findDocForKolom33(linkedDocs, ['861', '860'], true);
+        },
+
+        detectKolom33Scheme(doc = null, originCountry = '', item = {}) {
+            if (doc) {
+                const kode = String(doc.kodeDokumen || '').trim();
+                if (kode === '911') return 'SK_911';
+                if (this.lartasDocCodes.includes(kode)) return 'LARTAS';
+
+                const hint = `${doc.nomorDokumen || ''} ${doc.namaDokumen || ''}`.toUpperCase();
+                if (hint.includes('FORM D') || hint.includes('ATIGA')) return 'ATIGA';
+                if (hint.includes('FORM E') || hint.includes('ACFTA') || /\bE[A-Z0-9-]*\d{5,}/.test(hint)) return 'ACFTA';
+                if (hint.includes('FORM AK') || hint.includes('AKFTA') || /\bAK\d{4,}/.test(hint)) return 'AKFTA';
+                if (hint.includes('IJEPA') || hint.includes('JIEPA') || hint.includes('IJ-EPA')) return 'IJEPA';
+                if (hint.includes('AJCEP') || hint.includes('FORM AJ')) return 'AJCEP';
+                if (hint.includes('AANZ') || hint.includes('AANZFTA')) return 'AANZFTA';
+                if (hint.includes('AIFTA') || hint.includes('FORM AI')) return 'AIFTA';
+                if (hint.includes('RCEP')) return 'RCEP';
+                if (hint.includes('KITE')) return 'KITE';
             }
+
+            const origin = String(originCountry || item?.negara_asal || this.w?.entitas?.supplier_negara || '').trim().toUpperCase();
+            if (['CN', 'CHN'].includes(origin)) return 'ACFTA';
+            if (['SG', 'SGP', 'MY', 'MYS', 'TH', 'THA', 'VN', 'VNM', 'PH', 'PHL', 'BN', 'BRN', 'LA', 'LAO', 'KH', 'KHM', 'MM', 'MMR', 'ID', 'IDN'].includes(origin)) return 'ATIGA';
+            if (['KR', 'KOR'].includes(origin)) return 'AKFTA';
+            if (['JP', 'JPN'].includes(origin)) return 'IJEPA';
+            if (['AU', 'AUS', 'NZ', 'NZL'].includes(origin)) return 'AANZFTA';
+            if (['IN', 'IND'].includes(origin)) return 'AIFTA';
+
+            const hsBasis = String(item?.hs_info || item?.hs_legal_basis || '').toLowerCase();
+            if (hsBasis.includes('atiga') || hsBasis.includes('form d')) return 'ATIGA';
+            if (hsBasis.includes('akfta') || hsBasis.includes('form ak')) return 'AKFTA';
+            if (hsBasis.includes('ijepa')) return 'IJEPA';
+            if (hsBasis.includes('ajcep')) return 'AJCEP';
+            if (hsBasis.includes('aanz')) return 'AANZFTA';
+            if (hsBasis.includes('aifta')) return 'AIFTA';
+            if (hsBasis.includes('rcep')) return 'RCEP';
+            if (hsBasis.includes('kite')) return 'KITE';
+            if (hsBasis.includes('acfta') || hsBasis.includes('form e')) return 'ACFTA';
+
+            return doc ? 'SKA_UMUM' : 'ACFTA';
+        },
+
+        formatKolom33ByScheme(scheme, doc = null) {
+            const seri = doc ? Number(doc.seriDokumen || 0) : 0;
+            const no = doc ? String(doc.nomorDokumen || '').trim() : '';
+            const kode = doc ? String(doc.kodeDokumen || '').trim() : '';
+            const hasValidNo = no !== '' && no !== '-';
+            let docRef = '';
+            if (seri > 0) {
+                docRef = hasValidNo ? `NO. ${no} (${seri})` : `(${seri})`;
+            } else if (hasValidNo) {
+                docRef = `NO. ${no}`;
+            }
+
+            switch (String(scheme || '').toUpperCase()) {
+                case 'ACFTA':
+                    return docRef
+                        ? `- PREFERENSI TARIF IMPORTASI ASEAN-CHINA (ACFTA) - FORM E ${docRef}`
+                        : '- PREFERENSI TARIF IMPORTASI ASEAN-CHINA (ACFTA)';
+                case 'ATIGA':
+                    return docRef
+                        ? `- PREFERENSI TARIF IMPORTASI ASEAN (ATIGA) - FORM D ${docRef}`
+                        : '- PREFERENSI TARIF IMPORTASI ASEAN (ATIGA) - FORM D';
+                case 'AKFTA':
+                    return docRef
+                        ? `- PREFERENSI TARIF IMPORTASI ASEAN-KOREA (AKFTA) - FORM AK ${docRef}`
+                        : '- PREFERENSI TARIF IMPORTASI ASEAN-KOREA (AKFTA) - FORM AK';
+                case 'IJEPA':
+                    return docRef
+                        ? `- PREFERENSI TARIF IMPORTASI INDONESIA-JAPAN (IJEPA) - SKA ${docRef}`
+                        : '- PREFERENSI TARIF IMPORTASI INDONESIA-JAPAN (IJEPA)';
+                case 'AJCEP':
+                    return docRef
+                        ? `- PREFERENSI TARIF IMPORTASI ASEAN-JAPAN (AJCEP) - FORM AJ ${docRef}`
+                        : '- PREFERENSI TARIF IMPORTASI ASEAN-JAPAN (AJCEP)';
+                case 'AANZFTA':
+                    return docRef
+                        ? `- PREFERENSI TARIF IMPORTASI ASEAN-AUSTRALIA-NZ (AANZFTA) - FORM AANZ ${docRef}`
+                        : '- PREFERENSI TARIF IMPORTASI ASEAN-AUSTRALIA-NZ (AANZFTA)';
+                case 'AIFTA':
+                    return docRef
+                        ? `- PREFERENSI TARIF IMPORTASI ASEAN-INDIA (AIFTA) - FORM AI ${docRef}`
+                        : '- PREFERENSI TARIF IMPORTASI ASEAN-INDIA (AIFTA)';
+                case 'RCEP':
+                    return docRef
+                        ? `- PREFERENSI TARIF IMPORTASI RCEP - SKA ${docRef}`
+                        : '- PREFERENSI TARIF IMPORTASI RCEP';
+                case 'SKA_UMUM':
+                    return docRef
+                        ? `- PREFERENSI TARIF IMPORTASI (COO / SKA) ${docRef}`
+                        : '- PREFERENSI TARIF IMPORTASI (COO / SKA)';
+                case 'KITE':
+                    return docRef
+                        ? `- FASILITAS KITE PEMBEBASAN ${docRef}`
+                        : '- FASILITAS KITE PEMBEBASAN';
+                case 'SK_911':
+                    return docRef
+                        ? `- FASILITAS PEMBEBASAN / KERINGANAN BM - SK ${docRef}`
+                        : '- FASILITAS PEMBEBASAN / KERINGANAN BEA MASUK (911)';
+                case 'LARTAS':
+                    if (doc && seri > 0) {
+                        return hasValidNo
+                            ? `- WAJIB PEMENUHAN LARTAS - DOK ${kode} NO. ${no} (${seri})`
+                            : `- WAJIB PEMENUHAN LARTAS (${seri})`;
+                    }
+                    return '- WAJIB PEMENUHAN LARTAS';
+                case 'NONE':
+                    return '-';
+                default:
+                    return '-';
+            }
+        },
+
+        buildDefaultKolom33(item = {}, schemeOverride = null) {
+            const linkedDocs = item?.barang_dokumen || [];
+            const origin = String(item?.negara_asal || this.w?.entitas?.supplier_negara || '').trim().toUpperCase();
+
+            if (schemeOverride && schemeOverride !== 'AUTO') {
+                const upper = String(schemeOverride).toUpperCase();
+                if (upper === 'NONE') return '-';
+                if (upper === 'SK_911') {
+                    return this.formatKolom33ByScheme('SK_911', this.findDocForKolom33(linkedDocs, ['911'], true));
+                }
+                if (upper === 'LARTAS') {
+                    return this.formatKolom33ByScheme('LARTAS', this.findDocForKolom33(linkedDocs, this.lartasDocCodes, true));
+                }
+                if (['KITE'].includes(upper)) {
+                    return this.formatKolom33ByScheme('KITE', this.findDocForKolom33(linkedDocs, ['911', '861', '860'], true));
+                }
+                const skaDoc = this.findDocForKolom33(linkedDocs, ['861', '860'], true);
+                return this.formatKolom33ByScheme(upper, skaDoc);
+            }
+
+            // Auto-deteksi prioritas 1: dokumen tertaut eksplisit pada item (861/860 -> 911 -> Lartas)
+            const linkedSka = this.findDocForKolom33(linkedDocs, ['861', '860'], false);
+            if (linkedSka) {
+                return this.formatKolom33ByScheme(this.detectKolom33Scheme(linkedSka, origin, item), linkedSka);
+            }
+            const linked911 = this.findDocForKolom33(linkedDocs, ['911'], false);
+            if (linked911) {
+                return this.formatKolom33ByScheme('SK_911', linked911);
+            }
+            const linkedLartas = this.findDocForKolom33(linkedDocs, this.lartasDocCodes, false);
+            if (linkedLartas) {
+                return this.formatKolom33ByScheme('LARTAS', linkedLartas);
+            }
+
+            // Auto-deteksi prioritas 2: dokumen SKA/COO (861/860) atau SK (911) header
+            const headerSka = this.findDocForKolom33(linkedDocs, ['861', '860'], true);
+            if (headerSka) {
+                return this.formatKolom33ByScheme(this.detectKolom33Scheme(headerSka, origin, item), headerSka);
+            }
+            const header911 = this.findDocForKolom33([], ['911'], true);
+            if (header911) {
+                return this.formatKolom33ByScheme('SK_911', header911);
+            }
+
+            // Auto-deteksi prioritas 3: kode fasilitas BM atau Lartas
             if (String(item?.kode_fasilitas_bm || '1') === '4') {
-                return '- PREFERENSI TARIF IMPORTASI ASEAN-CHINA (ACFTA)';
+                return this.formatKolom33ByScheme(this.detectKolom33Scheme(null, origin, item), null);
             }
             if (String(item?.pernyataan_lartas || 'NON').toUpperCase() === 'LARTAS') {
-                return '- WAJIB PEMENUHAN LARTAS';
+                const headerLartas = this.findDocForKolom33([], this.lartasDocCodes, true);
+                return this.formatKolom33ByScheme('LARTAS', headerLartas);
             }
             return '-';
         },
 
+        getKolom33Preset(item = {}) {
+            const val = String(item?.keterangan_fasilitas || '').trim();
+            const upper = val.toUpperCase();
+            if (val === '' || val === '-') return 'NONE';
+            if (upper.startsWith('- PREFERENSI TARIF IMPORTASI ASEAN-CHINA (ACFTA)')) return 'ACFTA';
+            if (upper.startsWith('- PREFERENSI TARIF IMPORTASI ASEAN (ATIGA)')) return 'ATIGA';
+            if (upper.startsWith('- PREFERENSI TARIF IMPORTASI ASEAN-KOREA (AKFTA)')) return 'AKFTA';
+            if (upper.startsWith('- PREFERENSI TARIF IMPORTASI INDONESIA-JAPAN (IJEPA)')) return 'IJEPA';
+            if (upper.startsWith('- PREFERENSI TARIF IMPORTASI ASEAN-JAPAN (AJCEP)')) return 'AJCEP';
+            if (upper.startsWith('- PREFERENSI TARIF IMPORTASI ASEAN-AUSTRALIA-NZ (AANZFTA)')) return 'AANZFTA';
+            if (upper.startsWith('- PREFERENSI TARIF IMPORTASI ASEAN-INDIA (AIFTA)')) return 'AIFTA';
+            if (upper.startsWith('- PREFERENSI TARIF IMPORTASI RCEP')) return 'RCEP';
+            if (upper.startsWith('- PREFERENSI TARIF IMPORTASI (COO / SKA)')) return 'SKA_UMUM';
+            if (upper.startsWith('- FASILITAS KITE PEMBEBASAN')) return 'KITE';
+            if (upper.startsWith('- FASILITAS PEMBEBASAN / KERINGANAN')) return 'SK_911';
+            if (upper.startsWith('- WAJIB PEMENUHAN LARTAS')) return 'LARTAS';
+            return 'CUSTOM';
+        },
+
+        applyKolom33Preset(targetItem, presetKey) {
+            if (!targetItem || presetKey === 'CUSTOM') return;
+            targetItem.keterangan_fasilitas = this.buildDefaultKolom33(targetItem, presetKey);
+        },
+
         syncKolom33FromFormE(forceOverwrite = false) {
             const formE = this.getFormEDocument();
-            if (forceOverwrite && !formE) {
-                this.showToast('Dokumen Form E / SKA (kode 861) belum ada pada daftar Dokumen Pelengkap. Tambahkan atau perbarui kode 861 terlebih dahulu.', 'warning');
-                return;
-            }
+            const sk911 = this.findDocForKolom33([], ['911'], true);
+            const lartasDoc = this.findDocForKolom33([], this.lartasDocCodes, true);
             let updated = 0;
             (this.w.barang || []).forEach((item) => {
                 const cur = String(item.keterangan_fasilitas || '').trim();
-                const isDefaultOrEmpty = cur === '' || cur === '-' || cur.toUpperCase().includes('ACFTA') || cur.toUpperCase().includes('FORM E');
-                if (forceOverwrite || isDefaultOrEmpty) {
-                    item.keterangan_fasilitas = this.buildDefaultKolom33(item);
+                const isDefaultOrKnown = cur === '' || cur === '-' || this.getKolom33Preset(item) !== 'CUSTOM';
+                if (forceOverwrite || isDefaultOrKnown) {
+                    item.keterangan_fasilitas = this.buildDefaultKolom33(item, 'AUTO');
                     updated++;
                 }
             });
             if (this.barangModalOpen && this.barangForm) {
                 const curModal = String(this.barangForm.keterangan_fasilitas || '').trim();
-                if (forceOverwrite || curModal === '' || curModal === '-' || curModal.toUpperCase().includes('ACFTA') || curModal.toUpperCase().includes('FORM E')) {
-                    this.barangForm.keterangan_fasilitas = this.buildDefaultKolom33(this.barangForm);
+                if (forceOverwrite || curModal === '' || curModal === '-' || this.getKolom33Preset(this.barangForm) !== 'CUSTOM') {
+                    this.barangForm.keterangan_fasilitas = this.buildDefaultKolom33(this.barangForm, 'AUTO');
                 }
             }
-            if (forceOverwrite && formE) {
-                const labelNo = formE.nomorDokumen && formE.nomorDokumen !== '-' ? `No. ${formE.nomorDokumen} ` : '';
-                this.showToast(`Kolom 33 untuk ${updated} barang disesuaikan dengan Form E ${labelNo}(Seri #${formE.seriDokumen}).`);
+            if (forceOverwrite) {
+                if (formE) {
+                    const labelNo = formE.nomorDokumen && formE.nomorDokumen !== '-' ? `No. ${formE.nomorDokumen} ` : '';
+                    this.showToast(`Kolom 33 untuk ${updated} barang dideteksi otomatis (dokumen ${formE.kodeDokumen} ${labelNo}Seri #${formE.seriDokumen} & negara asal).`);
+                } else if (sk911 || lartasDoc) {
+                    this.showToast(`Kolom 33 untuk ${updated} barang dideteksi otomatis dari dokumen SK/Lartas & negara asal.`);
+                } else {
+                    this.showToast(`Auto-deteksi Kolom 33 dijalankan untuk ${updated} barang.`);
+                }
             }
         },
 

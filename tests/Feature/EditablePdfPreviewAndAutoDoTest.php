@@ -402,4 +402,104 @@ class EditablePdfPreviewAndAutoDoTest extends TestCase
         $this->assertStringContainsString('- SKEMA ACFTA FORM E NO. E26889900-REV SERI 3 (EDIT MANUAL)', $pdfUpdatedHtml);
         $this->assertStringContainsString('FORM E NO. E26889900-REV (3)', $pdfUpdatedHtml);
     }
+
+    public function test_pib_column_33_auto_detects_multiple_fta_and_facility_schemes_and_exposes_preset_picker(): void
+    {
+        $dokumenList = [
+            ['seriDokumen' => 1, 'kodeDokumen' => '861', 'nomorDokumen' => 'D2026-001', 'tanggalDokumen' => '2026-12-01'],
+            ['seriDokumen' => 2, 'kodeDokumen' => '861', 'nomorDokumen' => 'AK-2026-02', 'tanggalDokumen' => '2026-12-01'],
+            ['seriDokumen' => 3, 'kodeDokumen' => '911', 'nomorDokumen' => 'SK-MK-911', 'tanggalDokumen' => '2026-12-01'],
+            ['seriDokumen' => 4, 'kodeDokumen' => '810', 'nomorDokumen' => 'PI-BESI-810', 'tanggalDokumen' => '2026-12-01'],
+            ['seriDokumen' => 5, 'kodeDokumen' => '861', 'nomorDokumen' => 'JP-SKA-05', 'tanggalDokumen' => '2026-12-01'],
+        ];
+
+        $payload = \App\Services\Ceisa\DocumentBC20Service::buildPayload([
+            'nomor_aju' => '00002001062020261209000099',
+            'kode_kantor' => '040300',
+            'supplier_negara' => 'CN',
+            'ndbm_kurs' => 16000,
+            'fob' => 5000,
+            'dokumen' => $dokumenList,
+            'barang' => [
+                [
+                    'hs_code' => '39011012',
+                    'uraian' => 'POLYETHYLENE THAILAND',
+                    'negara_asal' => 'TH',
+                    'jumlah' => 10,
+                    'satuan' => 'TNE',
+                    'netto' => 100,
+                    'fob' => 1000,
+                    'kode_fasilitas_bm' => '4',
+                    'barang_dokumen' => [['seriDokumen' => 1]],
+                ],
+                [
+                    'hs_code' => '72083900',
+                    'uraian' => 'STEEL COIL KOREA',
+                    'negara_asal' => 'KR',
+                    'jumlah' => 5,
+                    'satuan' => 'TNE',
+                    'netto' => 100,
+                    'fob' => 1000,
+                    'kode_fasilitas_bm' => '4',
+                    'barang_dokumen' => [['seriDokumen' => 2]],
+                ],
+                [
+                    'hs_code' => '84798990',
+                    'uraian' => 'MESIN INDUSTRI SK 911',
+                    'negara_asal' => 'DE',
+                    'jumlah' => 1,
+                    'satuan' => 'PCE',
+                    'netto' => 100,
+                    'fob' => 1000,
+                    'kode_fasilitas_bm' => '5',
+                    'barang_dokumen' => [['seriDokumen' => 3]],
+                ],
+                [
+                    'hs_code' => '72104919',
+                    'uraian' => 'BAJA LAPIS SENG',
+                    'negara_asal' => 'CN',
+                    'pernyataan_lartas' => 'LARTAS',
+                    'jumlah' => 2,
+                    'satuan' => 'TNE',
+                    'netto' => 100,
+                    'fob' => 1000,
+                    'kode_fasilitas_bm' => '1',
+                    'barang_dokumen' => [['seriDokumen' => 4]],
+                ],
+                [
+                    'hs_code' => '87089999',
+                    'uraian' => 'SPAREPART JEPANG',
+                    'negara_asal' => 'JP',
+                    'jumlah' => 10,
+                    'satuan' => 'PCE',
+                    'netto' => 100,
+                    'fob' => 1000,
+                    'kode_fasilitas_bm' => '4',
+                    'barang_dokumen' => [['seriDokumen' => 5]],
+                ],
+            ],
+        ]);
+
+        $this->assertSame('- PREFERENSI TARIF IMPORTASI ASEAN (ATIGA) - FORM D NO. D2026-001 (1)', $payload['barang'][0]['keteranganFasilitas']);
+        $this->assertSame('- PREFERENSI TARIF IMPORTASI ASEAN-KOREA (AKFTA) - FORM AK NO. AK-2026-02 (2)', $payload['barang'][1]['keteranganFasilitas']);
+        $this->assertSame('- FASILITAS PEMBEBASAN / KERINGANAN BM - SK NO. SK-MK-911 (3)', $payload['barang'][2]['keteranganFasilitas']);
+        $this->assertSame('- WAJIB PEMENUHAN LARTAS - DOK 810 NO. PI-BESI-810 (4)', $payload['barang'][3]['keteranganFasilitas']);
+        $this->assertSame('- PREFERENSI TARIF IMPORTASI INDONESIA-JAPAN (IJEPA) - SKA NO. JP-SKA-05 (5)', $payload['barang'][4]['keteranganFasilitas']);
+
+        $bc20 = CeisaDocument::create([
+            'client_id' => $this->client->id,
+            'document_type' => 'BC20',
+            'nomor_aju' => '00002001062020261209000099',
+            'status' => 'DRAFT',
+            'raw_payload' => $payload,
+        ]);
+
+        $this->actingAs($this->admin)
+            ->get(route('bc20.edit', $bc20->id))
+            ->assertOk()
+            ->assertSee('kolom33Presets', false)
+            ->assertSee('applyKolom33Preset(w.barang[item._origIdx], $event.target.value)', false)
+            ->assertSee('applyKolom33Preset(barangForm, $event.target.value)', false)
+            ->assertSee('applyKolom33Preset(item, $event.target.value)', false);
+    }
 }
