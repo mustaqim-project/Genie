@@ -74,7 +74,21 @@ class EmailCenterService
             $rawHtml = nl2br(e($plainText));
         }
 
-        if (!empty($payload['append_signature']) && !empty($account->signature_html)) {
+        $customHeader = trim((string) ($payload['email_header'] ?? ''));
+        if ($customHeader !== '') {
+            $headerContent = strip_tags($customHeader) !== $customHeader ? $customHeader : nl2br(e($customHeader));
+            $rawHtml = '<div style="border-bottom:2px solid #0284c7;padding:12px 16px;background:#f8fafc;border-radius:8px 8px 0 0;margin-bottom:16px;font-size:13px;color:#0f172a;line-height:1.5;">'
+                . $headerContent
+                . '</div>'
+                . $rawHtml;
+        }
+
+        $customFooter = trim((string) ($payload['email_footer'] ?? ''));
+        if ($customFooter !== '') {
+            $footerContent = strip_tags($customFooter) !== $customFooter ? $customFooter : nl2br(e($customFooter));
+            $rawHtml .= '<hr style="border:none;border-top:1px solid #e2e8f0;margin:16px 0;">'
+                . '<div style="font-size:12px;color:#475569;line-height:1.5;">' . $footerContent . '</div>';
+        } elseif (!empty($payload['append_signature']) && !empty($account->signature_html)) {
             $rawHtml .= '<hr style="border:none;border-top:1px solid #e2e8f0;margin:16px 0;">' . $account->signature_html;
         }
 

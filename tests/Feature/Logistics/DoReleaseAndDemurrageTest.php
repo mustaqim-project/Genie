@@ -265,7 +265,7 @@ class DoReleaseAndDemurrageTest extends TestCase
 
         $this->shipment->refresh();
         $this->assertEquals('CUSTOM-BL-778', $this->shipment->nomor_bl_awb);
-        $this->assertEquals('DO_REQUESTED', $this->shipment->status_do);
+        $this->assertEquals('EMAIL_SENT', $this->shipment->status_do);
         $this->assertEquals('DO_PROCESSING', $this->shipment->status_tahap);
     }
 

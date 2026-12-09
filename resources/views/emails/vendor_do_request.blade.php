@@ -22,8 +22,14 @@
 <body>
 <div class="card">
     <div class="header">
-        <h2 class="title">{{ $company['name'] ?? 'PT AGUNG TRANS SOLUSINDO' }} (PPJK RESMI)</h2>
-        <div style="font-size: 13px; color: #636366;">Divisi Delivery Order & Hubungan Pelayaran</div>
+        @if(!empty($customHeader))
+            <div style="font-size: 13px; color: #0f172a; line-height: 1.5;">
+                {!! nl2br(e($customHeader)) !!}
+            </div>
+        @else
+            <h2 class="title">{{ $company['name'] ?? 'PT AGUNG TRANS SOLUSINDO' }} (PPJK RESMI)</h2>
+            <div style="font-size: 13px; color: #636366;">Divisi Delivery Order & Hubungan Pelayaran</div>
+        @endif
     </div>
 
     @if(!empty($customBody))
@@ -72,9 +78,13 @@
     @endif
 
     <div class="footer">
-        <strong>{{ $company['name'] ?? 'PT AGUNG TRANS SOLUSINDO' }}</strong><br>
-        {{ $company['address'] ?? 'Jakarta Selatan' }}<br>
-        Hotline Operasional: {{ $company['phone'] ?? '-' }} | Email: {{ $company['email'] ?? '-' }}
+        @if(!empty($customFooter))
+            {!! nl2br(e($customFooter)) !!}
+        @else
+            <strong>{{ $company['name'] ?? 'PT AGUNG TRANS SOLUSINDO' }}</strong><br>
+            {{ $company['address'] ?? 'Jakarta Selatan' }}<br>
+            Hotline Operasional: {{ $company['phone'] ?? '-' }} | Email: {{ $company['email'] ?? '-' }}
+        @endif
     </div>
 </div>
 </body>

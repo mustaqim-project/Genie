@@ -67,7 +67,10 @@ class DoPaymentRequest extends Model
     public static function generateRequestNo(): string
     {
         $prefix = 'DOP-' . date('Ym') . '-';
-        $latest = self::where('request_no', 'like', $prefix . '%')->orderByDesc('request_no')->value('request_no');
+        $latest = self::withTrashed()
+            ->where('request_no', 'like', $prefix . '%')
+            ->orderByDesc('request_no')
+            ->value('request_no');
         $seq = $latest ? ((int) substr($latest, -4)) + 1 : 1;
         return $prefix . str_pad((string) $seq, 4, '0', STR_PAD_LEFT);
     }

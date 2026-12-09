@@ -1098,6 +1098,7 @@ class ShipmentWorkflowService
 
         $shipment->update([
             'status_do' => 'EMAIL_SENT',
+            'do_requested_at' => $shipment->do_requested_at ?? now(),
             'do_email_recipient' => $recipient,
             'status_tahap' => 'DO_PROCESSING',
         ]);
@@ -1111,11 +1112,17 @@ class ShipmentWorkflowService
             if (!empty($ccList)) {
                 $pending->cc($ccList);
             }
+            $customHeader = isset($options['header']) ? trim((string) $options['header']) : null;
+            $customFooter = isset($options['footer']) ? trim((string) $options['footer']) : null;
+            $uploadedAttachments = is_array($options['attachments'] ?? null) ? $options['attachments'] : [];
             $pending->send(new \App\Mail\VendorDoRequestMail(
                 $shipment,
                 $notes,
                 $subject,
-                $hasCustomBody ? $body : null
+                $hasCustomBody ? $body : null,
+                $customHeader !== '' ? $customHeader : null,
+                $customFooter !== '' ? $customFooter : null,
+                $uploadedAttachments
             ));
             $emailSent = true;
             $shipment->update(['do_email_sent_at' => now()]);

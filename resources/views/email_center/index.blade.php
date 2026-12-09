@@ -442,101 +442,180 @@
         </div>
     </div>
 
-    <!-- Compose Email Modal -->
-    <div x-show="showComposeModal" x-cloak class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6" role="dialog" aria-modal="true">
+    <!-- Compose Email Modal (Full-Layout Real Email Composer) -->
+    <div x-show="showComposeModal" x-cloak class="fixed inset-0 z-[200] flex items-stretch justify-stretch p-0" role="dialog" aria-modal="true">
         <div class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md" @click="showComposeModal = false"></div>
-        <div class="relative z-10 w-full sm:max-w-[94vw] lg:max-w-4xl bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-[24px] border border-black/10 dark:border-white/10 shadow-2xl p-5 sm:p-6 max-h-[92vh] overflow-y-auto space-y-4 pb-24 sm:pb-6">
-            <div class="flex items-center justify-between pb-3 border-b border-black/[0.06] dark:border-white/[0.08]">
-                <div class="flex items-center gap-2">
-                    <div class="w-8 h-8 rounded-xl bg-sky-600/15 text-sky-600 dark:text-sky-400 flex items-center justify-center">
-                        <i data-lucide="mail-plus" class="w-4 h-4"></i>
+        <div class="relative z-10 w-full min-h-[100dvh] max-h-[100dvh] bg-white dark:bg-[#1C1C1E] p-5 sm:p-8 overflow-y-auto flex flex-col gap-5 pb-24 sm:pb-8">
+            <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-black/[0.08] dark:border-white/[0.08]">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-2xl bg-sky-600/15 text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0">
+                        <i data-lucide="mail-plus" class="w-5 h-5"></i>
                     </div>
                     <div>
-                        <h3 class="text-sm font-bold text-slate-900 dark:text-white">Tulis Email Baru</h3>
-                        <p class="text-[11px] text-slate-500 dark:text-slate-400">Kirim via SMTP akun divisi terisolasi, simpan sebagai Draft, atau jadwalkan</p>
+                        <h3 class="text-base font-bold text-slate-900 dark:text-white">Tulis Email Baru (Real Email Composer)</h3>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400">Edit Header, Body, Footer, Multi-CC Email, dan Lampiran Multi-File secara langsung dengan pratinjau real-time</p>
                     </div>
                 </div>
-                <button type="button" @click="showComposeModal = false" class="btn-apple-gray !p-2 rounded-full" aria-label="Tutup Komposer Email">
+                <button type="button" @click="showComposeModal = false" class="btn-apple-gray !h-9 !px-3.5 cursor-pointer" aria-label="Tutup Komposer Email">
                     <i data-lucide="x" class="w-4 h-4"></i>
+                    <span>Tutup</span>
                 </button>
             </div>
 
-            <form action="{{ route('email-center.send') }}" method="POST" enctype="multipart/form-data" class="space-y-3">
+            <form action="{{ route('email-center.send') }}" method="POST" enctype="multipart/form-data" class="grid grid-cols-1 xl:grid-cols-12 gap-6 flex-1" @submit="syncComposeCcBeforeSubmit()">
                 @csrf
                 <input type="hidden" name="linked_module" x-model="compose.linked_module">
                 <input type="hidden" name="linkable_type" x-model="compose.linkable_type">
                 <input type="hidden" name="linkable_id" x-model="compose.linkable_id">
+                <input type="hidden" name="cc" :value="compose.cc">
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
-                        <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Akun Pengirim</label>
-                        <select name="account_id" x-model="compose.account_id" class="input-apple !h-9 !text-xs w-full" required>
-                            @foreach($accounts as $acc)
-                                <option value="{{ $acc->id }}">{{ $acc->name }} ({{ $acc->email_address }})</option>
-                            @endforeach
-                        </select>
+                <!-- Kolom Kiri: Form Editor -->
+                <div class="xl:col-span-7 space-y-3.5">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Akun Pengirim (From)</label>
+                            <select name="account_id" x-model="compose.account_id" @change="applyAccountDefaults()" class="input-apple !h-9 !text-xs w-full" required>
+                                @foreach($accounts as $acc)
+                                    <option value="{{ $acc->id }}">{{ $acc->name }} ({{ $acc->email_address }})</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Gunakan Template (Opsional)</label>
+                            <select name="template_id" x-model="compose.template_id" @change="applyTemplate()" class="input-apple !h-9 !text-xs w-full">
+                                <option value="">-- Tanpa Template / Manual --</option>
+                                @foreach($templates as $tpl)
+                                    <option value="{{ $tpl->id }}">[{{ strtoupper($tpl->division ?: $tpl->category) }}] {{ $tpl->name }}</option>
+                                @endforeach
+                            </select>
+                        </div>
                     </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Kepada (To) *</label>
+                            <input type="text" name="to" x-model="compose.to" placeholder="klien@perusahaan.co.id, finance@klien.co.id" class="input-apple !h-9 !text-xs w-full font-mono">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">BCC (Opsional)</label>
+                            <input type="text" name="bcc" x-model="compose.bcc" placeholder="arsip@perusahaan.co.id" class="input-apple !h-9 !text-xs w-full font-mono">
+                        </div>
+                    </div>
+
+                    <!-- Multi-CC Chips -->
                     <div>
-                        <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Gunakan Template (Opsional)</label>
-                        <select name="template_id" x-model="compose.template_id" @change="applyTemplate()" class="input-apple !h-9 !text-xs w-full">
-                            <option value="">-- Tanpa Template / Manual --</option>
-                            @foreach($templates as $tpl)
-                                <option value="{{ $tpl->id }}">[{{ strtoupper($tpl->division ?: $tpl->category) }}] {{ $tpl->name }}</option>
-                            @endforeach
-                        </select>
+                        <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">CC ke Beberapa Email (Multi-CC)</label>
+                        <div class="rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] p-2 space-y-2">
+                            <div class="flex flex-wrap gap-1.5" x-show="ccChips.length > 0">
+                                <template x-for="(email, idx) in ccChips" :key="email">
+                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-mono bg-[#0284c7]/10 text-[#0284c7] dark:text-[#38bdf8] border border-[#0284c7]/25">
+                                        <span x-text="email"></span>
+                                        <button type="button" @click="removeCcChip(idx)" class="hover:text-rose-600 font-bold leading-none cursor-pointer">&times;</button>
+                                    </span>
+                                </template>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <input type="text"
+                                       x-model="ccInput"
+                                       @keydown.enter.prevent="addCcFromInput()"
+                                       @keydown.,.prevent="addCcFromInput()"
+                                       @keydown.;.prevent="addCcFromInput()"
+                                       @blur="addCcFromInput()"
+                                       placeholder="Ketik email CC lalu tekan Enter / koma (bisa banyak email sekaligus)..."
+                                       class="flex-1 min-w-0 bg-transparent text-xs font-mono text-black dark:text-white placeholder:text-slate-400 focus:outline-none px-1 py-1">
+                                <button type="button" @click="addCcFromInput()" class="btn-apple-gray !h-7 !px-2.5 !text-[11px] shrink-0 cursor-pointer">+ Tambah CC</button>
+                            </div>
+                        </div>
+                        <p x-show="ccError" x-text="ccError" class="text-[11px] text-rose-600 dark:text-rose-400 mt-1 font-medium"></p>
+                    </div>
+
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Subjek Email</label>
+                        <input type="text" name="subject" x-model="compose.subject" placeholder="Masukkan subjek email..." class="input-apple !h-9 !text-xs w-full">
+                    </div>
+
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Header Email (Kop / Banner Pembuka Atas)</label>
+                        <textarea name="email_header" x-model="compose.email_header" rows="2" placeholder="Contoh: PT AGUNG TRANS SOLUSINDO — Divisi Operasional & Kepabeanan" class="input-apple !py-2 !text-xs w-full"></textarea>
+                    </div>
+
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Body Email (Isi Pesan HTML / Teks)</label>
+                        <textarea name="body_html" x-model="compose.body_html" rows="8" placeholder="Tulis isi email..." class="input-apple !py-2 !text-xs w-full"></textarea>
+                    </div>
+
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Footer Email (Signature / Kontak Resmi)</label>
+                        <textarea name="email_footer" x-model="compose.email_footer" rows="3" placeholder="Isi footer / tanda tangan email..." class="input-apple !py-2 !text-xs w-full"></textarea>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-start pt-1">
+                        <div class="rounded-xl border border-black/10 dark:border-white/10 p-3 space-y-2">
+                            <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300">Attachment File (Multi-File, maks 20MB/file)</label>
+                            <input type="file" id="ec_compose_attachments" name="attachments[]" multiple @change="onAttachmentChange($event)"
+                                   class="text-[11px] text-slate-500 w-full file:mr-2.5 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-[11px] file:font-semibold file:bg-[#0284c7]/10 file:text-[#0284c7]">
+                            <div class="flex flex-wrap gap-1.5" x-show="attachmentNames.length > 0">
+                                <template x-for="(att, idx) in attachmentNames" :key="att.name + idx">
+                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-mono bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 border border-emerald-200/70">
+                                        <span x-text="att.name + ' (' + att.kb + ' KB)'"></span>
+                                        <button type="button" @click="removeAttachment(idx)" class="hover:text-rose-600 font-bold cursor-pointer">&times;</button>
+                                    </span>
+                                </template>
+                            </div>
+                        </div>
+                        <div class="space-y-2.5">
+                            <div>
+                                <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Jadwalkan Pengiriman (Opsional)</label>
+                                <input type="datetime-local" name="scheduled_at" x-model="compose.scheduled_at" class="input-apple !h-9 !text-xs w-full">
+                            </div>
+                            <label class="inline-flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
+                                <input type="checkbox" name="append_signature" value="1" checked class="rounded border-slate-300">
+                                <span>Gunakan signature default akun jika Footer dikosongkan</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center justify-end gap-2 pt-3 border-t border-black/[0.06] dark:border-white/[0.08]">
+                        <button type="button" @click="showComposeModal = false" class="btn-apple-gray !h-9 !px-4 !text-xs">Batal</button>
+                        <button type="submit" name="is_draft" value="1" class="btn-apple-gray !h-9 !px-4 !text-xs">
+                            <i data-lucide="save" class="w-3.5 h-3.5"></i> Simpan Draft
+                        </button>
+                        <button type="submit" class="btn-apple-filled !h-9 !px-5 !text-xs">
+                            <i data-lucide="send" class="w-3.5 h-3.5"></i> Kirim Email
+                        </button>
                     </div>
                 </div>
 
-                <div>
-                    <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Kepada (To)</label>
-                    <input type="text" name="to" x-model="compose.to" placeholder="klien@perusahaan.co.id, finance@klien.co.id" class="input-apple !h-9 !text-xs w-full">
-                </div>
-
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
-                        <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">CC (Opsional)</label>
-                        <input type="text" name="cc" x-model="compose.cc" placeholder="opsional@perusahaan.co.id" class="input-apple !h-9 !text-xs w-full">
+                <!-- Kolom Kanan: Pratinjau Real-Time Email Asli -->
+                <div class="xl:col-span-5">
+                    <div class="sticky top-0 rounded-2xl border border-black/10 dark:border-white/10 bg-[#F8FAFC] dark:bg-[#141416] overflow-hidden shadow-inner">
+                        <div class="px-4 py-3 bg-white dark:bg-[#1C1C1E] border-b border-black/10 dark:border-white/10 flex items-center justify-between">
+                            <span class="text-xs font-bold text-slate-800 dark:text-white flex items-center gap-1.5">
+                                <i data-lucide="eye" class="w-3.5 h-3.5 text-[#0284c7]"></i>
+                                <span>Pratinjau Email Asli</span>
+                            </span>
+                            <span class="text-[11px] font-mono text-slate-400">Live Preview</span>
+                        </div>
+                        <div class="p-4 space-y-1.5 text-xs border-b border-black/5 dark:border-white/5 bg-white/70 dark:bg-white/[0.02]">
+                            <div class="flex gap-2"><span class="w-16 text-slate-400 shrink-0">From:</span><span class="font-mono font-semibold truncate" x-text="activeAccountLabel()"></span></div>
+                            <div class="flex gap-2"><span class="w-16 text-slate-400 shrink-0">To:</span><span class="font-mono font-semibold text-[#0284c7] break-all" x-text="compose.to || '-'"></span></div>
+                            <div class="flex gap-2"><span class="w-16 text-slate-400 shrink-0">CC:</span><span class="font-mono text-slate-600 dark:text-slate-300 break-all" x-text="ccChips.length ? ccChips.join(', ') : (compose.cc || '-')"></span></div>
+                            <div class="flex gap-2"><span class="w-16 text-slate-400 shrink-0">Subjek:</span><span class="font-bold text-slate-900 dark:text-white break-words" x-text="compose.subject || '(Tanpa Subjek)'"></span></div>
+                            <div class="flex gap-2"><span class="w-16 text-slate-400 shrink-0">Lampiran:</span><span class="font-mono text-emerald-700 dark:text-emerald-300 break-words" x-text="attachmentNames.length ? attachmentNames.map(a => a.name).join(', ') : 'Tidak ada lampiran'"></span></div>
+                        </div>
+                        <div class="p-4">
+                            <div class="rounded-xl bg-white dark:bg-[#1C1C1E] border border-black/10 dark:border-white/10 shadow-xs overflow-hidden text-xs">
+                                <div x-show="compose.email_header && compose.email_header.trim() !== ''"
+                                     x-text="compose.email_header"
+                                     class="border-b-2 border-[#0284c7] bg-slate-50 dark:bg-white/[0.04] px-4 py-3 font-semibold text-slate-800 dark:text-slate-100 whitespace-pre-line"></div>
+                                <div x-text="compose.body_html || '(Tulis isi pesan email...)'"
+                                     class="p-4 text-slate-700 dark:text-slate-200 leading-relaxed whitespace-pre-line min-h-[140px]"></div>
+                                <div x-show="compose.email_footer && compose.email_footer.trim() !== ''"
+                                     x-text="compose.email_footer"
+                                     class="border-t border-black/10 dark:border-white/10 bg-slate-50/70 dark:bg-white/[0.02] px-4 py-3 text-[11px] text-slate-500 dark:text-slate-400 whitespace-pre-line"></div>
+                            </div>
+                        </div>
                     </div>
-                    <div>
-                        <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">BCC (Opsional)</label>
-                        <input type="text" name="bcc" x-model="compose.bcc" placeholder="arsip@perusahaan.co.id" class="input-apple !h-9 !text-xs w-full">
-                    </div>
-                </div>
-
-                <div>
-                    <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Subjek Email</label>
-                    <input type="text" name="subject" x-model="compose.subject" placeholder="Masukkan subjek email..." class="input-apple !h-9 !text-xs w-full">
-                </div>
-
-                <div>
-                    <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Isi Pesan (HTML / Teks)</label>
-                    <textarea name="body_html" x-model="compose.body_html" rows="7" placeholder="Tulis isi email..." class="input-apple !py-2 !text-xs w-full"></textarea>
-                </div>
-
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center pt-1">
-                    <div>
-                        <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Lampiran Berkas</label>
-                        <input type="file" name="attachments[]" multiple class="text-[11px] text-slate-500 w-full">
-                    </div>
-                    <div>
-                        <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Jadwalkan Pengiriman (Opsional)</label>
-                        <input type="datetime-local" name="scheduled_at" x-model="compose.scheduled_at" class="input-apple !h-9 !text-xs w-full">
-                    </div>
-                </div>
-
-                <label class="inline-flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
-                    <input type="checkbox" name="append_signature" value="1" checked class="rounded border-slate-300">
-                    <span>Sertakan signature akun pengirim secara otomatis</span>
-                </label>
-
-                <div class="flex flex-wrap items-center justify-end gap-2 pt-3 border-t border-black/[0.06] dark:border-white/[0.08]">
-                    <button type="button" @click="showComposeModal = false" class="btn-apple-gray !h-9 !px-3.5 !text-xs">Batal</button>
-                    <button type="submit" name="is_draft" value="1" class="btn-apple-gray !h-9 !px-3.5 !text-xs">
-                        <i data-lucide="save" class="w-3.5 h-3.5"></i> Simpan Draft
-                    </button>
-                    <button type="submit" class="btn-apple-filled !h-9 !px-4 !text-xs">
-                        <i data-lucide="send" class="w-3.5 h-3.5"></i> Kirim Email
-                    </button>
                 </div>
             </form>
         </div>
@@ -549,14 +628,25 @@ window.__emailTemplates = {{ \Illuminate\Support\Js::from($templates->keyBy('id'
     'subject' => $t->subject,
     'body' => $t->body,
 ])) }};
+window.__emailAccountsMeta = {{ \Illuminate\Support\Js::from($accounts->keyBy('id')->map(fn ($a) => [
+    'id' => $a->id,
+    'name' => $a->name,
+    'email' => $a->email_address,
+    'signature_text' => $a->signature_html ? trim(html_entity_decode(strip_tags(preg_replace('/<br\s*\/?>/i', "\n", $a->signature_html)))) : '',
+])) }};
 window.__emailPrefill = {{ \Illuminate\Support\Js::from($prefillCompose) }};
 window.__activeEmailAccountId = {{ \Illuminate\Support\Js::from($activeAccount->id) }};
+window.__companyName = {{ \Illuminate\Support\Js::from(\App\Support\CompanyProfile::get()['name'] ?? 'PT AGUNG TRANS SOLUSINDO') }};
 
 function emailCenterApp() {
     return {
         showComposeModal: false,
         replyMode: 'reply',
         showReplyRecipients: false,
+        ccChips: [],
+        ccInput: '',
+        ccError: '',
+        attachmentNames: [],
         compose: {
             account_id: window.__activeEmailAccountId || '',
             template_id: '',
@@ -564,17 +654,20 @@ function emailCenterApp() {
             cc: '',
             bcc: '',
             subject: '',
+            email_header: '',
             body_html: '',
+            email_footer: '',
             scheduled_at: '',
             linked_module: '',
             linkable_type: '',
             linkable_id: '',
         },
         init() {
+            this.applyAccountDefaults(true);
             const pre = window.__emailPrefill || {};
             if (pre.open) {
                 this.compose.to = pre.to || '';
-                this.compose.cc = pre.cc || '';
+                this.parseInitialCc(pre.cc || '');
                 this.compose.subject = pre.subject || '';
                 this.compose.body_html = pre.body || '';
                 this.compose.linked_module = pre.linked_module || '';
@@ -584,7 +677,81 @@ function emailCenterApp() {
                 this.showComposeModal = true;
             }
         },
+        activeAccountLabel() {
+            const meta = (window.__emailAccountsMeta || {})[this.compose.account_id];
+            return meta ? `${meta.name} (${meta.email})` : '-';
+        },
+        applyAccountDefaults(force = false) {
+            const meta = (window.__emailAccountsMeta || {})[this.compose.account_id];
+            if (!meta) return;
+            if (force || !this.compose.email_header) {
+                this.compose.email_header = `${window.__companyName || 'PT AGUNG TRANS SOLUSINDO'} — ${meta.name}`;
+            }
+            if (force || !this.compose.email_footer) {
+                this.compose.email_footer = meta.signature_text || `Hormat kami,\n${meta.name} — ${window.__companyName || 'PT AGUNG TRANS SOLUSINDO'}\nEmail: ${meta.email}`;
+            }
+        },
+        parseInitialCc(raw) {
+            this.ccChips = [];
+            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+            String(raw || '').split(/[\s,;]+/).map(s => s.trim().toLowerCase()).filter(Boolean).forEach((email) => {
+                if (emailRegex.test(email) && !this.ccChips.includes(email)) {
+                    this.ccChips.push(email);
+                }
+            });
+            this.compose.cc = this.ccChips.join(', ');
+        },
+        addCcFromInput() {
+            const raw = String(this.ccInput || '').trim();
+            if (!raw) {
+                this.ccError = '';
+                return true;
+            }
+            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+            const tokens = raw.split(/[\s,;]+/).map(s => s.trim().toLowerCase()).filter(Boolean);
+            const invalid = [];
+            tokens.forEach((email) => {
+                if (!emailRegex.test(email)) {
+                    invalid.push(email);
+                } else if (!this.ccChips.includes(email)) {
+                    this.ccChips.push(email);
+                }
+            });
+            this.compose.cc = this.ccChips.join(', ');
+            if (invalid.length > 0) {
+                this.ccError = 'Format email CC tidak valid: ' + invalid.join(', ');
+                return false;
+            }
+            this.ccError = '';
+            this.ccInput = '';
+            return true;
+        },
+        removeCcChip(idx) {
+            this.ccChips.splice(idx, 1);
+            this.compose.cc = this.ccChips.join(', ');
+        },
+        syncComposeCcBeforeSubmit() {
+            this.addCcFromInput();
+        },
+        onAttachmentChange(event) {
+            const files = Array.from(event.target.files || []);
+            this.attachmentNames = files.map(f => ({
+                name: f.name,
+                kb: Math.max(1, Math.round(f.size / 1024)),
+            }));
+        },
+        removeAttachment(idx) {
+            const input = document.getElementById('ec_compose_attachments');
+            if (!input) return;
+            const dt = new DataTransfer();
+            Array.from(input.files || []).forEach((file, i) => {
+                if (i !== idx) dt.items.add(file);
+            });
+            input.files = dt.files;
+            this.onAttachmentChange({ target: input });
+        },
         openCompose() {
+            this.applyAccountDefaults(false);
             this.showComposeModal = true;
         },
         applyTemplate() {

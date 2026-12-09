@@ -28,8 +28,8 @@ class DoWorkflowController extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
-            new Middleware('permission:do.view', only: ['index', 'downloadAllPdf']),
-            new Middleware('permission:do.process|do.release|do.manage', except: ['index', 'downloadAllPdf']),
+            new Middleware('permission:do.view', only: ['index', 'downloadAllPdf', 'downloadDocument']),
+            new Middleware('permission:do.process|do.release|do.manage', except: ['index', 'downloadAllPdf', 'downloadDocument']),
         ];
     }
 
@@ -128,8 +128,26 @@ class DoWorkflowController extends Controller implements HasMiddleware
             ->get();
 
         $financeEmail = EmailAccount::where('code', 'finance')->where('is_active', true)->value('email_address');
+        $doAccount = EmailAccount::where('code', 'do')->where('is_active', true)->first();
+        $companyProfile = \App\Support\CompanyProfile::get();
+        $doEmailHeaderDefault = ($companyProfile['name'] ?? 'PT AGUNG TRANS SOLUSINDO')
+            . " — Divisi Delivery Order (DO) & Pelayaran\n"
+            . ($companyProfile['address'] ?? 'Jakarta');
+        $doEmailFooterDefault = $doAccount?->signature_html
+            ? trim(html_entity_decode(strip_tags(preg_replace('/<br\s*\/?>/i', "\n", $doAccount->signature_html))))
+            : ("Hormat kami,\nTim Delivery Order (DO) — " . ($companyProfile['name'] ?? 'PT AGUNG TRANS SOLUSINDO')
+                . "\nHotline: " . ($companyProfile['phone'] ?? '-') . ' | Email: ' . ($doAccount?->email_address ?? ($companyProfile['email'] ?? '-')));
 
-        return view('core.do_index', compact('shipments', 'vendors', 'financeEmail', 'expiringDoAlerts', 'validDoSummary'));
+        return view('core.do_index', compact(
+            'shipments',
+            'vendors',
+            'financeEmail',
+            'expiringDoAlerts',
+            'validDoSummary',
+            'doAccount',
+            'doEmailHeaderDefault',
+            'doEmailFooterDefault'
+        ));
     }
 
     /**
@@ -149,11 +167,15 @@ class DoWorkflowController extends Controller implements HasMiddleware
             'cc_finance' => 'nullable|boolean',
             'cc_email' => 'nullable|email|max:160',
             'cc_emails' => 'nullable|string|max:3000',
+            'bcc_emails' => 'nullable|string|max:2000',
+            'email_header' => 'nullable|string|max:5000',
             'email_subject' => 'nullable|string|max:255',
             'email_body' => 'nullable|string|max:15000',
+            'email_footer' => 'nullable|string|max:5000',
             'bl_number' => 'nullable|string|max:100',
             'eta_date' => 'nullable|date',
             'notes' => 'nullable|string|max:1500',
+            'attachments.*' => 'nullable|file|mimes:pdf,jpg,jpeg,png,doc,docx,xlsx,xls,csv,txt,zip|max:15360',
         ]);
 
         $updates = [];
@@ -237,6 +259,10 @@ class DoWorkflowController extends Controller implements HasMiddleware
         $rawAttachments = $request->boolean('attach_do_letter', true)
             ? $this->buildDoRequestPdfAttachments($shipment, 'Surat_Permohonan_DO_')
             : [];
+        $uploadedFiles = array_values(array_filter((array) $request->file('attachments', []), fn ($f) => $f instanceof \Illuminate\Http\UploadedFile && $f->isValid()));
+        $bccList = $emailCenter->normalizeEmailList($validated['bcc_emails'] ?? '');
+        $customHeader = trim((string) ($validated['email_header'] ?? ''));
+        $customFooter = trim((string) ($validated['email_footer'] ?? ''));
 
         $emailSent = false;
         $emailError = null;
@@ -245,17 +271,20 @@ class DoWorkflowController extends Controller implements HasMiddleware
                 $emailCenter->compose($request->user(), $doAccount, [
                     'to' => [$recipient],
                     'cc' => $ccList,
+                    'bcc' => $bccList,
                     'subject' => $subject,
+                    'email_header' => $customHeader,
                     'body_html' => $bodyHtml,
                     'body_text' => $customBody !== '' ? $customBody : null,
+                    'email_footer' => $customFooter,
                     'shipment_id' => $shipment->id,
-                    'append_signature' => true,
+                    'append_signature' => $customFooter === '',
                     'raw_attachments' => $rawAttachments,
-                ]);
+                ], $uploadedFiles);
                 $shipment->update([
-                    'status_do' => 'DO_REQUESTED',
+                    'status_do' => 'EMAIL_SENT',
                     'status_tahap' => 'DO_PROCESSING',
-                    'do_requested_at' => now(),
+                    'do_requested_at' => $shipment->do_requested_at ?? now(),
                     'do_email_sent_at' => now(),
                 ]);
                 $emailSent = true;
@@ -267,8 +296,11 @@ class DoWorkflowController extends Controller implements HasMiddleware
                     $validated['notes'] ?? null,
                     [
                         'cc' => $ccList,
+                        'header' => $customHeader,
                         'subject' => $subject,
                         'body' => $customBody !== '' ? $customBody : null,
+                        'footer' => $customFooter,
+                        'attachments' => $uploadedFiles,
                     ]
                 );
                 $emailSent = (bool) ($fallbackRes['email_sent'] ?? false);
@@ -281,8 +313,11 @@ class DoWorkflowController extends Controller implements HasMiddleware
                 $validated['notes'] ?? null,
                 [
                     'cc' => $ccList,
+                    'header' => $customHeader,
                     'subject' => $subject,
                     'body' => $customBody !== '' ? $customBody : null,
+                    'footer' => $customFooter,
+                    'attachments' => $uploadedFiles,
                 ]
             );
             $emailSent = (bool) ($fallbackRes['email_sent'] ?? false);
@@ -409,12 +444,10 @@ class DoWorkflowController extends Controller implements HasMiddleware
             $freeDaysOffset = $oldEta->diffInDays($shipment->free_time_expired_at, false);
             $newFreeTime = $newEta->copy()->addDays($freeDaysOffset);
             $updates['free_time_expired_at'] = $newFreeTime;
-            $updates['is_demurrage_warning'] = now()->diffInDays($newFreeTime, false) <= 3;
         } elseif (!$shipment->free_time_expired_at) {
             $defaultFreeDays = (int) (\App\Models\SystemSetting::get('demurrage_threshold_config', [])['default_free_time_days'] ?? 5);
             $newFreeTime = $newEta->copy()->addDays($defaultFreeDays);
             $updates['free_time_expired_at'] = $newFreeTime;
-            $updates['is_demurrage_warning'] = now()->diffInDays($newFreeTime, false) <= 3;
         }
 
         $shipment->update($updates);
@@ -466,10 +499,27 @@ class DoWorkflowController extends Controller implements HasMiddleware
 
         if (!empty($validated['do_expired_at']) && in_array($category, [DoDocument::CATEGORY_VALID_DO, DoDocument::CATEGORY_EXT_DO], true)) {
             $newExp = \Carbon\Carbon::parse($validated['do_expired_at']);
-            $shipment->update([
-                'do_expired_at' => $newExp,
-                'is_demurrage_warning' => now()->diffInDays($newExp, false) <= 3,
-            ]);
+            $shipmentUpdates = ['do_expired_at' => $newExp];
+            if ($shipment->status_do !== 'DO_RELEASED') {
+                $shipmentUpdates['status_do'] = 'DO_RELEASED';
+            }
+            if (!in_array((string) $shipment->status_tahap, ['DO_RELEASED', 'TRAFFIC_HOLD', 'TRAFFIC_SPPB', 'SPPB_RELEASED', 'NPE_ISSUED', 'TRAFFIC_GATE_OUT', 'GATE_OUT', 'DELIVERED_POD', 'INVOICED_P19', 'COMPLETED'], true)) {
+                $shipmentUpdates['status_tahap'] = 'DO_RELEASED';
+            }
+            $shipment->update($shipmentUpdates);
+
+            \App\Models\ShipmentDocument::updateOrCreate(
+                ['shipment_id' => $shipment->id, 'jenis_dokumen' => 'DO_ORIGINAL'],
+                [
+                    'status' => 'VERIFIED',
+                    'nama_file' => $file->getClientOriginalName(),
+                    'file_path' => $path,
+                    'verified_at' => now(),
+                    'is_current' => true,
+                ]
+            );
+        } elseif (in_array($category, [DoDocument::CATEGORY_INVOICE_DO, DoDocument::CATEGORY_EXT_INVOICE], true) && $shipment->status_do !== 'DO_RELEASED') {
+            $shipment->update(['status_do' => 'INVOICE_RECEIVED']);
         }
 
         $actorId = $request->user()?->id ? (string) $request->user()->id : null;
@@ -481,6 +531,17 @@ class DoWorkflowController extends Controller implements HasMiddleware
                     'DO_04_UPLOAD_INV_DO',
                     $actorId,
                     "Invoice DO diunggah: {$validated['title']}."
+                );
+            } catch (\Throwable) {
+            }
+        } elseif ($category === DoDocument::CATEGORY_VALID_DO) {
+            try {
+                app(WorkflowStepKpiService::class)->completeStep(
+                    $shipment,
+                    ShipmentStepLog::TRACK_DO,
+                    'DO_07_UPLOAD_VALID_DO',
+                    $actorId,
+                    "Valid DO diunggah: {$validated['title']}."
                 );
             } catch (\Throwable) {
             }
@@ -529,6 +590,21 @@ class DoWorkflowController extends Controller implements HasMiddleware
         }
 
         return back()->with('success', "Dokumen DO [{$validated['title']}] berhasil diunggah.");
+    }
+
+    /**
+     * Unduh / Pratinjau aman berkas DO per item dari disk private.
+     */
+    public function downloadDocument(string $id, string $docId)
+    {
+        Gate::authorize('do.view');
+
+        $doc = DoDocument::where('shipment_id', $id)->findOrFail($docId);
+        if (empty($doc->file_path) || !Storage::disk('private')->exists($doc->file_path)) {
+            abort(404, 'Berkas dokumen DO tidak ditemukan.');
+        }
+
+        return Storage::disk('private')->response($doc->file_path, $doc->original_filename ?: basename($doc->file_path));
     }
 
     /**
@@ -616,10 +692,15 @@ class DoWorkflowController extends Controller implements HasMiddleware
             'paid_by_remark' => 'nullable|string|max:255',
             'recipient_email' => 'nullable|email|max:160',
             'cc_emails' => 'nullable|string|max:2000',
+            'email_header' => 'nullable|string|max:5000',
+            'email_subject' => 'nullable|string|max:255',
+            'email_body' => 'nullable|string|max:15000',
+            'email_footer' => 'nullable|string|max:5000',
             'existing_do_document_id' => 'nullable|uuid',
             'is_extension' => 'nullable|boolean',
             'do_extension_id' => 'nullable|uuid',
             'invoice_file' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:10240',
+            'attachments.*' => 'nullable|file|mimes:pdf,jpg,jpeg,png,doc,docx,xlsx,xls,csv,txt,zip|max:15360',
         ]);
 
         $shipment = Shipment::with(['client', 'shippingVendor'])->findOrFail($id);
@@ -658,11 +739,18 @@ class DoWorkflowController extends Controller implements HasMiddleware
 
         $isClientPay = $validated['payment_option'] === DoPaymentRequest::OPTION_CLIENT_PAY;
         $explicitRemark = trim((string) ($validated['paid_by_remark'] ?? ''));
+        $shipmentPayUpdates = [];
+        if ($shipment->status_do !== 'DO_RELEASED') {
+            $shipmentPayUpdates['status_do'] = 'PAYMENT_SUBMITTED';
+        }
         if ($isClientPay) {
             $remark = $explicitRemark !== '' ? $explicitRemark : 'DO DIBAYAR LANGSUNG OLEH CUSTOMER (BUKAN REMBES FINANCE)';
-            $shipment->update(['do_paid_by_customer_remark' => true]);
+            $shipmentPayUpdates['do_paid_by_customer_remark'] = true;
         } else {
             $remark = $explicitRemark !== '' ? $explicitRemark : 'DIBAYAR OLEH FINANCE';
+        }
+        if (!empty($shipmentPayUpdates)) {
+            $shipment->update($shipmentPayUpdates);
         }
 
         $paymentReq = DoPaymentRequest::create([
@@ -704,6 +792,11 @@ class DoWorkflowController extends Controller implements HasMiddleware
         $doAccount = EmailAccount::where('code', 'do')->where('is_active', true)->first();
         $financeEmail = EmailAccount::where('code', 'finance')->where('is_active', true)->value('email_address');
         $extraCcs = $emailCenter->normalizeEmailList($validated['cc_emails'] ?? '');
+        $extraPayUploads = array_values(array_filter((array) $request->file('attachments', []), fn ($f) => $f instanceof \Illuminate\Http\UploadedFile && $f->isValid()));
+        $payHeader = trim((string) ($validated['email_header'] ?? ''));
+        $payFooter = trim((string) ($validated['email_footer'] ?? ''));
+        $payCustomSubject = trim((string) ($validated['email_subject'] ?? ''));
+        $payCustomBody = trim((string) ($validated['email_body'] ?? ''));
         $actorId = $request->user()?->id ? (string) $request->user()->id : null;
 
         try {
@@ -742,7 +835,12 @@ class DoWorkflowController extends Controller implements HasMiddleware
             } else {
                 try {
                     $labelType = $isExtension ? 'Perpanjangan DO' : 'Penebusan DO';
-                    $bodyHtml = '<div style="background:#fff7ed;border-left:4px solid #ea580c;padding:12px 14px;border-radius:8px;margin-bottom:14px;">'
+                    $bodyHtml = $payCustomBody !== ''
+                        ? '<div style="background:#fff7ed;border-left:4px solid #ea580c;padding:10px 14px;border-radius:8px;margin-bottom:14px;">'
+                            . '<strong>REMARK PENTING:</strong> ' . e($remark) . '</div>'
+                            . '<div style="line-height:1.65;">' . nl2br(e($payCustomBody)) . '</div>'
+                            . '<p style="margin-top:12px;"><a href="' . e($portalUrl) . '" style="display:inline-block;background:#0284c7;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:bold;">Unggah Bukti Transfer DO di Portal</a></p>'
+                        : '<div style="background:#fff7ed;border-left:4px solid #ea580c;padding:12px 14px;border-radius:8px;margin-bottom:14px;">'
                         . '<strong>REMARK PENTING:</strong> ' . e($remark)
                         . '<br><span style="font-size:12px;color:#7c2d12;">Finance di-CC pada email ini sebagai pencatatan bahwa tagihan DO ini dibayar langsung oleh Customer.</span></div>'
                         . '<p>Mohon lakukan pembayaran ' . e($labelType) . ' pelayaran sebesar <strong>Rp ' . number_format((float) $paymentReq->amount_idr, 0, ',', '.') . '</strong> untuk proyek <strong>' . e($shipment->project_no) . '</strong> (No. B/L: <strong>' . e($shipment->nomor_bl_awb ?? '-') . '</strong>).</p>'
@@ -756,12 +854,14 @@ class DoWorkflowController extends Controller implements HasMiddleware
                     $emailCenter->compose($request->user(), $doAccount, [
                         'to' => [$recipient],
                         'cc' => $ccMerged,
-                        'subject' => "[REMARK: DO DIBAYAR CUSTOMER] Permintaan Bayar {$labelType} {$shipment->project_no} — {$paymentReq->request_no}",
+                        'subject' => $payCustomSubject !== '' ? $payCustomSubject : "[REMARK: DO DIBAYAR CUSTOMER] Permintaan Bayar {$labelType} {$shipment->project_no} — {$paymentReq->request_no}",
+                        'email_header' => $payHeader,
                         'body_html' => $bodyHtml,
+                        'email_footer' => $payFooter,
                         'shipment_id' => $shipment->id,
-                        'append_signature' => true,
+                        'append_signature' => $payFooter === '',
                         'stored_attachments' => $storedAttachments,
-                    ]);
+                    ], $extraPayUploads);
                     $paymentReq->update(['email_sent_at' => now()]);
                     $emailSent = true;
                 } catch (\Throwable $e) {
@@ -795,7 +895,10 @@ class DoWorkflowController extends Controller implements HasMiddleware
         } else {
             try {
                 $labelType = $isExtension ? 'Perpanjangan DO' : 'Penebusan DO';
-                $finBody = '<p>Yth. <strong>Tim Finance</strong>,</p>'
+                $finBody = $payCustomBody !== ''
+                    ? '<div style="line-height:1.65;">' . nl2br(e($payCustomBody)) . '</div>'
+                        . '<p style="margin-top:12px;"><a href="' . e(route('finance.approvals')) . '" style="display:inline-block;background:#059669;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:bold;">Buka Antrian Approval Finance</a></p>'
+                    : '<p>Yth. <strong>Tim Finance</strong>,</p>'
                     . '<p>Mohon persetujuan &amp; pembayaran tagihan ' . e($labelType) . ' untuk proyek <strong>' . e($shipment->project_no) . '</strong> (No. B/L: <strong>' . e($shipment->nomor_bl_awb ?? '-') . '</strong>):</p>'
                     . '<ul><li><strong>No. Request:</strong> ' . e($paymentReq->request_no) . '</li>'
                     . '<li><strong>Pelayaran:</strong> ' . e($paymentReq->vendor_name ?? '-') . '</li>'
@@ -808,12 +911,14 @@ class DoWorkflowController extends Controller implements HasMiddleware
                 $emailCenter->compose($request->user(), $doAccount, [
                     'to' => [$financeEmail],
                     'cc' => $extraCcs,
-                    'subject' => "[Pengajuan Bayar {$labelType} - Finance] {$shipment->project_no} — {$paymentReq->request_no}",
+                    'subject' => $payCustomSubject !== '' ? $payCustomSubject : "[Pengajuan Bayar {$labelType} - Finance] {$shipment->project_no} — {$paymentReq->request_no}",
+                    'email_header' => $payHeader,
                     'body_html' => $finBody,
+                    'email_footer' => $payFooter,
                     'shipment_id' => $shipment->id,
-                    'append_signature' => true,
+                    'append_signature' => $payFooter === '',
                     'stored_attachments' => $storedAttachments,
-                ]);
+                ], $extraPayUploads);
                 $paymentReq->update(['email_sent_at' => now()]);
                 $finEmailSent = true;
             } catch (\Throwable $e) {
@@ -861,7 +966,7 @@ class DoWorkflowController extends Controller implements HasMiddleware
         $doFilePath = null;
 
         if ($request->hasFile('do_file')) {
-            $doFilePath = $request->file('do_file')->store("shipments/{$shipment->shipment_number}/do", 'private');
+            $doFilePath = $request->file('do_file')->store("shipments/{$shipment->id}/do", 'private');
         }
 
         $this->workflowService->releaseDo($shipment, [
@@ -887,8 +992,12 @@ class DoWorkflowController extends Controller implements HasMiddleware
             'reason' => 'required|string|max:500',
             'recipient_email' => 'nullable|email|max:160',
             'cc_emails' => 'nullable|string|max:2000',
+            'email_header' => 'nullable|string|max:5000',
             'email_subject' => 'nullable|string|max:255',
             'email_body' => 'nullable|string|max:15000',
+            'email_footer' => 'nullable|string|max:5000',
+            'attach_extension_letter' => 'nullable|boolean',
+            'attachments.*' => 'nullable|file|mimes:pdf,jpg,jpeg,png,doc,docx,xlsx,xls,csv,txt,zip|max:15360',
         ]);
 
         $shipment = Shipment::with(['client', 'shippingVendor'])->findOrFail($id);
@@ -925,18 +1034,25 @@ class DoWorkflowController extends Controller implements HasMiddleware
                   . '<strong>Alasan:</strong> ' . e($validated['reason']) . '</p>'
                   . '<p>Mohon dapat mengirimkan invoice biaya perpanjangan DO beserta nomor rekening resmi pelayaran.</p>';
 
-            $extAttachments = $this->buildDoRequestPdfAttachments($shipment, "Surat_Perpanjangan_DO_Ke{$nextNo}_");
+            $extAttachments = $request->boolean('attach_extension_letter', true)
+                ? $this->buildDoRequestPdfAttachments($shipment, "Surat_Perpanjangan_DO_Ke{$nextNo}_")
+                : [];
+            $extUploads = array_values(array_filter((array) $request->file('attachments', []), fn ($f) => $f instanceof \Illuminate\Http\UploadedFile && $f->isValid()));
+            $extHeader = trim((string) ($validated['email_header'] ?? ''));
+            $extFooter = trim((string) ($validated['email_footer'] ?? ''));
 
             try {
                 $emailCenter->compose($request->user(), $doAccount, [
                     'to' => [$recipient],
                     'cc' => $ccList,
                     'subject' => $subject,
+                    'email_header' => $extHeader,
                     'body_html' => $bodyHtml,
+                    'email_footer' => $extFooter,
                     'shipment_id' => $shipment->id,
-                    'append_signature' => true,
+                    'append_signature' => $extFooter === '',
                     'raw_attachments' => $extAttachments,
-                ]);
+                ], $extUploads);
                 $extEmailSent = true;
             } catch (\Throwable $e) {
                 $extEmailError = $e->getMessage();
@@ -1026,7 +1142,7 @@ class DoWorkflowController extends Controller implements HasMiddleware
 
         $shipUpdates = [
             'do_expired_at' => $newExp,
-            'is_demurrage_warning' => now()->diffInDays($newExp, false) <= 3,
+            'status_do' => 'DO_RELEASED',
         ];
         if (!empty($validated['nomor_do'])) {
             $shipUpdates['nomor_do'] = $validated['nomor_do'];

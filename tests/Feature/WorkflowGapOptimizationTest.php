@@ -1057,4 +1057,110 @@ class WorkflowGapOptimizationTest extends TestCase
             $this->assertEquals(ShipmentStepLog::STATUS_COMPLETED, $log->status);
         }
     }
+
+    public function test_do_schema_integrity_real_email_composer_and_pdf_fallback_fixes(): void
+    {
+        Storage::fake('private');
+        Mail::fake();
+        app(EmailAccountService::class)->ensureDefaultAccounts();
+
+        $client = Client::create([
+            'code' => 'CL-DOSCHEMA',
+            'name' => 'PT Skema DO Rapi',
+            'email' => 'import@skemado.co.id',
+            'client_type' => 'IMPORTIR_UMUM',
+            'npwp' => '112233445566778',
+            'surat_kuasa_file_path' => 'clients/legal/sk.pdf',
+            'surat_kuasa_expired_at' => now()->addYear(),
+            'is_active' => true,
+        ]);
+
+        $this->actingAs($this->operator)->post(route('core.document.store'), [
+            'client_id' => $client->id,
+            'shipping_vendor_id' => $this->vendor->id,
+            'type' => 'IMPORT',
+            'bl_number' => 'BL-DOSCHEMA-01',
+            'nomor_kontainer' => 'TEMU-8877665',
+            'total_kontainer' => 2,
+        ])->assertRedirect();
+
+        $shipment = Shipment::where('nomor_bl_awb', 'BL-DOSCHEMA-01')->firstOrFail();
+
+        // UI DO wajib memuat komposer email asli (header, body, footer, multi-CC, attachments) & full-layout modal
+        $this->actingAs($this->operator)
+            ->get(route('core.do.index'))
+            ->assertOk()
+            ->assertSee('id="do_email_header"', false)
+            ->assertSee('id="do_email_footer"', false)
+            ->assertSee('id="do_email_attachments"', false)
+            ->assertSee('Pratinjau Email Asli');
+
+        // Kirim email DO dengan custom header, body, footer, multi-CC, BCC, & 2 file lampiran
+        $this->actingAs($this->operator)->post(route('core.do.send-email', $shipment->id), [
+            'recipient_email' => 'do.release@maersk-test.com',
+            'cc_finance' => 0,
+            'cc_emails' => 'pic1@skemado.co.id, pic2@skemado.co.id',
+            'bcc_emails' => 'arsip@skemado.co.id',
+            'email_header' => 'KOP HEADER CUSTOM DO TEST',
+            'email_subject' => 'Permohonan DO Custom Real Email',
+            'email_body' => 'Body email custom permintaan DO resmi.',
+            'email_footer' => 'Footer TTD Tim DO Custom',
+            'attach_do_letter' => 1,
+            'attachments' => [
+                UploadedFile::fake()->create('bl_copy.pdf', 60, 'application/pdf'),
+                UploadedFile::fake()->create('surat_kuasa.pdf', 40, 'application/pdf'),
+            ],
+        ])->assertRedirect()->assertSessionHas('success');
+
+        $fresh = $shipment->fresh();
+        $this->assertSame('EMAIL_SENT', $fresh->status_do);
+        $this->assertNotNull($fresh->do_requested_at);
+        $this->assertNotNull($fresh->do_email_sent_at);
+
+        $emailMsg = EmailMessage::where('linkable_id', (string) $shipment->id)->latest('created_at')->firstOrFail();
+        $this->assertSame(['pic1@skemado.co.id', 'pic2@skemado.co.id'], $emailMsg->cc_addresses);
+        $this->assertSame(['arsip@skemado.co.id'], $emailMsg->bcc_addresses);
+        $this->assertStringContainsString('KOP HEADER CUSTOM DO TEST', (string) $emailMsg->body_html);
+        $this->assertStringContainsString('Body email custom permintaan DO resmi.', (string) $emailMsg->body_html);
+        $this->assertStringContainsString('Footer TTD Tim DO Custom', (string) $emailMsg->body_html);
+        $this->assertGreaterThanOrEqual(3, $emailMsg->attachments()->count());
+
+        // Upload INVOICE_DO -> status_do sinkron ke INVOICE_RECEIVED + bisa diunduh individual
+        $this->actingAs($this->operator)->post(route('core.do.documents.store', $shipment->id), [
+            'title' => 'Invoice Pelayaran Resmi',
+            'doc_category' => 'INVOICE_DO',
+            'file' => UploadedFile::fake()->create('invoice_do_real.pdf', 70, 'application/pdf'),
+        ])->assertRedirect()->assertSessionHas('success');
+
+        $this->assertSame('INVOICE_RECEIVED', $shipment->fresh()->status_do);
+        $uploadedDoc = DoDocument::where('shipment_id', $shipment->id)->where('doc_category', 'INVOICE_DO')->firstOrFail();
+        $this->actingAs($this->operator)->get(route('core.do.documents.download', [$shipment->id, $uploadedDoc->id]))->assertOk();
+
+        // Soft-delete DoPaymentRequest tidak boleh membuat bentrok nomor DOP-* berikutnya
+        $firstReq = DoPaymentRequest::create([
+            'shipment_id' => $shipment->id,
+            'request_no' => DoPaymentRequest::generateRequestNo(),
+            'payment_option' => DoPaymentRequest::OPTION_FINANCE_PAY,
+            'amount_idr' => 500000,
+            'status' => 'PENDING',
+        ]);
+        $firstNo = $firstReq->request_no;
+        $firstReq->delete();
+        $nextNo = DoPaymentRequest::generateRequestNo();
+        $this->assertNotSame($firstNo, $nextNo);
+
+        // MCP DoManageWorkflowTool wajib menulis nilai ENUM status_do yang sah
+        $mcpTool = app(\App\Domain\Mcp\Tools\DoManageWorkflowTool::class);
+        $mcpReq = $mcpTool->execute(['shipment_id' => $shipment->id, 'action' => 'request_do']);
+        $this->assertSame('EMAIL_SENT', $mcpReq['status_do']);
+        $mcpPaid = $mcpTool->execute(['shipment_id' => $shipment->id, 'action' => 'mark_paid']);
+        $this->assertSame('PAYMENT_SUBMITTED', $mcpPaid['status_do']);
+        $mcpRel = $mcpTool->execute(['shipment_id' => $shipment->id, 'action' => 'release_do', 'nomor_do' => 'DO-MCP-99']);
+        $this->assertSame('DO_RELEASED', $mcpRel['status_do']);
+
+        // PDF Surat Permohonan DO harus memakai nomor kontainer asli, bukan dummy MSKU-9182740
+        $pdfHtml = view('pdf.do_request', ['shipment' => $shipment->fresh(['client', 'shippingVendor']), 'isPdf' => true])->render();
+        $this->assertStringContainsString('TEMU-8877665', $pdfHtml);
+        $this->assertStringNotContainsString('MSKU-9182740', $pdfHtml);
+    }
 }

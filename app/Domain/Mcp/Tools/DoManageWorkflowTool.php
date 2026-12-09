@@ -65,7 +65,8 @@ class DoManageWorkflowTool implements McpToolInterface
             $expiredAt = !empty($arguments['do_expired_at']) ? $arguments['do_expired_at'] : now()->addDays(5)->format('Y-m-d');
 
             $shipment->update([
-                'status_do' => 'RELEASED',
+                'status_do' => 'DO_RELEASED',
+                'status_tahap' => 'DO_RELEASED',
                 'nomor_do' => $nomorDo,
                 'do_expired_at' => $expiredAt,
             ]);
@@ -74,26 +75,29 @@ class DoManageWorkflowTool implements McpToolInterface
                 'success' => true,
                 'message' => "Delivery Order (DO) untuk '{$shipment->project_no}' berhasil dirilis dengan nomor '{$nomorDo}'.",
                 'nomor_do' => $nomorDo,
-                'status_do' => 'RELEASED',
+                'status_do' => 'DO_RELEASED',
                 'do_expired_at' => $expiredAt,
             ];
         }
 
         if ($action === 'mark_paid') {
-            $shipment->update(['status_do' => 'PAID']);
+            $shipment->update(['status_do' => 'PAYMENT_SUBMITTED']);
             return [
                 'success' => true,
-                'message' => "Biaya pelayaran DO untuk '{$shipment->project_no}' telah ditandai LUNAS.",
-                'status_do' => 'PAID',
+                'message' => "Biaya pelayaran DO untuk '{$shipment->project_no}' telah ditandai pembayaran diajukan/lunas.",
+                'status_do' => 'PAYMENT_SUBMITTED',
             ];
         }
 
         if ($action === 'request_do') {
-            $shipment->update(['status_do' => 'REQUESTED']);
+            $shipment->update([
+                'status_do' => 'EMAIL_SENT',
+                'do_requested_at' => $shipment->do_requested_at ?? now(),
+            ]);
             return [
                 'success' => true,
                 'message' => "Permohonan DO untuk '{$shipment->project_no}' telah diajukan ke pelayaran.",
-                'status_do' => 'REQUESTED',
+                'status_do' => 'EMAIL_SENT',
             ];
         }
 
@@ -103,7 +107,7 @@ class DoManageWorkflowTool implements McpToolInterface
             'shipment_no' => $shipment->project_no,
             'pelayaran' => $shipment->shippingVendor?->name ?? 'Pelayaran',
             'nomor_bl' => $shipment->nomor_bl_awb,
-            'status_do' => $shipment->status_do ?? 'PENDING',
+            'status_do' => $shipment->status_do ?? 'PENDING_REQUEST',
             'nomor_do' => $shipment->nomor_do ?? 'Belum Rilis',
             'do_expired_at' => $shipment->do_expired_at?->format('Y-m-d') ?? '-',
             'free_time_days' => $shipment->free_time_days ?? 7,

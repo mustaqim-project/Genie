@@ -241,6 +241,7 @@
     <!-- ============================================================== -->
     <div x-show="quickSearchOpen" 
          x-cloak
+         data-modal-compact="spotlight"
          class="fixed inset-0 z-[200] overflow-y-auto p-4 sm:p-6 md:p-20 flex items-start justify-center" 
          role="dialog" 
          aria-modal="true">

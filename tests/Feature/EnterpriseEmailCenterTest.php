@@ -518,4 +518,50 @@ class EnterpriseEmailCenterTest extends TestCase
             'from_name' => 'Agung Trans HRD',
         ])->assertOk()->assertJsonPath('success', true);
     }
+
+    public function test_email_center_compose_supports_custom_header_footer_multi_cc_and_attachments(): void
+    {
+        Storage::fake('private');
+        Mail::fake();
+        app(EmailAccountService::class)->ensureDefaultAccounts();
+
+        $admin = $this->makeUserWithPerms('R-EC-COMP', [
+            'do.view',
+            'finance.view',
+            'setting.view',
+        ]);
+
+        $doAccount = EmailAccount::where('code', 'do')->firstOrFail();
+
+        $this->actingAs($admin)
+            ->get(route('email-center.index', ['account' => 'do']))
+            ->assertOk()
+            ->assertSee('email_header')
+            ->assertSee('email_footer')
+            ->assertSee('Multi-CC')
+            ->assertSee('Pratinjau Email Asli');
+
+        $this->actingAs($admin)->post(route('email-center.send'), [
+            'account_id' => $doAccount->id,
+            'to' => 'vendor@shippingline.co.id',
+            'cc' => 'fin@agungtranssolusindo.com, ops@agungtranssolusindo.com',
+            'bcc' => 'audit@agungtranssolusindo.com',
+            'subject' => 'Uji Email Client Asli',
+            'email_header' => 'HEADER RESMI DIVISI DO',
+            'body_html' => 'Isi pesan resmi dari komposer Email Center.',
+            'email_footer' => 'FOOTER RESMI DIVISI DO & HOTLINE',
+            'attachments' => [
+                \Illuminate\Http\UploadedFile::fake()->create('inv_test.pdf', 45, 'application/pdf'),
+                \Illuminate\Http\UploadedFile::fake()->create('packing_test.pdf', 30, 'application/pdf'),
+            ],
+        ])->assertRedirect();
+
+        $sent = EmailMessage::where('subject', 'Uji Email Client Asli')->latest('created_at')->firstOrFail();
+        $this->assertSame(['fin@agungtranssolusindo.com', 'ops@agungtranssolusindo.com'], $sent->cc_addresses);
+        $this->assertSame(['audit@agungtranssolusindo.com'], $sent->bcc_addresses);
+        $this->assertStringContainsString('HEADER RESMI DIVISI DO', (string) $sent->body_html);
+        $this->assertStringContainsString('Isi pesan resmi dari komposer Email Center.', (string) $sent->body_html);
+        $this->assertStringContainsString('FOOTER RESMI DIVISI DO &amp; HOTLINE', (string) $sent->body_html);
+        $this->assertSame(2, $sent->attachments()->count());
+    }
 }

@@ -72,6 +72,7 @@ class Shipment extends Model
         'do_expired_at',
         'nomor_do',
         'status_do',
+        'do_requested_at',
         'do_email_sent_at',
         'do_email_recipient',
         'ceisa_document_id',
@@ -146,6 +147,7 @@ class Shipment extends Model
         'actual_arrival_date' => 'datetime',
         'free_time_expired_at' => 'datetime',
         'do_expired_at' => 'datetime',
+        'do_requested_at' => 'datetime',
         'do_email_sent_at' => 'datetime',
         'pod_signed_at' => 'datetime',
         'gate_out_at' => 'datetime',
@@ -1053,7 +1055,7 @@ class Shipment extends Model
     {
         return in_array($this->status_tahap, [
             'BILLING_ISSUED', 'BILLING_PAID', 'DO_PROCESSING', 'DO_RELEASED',
-            'ARRIVED', 'TRAFFIC_HOLD', 'SPPB_RELEASED', 'GATE_OUT', 'DELIVERY', 'DELIVERED_POD', 'COMPLETED'
+            'ARRIVED', 'TRAFFIC_HOLD', 'TRAFFIC_SPPB', 'SPPB_RELEASED', 'NPE_ISSUED', 'TRAFFIC_GATE_OUT', 'GATE_OUT', 'DELIVERY', 'DELIVERED_POD', 'INVOICED_P19', 'COMPLETED'
         ]) 
         || !empty($this->billing_code) 
         || ($this->ceisaDocument && $this->ceisaDocument->isBillingLocked());
@@ -1345,7 +1347,7 @@ class Shipment extends Model
     public function isBillingPaid(): bool
     {
         return !empty($this->billing_paid_at)
-            || in_array((string) $this->status_tahap, ['BILLING_PAID', 'DO_PROCESSING', 'DO_RELEASED', 'TRAFFIC_SPPB', 'SPPB_RELEASED', 'TRAFFIC_HOLD', 'GATE_OUT', 'DELIVERED_POD', 'INVOICED_P19', 'COMPLETED'], true)
+            || in_array((string) $this->status_tahap, ['BILLING_PAID', 'DO_PROCESSING', 'DO_RELEASED', 'TRAFFIC_SPPB', 'SPPB_RELEASED', 'TRAFFIC_HOLD', 'TRAFFIC_GATE_OUT', 'GATE_OUT', 'DELIVERED_POD', 'INVOICED_P19', 'COMPLETED'], true)
             || strtoupper((string) ($this->ceisaDocument?->status_billing ?? '')) === 'PAID';
     }
 

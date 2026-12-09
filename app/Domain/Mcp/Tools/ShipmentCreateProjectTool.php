@@ -105,10 +105,15 @@ class ShipmentCreateProjectTool implements McpToolInterface
         $createdByUserId = auth()->id()
             ?? (app()->bound('request') ? request()->attributes->get('mcp_credential')?->user_id : null);
 
+        $rawService = strtoupper(trim((string) ($arguments['service_type'] ?? 'IMPORT_BC20')));
+        $jenisLayanan = in_array($rawService, ['IMPORT_BC20', 'EKSPORT_BC30'], true)
+            ? $rawService
+            : (str_contains($rawService, 'EXP') || str_contains($rawService, '30') ? 'EKSPORT_BC30' : 'IMPORT_BC20');
+
         $shipment = Shipment::create([
             'project_no' => $projectNo,
             'client_id' => $clientId,
-            'jenis_layanan' => $arguments['service_type'] ?? 'IMPORT',
+            'jenis_layanan' => $jenisLayanan,
             'nomor_bl_awb' => $arguments['bl_awb_no'],
             'tgl_bl_awb' => now(),
             'nama_kapal' => $arguments['vessel_name'] ?? 'Vessel TBD',
@@ -118,8 +123,8 @@ class ShipmentCreateProjectTool implements McpToolInterface
             'total_kontainer' => !empty($arguments['containers']) ? count(explode(',', $arguments['containers'])) : 1,
             'nomor_kontainer' => $arguments['containers'] ?? null,
             'total_bruto' => $arguments['total_gross_weight'] ?? 1000.0,
-            'status_tahap' => 'DOCUMENT_RECEIVED',
-            'status_do' => 'PENDING',
+            'status_tahap' => 'DOC_COLLECTING',
+            'status_do' => 'PENDING_REQUEST',
             'customs_channel' => 'HIJAU',
             'created_by_user_id' => $createdByUserId,
         ]);

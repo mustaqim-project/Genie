@@ -41,4 +41,14 @@ class DoDocument extends Model
     {
         return $this->belongsTo(Shipment::class, 'shipment_id');
     }
+
+    public function extension()
+    {
+        return $this->belongsTo(DoExtension::class, 'do_extension_id');
+    }
+
+    public function uploader()
+    {
+        return $this->belongsTo(User::class, 'uploaded_by_user_id');
+    }
 }

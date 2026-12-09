@@ -250,9 +250,9 @@
         <div style="margin-bottom: 14px;">
             Kepada Yth.<br>
             <strong>Bagian Customer Service / Import DO Release</strong><br>
-            <strong>{{ $shipment->shippingVendor?->name ?? 'PT MAERSK INDONESIA' }}</strong><br>
-            <span>{{ $shipment->shippingVendor?->address ?? 'Wisma 46 Kota BNI Lt. 35, Jl. Jend. Sudirman Kav. 1, Jakarta Pusat' }}</span><br>
-            <span>Email: {{ $shipment->shippingVendor?->pic_email ?? ($shipment->shippingVendor?->email ?? ($shipment->do_email_recipient ?? 'id.import@maersk.com')) }}</span>
+            <strong>{{ $shipment->shippingVendor?->name ?? 'Agen Pelayaran / Shipping Line' }}</strong><br>
+            <span>{{ $shipment->shippingVendor?->address ?? '-' }}</span><br>
+            <span>Email: {{ $shipment->shippingVendor?->pic_email ?? ($shipment->shippingVendor?->email ?? ($shipment->do_email_recipient ?? '-')) }}</span>
         </div>
 
         <!-- Salam & Paragraf Pembuka -->
@@ -286,18 +286,18 @@
             <tr>
                 <td class="label">Nomor Petikemas / Kontainer</td>
                 <td class="font-bold">
-                    @if($shipment->containers && $shipment->containers->count() > 0)
-                        {{ $shipment->containers->pluck('container_number')->implode(', ') }} ({{ $shipment->containers->count() }} Petikemas)
+                    @if(!empty($shipment->nomor_kontainer))
+                        {{ $shipment->nomor_kontainer }} ({{ $shipment->total_kontainer ?? 1 }} Petikemas)
                     @else
-                        MSKU-9182740 (1 x 40' High Cube)
+                        {{ $shipment->total_kontainer ? $shipment->total_kontainer . ' Petikemas (Menunggu detail nomor kontainer)' : '-' }}
                     @endif
                 </td>
             </tr>
             <tr>
                 <td class="label">Status Masa Bebas (Free Time)</td>
                 <td>
-                    {{ $shipment->free_time_days ?? 7 }} Hari Bebas Demurrage & Detention 
-                    (s/d {{ now()->addDays($shipment->free_time_days ?? 7)->translatedFormat('d F Y') }})
+                    {{ $shipment->free_time_days ?? 7 }} Hari Bebas Demurrage & Detention
+                    (s/d {{ ($shipment->free_time_expired_at ?? now()->addDays($shipment->free_time_days ?? 7))->translatedFormat('d F Y') }})
                 </td>
             </tr>
         </table>

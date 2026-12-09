@@ -32,20 +32,20 @@
                     </div>
                 </div>
 
-                <div class="flex flex-wrap items-center gap-2 pt-2">
+                <div class="flex flex-wrap items-center gap-2.5 pt-2">
                     <form action="{{ route('core.do.send-email', $shipment->id) }}" method="POST"
                           onsubmit="return confirmSweetAlert(event, 'Kirim email permohonan invoice DO otomatis ke vendor pelayaran?');">
                         @csrf
                         <button type="submit" 
-                                class="btn-apple-filled px-4 py-2 text-xs inline-flex items-center gap-1.5">
-                            <i data-lucide="mail" class="w-3.5 h-3.5"></i>
+                                class="btn-apple-filled !min-h-[38px] !px-4 !text-xs inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer">
+                            <i data-lucide="mail" aria-hidden="true" class="w-3.5 h-3.5 shrink-0"></i>
                             <span>Kirim Permohonan Tagihan DO</span>
                         </button>
                     </form>
 
                     <a href="{{ route('pdf.do-request', $shipment->id) }}" target="_blank"
-                       class="btn-apple-gray px-3.5 py-2 text-xs inline-flex items-center gap-1.5" rel="noopener noreferrer">
-                        <i data-lucide="printer" class="w-3.5 h-3.5 text-slate-500"></i>
+                       class="btn-apple-gray !min-h-[38px] !px-3.5 !text-xs inline-flex items-center gap-1.5 whitespace-nowrap" rel="noopener noreferrer">
+                        <i data-lucide="printer" aria-hidden="true" class="w-3.5 h-3.5 text-slate-500 shrink-0"></i>
                         <span>Cetak Surat Permohonan DO</span>
                     </a>
                 </div>
