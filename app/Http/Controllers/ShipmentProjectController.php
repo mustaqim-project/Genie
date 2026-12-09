@@ -1719,7 +1719,7 @@ class ShipmentProjectController extends Controller implements HasMiddleware
             ?? \App\Models\EmailAccount::where('code', 'finance')->where('is_active', true)->first()
             ?? \App\Models\EmailAccount::where('is_active', true)->first();
 
-        $subject = "[Info Billing Pabean & Upload BPN] {$shipment->project_no} — Kode Billing: {$billingCode}";
+        $subject = "[Info Billing Pabean & Upload BPN] {$shipment->project_no} - Kode Billing: {$billingCode}";
         $bodyHtml = view('emails.customs_billing_notice', [
             'shipment' => $shipment,
             'billingCode' => $billingCode,

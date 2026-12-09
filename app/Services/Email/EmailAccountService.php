@@ -35,7 +35,7 @@ class EmailAccountService
                 'default_display' => 'GENIE Finance & Penagihan',
                 'required_permission' => 'finance.view',
                 'default_template_code' => 'EMAIL_FINANCE_DEFAULT',
-                'signature_html' => '<p>Hormat kami,<br><strong>Divisi Finance &amp; Penagihan — PT GENIE Logistik Indonesia</strong></p>',
+                'signature_html' => '<p>Hormat kami,<br><strong>Divisi Finance &amp; Penagihan - PT GENIE Logistik Indonesia</strong></p>',
             ],
             'document' => [
                 'name' => 'Dokumen Kepabeanan (PIB/PEB)',
@@ -43,7 +43,7 @@ class EmailAccountService
                 'default_display' => 'GENIE Customs & Documentation',
                 'required_permission' => 'document.view',
                 'default_template_code' => 'EMAIL_DOCUMENT_DEFAULT',
-                'signature_html' => '<p>Hormat kami,<br><strong>Divisi Dokumen &amp; Kepabeanan PPJK — PT GENIE Logistik Indonesia</strong></p>',
+                'signature_html' => '<p>Hormat kami,<br><strong>Divisi Dokumen &amp; Kepabeanan PPJK - PT GENIE Logistik Indonesia</strong></p>',
             ],
             'traffic' => [
                 'name' => 'Traffic & Operasional Lapangan',
@@ -51,7 +51,7 @@ class EmailAccountService
                 'default_display' => 'GENIE Traffic & Fleet Dispatch',
                 'required_permission' => 'traffic.view',
                 'default_template_code' => 'EMAIL_TRAFFIC_DEFAULT',
-                'signature_html' => '<p>Hormat kami,<br><strong>Divisi Traffic &amp; Armada — PT GENIE Logistik Indonesia</strong></p>',
+                'signature_html' => '<p>Hormat kami,<br><strong>Divisi Traffic &amp; Armada - PT GENIE Logistik Indonesia</strong></p>',
             ],
             'hrm' => [
                 'name' => 'Kepegawaian (HRM & Rekrutmen)',
@@ -59,7 +59,7 @@ class EmailAccountService
                 'default_display' => 'GENIE Human Resources Management',
                 'required_permission' => 'hrm.view',
                 'default_template_code' => 'EMAIL_HRM_DEFAULT',
-                'signature_html' => '<p>Salam hangat,<br><strong>Divisi HRD &amp; Personalia — PT GENIE Logistik Indonesia</strong></p>',
+                'signature_html' => '<p>Salam hangat,<br><strong>Divisi HRD &amp; Personalia - PT GENIE Logistik Indonesia</strong></p>',
             ],
             'do' => [
                 'name' => 'Delivery Order (DO) Pelayaran',
@@ -67,7 +67,7 @@ class EmailAccountService
                 'default_display' => 'GENIE Delivery Order Desk',
                 'required_permission' => 'do.view',
                 'default_template_code' => 'EMAIL_DO_DEFAULT',
-                'signature_html' => '<p>Hormat kami,<br><strong>Tim Delivery Order &amp; Pelayaran — PT GENIE Logistik Indonesia</strong></p>',
+                'signature_html' => '<p>Hormat kami,<br><strong>Tim Delivery Order &amp; Pelayaran - PT GENIE Logistik Indonesia</strong></p>',
             ],
         ];
 

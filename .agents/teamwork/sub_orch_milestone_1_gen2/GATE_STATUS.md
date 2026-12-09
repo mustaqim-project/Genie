@@ -1,6 +1,6 @@
 # Gate Status: Milestone 1 (Foundation, Multi-Container Normalization & Workflow Separation)
 
-## Gate — Iteration 1
+## Gate - Iteration 1
 | Agent | Role | Verdict | Source |
 |-------|------|---------|--------|
 | worker_1 | teamwork_worker | PENDING | pending |

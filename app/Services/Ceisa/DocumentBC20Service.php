@@ -214,28 +214,38 @@ class DocumentBC20Service
             $sanitizedUraian = CustomsItemSanitizer::sanitizeUraianAndUnit($rawUraian, (string) $satuan);
 
             $barangDocs = array_values((array) ($item['barangDokumen'] ?? ($item['barang_dokumen'] ?? [])));
+            $itemOrigin = strtoupper(trim((string) ($item['negara_asal'] ?? ($item['kodeNegaraAsal'] ?? $supplierNegara))));
             $rawKeterangan33 = trim((string) ($item['keterangan_fasilitas'] ?? ($item['keteranganFasilitas'] ?? '')));
-            $formEDoc = self::findFormEDocument($data['dokumen'] ?? []);
+            $formEDoc = self::findFormEDocument($data['dokumen'] ?? [], $barangDocs);
             if ($rawKeterangan33 === '') {
                 $itemForCol33 = [
                     'kodeFasilitasBm' => $fasBm,
                     'pernyataanLartas' => $lartasFlag,
                     'barangDokumen' => $barangDocs,
+                    'kodeNegaraAsal' => $itemOrigin,
                     'tarifBm' => $tarifBm,
                     'hs_legal_basis' => $item['hs_legal_basis'] ?? ($item['hs_info'] ?? ''),
                 ];
                 $rawKeterangan33 = self::resolveDefaultColumn33($itemForCol33, $data['dokumen'] ?? []);
             }
 
-            // Jika Kolom 33 / fasilitas merujuk ke Form E / ACFTA dan dokumen 861 tersedia, pastikan seri Form E tertaut di barangDokumen
-            if (
-                $formEDoc !== null
-                && (
-                    $fasBm === '4'
-                    || str_contains(strtoupper($rawKeterangan33), 'FORM E')
-                    || str_contains(strtoupper($rawKeterangan33), 'ACFTA')
-                )
-            ) {
+            // Jika Kolom 33 / fasilitas merujuk ke SKA/COO FTA (Form E/D/AK/IJEPA/RCEP) dan dokumen 861/860 tersedia, pastikan seri tertaut di barangDokumen
+            $upperKet33 = strtoupper($rawKeterangan33);
+            $mentionsFtaDoc = $fasBm === '4'
+                || str_contains($upperKet33, 'FORM E')
+                || str_contains($upperKet33, 'FORM D')
+                || str_contains($upperKet33, 'FORM AK')
+                || str_contains($upperKet33, 'ACFTA')
+                || str_contains($upperKet33, 'ATIGA')
+                || str_contains($upperKet33, 'AKFTA')
+                || str_contains($upperKet33, 'IJEPA')
+                || str_contains($upperKet33, 'AJCEP')
+                || str_contains($upperKet33, 'AANZFTA')
+                || str_contains($upperKet33, 'AIFTA')
+                || str_contains($upperKet33, 'RCEP')
+                || str_contains($upperKet33, 'COO / SKA');
+
+            if ($formEDoc !== null && $mentionsFtaDoc) {
                 $formESeri = (string) $formEDoc['seriDokumen'];
                 $alreadyLinkedFormE = collect($barangDocs)->contains(
                     fn ($bd) => (string) ($bd['seriDokumen'] ?? '') === $formESeri
@@ -245,7 +255,7 @@ class DocumentBC20Service
                         'seriDokumen' => (int) $formESeri,
                         'seriIzin' => count($barangDocs) + 1,
                         'seriBarang' => $seri,
-                        'kodeDokumen' => '861',
+                        'kodeDokumen' => $formEDoc['kodeDokumen'] ?: '861',
                         'nomorDokumen' => $formEDoc['nomorDokumen'],
                         'tanggalDokumen' => $formEDoc['tanggalDokumen'],
                     ];
@@ -677,7 +687,7 @@ class DocumentBC20Service
             4,
             'BC11_MISSING',
             'pengangkut.nomorBc11',
-            'Nomor & Pos BC 1.1 belum diisi — lengkapi sebelum pengajuan PIB final agar tidak ditolak manifest CEISA.',
+            'Nomor & Pos BC 1.1 belum diisi - lengkapi sebelum pengajuan PIB final agar tidak ditolak manifest CEISA.',
             false
         );
 
@@ -716,7 +726,7 @@ class DocumentBC20Service
         $addCheck($bruto > 0 && $netto > 0, 6, 'WEIGHT_ZERO', 'bruto', 'Berat Kotor (Bruto) dan Berat Bersih (Netto) wajib lebih besar dari 0.');
         $addCheck($bruto >= $netto, 6, 'BRUTO_LT_NETTO', 'netto', "Berat Kotor ({$bruto} KG) tidak boleh lebih kecil dari Berat Bersih ({$netto} KG).");
         if (strtoupper((string) ($payload['kodeAsuransi'] ?? 'LN')) === 'LN' && (float) ($payload['asuransi'] ?? 0) <= 0 && $fob > 0) {
-            $addCheck(false, 6, 'ASURANSI_LN_ZERO', 'asuransi', 'Asuransi Luar Negeri (LN) bernilai 0 — pastikan memang polis DN (Kode 430) atau sudah termasuk CIF.', false);
+            $addCheck(false, 6, 'ASURANSI_LN_ZERO', 'asuransi', 'Asuransi Luar Negeri (LN) bernilai 0 - pastikan memang polis DN (Kode 430) atau sudah termasuk CIF.', false);
         }
 
         // 7. Barang & Rekonsiliasi Checks
@@ -829,12 +839,19 @@ class DocumentBC20Service
     }
 
     /**
-     * Cari dokumen Form E / SKA (kode 861) pada daftar dokumen PIB dan kembalikan seri + nomornya.
+     * Daftar kode dokumen Lartas / perizinan K/L standar CEISA 4.0.
+     *
+     * @var array<int, string>
+     */
+    public const LARTAS_DOC_CODES = ['810', '814', '831', '852', '853', '854', '862', '872', '943', '944', '951'];
+
+    /**
+     * Normalisasi daftar dokumen PIB untuk kebutuhan resolusi Kolom 33.
      *
      * @param  array<int, array<string, mixed>>  $dokumenList
-     * @return array{seriDokumen:int,kodeDokumen:string,nomorDokumen:string,tanggalDokumen:string}|null
+     * @return array<int, array{seriDokumen:int,kodeDokumen:string,nomorDokumen:string,tanggalDokumen:string,namaDokumen:string}>
      */
-    public static function findFormEDocument(array $dokumenList, array $linkedBarangDokumen = []): ?array
+    public static function normalizeDocumentsForColumn33(array $dokumenList): array
     {
         $normalizedDocs = [];
         foreach (array_values($dokumenList) as $idx => $doc) {
@@ -845,14 +862,29 @@ class DocumentBC20Service
             $seri = (int) ($doc['seriDokumen'] ?? ($doc['no'] ?? ($idx + 1)));
             $nomor = trim((string) ($doc['nomorDokumen'] ?? ($doc['nomor'] ?? '')));
             $tanggal = trim((string) ($doc['tanggalDokumen'] ?? ($doc['tanggal'] ?? '')));
+            $nama = trim((string) ($doc['namaDokumen'] ?? ($doc['uraian'] ?? ($doc['nama'] ?? ''))));
             $normalizedDocs[] = [
                 'seriDokumen' => $seri,
                 'kodeDokumen' => $kode,
                 'nomorDokumen' => $nomor,
                 'tanggalDokumen' => $tanggal,
+                'namaDokumen' => $nama,
             ];
         }
 
+        return $normalizedDocs;
+    }
+
+    /**
+     * Cari dokumen SKA / COO (kode 861 atau 860) pada daftar dokumen PIB dan kembalikan seri + nomornya.
+     *
+     * @param  array<int, array<string, mixed>>  $dokumenList
+     * @param  array<int, array<string, mixed>>  $linkedBarangDokumen
+     * @return array{seriDokumen:int,kodeDokumen:string,nomorDokumen:string,tanggalDokumen:string,namaDokumen:string}|null
+     */
+    public static function findFormEDocument(array $dokumenList, array $linkedBarangDokumen = []): ?array
+    {
+        $normalizedDocs = self::normalizeDocumentsForColumn33($dokumenList);
         if ($normalizedDocs === []) {
             return null;
         }
@@ -862,9 +894,10 @@ class DocumentBC20Service
             ->filter(fn ($s) => $s > 0)
             ->all();
 
+        $skaCodes = ['861', '860'];
         if ($linkedSeris !== []) {
             foreach ($normalizedDocs as $nd) {
-                if ($nd['kodeDokumen'] === '861' && in_array($nd['seriDokumen'], $linkedSeris, true)) {
+                if (in_array($nd['kodeDokumen'], $skaCodes, true) && in_array($nd['seriDokumen'], $linkedSeris, true)) {
                     return $nd;
                 }
             }
@@ -876,11 +909,178 @@ class DocumentBC20Service
             }
         }
 
+        foreach ($normalizedDocs as $nd) {
+            if ($nd['kodeDokumen'] === '860') {
+                return $nd;
+            }
+        }
+
         return null;
     }
 
     /**
-     * Susun nilai default Kolom 33 PIB (Keterangan - Fasilitas & No. Urut) berdasarkan dokumen Form E (861) & Lartas.
+     * Deteksi skema fasilitas / FTA Kolom 33 secara otomatis berdasarkan dokumen, negara asal barang, dan atribut item.
+     *
+     * @param  array<string, mixed>|null  $doc
+     * @param  array<string, mixed>  $item
+     */
+    public static function detectColumn33Scheme(?array $doc, string $originCountry = '', array $item = []): string
+    {
+        if ($doc !== null) {
+            $kode = trim((string) ($doc['kodeDokumen'] ?? ''));
+            if ($kode === '911') {
+                return 'SK_911';
+            }
+            if (in_array($kode, self::LARTAS_DOC_CODES, true)) {
+                return 'LARTAS';
+            }
+
+            $hint = strtoupper(trim((string) ($doc['nomorDokumen'] ?? '') . ' ' . (string) ($doc['namaDokumen'] ?? '')));
+            if (str_contains($hint, 'FORM D') || str_contains($hint, 'ATIGA')) {
+                return 'ATIGA';
+            }
+            if (str_contains($hint, 'FORM E') || str_contains($hint, 'ACFTA') || preg_match('/\bE[A-Z0-9-]*\d{5,}/', $hint)) {
+                return 'ACFTA';
+            }
+            if (str_contains($hint, 'FORM AK') || str_contains($hint, 'AKFTA') || preg_match('/\bAK\d{4,}/', $hint)) {
+                return 'AKFTA';
+            }
+            if (str_contains($hint, 'IJEPA') || str_contains($hint, 'JIEPA') || str_contains($hint, 'IJ-EPA')) {
+                return 'IJEPA';
+            }
+            if (str_contains($hint, 'AJCEP') || str_contains($hint, 'FORM AJ')) {
+                return 'AJCEP';
+            }
+            if (str_contains($hint, 'AANZ') || str_contains($hint, 'AANZFTA')) {
+                return 'AANZFTA';
+            }
+            if (str_contains($hint, 'AIFTA') || str_contains($hint, 'FORM AI')) {
+                return 'AIFTA';
+            }
+            if (str_contains($hint, 'RCEP')) {
+                return 'RCEP';
+            }
+            if (str_contains($hint, 'KITE')) {
+                return 'KITE';
+            }
+        }
+
+        $origin = strtoupper(trim($originCountry));
+        if (in_array($origin, ['CN', 'CHN'], true)) {
+            return 'ACFTA';
+        }
+        if (in_array($origin, ['SG', 'SGP', 'MY', 'MYS', 'TH', 'THA', 'VN', 'VNM', 'PH', 'PHL', 'BN', 'BRN', 'LA', 'LAO', 'KH', 'KHM', 'MM', 'MMR', 'ID', 'IDN'], true)) {
+            return 'ATIGA';
+        }
+        if (in_array($origin, ['KR', 'KOR'], true)) {
+            return 'AKFTA';
+        }
+        if (in_array($origin, ['JP', 'JPN'], true)) {
+            return 'IJEPA';
+        }
+        if (in_array($origin, ['AU', 'AUS', 'NZ', 'NZL'], true)) {
+            return 'AANZFTA';
+        }
+        if (in_array($origin, ['IN', 'IND'], true)) {
+            return 'AIFTA';
+        }
+
+        $hsBasis = strtolower((string) ($item['hs_legal_basis'] ?? ($item['hs_info'] ?? '')));
+        if (str_contains($hsBasis, 'atiga') || str_contains($hsBasis, 'form d')) {
+            return 'ATIGA';
+        }
+        if (str_contains($hsBasis, 'akfta') || str_contains($hsBasis, 'form ak')) {
+            return 'AKFTA';
+        }
+        if (str_contains($hsBasis, 'ijepa')) {
+            return 'IJEPA';
+        }
+        if (str_contains($hsBasis, 'ajcep')) {
+            return 'AJCEP';
+        }
+        if (str_contains($hsBasis, 'aanz')) {
+            return 'AANZFTA';
+        }
+        if (str_contains($hsBasis, 'aifta')) {
+            return 'AIFTA';
+        }
+        if (str_contains($hsBasis, 'rcep')) {
+            return 'RCEP';
+        }
+        if (str_contains($hsBasis, 'kite')) {
+            return 'KITE';
+        }
+        if (str_contains($hsBasis, 'acfta') || str_contains($hsBasis, 'form e')) {
+            return 'ACFTA';
+        }
+
+        return $doc !== null ? 'SKA_UMUM' : 'ACFTA';
+    }
+
+    /**
+     * Format string Kolom 33 PIB sesuai skema fasilitas / dokumen referensi.
+     *
+     * @param  array<string, mixed>|null  $doc
+     */
+    public static function formatColumn33ByScheme(string $scheme, ?array $doc = null): string
+    {
+        $seri = $doc !== null ? (int) ($doc['seriDokumen'] ?? 0) : 0;
+        $no = $doc !== null ? trim((string) ($doc['nomorDokumen'] ?? '')) : '';
+        $kode = $doc !== null ? trim((string) ($doc['kodeDokumen'] ?? '')) : '';
+        $hasValidNo = $no !== '' && $no !== '-';
+        $docRef = '';
+        if ($seri > 0) {
+            $docRef = $hasValidNo ? "NO. {$no} ({$seri})" : "({$seri})";
+        } elseif ($hasValidNo) {
+            $docRef = "NO. {$no}";
+        }
+
+        return match (strtoupper($scheme)) {
+            'ACFTA' => $docRef !== ''
+                ? "- PREFERENSI TARIF IMPORTASI ASEAN-CHINA (ACFTA) - FORM E {$docRef}"
+                : '- PREFERENSI TARIF IMPORTASI ASEAN-CHINA (ACFTA)',
+            'ATIGA' => $docRef !== ''
+                ? "- PREFERENSI TARIF IMPORTASI ASEAN (ATIGA) - FORM D {$docRef}"
+                : '- PREFERENSI TARIF IMPORTASI ASEAN (ATIGA) - FORM D',
+            'AKFTA' => $docRef !== ''
+                ? "- PREFERENSI TARIF IMPORTASI ASEAN-KOREA (AKFTA) - FORM AK {$docRef}"
+                : '- PREFERENSI TARIF IMPORTASI ASEAN-KOREA (AKFTA) - FORM AK',
+            'IJEPA' => $docRef !== ''
+                ? "- PREFERENSI TARIF IMPORTASI INDONESIA-JAPAN (IJEPA) - SKA {$docRef}"
+                : '- PREFERENSI TARIF IMPORTASI INDONESIA-JAPAN (IJEPA)',
+            'AJCEP' => $docRef !== ''
+                ? "- PREFERENSI TARIF IMPORTASI ASEAN-JAPAN (AJCEP) - FORM AJ {$docRef}"
+                : '- PREFERENSI TARIF IMPORTASI ASEAN-JAPAN (AJCEP)',
+            'AANZFTA' => $docRef !== ''
+                ? "- PREFERENSI TARIF IMPORTASI ASEAN-AUSTRALIA-NZ (AANZFTA) - FORM AANZ {$docRef}"
+                : '- PREFERENSI TARIF IMPORTASI ASEAN-AUSTRALIA-NZ (AANZFTA)',
+            'AIFTA' => $docRef !== ''
+                ? "- PREFERENSI TARIF IMPORTASI ASEAN-INDIA (AIFTA) - FORM AI {$docRef}"
+                : '- PREFERENSI TARIF IMPORTASI ASEAN-INDIA (AIFTA)',
+            'RCEP' => $docRef !== ''
+                ? "- PREFERENSI TARIF IMPORTASI RCEP - SKA {$docRef}"
+                : '- PREFERENSI TARIF IMPORTASI RCEP',
+            'SKA_UMUM' => $docRef !== ''
+                ? "- PREFERENSI TARIF IMPORTASI (COO / SKA) {$docRef}"
+                : '- PREFERENSI TARIF IMPORTASI (COO / SKA)',
+            'KITE' => $docRef !== ''
+                ? "- FASILITAS KITE PEMBEBASAN {$docRef}"
+                : '- FASILITAS KITE PEMBEBASAN',
+            'SK_911' => $docRef !== ''
+                ? "- FASILITAS PEMBEBASAN / KERINGANAN BM - SK {$docRef}"
+                : '- FASILITAS PEMBEBASAN / KERINGANAN BEA MASUK (911)',
+            'LARTAS' => $doc !== null && $seri > 0
+                ? ($hasValidNo
+                    ? "- WAJIB PEMENUHAN LARTAS - DOK {$kode} NO. {$no} ({$seri})"
+                    : "- WAJIB PEMENUHAN LARTAS ({$seri})")
+                : '- WAJIB PEMENUHAN LARTAS',
+            default => '-',
+        };
+    }
+
+    /**
+     * Susun nilai default Kolom 33 PIB (Keterangan - Fasilitas & No. Urut) per item berdasarkan
+     * dokumen tertaut / header (861/860 SKA, 911 SK Fasilitas, Lartas K/L) serta negara asal barang.
      *
      * @param  array<string, mixed>  $item
      * @param  array<int, array<string, mixed>>  $dokumenList
@@ -892,28 +1092,68 @@ class DocumentBC20Service
             return $explicit;
         }
 
+        $normalizedDocs = self::normalizeDocumentsForColumn33($dokumenList);
         $linkedDocs = array_values((array) ($item['barangDokumen'] ?? ($item['barang_dokumen'] ?? [])));
-        $formE = self::findFormEDocument($dokumenList, $linkedDocs);
-        if ($formE !== null) {
-            $seri = $formE['seriDokumen'];
-            $no = $formE['nomorDokumen'];
-            $hasValidNo = $no !== '' && $no !== '-';
-            return $hasValidNo
-                ? "- PREFERENSI TARIF IMPORTASI ASEAN-CHINA (ACFTA) - FORM E NO. {$no} ({$seri})"
-                : "- PREFERENSI TARIF IMPORTASI ASEAN-CHINA (ACFTA) - FORM E ({$seri})";
+        $linkedSeris = collect($linkedDocs)
+            ->map(fn ($bd) => (int) ($bd['seriDokumen'] ?? 0))
+            ->filter(fn ($s) => $s > 0)
+            ->all();
+
+        $originCountry = strtoupper(trim((string) ($item['negara_asal'] ?? ($item['kodeNegaraAsal'] ?? ''))));
+
+        // 1. Jika item sudah punya dokumen tertaut eksplisit (barangDokumen), prioritaskan dokumen item tsb dulu
+        if ($linkedSeris !== []) {
+            foreach ($normalizedDocs as $nd) {
+                if (in_array($nd['kodeDokumen'], ['861', '860'], true) && in_array($nd['seriDokumen'], $linkedSeris, true)) {
+                    $scheme = self::detectColumn33Scheme($nd, $originCountry, $item);
+                    return self::formatColumn33ByScheme($scheme, $nd);
+                }
+            }
+            foreach ($normalizedDocs as $nd) {
+                if ($nd['kodeDokumen'] === '911' && in_array($nd['seriDokumen'], $linkedSeris, true)) {
+                    return self::formatColumn33ByScheme('SK_911', $nd);
+                }
+            }
+            foreach ($normalizedDocs as $nd) {
+                if (in_array($nd['kodeDokumen'], self::LARTAS_DOC_CODES, true) && in_array($nd['seriDokumen'], $linkedSeris, true)) {
+                    return self::formatColumn33ByScheme('LARTAS', $nd);
+                }
+            }
         }
 
+        // 2. Fallback ke dokumen SKA/COO (861/860) di header apabila tidak bentrok dengan dokumen item
+        $skaDoc = self::findFormEDocument($dokumenList, $linkedDocs);
+        if ($skaDoc !== null) {
+            $scheme = self::detectColumn33Scheme($skaDoc, $originCountry, $item);
+            return self::formatColumn33ByScheme($scheme, $skaDoc);
+        }
+
+        // 3. Fallback ke SK Fasilitas (911) di header jika tersedia
+        foreach ($normalizedDocs as $nd) {
+            if ($nd['kodeDokumen'] === '911') {
+                return self::formatColumn33ByScheme('SK_911', $nd);
+            }
+        }
+
+        // 4. Cek fasilitas tarif BM (4 = Bebas / Preferensi, 5 = Dibebaskan) atau hint legal basis HS
         $tarifs = collect($item['barangTarif'] ?? [])->keyBy('kodeJenisPungutan');
         $bmFas = (string) ($item['kodeFasilitasBm'] ?? ($item['kode_fasilitas_bm'] ?? ($tarifs->get('BM')['kodeFasilitasTarif'] ?? '1')));
-        $hsBasis = strtolower((string) ($item['hs_legal_basis'] ?? ''));
-        if ($bmFas === '4' || str_contains($hsBasis, 'acfta')) {
-            return '- PREFERENSI TARIF IMPORTASI ASEAN-CHINA (ACFTA)';
+        $hsBasis = strtolower((string) ($item['hs_legal_basis'] ?? ($item['hs_info'] ?? '')));
+        if ($bmFas === '4' || str_contains($hsBasis, 'acfta') || str_contains($hsBasis, 'atiga') || str_contains($hsBasis, 'akfta') || str_contains($hsBasis, 'ijepa') || str_contains($hsBasis, 'rcep') || str_contains($hsBasis, 'kite')) {
+            $scheme = self::detectColumn33Scheme(null, $originCountry, $item);
+            return self::formatColumn33ByScheme($scheme, null);
         }
 
+        // 5. Cek status Lartas item & dokumen perizinan K/L
         $lartasFlag = strtoupper(trim((string) ($item['pernyataanLartas'] ?? ($item['pernyataan_lartas'] ?? 'T'))));
         $isLartas = in_array($lartasFlag, ['Y', 'YA', 'LARTAS', '1', 'TRUE'], true) || !empty($item['is_lartas']);
         if ($isLartas) {
-            return '- WAJIB PEMENUHAN LARTAS';
+            foreach ($normalizedDocs as $nd) {
+                if (in_array($nd['kodeDokumen'], self::LARTAS_DOC_CODES, true)) {
+                    return self::formatColumn33ByScheme('LARTAS', $nd);
+                }
+            }
+            return self::formatColumn33ByScheme('LARTAS', null);
         }
 
         return '-';

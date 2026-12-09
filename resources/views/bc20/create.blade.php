@@ -408,7 +408,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                         <i data-lucide="file-up" class="w-4 h-4 text-[#0284c7]"></i>
                         <span>Unggah Berkas Kargo untuk Ekstraksi Otomatis</span>
                     </h3>
-                    <span class="text-[11px] text-slate-400">PDF, Excel, JPG — Maks. 15MB</span>
+                    <span class="text-[11px] text-slate-400">PDF, Excel, JPG - Maks. 15MB</span>
                 </div>
                 <p class="text-[12px] text-slate-500 dark:text-slate-400 mt-0.5">Unggah berkas kargo (B/L, Invoice, Packing List). Sistem mengekstrak informasi dan mengisi seluruh formulir pabean di bawah secara otomatis.</p>
             </div>
@@ -569,7 +569,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
     <!-- PANEL 2: NOTIFIKASI JIKA DALAM MODE MANUAL -->
     <div x-show="formMode === 'manual'" class="p-3.5 rounded-xl bg-slate-100 dark:bg-white/[0.04] border border-black/5 dark:border-white/10 text-xs text-slate-600 dark:text-slate-300 flex items-center gap-2.5 mb-6">
         <i data-lucide="info" class="w-4 h-4 text-[#0284c7] shrink-0"></i>
-        <span><strong>Mode Input Manual Aktif</strong> — Anda dapat mengisi atau merevisi seluruh 10 seksi formulir kepabeanan BC 2.0 di bawah secara mandiri.</span>
+        <span><strong>Mode Input Manual Aktif</strong> - Anda dapat mengisi atau merevisi seluruh 10 seksi formulir kepabeanan BC 2.0 di bawah secara mandiri.</span>
     </div>
 
     <form action="{{ route('bc20.store') }}" method="POST" id="bc20Form" class="space-y-6">
@@ -795,7 +795,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                     <input type="number" step="0.01" name="ndbm_kurs" id="ndbm_kurs"
                            value="{{ old('ndbm_kurs', $activeKurs['nilai_kurs'] ?? ($selectedShipment?->ndbm_kurs ?? '')) }}"
                            placeholder="0.00" readonly tabindex="-1"
-                           title="Terkunci — gunakan tombol Sync KMK atau ubah Valuta untuk sinkronisasi kurs resmi"
+                           title="Terkunci - gunakan tombol Sync KMK atau ubah Valuta untuk sinkronisasi kurs resmi"
                            class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-slate-100/90 dark:bg-white/[0.04] font-mono font-bold text-emerald-700 dark:text-emerald-400 tabular-nums cursor-not-allowed select-none" required>
                 </div>
                 <div>

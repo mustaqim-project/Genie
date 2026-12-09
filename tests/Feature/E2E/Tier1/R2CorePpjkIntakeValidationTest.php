@@ -45,11 +45,11 @@ class R2CorePpjkIntakeValidationTest extends E2ETestCase
     }
 
     // =========================================================================
-    // FEATURE 10 — R2.1: Vendor Detail Route & Client HS RBAC (5 Tier 1)
+    // FEATURE 10 - R2.1: Vendor Detail Route & Client HS RBAC (5 Tier 1)
     // =========================================================================
 
     /**
-     * T1-R2.1-01 — Render vendor detail page with linked shipments without HTTP 500.
+     * T1-R2.1-01 - Render vendor detail page with linked shipments without HTTP 500.
      */
     public function test_t1_r2_1_01_vendor_detail_page_renders_linked_shipments_pointing_to_core_document_show(): void
     {
@@ -71,7 +71,7 @@ class R2CorePpjkIntakeValidationTest extends E2ETestCase
     }
 
     /**
-     * T1-R2.1-02 — R-DOC views Client HS Code dictionary & searches autocomplete.
+     * T1-R2.1-02 - R-DOC views Client HS Code dictionary & searches autocomplete.
      */
     public function test_t1_r2_1_02_r_doc_views_client_hs_code_dictionary_and_suggest_autocomplete(): void
     {
@@ -108,7 +108,7 @@ class R2CorePpjkIntakeValidationTest extends E2ETestCase
     }
 
     /**
-     * T1-R2.1-03 — R-DOC creates a new Client HS Code entry.
+     * T1-R2.1-03 - R-DOC creates a new Client HS Code entry.
      */
     public function test_t1_r2_1_03_r_doc_creates_client_hs_code_entry(): void
     {
@@ -137,7 +137,7 @@ class R2CorePpjkIntakeValidationTest extends E2ETestCase
     }
 
     /**
-     * T1-R2.1-04 — R-DOC-SPV deletes an obsolete Client HS Code entry.
+     * T1-R2.1-04 - R-DOC-SPV deletes an obsolete Client HS Code entry.
      */
     public function test_t1_r2_1_04_r_doc_spv_deletes_obsolete_client_hs_code_entry(): void
     {
@@ -161,7 +161,7 @@ class R2CorePpjkIntakeValidationTest extends E2ETestCase
     }
 
     /**
-     * T1-R2.1-05 — R-DO creates, edits, and toggles status of Shipping Vendor.
+     * T1-R2.1-05 - R-DO creates, edits, and toggles status of Shipping Vendor.
      */
     public function test_t1_r2_1_05_r_do_creates_edits_and_toggles_shipping_vendor(): void
     {
@@ -204,11 +204,11 @@ class R2CorePpjkIntakeValidationTest extends E2ETestCase
     }
 
     // =========================================================================
-    // FEATURE 11 — R2.2: F15 Extraction & No-Dummy Contract (5 Tier 1)
+    // FEATURE 11 - R2.2: F15 Extraction & No-Dummy Contract (5 Tier 1)
     // =========================================================================
 
     /**
-     * T1-R2.2-01 — AI-enabled batch extraction parses flat JSON bundle into import_fields & import_items.
+     * T1-R2.2-01 - AI-enabled batch extraction parses flat JSON bundle into import_fields & import_items.
      */
     public function test_t1_r2_2_01_ai_enabled_batch_extraction_parses_flat_json_bundle_into_import_fields_and_items(): void
     {
@@ -278,7 +278,7 @@ class R2CorePpjkIntakeValidationTest extends E2ETestCase
     }
 
     /**
-     * T1-R2.2-02 — Rule-based PDF extraction matches EXISTING client by NPWP/name without creating new Client.
+     * T1-R2.2-02 - Rule-based PDF extraction matches EXISTING client by NPWP/name without creating new Client.
      */
     public function test_t1_r2_2_02_rule_based_extraction_matches_existing_client_without_creating_new_client(): void
     {
@@ -313,7 +313,7 @@ class R2CorePpjkIntakeValidationTest extends E2ETestCase
     }
 
     /**
-     * T1-R2.2-03 — POST /core/document/parse-documents returns parsed flat fields without creating fake client rows.
+     * T1-R2.2-03 - POST /core/document/parse-documents returns parsed flat fields without creating fake client rows.
      */
     public function test_t1_r2_2_03_parse_documents_returns_flat_fields_without_auto_creating_fake_client(): void
     {
@@ -367,7 +367,7 @@ class R2CorePpjkIntakeValidationTest extends E2ETestCase
     }
 
     /**
-     * T1-R2.2-04 — POST /core/document/store creates shipment using ONLY submitted inputs (no fake MV WAN HAI 315).
+     * T1-R2.2-04 - POST /core/document/store creates shipment using ONLY submitted inputs (no fake MV WAN HAI 315).
      */
     public function test_t1_r2_2_04_core_document_store_creates_shipment_without_hardcoded_fake_defaults(): void
     {
@@ -390,7 +390,7 @@ class R2CorePpjkIntakeValidationTest extends E2ETestCase
     }
 
     /**
-     * T1-R2.2-05 — Shipment detail GET /core/document/{id} displays real billing / null when no billing exists.
+     * T1-R2.2-05 - Shipment detail GET /core/document/{id} displays real billing / null when no billing exists.
      */
     public function test_t1_r2_2_05_shipment_detail_displays_no_prototype_billing_fallback_when_no_billing_exists(): void
     {
@@ -412,11 +412,11 @@ class R2CorePpjkIntakeValidationTest extends E2ETestCase
     }
 
     // =========================================================================
-    // FEATURE 12 — R2.3: CEISA HS/Manifest & Fail-Closed Config (5 Tier 1)
+    // FEATURE 12 - R2.3: CEISA HS/Manifest & Fail-Closed Config (5 Tier 1)
     // =========================================================================
 
     /**
-     * T1-R2.3-01 — HS Code detection resolves from BTKI DB / Client HS dictionary (not hardcoded fallback).
+     * T1-R2.3-01 - HS Code detection resolves from BTKI DB / Client HS dictionary (not hardcoded fallback).
      */
     public function test_t1_r2_3_01_hs_code_detection_resolves_from_btki_or_client_dictionary(): void
     {
@@ -458,7 +458,7 @@ class R2CorePpjkIntakeValidationTest extends E2ETestCase
     }
 
     /**
-     * T1-R2.3-02 — PIB BC 2.0 generation uses shipment's actual freight, insurance, container & manifest BC 1.1.
+     * T1-R2.3-02 - PIB BC 2.0 generation uses shipment's actual freight, insurance, container & manifest BC 1.1.
      */
     public function test_t1_r2_3_02_pib_generation_uses_actual_freight_insurance_container_and_manifest_bc11(): void
     {
@@ -527,7 +527,7 @@ class R2CorePpjkIntakeValidationTest extends E2ETestCase
     }
 
     /**
-     * T1-R2.3-03 — Mock mode CEISA submission (CEISA_MOCK_MODE=true) generates Nomor Aju & logs call.
+     * T1-R2.3-03 - Mock mode CEISA submission (CEISA_MOCK_MODE=true) generates Nomor Aju & logs call.
      */
     public function test_t1_r2_3_03_mock_mode_ceisa_submission_submits_and_logs_api_call(): void
     {
@@ -587,7 +587,7 @@ class R2CorePpjkIntakeValidationTest extends E2ETestCase
     }
 
     /**
-     * T1-R2.3-04 — Live H2H pre-PIB manifest check & TPS Gate-Out check via Http::fake() (CEISA_MOCK_MODE=false).
+     * T1-R2.3-04 - Live H2H pre-PIB manifest check & TPS Gate-Out check via Http::fake() (CEISA_MOCK_MODE=false).
      */
     public function test_t1_r2_3_04_live_h2h_manifest_and_tps_gate_out_wired_into_pre_pib_and_traffic(): void
     {
@@ -634,7 +634,7 @@ class R2CorePpjkIntakeValidationTest extends E2ETestCase
     }
 
     /**
-     * T1-R2.3-05 — CEISA Config Test Auth (POST /config/test-auth) & HS lookup (GET /ceisa/tarif-hs/{hsCode}).
+     * T1-R2.3-05 - CEISA Config Test Auth (POST /config/test-auth) & HS lookup (GET /ceisa/tarif-hs/{hsCode}).
      */
     public function test_t1_r2_3_05_ceisa_config_test_auth_and_hs_lookup_succeed(): void
     {
@@ -662,11 +662,11 @@ class R2CorePpjkIntakeValidationTest extends E2ETestCase
     }
 
     // =========================================================================
-    // FEATURE 13 — R2.4: F15 Async Queue Jobs & F16 Jump Approval (5 Tier 1)
+    // FEATURE 13 - R2.4: F15 Async Queue Jobs & F16 Jump Approval (5 Tier 1)
     // =========================================================================
 
     /**
-     * T1-R2.4-01 — Upload .zip batch dispatches async jobs & extracts inner PDFs cleanly.
+     * T1-R2.4-01 - Upload .zip batch dispatches async jobs & extracts inner PDFs cleanly.
      */
     public function test_t1_r2_4_01_zip_batch_upload_dispatches_extract_job_and_extracts_inner_pdfs(): void
     {
@@ -715,7 +715,7 @@ class R2CorePpjkIntakeValidationTest extends E2ETestCase
     }
 
     /**
-     * T1-R2.4-02 — Split-screen review loads, field edit saves, and applyToShipment creates Shipment.
+     * T1-R2.4-02 - Split-screen review loads, field edit saves, and applyToShipment creates Shipment.
      */
     public function test_t1_r2_4_02_split_screen_review_edits_field_and_applies_to_shipment(): void
     {
@@ -788,7 +788,7 @@ class R2CorePpjkIntakeValidationTest extends E2ETestCase
     }
 
     /**
-     * T1-R2.4-03 — F16 Jump Request created on valid Shipment & approved by R-DOC-SPV.
+     * T1-R2.4-03 - F16 Jump Request created on valid Shipment & approved by R-DOC-SPV.
      */
     public function test_t1_r2_4_03_f16_jump_request_created_by_r_doc_and_approved_by_r_doc_spv(): void
     {
@@ -858,7 +858,7 @@ class R2CorePpjkIntakeValidationTest extends E2ETestCase
     }
 
     /**
-     * T1-R2.4-04 — Jumped IMPORTED/SKIPPED stages excluded from SLA overdue metrics (BR-16).
+     * T1-R2.4-04 - Jumped IMPORTED/SKIPPED stages excluded from SLA overdue metrics (BR-16).
      */
     public function test_t1_r2_4_04_jumped_imported_stages_excluded_from_sla_overdue_metrics(): void
     {
@@ -908,7 +908,7 @@ class R2CorePpjkIntakeValidationTest extends E2ETestCase
     }
 
     /**
-     * T1-R2.4-05 — OPENING_BALANCE jump isolates accounting from closed historical periods (FR-JMP-02).
+     * T1-R2.4-05 - OPENING_BALANCE jump isolates accounting from closed historical periods (FR-JMP-02).
      */
     public function test_t1_r2_4_05_opening_balance_jump_succeeds_even_when_current_period_is_closed(): void
     {
@@ -950,7 +950,7 @@ class R2CorePpjkIntakeValidationTest extends E2ETestCase
     }
 
     // =========================================================================
-    // FEATURE 14 — R2.5: Cross-Document Validation V01-V10 + ISO 6346 (5 Tier 1)
+    // FEATURE 14 - R2.5: Cross-Document Validation V01-V10 + ISO 6346 (5 Tier 1)
     // =========================================================================
 
     /**
@@ -1031,7 +1031,7 @@ class R2CorePpjkIntakeValidationTest extends E2ETestCase
     }
 
     /**
-     * T1-R2.5-01 — Complete valid batch documents pass all 10 rules (V01-V10).
+     * T1-R2.5-01 - Complete valid batch documents pass all 10 rules (V01-V10).
      */
     public function test_t1_r2_5_01_complete_valid_batch_documents_pass_all_ten_rules_v01_to_v10(): void
     {
@@ -1103,7 +1103,7 @@ class R2CorePpjkIntakeValidationTest extends E2ETestCase
     }
 
     /**
-     * T1-R2.5-02 — Valid ISO 6346 check digit (CSQU3054383, MSKU9070323, check-digit=0 edge sum%11==10) passes V04.
+     * T1-R2.5-02 - Valid ISO 6346 check digit (CSQU3054383, MSKU9070323, check-digit=0 edge sum%11==10) passes V04.
      */
     public function test_t1_r2_5_02_valid_iso_6346_containers_including_check_digit_zero_edge_pass_v04(): void
     {
@@ -1132,7 +1132,7 @@ class R2CorePpjkIntakeValidationTest extends E2ETestCase
     }
 
     /**
-     * T1-R2.5-03 — Lartas item with complete required permit passes V08.
+     * T1-R2.5-03 - Lartas item with complete required permit passes V08.
      */
     public function test_t1_r2_5_03_lartas_item_with_required_permit_passes_v08(): void
     {
@@ -1179,7 +1179,7 @@ class R2CorePpjkIntakeValidationTest extends E2ETestCase
     }
 
     /**
-     * T1-R2.5-04 — Fixing failing field in Split-Review re-evaluates V01-V10 to PASSED.
+     * T1-R2.5-04 - Fixing failing field in Split-Review re-evaluates V01-V10 to PASSED.
      */
     public function test_t1_r2_5_04_fixing_invalid_npwp_in_split_review_reevaluates_v07_to_passed(): void
     {
@@ -1214,7 +1214,7 @@ class R2CorePpjkIntakeValidationTest extends E2ETestCase
     }
 
     /**
-     * T1-R2.5-05 — Invoice item sum within $0.50 rounding tolerance passes V03.
+     * T1-R2.5-05 - Invoice item sum within $0.50 rounding tolerance passes V03.
      */
     public function test_t1_r2_5_05_invoice_item_sum_within_tolerance_passes_v03(): void
     {
@@ -1245,11 +1245,11 @@ class R2CorePpjkIntakeValidationTest extends E2ETestCase
     }
 
     // =========================================================================
-    // FEATURE 15 — R2.6: Surat Kuasa < 30 hari Enforcement BR-03 (5 Tier 1)
+    // FEATURE 15 - R2.6: Surat Kuasa < 30 hari Enforcement BR-03 (5 Tier 1)
     // =========================================================================
 
     /**
-     * T1-R2.6-01 — Create Quotation when client Surat Kuasa valid for 60 days.
+     * T1-R2.6-01 - Create Quotation when client Surat Kuasa valid for 60 days.
      */
     public function test_t1_r2_6_01_create_quotation_succeeds_when_surat_kuasa_valid_for_60_days(): void
     {
@@ -1269,7 +1269,7 @@ class R2CorePpjkIntakeValidationTest extends E2ETestCase
     }
 
     /**
-     * T1-R2.6-02 — Convert Quotation to Project when Surat Kuasa valid for >= 30 days.
+     * T1-R2.6-02 - Convert Quotation to Project when Surat Kuasa valid for >= 30 days.
      */
     public function test_t1_r2_6_02_convert_quotation_to_project_succeeds_when_surat_kuasa_valid_45_days(): void
     {
@@ -1306,7 +1306,7 @@ class R2CorePpjkIntakeValidationTest extends E2ETestCase
     }
 
     /**
-     * T1-R2.6-03 — Create Shipment directly via POST /core/document/store with Surat Kuasa valid >= 30 days.
+     * T1-R2.6-03 - Create Shipment directly via POST /core/document/store with Surat Kuasa valid >= 30 days.
      */
     public function test_t1_r2_6_03_create_shipment_directly_succeeds_with_surat_kuasa_90_days(): void
     {
@@ -1328,7 +1328,7 @@ class R2CorePpjkIntakeValidationTest extends E2ETestCase
     }
 
     /**
-     * T1-R2.6-04 — Exact boundary: Surat Kuasa expiring in exactly 30 calendar days succeeds.
+     * T1-R2.6-04 - Exact boundary: Surat Kuasa expiring in exactly 30 calendar days succeeds.
      */
     public function test_t1_r2_6_04_exact_boundary_surat_kuasa_30_calendar_days_succeeds_for_quotation_and_shipment(): void
     {
@@ -1358,7 +1358,7 @@ class R2CorePpjkIntakeValidationTest extends E2ETestCase
     }
 
     /**
-     * T1-R2.6-05 — Renewing expired Surat Kuasa via PUT /crm/clients/{id} unblocks project creation.
+     * T1-R2.6-05 - Renewing expired Surat Kuasa via PUT /crm/clients/{id} unblocks project creation.
      */
     public function test_t1_r2_6_05_renewing_expired_surat_kuasa_unblocks_project_creation(): void
     {

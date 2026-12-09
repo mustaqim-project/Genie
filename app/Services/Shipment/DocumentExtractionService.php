@@ -123,7 +123,7 @@ class DocumentExtractionService
 
     /**
      * Ekstraksi cerdas dari seluruh dokumen yang diunggah (B/L, Invoice, Packing List, dll).
-     * Tipe kepabeanan (IMPORT atau EXPORT) wajib dipilih eksplisit — tidak ada deteksi otomatis.
+     * Tipe kepabeanan (IMPORT atau EXPORT) wajib dipilih eksplisit - tidak ada deteksi otomatis.
      */
     public function extractFromDocuments(array $files, ?string $selectedClientId = null, ?string $aiModel = null, bool $useAi = false, ?string $preferredType = null): array
     {
@@ -185,7 +185,7 @@ class DocumentExtractionService
             $aiUsed = true;
         }
 
-        // 3. Deteksi Vendor Pelayaran (Shipping Line) — prioritaskan dokumen B/L
+        // 3. Deteksi Vendor Pelayaran (Shipping Line) - prioritaskan dokumen B/L
         $shippingVendor = $this->detectShippingVendor($blSource, $fileNames)
             ?? $this->detectShippingVendor($rawTextCombined, $fileNames);
         if ($aiUsed && !$shippingVendor && !empty($aiBundle['shipping_line'])) {
@@ -203,7 +203,7 @@ class DocumentExtractionService
         $localClientCandidate = $this->detectLocalClientCandidate($clientText, $isExport);
         $client = $this->detectClient($clientText, $selectedClientId, $isExport);
 
-        // 5. Deteksi Eksportir / Supplier (BC 2.0) atau Buyer / Consignee (BC 3.0) — prioritaskan Invoice, lalu B/L
+        // 5. Deteksi Eksportir / Supplier (BC 2.0) atau Buyer / Consignee (BC 3.0) - prioritaskan Invoice, lalu B/L
         $exporterData = $this->detectExporter($invoiceSource, $isExport);
         if (empty($exporterData['name']) || empty($exporterData['address']) || empty($exporterData['country'])) {
             $blExporter = $blSource !== $invoiceSource ? $this->detectExporter($blSource, $isExport) : [];
@@ -218,7 +218,7 @@ class DocumentExtractionService
             $exporterData['country'] = $exporterData['country'] ?? ($aiBundle['partner_country'] ?? $aiBundle['buyer_negara'] ?? null);
         }
 
-        // 6. Deteksi Nomor B/L atau AWB & Tanggal B/L — khusus dari dokumen B/L (fallback teks gabungan)
+        // 6. Deteksi Nomor B/L atau AWB & Tanggal B/L - khusus dari dokumen B/L (fallback teks gabungan)
         $blNumber = $this->detectBlNumber($blSource, $fileNames, $shippingVendor)
             ?? $this->detectBlNumber($rawTextCombined, $fileNames, $shippingVendor);
         if ($aiUsed && !empty($aiBundle['bl_number'])) {
@@ -229,7 +229,7 @@ class DocumentExtractionService
             $blDate = $this->parseFlexibleDate((string) $aiBundle['bl_date']) ?? (string) $aiBundle['bl_date'];
         }
 
-        // 7. Deteksi Nomor Invoice & Tanggal — khusus dari dokumen Invoice (fallback teks gabungan)
+        // 7. Deteksi Nomor Invoice & Tanggal - khusus dari dokumen Invoice (fallback teks gabungan)
         $invoiceInfo = $this->detectInvoiceHeader($invoiceSource);
         if (empty($invoiceInfo['number']) || empty($invoiceInfo['date'])) {
             $fallbackInv = $this->detectInvoiceHeader($rawTextCombined);
@@ -253,7 +253,7 @@ class DocumentExtractionService
             $packingInfo['date'] = $this->parseFlexibleDate((string) $aiBundle['packing_list_date']) ?? (string) $aiBundle['packing_list_date'];
         }
 
-        // 8. Deteksi Sarana Pengangkut (Vessel / Flight & Voyage) — dari dokumen B/L
+        // 8. Deteksi Sarana Pengangkut (Vessel / Flight & Voyage) - dari dokumen B/L
         $vesselData = $this->detectVesselAndVoyage($blSource, $shippingVendor);
         if (empty($vesselData['name']) || empty($vesselData['voyage'])) {
             $fallbackVessel = $this->detectVesselAndVoyage($rawTextCombined, $shippingVendor);
@@ -267,7 +267,7 @@ class DocumentExtractionService
                 : $vesselData['voyage'];
         }
 
-        // 9. Deteksi Pelabuhan Muat, Bongkar, & Kantor Pabean — dari dokumen B/L
+        // 9. Deteksi Pelabuhan Muat, Bongkar, & Kantor Pabean - dari dokumen B/L
         $ports = $this->detectPorts($blSource, $isExport);
         if (empty($ports['pol_code']) || empty($ports['pod_code']) || empty($ports['pol'])) {
             $fallbackPorts = $this->detectPorts($rawTextCombined, $isExport);
@@ -324,13 +324,13 @@ class DocumentExtractionService
             CeisaReference::ensureExists('negara', $vesselFlag);
         }
 
-        // Deteksi Cara Pengangkutan CEISA ('1' Laut, '4' Udara) — dari B/L
+        // Deteksi Cara Pengangkutan CEISA ('1' Laut, '4' Udara) - dari B/L
         $caraAngkut = $this->detectTransportMode($blSource, $fileNames, $ports, $blNumber);
         if ($aiUsed && in_array((string) ($aiBundle['transport_mode'] ?? ''), ['1', '4'], true)) {
             $caraAngkut = (string) $aiBundle['transport_mode'];
         }
 
-        // 10. Deteksi Tanggal ETA & ETD — prioritaskan B/L
+        // 10. Deteksi Tanggal ETA & ETD - prioritaskan B/L
         $etaDate = $this->detectEtaDate($blSource, $blDate ?: ($invoiceInfo['date'] ?? null))
             ?? $this->detectEtaDate($rawTextCombined, $invoiceInfo['date'] ?? null);
         if ($aiUsed && !empty($aiBundle['eta'])) {
@@ -370,7 +370,7 @@ class DocumentExtractionService
             }
         }
 
-        // 11. Deteksi Kontainer (Jumlah, Nomor & Validasi ISO 6346) — khusus dari B/L (fallback teks gabungan)
+        // 11. Deteksi Kontainer (Jumlah, Nomor & Validasi ISO 6346) - khusus dari B/L (fallback teks gabungan)
         $containerData = $this->detectContainers($blSource, $fileNames, $shippingVendor);
         if ((int) ($containerData['count'] ?? 0) === 0 || empty($containerData['numbers'])) {
             $fallbackCont = $this->detectContainers($rawTextCombined, $fileNames, $shippingVendor);
@@ -441,7 +441,7 @@ class DocumentExtractionService
             }
         }
 
-        // 13. Deteksi Nilai Komersial & Valuta (PIB/PEB) — khusus dari dokumen Invoice (fallback teks gabungan)
+        // 13. Deteksi Nilai Komersial & Valuta (PIB/PEB) - khusus dari dokumen Invoice (fallback teks gabungan)
         $commercialData = $this->detectCommercialValues($invoiceSource, $isExport);
         if ((float) ($commercialData['value'] ?? 0) <= 0) {
             $fallbackComm = $this->detectCommercialValues($rawTextCombined, $isExport);

@@ -1,4 +1,4 @@
-# BRIEFING — 2026-11-12T14:32:00Z
+# BRIEFING - 2026-11-12T14:32:00Z
 
 ## Mission
 Investigate the current state of GENIE Laravel codebase for core data models, migrations, shipment tracking, container management, document handling, state machines, validation rules (V01-V07), OCR extraction, and test suite.
@@ -12,7 +12,7 @@ Investigate the current state of GENIE Laravel codebase for core data models, mi
 - Milestone: Core Architecture Investigation
 
 ## 🔒 Key Constraints
-- Read-only investigation — do NOT implement or modify application code or migrations.
+- Read-only investigation - do NOT implement or modify application code or migrations.
 - Write handoff.md in state folder and notify parent agent via send_message.
 
 ## Current Parent

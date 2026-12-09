@@ -1,4 +1,4 @@
-# BRIEFING — 2026-11-12T14:31:09Z
+# BRIEFING - 2026-11-12T14:31:09Z
 
 ## Mission
 Mine and document all requirements, feature specifications, architecture definitions, database schemas, validation rules, state machines, security protocols, and operational workflows across Phase 1 through Phase 4 from authoritative blueprint and original request.
@@ -31,7 +31,7 @@ Mine and document all requirements, feature specifications, architecture definit
 - Starting systematic review of ORIGINAL_REQUEST.md and 09-End-to-End-System-Analysis-and-Architecture.md.
 
 ## Artifact Index
-- DISPATCH.md — record of dispatch instructions
-- BRIEFING.md — persistent agent context and memory
-- progress.md — liveness and execution heartbeat
-- handoff.md — exhaustive blueprint specification report
+- DISPATCH.md - record of dispatch instructions
+- BRIEFING.md - persistent agent context and memory
+- progress.md - liveness and execution heartbeat
+- handoff.md - exhaustive blueprint specification report

@@ -53,7 +53,7 @@
         </tr>
         <tr>
             <td class="label">Nama Consignee / Klien</td>
-            <td class="value" style="font-family: inherit;">{{ $shipment->client?->name ?? '—' }}</td>
+            <td class="value" style="font-family: inherit;">{{ $shipment->client?->name ?? '-' }}</td>
         </tr>
         <tr>
             <td class="label">Nomor Kontainer</td>

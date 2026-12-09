@@ -1,4 +1,4 @@
-# BRIEFING — 2026-11-12T14:27:00Z
+# BRIEFING - 2026-11-12T14:27:00Z
 
 ## Mission
 Supervise execution of End-to-End Export-Import Document Tracking, Bundle Intelligence, Inspection & CEISA 4.0 Automation system in GENIE.
@@ -9,7 +9,7 @@ Supervise execution of End-to-End Export-Import Document Tracking, Bundle Intell
 - State folder: c:\laragon\www\GENIE\.agents\teamwork\sentinel
 
 ## 🔒 Key Constraints
-- No technical decisions — relay only
+- No technical decisions - relay only
 - Victory Audit is MANDATORY before reporting completion
 - R1: Multi-container normalization & Import/Export state machine separation
 - R2: Security hardening & human approval gate for customs declarations
@@ -40,4 +40,4 @@ Supervise execution of End-to-End Export-Import Document Tracking, Bundle Intell
 - **Retry count**: 0
 
 ## Artifact Index
-- c:\laragon\www\GENIE\.agents\teamwork\ORIGINAL_REQUEST.md — Authoritative user intent record
+- c:\laragon\www\GENIE\.agents\teamwork\ORIGINAL_REQUEST.md - Authoritative user intent record

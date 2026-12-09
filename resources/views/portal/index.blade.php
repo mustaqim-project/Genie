@@ -202,7 +202,7 @@
 
     <!-- 3. Portal Footer -->
     <footer class="bg-white dark:bg-[#1C1C1E] border-t border-slate-200 py-6 text-center text-xs text-slate-400">
-        <p>&copy; {{ date('Y') }} PT Agung Trans Solusindo — Platform Operasional Kepabeanan &amp; Logistik Terpadu</p>
+        <p>&copy; {{ date('Y') }} PT Agung Trans Solusindo - Platform Operasional Kepabeanan &amp; Logistik Terpadu</p>
     </footer>
 
 </body>

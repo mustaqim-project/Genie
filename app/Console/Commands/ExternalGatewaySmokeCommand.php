@@ -127,7 +127,7 @@ class ExternalGatewaySmokeCommand extends Command
         if ($this->option('json')) {
             $this->line(json_encode($payload, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
         } else {
-            $this->info('GENIE ERP — External Gateway Smoke & Go-Live Readiness (' . $payload['mode'] . ')');
+            $this->info('GENIE ERP - External Gateway Smoke & Go-Live Readiness (' . $payload['mode'] . ')');
             $this->table(
                 ['Gateway', 'Configured', 'Status', 'Detail'],
                 array_map(fn ($g) => [$g['gateway'], $g['configured'] ? 'YES' : 'NO', $g['status'], $g['detail']], $gateways)

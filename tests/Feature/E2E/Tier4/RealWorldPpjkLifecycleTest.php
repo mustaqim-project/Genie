@@ -71,7 +71,7 @@ use Smalot\PdfParser\Parser;
 use Tests\Feature\E2E\E2ETestCase;
 
 /**
- * Tier 4 — Real-World Application Scenarios (T4-01 .. T4-08).
+ * Tier 4 - Real-World Application Scenarios (T4-01 .. T4-08).
  *
  * Full multi-role, multi-module business journeys simulating daily PPJK &
  * Freight Forwarding operations of PT Agung Trans Solusindo per spec_matrix.md §4.

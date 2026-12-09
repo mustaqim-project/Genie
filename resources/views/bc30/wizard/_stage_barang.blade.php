@@ -3,7 +3,7 @@
     <div class="space-y-1.5 relative">
         <div class="flex items-center justify-between">
             <label class="block font-bold text-slate-800 dark:text-slate-100 text-xs">Lihat Database Pos Tarif Ekspor (BTKI 2022)</label>
-            <span class="text-[11px] text-slate-400 font-mono">11.574 Pos Tarif Resmi DJBC — Ketik untuk Autocomplete</span>
+            <span class="text-[11px] text-slate-400 font-mono">11.574 Pos Tarif Resmi DJBC - Ketik untuk Autocomplete</span>
         </div>
         <div class="relative">
             <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-3"></i>

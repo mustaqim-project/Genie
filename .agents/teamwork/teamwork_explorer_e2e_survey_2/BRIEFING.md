@@ -1,4 +1,4 @@
-# BRIEFING — 2026-11-12T15:57:00Z
+# BRIEFING - 2026-11-12T15:57:00Z
 
 ## Mission
 Investigate test infrastructure, test database configuration, mock readiness, existing test coverage, and recommend the E2E test suite structure for GENIE.
@@ -12,7 +12,7 @@ Investigate test infrastructure, test database configuration, mock readiness, ex
 - Milestone: E2E Test Suite Survey & Architectural Readiness
 
 ## 🔒 Key Constraints
-- Read-only investigation — do NOT modify application source code
+- Read-only investigation - do NOT modify application source code
 - Files for content delivery (handoff.md), Messages for coordination (send_message)
 - 5-Component Handoff Protocol (Observation, Logic Chain, Caveats, Conclusion, Verification Method)
 
@@ -29,7 +29,7 @@ Investigate test infrastructure, test database configuration, mock readiness, ex
 - Established explorer_2 state files and adhering to strictly read-only codebase analysis.
 
 ## Artifact Index
-- DISPATCH.md — incoming parent dispatch log
-- BRIEFING.md — persistent identity and situational awareness
-- progress.md — liveness heartbeat
-- handoff.md — final survey report
+- DISPATCH.md - incoming parent dispatch log
+- BRIEFING.md - persistent identity and situational awareness
+- progress.md - liveness heartbeat
+- handoff.md - final survey report

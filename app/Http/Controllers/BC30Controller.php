@@ -1287,7 +1287,7 @@ class BC30Controller extends Controller implements HasMiddleware
             'bank_nama' => $bc30->bank_nama,
             'raw_payload' => $newPayload,
             'is_schema_valid' => false,
-            'schema_validation_message' => 'Draft hasil clone — silakan perbarui nomor Invoice/Booking/B/L, tanggal PKB, dan lakukan Pre-Check.',
+            'schema_validation_message' => 'Draft hasil clone - silakan perbarui nomor Invoice/Booking/B/L, tanggal PKB, dan lakukan Pre-Check.',
         ]);
 
         return redirect()->route('bc30.edit', $cloned->id)

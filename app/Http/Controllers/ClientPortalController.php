@@ -73,7 +73,7 @@ class ClientPortalController extends Controller implements HasMiddleware
             ], 404);
         }
 
-        // 2. Token kedaluwarsa (Expired Timer) — jangan bocorkan metadata shipment pada respons 403
+        // 2. Token kedaluwarsa (Expired Timer) - jangan bocorkan metadata shipment pada respons 403
         if ($shipment->portal_expires_at && $shipment->portal_expires_at->isPast()) {
             return response()->view('portal.expired', [
                 'reason' => 'EXPIRED',

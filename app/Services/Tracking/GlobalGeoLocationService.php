@@ -12,7 +12,7 @@ class GlobalGeoLocationService
 
     /**
      * Resolusi Pelabuhan Seluruh Dunia secara Real-Time via Global OpenStreetMap Nominatim & Marine Database
-     * Tanpa Hardcoded Ports — Mendukung UN/LOCODE dan seluruh nama pelabuhan dunia.
+     * Tanpa Hardcoded Ports - Mendukung UN/LOCODE dan seluruh nama pelabuhan dunia.
      */
     public function resolvePort(string $input): array
     {

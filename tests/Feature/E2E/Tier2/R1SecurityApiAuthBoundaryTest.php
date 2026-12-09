@@ -15,7 +15,7 @@ use Tests\Feature\E2E\E2ETestCase;
 class R1SecurityApiAuthBoundaryTest extends E2ETestCase
 {
     // =========================================================================
-    // Feature 1 — R1.1: MCP API Auth & Scope (Tier 2 Boundary / Negative)
+    // Feature 1 - R1.1: MCP API Auth & Scope (Tier 2 Boundary / Negative)
     // =========================================================================
 
     public function test_t2_r1_1_01_reject_unauthenticated_mcp_execute_and_discovery_endpoints(): void
@@ -205,7 +205,7 @@ class R1SecurityApiAuthBoundaryTest extends E2ETestCase
     }
 
     // =========================================================================
-    // Feature 2 — R1.2: CEISA API Auth & Webhook Secret (Tier 2 Boundary)
+    // Feature 2 - R1.2: CEISA API Auth & Webhook Secret (Tier 2 Boundary)
     // =========================================================================
 
     public function test_t2_r1_2_01_reject_unauthenticated_ceisa_h2h_endpoints(): void
@@ -310,7 +310,7 @@ class R1SecurityApiAuthBoundaryTest extends E2ETestCase
     }
 
     // =========================================================================
-    // Feature 3 — R1.3: Meta WABA HMAC & Schema Align (Tier 2 Boundary)
+    // Feature 3 - R1.3: Meta WABA HMAC & Schema Align (Tier 2 Boundary)
     // =========================================================================
 
     public function test_t2_r1_3_01_reject_meta_webhook_verification_with_wrong_or_empty_verify_token(): void

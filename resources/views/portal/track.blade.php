@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>Pelacakan Proyek {{ $shipment->project_no }} — {{ $client->nama_perusahaan ?? $client->name ?? 'Portal Klien' }}</title>
+    <title>Pelacakan Proyek {{ $shipment->project_no }} - {{ $client->nama_perusahaan ?? $client->name ?? 'Portal Klien' }}</title>
 
     <script>
         window.portalTrackApp = function () {
@@ -106,7 +106,7 @@
                     <div class="flex items-center gap-1.5 leading-none">
                         <span class="text-[12px] font-semibold text-[#0284c7] dark:text-[#0A84FF] truncate">{{ $client->nama_perusahaan ?? $client->name ?? 'Portal Pelacakan Kargo' }}</span>
                     </div>
-                    <div class="text-[11px] text-slate-400 font-medium truncate mt-0.5 hidden sm:block">PT Agung Trans Solusindo — Forwarding &amp; Customs</div>
+                    <div class="text-[11px] text-slate-400 font-medium truncate mt-0.5 hidden sm:block">PT Agung Trans Solusindo - Forwarding &amp; Customs</div>
                 </div>
             </div>
 
@@ -527,7 +527,7 @@
     <footer class="mt-auto border-t border-black/[0.06] dark:border-white/[0.08] bg-white/75 dark:bg-[#1C1C1E]/75">
         <div class="max-w-[1920px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
             <span class="text-[11px] text-slate-400 dark:text-slate-500 text-center sm:text-left">
-                &copy; {{ date('Y') }} PT Agung Trans Solusindo — GENIE ERP Portal Terenkripsi
+                &copy; {{ date('Y') }} PT Agung Trans Solusindo - GENIE ERP Portal Terenkripsi
             </span>
             <a href="https://wa.me/6281234567890?text={{ urlencode('Halo Tim Agung Trans Solusindo, saya ingin menanyakan status pengapalan proyek ' . $shipment->project_no . ' (B/L: ' . $shipment->nomor_bl_awb . ').') }}"
                target="_blank"

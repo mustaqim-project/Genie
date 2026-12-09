@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Finance — Invoicing Klien & Talangan Pabean')
+@section('title', 'Finance - Invoicing Klien & Talangan Pabean')
 
 @section('content')
 <div class="w-full px-4 sm:px-6 lg:px-8 space-y-6 pt-4 pb-28 lg:pb-12" x-data="{ ...coocaTableSort(), showSendMailModal: false, mailTarget: { id: '', no: '', client: '', email: '', total: '', previewUrl: '', sendUrl: '' } }">
@@ -350,7 +350,7 @@
                     </span>
                 </div>
                 <div class="text-slate-600 dark:text-slate-300">
-                    Nama Pengirim: <strong>{{ \App\Models\SystemSetting::get('email_finance_from_name', 'PT Agung Trans Solusindo — Finance') }}</strong> &bull; Reply-To: <span class="font-mono">{{ \App\Models\SystemSetting::get('email_finance_reply_to', 'finance@agungtranssolusindo.com') }}</span>
+                    Nama Pengirim: <strong>{{ \App\Models\SystemSetting::get('email_finance_from_name', 'PT Agung Trans Solusindo - Finance') }}</strong> &bull; Reply-To: <span class="font-mono">{{ \App\Models\SystemSetting::get('email_finance_reply_to', 'finance@agungtranssolusindo.com') }}</span>
                 </div>
             </div>
 

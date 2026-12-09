@@ -196,4 +196,4 @@ Penyempurnaan sistem **GENIE ERP v2.0** bertujuan untuk:
 
 ---
 *Dokumen Kebutuhan Bisnis (BRD) ini disahkan sebagai acuan tunggal pengembangan teknis sistem GENIE ERP v2.0.*  
-*PT Agung Trans Solusindo & Cooca.id — All Rights Reserved © 2026.*
+*PT Agung Trans Solusindo & Cooca.id - All Rights Reserved © 2026.*

@@ -15,7 +15,7 @@ MANDATORY FIRST STEPS:
    c:\laragon\www\GENIE\.agents\teamwork\spec_miner_blueprint_2\handoff.md
    c:\laragon\www\GENIE\.agents\teamwork\explorer_codebase_core_2\handoff.md
 
-Your Scope (Milestone 1 — R1):
+Your Scope (Milestone 1 - R1):
 1. **Multi-Container Normalization & ISO 6346 Validation**:
    - Migration to ensure `shipment_containers` table has all required columns (`container_number`, `container_size`, `container_type`, `initial_seal_no`, `bc_reseal_no`, `gate_out_at`, `delivered_at`, `eir_file_path`, etc.).
    - Create `App\Models\ShipmentContainer` model with ISO 6346 modulo-11 checksum validation algorithm and `shipment()` relationship.

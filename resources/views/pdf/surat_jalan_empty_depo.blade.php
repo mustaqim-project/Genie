@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
     <meta charset="UTF-8">
-    <title>Surat Jalan Pengembalian Kontainer Kosong (Empty Return) — {{ $shipment->surat_jalan_number ?? $shipment->project_no }}</title>
+    <title>Surat Jalan Pengembalian Kontainer Kosong (Empty Return) - {{ $shipment->surat_jalan_number ?? $shipment->project_no }}</title>
     <style>
         @page { size: A4 portrait; margin: 15mm; }
         body { font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 11px; line-height: 1.4; color: #1e293b; margin: 0; }

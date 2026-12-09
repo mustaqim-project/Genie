@@ -1,4 +1,4 @@
-# BRIEFING — 2026-11-12T18:50:00Z
+# BRIEFING - 2026-11-12T18:50:00Z
 
 ## Mission
 Orchestrate end-to-end implementation of Export-Import Document Tracking, Bundle Intelligence, Inspection & CEISA 4.0 Automation system in GENIE across Phase 1 through Phase 4 (Gen 2).
@@ -34,14 +34,14 @@ Orchestrate end-to-end implementation of Export-Import Document Tracking, Bundle
   6. Milestone 4: Inspections, Delivery Tracking & Financial Control [pending]
   7. Final Milestone: E2E Test Suite Pass (Tiers 1-4) & Coverage Hardening (Tier 5) [pending]
 - **Current phase**: 1 & E2E Track
-- **Current focus**: Dual Track execution — Milestone 1 Sub-Orchestrator Gen 2 & E2E Testing Track Orchestrator Gen 2
+- **Current focus**: Dual Track execution - Milestone 1 Sub-Orchestrator Gen 2 & E2E Testing Track Orchestrator Gen 2
 
 ## 🔒 Key Constraints
 - Never write, modify, or create source code files directly.
-- Never run build/test commands yourself — require workers to do so.
-- Never investigate or explore the problem at the code level — dispatch Explorers for technical investigation.
+- Never run build/test commands yourself - require workers to do so.
+- Never investigate or explore the problem at the code level - dispatch Explorers for technical investigation.
 - File-editing tools only for metadata/state files (.md) in .agents/teamwork/ folder.
-- Never reuse a subagent after it has delivered its handoff — always spawn fresh.
+- Never reuse a subagent after it has delivered its handoff - always spawn fresh.
 - CEISA mock mode configuration: config/ceisa.php (mock_mode = true).
 - Tests must pass: php artisan test.
 
@@ -76,10 +76,10 @@ Orchestrate end-to-end implementation of Export-Import Document Tracking, Bundle
 - On context truncation: handle timers as step 4 of the State Recovery section of your prompt says
 
 ## Artifact Index
-- c:\laragon\www\GENIE\.agents\teamwork\ORIGINAL_REQUEST.md — Original User Request verbatim
-- c:\laragon\www\GENIE\.agents\teamwork\orchestrator_gen2\DISPATCH.md — Dispatch log
-- c:\laragon\www\GENIE\.agents\teamwork\orchestrator_gen2\BRIEFING.md — Persistent briefing and memory
-- c:\laragon\www\GENIE\.agents\teamwork\orchestrator_gen2\progress.md — Liveness and iteration status
-- c:\laragon\www\GENIE\.agents\teamwork\PROJECT.md — Global Project Blueprint & Feature Inventory
-- c:\laragon\www\GENIE\.agents\teamwork\sub_orch_e2e_testing_gen2\TEST_INFRA.md — E2E Test Infrastructure & Matrix
-- c:\laragon\www\GENIE\.agents\teamwork\sub_orch_milestone_1_gen2\SCOPE.md — Milestone 1 Scope
+- c:\laragon\www\GENIE\.agents\teamwork\ORIGINAL_REQUEST.md - Original User Request verbatim
+- c:\laragon\www\GENIE\.agents\teamwork\orchestrator_gen2\DISPATCH.md - Dispatch log
+- c:\laragon\www\GENIE\.agents\teamwork\orchestrator_gen2\BRIEFING.md - Persistent briefing and memory
+- c:\laragon\www\GENIE\.agents\teamwork\orchestrator_gen2\progress.md - Liveness and iteration status
+- c:\laragon\www\GENIE\.agents\teamwork\PROJECT.md - Global Project Blueprint & Feature Inventory
+- c:\laragon\www\GENIE\.agents\teamwork\sub_orch_e2e_testing_gen2\TEST_INFRA.md - E2E Test Infrastructure & Matrix
+- c:\laragon\www\GENIE\.agents\teamwork\sub_orch_milestone_1_gen2\SCOPE.md - Milestone 1 Scope

@@ -158,7 +158,7 @@ class QuotationController extends Controller implements HasMiddleware
                 'total_idr' => $total,
                 'status' => $status,
                 'discount_approval_status' => $discApproval,
-                'discount_notes' => $hasDiscountExceeded ? 'Diskon melebihi batas toleransi 10% — memerlukan persetujuan Pimpinan (R-OWN).' : null,
+                'discount_notes' => $hasDiscountExceeded ? 'Diskon melebihi batas toleransi 10% - memerlukan persetujuan Pimpinan (R-OWN).' : null,
                 'syarat_ketentuan' => $validated['terms'] ?? null,
                 'created_by_user_id' => auth()->id(),
             ]);

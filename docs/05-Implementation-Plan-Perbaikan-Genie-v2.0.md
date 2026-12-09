@@ -1,5 +1,5 @@
 # Rencana Implementasi & Perbaikan Sistem (Implementation Plan)
-**Genie ERP Import-Export — PT Agung Trans Solusindo & Cooca.Id**
+**Genie ERP Import-Export - PT Agung Trans Solusindo & Cooca.Id**
 Versi 1.0 | November 2026 | Status: Dokumen Kerja Disetujui
 Dokumen Pasangan: BRD v2.0, PRD v2.0, FSD v1.0, Brief Manajemen Risiko, & Laporan Audit Gap
 
@@ -91,7 +91,7 @@ Dokumen ini menyusun **rencana kerja bertahap (4 Sprint / 8 Minggu)** yang terst
 
 ---
 
-### SPRINT 2: Fondasi Core v2.0 — Arsitektur F15 & F16
+### SPRINT 2: Fondasi Core v2.0 - Arsitektur F15 & F16
 *Durasi: Minggu 3 – Minggu 4 | Prioritas: P0 (Core Value v2.0)*
 
 #### 2.1 Database & Queue Engine F15 (Import Massal & Ekstraksi Asinkron)
@@ -149,12 +149,12 @@ Dokumen ini menyusun **rencana kerja bertahap (4 Sprint / 8 Minggu)** yang terst
 * **Kebutuhan**: F15-09, FSD 4.11.
 * **Tindakan**:
   - Bangun validator service yang mengeksekusi 10 aturan pabean:
-    - `V01`: Konsistensi Nomor BL antar-dokumen (Invoice, Packing List, BL) — **Blocking**.
-    - `V02`: Toleransi bobot kotor dan koli Packing List vs BL — **Warning**.
-    - `V03`: Sinkronisasi total akumulasi item barang terhadap total header invoice — **Warning**.
-    - `V04`: Validasi checksum digit kontainer ISO 6346 — **Warning**.
-    - `V05`: Validasi keabsahan 8-digit Pos Tarif HS Code BTKI 2022 — **Blocking**.
-    - `V07`: Kelengkapan kurs pajak KMK dan valuta pabean — **Blocking**.
+    - `V01`: Konsistensi Nomor BL antar-dokumen (Invoice, Packing List, BL) - **Blocking**.
+    - `V02`: Toleransi bobot kotor dan koli Packing List vs BL - **Warning**.
+    - `V03`: Sinkronisasi total akumulasi item barang terhadap total header invoice - **Warning**.
+    - `V04`: Validasi checksum digit kontainer ISO 6346 - **Warning**.
+    - `V05`: Validasi keabsahan 8-digit Pos Tarif HS Code BTKI 2022 - **Blocking**.
+    - `V07`: Kelengkapan kurs pajak KMK dan valuta pabean - **Blocking**.
 
 #### 3.3 Wizard Interaktif "Mulai dari Tahap" (*Entry Stage Wizard*)
 * **Kebutuhan**: F16-01 s/d F16-05, FSD 5.3.

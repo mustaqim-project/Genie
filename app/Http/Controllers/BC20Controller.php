@@ -1221,7 +1221,7 @@ class BC20Controller extends Controller implements HasMiddleware
             'kode_tps' => $bc20->kode_tps,
             'raw_payload' => $newPayload,
             'is_schema_valid' => false,
-            'schema_validation_message' => 'Draft hasil clone — silakan perbarui nomor Invoice/B/L, BC 1.1, dan lakukan Pre-Check.',
+            'schema_validation_message' => 'Draft hasil clone - silakan perbarui nomor Invoice/B/L, BC 1.1, dan lakukan Pre-Check.',
         ]);
 
         return redirect()->route('bc20.edit', $cloned->id)

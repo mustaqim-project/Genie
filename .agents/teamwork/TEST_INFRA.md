@@ -3,10 +3,10 @@
 ## Test Philosophy
 - **Opaque-Box & Requirement-Driven**: Tests are designed directly from `ORIGINAL_REQUEST.md` and `09-End-to-End-System-Analysis-and-Architecture.md`, independent of internal implementation nuances.
 - **4-Tier Test Methodology**:
-  - **Tier 1 — Feature Coverage**: Comprehensive isolated happy-path tests (>=5 test cases per feature).
-  - **Tier 2 — Boundary & Corner Cases**: Edge conditions, invalid inputs, tolerances, and negative scenarios (>=5 test cases per feature).
-  - **Tier 3 — Cross-Feature Combinations**: Pairwise and multi-module interaction verification.
-  - **Tier 4 — Real-World Application Scenarios**: Full end-to-end operational lifecycles (Import BC 2.0 Green/Red Lane, Export BC 3.0, Delivery & Financial Close).
+  - **Tier 1 - Feature Coverage**: Comprehensive isolated happy-path tests (>=5 test cases per feature).
+  - **Tier 2 - Boundary & Corner Cases**: Edge conditions, invalid inputs, tolerances, and negative scenarios (>=5 test cases per feature).
+  - **Tier 3 - Cross-Feature Combinations**: Pairwise and multi-module interaction verification.
+  - **Tier 4 - Real-World Application Scenarios**: Full end-to-end operational lifecycles (Import BC 2.0 Green/Red Lane, Export BC 3.0, Delivery & Financial Close).
 - **Mock Safety**: External integrations (DJBC CEISA OpenAPI gateway, Tesseract OCR, external LLM calls) are mocked or run in mock mode (`config/ceisa.php` with `mock_mode = true`).
 
 ---

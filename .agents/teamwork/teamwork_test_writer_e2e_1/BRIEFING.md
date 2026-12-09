@@ -1,4 +1,4 @@
-# BRIEFING — 2026-11-12T16:35:00Z
+# BRIEFING - 2026-11-12T16:35:00Z
 
 ## Mission
 Author and verify complete, opaque-box, requirement-driven 4-tier E2E test suite in tests/E2E/ for GENIE Export-Import Tracking, Bundle Intelligence, Inspection & CEISA 4.0 Automation project.
@@ -12,7 +12,7 @@ Author and verify complete, opaque-box, requirement-driven 4-tier E2E test suite
 - Milestone: E2E Test Suite Implementation
 
 ## 🔒 Key Constraints
-- Test code ONLY — never modify implementation code. Escalate implementation bugs.
+- Test code ONLY - never modify implementation code. Escalate implementation bugs.
 - Requirement-driven & opaque-box: test real behavior, contracts, boundaries, edge cases, integration, scenarios.
 - Strict anti-cheating: no facade tests, no hardcoded passing, verify against real system behavior.
 - Clean execution: `php artisan test tests/E2E` must pass cleanly.

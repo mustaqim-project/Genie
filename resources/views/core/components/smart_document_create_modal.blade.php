@@ -512,7 +512,7 @@ if (!window.createProjectModalManagerRegistered) {
                             @endforeach
                         </select>
                         <div x-show="scanned && !detected.client_id" class="mt-1.5 text-[11px] text-amber-700 dark:text-amber-300 flex items-center justify-between gap-2 bg-amber-500/10 border border-amber-500/20 px-2.5 py-1.5 rounded-[8px]">
-                            <span x-text="detected.client_name ? ('Terbaca: ' + detected.client_name + ' (belum terdaftar di Master Klien).') : 'Klien tidak terdeteksi — silakan pilih atau buat Klien Baru.'"></span>
+                            <span x-text="detected.client_name ? ('Terbaca: ' + detected.client_name + ' (belum terdaftar di Master Klien).') : 'Klien tidak terdeteksi - silakan pilih atau buat Klien Baru.'"></span>
                             <button type="button" @click="openQuickClient()" class="font-bold underline shrink-0 cursor-pointer">+ Daftarkan</button>
                         </div>
                     </div>
@@ -550,7 +550,7 @@ if (!window.createProjectModalManagerRegistered) {
                                     <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#34C759]/15 text-[#248A3D] dark:text-[#30D158]">Jalan Tanpa AI</span>
                                 </div>
                                 <p class="text-[11px] text-black/55 dark:text-white/55 mt-0.5">
-                                    Pilih sekaligus BL, Commercial Invoice, Packing List, COO, SC/PO, Asuransi, atau arsip <code>.zip</code> (termasuk seluruh file di dalam folder) — sistem deteksi otomatis &amp; siap mengisi form PIB/PEB.
+                                    Pilih sekaligus BL, Commercial Invoice, Packing List, COO, SC/PO, Asuransi, atau arsip <code>.zip</code> (termasuk seluruh file di dalam folder) - sistem deteksi otomatis &amp; siap mengisi form PIB/PEB.
                                 </p>
                             </div>
                         </div>
@@ -1066,7 +1066,7 @@ if (!window.createProjectModalManagerRegistered) {
                             <button type="button" @click="syncManualKurs(true)" class="text-[11px] font-bold text-[#0284c7] hover:underline cursor-pointer">↻ Sync KMK</button>
                         </div>
                         <input type="number" min="0" step="0.01" x-model="detected.ndbm_kurs" readonly tabindex="-1" placeholder="15850"
-                               title="Terkunci — gunakan tombol Sync KMK atau ubah Mata Uang untuk sinkronisasi kurs resmi"
+                               title="Terkunci - gunakan tombol Sync KMK atau ubah Mata Uang untuk sinkronisasi kurs resmi"
                                class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-slate-100/90 dark:bg-white/[0.04] text-black/80 dark:text-white/80 font-mono text-[13px] cursor-not-allowed select-none focus:outline-none">
                     </div>
                 </div>
@@ -1195,7 +1195,7 @@ if (!window.createProjectModalManagerRegistered) {
                     </div>
 
                     <details class="rounded-xl bg-slate-50 dark:bg-white/[0.03] border border-black/5 dark:border-white/10 p-2.5 text-[11px]">
-                        <summary class="font-semibold text-[#0284c7] cursor-pointer">Upload Berkas Legalitas (NIB, NPWP, KTP, Surat Kuasa — Opsional / Bisa Paralel)</summary>
+                        <summary class="font-semibold text-[#0284c7] cursor-pointer">Upload Berkas Legalitas (NIB, NPWP, KTP, Surat Kuasa - Opsional / Bisa Paralel)</summary>
                         <div class="grid grid-cols-2 gap-2 mt-2">
                             <div>
                                 <label class="block text-[10px] text-slate-500 mb-0.5">Scan NIB</label>

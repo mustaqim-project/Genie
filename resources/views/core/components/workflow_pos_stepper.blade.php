@@ -340,12 +340,12 @@ window.openRollbackModalForStage = function(stageCode) {
                         <button type="button" 
                                 onclick="navigateToWorkflowStage({{ $i }})"
                                 class="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-emerald-500 border-2 border-emerald-500 text-white flex items-center justify-center font-bold text-xs mx-auto mb-2 shadow-xs transition-transform group- cursor-pointer hover:ring-2 hover:ring-[#0284c7]"
-                                title="{{ $stage['title'] }}: Selesai {{ $picName ? '(' . $picName . ')' : '' }} — Klik untuk melihat rincian proses pos ini">
+                                title="{{ $stage['title'] }}: Selesai {{ $picName ? '(' . $picName . ')' : '' }} - Klik untuk melihat rincian proses pos ini">
                             <i data-lucide="check" class="w-4 h-4 stroke-[3]"></i>
                         </button>
                         <div class="text-[11px] sm:text-[12px] font-medium text-slate-700 dark:text-slate-300 leading-snug truncate cursor-pointer"
                              onclick="navigateToWorkflowStage({{ $i }})"
-                             title="{{ $stage['title'] }} — Klik untuk melihat">
+                             title="{{ $stage['title'] }} - Klik untuk melihat">
                             {{ $stage['title'] }}
                         </div>
                         @if($picName)
@@ -357,7 +357,7 @@ window.openRollbackModalForStage = function(stageCode) {
                         <button type="button"
                                 onclick="navigateToWorkflowStage({{ $i }})"
                                 class="w-7 h-7 sm:w-8 sm:h-8 rounded-full border-2 border-[#0284c7] bg-[#0284c7]/10 text-[#0284c7] flex items-center justify-center font-semibold text-xs mx-auto mb-2 ring-4 ring-[#0284c7]/20 transition-transform group- shadow-sm cursor-pointer"
-                                title="Pos Berjalan: {{ $stage['title'] }} {{ $picName ? '— PIC: ' . $picName : '— Belum ada PIC' }} — Klik untuk melihat">
+                                title="Pos Berjalan: {{ $stage['title'] }} {{ $picName ? '- PIC: ' . $picName : '- Belum ada PIC' }} - Klik untuk melihat">
                             <span>{{ $posNumber }}</span>
                         </button>
                         <div class="text-[11px] sm:text-[12px] font-bold text-slate-900 dark:text-white leading-snug truncate cursor-pointer"
@@ -387,7 +387,7 @@ window.openRollbackModalForStage = function(stageCode) {
                         <button type="button"
                                 onclick="navigateToWorkflowStage({{ $i }})"
                                 class="w-7 h-7 sm:w-8 sm:h-8 rounded-full border-2 border-slate-200 dark:border-white/10 text-slate-400 dark:text-slate-500 flex items-center justify-center font-medium text-xs mx-auto mb-2 transition-colors group-hover:border-slate-300 dark:group-hover:border-white/20 cursor-pointer"
-                                title="{{ $stage['title'] }}: Menunggu giliran {{ $picName ? '(PIC: ' . $picName . ')' : '' }} — Klik untuk menuju tab">
+                                title="{{ $stage['title'] }}: Menunggu giliran {{ $picName ? '(PIC: ' . $picName . ')' : '' }} - Klik untuk menuju tab">
                             <span>{{ $posNumber }}</span>
                         </button>
                         <div class="text-[11px] sm:text-[12px] font-normal text-slate-400 dark:text-slate-500 leading-snug truncate cursor-pointer"
@@ -712,7 +712,7 @@ window.openRollbackModalForStage = function(stageCode) {
                 </span>
             </div>
             <div class="text-slate-600 dark:text-slate-300">
-                Nama Pengirim: <strong>{{ \App\Models\SystemSetting::get('email_document_from_name', 'PT Agung Trans Solusindo — Dokumen') }}</strong> &bull; Reply-To: <span class="font-mono">{{ \App\Models\SystemSetting::get('email_document_reply_to', 'dokumen@agungtranssolusindo.com') }}</span>
+                Nama Pengirim: <strong>{{ \App\Models\SystemSetting::get('email_document_from_name', 'PT Agung Trans Solusindo - Dokumen') }}</strong> &bull; Reply-To: <span class="font-mono">{{ \App\Models\SystemSetting::get('email_document_reply_to', 'dokumen@agungtranssolusindo.com') }}</span>
             </div>
         </div>
 

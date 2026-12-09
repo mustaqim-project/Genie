@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
     <meta charset="UTF-8">
-    <title>Surat Tugas Pengeluaran Barang — {{ $surat->surat_no }}</title>
+    <title>Surat Tugas Pengeluaran Barang - {{ $surat->surat_no }}</title>
     <style>
         @page { size: A4 portrait; margin: 16mm; }
         body { font-family: Arial, Helvetica, sans-serif; font-size: 10pt; color: #1e293b; }
@@ -30,7 +30,7 @@
         <tr><th>Consignee / Client</th><td>{{ $surat->client_name ?? '-' }}</td></tr>
         <tr><th>No. B/L &amp; Nomor AJU</th><td>{{ $surat->bl_number ?? '-' }} • AJU: {{ $surat->aju_number ?? '-' }}</td></tr>
         <tr><th>No. Kontainer</th><td>{{ $surat->container_no ?? '-' }}</td></tr>
-        <tr><th>Moda &amp; Sarana Angkut</th><td>{{ $surat->transport_mode === 'AIR' ? 'Udara (Air Freight)' : 'Laut (Sea Freight)' }} — {{ $surat->vessel_flight_name ?? '-' }}</td></tr>
+        <tr><th>Moda &amp; Sarana Angkut</th><td>{{ $surat->transport_mode === 'AIR' ? 'Udara (Air Freight)' : 'Laut (Sea Freight)' }} - {{ $surat->vessel_flight_name ?? '-' }}</td></tr>
         <tr><th>Skema Muatan</th><td><strong>{{ $surat->cargo_type }}</strong> • Tonase: {{ number_format((float) ($surat->tonnage_kg ?? 0), 2) }} Kg • Kubikasi: {{ number_format((float) ($surat->volume_cbm ?? 0), 2) }} CBM</td></tr>
         <tr><th>Gudang Muat / Tujuan TPS</th><td>{{ $surat->warehouse_name ?? '-' }}</td></tr>
         <tr><th>Instruksi / Catatan</th><td>{{ $surat->notes ?? 'Pengeluaran barang sesuai SPPB resmi.' }}</td></tr>

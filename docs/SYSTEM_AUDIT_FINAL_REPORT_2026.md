@@ -25,12 +25,12 @@
 
 ## 2. RINGKASAN PERBAIKAN PER MODUL (P0 + MODUL 1–5)
 
-### P0 — Perbaikan Baseline Infrastruktur & Regresi Awal
+### P0 - Perbaikan Baseline Infrastruktur & Regresi Awal
 - **`AccountingGovernanceController.php`**: Menambahkan import `use Illuminate\Support\Facades\DB;` yang hilang pada eksekusi `runDepreciation()`.
 - **`VendorBillController.php`, `FinanceController.php`, `AccountingService.php`**: Memastikan keterkaitan jurnal pembayaran AP (`VendorBill`), kalkulasi `pnlReport()`, dan validasi bebas duplikasi lulus pada `R3FinanceEscrowSodGlTaxTest`.
 - **`resources/views/bc20/show.blade.php` & `bc30/show.blade.php`**: Memindahkan bar diagnostik/compliance/11-Pos ke luar slot `</x-module-header>` agar render tervalidasi pada `CustomsTrackingIntegrationTest`.
 
-### Modul 1 — Master Komersial, Gudang Klien, Vendor Logistik & Quotation
+### Modul 1 - Master Komersial, Gudang Klien, Vendor Logistik & Quotation
 - **Migrasi:** `database/migrations/2026_12_02_100001_add_commercial_master_tables_and_soft_deletes.php` (membuat tabel `client_warehouses`, `vendor_rates` dengan UUID PK & `softDeletes()`, serta memperluas `crm_contacts` dengan `email`, `position`, `is_primary`, `is_active`, `deleted_at`).
 - **Model & Seeder:** `ClientWarehouse`, `VendorRate`, perluasan relasi `Client` & `ShippingVendor` + `MasterCommercialSeeder`.
 - **Controller & UI:**
@@ -39,7 +39,7 @@
   - Full CRUD `VendorRate` + endpoint `lookupRates` + penjagaan Shipment aktif saat `VendorController::destroy`.
   - Penambahan `QuotationController::update` & `destroy` pada `resources/views/crm/quotations_index.blade.php` dengan datalist pelabuhan berbasis database.
 
-### Modul 2 — Master Akuntansi, Komponen Biaya, Kas/Bank, Pajak & Governance
+### Modul 2 - Master Akuntansi, Komponen Biaya, Kas/Bank, Pajak & Governance
 - **Migrasi:** `database/migrations/2026_12_02_100002_add_finance_accounting_master_tables.php` (tabel baru `master_cost_items`; perluasan `chart_of_accounts` & `cash_bank_accounts` dengan `is_active`, `coa_account_id`, `softDeletes()`; penambahan `softDeletes()` pada `company_deeds`, `shareholders`, `annual_budgets`).
 - **Controller & UI:**
   - `AccountingController`: halaman & CRUD COA penuh (`coaIndex`, `storeCoa`, `updateCoa`, `toggleCoa`, `destroyCoa`) + proteksi `ChartOfAccount::canBeDeleted()` bila sudah memiliki `JournalLine` atau sub-akun.
@@ -48,12 +48,12 @@
   - `TaxController`: CRUD `TaxRule` (PPN PMK 71/2022, PPh 23, dll.) & `CeisaExchangeRate`, digunakan secara dinamis oleh `ClientInvoiceController` & `QuotationController` melalui `TaxRule::activeRate()`.
   - `AccountingGovernanceController`: pelengkapan update & soft delete untuk Akta (`CompanyDeed`), Pemegang Saham (`Shareholder`), dan RKAP (`AnnualBudget`).
 
-### Modul 3 — Master Kepabeanan CEISA, Stage Prerequisites & Zero Hardcoding
+### Modul 3 - Master Kepabeanan CEISA, Stage Prerequisites & Zero Hardcoding
 - **Migrasi:** `database/migrations/2026_12_02_100003_add_customs_workflow_master_soft_deletes.php` (penambahan `is_active` pada `stage_prerequisites` dan `softDeletes()` pada `ceisa_references`, `stage_prerequisites`, `shipment_stage_slas`).
 - **Model & Seeder:** `CeisaReference` dengan `SoftDeletes`, `Auditable`, `flush/clearCache()`, `labeledOptions()`, dan `codes()`; `CeisaReferenceSeeder` mengisi kategori dinamis (`pib_jenis`, `jenis_impor`, `cara_bayar`, `jenis_ekspor`, `kategori_ekspor`, `cara_dagang`, `ukuran_kontainer`, `jenis_kontainer`, `tipe_kontainer`, `jenis_transaksi`, `incoterm`, `fasilitas_tarif`, `skema_fasilitas`, `jalur`, `hold_type`, `shipment_required_document`).
 - **Controller & UI:** `CeisaConfigController`, `ProjectTrackingController`, `BC20Controller`, dan `BC30Controller` (`create.blade.php`) sepenuhnya menarik referensi kepabeanan & KPPBC dari database, dilengkapi UI CRUD di `resources/views/config/index.blade.php` & `resources/views/core/tracking_index.blade.php`.
 
-### Modul 4 — Master HRM, Hari Libur, Aset Dinamis & Komunikasi Otomasi
+### Modul 4 - Master HRM, Hari Libur, Aset Dinamis & Komunikasi Otomasi
 - **Migrasi:** `database/migrations/2026_12_02_100004_add_hrm_comms_master_tables.php` (tabel `holidays`; penambahan `is_active` & `softDeletes()` pada `crm_templates`, `email_automation_rules`, `import_sources`, `leave_balances`, `employment_contracts`).
 - **Model & Service:** `Holiday` + integrasi kalkulasi lembur/cuti pada `HrmPolicyCalculator::isHolidayOrSunday()`.
 - **Controller & UI:**
@@ -61,7 +61,7 @@
   - `HrmOpsController`: CRUD `Holiday`, parameter PTKP/TER/BPJS, `LeaveBalance`, dan `EmploymentContract`.
   - `EmailCenterController`, `DocumentTemplateController`, `WhatsAppController`, `BatchImportController`: eliminasi pembatasan 5 akun email hardcoded (`accounts.store/destroy`), CRUD aturan otomasi (`automations.update/destroy`), CRUD template WhatsApp (`whatsapp.templates.update/toggle/destroy`), serta kelola `ImportSource`.
 
-### Modul 5 — Sentralisasi Governance, Recycle Bin, Mobile API v1 & MCP Parity
+### Modul 5 - Sentralisasi Governance, Recycle Bin, Mobile API v1 & MCP Parity
 - **Approval Center (`ApprovalCenterController` & `resources/views/approvals/index.blade.php`):**
   - Menambahkan pengumpulan & eksekusi keputusan untuk `DOCUMENT_REVIEW` (target `Shipment`, cek SoD `doc_review_sent_by_id`), `DO_PAYMENT` (target `DoPaymentRequest` + relasi `requester()`, cek SoD `requested_by_user_id`), serta `CLIENT_HS_CODE`.
   - Memperketat SoD pada HRM (`LEAVE_REQUEST`, `OVERTIME_REQUEST`, `CASH_ADVANCE`, `ATTENDANCE_CORRECTION`), mewajibkan `reason` saat `decision === 'REJECT'`, dan mencatat `AuditLog::record("APPROVAL_CENTER_{$decision}", ...)` secara konsisten.
@@ -75,7 +75,7 @@
 
 ## 3. DELAPAN MATRIKS AUDIT RESMI GENIE ERP
 
-### Matriks 1 — Inventarisasi & Status Skema / Migrasi Database
+### Matriks 1 - Inventarisasi & Status Skema / Migrasi Database
 | Kelompok Skema | Cakupan Tabel Utama | Status Audit | Penegakan Integritas |
 |---|---|---|---|
 | Komersial & Relasi | `clients`, `crm_contacts`, `client_warehouses`, `shipping_vendors`, `vendor_rates`, `quotations`, `sales_orders` | Aktif, CRUD Lengkap + SoftDeletes | Terverifikasi `MasterDataModulesCrudTest` & `MasterClientAndVendorOptimizationTest` |
@@ -83,7 +83,7 @@
 | Kepabeanan & Operasional | `shipments`, `ceisa_documents`, `ceisa_references`, `stage_prerequisites`, `shipment_stage_slas`, `do_documents`, `do_payment_requests`, `client_hs_codes` | Aktif, Zero Hardcode | Terverifikasi `MasterDataModulesCrudTest` & `CustomsTrackingIntegrationTest` |
 | HRM, Aset & Komunikasi | `employees`, `employment_contracts`, `leave_balances`, `holidays`, `assets`, `email_accounts`, `email_automation_rules`, `crm_templates`, `import_sources`, `system_settings` | Aktif, Dinamis | Terverifikasi `MasterDataModulesCrudTest` |
 
-### Matriks 2 — Eliminasi Data Hardcoded → Database Dinamis
+### Matriks 2 - Eliminasi Data Hardcoded → Database Dinamis
 | Lokasi Sebelumnya | Data yang Dihardcode | Solusi Dinamis Berbasis DB | Modul Tujuan UI/API |
 |---|---|---|---|
 | `BC20Controller` / `BC30Controller` Blade | Kode KPPBC, jenis PIB/PEB, ukuran/tipe kontainer, cara bayar, incoterm, fasilitas tarif | `CeisaReference::labeledOptions()` + seeder kategori lengkap | `/config` (`CeisaConfigController`), `DynamicMasterService` |
@@ -92,13 +92,13 @@
 | `EmailCenterController` | Keterikatan 5 akun divisi tetap | CRUD penuh `EmailAccount` lintas divisi baru | `/email-center/accounts` |
 | `HrmPolicyCalculator` | Cek hari libur statis | Tabel `holidays` + parameter PTKP/BPJS di `SystemSetting` | `/hrm/ops` (`HrmOpsController`) |
 
-### Matriks 3 — Kelengkapan CRUD & Perlindungan Penghapusan Data
+### Matriks 3 - Kelengkapan CRUD & Perlindungan Penghapusan Data
 | Kategori Data | Kebijakan Hapus | Mekanisme Pengaman | Pemulihan |
 |---|---|---|---|
 | Master Data & Setup (`Client`, `ShippingVendor`, `VendorRate`, `ChartOfAccount`, `MasterCostItem`, `CashBankAccount`, `TaxRule`, `CeisaReference`, `Holiday`, `Asset`, dll.) | **Soft Delete (`deleted_at`)** | Guard relasi aktif (Shipment aktif, Invoice unpaid, `JournalLine`, `CashBankTransaction`, Asset terpasang) | **Recycle Bin** (`/settings/recycle-bin`, 36 entitas) |
 | Transaksi Finansial & Pabean Resmi (`JournalEntry`, `ClientInvoice`, `VendorBill` terposting, `PayrollRun` ter-disburse, `CeisaDocument` tersubmit) | **Dilarang Hard Delete** | Void / Cancel / Reversal Entry sesuai periode terbuka (`accounting_periods`) | Audit Trail Permanen (`AuditLog`) |
 
-### Matriks 4 — Integrasi Alur Bisnis End-to-End
+### Matriks 4 - Integrasi Alur Bisnis End-to-End
 | Alur Bisnis | Titik Awal | Jembatan Integrasi | Titik Akhir | Verifikasi |
 |---|---|---|---|---|
 | 1. Komersial → Proyek | `Client` + `ClientWarehouse` + `CrmContact` + `MasterCostItem` | `Quotation` (approval diskon >10% oleh `R-OWN`) → `SalesOrder` | Konversi ke `Shipment` (`P01`) + Portal Token | `MasterDataModulesCrudTest`, `MasterClientAndVendorOptimizationTest` |
@@ -107,7 +107,7 @@
 | 4. Keuangan, Pajak & Tutup Buku | `ClientInvoice` (`TaxRule::activeRate`) & `VendorBill` | Pre-Funding Escrow Gate & SoD AP → `AccountingService` | Neraca, Laba Rugi, Lock Period | `MasterDataModulesCrudTest`, `R3FinanceEscrowSodGlTaxTest` |
 | 5. HRM, Absensi & Penggajian | `Employee` + `EmploymentContract` + `Holiday` + `WorkLocation` | `HrmPolicyCalculator::isHolidayOrSunday()` → Leave/OT/Cash Advance → `PayrollRun` | Persetujuan Payroll di Approval Center | `MasterDataModulesCrudTest` |
 
-### Matriks 5 — Sentralisasi Approval Center (`/approvals`) & SoD
+### Matriks 5 - Sentralisasi Approval Center (`/approvals`) & SoD
 | Source Type | Modul UI | Izin yang Diperlukan | Aturan SoD yang Ditegakkan |
 |---|---|---|---|
 | `VENDOR_BILL` | `FINANCE_AP` | `finance.ap_approve` | `created_by_user_id !== approver` |
@@ -121,25 +121,25 @@
 | `PAYROLL_RUN` | `HRM_PAYROLL` | `hrm.manage \| finance.ap_approve` | Harus `APPROVED` sebelum `DISBURSED` |
 | `EMAIL_AUTOMATION` | `EMAIL_AUTOMATION` | `setting.manage` | Wajib `reason` pada REJECT |
 
-### Matriks 6 — Paritas Lintas Kanal (Web ↔ Mobile API v1 ↔ MCP)
+### Matriks 6 - Paritas Lintas Kanal (Web ↔ Mobile API v1 ↔ MCP)
 | Kapabilitas | Kanal Web | Mobile REST API v1 (`/api/v1/mobile/*`) | MCP Server (`/api/mcp/*`) |
 |---|---|---|---|
 | Master Data CRUD (11 tipe: `clients`, `warehouses`, `vendors`, `vendor_rates`, `master_cost_items`, `chart_of_accounts`, `cash_bank_accounts`, `tax_rules`, `ceisa_references`, `holidays`, `asset_categories`) | Lengkap via controller masing-masing | `GET/POST/PUT/DELETE /master/{type}` (`MobileMasterAndApprovalController`) | Tool `master_data_manage` (`MasterDataManageTool`) via `DynamicMasterService` |
 | Approval Center | `/approvals` & `/approvals/decide` (`ApprovalCenterController`) | `GET /approvals` & `POST /approvals/decide` (memakai engine `ApprovalCenterController`) | `mcp_list_pending_approvals` & `mcp_approve_action` |
 | Isolasi Token & Otorisasi | Session + Middleware `permission:*` + SoD | `AuthenticateMobileApi` (prefix `genie_mob_` / hint `mobile*`) + RBAC per tipe master | `McpCustomsAgentController` Dual-Gate (Token Scope + RBAC Permission) |
 
-### Matriks 7 — Keamanan, Kepatuhan UU PDP No. 27/2022 & Retensi
+### Matriks 7 - Keamanan, Kepatuhan UU PDP No. 27/2022 & Retensi
 - **RBAC & SoD:** Seluruh route Web, 61 endpoint Mobile API v1, dan 38 MCP tools menggunakan `HasMiddleware`, `AuthenticateMobileApi`, atau Dual-Gate MCP. Token lintas kanal terisolasi (`403 Forbidden` bila token non-mobile mengakses `/api/v1/mobile/*` atau sebaliknya).
 - **Kepatuhan UU PDP & Retensi:** Akses file sensitif melalui disk `private` & `PrivateMediaController`, audit log pada seluruh mutasi master (`MASTER_CREATE`, `MASTER_UPDATE`, `MASTER_SOFT_DELETE`, `RESTORE_RECORD`, `APPROVAL_CENTER_*`), dan retensi log/backup tervalidasi oleh `EnterpriseSecurityAndGovernanceAuditTest` & `RealWorldOpsGovernanceTest`.
 
-### Matriks 8 — Hasil Pengujian Regresi & Audit RBAC Setelah Edit Terakhir
+### Matriks 8 - Hasil Pengujian Regresi & Audit RBAC Setelah Edit Terakhir
 | Suite Pengujian | Perintah Eksekusi | Hasil | Cakupan |
 |---|---|---|---|
 | Unit + Master Data + RBAC 12-Role + Security | `php artisan test tests/Unit tests/Feature/MasterDataModulesCrudTest.php tests/Feature/Module5GovernanceApiMcpTest.php tests/Feature/MasterClientAndVendorOptimizationTest.php tests/Feature/Security` | **53 passed, 0 failed (996 assertions, 13.00s)** | Unit tests, konsolidasi CRUD Master Data Modul 1–4, Approval Center, Recycle Bin, Mobile API v1, MCP parity, & paritas penuh Menu Sidebar x Controller RBAC 12 role |
 | Full Non-E2E Suite | `vendor/bin/phpunit` (non-E2E) | **313 passed, 0 failed (3.644 assertions, 68.65s)** | Seluruh test Unit & Feature non-E2E; catatan: `R4SchemaInfraQaTest::test_t1_r4_3_04` lolos 14/15 dan hanya melewati benchmark wall-clock `< 60.0s` (`70.79s`) akibat beban CPU lokal + 64 migrasi |
 | Production Frontend Build | `npm run build` | **PASS (exit code 0, 1.41s)** | Vite bundling Tailwind CSS v4 + JS aplikasi |
 
-### Matriks 9 — Kelompok Sidebar `Master Data` & Paritas RBAC 12 Role ↔ Controller
+### Matriks 9 - Kelompok Sidebar `Master Data` & Paritas RBAC 12 Role ↔ Controller
 - **Struktur Sidebar Khusus (`resources/views/layouts/sidebar.blade.php`):** Seluruh menu master data disatukan ke dalam 1 grup `Master Data` tanpa duplikasi route (4 akordion: `Komersial & Logistik`, `Keuangan & Pajak`, `Kepabeanan & SLA`, `SDM, Aset & Template`) + auto-open modal SLA via `?open=sla` di `resources/views/core/tracking_index.blade.php`.
 - **Audit 41 Permission Resmi (`DatabaseSeeder.php`) pada 12 Role (`R-ADM`, `R-OWN`, `R-DOC-SPV`, `R-DOC`, `R-DO`, `R-TRF`, `R-FLD`, `R-MGR`, `R-FIN`, `R-HR`, `R-CS`, `R-AM`):**
   - Menghapus permission non-eksis `crm.approve_discount` pada menu Approval Center (diganti `crm.deal` + `finance.manage`), menyelaraskan link Logo/Utama untuk `R-FLD` agar mengarah ke `route('hrm.portal')`, menyelaraskan guard menu `Project Management`, `Kalender & Agenda`, `Proses Payroll Bulanan` (`hrm.manage`), `Master Akun Email Divisi` (`setting.manage`), serta `Laporan 4 Divisi (.xlsx)` (`dashboard.financial`).

@@ -131,11 +131,11 @@ class DoWorkflowController extends Controller implements HasMiddleware
         $doAccount = EmailAccount::where('code', 'do')->where('is_active', true)->first();
         $companyProfile = \App\Support\CompanyProfile::get();
         $doEmailHeaderDefault = ($companyProfile['name'] ?? 'PT AGUNG TRANS SOLUSINDO')
-            . " — Divisi Delivery Order (DO) & Pelayaran\n"
+            . " - Divisi Delivery Order (DO) & Pelayaran\n"
             . ($companyProfile['address'] ?? 'Jakarta');
         $doEmailFooterDefault = $doAccount?->signature_html
             ? trim(html_entity_decode(strip_tags(preg_replace('/<br\s*\/?>/i', "\n", $doAccount->signature_html))))
-            : ("Hormat kami,\nTim Delivery Order (DO) — " . ($companyProfile['name'] ?? 'PT AGUNG TRANS SOLUSINDO')
+            : ("Hormat kami,\nTim Delivery Order (DO) - " . ($companyProfile['name'] ?? 'PT AGUNG TRANS SOLUSINDO')
                 . "\nHotline: " . ($companyProfile['phone'] ?? '-') . ' | Email: ' . ($doAccount?->email_address ?? ($companyProfile['email'] ?? '-')));
 
         return view('core.do_index', compact(
@@ -238,7 +238,7 @@ class DoWorkflowController extends Controller implements HasMiddleware
 
         $subject = trim((string) ($validated['email_subject'] ?? ''));
         if ($subject === '') {
-            $subject = "Permintaan Rilis Delivery Order (DO) — B/L {$shipment->nomor_bl_awb} — " . ($shipment->client?->name ?? 'Klien');
+            $subject = "Permintaan Rilis Delivery Order (DO) - B/L {$shipment->nomor_bl_awb} - " . ($shipment->client?->name ?? 'Klien');
         }
 
         $customBody = trim((string) ($validated['email_body'] ?? ''));
@@ -456,7 +456,7 @@ class DoWorkflowController extends Controller implements HasMiddleware
             'actor_id' => $request->user()?->id,
             'note' => 'ETA diperbarui ke ' . $shipment->eta_date?->format('d/m/Y H:i')
                 . ($shipment->free_time_expired_at ? ' (Free Time s/d ' . $shipment->free_time_expired_at->format('d/m/Y') . ')' : '')
-                . (!empty($validated['notes']) ? " — {$validated['notes']}" : ''),
+                . (!empty($validated['notes']) ? " - {$validated['notes']}" : ''),
             'created_at' => now(),
         ]);
 
@@ -715,7 +715,7 @@ class DoWorkflowController extends Controller implements HasMiddleware
 
             DoDocument::create([
                 'shipment_id' => $shipment->id,
-                'title' => ($isExtension ? 'Invoice Perpanjangan DO — ' : 'Invoice DO Pelayaran — ') . ($shipment->nomor_bl_awb ?? $shipment->project_no),
+                'title' => ($isExtension ? 'Invoice Perpanjangan DO - ' : 'Invoice DO Pelayaran - ') . ($shipment->nomor_bl_awb ?? $shipment->project_no),
                 'doc_category' => $isExtension ? DoDocument::CATEGORY_EXT_INVOICE : DoDocument::CATEGORY_INVOICE_DO,
                 'do_extension_id' => $extId,
                 'original_filename' => $invoiceFilename,
@@ -850,7 +850,7 @@ class DoWorkflowController extends Controller implements HasMiddleware
                     $emailCenter->compose($request->user(), $doAccount, [
                         'to' => [$recipient],
                         'cc' => $ccMerged,
-                        'subject' => $payCustomSubject !== '' ? $payCustomSubject : "[REMARK: DO DIBAYAR CUSTOMER] Permintaan Bayar {$labelType} {$shipment->project_no} — {$paymentReq->request_no}",
+                        'subject' => $payCustomSubject !== '' ? $payCustomSubject : "[REMARK: DO DIBAYAR CUSTOMER] Permintaan Bayar {$labelType} {$shipment->project_no} - {$paymentReq->request_no}",
                         'email_header' => $payHeader,
                         'body_html' => $bodyHtml,
                         'email_footer' => $payFooter,
@@ -907,7 +907,7 @@ class DoWorkflowController extends Controller implements HasMiddleware
                 $emailCenter->compose($request->user(), $doAccount, [
                     'to' => [$financeEmail],
                     'cc' => $extraCcs,
-                    'subject' => $payCustomSubject !== '' ? $payCustomSubject : "[Pengajuan Bayar {$labelType} - Finance] {$shipment->project_no} — {$paymentReq->request_no}",
+                    'subject' => $payCustomSubject !== '' ? $payCustomSubject : "[Pengajuan Bayar {$labelType} - Finance] {$shipment->project_no} - {$paymentReq->request_no}",
                     'email_header' => $payHeader,
                     'body_html' => $finBody,
                     'email_footer' => $payFooter,
@@ -1020,7 +1020,7 @@ class DoWorkflowController extends Controller implements HasMiddleware
         } elseif (!$doAccount) {
             $extEmailError = 'Akun email Divisi DO belum aktif.';
         } else {
-            $subject = trim((string) ($validated['email_subject'] ?? '')) ?: "Permohonan Perpanjangan DO Ke-{$nextNo} — B/L {$shipment->nomor_bl_awb} ({$shipment->project_no})";
+            $subject = trim((string) ($validated['email_subject'] ?? '')) ?: "Permohonan Perpanjangan DO Ke-{$nextNo} - B/L {$shipment->nomor_bl_awb} ({$shipment->project_no})";
             $rawBody = trim((string) ($validated['email_body'] ?? ''));
             $bodyHtml = $rawBody !== ''
                 ? '<div style="line-height:1.65;">' . nl2br(e($rawBody)) . '</div>'
@@ -1069,7 +1069,7 @@ class DoWorkflowController extends Controller implements HasMiddleware
         try {
             $kpi = app(WorkflowStepKpiService::class);
             $actorId = $request->user()?->id ? (string) $request->user()->id : null;
-            $kpi->incrementRevision($shipment, ShipmentStepLog::TRACK_DO, 'DO_09_MONITOR_EXTEND', "Perpanjangan DO Ke-{$nextNo} diajukan — siklus perpanjangan dimulai.", $actorId, false);
+            $kpi->incrementRevision($shipment, ShipmentStepLog::TRACK_DO, 'DO_09_MONITOR_EXTEND', "Perpanjangan DO Ke-{$nextNo} diajukan - siklus perpanjangan dimulai.", $actorId, false);
             $kpi->incrementRevision($shipment, ShipmentStepLog::TRACK_DO, 'DO_03_REQUEST_INV_DO', "Request invoice perpanjangan DO Ke-{$nextNo} ke pelayaran.", $actorId, true);
             if ($recipient === '' || $extEmailSent) {
                 $kpi->completeStep($shipment, ShipmentStepLog::TRACK_DO, 'DO_03_REQUEST_INV_DO', $actorId, "Permohonan invoice perpanjangan DO Ke-{$nextNo} terkirim/dicatat.", false);

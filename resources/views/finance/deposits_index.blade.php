@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Buku Kas Deposit Klien — Finance')
+@section('title', 'Buku Kas Deposit Klien - Finance')
 
 @section('content')
 <div class="w-full px-4 sm:px-6 lg:px-8 space-y-6 pt-4 pb-28 lg:pb-12">
@@ -248,7 +248,7 @@
 <script>
 function openDeductModal(depositId, depositNo, clientName, saldo) {
     document.getElementById('deduct_deposit_id').value = depositId;
-    document.getElementById('deduct_subtitle').textContent = `Deposit ${depositNo} — Klien: ${clientName}`;
+    document.getElementById('deduct_subtitle').textContent = `Deposit ${depositNo} - Klien: ${clientName}`;
     document.getElementById('deduct_max_display').value = `Rp ${saldo.toLocaleString('id-ID')}`;
     document.getElementById('deduct_nominal').max = saldo;
     document.getElementById('deduct_nominal').value = saldo;

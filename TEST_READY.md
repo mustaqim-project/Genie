@@ -48,7 +48,7 @@
 | 4 | `R1.4` Client Portal Lockdown | 5 | 5 | ✓ (`T3-04`, `T3-05`, `T3-28`) | ✓ (`T4-06`, `T4-14`) |
 | 5 | `R1.5` Web RBAC `HasMiddleware` & Quotation Auth | 5 | 5 | ✓ (`T3-06`, `T3-07`) | ✓ (`T4-11`, `T4-13`, `T4-14`) |
 | 6 | `R1.6` HRM IDOR, Biometrics, Leave & Kasbon | 5 | 5 | ✓ (`T3-08`, `T3-09`, `T3-10`) | ✓ (`T4-05`, `T4-14`) |
-| 7 | `R1.7` Secret Scrubbing & AI HTTP Client | 5 | 5 | ✓ (`T3-11`) | — (covered in Tiers 1–3) |
+| 7 | `R1.7` Secret Scrubbing & AI HTTP Client | 5 | 5 | ✓ (`T3-11`) | - (covered in Tiers 1–3) |
 | 8 | `R1.8` Private Disk Storage & MIME Allowlist | 5 | 5 | ✓ (`T3-05`, `T3-09`, `T3-19`, `T3-30`) | ✓ (`T4-01`, `T4-02`, `T4-04`, `T4-05`, `T4-06`, `T4-09`, `T4-14`) |
 | 9 | `R1.9` Salary Encryption, Auditable & Pivot Guard | 5 | 5 | ✓ (`T3-12`, `T3-27`) | ✓ (`T4-01`, `T4-05`, `T4-09`, `T4-10`, `T4-14`) |
 | 10 | `R2.1` Vendor Detail Route & Client HS RBAC | 5 | 5 | ✓ (`T3-13`) | ✓ (`T4-01`, `T4-15`) |
@@ -70,19 +70,19 @@
 | 26 | `R2.9` Division Reports, Sales Visit JS, 10 Views & Modular `document_*` | 5 | 5 | ✓ (`T3-07`, `T3-16`, `T3-21`, `T3-22`) | ✓ (`T4-02`, `T4-03`, `T4-06`, `T4-09`, `T4-11`, `T4-12`) |
 | 27 | `R4.1` Non-Destructive Schema Consolidation & FKs | 5 | 5 | ✓ (`T3-28`) | ✓ (`T4-16`) |
 | 28 | `R4.2` Backup, Timezone & Repo Cleanup | 5 | 5 | ✓ (`T3-29`, `T3-30`) | ✓ (`T4-07`, `T4-14`, `T4-16`) |
-| 29 | `R4.3` Full 35+ PHPUnit Suite & Honest Docs | 5 | 5 | — (covered via `T1-R4.3`/`T2-R4.3` & `T4-16`) | ✓ (`T4-16`) |
+| 29 | `R4.3` Full 35+ PHPUnit Suite & Honest Docs | 5 | 5 | - (covered via `T1-R4.3`/`T2-R4.3` & `T4-16`) | ✓ (`T4-16`) |
 
 ## Gate Verification & Baseline Notes
 
-### Iteration 2 Gate Summary (`sub_orch_e2e_gen7`) — **PASS**
-- **Primary Reviewer (`teamwork_reviewer_2`)**: **APPROVE** — `18/18` `php -l` clean, `336/336` tests discovered via `--list-tests`, `0` static regressions, `87/90` live `R1*` passing (`0` errors, only the 3 tracked M2-coupled production items), `T3-28|T3-30` passing `2/2` (`13` assertions, `0` leftover backup files), and `T1-R4.3-04` / `T4-16` temp XML (`../../../`) bootstrap & `tests/Feature/E2E` exclusion verified (`195` non-E2E tests, `E2E_HITS=0`).
-- **Adversarial Challenger (`teamwork_challenger_2`)**: **CONFIRMED** — `0` remaining test-side defects across all 18 files / 336 tests; independent first-principles PPh 21 statutory verification matched `T1-R3.8-02` (`20,152,350`), `T2-R3.8-02` (`144,480,700`), and `T4-05` (`17,560,350`); zero `500` allowances in failure status arrays; unconditional `resolveCustomsBillingPayUrl()` on `T2-R3.1-01..05`.
-- **Forensic Auditor (`teamwork_auditor_2`)**: **CLEAN** — `0` integrity violations (`EMPTY_TESTS=0`, `NO_ASSERT_TESTS=0`, `SKIP_HITS=0`, `TRIVIAL_HITS=0`, `STATUS500_ARRAY_HITS=0`); strict E2E track boundary isolation (`0` unauthorized edits outside `tests/Feature/E2E/`); `.env` SHA-256 unchanged; `0` stray XML or backup artifacts.
+### Iteration 2 Gate Summary (`sub_orch_e2e_gen7`) - **PASS**
+- **Primary Reviewer (`teamwork_reviewer_2`)**: **APPROVE** - `18/18` `php -l` clean, `336/336` tests discovered via `--list-tests`, `0` static regressions, `87/90` live `R1*` passing (`0` errors, only the 3 tracked M2-coupled production items), `T3-28|T3-30` passing `2/2` (`13` assertions, `0` leftover backup files), and `T1-R4.3-04` / `T4-16` temp XML (`../../../`) bootstrap & `tests/Feature/E2E` exclusion verified (`195` non-E2E tests, `E2E_HITS=0`).
+- **Adversarial Challenger (`teamwork_challenger_2`)**: **CONFIRMED** - `0` remaining test-side defects across all 18 files / 336 tests; independent first-principles PPh 21 statutory verification matched `T1-R3.8-02` (`20,152,350`), `T2-R3.8-02` (`144,480,700`), and `T4-05` (`17,560,350`); zero `500` allowances in failure status arrays; unconditional `resolveCustomsBillingPayUrl()` on `T2-R3.1-01..05`.
+- **Forensic Auditor (`teamwork_auditor_2`)**: **CLEAN** - `0` integrity violations (`EMPTY_TESTS=0`, `NO_ASSERT_TESTS=0`, `SKIP_HITS=0`, `TRIVIAL_HITS=0`, `STATUS500_ARRAY_HITS=0`); strict E2E track boundary isolation (`0` unauthorized edits outside `tests/Feature/E2E/`); `.env` SHA-256 unchanged; `0` stray XML or backup artifacts.
 
 ### Tracked M2-Coupled Production Items (Preserved Unweakened for M2 & M6)
-1. **`T1-R1.1-02`** (`tests/Feature/E2E/Tier1/R1SecurityApiAuthTest.php:49`) — Fails against current pre-M2 code because `app/Domain/Mcp/Tools/CustomsCheckHsCodeTool.php:58` calls `$hsCodeService->getTariff($formatted)` instead of `CeisaHsCodeService::getTariffAndLartas()`.
-2. **`T2-R1.7-02`** (`tests/Feature/E2E/Tier2/R1PortalRbacStorageAuditBoundaryTest.php:321`) — Fails against current pre-M2 code because `app/Services/Shipment/DocumentExtractionService.php:1136` (`parsePackingListText()` -> `getRuleBasedPackingListResult()`) falls back to `FALLBACK_RULES` / `RULE_BASED_ENGINE` returning `success: true` on AI HTTP 500.
-3. **`T2-R1.7-05`** (`tests/Feature/E2E/Tier2/R1PortalRbacStorageAuditBoundaryTest.php:392`) — Fails against current pre-M2 code because `app/Services/Shipment/DocumentExtractionService.php:1136` falls back to `getRuleBasedPackingListResult()` returning `success: true` on malformed AI HTTP 502 HTML.
+1. **`T1-R1.1-02`** (`tests/Feature/E2E/Tier1/R1SecurityApiAuthTest.php:49`) - Fails against current pre-M2 code because `app/Domain/Mcp/Tools/CustomsCheckHsCodeTool.php:58` calls `$hsCodeService->getTariff($formatted)` instead of `CeisaHsCodeService::getTariffAndLartas()`.
+2. **`T2-R1.7-02`** (`tests/Feature/E2E/Tier2/R1PortalRbacStorageAuditBoundaryTest.php:321`) - Fails against current pre-M2 code because `app/Services/Shipment/DocumentExtractionService.php:1136` (`parsePackingListText()` -> `getRuleBasedPackingListResult()`) falls back to `FALLBACK_RULES` / `RULE_BASED_ENGINE` returning `success: true` on AI HTTP 500.
+3. **`T2-R1.7-05`** (`tests/Feature/E2E/Tier2/R1PortalRbacStorageAuditBoundaryTest.php:392`) - Fails against current pre-M2 code because `app/Services/Shipment/DocumentExtractionService.php:1136` falls back to `getRuleBasedPackingListResult()` returning `success: true` on malformed AI HTTP 502 HTML.
 
 ### M2 `T4-03` Production Schema Note
 - In `tests/Feature/E2E/Tier4/RealWorldPpjkLifecycleTest.php:979`, `T4-03` correctly uses `import_items.hs_code` (`database/migrations/2026_11_12_000002_sprint_2_f15_f16_core_engine.php:98`, `app/Models/ImportItem.php:23`).

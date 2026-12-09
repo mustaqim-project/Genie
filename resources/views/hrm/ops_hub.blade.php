@@ -155,7 +155,7 @@
                 @forelse($holidays ?? [] as $hd)
                     <div class="py-2 flex items-center justify-between">
                         <div>
-                            <span class="font-mono font-bold text-slate-900 dark:text-white">{{ $hd->date?->format('d/m/Y') }}</span> — {{ $hd->name }}
+                            <span class="font-mono font-bold text-slate-900 dark:text-white">{{ $hd->date?->format('d/m/Y') }}</span> - {{ $hd->name }}
                             <span class="ml-1 px-1.5 py-0.5 rounded bg-slate-100 text-[11px]">{{ $hd->kind }}</span>
                         </div>
                         @can('hrm.manage')
@@ -247,7 +247,7 @@
             <div class="divide-y divide-black/5 max-h-48 overflow-y-auto">
                 @foreach($contracts ?? [] as $ct)
                 <div class="py-1.5 flex items-center justify-between">
-                    <span><strong class="font-mono">{{ $ct->number }}</strong> ({{ $ct->kind }}) — {{ $ct->employee?->full_name ?? '-' }}</span>
+                    <span><strong class="font-mono">{{ $ct->number }}</strong> ({{ $ct->kind }}) - {{ $ct->employee?->full_name ?? '-' }}</span>
                     @can('hrm.manage')
                     <form action="{{ route('hrm.ops.contracts.destroy', $ct->id) }}" method="POST" onsubmit="return confirmSweetAlert(event, 'Hapus kontrak {{ $ct->number }}?', { isDanger: true, confirmText: 'Ya, Hapus' });">@csrf @method('DELETE')<button type="submit" class="text-rose-600 text-[11px] font-bold">Hapus</button></form>
                     @endcan

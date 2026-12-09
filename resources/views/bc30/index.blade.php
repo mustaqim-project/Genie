@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Dokumen BC 3.0 (Ekspor / PEB) — CEISA 4.0')
+@section('title', 'Dokumen BC 3.0 (Ekspor / PEB) - CEISA 4.0')
 
 @section('content')
 @push('styles')

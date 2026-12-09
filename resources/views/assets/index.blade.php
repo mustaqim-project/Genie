@@ -432,7 +432,7 @@
             <div class="divide-y divide-black/5 max-h-60 overflow-y-auto">
                 @foreach($categories as $cCode => $cLbl)
                 <div class="py-2 flex items-center justify-between">
-                    <div><span class="font-mono font-bold">{{ $cCode }}</span> — {{ $cLbl }}</div>
+                    <div><span class="font-mono font-bold">{{ $cCode }}</span> - {{ $cLbl }}</div>
                     <form method="POST" action="{{ route('assets.categories.destroy', $cCode) }}">@csrf @method('DELETE')<button type="submit" class="text-rose-600 font-bold hover:underline">Hapus</button></form>
                 </div>
                 @endforeach
@@ -447,7 +447,7 @@
             <div class="flex items-start justify-between gap-4 pb-3 border-b border-black/10 dark:border-white/10">
                 <div>
                     <h3 class="text-base font-bold text-slate-900 dark:text-white">Revaluasi &amp; Penyesuaian Nilai Aset (Naik / Turun)</h3>
-                    <p class="text-[11px] text-slate-500 mt-0.5"><span class="font-mono font-bold" x-text="valuationAsset.code"></span> — <span x-text="valuationAsset.name"></span> (Nilai Buku Saat Ini: <strong class="font-mono">Rp <span x-text="Number(valuationAsset.book_value || 0).toLocaleString('id-ID')"></span></strong>)</p>
+                    <p class="text-[11px] text-slate-500 mt-0.5"><span class="font-mono font-bold" x-text="valuationAsset.code"></span> - <span x-text="valuationAsset.name"></span> (Nilai Buku Saat Ini: <strong class="font-mono">Rp <span x-text="Number(valuationAsset.book_value || 0).toLocaleString('id-ID')"></span></strong>)</p>
                 </div>
                 <button type="button" @click="showValuationModal = false" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-white cursor-pointer">
                     <i data-lucide="x" class="w-4 h-4"></i>

@@ -932,7 +932,7 @@ Aturan QTY: bedakan kolom PACKAGES (jumlah_kemasan) dengan kolom QTY (jumlah_sat
 SYS;
 
         $contentParts = [];
-        $promptText = "Analisis bundle dokumen berikut" . ($preferredType ? " (Konteks arah layanan WAJIB: {$preferredType} — " . (strtoupper($preferredType) === 'EXPORT' ? 'PEB / BC 3.0 EKSPOR' : 'PIB / BC 2.0 IMPOR') . ')' : "") . ":\n";
+        $promptText = "Analisis bundle dokumen berikut" . ($preferredType ? " (Konteks arah layanan WAJIB: {$preferredType} - " . (strtoupper($preferredType) === 'EXPORT' ? 'PEB / BC 3.0 EKSPOR' : 'PIB / BC 2.0 IMPOR') . ')' : "") . ":\n";
 
         foreach ($filesData as $idx => $fileInfo) {
             $num = $idx + 1;

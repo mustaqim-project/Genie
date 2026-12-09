@@ -246,7 +246,7 @@
                 <span>
                     <strong>Audit Kepatuhan CEISA 4.0 ({{ $compScore }}%):</strong>
                     @if($bc20->is_schema_valid)
-                        Pre-Check Skema Valid — {{ $bc20->schema_validation_message }}
+                        Pre-Check Skema Valid - {{ $bc20->schema_validation_message }}
                     @elseif($bc20->schema_validation_message)
                         {{ $bc20->schema_validation_message }}
                     @else

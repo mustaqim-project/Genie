@@ -1,4 +1,4 @@
-# BRIEFING — 2026-11-12T15:42:00Z
+# BRIEFING - 2026-11-12T15:42:00Z
 
 ## Mission
 Investigate test infrastructure, database test setup, mock readiness, existing coverage, and architecture for E2E testing in GENIE.
@@ -12,7 +12,7 @@ Investigate test infrastructure, database test setup, mock readiness, existing c
 - Milestone: Test Environment & Architecture Survey (E2E Track)
 
 ## 🔒 Key Constraints
-- Read-only investigation — do NOT implement
+- Read-only investigation - do NOT implement
 - Follow Handoff Protocol (Observation, Logic Chain, Caveats, Conclusion, Verification Method) in handoff.md
 - Use send_message to report back to parent
 
@@ -29,7 +29,7 @@ Investigate test infrastructure, database test setup, mock readiness, existing c
 - Initializing survey investigation
 
 ## Artifact Index
-- DISPATCH.md — incoming dispatch records
-- BRIEFING.md — persistent working memory
-- progress.md — liveness heartbeat
-- handoff.md — final survey report
+- DISPATCH.md - incoming dispatch records
+- BRIEFING.md - persistent working memory
+- progress.md - liveness heartbeat
+- handoff.md - final survey report

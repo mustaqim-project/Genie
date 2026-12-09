@@ -4,7 +4,7 @@
         <div class="flex items-center gap-2">
             <span class="px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wide"
                   :class="isReadOnly ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300' : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300'"
-                  x-text="isReadOnly ? 'Preview PDF BC 2.0 (PIB) — Mode Read-Only' : 'Preview PDF BC 2.0 (PIB) — Edit Langsung'"></span>
+                  x-text="isReadOnly ? 'Preview PDF BC 2.0 (PIB) - Mode Read-Only' : 'Preview PDF BC 2.0 (PIB) - Edit Langsung'"></span>
             <span class="text-[11px] text-slate-500 dark:text-slate-400 hidden sm:inline">Perubahan di lembar formulir ini langsung tersinkron ke Wizard 9 Tahap.</span>
         </div>
         <div class="flex flex-wrap items-center gap-1.5">
@@ -104,7 +104,7 @@
             <!-- D. DATA PEMBERITAHUAN: Entitas -->
             <table>
                 <tr>
-                    <td colspan="2" class="band">D. DATA PEMBERITAHUAN — ENTITAS KEPABEANAN</td>
+                    <td colspan="2" class="band">D. DATA PEMBERITAHUAN - ENTITAS KEPABEANAN</td>
                 </tr>
                 <tr>
                     <td style="width: 50%;" class="space-y-1">
@@ -509,7 +509,7 @@
             <!-- Data Pungutan & Pernyataan -->
             <table>
                 <tr>
-                    <td colspan="7" class="band">DATA PUNGUTAN (BM &amp; PDRI — RUPIAH)</td>
+                    <td colspan="7" class="band">DATA PUNGUTAN (BM &amp; PDRI - RUPIAH)</td>
                 </tr>
                 <tr class="bg-slate-100 text-[9.5px]">
                     <th>Jenis Pungutan</th>

@@ -35,7 +35,7 @@ class LoginOtpMail extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: 'Kode Verifikasi Masuk (2FA OTP) — Genie ERP',
+            subject: 'Kode Verifikasi Masuk (2FA OTP) - Genie ERP',
         );
     }
 

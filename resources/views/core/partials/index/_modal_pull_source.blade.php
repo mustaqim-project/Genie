@@ -37,7 +37,7 @@
                     <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Pilih Sales Order</label>
                     <select name="source_id" :disabled="srcType !== 'sales_order'" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-[#2C2C2E] text-slate-900 dark:text-white">
                         @forelse($systemSources['sales_orders'] ?? [] as $so)
-                            <option value="{{ $so->id }}">{{ $so->order_number }} — {{ $so->client?->name ?? 'Klien' }} (Rp {{ number_format($so->total_amount_idr, 0, ',', '.') }})</option>
+                            <option value="{{ $so->id }}">{{ $so->order_number }} - {{ $so->client?->name ?? 'Klien' }} (Rp {{ number_format($so->total_amount_idr, 0, ',', '.') }})</option>
                         @empty
                             <option value="">Belum ada Sales Order tersedia</option>
                         @endforelse
@@ -48,7 +48,7 @@
                     <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Pilih Quotation Accepted</label>
                     <select name="source_id" :disabled="srcType !== 'quotation'" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-[#2C2C2E] text-slate-900 dark:text-white">
                         @forelse($systemSources['quotations'] ?? [] as $q)
-                            <option value="{{ $q->id }}">{{ $q->quotation_no }} — {{ $q->client?->name ?? 'Klien' }} ({{ $q->pelabuhan_asal }} → {{ $q->pelabuhan_tujuan }})</option>
+                            <option value="{{ $q->id }}">{{ $q->quotation_no }} - {{ $q->client?->name ?? 'Klien' }} ({{ $q->pelabuhan_asal }} → {{ $q->pelabuhan_tujuan }})</option>
                         @empty
                             <option value="">Belum ada Quotation Accepted</option>
                         @endforelse
@@ -59,7 +59,7 @@
                     <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Pilih Proyek Template</label>
                     <select name="source_id" :disabled="srcType !== 'shipment'" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-[#2C2C2E] text-slate-900 dark:text-white">
                         @forelse($systemSources['shipments'] ?? [] as $shp)
-                            <option value="{{ $shp->id }}">{{ $shp->project_no }} — {{ $shp->client?->name ?? 'Klien' }} ({{ $shp->pelabuhan_muat }} → {{ $shp->pelabuhan_bongkar }})</option>
+                            <option value="{{ $shp->id }}">{{ $shp->project_no }} - {{ $shp->client?->name ?? 'Klien' }} ({{ $shp->pelabuhan_muat }} → {{ $shp->pelabuhan_bongkar }})</option>
                         @empty
                             <option value="">Belum ada Proyek tersedia</option>
                         @endforelse

@@ -1,4 +1,4 @@
-# Scope: Milestone 1 — Foundation, Multi-Container Normalization & Workflow Separation
+# Scope: Milestone 1 - Foundation, Multi-Container Normalization & Workflow Separation
 
 ## Architecture
 - **Framework**: Laravel 10 / PHP 8.2 with MySQL (`PATS_CEISA`), Eloquent ORM.

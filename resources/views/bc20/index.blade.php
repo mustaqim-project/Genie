@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Dokumen BC 2.0 (Impor / PIB) — CEISA 4.0')
+@section('title', 'Dokumen BC 2.0 (Impor / PIB) - CEISA 4.0')
 
 @section('content')
 <script>

@@ -1,9 +1,9 @@
-# GENIE ERP v2.0 — ARCHITECTURE CHANGELOG & REFACTORING LOG
+# GENIE ERP v2.0 - ARCHITECTURE CHANGELOG & REFACTORING LOG
 
 **Project:** PATS_CEISA / GENIE ERP v2.0  
 **Baseline Version:** v2.0.0-Audit (15 November 2026)  
 **Target Version:** v2.0.1-Enterprise (16 November 2026) → v2.1.0-Enterprise (M1–M5, 30 November 2026)  
-**Status:** M1–M5 VERIFIED (`R4.1`–`R4.3` — 49/49 Non-E2E Files, 244/244 Tests, 1,977 Assertions, 0 `DatabaseTransactions`, PHPUnit 12.5.31 / Laravel 13.20.0 / PHP 8.3.28); Pre-Existing E2E `R4*` & Full E2E Deferred to M6  
+**Status:** M1–M5 VERIFIED (`R4.1`–`R4.3` - 49/49 Non-E2E Files, 244/244 Tests, 1,977 Assertions, 0 `DatabaseTransactions`, PHPUnit 12.5.31 / Laravel 13.20.0 / PHP 8.3.28); Pre-Existing E2E `R4*` & Full E2E Deferred to M6  
 **Deliverable Document:** `docs/remediation/ARCHITECTURE_CHANGELOG.md`  
 
 ---

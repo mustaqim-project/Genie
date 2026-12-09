@@ -19,7 +19,7 @@ class EmailAutomationService
     }
 
     /**
-     * Seed default automation rules across all 5 integrations — safely INACTIVE by default.
+     * Seed default automation rules across all 5 integrations - safely INACTIVE by default.
      */
     public function ensureDefaultRules(): void
     {

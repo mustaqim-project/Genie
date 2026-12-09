@@ -1,5 +1,5 @@
-# PATS_CEISA ERP — ATURAN KHUSUS DESAIN & STANDAR UI/UX
-**PT Agung Trans Solusindo — Portal Kepabeanan CEISA 4.0 & Ekosistem Logistik**
+# PATS_CEISA ERP - ATURAN KHUSUS DESAIN & STANDAR UI/UX
+**PT Agung Trans Solusindo - Portal Kepabeanan CEISA 4.0 & Ekosistem Logistik**
 *Standar Resmi Berdasarkan Integrasi Skill: /web-ios-pwa-redesign, /ui-ux-pro-max, dan /design-taste-frontend*
 
 ---
@@ -58,10 +58,10 @@ Semua komponen visual WAJIB mengacu pada hierarki token di `public/css/design-to
    - Wajib menggunakan SVG murni (Heroicons / Phosphor) dengan `stroke-width="1.5"` atau `"2.0"` seragam.
 
 4. **Brand Identity: Genie (Sesuai Permintaan Klien)**
-   - Nama produk/aplikasi resmi sesuai permintaan Klien adalah **Genie** (atau **Genie ERP** — Powered by PATS / PT Agung Trans Solusindo).
+   - Nama produk/aplikasi resmi sesuai permintaan Klien adalah **Genie** (atau **Genie ERP** - Powered by PATS / PT Agung Trans Solusindo).
    - Branding **Genie** wajib konsisten di seluruh layout:
      - Sidebar Header: **Genie**
-     - Topbar Breadcrumb & Tab Title: **Genie** / `Genie — PATS_CEISA ERP`
+     - Topbar Breadcrumb & Tab Title: **Genie** / `Genie - PATS_CEISA ERP`
      - PWA Title: **Genie**
      - Footer: **Genie** &bull; &copy; PT Agung Trans Solusindo
 
@@ -74,7 +74,7 @@ Semua komponen visual WAJIB mengacu pada hierarki token di `public/css/design-to
 
 ## 4. TIGA PRESENTASI PERANGKAT TERPADU (RESPONSIVE MATRIX)
 
-### A. Mobile (< 768px — Apple iOS Native PWA Experience)
+### A. Mobile (< 768px - Apple iOS Native PWA Experience)
 1. **Bottom Tab Bar (Dock):**
    - Maksimal 4–5 tab utama: `Dashboard`, `Dokumen`, `DO & Port`, `Finance`, `Lainnya`.
    - Tinggi tap target vertikal minimum **48px–52px**, ditambah `padding-bottom: max(0.5rem, env(safe-area-inset-bottom))`.
@@ -87,7 +87,7 @@ Semua komponen visual WAJIB mengacu pada hierarki token di `public/css/design-to
    - Wajib menggunakan `min-h-[100dvh]` (bukan `h-screen` yang melompat karena address bar Safari).
    - `<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">`.
 
-### B. Tablet (768px – 1024px — iPadOS Adaptive Layout)
+### B. Tablet (768px – 1024px - iPadOS Adaptive Layout)
 1. **Sidebar Split-View:**
    - Dukungan mode collapsed (`w-20`) otomatis atau floating drawer saat orientasi portrait.
    - Tooltip interaktif saat hover di mode collapsed, sehingga pengguna tablet tetap memahami fungsi ikon.
@@ -96,7 +96,7 @@ Semua komponen visual WAJIB mengacu pada hierarki token di `public/css/design-to
    - Grid bento 2 kolom untuk KPI metrik pabean.
    - Tabel data pabean memanfaatkan scroll horizontal berbayang halus (*fade edge*).
 
-### C. Desktop (≥ 1024px — macOS Toolbar & High-Density Workspace)
+### C. Desktop (≥ 1024px - macOS Toolbar & High-Density Workspace)
 1. **Persistent macOS Sidebar (`w-72` atau `w-20`):**
    - Translucent `bg-white/90 backdrop-blur-2xl border-r border-slate-200/80`.
    - Navigasi dikelompokkan tegas: `Utama`, `Core Bisnis`, `Manajemen`, `Sistem & AI`.

@@ -1,4 +1,4 @@
-# Progress — Cross-Document Validation Engine Integration (Rules V01–V07)
+# Progress - Cross-Document Validation Engine Integration (Rules V01–V07)
 
 **Last visited**: 2026-11-12T17:36:00Z
 **Status**: COMPLETED

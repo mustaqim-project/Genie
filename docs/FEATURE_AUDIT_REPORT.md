@@ -944,4 +944,4 @@ Dengan menuntaskan seluruh rencana perbaikan pada laporan audit ini, sistem GENI
 
 ---
 *Laporan Audit Multi-Dimensi Komprehensif ini disusun secara independen, objektif, dan forensik berdasarkan bukti kode sumber aktual.*  
-*PT Agung Trans Solusindo & Cooca.id — All Rights Reserved © 2026.*
+*PT Agung Trans Solusindo & Cooca.id - All Rights Reserved © 2026.*

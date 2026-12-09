@@ -53,7 +53,7 @@ use Illuminate\Support\Str;
 use Tests\Feature\E2E\E2ETestCase;
 
 /**
- * Tier 3 — Cross-Feature Pairwise Combinations (T3-01 .. T3-30).
+ * Tier 3 - Cross-Feature Pairwise Combinations (T3-01 .. T3-30).
  *
  * Strictly opaque-box, requirement-driven pairwise tests per spec_matrix.md §3.
  */

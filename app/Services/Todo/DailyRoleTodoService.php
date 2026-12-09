@@ -177,7 +177,7 @@ class DailyRoleTodoService
 
         $todo = $this->upsertDailyTodoCard($user, $roleCodes, $roleDisplay, $tasks, $highestPriority, $today);
 
-        $notificationTitle = "To-Do List Hari Ini ({$roleDisplay}) — " . $today->translatedFormat('d M Y');
+        $notificationTitle = "To-Do List Hari Ini ({$roleDisplay}) - " . $today->translatedFormat('d M Y');
         $notificationBody = $this->buildShortSummary($tasks);
 
         if (Schema::hasTable('erp_notifications') && $this->isChannelEnabled($user, 'DAILY_TODO', 'IN_APP', true)) {
@@ -414,7 +414,7 @@ class DailyRoleTodoService
                 'key' => 'fin-inv-' . $inv->id,
                 'category' => 'Piutang Klien',
                 'priority' => $isOverdue || $isDueToday ? 'URGENT' : 'HIGH',
-                'label' => "[{$tag}] {$inv->invoice_no} — {$clientName} (Rp {$amount}, JT: " . ($dueDate?->format('d/m/Y') ?? '-') . ')',
+                'label' => "[{$tag}] {$inv->invoice_no} - {$clientName} (Rp {$amount}, JT: " . ($dueDate?->format('d/m/Y') ?? '-') . ')',
                 'url' => $this->safeRoute('finance.invoices.index'),
                 'shipment_id' => $inv->shipment_id,
             ];
@@ -445,7 +445,7 @@ class DailyRoleTodoService
                 'key' => 'fin-bill-' . $bill->id,
                 'category' => 'Hutang Vendor',
                 'priority' => $isOverdue || $isDueToday ? 'URGENT' : 'HIGH',
-                'label' => "[{$tag}] {$ref} ({$bill->vendor_type_label}) — Rp {$amount}" . ($dueDate ? ', JT: ' . $dueDate->format('d/m/Y') : ''),
+                'label' => "[{$tag}] {$ref} ({$bill->vendor_type_label}) - Rp {$amount}" . ($dueDate ? ', JT: ' . $dueDate->format('d/m/Y') : ''),
                 'url' => $this->safeRoute('finance.bills.index'),
                 'shipment_id' => $bill->shipment_id,
             ];
@@ -485,7 +485,7 @@ class DailyRoleTodoService
                 'key' => 'fin-mpn-' . $doc->id,
                 'category' => 'Billing Pabean',
                 'priority' => 'URGENT',
-                'label' => "[SETOR BILLING MPN G3] Kode {$doc->kode_billing} (Aju {$doc->nomor_aju}) — Rp {$amount}",
+                'label' => "[SETOR BILLING MPN G3] Kode {$doc->kode_billing} (Aju {$doc->nomor_aju}) - Rp {$amount}",
                 'url' => $this->safeRoute('finance.tax.index'),
                 'shipment_id' => null,
             ];
@@ -499,7 +499,7 @@ class DailyRoleTodoService
                 'key' => 'fin-exp-' . $exp->id,
                 'category' => 'Expense Operasional',
                 'priority' => 'MEDIUM',
-                'label' => "[EXPENSE {$exp->status}] {$exp->request_no} ({$exp->requester_division}) — Rp {$amount}",
+                'label' => "[EXPENSE {$exp->status}] {$exp->request_no} ({$exp->requester_division}) - Rp {$amount}",
                 'url' => $this->safeRoute('finance.approvals.index'),
                 'shipment_id' => $exp->shipment_id,
             ];
@@ -628,7 +628,7 @@ class DailyRoleTodoService
                 'key' => 'trf-hold-' . $shp->id,
                 'category' => 'Traffic Hold / Jalur',
                 'priority' => 'URGENT',
-                'label' => "[ESKALASI TRAFFIC HOLD] {$shp->project_no} ({$shp->client?->name}) — Jalur: " . ($shp->customs_channel ?: 'Periksa'),
+                'label' => "[ESKALASI TRAFFIC HOLD] {$shp->project_no} ({$shp->client?->name}) - Jalur: " . ($shp->customs_channel ?: 'Periksa'),
                 'url' => $this->safeRoute('core.traffic.index'),
                 'shipment_id' => $shp->id,
             ];
@@ -774,7 +774,7 @@ class DailyRoleTodoService
                 'key' => 'doc-shp-' . $shp->id,
                 'category' => 'Dokumen Pabean',
                 'priority' => 'HIGH',
-                'label' => "[SUSUN / VERIFIKASI BERKAS ({$shp->status_tahap})] {$shp->project_no} — {$shp->client?->name}",
+                'label' => "[SUSUN / VERIFIKASI BERKAS ({$shp->status_tahap})] {$shp->project_no} - {$shp->client?->name}",
                 'url' => $this->safeRoute('core.document.index'),
                 'shipment_id' => $shp->id,
             ];
@@ -820,7 +820,7 @@ class DailyRoleTodoService
                 'key' => 'spv-approve-' . $shp->id,
                 'category' => 'Approval Dokumen',
                 'priority' => 'URGENT',
-                'label' => "[APPROVAL & KIRIM CEISA 4.0] {$shp->project_no} — {$shp->client?->name} siap submit DJBC",
+                'label' => "[APPROVAL & KIRIM CEISA 4.0] {$shp->project_no} - {$shp->client?->name} siap submit DJBC",
                 'url' => $this->safeRoute('core.document.index'),
                 'shipment_id' => $shp->id,
             ];
@@ -836,7 +836,7 @@ class DailyRoleTodoService
                 'key' => 'spv-ceisa-' . $doc->id,
                 'category' => 'Review CEISA',
                 'priority' => $doc->status === 'DRAFT' ? 'HIGH' : 'URGENT',
-                'label' => "[REVIEW {$jenis} • {$doc->status}] Aju {$doc->nomor_aju} — {$doc->nama_perusahaan_lokal}",
+                'label' => "[REVIEW {$jenis} • {$doc->status}] Aju {$doc->nomor_aju} - {$doc->nama_perusahaan_lokal}",
                 'url' => $this->safeRoute($doc->jenis_dokumen === '30' ? 'bc30.index' : 'bc20.index'),
                 'shipment_id' => null,
             ];
@@ -902,7 +902,7 @@ class DailyRoleTodoService
                 'key' => 'am-quo-' . $quo->id,
                 'category' => 'Quotation Pipeline',
                 'priority' => 'MEDIUM',
-                'label' => "[FOLLOW UP PENAWARAN] {$quo->quotation_no} — {$quo->client?->name} (Berlaku s/d " . ($quo->valid_until?->format('d/m/Y') ?? '-') . ')',
+                'label' => "[FOLLOW UP PENAWARAN] {$quo->quotation_no} - {$quo->client?->name} (Berlaku s/d " . ($quo->valid_until?->format('d/m/Y') ?? '-') . ')',
                 'url' => $this->safeRoute('crm.quotations.index'),
                 'shipment_id' => null,
             ];
@@ -942,7 +942,7 @@ class DailyRoleTodoService
                 'key' => 'am-shp-' . $shp->id,
                 'category' => 'Monitoring Klien',
                 'priority' => 'MEDIUM',
-                'label' => "[UPDATE PROGRES KLIEN] {$shp->project_no} ({$shp->client?->name}) — Tahap: {$shp->status_tahap}",
+                'label' => "[UPDATE PROGRES KLIEN] {$shp->project_no} ({$shp->client?->name}) - Tahap: {$shp->status_tahap}",
                 'url' => $this->safeRoute('core.tracking.index'),
                 'shipment_id' => $shp->id,
             ];
@@ -989,7 +989,7 @@ class DailyRoleTodoService
                 'key' => 'cs-info-' . $shp->id,
                 'category' => 'Info Klien',
                 'priority' => $shp->status_tahap === 'TRAFFIC_HOLD' ? 'URGENT' : 'MEDIUM',
-                'label' => "[KIRIM UPDATE KE KLIEN] {$shp->project_no} ({$shp->client?->name}) — Status: {$shp->status_tahap}",
+                'label' => "[KIRIM UPDATE KE KLIEN] {$shp->project_no} ({$shp->client?->name}) - Status: {$shp->status_tahap}",
                 'url' => $this->safeRoute('whatsapp.index'),
                 'shipment_id' => $shp->id,
             ];
@@ -1075,7 +1075,7 @@ class DailyRoleTodoService
                     'key' => 'hr-exit-' . $ex->id,
                     'category' => 'Exit Clearance',
                     'priority' => 'MEDIUM',
-                    'label' => "[EXIT CLEARANCE] {$ex->employee?->full_name} — Status: {$ex->status}",
+                    'label' => "[EXIT CLEARANCE] {$ex->employee?->full_name} - Status: {$ex->status}",
                     'url' => $this->safeRoute('hrm.ops.index'),
                     'shipment_id' => null,
                 ];
@@ -1115,7 +1115,7 @@ class DailyRoleTodoService
                     'key' => 'mgr-disc-' . $q->id,
                     'category' => 'Approval Diskon',
                     'priority' => 'HIGH',
-                    'label' => "[APPROVAL DISKON QUOTATION] {$q->quotation_no} — {$q->client?->name}",
+                    'label' => "[APPROVAL DISKON QUOTATION] {$q->quotation_no} - {$q->client?->name}",
                     'url' => $this->safeRoute('crm.quotations.index'),
                     'shipment_id' => null,
                 ];
@@ -1208,7 +1208,7 @@ class DailyRoleTodoService
                 'key' => 'sla-' . $shp->id . '-' . $stageRole,
                 'category' => 'Deadline SLA Pabean & Ops',
                 'priority' => $slaStatus === 'late' ? 'URGENT' : 'HIGH',
-                'label' => "[{$tag}] {$shp->project_no} ({$clientName}) — Tahap {$stageTitle} ({$elapsed}j / batas {$targetHours}j)",
+                'label' => "[{$tag}] {$shp->project_no} ({$clientName}) - Tahap {$stageTitle} ({$elapsed}j / batas {$targetHours}j)",
                 'url' => $this->safeRoute($routeName),
                 'shipment_id' => $shp->id,
             ];
@@ -1484,7 +1484,7 @@ class DailyRoleTodoService
                 ->whereDate('due_date', $today->toDateString())
                 ->first();
 
-            $title = 'To-Do List Harian (' . $roleDisplay . ') — ' . $today->format('d M Y');
+            $title = 'To-Do List Harian (' . $roleDisplay . ') - ' . $today->format('d M Y');
             $description = "Briefing otomatis pukul 07:00 WIB sesuai job desk ({$roleDisplay}). Total " . count($tasks) . ' item kegiatan perlu ditindaklanjuti hari ini.';
 
             if (!$todo) {
@@ -1581,7 +1581,7 @@ class DailyRoleTodoService
     protected function buildWhatsAppMessage(User $user, string $roleDisplay, array $tasks, Carbon $today): string
     {
         $lines = [
-            "*GENIE DAILY TO-DO LIST — 07:00 WIB*",
+            "*GENIE DAILY TO-DO LIST - 07:00 WIB*",
             "Halo *{$user->name}* ({$roleDisplay}),",
             "Berikut daftar kegiatan prioritas Anda untuk *" . $today->translatedFormat('l, d M Y') . "*:",
             '',

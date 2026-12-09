@@ -146,7 +146,7 @@ class EnterpriseHealthCheckCommand extends Command
         if ($this->option('json')) {
             $this->line(json_encode($payload, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
         } else {
-            $this->info('GENIE ERP — Enterprise Operational Health Check');
+            $this->info('GENIE ERP - Enterprise Operational Health Check');
             $this->table(
                 ['Subsystem', 'Status', 'Metrics'],
                 [

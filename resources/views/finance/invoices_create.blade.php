@@ -318,7 +318,7 @@ window.invoiceBuilderApp = function invoiceBuilderApp() {
                                 class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white focus:ring-2 focus:ring-[#0284c7] focus:outline-none">
                             <option value="">-- Pilih Project / Nomor B/L --</option>
                             @foreach($shipments as $s)
-                                <option value="{{ $s->id }}">{{ $s->project_no ?? $s->shipment_number }} — {{ $s->client?->name ?? 'Tanpa Klien' }} (B/L: {{ $s->nomor_bl_awb ?? '-' }})</option>
+                                <option value="{{ $s->id }}">{{ $s->project_no ?? $s->shipment_number }} - {{ $s->client?->name ?? 'Tanpa Klien' }} (B/L: {{ $s->nomor_bl_awb ?? '-' }})</option>
                             @endforeach
                         </select>
                     </div>

@@ -403,7 +403,7 @@ class CeisaDocumentSyncService
 
             return [
                 'success' => true,
-                'message' => "Data CEISA (Aju {$freshDoc->nomor_aju}) berhasil ditarik realtime — Status: {$freshDoc->status}"
+                'message' => "Data CEISA (Aju {$freshDoc->nomor_aju}) berhasil ditarik realtime - Status: {$freshDoc->status}"
                     . ($freshDoc->jalur ? " • Jalur {$freshDoc->jalur}" : '')
                     . $flagSummary . '.',
                 'document' => $freshDoc,

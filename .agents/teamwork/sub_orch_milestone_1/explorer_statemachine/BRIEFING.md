@@ -1,4 +1,4 @@
-# BRIEFING — 2026-11-12T16:35:00Z
+# BRIEFING - 2026-11-12T16:35:00Z
 
 ## Mission
 Investigate Import (BC 2.0 - 21 stages) and Export (BC 3.0 - 17 stages) Workflow State Machines for Milestone 1, map existing codebase implementations against architecture blueprint §2.2 & §2.3, and design the state machine interfaces, concrete implementations, transition validation guards, and backward-compatible integration with ShipmentWorkflowService.
@@ -12,7 +12,7 @@ Investigate Import (BC 2.0 - 21 stages) and Export (BC 3.0 - 17 stages) Workflow
 - Milestone: Milestone 1 - Import & Export Workflow State Machines
 
 ## 🔒 Key Constraints
-- Read-only investigation — do NOT implement or modify application source code
+- Read-only investigation - do NOT implement or modify application source code
 - Produce 5-component handoff report (Observation, Logic Chain, Caveats, Conclusion, Verification Method) in `handoff.md`
 - Provide actionable designs, transition matrices, branching logic, validation guards, and backward compatibility strategy
 
@@ -47,7 +47,7 @@ Investigate Import (BC 2.0 - 21 stages) and Export (BC 3.0 - 17 stages) Workflow
 - Detailed 5-component report compiled to `handoff.md`.
 
 ## Artifact Index
-- `DISPATCH.md` — Incoming dispatch log
-- `BRIEFING.md` — Working memory and situational awareness
-- `progress.md` — Liveness heartbeat and step tracker
-- `handoff.md` — Final comprehensive investigation and architecture design report
+- `DISPATCH.md` - Incoming dispatch log
+- `BRIEFING.md` - Working memory and situational awareness
+- `progress.md` - Liveness heartbeat and step tracker
+- `handoff.md` - Final comprehensive investigation and architecture design report

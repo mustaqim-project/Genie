@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>{{ $title ?? 'Tautan Pelacakan Kedaluwarsa' }} — GENIE ERP</title>
+    <title>{{ $title ?? 'Tautan Pelacakan Kedaluwarsa' }} - GENIE ERP</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <script src="https://cdn.jsdelivr.net/npm/lucide@0.475.0/dist/umd/lucide.min.js" integrity="sha384-prOTt12iGU6/k2uoXJ3az4BWS2qoxykgxJb6pjfmRK7MYOMnMe7bWWBMPZqxwVks" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -64,7 +64,7 @@
             </a>
 
             <div class="text-[11px] text-slate-400 dark:text-slate-500">
-                PT Agung Trans Solusindo — Divisi Kepabeanan &amp; Forwarding
+                PT Agung Trans Solusindo - Divisi Kepabeanan &amp; Forwarding
             </div>
         </div>
 

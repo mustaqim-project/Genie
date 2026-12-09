@@ -1,6 +1,6 @@
 # Architectural Investigation & Design Report: Import & Export Workflow State Machines
 
-- **Milestone**: Milestone 1 — Foundation, Multi-Container Normalization & Workflow Separation
+- **Milestone**: Milestone 1 - Foundation, Multi-Container Normalization & Workflow Separation
 - **Component**: Decoupled Import (`IMPORT_BC20`, 21 Stages) & Export (`EXPORT_BC30`, 17 Stages) Workflow State Machines
 - **Investigator**: Teamwork Explorer (Subagent of `sub_orch_milestone_1`)
 - **Date**: 2026-11-12T16:35:00Z
@@ -162,7 +162,7 @@ To prevent regressions across existing controllers, tests, and UI views while fu
 
 ## 3. Comprehensive Stage Matrices & Branching Design
 
-### 3.1 Import Workflow (`IMPORT_BC20`) — Complete 21 Stages
+### 3.1 Import Workflow (`IMPORT_BC20`) - Complete 21 Stages
 
 ```mermaid
 stateDiagram-v2
@@ -226,7 +226,7 @@ stateDiagram-v2
 
 ---
 
-### 3.2 Export Workflow (`EXPORT_BC30`) — Complete 17 Stages
+### 3.2 Export Workflow (`EXPORT_BC30`) - Complete 17 Stages
 
 ```mermaid
 stateDiagram-v2

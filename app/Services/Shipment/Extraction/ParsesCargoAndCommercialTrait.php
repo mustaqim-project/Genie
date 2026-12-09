@@ -671,7 +671,7 @@ trait ParsesCargoAndCommercialTrait
             return $genericRows;
         }
 
-        // 5. Tidak ada baris item terstruktur yang ditemukan — jangan fabrikasi item dummy
+        // 5. Tidak ada baris item terstruktur yang ditemukan - jangan fabrikasi item dummy
         return [];
     }
 

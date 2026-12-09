@@ -1,4 +1,4 @@
-# BRIEFING — 2026-11-12T15:40:00Z
+# BRIEFING - 2026-11-12T15:40:00Z
 
 ## Mission
 Design, implement, and verify a comprehensive, opaque-box, requirement-driven E2E test suite (Tiers 1–4) covering all features in PROJECT.md § Feature Inventory, and publish TEST_READY.md.
@@ -12,7 +12,7 @@ Design, implement, and verify a comprehensive, opaque-box, requirement-driven E2
 - Original parent conversation ID: b0ddf190-c06b-41f0-99dc-4f1c82097b30
 
 ## 🔒 My Workflow
-- **Pattern**: Project Pattern (Dual Track — E2E Testing Track)
+- **Pattern**: Project Pattern (Dual Track - E2E Testing Track)
 - **Scope document**: c:\laragon\www\GENIE\.agents\teamwork\orchestrator\PROJECT.md
 1. **Decompose**:
    - Track 2 (E2E Testing Track) into 4 Sequential / Tiered Milestone Phases:
@@ -43,8 +43,8 @@ Design, implement, and verify a comprehensive, opaque-box, requirement-driven E2
 
 ## 🔒 Key Constraints
 - NEVER write, modify, or create source code or test files directly.
-- NEVER run build or test commands directly — require workers to do so.
-- NEVER investigate at the code level directly — dispatch Explorers.
+- NEVER run build or test commands directly - require workers to do so.
+- NEVER investigate at the code level directly - dispatch Explorers.
 - Write only to own state folder (.agents/teamwork/sub_orch_e2e_testing/) or .agents/teamwork/ metadata files.
 - All test suites must be requirement-driven, opaque-box, and independent of internal implementation details.
 - External services (CEISA, OCR, AI) must run in mock/test mode.

@@ -39,7 +39,7 @@ class DailyRoleTodoMail extends Mailable
         $this->todo = $todo;
 
         $count = count($tasks);
-        $this->emailSubject = "[GENIE 07:00 WIB] To-Do List {$roleDisplay} ({$count} Tugas) — " . $briefingDate->format('d M Y');
+        $this->emailSubject = "[GENIE 07:00 WIB] To-Do List {$roleDisplay} ({$count} Tugas) - " . $briefingDate->format('d M Y');
     }
 
     public function envelope(): Envelope

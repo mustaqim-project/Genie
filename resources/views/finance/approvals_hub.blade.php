@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Finance — Pusat Approval & Pencairan Operasional')
+@section('title', 'Finance - Pusat Approval & Pencairan Operasional')
 
 @section('content')
 <div class="w-full px-4 sm:px-6 lg:px-8 space-y-6 pt-4 pb-28 lg:pb-12">
@@ -87,7 +87,7 @@
                             <td class="p-3 font-mono font-bold">{{ $exp->request_no }}</td>
                             <td class="p-3">{{ $exp->requester_division }} @if($exp->shipment) • <span class="font-mono text-[#0284c7]">{{ $exp->shipment->project_no }}</span> @endif</td>
                             <td class="p-3">
-                                <div><strong>{{ $exp->category }}</strong> — {{ $exp->description }}</div>
+                                <div><strong>{{ $exp->category }}</strong> - {{ $exp->description }}</div>
                                 @if(!empty($exp->payee_name) || !empty($exp->payee_account))
                                     <div class="text-[11px] text-slate-500 mt-0.5 font-mono">
                                         {{ $exp->payee_name ?: '-' }} @if(!empty($exp->payee_account)) &bull; {{ $exp->payee_account }} @endif

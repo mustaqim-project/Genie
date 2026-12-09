@@ -256,7 +256,7 @@ class EnterpriseCoreService
             'passed' => $missingHs === 0,
             'detail' => $missingHs > 0
                 ? "{$missingHs} item barang belum memiliki kode HS 8-digit."
-                : ($hasLartas ? 'Terdapat item Lartas — pastikan izin PI/LS/SNI lengkap.' : 'Seluruh item memiliki kode HS valid.'),
+                : ($hasLartas ? 'Terdapat item Lartas - pastikan izin PI/LS/SNI lengkap.' : 'Seluruh item memiliki kode HS valid.'),
         ];
 
         // Gate 5: Risiko Demurrage / Free Time

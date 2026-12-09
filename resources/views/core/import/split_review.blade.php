@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Review Layar Terbagi — ' . $document->file?->original_name)
+@section('title', 'Review Layar Terbagi - ' . $document->file?->original_name)
 
 @section('content')
 <script>

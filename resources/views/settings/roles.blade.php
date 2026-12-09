@@ -458,7 +458,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                             @if($hasPerm)
                                 <span class="w-5 h-5 rounded-full bg-[#34C759]/15 text-[#248A3D] dark:text-[#30D158] inline-flex items-center justify-center font-bold text-xs" title="Diizinkan"><i data-lucide="check" class="w-3.5 h-3.5"></i></span>
                             @else
-                                <span class="text-black/20 dark:text-white/20 font-mono text-xs" title="Tidak Memiliki Akses">—</span>
+                                <span class="text-black/20 dark:text-white/20 font-mono text-xs" title="Tidak Memiliki Akses">-</span>
                             @endif
                         </td>
                         @endforeach

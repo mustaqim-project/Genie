@@ -1,4 +1,4 @@
-# Progress Heartbeat — explorer_2
+# Progress Heartbeat - explorer_2
 
 - Last visited: 2026-11-12T16:25:30Z
 - Status: Finalizing Investigation & Writing handoff.md

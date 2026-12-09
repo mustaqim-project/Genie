@@ -27,7 +27,7 @@
     <div class="header">
         <h2 class="title">PERINGATAN MITIGASI DEMURRAGE KONTAINER</h2>
         <div style="font-size: 13px; color: #636366;">{{ $company['name'] ?? 'PT AGUNG TRANS SOLUSINDO' }}</div>
-        <span class="badge">URGENCY: {{ $urgency }} — {{ $statusText }}</span>
+        <span class="badge">URGENCY: {{ $urgency }} - {{ $statusText }}</span>
     </div>
 
     <p>Mohon perhatian segera tim Operasional / Delivery Order dan pihak terkait untuk menindaklanjuti kontainer berikut sebelum terkena biaya demurrage pelayaran:</p>

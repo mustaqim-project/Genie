@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Finance — Kas & Bank Operasional')
+@section('title', 'Finance - Kas & Bank Operasional')
 
 @section('content')
 <div class="w-full px-4 sm:px-6 lg:px-8 space-y-6 pt-4 pb-28 lg:pb-12"
@@ -307,7 +307,7 @@
                                     {{ $acc->account_no }}
                                 </td>
                                 <td class="py-3 px-4 font-mono text-[11px] text-slate-500">
-                                    {{ $acc->coaAccount ? $acc->coaAccount->code . ' — ' . $acc->coaAccount->name : '-' }}
+                                    {{ $acc->coaAccount ? $acc->coaAccount->code . ' - ' . $acc->coaAccount->name : '-' }}
                                 </td>
                                 <td class="py-3 px-4 text-right font-mono font-bold text-slate-900 dark:text-white tabular-nums">
                                     Rp {{ number_format($acc->current_balance, 0, ',', '.') }}
@@ -633,7 +633,7 @@
                         <select name="coa_account_id" id="coa_account_id" class="w-full px-3.5 py-2.5 border border-slate-300 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white rounded-xl text-xs">
                             <option value="">-- Mapping Otomatis / Pilih Akun COA --</option>
                             @foreach($coaAccounts ?? [] as $coa)
-                                <option value="{{ $coa->id }}">{{ $coa->code }} — {{ $coa->name }}</option>
+                                <option value="{{ $coa->id }}">{{ $coa->code }} - {{ $coa->name }}</option>
                             @endforeach
                         </select>
                     </div>
@@ -678,7 +678,7 @@
                 <select name="coa_account_id" x-model="editAcc.coa_account_id" class="input-apple !h-9 !text-xs w-full">
                     <option value="">-- Mapping Akun COA --</option>
                     @foreach($coaAccounts ?? [] as $coa)
-                        <option value="{{ $coa->id }}">{{ $coa->code }} — {{ $coa->name }}</option>
+                        <option value="{{ $coa->id }}">{{ $coa->code }} - {{ $coa->name }}</option>
                     @endforeach
                 </select>
                 <div class="flex justify-end gap-2 pt-2">

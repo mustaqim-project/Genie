@@ -769,7 +769,7 @@
         ])
         <div id="pdf-page-docs" class="text-center mb-1.5">
             <div class="text-[11px] font-bold">LEMBAR LANJUTAN DOKUMEN DAN PEMENUHAN PERSYARATAN/FASILITAS</div>
-            <div class="text-[13px] font-bold">PEMBERITAHUAN IMPOR BARANG (PIB) — BC 2.0</div>
+            <div class="text-[13px] font-bold">PEMBERITAHUAN IMPOR BARANG (PIB) - BC 2.0</div>
         </div>
 
         <table class="pib-border-all mb-1.5">
@@ -819,13 +819,13 @@
     </div>
 @else
     {{-- ======================================================================= --}}
-    {{-- HALAMAN 1: PEMBERITAHUAN EKSPOR BARANG (PEB) — BC 3.0                   --}}
+    {{-- HALAMAN 1: PEMBERITAHUAN EKSPOR BARANG (PEB) - BC 3.0                   --}}
     {{-- ======================================================================= --}}
     <div id="pdf-page-1" class="pib-pdf-page rounded-xs">
         <div class="text-center border-b-2 border-black pb-2 mb-2">
             <div class="text-[12.5px] font-bold uppercase">KEMENTERIAN KEUANGAN REPUBLIK INDONESIA</div>
             <div class="text-[11px] font-bold">DIREKTORAT JENDERAL BEA DAN CUKAI</div>
-            <div class="text-[11px] font-bold">PEMBERITAHUAN EKSPOR BARANG (PEB) — BC 3.0</div>
+            <div class="text-[11px] font-bold">PEMBERITAHUAN EKSPOR BARANG (PEB) - BC 3.0</div>
         </div>
 
         <div id="pdf-sec-kantor_jenis"
@@ -847,7 +847,7 @@
                     </td>
                     <td style="width: 45%;">
                         <span class="font-bold">KANTOR PABEAN PEMUATAN:</span><br>
-                        {{ $kodeKantor }} — {{ $kantorPabean }}<br>
+                        {{ $kodeKantor }} - {{ $kantorPabean }}<br>
                         <strong>No. Pendaftaran NPE:</strong> {{ $nomorDaftar }} &nbsp;|&nbsp; <strong>Tgl NPE:</strong> {{ $tglDaftar }}
                     </td>
                 </tr>

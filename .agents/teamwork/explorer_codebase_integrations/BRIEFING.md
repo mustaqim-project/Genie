@@ -1,4 +1,4 @@
-# BRIEFING — 2026-11-12T14:32:00Z
+# BRIEFING - 2026-11-12T14:32:00Z
 
 ## Mission
 Investigate the current state of the GENIE Laravel codebase regarding API Security, MCP endpoints, CEISA 4.0 integration, Human Approval Gate, HS Code intelligence, Customs Inspections, Deliveries, and Port Financial Costs.
@@ -12,7 +12,7 @@ Investigate the current state of the GENIE Laravel codebase regarding API Securi
 - Milestone: Codebase Discovery & Assessment
 
 ## 🔒 Key Constraints
-- Read-only investigation — do NOT implement or modify application code/migrations
+- Read-only investigation - do NOT implement or modify application code/migrations
 - Output analysis and findings to handoff.md in state folder
 - Send completion message to parent upon finishing
 
@@ -29,7 +29,7 @@ Investigate the current state of the GENIE Laravel codebase regarding API Securi
 - Initialized investigation tracking
 
 ## Artifact Index
-- DISPATCH.md — record of initial dispatch message
-- BRIEFING.md — persistent working memory
-- progress.md — liveness heartbeat
-- handoff.md — structured final investigation report
+- DISPATCH.md - record of initial dispatch message
+- BRIEFING.md - persistent working memory
+- progress.md - liveness heartbeat
+- handoff.md - structured final investigation report

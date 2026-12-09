@@ -202,4 +202,4 @@ Disetujui dan disahkan di Jakarta, 15 November 2026:
 
 ---
 *Dokumen Rencana Implementasi & SOP Teknis ini menjadi acuan operasional resmi dalam pengembangan sistem GENIE ERP v2.0.*  
-*PT Agung Trans Solusindo & Cooca.id — All Rights Reserved © 2026.*
+*PT Agung Trans Solusindo & Cooca.id - All Rights Reserved © 2026.*

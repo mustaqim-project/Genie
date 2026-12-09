@@ -162,7 +162,7 @@
                         </div>
                         <div>
                             <div class="font-bold text-slate-900 text-sm">{{ $activeConv?->contact?->name ?: 'Klien WhatsApp' }}</div>
-                            <div class="text-[11px] text-slate-500">No: {{ $activeConv?->contact?->phone ?: '+62 812-9000-8888' }} — Sesi Meta WABA Aktif</div>
+                            <div class="text-[11px] text-slate-500">No: {{ $activeConv?->contact?->phone ?: '+62 812-9000-8888' }} - Sesi Meta WABA Aktif</div>
                         </div>
                     </div>
                     <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">WhatsApp Resmi</span>

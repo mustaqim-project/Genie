@@ -25,14 +25,14 @@ use Illuminate\Support\Facades\Storage;
 use Tests\Feature\E2E\E2ETestCase;
 
 /**
- * E2E Tier 2 (Boundary, Corner & Negative) — R1.4, R1.5, R1.7, R1.8, R1.9:
+ * E2E Tier 2 (Boundary, Corner & Negative) - R1.4, R1.5, R1.7, R1.8, R1.9:
  * Portal Fallback/Expiry/Rate-Limit, Web RBAC Rejection, AI Fail-Closed & Secret Audits,
  * Private Storage MIME/Traversal/Auth Enforcement, Salary Encryption & Pivot Guards.
  */
 class R1PortalRbacStorageAuditBoundaryTest extends E2ETestCase
 {
     // =========================================================================
-    // Feature 4 — R1.4: Client Portal Lockdown Boundary & Negative
+    // Feature 4 - R1.4: Client Portal Lockdown Boundary & Negative
     // =========================================================================
 
     /**
@@ -139,7 +139,7 @@ class R1PortalRbacStorageAuditBoundaryTest extends E2ETestCase
     }
 
     // =========================================================================
-    // Feature 5 — R1.5: Web RBAC HasMiddleware & Quotation Auth Boundary
+    // Feature 5 - R1.5: Web RBAC HasMiddleware & Quotation Auth Boundary
     // =========================================================================
 
     /**
@@ -282,7 +282,7 @@ class R1PortalRbacStorageAuditBoundaryTest extends E2ETestCase
     }
 
     // =========================================================================
-    // Feature 7 — R1.7: Secret Scrubbing & AI HTTP Client Boundary
+    // Feature 7 - R1.7: Secret Scrubbing & AI HTTP Client Boundary
     // =========================================================================
 
     /**
@@ -406,7 +406,7 @@ class R1PortalRbacStorageAuditBoundaryTest extends E2ETestCase
     }
 
     // =========================================================================
-    // Feature 8 — R1.8: Private Disk Storage & MIME Allowlist Boundary
+    // Feature 8 - R1.8: Private Disk Storage & MIME Allowlist Boundary
     // =========================================================================
 
     /**
@@ -541,7 +541,7 @@ class R1PortalRbacStorageAuditBoundaryTest extends E2ETestCase
     }
 
     // =========================================================================
-    // Feature 9 — R1.9: Salary Encryption, Auditable & Pivot Guard Boundary
+    // Feature 9 - R1.9: Salary Encryption, Auditable & Pivot Guard Boundary
     // =========================================================================
 
     /**

@@ -294,7 +294,7 @@ window.projectPicManager = function() {
                                 $activeLoad = (int) ($picLoadCounts[$u->id] ?? 0);
                             @endphp
                             <option value="{{ $u->id }}">
-                                {{ $u->name }} ({{ $uRoles ?: 'Staf' }}) — Beban: {{ $activeLoad }} tahap
+                                {{ $u->name }} ({{ $uRoles ?: 'Staf' }}) - Beban: {{ $activeLoad }} tahap
                             </option>
                         @endforeach
                     </select>

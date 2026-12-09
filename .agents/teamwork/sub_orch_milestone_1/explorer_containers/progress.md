@@ -1,4 +1,4 @@
-# Progress — Multi-Container Normalization & ISO 6346 Checksum Investigation
+# Progress - Multi-Container Normalization & ISO 6346 Checksum Investigation
 
 - **Status**: Completed Investigation
 - **Last visited**: 2026-11-12T16:25:00Z

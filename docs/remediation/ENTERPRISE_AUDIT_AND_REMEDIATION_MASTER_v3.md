@@ -1,4 +1,4 @@
-# GENIE ERP (PATS_CEISA) — Master Enterprise Audit, Process Map & Remediation Plan v3.0
+# GENIE ERP (PATS_CEISA) - Master Enterprise Audit, Process Map & Remediation Plan v3.0
 
 **Audit Date:** 2 December 2026  
 **Codebase Baseline:** PHP 8.3.28 / Laravel 13.20.0 / PHPUnit 12.5.31 / Tailwind CSS v4 + Vite 8  
@@ -51,7 +51,7 @@ Supporting Cross-Cutting Ecosystems:
 
 ## 3. Prioritized Gap Register (Verified from Code Inspection)
 
-### P0 — Critical (Security, Financial/GL Integrity, Approval Bypass, Customs Compliance)
+### P0 - Critical (Security, Financial/GL Integrity, Approval Bypass, Customs Compliance)
 
 | ID | Module | Finding & Root Cause | Target Fix |
 |---|---|---|---|
@@ -74,7 +74,7 @@ Supporting Cross-Cutting Ecosystems:
 | **P0-MCP-01** | MCP Governance | REST MCP endpoints skip user RBAC & `McpCallLog`/`AuditLog`; no `Idempotency-Key`; MCP approval/delete/cash-mutation tools bypass SoD/period-lock/GL; `execute()` hardcodes `isError: false`. | Enforce RBAC + `McpCallLog` + `AuditLog` on all MCP REST routes; add `Idempotency-Key` support for write tools; enforce SoD/period-lock/GL/human-in-the-loop guards; return accurate `isError`. |
 | **P0-UI-01** | UI / Design | 14 Blade views (incl. `layouts/app.blade.php`) load `https://cdn.tailwindcss.com`. | Replace Play CDN with `@vite(['resources/css/app.css', 'resources/js/app.js'])` across all 14 views and verify `npm run build`. |
 
-### P1 — High (Operational Completeness, Parity, Tax, SoftDeletes, Comms)
+### P1 - High (Operational Completeness, Parity, Tax, SoftDeletes, Comms)
 
 - **P1-FIN-08/09**: `TaxController` includes `VOID`/`CANCELLED` invoices; hardcoded `0.011` in `ShipmentWorkflowService`, `QuotationController`, `FinanceManageInvoiceTool`; `AccountingService` ignores `pph_amount_idr`; `pnlReport()` reads non-existent `biaya_tebus_do_idr` & counts `REMBES` as revenue; `BankReconciliationService` matches already-reconciled rows & allows 1-to-many match; Credit/Debit Note & Invoice Approval missing.
 - **P1-CUS-04/05**: Shipment Cross-Document Discrepancy Center (BL vs Invoice vs PL vs PIB/PEB) UI & resolution tracking; `ClientHsCodeController` update/verification/approval status; `CeisaDocument` deletion guard.
@@ -85,7 +85,7 @@ Supporting Cross-Cutting Ecosystems:
 - **P1-DEL-01**: Soft Delete + Restore + Recycle Bin UI missing; `McpDeleteRecordTool` deletes invoices/bills without reversing GL.
 - **P1-NOTIF-01**: `ErpNotification` only triggered by daily briefing; missing event-driven notifications & "Mark All Read" / Notification Center.
 
-### P2 — Medium (UI/UX Polish, Role Dashboards, Performance)
+### P2 - Medium (UI/UX Polish, Role Dashboards, Performance)
 
 - **P2-UI-01**: Replace 31 `#007AFF` hex occurrences with Tailwind `sky-600` tokens; remove structural emojis across Blade views in favor of Lucide SVG; replace placeholder `href="#"` links.
 - **P2-UI-02**: Role-specific dashboards in `DashboardController` (`R-OWN`, `R-DOC`/`R-DOC-SPV`, `R-DO`, `R-TRF`/`R-FLD`, `R-FIN`, `R-HR`, `R-CS`/`R-AM`).

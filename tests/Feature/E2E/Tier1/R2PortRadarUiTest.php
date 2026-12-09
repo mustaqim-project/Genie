@@ -24,14 +24,14 @@ use Smalot\PdfParser\Parser;
 use Tests\Feature\E2E\E2ETestCase;
 
 /**
- * E2E Tier 1 (Happy-Path) — R2.7, R2.8, R2.9:
+ * E2E Tier 1 (Happy-Path) - R2.7, R2.8, R2.9:
  * Port Operations (Gate-Out & Offline Behandle), Live Radar & Demurrage Alerts,
  * Division Reports, Sales Visit JS, 10 Back-Office UI Forms & Modular Document Views.
  */
 class R2PortRadarUiTest extends E2ETestCase
 {
     // =========================================================================
-    // Feature 24 — R2.7: Gate-Out Persistence & Offline Behandle (FR-TRF-02)
+    // Feature 24 - R2.7: Gate-Out Persistence & Offline Behandle (FR-TRF-02)
     // =========================================================================
 
     /**
@@ -226,7 +226,7 @@ class R2PortRadarUiTest extends E2ETestCase
     }
 
     // =========================================================================
-    // Feature 25 — R2.8: Live Radar, ShipmentEvent & Demurrage Alerts
+    // Feature 25 - R2.8: Live Radar, ShipmentEvent & Demurrage Alerts
     // =========================================================================
 
     /**
@@ -441,7 +441,7 @@ class R2PortRadarUiTest extends E2ETestCase
     }
 
     // =========================================================================
-    // Feature 26 — R2.9: Division Reports, Sales Visit JS, 10 Back-Office Views & Modular Document Views
+    // Feature 26 - R2.9: Division Reports, Sales Visit JS, 10 Back-Office Views & Modular Document Views
     // =========================================================================
 
     /**

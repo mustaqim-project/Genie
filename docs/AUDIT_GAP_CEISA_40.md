@@ -12,8 +12,8 @@
 Audit teknis dilakukan untuk mengevaluasi kesiapan arsitektur sistem **PATS_CEISA** pada repositori `c:\laragon\www\GENIE` dalam melakukan integrasi *Host-to-Host* (H2H) secara langsung ke **API Gateway CEISA 4.0 Direktorat Jenderal Bea dan Cukai (DJBC)**.
 
 Evaluasi difokuskan pada 2 (dua) dokumen utama kepabeanan:
-1. **BC 2.0 (Pemberitahuan Impor Barang - PIB)** — Schema versi `v.0.5.7.23`
-2. **BC 3.0 (Pemberitahuan Ekspor Barang - PEB)** — Schema versi `v.0.5.29`
+1. **BC 2.0 (Pemberitahuan Impor Barang - PIB)** - Schema versi `v.0.5.7.23`
+2. **BC 3.0 (Pemberitahuan Ekspor Barang - PEB)** - Schema versi `v.0.5.29`
 
 Serta 6 (enam) katalog layanan Open API DJBC yang terdaftar pada *Developer Portal* (`openapi.beacukai.go.id`).
 

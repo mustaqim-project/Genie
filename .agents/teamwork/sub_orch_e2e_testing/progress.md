@@ -1,4 +1,4 @@
-# Progress — E2E Testing Track Orchestrator
+# Progress - E2E Testing Track Orchestrator
 
 ## Current Status
 Last visited: 2026-11-12T18:17:00Z

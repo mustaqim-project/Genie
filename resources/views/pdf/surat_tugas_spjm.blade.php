@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
     <meta charset="UTF-8">
-    <title>Surat Tugas SPJM &amp; Pemeriksaan Fisik — {{ $shipment->project_no }}</title>
+    <title>Surat Tugas SPJM &amp; Pemeriksaan Fisik - {{ $shipment->project_no }}</title>
     <style>
         @page { size: A4 portrait; margin: 16mm; }
         body { font-family: Arial, Helvetica, sans-serif; font-size: 10pt; color: #1e293b; line-height: 1.45; }
@@ -22,7 +22,7 @@
     <div class="hdr">
         <h1>PT AGUNG TRANS SOLUSINDO</h1>
         <p>International Freight Forwarder &amp; Customs Brokerage (PPJK) • Tanjung Priok, Jakarta Utara</p>
-        <span class="badge">MANDATORI SPJM — JALUR MERAH / PEMERIKSAAN FISIK</span>
+        <span class="badge">MANDATORI SPJM - JALUR MERAH / PEMERIKSAAN FISIK</span>
     </div>
 
     <div class="title">

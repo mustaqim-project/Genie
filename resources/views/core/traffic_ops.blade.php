@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Traffic Ops — Surat Tugas, Vendor Portal & Messenger')
+@section('title', 'Traffic Ops - Surat Tugas, Vendor Portal & Messenger')
 
 @section('content')
 <div class="w-full px-4 sm:px-6 lg:px-8 space-y-6 pt-4 pb-28 lg:pb-12"
@@ -40,7 +40,7 @@
                     <label class="block font-semibold mb-1">Proyek *</label>
                     <select name="shipment_id" required class="w-full h-9 px-2.5 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E]">
                         @foreach($shipments as $s)
-                            <option value="{{ $s->id }}">{{ $s->project_no }} — {{ $s->client?->name ?? '-' }}</option>
+                            <option value="{{ $s->id }}">{{ $s->project_no }} - {{ $s->client?->name ?? '-' }}</option>
                         @endforeach
                     </select>
                 </div>
@@ -63,11 +63,11 @@
                     <input type="text" name="warehouse_name" placeholder="Gudang Sunter / TPS Priok" class="w-full h-9 px-2.5 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E]">
                 </div>
                 <div>
-                    <label class="block font-semibold mb-1">Tonase (Kg) — FCL</label>
+                    <label class="block font-semibold mb-1">Tonase (Kg) - FCL</label>
                     <input type="number" step="0.01" name="tonnage_kg" class="w-full h-9 px-2.5 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E]">
                 </div>
                 <div>
-                    <label class="block font-semibold mb-1">Kubikasi (CBM) — LCL</label>
+                    <label class="block font-semibold mb-1">Kubikasi (CBM) - LCL</label>
                     <input type="number" step="0.01" name="volume_cbm" class="w-full h-9 px-2.5 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E]">
                 </div>
                 <div>
@@ -89,7 +89,7 @@
                     @forelse($suratList as $st)
                         <tr>
                             <td class="p-3 font-mono font-bold">{{ $st->surat_no }}</td>
-                            <td class="p-3">{{ $st->shipment?->project_no }} — {{ $st->client_name }}</td>
+                            <td class="p-3">{{ $st->shipment?->project_no }} - {{ $st->client_name }}</td>
                             <td class="p-3">{{ $st->transport_mode }} / {{ $st->cargo_type }} ({{ number_format((float) $st->tonnage_kg, 0) }} Kg / {{ number_format((float) $st->volume_cbm, 2) }} CBM)</td>
                             <td class="p-3">{{ $st->warehouse_name ?? '-' }}</td>
                             <td class="p-3 text-right"><a href="{{ route('core.traffic.ops.surat-tugas.print', ['suratId' => $st->id, 'download' => 1]) }}" class="text-[#0284c7] font-bold hover:underline">Download PDF</a></td>
@@ -135,7 +135,7 @@
         <div class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/10 divide-y divide-black/[0.05] text-xs">
             @forelse($expenseRequests as $er)
                 <div class="p-3.5 flex justify-between">
-                    <div><strong class="font-mono">{{ $er->request_no }}</strong> ({{ $er->category }}) — {{ $er->description }}</div>
+                    <div><strong class="font-mono">{{ $er->request_no }}</strong> ({{ $er->category }}) - {{ $er->description }}</div>
                     <div class="font-mono font-bold">Rp {{ number_format((float) $er->amount_idr, 0, ',', '.') }} • <span class="text-[#0284c7]">{{ $er->status }}</span></div>
                 </div>
             @empty

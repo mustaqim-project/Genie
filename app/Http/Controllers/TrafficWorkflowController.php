@@ -666,7 +666,7 @@ class TrafficWorkflowController extends Controller implements HasMiddleware
                 $emailCenter->compose($request->user(), $trafficAccount, [
                     'to' => [$financeEmail],
                     'cc' => $ccList,
-                    'subject' => "[Pengajuan Biaya Traffic] " . ($shipment->project_no ?? $shipment->shipment_number) . " — {$exp->request_no} ({$exp->category})",
+                    'subject' => "[Pengajuan Biaya Traffic] " . ($shipment->project_no ?? $shipment->shipment_number) . " - {$exp->request_no} ({$exp->category})",
                     'body_html' => $bodyHtml,
                     'shipment_id' => $shipment->id,
                     'append_signature' => true,

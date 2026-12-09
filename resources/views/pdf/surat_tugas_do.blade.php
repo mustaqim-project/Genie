@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
     <meta charset="UTF-8">
-    <title>Surat Tugas Pengambilan DO — {{ $shipment->project_no }}</title>
+    <title>Surat Tugas Pengambilan DO - {{ $shipment->project_no }}</title>
     <style>
         @page { size: A4 portrait; margin: 16mm; }
         body { font-family: Arial, Helvetica, sans-serif; font-size: 10pt; color: #1e293b; line-height: 1.45; }

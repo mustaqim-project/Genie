@@ -1,7 +1,7 @@
-# PATS_CEISA ERP — Design System Architecture & Specifications
+# PATS_CEISA ERP - Design System Architecture & Specifications
 
 **Sistem Desain Terpadu Tiga Tingkat (Three-Layer Design Tokens)**  
-*Standar Desain Resmi PT Agung Trans Solusindo — Portal Ekspor-Impor & Kepabeanan CEISA 4.0 DJBC*
+*Standar Desain Resmi PT Agung Trans Solusindo - Portal Ekspor-Impor & Kepabeanan CEISA 4.0 DJBC*
 
 ---
 

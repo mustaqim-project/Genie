@@ -748,7 +748,7 @@
                                 @if($stgStatus === 'done')
                                     <!-- Pos Selesai -->
                                     <div class="w-6 h-6 rounded-full bg-[#34C759]/15 text-[#248A3D] dark:text-[#30D158] flex items-center justify-center cursor-default transition-transform"
-                                         title="{{ $idx + 1 }}. {{ $stg['title'] }} — Selesai {{ $picName ? '(PIC: ' . $picName . ')' : '' }}">
+                                         title="{{ $idx + 1 }}. {{ $stg['title'] }} - Selesai {{ $picName ? '(PIC: ' . $picName . ')' : '' }}">
                                         <i data-lucide="check" class="w-3.5 h-3.5 stroke-[2.5]"></i>
                                     </div>
                                     @if($picInitial)
@@ -759,7 +759,7 @@
                                     <!-- Pos Sedang Aktif (Pulsing & Glow) -->
                                     <a href="{{ route('core.document.show', $s->id) }}#pos-assignment" 
                                        class="relative inline-flex flex-col items-center p-1 rounded-[8px] bg-[#0284c7]/10 border border-[#0284c7]/30 text-[#0284c7] hover:bg-[#0284c7]/20 transition-colors"
-                                       title="POS AKTIF: {{ $idx + 1 }}. {{ $stg['title'] }} — PIC: {{ $picName ?: 'Belum Ada PIC' }} (Target: {{ $stg['sla_hours'] ?? 8 }} Jam)">
+                                       title="POS AKTIF: {{ $idx + 1 }}. {{ $stg['title'] }} - PIC: {{ $picName ?: 'Belum Ada PIC' }} (Target: {{ $stg['sla_hours'] ?? 8 }} Jam)">
                                         <div class="relative flex items-center justify-center w-5 h-5 rounded-full bg-[#0284c7] text-white text-[11px] font-bold shadow-sm">
                                             @if($picInitial)
                                                 <span>{{ $picInitial }}</span>
@@ -780,7 +780,7 @@
                                 @elseif($stgStatus === 'skip')
                                     <!-- Pos Dilewati (Misal Jalur Hijau skip Hold) -->
                                     <div class="w-6 h-6 rounded-full border border-dashed border-black/20 dark:border-white/20 text-black/30 dark:text-white/30 flex items-center justify-center text-[11px] font-medium"
-                                         title="{{ $stg['title'] }} — Dilewati (Jalur Hijau)">
+                                         title="{{ $stg['title'] }} - Dilewati (Jalur Hijau)">
                                         -
                                     </div>
                                     <span class="text-[11px] text-black/30 dark:text-white/30 mt-0.5">skip</span>
@@ -788,7 +788,7 @@
                                 @else
                                     <!-- Pos Menunggu (Waiting) -->
                                     <div class="w-6 h-6 rounded-full bg-black/[0.03] dark:bg-white/[0.04] border border-black/5 dark:border-white/10 text-black/35 dark:text-white/35 flex items-center justify-center text-[11px] font-medium"
-                                         title="{{ $idx + 1 }}. {{ $stg['title'] }} — Menunggu {{ $picName ? '(PIC: ' . $picName . ')' : '' }}">
+                                         title="{{ $idx + 1 }}. {{ $stg['title'] }} - Menunggu {{ $picName ? '(PIC: ' . $picName . ')' : '' }}">
                                         @if($picInitial)
                                             <span class="text-[11px]">{{ $picInitial }}</span>
                                         @else

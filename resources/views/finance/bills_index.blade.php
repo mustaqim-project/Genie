@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Finance — Hutang Vendor (AP) & Pembayaran')
+@section('title', 'Finance - Hutang Vendor (AP) & Pembayaran')
 
 @section('content')
 <div class="w-full px-4 sm:px-6 lg:px-8 space-y-6 pt-4 pb-28 lg:pb-12" 
@@ -404,7 +404,7 @@
                             <option value="">-- Biaya Umum / Tanpa Kaitan Job --</option>
                             @foreach($activeShipments as $s)
                                 <option value="{{ $s->id }}">
-                                    {{ $s->project_no ?? $s->shipment_number }} — {{ $s->client->name ?? 'Klien' }} (BL: {{ $s->nomor_bl_awb ?? '-' }})
+                                    {{ $s->project_no ?? $s->shipment_number }} - {{ $s->client->name ?? 'Klien' }} (BL: {{ $s->nomor_bl_awb ?? '-' }})
                                 </option>
                             @endforeach
                         </select>

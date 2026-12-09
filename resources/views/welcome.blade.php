@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>GENIE ERP — Platform SaaS Kepabeanan & Smart Logistics Indonesia</title>
+    <title>GENIE ERP - Platform SaaS Kepabeanan & Smart Logistics Indonesia</title>
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 
@@ -57,7 +57,7 @@
         <div class="text-center max-w-3xl mx-auto mb-16">
             <div class="inline-flex items-center space-x-2 px-3.5 py-1.5 rounded-full bg-slate-900/90 border border-slate-800 text-sky-400 text-xs font-medium mb-6">
                 <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
-                <span>Host-to-Host Gateway Aktif — Terhubung ke CEISA 4.0 DJBC Gateway v2.0</span>
+                <span>Host-to-Host Gateway Aktif - Terhubung ke CEISA 4.0 DJBC Gateway v2.0</span>
             </div>
             
             <h1 class="text-4xl sm:text-5xl font-semibold text-white tracking-tight leading-tight">
@@ -160,7 +160,7 @@
     <footer class="border-t border-slate-800/80 bg-slate-950/80 py-6 text-xs text-slate-500">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
             <div>
-                &copy; {{ date('Y') }} PT Agung Trans Solusindo — Sistem ERP Kepabeanan Terlindungi Enkripsi &amp; RBAC
+                &copy; {{ date('Y') }} PT Agung Trans Solusindo - Sistem ERP Kepabeanan Terlindungi Enkripsi &amp; RBAC
             </div>
             <div class="flex items-center space-x-4 text-[11px]">
                 <span class="text-emerald-400 font-mono">v4.0.2 H2H DJBC</span>

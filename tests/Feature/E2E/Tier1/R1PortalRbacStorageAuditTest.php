@@ -29,7 +29,7 @@ use Illuminate\Support\Facades\Storage;
 use Tests\Feature\E2E\E2ETestCase;
 
 /**
- * E2E Tier 1 (Happy-Path) — R1.4, R1.5, R1.7, R1.8, R1.9:
+ * E2E Tier 1 (Happy-Path) - R1.4, R1.5, R1.7, R1.8, R1.9:
  * Client Portal Lockdown, Web RBAC HasMiddleware & Quotation Auth,
  * Secret Scrubbing & AI HTTP Client, Private Disk Storage & MIME Allowlist,
  * Salary Encryption, Auditable Models & Pivot Guards.
@@ -37,7 +37,7 @@ use Tests\Feature\E2E\E2ETestCase;
 class R1PortalRbacStorageAuditTest extends E2ETestCase
 {
     // =========================================================================
-    // Feature 4 — R1.4: Client Portal Lockdown
+    // Feature 4 - R1.4: Client Portal Lockdown
     // =========================================================================
 
     /**
@@ -192,7 +192,7 @@ class R1PortalRbacStorageAuditTest extends E2ETestCase
     }
 
     // =========================================================================
-    // Feature 5 — R1.5: Web RBAC HasMiddleware & Quotation Auth
+    // Feature 5 - R1.5: Web RBAC HasMiddleware & Quotation Auth
     // =========================================================================
 
     /**
@@ -374,7 +374,7 @@ class R1PortalRbacStorageAuditTest extends E2ETestCase
     }
 
     // =========================================================================
-    // Feature 7 — R1.7: Secret Scrubbing & AI HTTP Client
+    // Feature 7 - R1.7: Secret Scrubbing & AI HTTP Client
     // =========================================================================
 
     /**
@@ -534,7 +534,7 @@ class R1PortalRbacStorageAuditTest extends E2ETestCase
     }
 
     // =========================================================================
-    // Feature 8 — R1.8: Private Disk Storage & MIME Allowlist
+    // Feature 8 - R1.8: Private Disk Storage & MIME Allowlist
     // =========================================================================
 
     /**
@@ -727,7 +727,7 @@ class R1PortalRbacStorageAuditTest extends E2ETestCase
     }
 
     // =========================================================================
-    // Feature 9 — R1.9: Salary Encryption, Auditable & Pivot Guard
+    // Feature 9 - R1.9: Salary Encryption, Auditable & Pivot Guard
     // =========================================================================
 
     /**

@@ -77,7 +77,7 @@ trait ExtractsPdfTextAndOcrTrait
             return $storeCache(['text' => $txt, 'pages' => $txt !== '' ? [$txt] : [], 'is_empty_text' => trim($txt) === '', 'ocr_used' => false]);
         }
 
-        // 2. Spreadsheet Excel (XLSX / XLS) via PhpSpreadsheet — baca seluruh worksheet & nilai hasil kalkulasi formula
+        // 2. Spreadsheet Excel (XLSX / XLS) via PhpSpreadsheet - baca seluruh worksheet & nilai hasil kalkulasi formula
         if (in_array($ext, ['xlsx', 'xls']) && class_exists(\PhpOffice\PhpSpreadsheet\IOFactory::class)) {
             try {
                 $spreadsheet = \PhpOffice\PhpSpreadsheet\IOFactory::load($path);
@@ -273,7 +273,7 @@ trait ExtractsPdfTextAndOcrTrait
             ]);
         }
 
-        // 4. File Gambar (JPG/PNG/WEBP/BMP) — jalankan OCR lokal bila tersedia sebelum fallback metadata
+        // 4. File Gambar (JPG/PNG/WEBP/BMP) - jalankan OCR lokal bila tersedia sebelum fallback metadata
         if (in_array($ext, ['jpg', 'jpeg', 'png', 'webp', 'bmp'], true)) {
             $ocrImg = $this->extractTextViaLocalOcr($path, false);
             $ocrText = trim((string) ($ocrImg['text'] ?? ''));

@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'KPI Workflow Per Step — Tim Dok Drafter & Tim DO')
+@section('title', 'KPI Workflow Per Step - Tim Dok Drafter & Tim DO')
 
 @section('content')
 @php
@@ -48,7 +48,7 @@
             </div>
             <select name="track" class="input-apple !h-8 !text-xs">
                 <option value="ALL" {{ $track === 'ALL' ? 'selected' : '' }}>Semua Track (Drafter &amp; DO)</option>
-                <option value="DRAFTER" {{ $track === 'DRAFTER' ? 'selected' : '' }}>Tim Dok (Drafter — 11 Step)</option>
+                <option value="DRAFTER" {{ $track === 'DRAFTER' ? 'selected' : '' }}>Tim Dok (Drafter - 11 Step)</option>
                 <option value="DO" {{ $track === 'DO' ? 'selected' : '' }}>Tim DO (9 Step)</option>
             </select>
             <select name="user_id" class="input-apple !h-8 !text-xs">
@@ -104,8 +104,8 @@
 
     <!-- Step Breakdown Tables -->
     @foreach([
-        'DRAFTER' => 'Tim Dok (Drafter) — 11 Langkah',
-        'DO' => 'Tim Dok (DO / Slim) — 9 Langkah',
+        'DRAFTER' => 'Tim Dok (Drafter) - 11 Langkah',
+        'DO' => 'Tim Dok (DO / Slim) - 9 Langkah',
     ] as $trkKey => $trkTitle)
         @if($track === 'ALL' || $track === $trkKey)
             <div class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] overflow-hidden shadow-2xs">

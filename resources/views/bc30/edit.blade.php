@@ -1639,7 +1639,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
             <div class="flex items-center gap-3">
                 <i data-lucide="info" class="w-5 h-5 text-[#0284c7] shrink-0"></i>
                 <div>
-                    <strong class="font-bold text-sm">Data Hasil Tarikan CEISA 4.0 — Mode Penyesuaian Operasional</strong>
+                    <strong class="font-bold text-sm">Data Hasil Tarikan CEISA 4.0 - Mode Penyesuaian Operasional</strong>
                     <p class="text-[11px] text-sky-800 dark:text-sky-300 mt-0.5">Dokumen ditarik dari CEISA DJBC. Anda dapat melengkapi rincian kontainer, kemasan, dan berkas fisik di GENIE.</p>
                 </div>
             </div>
@@ -1775,7 +1775,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                             <div class="flex items-center gap-1.5 min-w-0 text-yellow-900 dark:text-yellow-200 truncate">
                                 <span class="w-2 h-2 rounded-xs bg-yellow-400 border border-yellow-600/50 shrink-0"></span>
                                 <template x-if="!pdfHasTextLayer">
-                                    <span class="truncate">PDF scan gambar (tanpa layer teks) — preview canvas aktif.</span>
+                                    <span class="truncate">PDF scan gambar (tanpa layer teks) - preview canvas aktif.</span>
                                 </template>
                                 <template x-if="pdfHasTextLayer && pdfHighlightEnabled && pdfHighlightCount > 0">
                                     <span class="truncate font-medium" x-text="'Sorotan Tab #' + activeStep + ': ' + pdfHighlightLabels.slice(0, 5).join(', ') + (pdfHighlightLabels.length > 5 ? ' +' + (pdfHighlightLabels.length - 5) + ' lagi' : '')"></span>

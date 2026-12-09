@@ -1,4 +1,4 @@
-# Progress — Milestone 1 (Foundation, Containers & Workflow Separation)
+# Progress - Milestone 1 (Foundation, Containers & Workflow Separation)
 
 Last visited: 2026-11-12T18:15:00Z
 

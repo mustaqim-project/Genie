@@ -32,7 +32,7 @@
                         <span>NDPBM (Kurs KMK) <span class="text-rose-500">*</span></span>
                     </label>
                     <input type="number" step="0.01" x-model.number="w.transaksi.ndbm_kurs" readonly tabindex="-1"
-                           title="Terkunci — gunakan tombol Sync Kurs KMK atau ubah Valuta untuk sinkronisasi kurs resmi"
+                           title="Terkunci - gunakan tombol Sync Kurs KMK atau ubah Valuta untuk sinkronisasi kurs resmi"
                            class="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-slate-100/90 dark:bg-white/[0.04] text-slate-700 dark:text-slate-200 font-mono tabular-nums cursor-not-allowed select-none">
                     <div class="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">Terkunci · hanya diperbarui via Sync Kurs KMK</div>
                 </div>

@@ -117,7 +117,7 @@
             <div class="divide-y divide-black/[0.05] max-h-60 overflow-y-auto">
                 @forelse($paidInvoices as $pi)
                     <div class="p-3 flex justify-between">
-                        <div><strong class="font-mono">{{ $pi->invoice_no }}</strong> — {{ $pi->client?->name ?? '-' }}</div>
+                        <div><strong class="font-mono">{{ $pi->invoice_no }}</strong> - {{ $pi->client?->name ?? '-' }}</div>
                         <div class="font-mono font-bold text-emerald-600 tabular-nums">Rp {{ number_format((float) $pi->total_tagihan_idr, 0, ',', '.') }}</div>
                     </div>
                 @empty

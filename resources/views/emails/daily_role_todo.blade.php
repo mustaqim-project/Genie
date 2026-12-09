@@ -32,7 +32,7 @@
 <div class="card">
     <div class="header">
         <h2 class="title">To-Do List Pagi ({{ $briefingDate->format('d M Y') }} • 07:00 WIB)</h2>
-        <div class="meta">Halo <strong>{{ $recipient->name }}</strong> — {{ $recipient->job_title ?? $roleDisplay }}</div>
+        <div class="meta">Halo <strong>{{ $recipient->name }}</strong> - {{ $recipient->job_title ?? $roleDisplay }}</div>
         <div>
             <span class="badge badge-info">Role: {{ $roleDisplay }} ({{ count($tasks) }} Tugas)</span>
             @if($urgentCount > 0)

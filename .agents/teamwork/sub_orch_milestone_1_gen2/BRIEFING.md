@@ -1,4 +1,4 @@
-# BRIEFING — 2026-11-12T18:50:00Z
+# BRIEFING - 2026-11-12T18:50:00Z
 
 ## Mission
 Drive Milestone 1 (Foundation, Multi-Container Normalization & Workflow Separation) implementation, review, challenge, and forensic audit to 100% gate pass.
@@ -42,7 +42,7 @@ Drive Milestone 1 (Foundation, Multi-Container Normalization & Workflow Separati
 - DISPATCH-ONLY: Do not write code or execute shell commands yourself. Delegate to subagents.
 - Mandatory Integrity Warning in Worker dispatch prompt: DO NOT CHEAT. All implementations must be genuine. DO NOT hardcode test results.
 - Binary veto: If Forensic Auditor reports INTEGRITY VIOLATION, fail unconditionally.
-- Never reuse a subagent after it has delivered its handoff — always spawn fresh
+- Never reuse a subagent after it has delivered its handoff - always spawn fresh
 
 ## Current Parent
 - Conversation ID: d9b510cf-069b-458a-9dec-0a4ce6346ba2
@@ -70,7 +70,7 @@ Drive Milestone 1 (Foundation, Multi-Container Normalization & Workflow Separati
 - Safety timer: none
 
 ## Artifact Index
-- SCOPE.md — Milestone 1 scope definition
-- DISPATCH.md — Parent dispatch messages
-- progress.md — Liveness heartbeat and milestone progress
-- GATE_STATUS.md — Gate check verdicts
+- SCOPE.md - Milestone 1 scope definition
+- DISPATCH.md - Parent dispatch messages
+- progress.md - Liveness heartbeat and milestone progress
+- GATE_STATUS.md - Gate check verdicts

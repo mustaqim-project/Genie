@@ -1,4 +1,4 @@
-# BRIEFING — 2026-11-12T15:35:00Z
+# BRIEFING - 2026-11-12T15:35:00Z
 
 ## Mission
 Investigate the current state of the GENIE Laravel codebase regarding API Security, MCP endpoints, CEISA 4.0 integration, Human Approval Gate, HS Code intelligence, Customs Inspections, Deliveries, and Port Financial Costs.
@@ -12,7 +12,7 @@ Investigate the current state of the GENIE Laravel codebase regarding API Securi
 - Milestone: integrations_and_security_exploration
 
 ## 🔒 Key Constraints
-- Read-only investigation — do NOT implement or modify source code / migrations
+- Read-only investigation - do NOT implement or modify source code / migrations
 - Only write metadata, reports, and progress in `.agents/teamwork/explorer_codebase_integrations_2/`
 - Output 5-component handoff report to `handoff.md`
 
@@ -49,7 +49,7 @@ Investigate the current state of the GENIE Laravel codebase regarding API Securi
 - Compiled exhaustive 5-component `handoff.md`.
 
 ## Artifact Index
-- DISPATCH.md — record of incoming parent instructions
-- BRIEFING.md — persistent state and identity
-- progress.md — liveness heartbeat
-- handoff.md — final comprehensive report
+- DISPATCH.md - record of incoming parent instructions
+- BRIEFING.md - persistent state and identity
+- progress.md - liveness heartbeat
+- handoff.md - final comprehensive report

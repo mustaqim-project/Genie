@@ -458,7 +458,7 @@ window.invoiceShowApp = function invoiceShowApp() {
                 </div>
             </div>
 
-            <!-- Card Pendataan Internal (Akuntansi & Pajak — Tidak Tampil pada Invoice Cetak) -->
+            <!-- Card Pendataan Internal (Akuntansi & Pajak - Tidak Tampil pada Invoice Cetak) -->
             <div class="bg-slate-50 dark:bg-[#1C1C1E] p-5 rounded-2xl border border-dashed border-slate-300 dark:border-white/15 text-xs">
                 <div class="pb-2 mb-3 border-b border-slate-200 dark:border-white/10">
                     <h3 class="font-bold text-slate-900 dark:text-white">Pendataan Internal</h3>
@@ -672,7 +672,7 @@ window.invoiceShowApp = function invoiceShowApp() {
                     </span>
                 </div>
                 <div class="text-slate-600 dark:text-slate-300">
-                    Nama Pengirim: <strong>{{ \App\Models\SystemSetting::get('email_finance_from_name', 'PT Agung Trans Solusindo — Finance') }}</strong> &bull; Reply-To: <span class="font-mono">{{ \App\Models\SystemSetting::get('email_finance_reply_to', 'finance@agungtranssolusindo.com') }}</span>
+                    Nama Pengirim: <strong>{{ \App\Models\SystemSetting::get('email_finance_from_name', 'PT Agung Trans Solusindo - Finance') }}</strong> &bull; Reply-To: <span class="font-mono">{{ \App\Models\SystemSetting::get('email_finance_reply_to', 'finance@agungtranssolusindo.com') }}</span>
                 </div>
             </div>
 
@@ -756,7 +756,7 @@ window.invoiceShowApp = function invoiceShowApp() {
                     <select x-model="selectedMasterId" @change="fillFromMaster()" class="input-apple !h-9 !text-xs w-full">
                         <option value="">-- Pilih Komponen Master Biaya --</option>
                         @foreach($masterCostItems as $mc)
-                            <option value="{{ $mc->id }}">{{ $mc->name }} — Rp {{ number_format($mc->default_price_idr ?? 0, 0, ',', '.') }}</option>
+                            <option value="{{ $mc->id }}">{{ $mc->name }} - Rp {{ number_format($mc->default_price_idr ?? 0, 0, ',', '.') }}</option>
                         @endforeach
                     </select>
                 </div>

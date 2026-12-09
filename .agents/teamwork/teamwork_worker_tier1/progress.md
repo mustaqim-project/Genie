@@ -1,4 +1,4 @@
-# Progress — Tier 1 E2E Test Suite
+# Progress - Tier 1 E2E Test Suite
 
 Last visited: 2026-11-12T17:36:00Z
 Status: Initializing and reading architecture documents.

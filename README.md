@@ -1,4 +1,4 @@
-# PATS_CEISA — PT Agung Trans Solusindo
+# PATS_CEISA - PT Agung Trans Solusindo
 ### Sistem ERP Kepabeanan & Logistik Standalone (Custom Architecture)
 
 Sistem perangkat lunak **Enterprise Resource Planning (ERP)** vertikal yang dibangun secara *standalone* (independen, tanpa ketergantungan pada `cooca_core`) khusus untuk operasional **PT Agung Trans Solusindo** (Bapak Soehartono) berdasarkan **Surat Penawaran No. 001/QT/COOCA/X/2026** dan **Perjanjian Kerja Sama (PKS)**.

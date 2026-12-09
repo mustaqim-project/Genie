@@ -29,7 +29,7 @@ class DemurrageAlertMail extends Mailable
         $statusLabel = $daysLeft < 0
             ? 'KEDALUWARSA ' . abs($daysLeft) . ' HARI'
             : "H-{$daysLeft}";
-        $this->emailSubject = "[{$urgency}] Peringatan Free Time Demurrage ({$statusLabel}) — {$shipment->project_no} / {$shipment->nomor_kontainer}";
+        $this->emailSubject = "[{$urgency}] Peringatan Free Time Demurrage ({$statusLabel}) - {$shipment->project_no} / {$shipment->nomor_kontainer}";
     }
 
     /**

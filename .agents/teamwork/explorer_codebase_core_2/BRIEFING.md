@@ -1,4 +1,4 @@
-# BRIEFING — 2026-11-12T15:34:00Z
+# BRIEFING - 2026-11-12T15:34:00Z
 
 ## Mission
 Investigate the current state of the GENIE Laravel codebase regarding core data models, database migrations, shipment tracking, container management, document handling, state machines, validation rules, extraction/OCR pipeline, and test suite health for the Export-Import Document Tracking, Bundle Intelligence, Inspection & CEISA 4.0 Automation system.
@@ -12,7 +12,7 @@ Investigate the current state of the GENIE Laravel codebase regarding core data 
 - Milestone: Investigation & Analysis (Phase 1 preparation)
 
 ## 🔒 Key Constraints
-- Read-only investigation — do NOT implement or modify application code or migrations
+- Read-only investigation - do NOT implement or modify application code or migrations
 - Write findings to handoff.md in the state folder
 - Send a message to parent when completed
 
@@ -42,7 +42,7 @@ Investigate the current state of the GENIE Laravel codebase regarding core data 
 - Deliver a comprehensive 5-component `handoff.md` report structured by: Observation, Logic Chain, Caveats, Conclusion, Verification Method.
 
 ## Artifact Index
-- DISPATCH.md — Received messages
-- BRIEFING.md — Working memory & identity
-- progress.md — Heartbeat and status tracking
-- handoff.md — Complete architectural survey and findings report
+- DISPATCH.md - Received messages
+- BRIEFING.md - Working memory & identity
+- progress.md - Heartbeat and status tracking
+- handoff.md - Complete architectural survey and findings report

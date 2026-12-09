@@ -15,7 +15,7 @@ use Symfony\Component\Process\Process;
 use Tests\Feature\E2E\E2ETestCase;
 
 /**
- * E2E Tier 2 (Boundary, Corner & Negative) — R4.1, R4.2, R4.3:
+ * E2E Tier 2 (Boundary, Corner & Negative) - R4.1, R4.2, R4.3:
  * DB FK constraint enforcement, orphan table consolidation, idempotent seeding,
  * CLI error handling, root cleanup, biometric purge boundaries, and test suite isolation.
  */
@@ -107,7 +107,7 @@ class R4SchemaInfraQaBoundaryTest extends E2ETestCase
     }
 
     // =========================================================================
-    // Feature 27 — R4.1: Boundary & Negative
+    // Feature 27 - R4.1: Boundary & Negative
     // =========================================================================
 
     /**
@@ -315,7 +315,7 @@ class R4SchemaInfraQaBoundaryTest extends E2ETestCase
     }
 
     // =========================================================================
-    // Feature 28 — R4.2: Boundary & Negative
+    // Feature 28 - R4.2: Boundary & Negative
     // =========================================================================
 
     /**
@@ -507,7 +507,7 @@ class R4SchemaInfraQaBoundaryTest extends E2ETestCase
     }
 
     // =========================================================================
-    // Feature 29 — R4.3: Boundary & Negative
+    // Feature 29 - R4.3: Boundary & Negative
     // =========================================================================
 
     /**

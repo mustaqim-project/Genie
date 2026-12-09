@@ -11,8 +11,8 @@
             <div class="sm:col-span-2">
                 <select name="type" class="w-full px-3 py-2 rounded-[10px] bg-black/[0.03] dark:bg-white/[0.06] border border-black/10 dark:border-white/10 text-black dark:text-white text-[13px] focus:outline-none focus:border-[#0284c7] focus:ring-2 focus:ring-[#0284c7]/20 transition-colors">
                     <option value="">Semua (BC 2.0 + BC 3.0)</option>
-                    <option value="IMPORT" {{ request('type') === 'IMPORT' ? 'selected' : '' }}>Impor — BC 2.0 (PIB)</option>
-                    <option value="EXPORT" {{ request('type') === 'EXPORT' ? 'selected' : '' }}>Ekspor — BC 3.0 (PEB)</option>
+                    <option value="IMPORT" {{ request('type') === 'IMPORT' ? 'selected' : '' }}>Impor - BC 2.0 (PIB)</option>
+                    <option value="EXPORT" {{ request('type') === 'EXPORT' ? 'selected' : '' }}>Ekspor - BC 3.0 (PEB)</option>
                 </select>
             </div>
 

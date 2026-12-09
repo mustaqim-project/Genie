@@ -14,7 +14,7 @@ MANDATORY FIRST STEPS:
 3. Consult the reference architecture blueprint at:
    c:\Users\Ulfah Ramadhani\.gemini\antigravity\brain\618327cc-947d-4ecf-a7cc-65877e9dcc42\09-End-to-End-System-Analysis-and-Architecture.md
 
-Your Mission (Dual Track — E2E Testing Track):
+Your Mission (Dual Track - E2E Testing Track):
 Design, implement, and verify a comprehensive, opaque-box, requirement-driven E2E test suite covering all features in PROJECT.md § Feature Inventory.
 
 Requirements:

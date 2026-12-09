@@ -1,5 +1,5 @@
 # PRODUCT REQUIREMENT DOCUMENT (PRD) LENGKAP PER FITUR
-## SISTEM ERP IMPORT-EXPORT CUSTOM — PATS CEISA
+## SISTEM ERP IMPORT-EXPORT CUSTOM - PATS CEISA
 **PT AGUNG TRANS SOLUSINDO**  
 *Rujukan Utama: Surat Penawaran No. 001/QT/COOCA/X/2026 & Perjanjian Kerja Sama (PKS) Resmi*  
 *Arsitektur: Standalone Enterprise Custom System (Independen / Murni Tanpa Ketergantungan cooca_core)*  
@@ -15,9 +15,9 @@
 3. [Matriks RBAC & Role Akses Permission Bawaan Laravel](#3-matriks-rbac--role-akses-permission-bawaan-laravel)
 4. [Spesifikasi Rinci Per Fitur Admin Panel (8 Modul Lengkap)](#4-spesifikasi-rinci-per-fitur-admin-panel-8-modul-lengkap)
    - [Modul 1: Dashboard (Executive & Operational Radar)](#modul-1-dashboard)
-   - [Modul 2: Core Bisnis — Tim Document (BC 2.0, BC 3.0, AI HS Code & Billing)](#modul-2-core-bisnis--sub-tim-document)
-   - [Modul 2: Core Bisnis — Tim Delivery Order (Shipping Line Vendor & Otomasi Email)](#modul-2-core-bisnis--sub-tim-delivery-order-do)
-   - [Modul 2: Core Bisnis — Tim Traffic & Lapangan (Penjaluran, Behandle, Gate Out, POD)](#modul-2-core-bisnis--sub-tim-traffic--lapangan)
+   - [Modul 2: Core Bisnis - Tim Document (BC 2.0, BC 3.0, AI HS Code & Billing)](#modul-2-core-bisnis--sub-tim-document)
+   - [Modul 2: Core Bisnis - Tim Delivery Order (Shipping Line Vendor & Otomasi Email)](#modul-2-core-bisnis--sub-tim-delivery-order-do)
+   - [Modul 2: Core Bisnis - Tim Traffic & Lapangan (Penjaluran, Behandle, Gate Out, POD)](#modul-2-core-bisnis--sub-tim-traffic--lapangan)
    - [Modul 3: HRM (Manajemen Karyawan, Aset, GPS Face Absensi & Payroll)](#modul-3-human-resource-management-hrm)
    - [Modul 4: CRM (Omnichannel WhatsApp, Pipeline, Quotation & Portal Klien)](#modul-4-customer-relationship-management-crm)
    - [Modul 5: Finance (Invoicing P19, Talangan Pabean, AR/AP & Kas Bank)](#modul-5-finance-keuangan-operasional)
@@ -178,7 +178,7 @@ Pusat kendali visual real-time terintegrasi yang menyajikan status operasional h
 
 ---
 
-## MODUL 2: CORE BISNIS — SUB-TIM DOCUMENT
+## MODUL 2: CORE BISNIS - SUB-TIM DOCUMENT
 
 ### 2.1 Tujuan
 Menangani tahapan prapabean dari input klien, pengumpulan 9 berkas wajib, ekstraksi otomatis packing list, penentuan pos tarif HS Code, hingga pengiriman dokumen pabean BC 2.0 (PIB) dan BC 3.0 (PEB) ke CEISA 4.0 DJBC sampai terbit Kode Billing MPN G3 15-digit.
@@ -209,7 +209,7 @@ Menangani tahapan prapabean dari input klien, pengumpulan 9 berkas wajib, ekstra
 
 ---
 
-## MODUL 2: CORE BISNIS — SUB-TIM DELIVERY ORDER (DO)
+## MODUL 2: CORE BISNIS - SUB-TIM DELIVERY ORDER (DO)
 
 ### 2.1 Tujuan
 Mengelola komunikasi dengan pihak pelayaran/shipping line, memastikan seluruh tagihan biaya lokal (*ocean freight, terminal handling charge, administration fee*) terverifikasi, dan menjamin dokumen Delivery Order (DO) telah dirilis sebelum kapal sandar di pelabuhan.
@@ -237,7 +237,7 @@ Mengelola komunikasi dengan pihak pelayaran/shipping line, memastikan seluruh ta
 
 ---
 
-## MODUL 2: CORE BISNIS — SUB-TIM TRAFFIC & LAPANGAN
+## MODUL 2: CORE BISNIS - SUB-TIM TRAFFIC & LAPANGAN
 
 ### 3.1 Tujuan
 Mengawasi pergerakan fisik kargo di terminal petikemas pelabuhan, menangani respon penjaluran pabean, menyelesaikan pemeriksaan fisik barang (behandle) bila terkena jalur merah, mengeksekusi gate out pelabuhan, dan mengantarkan barang sampai di gudang klien dengan bukti *Proof of Delivery* (POD).
@@ -407,7 +407,7 @@ Sistem menyediakan 6 template cetak siap pakai berstandar industri dengan layout
 * **File View:** `resources/views/pdf/pib.blade.php`
 * **Route:** `GET /print/shipments/{id}/pib`
 * **Struktur Template:**
-  * Header Kementerian Keuangan RI — Direktorat Jenderal Bea dan Cukai.
+  * Header Kementerian Keuangan RI - Direktorat Jenderal Bea dan Cukai.
   * Nomor Pengajuan 26-digit ber-barcode visual dan Kantor Pabean Bongkar.
   * Kolom A: Identitas Importir (Nama, NPWP 16 digit, NIB, Alamat) dan PPJK (PT Agung Trans Solusindo, No Pokok PPJK).
   * Kolom B: Sarana Pengangkut (Nama Kapal, Voyage, Bendera), Pelabuhan Muat/Bongkar/TPS, Dokumen Pelengkap (No B/L, Invoice, PL, COO).
@@ -420,7 +420,7 @@ Sistem menyediakan 6 template cetak siap pakai berstandar industri dengan layout
 * **File View:** `resources/views/pdf/peb.blade.php`
 * **Route:** `GET /print/shipments/{id}/peb`
 * **Struktur Template:**
-  * Header Direktorat Jenderal Bea dan Cukai — Pemberitahuan Ekspor Barang.
+  * Header Direktorat Jenderal Bea dan Cukai - Pemberitahuan Ekspor Barang.
   * Nomor Pengajuan 26-digit, Kantor Pabean Pemuatan, Nomor Pendaftaran NPE (Nota Pelayanan Ekspor).
   * Identitas Eksportir, PPJK Kuasa, dan Pembeli Asing (Buyer Luar Negeri).
   * Pelabuhan Muat, Pelabuhan Bongkar/Tujuan, Negara Tujuan Ekspor, Sarana Pengangkut.
@@ -447,7 +447,7 @@ Sistem menyediakan 6 template cetak siap pakai berstandar industri dengan layout
 * **File View:** `resources/views/pdf/quotation.blade.php`
 * **Route:** `GET /print/quotations/{id}`
 * **Struktur Template:**
-  * Kop Surat PT Agung Trans Solusindo — Integrated Freight Logistics & Customs Brokerage.
+  * Kop Surat PT Agung Trans Solusindo - Integrated Freight Logistics & Customs Brokerage.
   * Nomor Quotation (`QUO-YYYYMM-####`), Tanggal Terbit, Masa Berlaku (*Valid Until* 30 Hari).
   * Ditujukan kepada pimpinan / bagian impor perusahaan klien prospek.
   * Spesifikasi Rute & Layanan: Pelabuhan Asal $\rightarrow$ Pelabuhan Tujuan, Tipe Layanan (FCL / LCL), Ukuran Kontainer.
@@ -470,7 +470,7 @@ Sistem menyediakan 6 template cetak siap pakai berstandar industri dengan layout
 * **File View:** `resources/views/pdf/billing_mpn.blade.php`
 * **Route:** `GET /print/shipments/{id}/billing`
 * **Struktur Template:**
-  * Header Kementerian Keuangan RI — Surat Setoran Pabean, Cukai, dan Pajak (SSPCP).
+  * Header Kementerian Keuangan RI - Surat Setoran Pabean, Cukai, dan Pajak (SSPCP).
   * **Kotak Kode Billing Utama (15 Digit MPN G3)** dengan font tebal dan batas masa aktif kedaluwarsa billing.
   * Identitas Wajib Bayar (Importir), Kantor Penerbit Bea Cukai, Nomor Aju 26 digit.
   * Rincian Setoran Mata Anggaran: Akun 412111 (Bea Masuk), Akun 411123 (PPN Impor), Akun 411124 (PPh 22 Impor).
@@ -515,7 +515,7 @@ erDiagram
 
 2. **`roles` & `permissions`**
    * `id`: UUID (Primary Key)
-   * `code`: VARCHAR(50) (Unique Index) — cth: `R-DOC`, `document.create`
+   * `code`: VARCHAR(50) (Unique Index) - cth: `R-DOC`, `document.create`
    * `name`, `module`, `description`: VARCHAR/TEXT
    * `deleted_at`: TIMESTAMP (SoftDeletes)
 
@@ -532,7 +532,7 @@ erDiagram
 
 4. **`shipping_vendors`**
    * `id`: UUID (Primary Key)
-   * `code`: VARCHAR(30) (Unique Index) — cth: `MAERSK`, `ONE`, `EVERGREEN`
+   * `code`: VARCHAR(30) (Unique Index) - cth: `MAERSK`, `ONE`, `EVERGREEN`
    * `name`: VARCHAR(150)
    * `email`: VARCHAR(150) (Untuk otomasi kirim permohonan invoice)
    * `phone`, `address`, `bank_account_info`: TEXT
@@ -541,7 +541,7 @@ erDiagram
 
 5. **`shipments` (Master Job Order)**
    * `id`: UUID (Primary Key)
-   * `shipment_number`: VARCHAR(50) (Unique Index) — cth: `SHP-202610-0001`
+   * `shipment_number`: VARCHAR(50) (Unique Index) - cth: `SHP-202610-0001`
    * `client_id`: UUID (FK ke `clients.id`)
    * `shipping_vendor_id`: UUID (FK ke `shipping_vendors.id`, nullable)
    * `created_by_user_id`: UUID (FK ke `users.id`)
@@ -600,7 +600,7 @@ erDiagram
 
 9. **`client_invoices` (Invoice Penagihan Klien P19)**
    * `id`: UUID (Primary Key)
-   * `invoice_number`: VARCHAR(50) (Unique Index) — cth: `INV-202610-0001`
+   * `invoice_number`: VARCHAR(50) (Unique Index) - cth: `INV-202610-0001`
    * `shipment_id`: UUID (FK ke `shipments.id`)
    * `client_id`: UUID (FK ke `clients.id`)
    * `invoice_date`: DATE
@@ -616,7 +616,7 @@ erDiagram
 
 10. **`quotations` (Surat Penawaran Harga Forwarder & PPJK)**
     * `id`: UUID (Primary Key)
-    * `quotation_number`: VARCHAR(50) (Unique Index) — cth: `QUO-202610-0001`
+    * `quotation_number`: VARCHAR(50) (Unique Index) - cth: `QUO-202610-0001`
     * `client_id`: UUID (FK ke `clients.id`)
     * `origin_port`, `destination_port`: VARCHAR(100)
     * `total_estimate`: DECIMAL(15,2)

@@ -133,7 +133,7 @@ class AccountingGovernanceController extends Controller implements HasMiddleware
     }
 
     /**
-     * Revaluasi / Penyesuaian Nilai Aset (Naik / Turun) — mendukung mode selisih (DELTA) & appraisal nilai wajar baru (APPRAISAL).
+     * Revaluasi / Penyesuaian Nilai Aset (Naik / Turun) - mendukung mode selisih (DELTA) & appraisal nilai wajar baru (APPRAISAL).
      */
     public function storeValuation(Request $request)
     {
@@ -375,7 +375,7 @@ class AccountingGovernanceController extends Controller implements HasMiddleware
             'created_by_user_id' => $request->user()?->id,
         ]);
 
-        return back()->with('success', "Annual Budget {$validated['budget_year']} ({$validated['division']} — {$validated['cost_center_name']}) berhasil disimpan.");
+        return back()->with('success', "Annual Budget {$validated['budget_year']} ({$validated['division']} - {$validated['cost_center_name']}) berhasil disimpan.");
     }
 
     public function updateBudgetRealization(Request $request, string $id)

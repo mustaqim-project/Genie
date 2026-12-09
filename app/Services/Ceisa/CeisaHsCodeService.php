@@ -168,7 +168,7 @@ class CeisaHsCodeService
             ], $data);
         }
 
-        // 3. Panggil API CEISA 4.0 Open API Live Gateway (/tarif-hs) — hanya saat mode Live aktif & diizinkan
+        // 3. Panggil API CEISA 4.0 Open API Live Gateway (/tarif-hs) - hanya saat mode Live aktif & diizinkan
         if ($allowRemoteSync && !$this->client->isMockMode()) {
             try {
                 $liveHs = app(CeisaBtkiTariffSyncService::class)->syncFromCeisaApi($cleanCode);
@@ -1399,7 +1399,7 @@ class CeisaHsCodeService
             : null;
 
         if ($isBC20) {
-            // BC 2.0 PIB Builder — prioritaskan data nyata Client, Container, & Shipment tanpa dummy hardcoded
+            // BC 2.0 PIB Builder - prioritaskan data nyata Client, Container, & Shipment tanpa dummy hardcoded
             $client = $shipment->client;
             $invDoc = $shipment->documents()->where('jenis_dokumen', 'INVOICE')->first();
             $input = array_merge([
@@ -1500,7 +1500,7 @@ class CeisaHsCodeService
             $localName = $input['importir_nama'];
             $localNpwp = $input['importir_npwp'];
         } else {
-            // BC 3.0 PEB Builder — prioritaskan data nyata Eksportir, Container, & Shipment tanpa dummy hardcoded
+            // BC 3.0 PEB Builder - prioritaskan data nyata Eksportir, Container, & Shipment tanpa dummy hardcoded
             $client = $shipment->client;
             $input = array_merge([
                 'nomor_aju' => $nomorAju,

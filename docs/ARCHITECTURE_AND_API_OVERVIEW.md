@@ -1,4 +1,4 @@
-# GENIE ERP — Architecture, Authorization Policies & API/MCP Overview
+# GENIE ERP - Architecture, Authorization Policies & API/MCP Overview
 
 > Generated from verified codebase inspection (`PHP 8.3`, `Laravel 13.8`, `PHPUnit 12.5`).
 
@@ -9,22 +9,22 @@
 To keep domain controllers and extraction engines cohesive and testable, large modules are organized into dedicated sub-namespaces and controller traits while preserving full backwards compatibility:
 
 ### A. Shipment Document Extraction & OCR Engine (`app/Services/Shipment/`)
-- `DocumentExtractionService.php` — Orchestrator (`extractFromDocumentsAuto`, `extractFromDocuments`, `extractSingleDocumentSummary`) supporting 100% offline Rule Engine (`RULE_ENGINE_NO_AI`) and optional `auto` AI fallback.
-- `Extraction/ExtractsPdfTextAndOcrTrait.php` — Multi-backend text/PDF parser (`smalot/pdfparser`, `pdftotext`, pure-PHP raw/encrypted stream extractor, GD image preprocessing + WinRT/Tesseract local OCR, and AI PDF page rendering).
-- `Extraction/DetectsPartiesAndTransportTrait.php` — Importer/Exporter party detection, shipping line/vendor resolver, B/L & Invoice header detection, vessel/voyage/flag resolution, port & customs office (`kode_kantor`) mapping, and container extraction.
-- `Extraction/ParsesCargoAndCommercialTrait.php` — Localized numbers, weights & packaging, commercial values/incoterms, structured Invoice/Packing List tables (`parseGenericStructuredRows`, unnumbered fallback, client HS dictionary), ISO 6346 container checksum validation, and unit normalization.
-- `Extraction/ExtractsBundleAndCooTrait.php` — Bundle sectioning & classification (`classifyBundleFile`), ZIP/image bundle expansion, COO metadata extraction & enrichment, cross-validation, and duplicate B/L lookup.
+- `DocumentExtractionService.php` - Orchestrator (`extractFromDocumentsAuto`, `extractFromDocuments`, `extractSingleDocumentSummary`) supporting 100% offline Rule Engine (`RULE_ENGINE_NO_AI`) and optional `auto` AI fallback.
+- `Extraction/ExtractsPdfTextAndOcrTrait.php` - Multi-backend text/PDF parser (`smalot/pdfparser`, `pdftotext`, pure-PHP raw/encrypted stream extractor, GD image preprocessing + WinRT/Tesseract local OCR, and AI PDF page rendering).
+- `Extraction/DetectsPartiesAndTransportTrait.php` - Importer/Exporter party detection, shipping line/vendor resolver, B/L & Invoice header detection, vessel/voyage/flag resolution, port & customs office (`kode_kantor`) mapping, and container extraction.
+- `Extraction/ParsesCargoAndCommercialTrait.php` - Localized numbers, weights & packaging, commercial values/incoterms, structured Invoice/Packing List tables (`parseGenericStructuredRows`, unnumbered fallback, client HS dictionary), ISO 6346 container checksum validation, and unit normalization.
+- `Extraction/ExtractsBundleAndCooTrait.php` - Bundle sectioning & classification (`classifyBundleFile`), ZIP/image bundle expansion, COO metadata extraction & enrichment, cross-validation, and duplicate B/L lookup.
 
 ### B. CEISA 4.0 Data Registries (`app/Services/Ceisa/Data/`)
-- `BtkiMasterTariffRegistry.php` — Static BTKI 2022 tariff registry (`PMK No. 26/PMK.010/2022`), consumed via `CeisaBtkiTariffSyncService::getBtkiMasterTariffRegistry()`.
-- `HsCodeKnowledgeBase.php` — Built-in HS Code & Lartas document requirement knowledge base, consumed via `CeisaHsCodeService`.
+- `BtkiMasterTariffRegistry.php` - Static BTKI 2022 tariff registry (`PMK No. 26/PMK.010/2022`), consumed via `CeisaBtkiTariffSyncService::getBtkiMasterTariffRegistry()`.
+- `HsCodeKnowledgeBase.php` - Built-in HS Code & Lartas document requirement knowledge base, consumed via `CeisaHsCodeService`.
 
 ### C. Controller Concerns (`app/Http/Controllers/Concerns/`)
-- `HandlesCustomsWizardSharedTrait.php` — Shared Import/Export customs file classifier (`classifyFileForCustoms`), AI readiness options, storage disk resolution, extraction file path discovery, and payload replacement guards for `BC20Controller` and `BC30Controller`.
-- `HandlesBc20WizardTrait.php` — BC 2.0 (PIB) wizard sync payload builder, editability guard, preview/doc linking, persistent extraction sync, reference options, and wizard state merge.
-- `HandlesBc30WizardTrait.php` — BC 3.0 (PEB) wizard sync payload builder, preview/doc linking, persistent extraction sync, reference options, and wizard state merge.
-- `HandlesHrmPayrollTrait.php` — Payroll batch generation (TER PMK 168/2023 + December Article 17 reconciliation + BPJS caps + Kasbon/Overtime/Saturday/Late rules), approval, GL disbursement, and payslip printing.
-- `HandlesHrmImportExportTrait.php` — Employee CSV export/template/import, Attendance CSV export/monthly recap/template/import, and Payroll Excel/Bank transfer CSV exports.
+- `HandlesCustomsWizardSharedTrait.php` - Shared Import/Export customs file classifier (`classifyFileForCustoms`), AI readiness options, storage disk resolution, extraction file path discovery, and payload replacement guards for `BC20Controller` and `BC30Controller`.
+- `HandlesBc20WizardTrait.php` - BC 2.0 (PIB) wizard sync payload builder, editability guard, preview/doc linking, persistent extraction sync, reference options, and wizard state merge.
+- `HandlesBc30WizardTrait.php` - BC 3.0 (PEB) wizard sync payload builder, preview/doc linking, persistent extraction sync, reference options, and wizard state merge.
+- `HandlesHrmPayrollTrait.php` - Payroll batch generation (TER PMK 168/2023 + December Article 17 reconciliation + BPJS caps + Kasbon/Overtime/Saturday/Late rules), approval, GL disbursement, and payslip printing.
+- `HandlesHrmImportExportTrait.php` - Employee CSV export/template/import, Attendance CSV export/monthly recap/template/import, and Payroll Excel/Bank transfer CSV exports.
 
 ### D. Core Business Services (`app/Services/`)
 - **Finance & Accounting**: `Accounting\AccountingService`, `Accounting\EnterpriseFinanceService`, `Finance\BankReconciliationService`, `Finance\ProjectExpenseCollectorService`.
@@ -76,7 +76,7 @@ Protected by `mobile.api` Bearer auth, granular permission middleware, and `mobi
 ### C. WhatsApp Meta Cloud API Webhook (`/api/webhook/whatsapp`)
 - `GET /` (webhook verification) & `POST /` (inbound messages, rate-limited)
 
-### D. MCP Server — Dual Transport (HTTP/SSE `/api/mcp/*` & STDIO `php artisan mcp:serve`)
+### D. MCP Server - Dual Transport (HTTP/SSE `/api/mcp/*` & STDIO `php artisan mcp:serve`)
 Enforces Dual-Gate Authorization (Token Scopes + User RBAC) via `McpAuthorizationAndRpcService`, exposing **41 registered tools** (`McpToolRegistry`):
 1. **Customs & CEISA (11)**: `customs_parse_packing_list`, `customs_check_hs_code`, `customs_detect_shipment`, `customs_generate_declaration`, `customs_get_kurs_pajak`, `customs_check_ceisa_status`, `customs_audit_bc20`, `customs_audit_bc30`, `customs_manage_bc20`, `customs_manage_bc30`, `customs_match_product_hs` (+ aliases such as `manage_pib`, `manage_peb`, `match_product_hs`)
 2. **Operations, DO & Traffic (7)**: `shipment_list_projects`, `shipment_get_detail`, `shipment_create_project`, `shipment_update_status`, `do_manage_workflow`, `traffic_track_containers`, `traffic_assign_fleet`

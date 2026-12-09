@@ -1559,7 +1559,7 @@ window.bc20WizardManager = function bc20WizardManager() {
                         if (d.ppn !== undefined) this.barangForm.tarif_ppn = parseFloat(d.ppn);
                         if (d.pph !== undefined) this.barangForm.tarif_pph = parseFloat(d.pph);
                         this.barangForm.pernyataan_lartas = (d.has_lartas || d.is_lartas) ? 'LARTAS' : 'NON';
-                        this.barangForm.hs_info = 'BTKI: BM ' + (d.bm ?? 0) + '%, PPN ' + (d.ppn ?? 11) + '%, PPh ' + (d.pph ?? 2.5) + '% — ' + (d.lartas || 'Non-Lartas');
+                        this.barangForm.hs_info = 'BTKI: BM ' + (d.bm ?? 0) + '%, PPN ' + (d.ppn ?? 11) + '%, PPh ' + (d.pph ?? 2.5) + '% - ' + (d.lartas || 'Non-Lartas');
                         this.showToast('Tarif BTKI ' + (d.code || hs) + ' dimuat.');
                     } else {
                         this.showToast('Pos tarif tidak ditemukan di database BTKI.', 'warning');
@@ -2003,7 +2003,7 @@ window.bc20WizardManager = function bc20WizardManager() {
                 if (!res.ok || !data.success) throw new Error(data.message || 'Gagal menjalankan audit kepatuhan.');
                 if (data.compliance) this.compliance = data.compliance;
                 if (data.pungutan) this.pungutan = data.pungutan;
-                this.showToast('Audit CEISA selesai — Kesiapan: ' + (this.compliance.score ?? 0) + '%');
+                this.showToast('Audit CEISA selesai - Kesiapan: ' + (this.compliance.score ?? 0) + '%');
             } catch (err) {
                 this.showToast(err.message || 'Gagal menjalankan audit.', 'error');
             } finally {
@@ -2221,7 +2221,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
             <div class="flex items-center gap-3">
                 <i data-lucide="info" class="w-5 h-5 text-[#0284c7] shrink-0"></i>
                 <div>
-                    <strong class="font-bold text-sm">Data Hasil Tarikan CEISA 4.0 — Mode Penyesuaian Operasional &amp; DO</strong>
+                    <strong class="font-bold text-sm">Data Hasil Tarikan CEISA 4.0 - Mode Penyesuaian Operasional &amp; DO</strong>
                     <p class="text-[11px] text-sky-800 dark:text-sky-300 mt-0.5">Dokumen ini ditarik langsung dari CEISA DJBC. Anda dapat melengkapi rincian kontainer, kemasan, dokumen pelengkap, dan mengunggah berkas fisik untuk kebutuhan internal &amp; pengurusan Delivery Order (DO) di GENIE. Pengiriman ulang ke CEISA dinonaktifkan karena respon resmi telah terbit.</p>
                 </div>
             </div>
@@ -2359,7 +2359,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                             <div class="flex items-center gap-1.5 min-w-0 text-yellow-900 dark:text-yellow-200 truncate">
                                 <span class="w-2 h-2 rounded-xs bg-yellow-400 border border-yellow-600/50 shrink-0"></span>
                                 <template x-if="!pdfHasTextLayer">
-                                    <span class="truncate">PDF scan gambar (tanpa layer teks) — preview canvas aktif.</span>
+                                    <span class="truncate">PDF scan gambar (tanpa layer teks) - preview canvas aktif.</span>
                                 </template>
                                 <template x-if="pdfHasTextLayer && pdfHighlightEnabled && pdfHighlightCount > 0">
                                     <span class="truncate font-medium" x-text="'Sorotan Tab #' + activeStep + ': ' + pdfHighlightLabels.slice(0, 5).join(', ') + (pdfHighlightLabels.length > 5 ? ' +' + (pdfHighlightLabels.length - 5) + ' lagi' : '')"></span>

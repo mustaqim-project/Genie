@@ -1,4 +1,4 @@
-# Progress — Core Architecture Explorer (Gen 2 replacement)
+# Progress - Core Architecture Explorer (Gen 2 replacement)
 
 Last visited: 2026-11-12T15:35:15Z
 

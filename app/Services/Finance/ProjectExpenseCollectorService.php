@@ -135,7 +135,7 @@ class ProjectExpenseCollectorService
             $catLabel = ShipmentOperationCost::CATEGORIES[$cat] ?? $cat;
             $descParts = array_filter([
                 $catLabel,
-                $oc->vendor_name ? "— {$oc->vendor_name}" : null,
+                $oc->vendor_name ? "- {$oc->vendor_name}" : null,
                 $oc->invoice_number ? "(Ref: {$oc->invoice_number})" : null,
             ]);
             $isTrucking = $cat === 'TRUCKING';
@@ -262,7 +262,7 @@ class ProjectExpenseCollectorService
                 'TRUCKING' => 'TRUCKING',
                 default => 'JASA_PPJK',
             };
-            $accLabel = $ci->account?->name ? " — {$ci->account->name}" : '';
+            $accLabel = $ci->account?->name ? " - {$ci->account->name}" : '';
 
             $addExpense([
                 'uid' => 'costitem_' . $ci->id,

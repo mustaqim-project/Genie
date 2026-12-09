@@ -202,12 +202,26 @@
 
         $lartasFlag = strtoupper((string) ($pbRow['pernyataanLartas'] ?? ''));
         $isLartas = $lartasFlag === 'Y' || (bool) ($si?->has_lartas ?? false);
+        $originCode = strtoupper(trim((string) ($pbRow['kodeNegaraAsal'] ?? ($pbRow['negara_asal'] ?? $defaultNegara))));
         $col33Item = array_merge($pbRow ?? [], [
             'pernyataanLartas' => $isLartas ? 'Y' : ($pbRow['pernyataanLartas'] ?? 'T'),
+            'kodeNegaraAsal' => $originCode,
             'hs_legal_basis' => $si?->hs_legal_basis ?? '',
         ]);
         $keterangan33 = \App\Services\Ceisa\DocumentBC20Service::resolveDefaultColumn33($col33Item, $pdfDokumenForCol33);
-        $hasAcfta = str_contains(strtoupper($keterangan33), 'ACFTA') || str_contains(strtoupper($keterangan33), 'FORM E');
+        $upperKet33 = strtoupper($keterangan33);
+        $hasAcfta = str_contains($upperKet33, 'PREFERENSI')
+            || str_contains($upperKet33, 'FASILITAS')
+            || str_contains($upperKet33, 'ACFTA')
+            || str_contains($upperKet33, 'ATIGA')
+            || str_contains($upperKet33, 'AKFTA')
+            || str_contains($upperKet33, 'IJEPA')
+            || str_contains($upperKet33, 'AJCEP')
+            || str_contains($upperKet33, 'AANZFTA')
+            || str_contains($upperKet33, 'AIFTA')
+            || str_contains($upperKet33, 'RCEP')
+            || str_contains($upperKet33, 'KITE')
+            || str_contains($upperKet33, 'FORM ');
         $kondisiRaw = strtoupper(trim((string) ($pbRow['kodeKondisiBarang'] ?? '1')));
         $kondisiLabel = match ($kondisiRaw) {
             '3', 'BUKAN BARU', 'BEKAS' => 'BUKAN BARU',
@@ -488,7 +502,7 @@
 
 @if(empty($isPdf))
 <div class="screen-shell">
-    <!-- Print Control Bar (Screen Preview Only — Tidak Pernah Dirender ke File PDF) -->
+    <!-- Print Control Bar (Screen Preview Only - Tidak Pernah Dirender ke File PDF) -->
     <div class="no-print" style="background: #0f172a; color: white; padding: 10px 16px; margin-bottom: 12px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; gap: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.15);">
         <div>
             <strong style="font-size: 11pt; color: #38bdf8;">Pratinjau Dokumen BC 2.0 (Pemberitahuan Impor Barang)</strong>

@@ -33,7 +33,7 @@
 ## 1. VISI PRODUK & RINGKASAN SOLUSI
 
 **Visi Produk:**  
-Menjadikan **GENIE (PATS_CEISA)** sebagai platform *Autonomous Enterprise Logistics & Customs Operating System* paling andal di Indonesia—menghubungkan seluruh rantai operasional forwarder, kepabeanan CEISA 4.0 DJBC, pelayaran, pergudangan TPS, keuangan berpasangan, perpajakan mutakhir, serta portal transparansi klien dalam satu arsitektur mandiri berstandar korporat dunia.
+Menjadikan **GENIE (PATS_CEISA)** sebagai platform *Autonomous Enterprise Logistics & Customs Operating System* paling andal di Indonesia-menghubungkan seluruh rantai operasional forwarder, kepabeanan CEISA 4.0 DJBC, pelayaran, pergudangan TPS, keuangan berpasangan, perpajakan mutakhir, serta portal transparansi klien dalam satu arsitektur mandiri berstandar korporat dunia.
 
 **Ringkasan Solusi v2.0:**  
 Sistem menyempurnakan fondasi yang ada dengan menyelesaikan 28 temuan audit teknis:
@@ -195,4 +195,4 @@ Sistem GENIE menerapkan pedoman desain **Apple Human Interface Guidelines (HIG)*
 
 ---
 *Dokumen Persyaratan Produk (PRD) ini disahkan sebagai cetak biru rekayasa perangkat lunak sistem GENIE ERP v2.0.*  
-*PT Agung Trans Solusindo & Cooca.id — All Rights Reserved © 2026.*
+*PT Agung Trans Solusindo & Cooca.id - All Rights Reserved © 2026.*

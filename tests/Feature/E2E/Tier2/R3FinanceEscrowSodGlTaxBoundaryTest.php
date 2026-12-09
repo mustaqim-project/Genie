@@ -35,7 +35,7 @@ use Illuminate\Support\Str;
 use Tests\Feature\E2E\E2ETestCase;
 
 /**
- * E2E Tier 2 (Boundary, Corner & Negative) — R3.1..R3.8 (40 tests):
+ * E2E Tier 2 (Boundary, Corner & Negative) - R3.1..R3.8 (40 tests):
  * Pre-Funding Escrow Gate (BR-05), AP SoD > Rp 10M (BR-01), P19 Actual-Cost Invoicing,
  * P&L Query Fix (amount & jenis_layanan), PPN 1.1% PMK 71/2022 (BR-07), Double-Entry GL,
  * Accounting Period Reopen & Equity Fallback (BR-12), Annual PPh 21 & Form 1721-A1 (BR-08).
@@ -96,7 +96,7 @@ class R3FinanceEscrowSodGlTaxBoundaryTest extends E2ETestCase
     }
 
     // =========================================================================
-    // Feature 16 — R3.1: Pre-Funding Escrow Gate (BR-05)
+    // Feature 16 - R3.1: Pre-Funding Escrow Gate (BR-05)
     // =========================================================================
 
     /**
@@ -355,7 +355,7 @@ class R3FinanceEscrowSodGlTaxBoundaryTest extends E2ETestCase
     }
 
     // =========================================================================
-    // Feature 17 — R3.2: AP SoD > Rp 10 Juta (BR-01) & MCP Statuses
+    // Feature 17 - R3.2: AP SoD > Rp 10 Juta (BR-01) & MCP Statuses
     // =========================================================================
 
     /**
@@ -522,7 +522,7 @@ class R3FinanceEscrowSodGlTaxBoundaryTest extends E2ETestCase
     }
 
     // =========================================================================
-    // Feature 18 — R3.3: P19 Actual-Cost Invoicing & Settlement
+    // Feature 18 - R3.3: P19 Actual-Cost Invoicing & Settlement
     // =========================================================================
 
     /**
@@ -724,7 +724,7 @@ class R3FinanceEscrowSodGlTaxBoundaryTest extends E2ETestCase
     }
 
     // =========================================================================
-    // Feature 19 — R3.4: P&L Query Fix (amount & jenis_layanan)
+    // Feature 19 - R3.4: P&L Query Fix (amount & jenis_layanan)
     // =========================================================================
 
     /**
@@ -909,7 +909,7 @@ class R3FinanceEscrowSodGlTaxBoundaryTest extends E2ETestCase
     }
 
     // =========================================================================
-    // Feature 20 — R3.5: PPN 1.1% Consistency (PMK 71/2022 BR-07)
+    // Feature 20 - R3.5: PPN 1.1% Consistency (PMK 71/2022 BR-07)
     // =========================================================================
 
     /**
@@ -1065,7 +1065,7 @@ class R3FinanceEscrowSodGlTaxBoundaryTest extends E2ETestCase
     }
 
     // =========================================================================
-    // Feature 21 — R3.6: Double-Entry GL Synchronization
+    // Feature 21 - R3.6: Double-Entry GL Synchronization
     // =========================================================================
 
     /**
@@ -1184,7 +1184,7 @@ class R3FinanceEscrowSodGlTaxBoundaryTest extends E2ETestCase
         $this->assertGreaterThanOrEqual(
             15000000.0,
             (float) $deposit->saldo_sisa,
-            'Deposit must never lose more than invoice sisa_tagihan_idr (5M) — excess 3M deduction must be rejected or capped.'
+            'Deposit must never lose more than invoice sisa_tagihan_idr (5M) - excess 3M deduction must be rejected or capped.'
         );
         $this->assertContains($res->getStatusCode(), [200, 302, 422]);
     }
@@ -1267,7 +1267,7 @@ class R3FinanceEscrowSodGlTaxBoundaryTest extends E2ETestCase
     }
 
     // =========================================================================
-    // Feature 22 — R3.7: Period Reopen & Equity Fallback Fix
+    // Feature 22 - R3.7: Period Reopen & Equity Fallback Fix
     // =========================================================================
 
     /**
@@ -1420,7 +1420,7 @@ class R3FinanceEscrowSodGlTaxBoundaryTest extends E2ETestCase
     }
 
     // =========================================================================
-    // Feature 23 — R3.8: Annual PPh 21 & Form 1721-A1 Fix (BR-08)
+    // Feature 23 - R3.8: Annual PPh 21 & Form 1721-A1 Fix (BR-08)
     // =========================================================================
 
     /**

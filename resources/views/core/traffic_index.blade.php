@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Tim Traffic & Lapangan — Penjaluran, Gate Out & POD')
+@section('title', 'Tim Traffic & Lapangan - Penjaluran, Gate Out & POD')
 
 @push('styles')
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
@@ -1299,7 +1299,7 @@ function openCostRecapModal(shipmentId, shipmentNumber, costs = [], vendorName =
     form.action = `/core/traffic/${shipmentId}/operation-costs`;
     
     const label = document.getElementById('cost_recap_shipment_label');
-    if (label) label.textContent = `Shipment No: ${shipmentNumber} — Rincian D/O, Behandle, Storage, LOLO & Trucking`;
+    if (label) label.textContent = `Shipment No: ${shipmentNumber} - Rincian D/O, Behandle, Storage, LOLO & Trucking`;
     
     const vendorInput = document.getElementById('cost_input_vendor_name');
     if (vendorInput) vendorInput.value = vendorName || '';
@@ -1452,7 +1452,7 @@ function openTrafficEmailModal(shipmentId, shipmentNumber, vesselName, clientEma
                 </span>
             </div>
             <div class="text-slate-600 dark:text-slate-300">
-                Nama Pengirim: <strong>{{ \App\Models\SystemSetting::get('email_traffic_from_name', 'PT Agung Trans Solusindo — Traffic') }}</strong> &bull; Reply-To: <span class="font-mono">{{ \App\Models\SystemSetting::get('email_traffic_reply_to', 'traffic@agungtranssolusindo.com') }}</span>
+                Nama Pengirim: <strong>{{ \App\Models\SystemSetting::get('email_traffic_from_name', 'PT Agung Trans Solusindo - Traffic') }}</strong> &bull; Reply-To: <span class="font-mono">{{ \App\Models\SystemSetting::get('email_traffic_reply_to', 'traffic@agungtranssolusindo.com') }}</span>
             </div>
         </div>
 

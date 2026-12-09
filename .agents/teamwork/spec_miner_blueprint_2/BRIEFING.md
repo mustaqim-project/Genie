@@ -1,4 +1,4 @@
-# BRIEFING — 2026-11-12T15:20:00Z
+# BRIEFING - 2026-11-12T15:20:00Z
 
 ## Mission
 Mine and document all requirements, feature specifications, architecture definitions, database schemas, validation rules, state machines, security protocols, and operational workflows across Phase 1 through Phase 4 for GENIE Export-Import Tracking, Bundle Intelligence, Inspection & CEISA 4.0 Automation.
@@ -35,7 +35,7 @@ Mine and document all requirements, feature specifications, architecture definit
 - Wrote full handoff report to `c:\laragon\www\GENIE\.agents\teamwork\spec_miner_blueprint_2\handoff.md`.
 
 ## Artifact Index
-- DISPATCH.md — Dispatch assignment and status check log
-- BRIEFING.md — Persistent working memory
-- progress.md — Liveness heartbeat (Status: Completed)
-- handoff.md — Comprehensive handoff report with 25 features, 20 edge cases, and 5-component findings
+- DISPATCH.md - Dispatch assignment and status check log
+- BRIEFING.md - Persistent working memory
+- progress.md - Liveness heartbeat (Status: Completed)
+- handoff.md - Comprehensive handoff report with 25 features, 20 edge cases, and 5-component findings

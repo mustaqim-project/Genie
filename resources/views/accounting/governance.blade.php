@@ -7,7 +7,7 @@
      x-data="{ tab: 'depreciation', editDeed: null, editSh: null, editBg: null }">
 
     <x-module-header
-        title="Accounting Governance — Depresiasi, Akta & Annual Budget"
+        title="Accounting Governance - Depresiasi, Akta & Annual Budget"
         subtitle="Penyusutan aset perusahaan berkala, histori Akta & Pemegang Saham, dan Manajemen Annual Budget terpisah."
         :breadcrumbs="[
             ['label' => 'Dashboard', 'url' => route('dashboard')],
@@ -175,7 +175,7 @@
                 @forelse($deeds as $d)
                     <div class="py-2.5 flex items-center justify-between gap-2">
                         <div>
-                            <div class="font-bold">{{ $d->deed_number }} — {{ $d->deed_title }}</div>
+                            <div class="font-bold">{{ $d->deed_number }} - {{ $d->deed_title }}</div>
                             <div class="text-[11px] text-slate-500">Notaris: {{ $d->notary_name }} • {{ $d->deed_date?->format('d/m/Y') }} • Modal Disetor: Rp {{ number_format((float) $d->paid_up_capital_idr, 0, ',', '.') }}</div>
                         </div>
                         <div class="flex items-center gap-1.5">

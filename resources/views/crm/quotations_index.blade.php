@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'CRM — Surat Penawaran Harga (Quotation) Forwarder & PPJK')
+@section('title', 'CRM - Surat Penawaran Harga (Quotation) Forwarder & PPJK')
 
 @section('content')
 <div class="w-full px-4 sm:px-6 lg:px-8 space-y-6 pt-4 pb-28 lg:pb-12" 
@@ -441,7 +441,7 @@
                     </span>
                 </div>
                 <div class="text-slate-600 dark:text-slate-300">
-                    Nama Pengirim: <strong>{{ \App\Models\SystemSetting::get('email_marketing_from_name', 'PT Agung Trans Solusindo — Marketing') }}</strong> &bull; Reply-To: <span class="font-mono">{{ \App\Models\SystemSetting::get('email_marketing_reply_to', 'marketing@agungtranssolusindo.com') }}</span>
+                    Nama Pengirim: <strong>{{ \App\Models\SystemSetting::get('email_marketing_from_name', 'PT Agung Trans Solusindo - Marketing') }}</strong> &bull; Reply-To: <span class="font-mono">{{ \App\Models\SystemSetting::get('email_marketing_reply_to', 'marketing@agungtranssolusindo.com') }}</span>
                 </div>
             </div>
 
@@ -557,8 +557,8 @@
             <div>
                 <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Jenis Layanan Kepabeanan</label>
                 <select name="jenis_layanan" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white">
-                    <option value="IMPORT_BC20">Impor — BC 2.0 (PIB)</option>
-                    <option value="EKSPORT_BC30">Ekspor — BC 3.0 (PEB)</option>
+                    <option value="IMPORT_BC20">Impor - BC 2.0 (PIB)</option>
+                    <option value="EKSPORT_BC30">Ekspor - BC 3.0 (PEB)</option>
                 </select>
             </div>
             <div class="pt-3 border-t border-slate-100 dark:border-white/10 flex items-center justify-end gap-2">

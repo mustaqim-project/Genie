@@ -80,7 +80,7 @@
                             @endif
                         </td>
                         <td class="px-4 py-3 font-mono text-[11px]">{{ $acc->type }}</td>
-                        <td class="px-4 py-3 text-slate-500 font-mono text-[11px]">{{ $acc->parent ? $acc->parent->code . ' — ' . $acc->parent->name : '-' }}</td>
+                        <td class="px-4 py-3 text-slate-500 font-mono text-[11px]">{{ $acc->parent ? $acc->parent->code . ' - ' . $acc->parent->name : '-' }}</td>
                         <td class="px-4 py-3 text-center font-mono tabular-nums">{{ $acc->journal_lines_count }} / {{ $acc->master_cost_items_count }}</td>
                         <td class="px-4 py-3 text-center">
                             <span class="inline-flex px-2 py-0.5 rounded-full text-[11px] font-bold {{ ($acc->is_active ?? true) ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600' }}">
@@ -147,7 +147,7 @@
                 <select name="parent_id" class="input-apple !h-9 !text-xs w-full">
                     <option value="">-- Tanpa Akun Induk --</option>
                     @foreach($parentOptions as $po)
-                        <option value="{{ $po->id }}">{{ $po->code }} — {{ $po->name }}</option>
+                        <option value="{{ $po->id }}">{{ $po->code }} - {{ $po->name }}</option>
                     @endforeach
                 </select>
                 <input type="text" name="description" placeholder="Keterangan fungsi akun (opsional)" class="input-apple !h-9 !text-xs w-full">
@@ -184,7 +184,7 @@
                 <select name="parent_id" x-model="editCoa.parent_id" class="input-apple !h-9 !text-xs w-full">
                     <option value="">-- Tanpa Akun Induk --</option>
                     @foreach($parentOptions as $po)
-                        <option value="{{ $po->id }}">{{ $po->code }} — {{ $po->name }}</option>
+                        <option value="{{ $po->id }}">{{ $po->code }} - {{ $po->name }}</option>
                     @endforeach
                 </select>
                 <input type="text" name="description" x-model="editCoa.description" class="input-apple !h-9 !text-xs w-full">

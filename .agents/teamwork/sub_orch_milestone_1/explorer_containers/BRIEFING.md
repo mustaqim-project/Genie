@@ -1,4 +1,4 @@
-# BRIEFING — 2026-11-12T16:25:00Z
+# BRIEFING - 2026-11-12T16:25:00Z
 
 ## Mission
 Investigate Multi-Container Normalization & ISO 6346 Checksum Validation for Milestone 1, producing a detailed architecture and migration plan.
@@ -12,7 +12,7 @@ Investigate Multi-Container Normalization & ISO 6346 Checksum Validation for Mil
 - Milestone: Milestone 1 - Multi-Container Normalization & ISO 6346 Checksum
 
 ## 🔒 Key Constraints
-- Read-only investigation — do NOT implement application code
+- Read-only investigation - do NOT implement application code
 - Output report in 5-component handoff format to handoff.md in state folder
 - Guarantee 100% backward compatibility for single-string views and legacy data
 
@@ -46,7 +46,7 @@ Investigate Multi-Container Normalization & ISO 6346 Checksum Validation for Mil
 - ISO 6346 remainder 10 is mapped to check digit 0 ($R \pmod{10}$).
 
 ## Artifact Index
-- DISPATCH.md — Dispatch log
-- BRIEFING.md — Persistent context & state
-- progress.md — Liveness heartbeat
-- handoff.md — Final investigation report
+- DISPATCH.md - Dispatch log
+- BRIEFING.md - Persistent context & state
+- progress.md - Liveness heartbeat
+- handoff.md - Final investigation report

@@ -641,8 +641,8 @@ class LiveRadarTrackingService
             $reportedSpeed = null;
             $remainingNm = round($distNm * (1 - ($progressPct / 100)));
             $source = ($aisProvider !== 'openwaters' && $aisKey !== '')
-                ? 'Estimated (Port Coordinate & Schedule Model — Sinyal AIS kapal tidak ditemukan)'
-                : 'Estimated (Port Coordinate & Schedule Model — Sinyal Open AIS belum merespons)';
+                ? 'Estimated (Port Coordinate & Schedule Model - Sinyal AIS kapal tidak ditemukan)'
+                : 'Estimated (Port Coordinate & Schedule Model - Sinyal Open AIS belum merespons)';
             $isEstimated = true;
         }
 
@@ -1089,7 +1089,7 @@ class LiveRadarTrackingService
 
     /**
      * Query AIS maritim live gratis via AISStream.io WebSocket (wss://stream.aisstream.io/v0/stream)
-     * Tanpa paket Node/composer tambahan — memakai RFC 6455 lightweight TLS WebSocket client bawaan PHP.
+     * Tanpa paket Node/composer tambahan - memakai RFC 6455 lightweight TLS WebSocket client bawaan PHP.
      *
      * @param  array{vessel_name: string, clean_name: string, imo: ?string, mmsi: ?string}  $identifiers
      */

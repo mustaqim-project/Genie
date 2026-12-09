@@ -19,14 +19,14 @@ use Illuminate\Support\Facades\Schema;
 use Tests\Feature\E2E\E2ETestCase;
 
 /**
- * E2E Tier 2 (Boundary, Corner & Negative) — R2.7, R2.8, R2.9:
+ * E2E Tier 2 (Boundary, Corner & Negative) - R2.7, R2.8, R2.9:
  * Gate-Out & Behandle Boundaries, Demurrage Dedup & Timeout Resilience,
  * Geofencing 200m, Discount Approval >10% & Empty Report Boundaries.
  */
 class R2PortRadarUiBoundaryTest extends E2ETestCase
 {
     // =========================================================================
-    // Feature 24 — R2.7 Boundaries
+    // Feature 24 - R2.7 Boundaries
     // =========================================================================
 
     /**
@@ -171,7 +171,7 @@ class R2PortRadarUiBoundaryTest extends E2ETestCase
     }
 
     // =========================================================================
-    // Feature 25 — R2.8 Boundaries
+    // Feature 25 - R2.8 Boundaries
     // =========================================================================
 
     /**
@@ -342,7 +342,7 @@ class R2PortRadarUiBoundaryTest extends E2ETestCase
     }
 
     // =========================================================================
-    // Feature 26 — R2.9 Boundaries
+    // Feature 26 - R2.9 Boundaries
     // =========================================================================
 
     /**

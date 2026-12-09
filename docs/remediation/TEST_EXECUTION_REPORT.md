@@ -1,11 +1,11 @@
-# GENIE ERP v2.0 — TEST EXECUTION & VERIFICATION REPORT
+# GENIE ERP v2.0 - TEST EXECUTION & VERIFICATION REPORT
 
 **Project:** PATS_CEISA / GENIE ERP v2.0  
 **Environment:** Local Enterprise Node (`c:\laragon\www\GENIE`)  
 **PHP / Framework:** PHP 8.3.28 / Laravel 13.20.0  
 **Test Engine:** PHPUnit 12.x (`12.5.31`) / PowerShell Verification Suite  
 **Baseline Execution Date:** 16 November 2026 (subset 5 file); **Full Non-E2E Execution & Sync:** 30 November 2026  
-**Status:** M1–M5 VERIFIED (`R4.1`, `R4.2`, `R4.3` — 49/49 Non-E2E Files, 244/244 Tests, 1,977 Assertions, 0 Failures, 0 Errors, 0 `DatabaseTransactions`)  
+**Status:** M1–M5 VERIFIED (`R4.1`, `R4.2`, `R4.3` - 49/49 Non-E2E Files, 244/244 Tests, 1,977 Assertions, 0 Failures, 0 Errors, 0 `DatabaseTransactions`)  
 **Deliverable Document:** `docs/remediation/TEST_EXECUTION_REPORT.md`  
 
 ---
@@ -109,7 +109,7 @@ System Alignment: Verified against BRD, PRD, FSD, and Risk Management specificat
 
 Catatan integritas: Eksekusi pada 16 November 2026 di bawah ini hanya mencakup **subset 5 file test** dari total **49 file non-E2E `*Test.php`** (`48` file diverifikasi M5 + `1` file ke-49 `tests/Feature/MobileApiAndMcpEnterpriseTest.php` yang ditambahkan oleh sesi eksternal konkuren `fb92573e-...`, ditambah `18` file E2E pada `tests/Feature/E2E/`). Selain itu, `AccountingAndTaxFeatureTest.php` menguji helper statis `TaxTerCalculatorService::calculateArticle17AnnualTax()`, sedangkan bug runtime `AnnualTaxReconciliationService::reconcileEmployee()` (Form 1721-A1) baru diremediasi pada Milestone M3 (`R3.8`).
 
-### 3.1 Subset Historis (16 November 2026 — 5 dari 49 File Non-E2E)
+### 3.1 Subset Historis (16 November 2026 - 5 dari 49 File Non-E2E)
 
 | Test Suite File | Domain / Cakupan Aktual | Tests | Assertions | Status Historis | Exit Code |
 |---|---|:---:|:---:|:---:|:---:|
@@ -120,16 +120,16 @@ Catatan integritas: Eksekusi pada 16 November 2026 di bawah ini hanya mencakup *
 | `tests/Feature/CrmTest.php` | CRM Lifecycle & Prospect Pipelines | 3 | 8 | **PASSED** | 0 |
 | **SUBSET TOTAL (5/49 File)** | **Cakupan Parsial 16 Nov (Bukan Total Keseluruhan Repo)** | **22 (Subset)** | **98 (Subset)** | **HISTORICAL SUBSET** | **0** |
 
-### 3.2 Hasil Eksekusi Penuh 49 Suite Non-E2E (`R4.3` — Verified 30 November 2026)
+### 3.2 Hasil Eksekusi Penuh 49 Suite Non-E2E (`R4.3` - Verified 30 November 2026)
 
 Eksekusi penuh seluruh non-E2E PHPUnit suite (`tests/Unit` + `tests/Feature` dengan eksklusi `tests/Feature/E2E`) pada konfigurasi terisolasi SQLite `:memory:` (`--do-not-cache-result`, PHP `8.3.28`, Laravel `13.20.0`, PHPUnit `12.5.31`) setelah konversi seluruh `6` suite `DatabaseTransactions` tersisa menjadi `RefreshDatabase` dan perbaikan fixture/kontrak pada `15` file test:
 
 | Cakupan Suite | Jumlah File | Tests | Passed | Failed | Errors | Skipped | Assertions | Durasi | Exit Code |
 |---|:---:|---:|---:|---:|---:|---:|---:|---:|:---:|
 | Seluruh non-E2E PHPUnit (`tests/Unit` [5] + `tests/Feature` non-E2E [44]) | **49 `*Test.php`** | **244** | **244** | **0** | **0** | **0** | **1,977** | **307.57s (`305,471 ms`)** | **0** |
-| — Rincian M5 Core Non-E2E (`48` files) | 48 `*Test.php` | 242 | 242 | 0 | 0 | 0 | 1,929 | 236.55s–275.99s | 0 |
-| — Sesi Eksternal Konkuren (`MobileApiAndMcpEnterpriseTest.php`) | 1 `*Test.php` | 2 | 2 | 0 | 0 | 0 | 48 | 6.97s | 0 |
-| E2E Requirement-Driven Suite (`tests/Feature/E2E`) | 18 `*Test.php` | — | — | — | — | — | — | — | Targeted `R4*` checks diverifikasi di M5; full E2E dijadwalkan di Milestone M6 |
+| - Rincian M5 Core Non-E2E (`48` files) | 48 `*Test.php` | 242 | 242 | 0 | 0 | 0 | 1,929 | 236.55s–275.99s | 0 |
+| - Sesi Eksternal Konkuren (`MobileApiAndMcpEnterpriseTest.php`) | 1 `*Test.php` | 2 | 2 | 0 | 0 | 0 | 48 | 6.97s | 0 |
+| E2E Requirement-Driven Suite (`tests/Feature/E2E`) | 18 `*Test.php` | - | - | - | - | - | - | - | Targeted `R4*` checks diverifikasi di M5; full E2E dijadwalkan di Milestone M6 |
 
 Catatan verifikasi `R4.3` & Caveats Jujur:
 - **Zero `DatabaseTransactions`:** `0` kemunculan trait `DatabaseTransactions` di seluruh file non-E2E (`tests/Unit` dan `tests/Feature` non-E2E).

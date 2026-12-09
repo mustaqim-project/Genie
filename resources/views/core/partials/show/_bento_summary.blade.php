@@ -10,7 +10,7 @@
                 <div class="flex flex-wrap items-center gap-2">
                     <span class="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
                         <i data-lucide="shield-check" class="w-4 h-4 {{ $clientKycComplete ? 'text-emerald-600' : 'text-amber-600' }}"></i>
-                        <span>Legalitas Customer (Step 1 — Paralel dengan PIB/PEB): {{ $shipment->client->name }}</span>
+                        <span>Legalitas Customer (Step 1 - Paralel dengan PIB/PEB): {{ $shipment->client->name }}</span>
                     </span>
                     <span class="px-2 py-0.5 rounded-full font-mono text-[11px] font-bold {{ $clientKycComplete ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-800' }}">
                         KYC {{ $shipment->client->kyc_status ?? ($clientKycComplete ? 'COMPLETE' : 'PENDING') }} ({{ $clientKycScore }}%)
@@ -289,7 +289,7 @@
                     @endif
                     <div class="px-3 py-2 rounded-xl bg-sky-50 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800/50 text-[11px] text-sky-800 dark:text-sky-300 font-medium text-center flex items-center justify-center gap-1.5">
                         <i data-lucide="lock" class="w-3.5 h-3.5 shrink-0"></i>
-                        <span>Mode Tarik Data Saja (Read-Only) aktif — Upload ke CEISA dinonaktifkan</span>
+                        <span>Mode Tarik Data Saja (Read-Only) aktif - Upload ke CEISA dinonaktifkan</span>
                     </div>
                 @elseif(!$shipment->ceisaDocument || $shipment->ceisaDocument->status === 'DRAFT')
                     @can('document.submit')

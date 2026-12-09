@@ -59,8 +59,8 @@ class DocumentReviewController extends Controller implements HasMiddleware
                 'left_fields' => [
                     ['label' => 'Nomor Pengajuan (AJU)', 'value' => $ceisa?->nomor_aju ?? $raw['nomorAju'] ?? 'DRAFT-' . $shipment->project_no],
                     ['label' => 'Nomor Proyek GENIE', 'value' => $shipment->project_no ?? '-'],
-                    ['label' => 'Kantor Pabean', 'value' => trim(($ceisa?->kode_kantor ?? '040300') . ' — ' . ($ceisa?->nama_kantor ?? 'KPU Bea dan Cukai Priok'))],
-                    ['label' => 'Jenis Dokumen', 'value' => $isExport ? 'BC 3.0 — Pemberitahuan Ekspor Barang (PEB)' : 'BC 2.0 — Pemberitahuan Impor Barang (PIB)'],
+                    ['label' => 'Kantor Pabean', 'value' => trim(($ceisa?->kode_kantor ?? '040300') . ' - ' . ($ceisa?->nama_kantor ?? 'KPU Bea dan Cukai Priok'))],
+                    ['label' => 'Jenis Dokumen', 'value' => $isExport ? 'BC 3.0 - Pemberitahuan Ekspor Barang (PEB)' : 'BC 2.0 - Pemberitahuan Impor Barang (PIB)'],
                 ],
                 'right_title' => 'Status & Prosedur',
                 'right_fields' => [
@@ -548,7 +548,7 @@ class DocumentReviewController extends Controller implements HasMiddleware
                 $emailCenter->compose($request->user(), $account, [
                     'to' => [$recipient],
                     'cc' => $ccList,
-                    'subject' => "[Approval Draft {$docKind}] {$shipment->project_no} — Mohon Review & Persetujuan",
+                    'subject' => "[Approval Draft {$docKind}] {$shipment->project_no} - Mohon Review & Persetujuan",
                     'body_html' => $bodyHtml,
                     'shipment_id' => $shipment->id,
                     'append_signature' => true,
@@ -702,7 +702,7 @@ class DocumentReviewController extends Controller implements HasMiddleware
                 $matchedHsCount++;
             }
 
-            $uraian = $ket !== '' ? "{$itemName} — {$ket}" : $itemName;
+            $uraian = $ket !== '' ? "{$itemName} - {$ket}" : $itemName;
             ShipmentItem::create([
                 'shipment_id' => $shipment->id,
                 'nomor_urut' => $nextUrut++,

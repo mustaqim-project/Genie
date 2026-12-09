@@ -30,7 +30,7 @@
     <meta name="apple-mobile-web-app-title" content="GENIE ERP">
     <meta name="theme-color" content="#ffffff">
     <link rel="manifest" href="{{ asset('manifest.json') }}">
-    <title>@yield('title', 'Admin Panel') — GENIE ERP | Freight Forwarding & PPJK Indonesia</title>
+    <title>@yield('title', 'Admin Panel') - GENIE ERP | Freight Forwarding & PPJK Indonesia</title>
 
     <!-- Design Token Architecture (Apple HIG & 3-Layer Design System) -->
     <link rel="stylesheet" href="{{ asset('css/design-tokens.css') }}">

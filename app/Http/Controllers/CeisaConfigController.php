@@ -181,7 +181,7 @@ class CeisaConfigController extends Controller implements HasMiddleware
 
             $msg = "Impor file HS Code selesai: {$result['inserted']} baru, {$result['updated']} diperbarui (Total DB: {$result['total_in_db']}).";
             if (!($result['has_tariff_columns'] ?? false)) {
-                $msg .= ' Catatan: File tidak memiliki kolom tarif BM/PPN/PPh — hanya uraian BTKI yang diperbarui; gunakan tombol Tarik Tarif Live CEISA atau unggah spreadsheet dengan kolom BM, PPN, PPh (dari INSW INTR).';
+                $msg .= ' Catatan: File tidak memiliki kolom tarif BM/PPN/PPh - hanya uraian BTKI yang diperbarui; gunakan tombol Tarik Tarif Live CEISA atau unggah spreadsheet dengan kolom BM, PPN, PPh (dari INSW INTR).';
             } else {
                 $msg .= " Sebanyak {$result['tariffs_updated']} pos tarif diperbarui nilai BM/PPN/PPh aktualnya.";
             }

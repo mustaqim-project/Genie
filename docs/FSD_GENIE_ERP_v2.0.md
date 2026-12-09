@@ -89,11 +89,11 @@ Untuk mengeliminasi risiko memori habis dan HTTP 504 Timeout saat mengekstrak pu
    * *Output:* Menyimpan koordinat kotak batas (*bounding box* `{x, y, w, h, page}`) ke tabel `import_fields` dan daftar item barang ke `import_items`.
 4. **`CrossDocumentValidationJob`**:
    * *Tugas:* Mengeksekusi service `CrossDocumentValidationService` untuk memverifikasi 10 aturan validasi silang (V01 s.d. V10):
-     - `V01`: Konsistensi Nomor B/L antar-dokumen (Invoice, Packing List, B/L) — *Blocking*.
-     - `V02`: Toleransi bobot kotor/koli Packing List vs B/L — *Warning*.
-     - `V03`: Sinkronisasi akumulasi total item terhadap header invoice — *Warning*.
-     - `V04`: Checksum digit kontainer ISO 6346 — *Warning*.
-     - `V05`: Validasi keabsahan 8-digit Pos Tarif HS Code BTKI 2022 — *Blocking*.
+     - `V01`: Konsistensi Nomor B/L antar-dokumen (Invoice, Packing List, B/L) - *Blocking*.
+     - `V02`: Toleransi bobot kotor/koli Packing List vs B/L - *Warning*.
+     - `V03`: Sinkronisasi akumulasi total item terhadap header invoice - *Warning*.
+     - `V04`: Checksum digit kontainer ISO 6346 - *Warning*.
+     - `V05`: Validasi keabsahan 8-digit Pos Tarif HS Code BTKI 2022 - *Blocking*.
 
 ---
 
@@ -435,4 +435,4 @@ Mencegah pengeluaran kas perusahaan untuk pembayaran billing pabean MPN G3 berni
 
 ---
 *Dokumen Spesifikasi Fungsional (FSD) ini disahkan sebagai pedoman implementasi kode bagi seluruh teknisi pengembang sistem GENIE ERP v2.0.*  
-*PT Agung Trans Solusindo & Cooca.id — All Rights Reserved © 2026.*
+*PT Agung Trans Solusindo & Cooca.id - All Rights Reserved © 2026.*

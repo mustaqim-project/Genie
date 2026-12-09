@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>403 Akses Dibatasi — GENIE ERP</title>
+    <title>403 Akses Dibatasi - GENIE ERP</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -62,7 +62,7 @@
         </div>
 
         <div class="inline-flex items-center space-x-1.5 px-3 py-1 rounded-full bg-rose-100 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800 text-[11px] font-bold tracking-normal mb-3">
-            <span>HTTP 403 — Akses Terbatas</span>
+            <span>HTTP 403 - Akses Terbatas</span>
         </div>
 
         <h1 class="text-2xl sm:text-3xl font-bold tracking-tight mb-2">
@@ -95,7 +95,7 @@
             </div>
 
             @if(app()->environment(['local', 'testing']) && \Illuminate\Support\Facades\Route::has('quick-login'))
-            <!-- Quick Switcher Demo (Jika Ingin Coba Sebagai Role Lain — Non-Produksi) -->
+            <!-- Quick Switcher Demo (Jika Ingin Coba Sebagai Role Lain - Non-Produksi) -->
             <div class="mb-6 p-4 rounded-2xl bg-sky-50 dark:bg-sky-950/30 border border-sky-200/60 dark:border-sky-800/40 text-left">
                 <div class="text-[11px] font-bold text-sky-800 dark:text-sky-300 mb-2 flex items-center space-x-1.5">
                     <i data-lucide="arrow-left-right" class="w-3.5 h-3.5 text-[#0284c7]"></i>

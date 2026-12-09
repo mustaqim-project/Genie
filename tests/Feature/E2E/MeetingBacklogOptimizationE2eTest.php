@@ -206,7 +206,7 @@ class MeetingBacklogOptimizationE2eTest extends TestCase
         ]);
         $this->get(route('core.document.review', $pebShipment->id))
             ->assertOk()
-            ->assertSee('PEMBERITAHUAN EKSPOR BARANG (PEB) — BC 3.0')
+            ->assertSee('PEMBERITAHUAN EKSPOR BARANG (PEB) - BC 3.0')
             ->assertSee('Indonesian Arabica Green Coffee Beans');
 
         $this->post("/portal/track/{$shipment->portal_token}/review/approve", ['signer_name' => 'Budi Santoso'])->assertRedirect();

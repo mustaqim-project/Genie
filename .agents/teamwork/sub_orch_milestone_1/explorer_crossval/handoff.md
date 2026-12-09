@@ -1,6 +1,6 @@
 # Handoff Report: Cross-Document Validation Engine Integration (Rules V01–V07)
 
-- **Milestone**: Milestone 1 — Foundation, Multi-Container Normalization & Workflow Separation
+- **Milestone**: Milestone 1 - Foundation, Multi-Container Normalization & Workflow Separation
 - **Component**: Cross-Document Validation Engine Integration (Rules V01–V07) & 5-Status Categorization Engine
 - **Investigator**: Teamwork Explorer (`sub_orch_milestone_1/explorer_crossval`)
 - **Date**: 2026-11-12T17:30:00Z

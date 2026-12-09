@@ -449,7 +449,7 @@
                         <div class="text-xs">
                             <span class="font-bold text-slate-900 flex items-center gap-1.5">
                                 <i data-lucide="lock" class="w-3.5 h-3.5 text-[#0284c7] shrink-0"></i>
-                                <span>Mode Tarik Data Saja (Read-Only — Jangan Kirim Data ke CEISA)</span>
+                                <span>Mode Tarik Data Saja (Read-Only - Jangan Kirim Data ke CEISA)</span>
                             </span>
                             <span class="text-[11px] text-slate-600 block mt-0.5">
                                 Jika aktif, Genie memblokir seluruh pengiriman/submit dokumen (<code class="font-mono bg-white dark:bg-[#1C1C1E] px-1 rounded">POST /document</code>) ke server CEISA dan hanya mengizinkan penarikan data (<code class="font-mono bg-white dark:bg-[#1C1C1E] px-1 rounded">GET /status</code>, <code class="font-mono bg-white dark:bg-[#1C1C1E] px-1 rounded">/kurs</code>, <code class="font-mono bg-white dark:bg-[#1C1C1E] px-1 rounded">/tarif-hs</code>).
@@ -470,7 +470,7 @@
                             <label class="block font-sans font-semibold text-slate-700 mb-1">API Key Header (<code class="text-[#0284c7]">beacukai-api-key</code>)</label>
                             <input type="password" name="ceisa_api_key"
                                    value="" autocomplete="new-password"
-                                   placeholder="{{ !empty($secretStatus['ceisa_api_key']) ? '•••••••• (Sudah tersimpan — kosongkan jika tidak diubah)' : 'Masukkan API Key CEISA 4.0' }}"
+                                   placeholder="{{ !empty($secretStatus['ceisa_api_key']) ? '•••••••• (Sudah tersimpan - kosongkan jika tidak diubah)' : 'Masukkan API Key CEISA 4.0' }}"
                                    class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold text-slate-800 focus:ring-2 focus:ring-[#0284c7]">
                         </div>
                         <div>
@@ -498,7 +498,7 @@
                             <label class="block font-sans font-semibold text-slate-700 mb-1">Password Akun API DJBC</label>
                             <input type="password" name="ceisa_password"
                                    value="" autocomplete="new-password"
-                                   placeholder="{{ !empty($secretStatus['ceisa_password']) ? '•••••••• (Sudah tersimpan — kosongkan jika tidak diubah)' : 'Masukkan password akun DJBC' }}"
+                                   placeholder="{{ !empty($secretStatus['ceisa_password']) ? '•••••••• (Sudah tersimpan - kosongkan jika tidak diubah)' : 'Masukkan password akun DJBC' }}"
                                    class="w-full px-3 py-2 rounded-xl border border-slate-300 text-slate-800 focus:ring-2 focus:ring-[#0284c7]">
                         </div>
                     </div>
@@ -597,7 +597,7 @@
                         <label for="ceisa_webhook_secret" class="block text-xs font-bold text-slate-700 mb-1.5">Token Keamanan Callback Webhook (Opsional)</label>
                         <input type="password" id="ceisa_webhook_secret" name="ceisa_webhook_secret"
                                value="" autocomplete="new-password"
-                               placeholder="{{ $hasWebhookSecret ? '•••••••• (Sudah tersimpan — kosongkan jika tidak diubah)' : 'Isi secret key baru agar endpoint hanya menerima request valid' }}"
+                               placeholder="{{ $hasWebhookSecret ? '•••••••• (Sudah tersimpan - kosongkan jika tidak diubah)' : 'Isi secret key baru agar endpoint hanya menerima request valid' }}"
                                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-[#0284c7]/20 focus:border-[#0284c7] text-sm font-mono bg-white dark:bg-[#1C1C1E]">
                         <p class="text-[11px] text-slate-500 mt-1">Jika diisi, sistem CEISA harus mengirimkan token ini via header <code class="font-mono bg-slate-100 px-1 rounded">X-CEISA-Webhook-Secret</code>, header <code class="font-mono bg-slate-100 px-1 rounded">X-Webhook-Token</code>, atau query parameter <code class="font-mono bg-slate-100 px-1 rounded">?token=...</code>.</p>
                     </div>
@@ -776,7 +776,7 @@
                     <div class="md:col-span-2">
                         <label class="block text-xs font-bold text-slate-700 mb-1.5">Permanent System User Access Token</label>
                         <input type="password" name="access_token" value="" autocomplete="new-password"
-                            placeholder="{{ !empty($secretStatus['wa_access_token']) ? '•••••••• (Token tersimpan aman — kosongkan jika tidak ingin mengubah)' : 'EAABw...' }}"
+                            placeholder="{{ !empty($secretStatus['wa_access_token']) ? '•••••••• (Token tersimpan aman - kosongkan jika tidak ingin mengubah)' : 'EAABw...' }}"
                             class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-xs font-mono focus:ring-2 focus:ring-emerald-500 focus:outline-none">
                         <p class="text-[11px] text-slate-400 mt-1">Kosongkan jika tidak ingin mengubah access token permanen Meta yang sudah tersimpan aman.</p>
                     </div>
@@ -793,7 +793,7 @@
                     <div>
                         <label class="block text-xs font-bold text-slate-700 mb-1.5">Webhook Verify Token</label>
                         <input type="password" name="webhook_verify_token" value="" autocomplete="new-password"
-                            placeholder="{{ !empty($secretStatus['wa_webhook_verify_token']) ? '•••••••• (Verify token tersimpan — kosongkan jika tidak diubah)' : 'Masukkan token rahasia verify webhook' }}"
+                            placeholder="{{ !empty($secretStatus['wa_webhook_verify_token']) ? '•••••••• (Verify token tersimpan - kosongkan jika tidak diubah)' : 'Masukkan token rahasia verify webhook' }}"
                             class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-xs font-mono focus:ring-2 focus:ring-emerald-500 focus:outline-none">
                         <p class="text-[11px] text-slate-400 mt-1">Token rahasia verifikasi webhook antara server GENIE dan Meta. Kosongkan jika tidak ingin mengubah.</p>
                     </div>
@@ -1880,7 +1880,7 @@
                         </div>
                         <div>
                             <label class="block text-[11px] font-semibold text-slate-600 mb-1">Google OAuth Client Secret</label>
-                            <input type="password" name="google_calendar_client_secret" value="" autocomplete="new-password" placeholder="{{ !empty($secretStatus['google_calendar_client_secret']) ? '•••••••• (Tersimpan — kosongkan jika tetap)' : 'GOCSPX-...' }}" class="w-full px-3 py-1.5 rounded-xl border border-slate-200 font-mono">
+                            <input type="password" name="google_calendar_client_secret" value="" autocomplete="new-password" placeholder="{{ !empty($secretStatus['google_calendar_client_secret']) ? '•••••••• (Tersimpan - kosongkan jika tetap)' : 'GOCSPX-...' }}" class="w-full px-3 py-1.5 rounded-xl border border-slate-200 font-mono">
                         </div>
                     </div>
                     <p class="text-[11px] text-slate-500">Redirect URI: <code class="bg-slate-200/70 px-1.5 py-0.5 rounded">{{ route('calendar.google.callback') }}</code></p>
@@ -1894,7 +1894,7 @@
                         <div>
                             <label class="block text-[11px] font-semibold text-slate-600 mb-1">Provider Marine AIS</label>
                             <select name="radar_ais_provider" class="w-full px-3 py-1.5 rounded-xl border border-slate-200 bg-white dark:bg-[#2C2C2E]">
-                                <option value="openwaters" {{ $featureSettings['radar_ais_provider'] === 'openwaters' ? 'selected' : '' }}>Open Waters AIS (GRATIS — Tanpa API Key)</option>
+                                <option value="openwaters" {{ $featureSettings['radar_ais_provider'] === 'openwaters' ? 'selected' : '' }}>Open Waters AIS (GRATIS - Tanpa API Key)</option>
                                 <option value="aisstream" {{ $featureSettings['radar_ais_provider'] === 'aisstream' ? 'selected' : '' }}>AISStream.io (Legacy WebSocket)</option>
                                 <option value="datalastic" {{ $featureSettings['radar_ais_provider'] === 'datalastic' ? 'selected' : '' }}>Datalastic Maritime API</option>
                                 <option value="vesselfinder" {{ $featureSettings['radar_ais_provider'] === 'vesselfinder' ? 'selected' : '' }}>VesselFinder API</option>
@@ -1908,7 +1908,7 @@
                         </div>
                         <div>
                             <label class="block text-[11px] font-semibold text-slate-600 mb-1">Marine AIS API Key / Token</label>
-                            <input type="password" name="radar_ais_api_key" value="" autocomplete="new-password" placeholder="{{ !empty($secretStatus['radar_ais_api_key']) ? '•••••••• (Tersimpan — kosongkan jika tetap)' : 'API Key Provider AIS' }}" class="w-full px-3 py-1.5 rounded-xl border border-slate-200 font-mono">
+                            <input type="password" name="radar_ais_api_key" value="" autocomplete="new-password" placeholder="{{ !empty($secretStatus['radar_ais_api_key']) ? '•••••••• (Tersimpan - kosongkan jika tetap)' : 'API Key Provider AIS' }}" class="w-full px-3 py-1.5 rounded-xl border border-slate-200 font-mono">
                         </div>
                         <div>
                             <label class="block text-[11px] font-semibold text-slate-600 mb-1">Flight Status API URL (Opsional)</label>
@@ -1916,7 +1916,7 @@
                         </div>
                         <div>
                             <label class="block text-[11px] font-semibold text-slate-600 mb-1">Flight Status API Key (Opsional)</label>
-                            <input type="password" name="radar_flight_api_key" value="" autocomplete="new-password" placeholder="{{ !empty($secretStatus['radar_flight_api_key']) ? '•••••••• (Tersimpan — kosongkan jika tetap)' : 'AviationStack / AirLabs Key' }}" class="w-full px-3 py-1.5 rounded-xl border border-slate-200 font-mono">
+                            <input type="password" name="radar_flight_api_key" value="" autocomplete="new-password" placeholder="{{ !empty($secretStatus['radar_flight_api_key']) ? '•••••••• (Tersimpan - kosongkan jika tetap)' : 'AviationStack / AirLabs Key' }}" class="w-full px-3 py-1.5 rounded-xl border border-slate-200 font-mono">
                         </div>
                         <div>
                             <label class="block text-[11px] font-semibold text-slate-600 mb-1">OpenSky Username / Password (Opsional)</label>

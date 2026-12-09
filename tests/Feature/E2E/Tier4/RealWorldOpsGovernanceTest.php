@@ -51,7 +51,7 @@ use Symfony\Component\Process\Process;
 use Tests\Feature\E2E\E2ETestCase;
 
 /**
- * Tier 4 — Real-World Application Scenarios (T4-09 .. T4-16).
+ * Tier 4 - Real-World Application Scenarios (T4-09 .. T4-16).
  *
  * Full multi-role operational, financial governance, security containment,
  * vendor AP lifecycle, and disaster-recovery verification scenarios per spec_matrix.md §4.

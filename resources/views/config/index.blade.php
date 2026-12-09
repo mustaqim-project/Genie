@@ -604,7 +604,7 @@
                            {{ old('ceisa_read_only', $config['api']['read_only'] ?? true) ? 'checked' : '' }}
                            class="mt-0.5 w-4 h-4 text-[#0284c7] rounded border-slate-300 focus:ring-[#0284c7]">
                     <div>
-                        <span class="font-bold text-slate-900 dark:text-white block">Mode Tarik Data Saja (Read-Only — Jangan Kirim ke CEISA)</span>
+                        <span class="font-bold text-slate-900 dark:text-white block">Mode Tarik Data Saja (Read-Only - Jangan Kirim ke CEISA)</span>
                         <span class="text-[11px] text-slate-500 dark:text-slate-400 block mt-0.5">Memblokir pengiriman dokumen (POST /document) dan hanya mengizinkan tarik data (GET) dari CEISA.</span>
                     </div>
                 </label>
@@ -642,7 +642,7 @@
                     <div>
                         <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Header API Key (beacukai-api-key)</label>
                         <input type="password" name="ceisa_api_key" value="" autocomplete="new-password"
-                               placeholder="{{ !empty($ceisaSecretStatus['api_key']) ? '•••••••• (Tersimpan — kosongkan jika tidak diubah)' : 'Masukkan API Key CEISA' }}"
+                               placeholder="{{ !empty($ceisaSecretStatus['api_key']) ? '•••••••• (Tersimpan - kosongkan jika tidak diubah)' : 'Masukkan API Key CEISA' }}"
                                class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white font-mono">
                     </div>
                     <div>
@@ -658,7 +658,7 @@
                     <div class="sm:col-span-2">
                         <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Token Keamanan Webhook Callback (Opsional)</label>
                         <input type="password" name="ceisa_webhook_secret" value="" autocomplete="new-password"
-                               placeholder="{{ !empty($ceisaSecretStatus['webhook_secret']) ? '•••••••• (Tersimpan — kosongkan jika tidak diubah)' : 'Isi secret key baru (dikirim CEISA via X-CEISA-Webhook-Secret / ?token=...)' }}"
+                               placeholder="{{ !empty($ceisaSecretStatus['webhook_secret']) ? '•••••••• (Tersimpan - kosongkan jika tidak diubah)' : 'Isi secret key baru (dikirim CEISA via X-CEISA-Webhook-Secret / ?token=...)' }}"
                                class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white font-mono">
                     </div>
                 </div>

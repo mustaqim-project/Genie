@@ -1344,7 +1344,7 @@ abstract class AbstractCustomsDeclarationTool implements McpToolInterface
             'bank_nama' => $doc->bank_nama,
             'raw_payload' => $newPayload,
             'is_schema_valid' => false,
-            'schema_validation_message' => 'Draft hasil clone MCP — perbarui B/L, Invoice & validasi sebelum submit.',
+            'schema_validation_message' => 'Draft hasil clone MCP - perbarui B/L, Invoice & validasi sebelum submit.',
         ]);
 
         AuditLog::record(

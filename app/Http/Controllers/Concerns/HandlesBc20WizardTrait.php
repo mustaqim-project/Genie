@@ -780,7 +780,10 @@ trait HandlesBc20WizardTrait
             $pph = $tarifs->get('PPH', []);
             $ket33 = trim((string) ($b['keteranganFasilitas'] ?? ($b['keterangan_fasilitas'] ?? '')));
             if ($ket33 === '') {
-                $ket33 = \App\Services\Ceisa\DocumentBC20Service::resolveDefaultColumn33($b, $dokumenList);
+                $ket33Input = array_merge($b, [
+                    'kodeNegaraAsal' => (string) ($b['kodeNegaraAsal'] ?? $fallbackNegaraAsal),
+                ]);
+                $ket33 = \App\Services\Ceisa\DocumentBC20Service::resolveDefaultColumn33($ket33Input, $dokumenList);
             }
             return [
                 'seri' => (int) ($b['seriBarang'] ?? ($idx + 1)),

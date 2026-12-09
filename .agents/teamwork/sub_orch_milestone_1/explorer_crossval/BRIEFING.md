@@ -1,4 +1,4 @@
-# BRIEFING — 2026-11-12T17:35:00Z
+# BRIEFING - 2026-11-12T17:35:00Z
 
 ## Mission
 Investigate Cross-Document Validation Engine Integration (Rules V01–V07) for Milestone 1 and design its integration into the primary Shipment pipeline.
@@ -12,7 +12,7 @@ Investigate Cross-Document Validation Engine Integration (Rules V01–V07) for M
 - Milestone: Milestone 1 - Cross-Document Validation Engine Integration (Rules V01–V07)
 
 ## 🔒 Key Constraints
-- Read-only investigation — do NOT implement
+- Read-only investigation - do NOT implement
 - Scope bounded to Rules V01-V07 and integration with Shipment, ShipmentWorkflowService, controllers, and 5-status categorization
 
 ## Current Parent
@@ -44,7 +44,7 @@ Investigate Cross-Document Validation Engine Integration (Rules V01–V07) for M
 - Completed comprehensive investigation report in `handoff.md`.
 
 ## Artifact Index
-- DISPATCH.md — Received dispatch messages
-- BRIEFING.md — Persistent context & state
-- progress.md — Liveness heartbeat and step tracking
-- handoff.md — Comprehensive 5-component architectural investigation and design report
+- DISPATCH.md - Received dispatch messages
+- BRIEFING.md - Persistent context & state
+- progress.md - Liveness heartbeat and step tracking
+- handoff.md - Comprehensive 5-component architectural investigation and design report

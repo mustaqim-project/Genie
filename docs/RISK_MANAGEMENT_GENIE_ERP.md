@@ -214,4 +214,4 @@ TINGKAT DAMPAK (SEVERITY)
 
 ---
 *Dokumen Manajemen Risiko Enterprise ini disahkan sebagai pedoman tata kelola dan perlindungan hukum bagi PT Agung Trans Solusindo.*  
-*PT Agung Trans Solusindo & Cooca.id — All Rights Reserved © 2026.*
+*PT Agung Trans Solusindo & Cooca.id - All Rights Reserved © 2026.*

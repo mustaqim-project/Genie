@@ -1,4 +1,4 @@
-# BRIEFING — 2026-11-12T18:20:00Z
+# BRIEFING - 2026-11-12T18:20:00Z
 
 ## Mission
 Implement Milestone 1: Multi-Container Normalization & ISO 6346, Import/Export State Machines, Cross-Document Validation Engine Integration, and unit tests.

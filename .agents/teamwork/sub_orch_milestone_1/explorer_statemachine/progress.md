@@ -1,4 +1,4 @@
-# Progress — Milestone 1 Explorer: Workflow State Machines
+# Progress - Milestone 1 Explorer: Workflow State Machines
 
 Last visited: 2026-11-12T16:45:00Z
 

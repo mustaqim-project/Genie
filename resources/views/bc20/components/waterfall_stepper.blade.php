@@ -133,7 +133,7 @@
                         ? 'bg-emerald-50/80 dark:bg-emerald-950/25 border-emerald-200/80 dark:border-emerald-800/40 text-emerald-900 dark:text-emerald-200 hover:border-emerald-400' 
                         : 'bg-slate-50/70 dark:bg-white/[0.03] border-black/[0.05] dark:border-white/[0.05] text-slate-500 dark:text-slate-400 hover:border-[#0284c7]/40 hover:text-slate-700 dark:hover:text-slate-200')
                }}"
-               title="{{ $p['title'] }} — Klik untuk navigasi ke tahapan ini">
+               title="{{ $p['title'] }} - Klik untuk navigasi ke tahapan ini">
                 <div class="font-bold flex items-center justify-between gap-1">
                     <span class="truncate group-hover:underline">{{ $p['title'] }}</span>
                     @if($isPassed)

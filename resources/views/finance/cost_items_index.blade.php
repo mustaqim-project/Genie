@@ -72,7 +72,7 @@
                             <div class="text-[11px] text-slate-500">{{ $it->description ?: '-' }}</div>
                         </td>
                         <td class="px-4 py-3 text-[11px]">{{ $categories[$it->category] ?? $it->category }}</td>
-                        <td class="px-4 py-3 font-mono text-[11px]">{{ $it->account ? $it->account->code . ' — ' . $it->account->name : '-' }}</td>
+                        <td class="px-4 py-3 font-mono text-[11px]">{{ $it->account ? $it->account->code . ' - ' . $it->account->name : '-' }}</td>
                         <td class="px-4 py-3 text-right font-mono font-bold tabular-nums">
                             Rp {{ number_format((float) $it->default_price_idr, 0, ',', '.') }}
                             <span class="text-[11px] font-normal text-slate-400">/{{ $it->default_unit }}</span>
@@ -150,7 +150,7 @@
                 <select name="account_id" class="input-apple !h-9 !text-xs w-full">
                     <option value="">-- Mapping Akun COA --</option>
                     @foreach($coaAccounts as $coa)
-                        <option value="{{ $coa->id }}">{{ $coa->code }} — {{ $coa->name }}</option>
+                        <option value="{{ $coa->id }}">{{ $coa->code }} - {{ $coa->name }}</option>
                     @endforeach
                 </select>
                 <div class="grid grid-cols-2 gap-3">
@@ -193,7 +193,7 @@
                 <select name="account_id" x-model="editItem.account_id" class="input-apple !h-9 !text-xs w-full">
                     <option value="">-- Mapping Akun COA --</option>
                     @foreach($coaAccounts as $coa)
-                        <option value="{{ $coa->id }}">{{ $coa->code }} — {{ $coa->name }}</option>
+                        <option value="{{ $coa->id }}">{{ $coa->code }} - {{ $coa->name }}</option>
                     @endforeach
                 </select>
                 <div class="grid grid-cols-2 gap-3">

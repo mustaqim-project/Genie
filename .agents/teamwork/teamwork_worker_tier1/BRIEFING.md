@@ -1,4 +1,4 @@
-# BRIEFING — 2026-11-12T17:35:00Z
+# BRIEFING - 2026-11-12T17:35:00Z
 
 ## Mission
 Implement base test harness (tests/E2E/BaseE2ETestCase.php) and all Tier 1 Feature Coverage test files (tests/E2E/Tier1_Feature/*.php) for all 28 features (>=5 genuine tests per feature, >=140 tests total) and verify execution.

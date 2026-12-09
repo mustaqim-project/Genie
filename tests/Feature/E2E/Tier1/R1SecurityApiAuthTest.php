@@ -17,7 +17,7 @@ use Tests\Feature\E2E\E2ETestCase;
 class R1SecurityApiAuthTest extends E2ETestCase
 {
     // =========================================================================
-    // Feature 1 — R1.1: MCP API Auth & Scope (Tier 1 Happy-Path)
+    // Feature 1 - R1.1: MCP API Auth & Scope (Tier 1 Happy-Path)
     // =========================================================================
 
     public function test_t1_r1_1_01_list_mcp_tools_manifest_with_valid_bearer_token(): void
@@ -167,7 +167,7 @@ class R1SecurityApiAuthTest extends E2ETestCase
     }
 
     // =========================================================================
-    // Feature 2 — R1.2: CEISA API Auth & Webhook Secret (Tier 1 Happy-Path)
+    // Feature 2 - R1.2: CEISA API Auth & Webhook Secret (Tier 1 Happy-Path)
     // =========================================================================
 
     public function test_t1_r1_2_01_authenticated_get_ceisa_kurs_with_document_view_scope(): void
@@ -341,7 +341,7 @@ class R1SecurityApiAuthTest extends E2ETestCase
     }
 
     // =========================================================================
-    // Feature 3 — R1.3: Meta WABA HMAC & Schema Align (Tier 1 Happy-Path)
+    // Feature 3 - R1.3: Meta WABA HMAC & Schema Align (Tier 1 Happy-Path)
     // =========================================================================
 
     public function test_t1_r1_3_01_meta_webhook_verification_challenge_succeeds(): void

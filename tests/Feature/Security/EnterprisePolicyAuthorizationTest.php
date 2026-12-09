@@ -87,7 +87,7 @@ class EnterprisePolicyAuthorizationTest extends TestCase
         $bank = new CashBankAccount();
         $invoice = new ClientInvoice();
 
-        // Finance user can create/pay bills, manage invoices, journals, bank accounts, deposits — but NOT approve AP bills or delete
+        // Finance user can create/pay bills, manage invoices, journals, bank accounts, deposits - but NOT approve AP bills or delete
         $this->assertTrue(Gate::forUser($this->finance)->allows('create', VendorBill::class));
         $this->assertTrue(Gate::forUser($this->finance)->allows('pay', $bill));
         $this->assertFalse(Gate::forUser($this->finance)->allows('approve', $bill));

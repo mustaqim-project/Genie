@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Tim DO — Tracing & Delivery Order Pelayaran')
+@section('title', 'Tim DO - Tracing & Delivery Order Pelayaran')
 
 @section('content')
 <div class="w-full px-4 sm:px-6 lg:px-8 space-y-6 pt-4 pb-28 lg:pb-12">
@@ -852,8 +852,8 @@
                     <label for="do_pay_option" class="block font-semibold mb-1.5 text-[12px] text-slate-800 dark:text-slate-200">Skema Pembayaran DO *</label>
                     <select id="do_pay_option" name="payment_option" required onchange="toggleDoPaymentOptionFields()"
                             class="w-full min-h-[40px] px-3 py-2 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-[13px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
-                        <option value="FINANCE_PAY">Opsi 1 — Diajukan &amp; Dibayar oleh Finance (Email Finance + Attachment Inv DO)</option>
-                        <option value="CLIENT_PAY">Opsi 2 — Dibayar Langsung oleh Customer (Email Customer + CC Finance + Attachment Inv DO)</option>
+                        <option value="FINANCE_PAY">Opsi 1 - Diajukan &amp; Dibayar oleh Finance (Email Finance + Attachment Inv DO)</option>
+                        <option value="CLIENT_PAY">Opsi 2 - Dibayar Langsung oleh Customer (Email Customer + CC Finance + Attachment Inv DO)</option>
                     </select>
                 </div>
 
@@ -918,7 +918,7 @@
                 <div class="rounded-xl border border-black/[0.08] dark:border-white/[0.1] p-4 space-y-3.5 bg-slate-50/70 dark:bg-white/[0.02]">
                     <div class="text-xs font-semibold text-slate-800 dark:text-slate-100 flex items-center gap-1.5">
                         <i data-lucide="mail" aria-hidden="true" class="w-4 h-4 text-[#0284c7] shrink-0"></i>
-                        <span>Kustomisasi Email Pembayaran (Opsional — Kosongkan untuk Template Otomatis Sistem)</span>
+                        <span>Kustomisasi Email Pembayaran (Opsional - Kosongkan untuk Template Otomatis Sistem)</span>
                     </div>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                         <div>
@@ -1135,7 +1135,7 @@ function buildDefaultDoEmail(payload) {
     const vessel = payload.vessel || '-';
     const container = payload.container || '-';
 
-    const subject = `Permintaan Rilis Delivery Order (DO) — B/L ${bl} — ${clientName}`;
+    const subject = `Permintaan Rilis Delivery Order (DO) - B/L ${bl} - ${clientName}`;
     const body = [
         `Kepada Yth.`,
         `Tim Finance & Rilis DO ${vendorName},`,
@@ -1154,7 +1154,7 @@ function buildDefaultDoEmail(payload) {
         `Terima kasih atas kerja samanya.`,
         ``,
         `Salam,`,
-        `Tim Delivery Order (DO) — ${DO_COMPANY_NAME}`,
+        `Tim Delivery Order (DO) - ${DO_COMPANY_NAME}`,
         `Hotline Operasional: ${DO_COMPANY_PHONE}`
     ].join('\n');
 
@@ -1472,7 +1472,7 @@ function openDoDocsModal(shipmentId, projectNo, extensions, currentExpiredInput)
             list.forEach((ext) => {
                 const opt = document.createElement('option');
                 opt.value = ext.id;
-                opt.textContent = `Extend #${ext.no} (${ext.status}) — s/d ${ext.requested_display}`;
+                opt.textContent = `Extend #${ext.no} (${ext.status}) - s/d ${ext.requested_display}`;
                 extSelect.appendChild(opt);
             });
             extWrap.classList.remove('hidden');
@@ -1544,7 +1544,7 @@ function openDoPaymentModal(shipmentId, vendorName, payload) {
         extensions.forEach((ext) => {
             const opt = document.createElement('option');
             opt.value = ext.id;
-            opt.textContent = `Extend #${ext.no} (${ext.status}) — s/d ${ext.requested_display}`;
+            opt.textContent = `Extend #${ext.no} (${ext.status}) - s/d ${ext.requested_display}`;
             extSelect.appendChild(opt);
         });
         extCheck.checked = false;
@@ -1575,7 +1575,7 @@ function openDoExtensionModalFromBtn(btn) {
     document.getElementById('do_ext_recipient').value = p.recipient || '';
     document.getElementById('do_ext_cc').value = DO_DEFAULT_FINANCE_EMAIL || '';
     document.getElementById('do_ext_reason').value = '';
-    document.getElementById('do_ext_subject').value = `Permohonan Perpanjangan Masa Berlaku DO — B/L ${p.bl || '-'} — ${p.client_name || 'Customer'}`;
+    document.getElementById('do_ext_subject').value = `Permohonan Perpanjangan Masa Berlaku DO - B/L ${p.bl || '-'} - ${p.client_name || 'Customer'}`;
     document.getElementById('do_ext_body').value = [
         `Kepada Yth. Tim DO ${p.vendor_name || 'Pelayaran'},`,
         ``,
@@ -1583,7 +1583,7 @@ function openDoExtensionModalFromBtn(btn) {
         `Mohon diinfokan invoice biaya perpanjangan DO beserta nomor rekening pelayaran.`,
         ``,
         `Terima kasih,`,
-        `Tim Delivery Order — ${DO_COMPANY_NAME}`,
+        `Tim Delivery Order - ${DO_COMPANY_NAME}`,
     ].join('\n');
 
     const histWrap = document.getElementById('do_ext_history_wrap');
@@ -1604,7 +1604,7 @@ function openDoExtensionModalFromBtn(btn) {
                 topRow.className = 'flex flex-wrap items-center justify-between gap-2';
                 const leftInfo = document.createElement('div');
                 leftInfo.className = 'font-semibold';
-                leftInfo.textContent = `Extend #${ext.no} — Mohon s/d ${ext.requested_display}${ext.reason ? ' (' + ext.reason + ')' : ''}`;
+                leftInfo.textContent = `Extend #${ext.no} - Mohon s/d ${ext.requested_display}${ext.reason ? ' (' + ext.reason + ')' : ''}`;
                 const badge = document.createElement('span');
                 badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-amber-100 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300';
                 badge.textContent = ext.status === 'EXTENDED' ? `EXTENDED (s/d ${ext.approved_display})` : ext.status;

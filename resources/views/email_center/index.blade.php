@@ -536,7 +536,7 @@
 
                     <div>
                         <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Header Email (Kop / Banner Pembuka Atas)</label>
-                        <textarea name="email_header" x-model="compose.email_header" rows="2" placeholder="Contoh: PT AGUNG TRANS SOLUSINDO — Divisi Operasional & Kepabeanan" class="input-apple !py-2 !text-xs w-full"></textarea>
+                        <textarea name="email_header" x-model="compose.email_header" rows="2" placeholder="Contoh: PT AGUNG TRANS SOLUSINDO - Divisi Operasional & Kepabeanan" class="input-apple !py-2 !text-xs w-full"></textarea>
                     </div>
 
                     <div>
@@ -685,10 +685,10 @@ function emailCenterApp() {
             const meta = (window.__emailAccountsMeta || {})[this.compose.account_id];
             if (!meta) return;
             if (force || !this.compose.email_header) {
-                this.compose.email_header = `${window.__companyName || 'PT AGUNG TRANS SOLUSINDO'} — ${meta.name}`;
+                this.compose.email_header = `${window.__companyName || 'PT AGUNG TRANS SOLUSINDO'} - ${meta.name}`;
             }
             if (force || !this.compose.email_footer) {
-                this.compose.email_footer = meta.signature_text || `Hormat kami,\n${meta.name} — ${window.__companyName || 'PT AGUNG TRANS SOLUSINDO'}\nEmail: ${meta.email}`;
+                this.compose.email_footer = meta.signature_text || `Hormat kami,\n${meta.name} - ${window.__companyName || 'PT AGUNG TRANS SOLUSINDO'}\nEmail: ${meta.email}`;
             }
         },
         parseInitialCc(raw) {

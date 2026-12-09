@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Detail Proyek Pengapalan — ' . ($shipment->shipment_number ?? $shipment->project_no))
+@section('title', 'Detail Proyek Pengapalan - ' . ($shipment->shipment_number ?? $shipment->project_no))
 
 @section('content')
 <div class="w-full px-4 sm:px-6 lg:px-8 space-y-6 pt-4 pb-28 lg:pb-12"
@@ -70,7 +70,7 @@
             </div>
         </div>
         <div x-show="showKpiDetail" x-cloak class="grid grid-cols-1 lg:grid-cols-2 gap-4 pt-2 border-t border-black/[0.05] dark:border-white/[0.06] text-xs">
-            @foreach([['Tim Dok (Drafter — 11 Step)', $drafterLogs], ['Tim Dok (DO / Slim — 9 Step)', $doLogs]] as [$trackLabel, $trackRows])
+            @foreach([['Tim Dok (Drafter - 11 Step)', $drafterLogs], ['Tim Dok (DO / Slim - 9 Step)', $doLogs]] as [$trackLabel, $trackRows])
             <div class="space-y-1.5">
                 <div class="font-bold text-slate-800 dark:text-slate-100 mb-2">{{ $trackLabel }}</div>
                 @foreach($trackRows as $st)

@@ -25,7 +25,7 @@ use Symfony\Component\Process\Process;
 use Tests\Feature\E2E\E2ETestCase;
 
 /**
- * E2E Tier 1 (Happy-Path) — R4.1, R4.2, R4.3:
+ * E2E Tier 1 (Happy-Path) - R4.1, R4.2, R4.3:
  * Non-Destructive Schema Consolidation & FKs, Backup/Timezone/Repo Cleanup,
  * and Full Non-E2E PHPUnit Suite + Honest Remediation Docs.
  */
@@ -143,7 +143,7 @@ class R4SchemaInfraQaTest extends E2ETestCase
     }
 
     // =========================================================================
-    // Feature 27 — R4.1: Non-Destructive Schema Consolidation & FKs
+    // Feature 27 - R4.1: Non-Destructive Schema Consolidation & FKs
     // =========================================================================
 
     /**
@@ -393,7 +393,7 @@ class R4SchemaInfraQaTest extends E2ETestCase
     }
 
     // =========================================================================
-    // Feature 28 — R4.2: Backup, Timezone & Repo Cleanup
+    // Feature 28 - R4.2: Backup, Timezone & Repo Cleanup
     // =========================================================================
 
     /**
@@ -582,7 +582,7 @@ class R4SchemaInfraQaTest extends E2ETestCase
     }
 
     // =========================================================================
-    // Feature 29 — R4.3: Full 35+ PHPUnit Suite & Honest Docs
+    // Feature 29 - R4.3: Full 35+ PHPUnit Suite & Honest Docs
     // =========================================================================
 
     /**

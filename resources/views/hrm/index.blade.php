@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'SDM & Penggajian (HRM Hub) — GENIE ERP')
+@section('title', 'SDM & Penggajian (HRM Hub) - GENIE ERP')
 
 @push('styles')
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />

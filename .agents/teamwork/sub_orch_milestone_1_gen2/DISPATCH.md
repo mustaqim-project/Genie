@@ -15,7 +15,7 @@ Authoritative References to Read:
 - ORIGINAL_REQUEST.md: c:\laragon\www\GENIE\.agents\teamwork\ORIGINAL_REQUEST.md
 - Master Blueprint: c:\laragon\www\GENIE\.agents\teamwork\PROJECT.md
 - Milestone 1 Scope: c:\laragon\www\GENIE\.agents\teamwork\sub_orch_milestone_1_gen2\SCOPE.md
-- Prior Explorer Findings (DO NOT RE-RUN EXPLORERS — READ THESE DIRECTLY):
+- Prior Explorer Findings (DO NOT RE-RUN EXPLORERS - READ THESE DIRECTLY):
   - c:\laragon\www\GENIE\.agents\teamwork\sub_orch_milestone_1\explorer_containers\handoff.md
   - c:\laragon\www\GENIE\.agents\teamwork\sub_orch_milestone_1\explorer_statemachine\handoff.md
   - c:\laragon\www\GENIE\.agents\teamwork\sub_orch_milestone_1\explorer_crossval\handoff.md

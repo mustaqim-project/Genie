@@ -56,29 +56,29 @@ Proses remediasi dan penyelarasan menyeluruh terhadap seluruh temuan audit siste
 ## 3. Komponen & Berkas Baru yang Dihadirkan
 
 1. **Keamanan & Kepatuhan Hukum (UU PDP No. 27/2022):**
-   * [`app/Http/Controllers/PrivateMediaController.php`](file:///c:/laragon/www/GENIE/app/Http/Controllers/PrivateMediaController.php) — Controller penyaji media privat dengan otorisasi & signed URL.
-   * [`app/Console/Commands/PurgeExpiredBiometricsCommand.php`](file:///c:/laragon/www/GENIE/app/Console/Commands/PurgeExpiredBiometricsCommand.php) — Artisan command pemusnahan data foto & biometrik > 2 tahun.
-   * [`app/Services/Hrm/BiometricVerificationService.php`](file:///c:/laragon/www/GENIE/app/Services/Hrm/BiometricVerificationService.php) — Engine verifikasi wajah server-side 128-D Cosine Similarity.
+   * [`app/Http/Controllers/PrivateMediaController.php`](file:///c:/laragon/www/GENIE/app/Http/Controllers/PrivateMediaController.php) - Controller penyaji media privat dengan otorisasi & signed URL.
+   * [`app/Console/Commands/PurgeExpiredBiometricsCommand.php`](file:///c:/laragon/www/GENIE/app/Console/Commands/PurgeExpiredBiometricsCommand.php) - Artisan command pemusnahan data foto & biometrik > 2 tahun.
+   * [`app/Services/Hrm/BiometricVerificationService.php`](file:///c:/laragon/www/GENIE/app/Services/Hrm/BiometricVerificationService.php) - Engine verifikasi wajah server-side 128-D Cosine Similarity.
 2. **Integritas Akuntansi & Keuangan (ISO 31000):**
-   * [`app/Observers/JournalEntryObserver.php`](file:///c:/laragon/www/GENIE/app/Observers/JournalEntryObserver.php) — Guardrail model tingkat basis data untuk periode buku terkunci.
-   * [`app/Observers/JournalLineObserver.php`](file:///c:/laragon/www/GENIE/app/Observers/JournalLineObserver.php) — Guardrail baris transaksi jurnal terhadap periode buku terkunci.
+   * [`app/Observers/JournalEntryObserver.php`](file:///c:/laragon/www/GENIE/app/Observers/JournalEntryObserver.php) - Guardrail model tingkat basis data untuk periode buku terkunci.
+   * [`app/Observers/JournalLineObserver.php`](file:///c:/laragon/www/GENIE/app/Observers/JournalLineObserver.php) - Guardrail baris transaksi jurnal terhadap periode buku terkunci.
 3. **Pemrosesan Asinkron (Async Queue Worker Pipeline):**
-   * [`app/Jobs/Import/ExtractBatchZipJob.php`](file:///c:/laragon/www/GENIE/app/Jobs/Import/ExtractBatchZipJob.php) — Ekstraksi arsip ZIP massal di background worker.
-   * [`app/Jobs/Import/ProcessDocumentOcrJob.php`](file:///c:/laragon/www/GENIE/app/Jobs/Import/ProcessDocumentOcrJob.php) — Ekstraksi teks & OCR dokumen asinkron.
+   * [`app/Jobs/Import/ExtractBatchZipJob.php`](file:///c:/laragon/www/GENIE/app/Jobs/Import/ExtractBatchZipJob.php) - Ekstraksi arsip ZIP massal di background worker.
+   * [`app/Jobs/Import/ProcessDocumentOcrJob.php`](file:///c:/laragon/www/GENIE/app/Jobs/Import/ProcessDocumentOcrJob.php) - Ekstraksi teks & OCR dokumen asinkron.
 4. **Master Vendor & Logistik Pelayaran:**
-   * [`app/Http/Controllers/VendorController.php`](file:///c:/laragon/www/GENIE/app/Http/Controllers/VendorController.php) — Master vendor CRUD lengkap.
-   * [`resources/views/vendors/index.blade.php`](file:///c:/laragon/www/GENIE/resources/views/vendors/index.blade.php) — Antarmuka master vendor Apple HIG Bento Cards.
-   * [`app/Mail/VendorDoRequestMail.php`](file:///c:/laragon/www/GENIE/app/Mail/VendorDoRequestMail.php) & [`resources/views/emails/vendor_do_request.blade.php`](file:///c:/laragon/www/GENIE/resources/views/emails/vendor_do_request.blade.php) — Transmisi email resmi permohonan DO.
-   * [`app/Console/Commands/CheckDemurrageAlertsCommand.php`](file:///c:/laragon/www/GENIE/app/Console/Commands/CheckDemurrageAlertsCommand.php) — Ticker otomatis deteksi jatuh tempo free time kontainer.
+   * [`app/Http/Controllers/VendorController.php`](file:///c:/laragon/www/GENIE/app/Http/Controllers/VendorController.php) - Master vendor CRUD lengkap.
+   * [`resources/views/vendors/index.blade.php`](file:///c:/laragon/www/GENIE/resources/views/vendors/index.blade.php) - Antarmuka master vendor Apple HIG Bento Cards.
+   * [`app/Mail/VendorDoRequestMail.php`](file:///c:/laragon/www/GENIE/app/Mail/VendorDoRequestMail.php) & [`resources/views/emails/vendor_do_request.blade.php`](file:///c:/laragon/www/GENIE/resources/views/emails/vendor_do_request.blade.php) - Transmisi email resmi permohonan DO.
+   * [`app/Console/Commands/CheckDemurrageAlertsCommand.php`](file:///c:/laragon/www/GENIE/app/Console/Commands/CheckDemurrageAlertsCommand.php) - Ticker otomatis deteksi jatuh tempo free time kontainer.
 5. **Perpajakan & PPh 21 Tahunan:**
-   * [`app/Services/Hrm/AnnualTaxReconciliationService.php`](file:///c:/laragon/www/GENIE/app/Services/Hrm/AnnualTaxReconciliationService.php) — Mesin rekonsiliasi PPh 21 Pasal 17 progresif UU HPP.
-   * [`resources/views/pdf/form_1721_a1.blade.php`](file:///c:/laragon/www/GENIE/resources/views/pdf/form_1721_a1.blade.php) — Template resmi Formulir Bukti Potong 1721-A1 PDF DJP.
+   * [`app/Services/Hrm/AnnualTaxReconciliationService.php`](file:///c:/laragon/www/GENIE/app/Services/Hrm/AnnualTaxReconciliationService.php) - Mesin rekonsiliasi PPh 21 Pasal 17 progresif UU HPP.
+   * [`resources/views/pdf/form_1721_a1.blade.php`](file:///c:/laragon/www/GENIE/resources/views/pdf/form_1721_a1.blade.php) - Template resmi Formulir Bukti Potong 1721-A1 PDF DJP.
 6. **Integrasi Eksternal (CEISA 4.0 & WhatsApp WABA):**
-   * [`app/Services/Crm/MetaWabaService.php`](file:///c:/laragon/www/GENIE/app/Services/Crm/MetaWabaService.php) — Client resmi Meta Cloud API v19.0 & bot auto-reply B/L.
-   * [`app/Services/Ceisa/CeisaManifestService.php`](file:///c:/laragon/www/GENIE/app/Services/Ceisa/CeisaManifestService.php) — Integrasi Manifes BC 1.1 (Katalog 3) & TPS Online (Katalog 4).
+   * [`app/Services/Crm/MetaWabaService.php`](file:///c:/laragon/www/GENIE/app/Services/Crm/MetaWabaService.php) - Client resmi Meta Cloud API v19.0 & bot auto-reply B/L.
+   * [`app/Services/Ceisa/CeisaManifestService.php`](file:///c:/laragon/www/GENIE/app/Services/Ceisa/CeisaManifestService.php) - Integrasi Manifes BC 1.1 (Katalog 3) & TPS Online (Katalog 4).
 7. **Jaminan Kualitas & Verifikasi Forensik:**
-   * [`tests/Feature/AccountingAndTaxFeatureTest.php`](file:///c:/laragon/www/GENIE/tests/Feature/AccountingAndTaxFeatureTest.php) — Suite pengujian feature akuntansi & pajak.
-   * [`scripts/verify_remediation_success.ps1`](file:///c:/laragon/www/GENIE/scripts/verify_remediation_success.ps1) — Skrip verifikasi forensik 14-point audit check.
+   * [`tests/Feature/AccountingAndTaxFeatureTest.php`](file:///c:/laragon/www/GENIE/tests/Feature/AccountingAndTaxFeatureTest.php) - Suite pengujian feature akuntansi & pajak.
+   * [`scripts/verify_remediation_success.ps1`](file:///c:/laragon/www/GENIE/scripts/verify_remediation_success.ps1) - Skrip verifikasi forensik 14-point audit check.
 
 ---
 

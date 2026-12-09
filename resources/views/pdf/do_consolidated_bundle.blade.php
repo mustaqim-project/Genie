@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
     <meta charset="UTF-8">
-    <title>Bundel Dokumen DO — {{ $shipment->project_no }}</title>
+    <title>Bundel Dokumen DO - {{ $shipment->project_no }}</title>
     <style>
         @page { size: A4 portrait; margin: 14mm; }
         body { font-family: Arial, Helvetica, sans-serif; font-size: 9.5pt; color: #1e293b; }

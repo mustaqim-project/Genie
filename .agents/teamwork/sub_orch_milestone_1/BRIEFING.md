@@ -1,4 +1,4 @@
-# BRIEFING — 2026-11-12T18:18:00Z
+# BRIEFING - 2026-11-12T18:18:00Z
 
 ## Mission
 Deliver Milestone 1 (Foundation, Multi-Container Normalization & Workflow Separation) for the GENIE project via disciplined Iteration Loop (Explorer -> Worker -> Reviewer -> Challenger -> Auditor).
@@ -39,10 +39,10 @@ Deliver Milestone 1 (Foundation, Multi-Container Normalization & Workflow Separa
 
 ## 🔒 Key Constraints
 - Never write, modify, or create source code files directly.
-- Never run build/test commands yourself — require workers to do so.
-- Never explore the problem at the code level — dispatch Explorers.
+- Never run build/test commands yourself - require workers to do so.
+- Never explore the problem at the code level - dispatch Explorers.
 - Audit is a binary veto: if auditor reports integrity violation, iteration fails unconditionally.
-- Never reuse a subagent after it has delivered its handoff — always spawn fresh.
+- Never reuse a subagent after it has delivered its handoff - always spawn fresh.
 - Always include path to ORIGINAL_REQUEST.md in every subagent dispatch.
 
 ## Current Parent
@@ -79,11 +79,11 @@ Deliver Milestone 1 (Foundation, Multi-Container Normalization & Workflow Separa
 - On context truncation: handle timers as step 4 of the State Recovery section of your prompt says
 
 ## Artifact Index
-- c:\laragon\www\GENIE\.agents\teamwork\sub_orch_milestone_1\DISPATCH.md — Incoming assignment record
-- c:\laragon\www\GENIE\.agents\teamwork\sub_orch_milestone_1\BRIEFING.md — Working memory and identity
-- c:\laragon\www\GENIE\.agents\teamwork\sub_orch_milestone_1\progress.md — Liveness heartbeat and milestone progress
-- c:\laragon\www\GENIE\.agents\teamwork\sub_orch_milestone_1\SCOPE.md — Milestone 1 scope definition and interface contracts
-- c:\laragon\www\GENIE\.agents\teamwork\sub_orch_milestone_1\GATE_STATUS.md — Iteration gate check ledger
-- c:\laragon\www\GENIE\.agents\teamwork\sub_orch_milestone_1\explorer_containers\handoff.md — Container normalization report
-- c:\laragon\www\GENIE\.agents\teamwork\sub_orch_milestone_1\explorer_statemachine\handoff.md — State machine decoupling report
-- c:\laragon\www\GENIE\.agents\teamwork\sub_orch_milestone_1\explorer_crossval\handoff.md — Cross-document validation engine report
+- c:\laragon\www\GENIE\.agents\teamwork\sub_orch_milestone_1\DISPATCH.md - Incoming assignment record
+- c:\laragon\www\GENIE\.agents\teamwork\sub_orch_milestone_1\BRIEFING.md - Working memory and identity
+- c:\laragon\www\GENIE\.agents\teamwork\sub_orch_milestone_1\progress.md - Liveness heartbeat and milestone progress
+- c:\laragon\www\GENIE\.agents\teamwork\sub_orch_milestone_1\SCOPE.md - Milestone 1 scope definition and interface contracts
+- c:\laragon\www\GENIE\.agents\teamwork\sub_orch_milestone_1\GATE_STATUS.md - Iteration gate check ledger
+- c:\laragon\www\GENIE\.agents\teamwork\sub_orch_milestone_1\explorer_containers\handoff.md - Container normalization report
+- c:\laragon\www\GENIE\.agents\teamwork\sub_orch_milestone_1\explorer_statemachine\handoff.md - State machine decoupling report
+- c:\laragon\www\GENIE\.agents\teamwork\sub_orch_milestone_1\explorer_crossval\handoff.md - Cross-document validation engine report

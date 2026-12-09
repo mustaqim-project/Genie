@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Tim Document & Dokumen Pabean (BC 2.0 & BC 3.0) — CEISA 4.0')
+@section('title', 'Tim Document & Dokumen Pabean (BC 2.0 & BC 3.0) - CEISA 4.0')
 
 @section('content')
 <script>

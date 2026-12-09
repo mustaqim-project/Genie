@@ -1149,11 +1149,11 @@ Berdasarkan framework manajemen risiko ISO 31000 yang dipetakan pada `docs/RISK_
 │ 1     │ R09 (SPOF Staf)                                                                │
 └───────┴────────────────────────────────────────────────────────────────────────────────┘
 ```
-- **R01 (Skor 16 - EXTREME):** Kebocoran Foto Biometrik Absensi (UU PDP No. 27/2022) — *Sudah Termitigasi*.
-- **R02 (Skor 20 - EXTREME):** Sanksi Denda Notul Pabean (SPTNP) — *Sudah Termitigasi via Flat Root & 10 Cross-Checks*.
-- **R03 (Skor 20 - EXTREME):** Crash Server Memori & 504 Timeout Batch Import F15 — *Rentan Terbuka via AUDIT-CRIT-02*.
-- **R04 (Skor 20 - EXTREME):** Gagal Bayar Dana Talangan Pabean Miliaran Rupiah — *Sudah Termitigasi via Pre-Funding Escrow*.
-- **R07 (Skor 12 - HIGH):** Denda Demurrage Akibat Peringatan Lumpuh — *Rentan Terbuka via AUDIT-CRIT-03*.
+- **R01 (Skor 16 - EXTREME):** Kebocoran Foto Biometrik Absensi (UU PDP No. 27/2022) - *Sudah Termitigasi*.
+- **R02 (Skor 20 - EXTREME):** Sanksi Denda Notul Pabean (SPTNP) - *Sudah Termitigasi via Flat Root & 10 Cross-Checks*.
+- **R03 (Skor 20 - EXTREME):** Crash Server Memori & 504 Timeout Batch Import F15 - *Rentan Terbuka via AUDIT-CRIT-02*.
+- **R04 (Skor 20 - EXTREME):** Gagal Bayar Dana Talangan Pabean Miliaran Rupiah - *Sudah Termitigasi via Pre-Funding Escrow*.
+- **R07 (Skor 12 - HIGH):** Denda Demurrage Akibat Peringatan Lumpuh - *Rentan Terbuka via AUDIT-CRIT-03*.
 
 ---
 
@@ -1252,4 +1252,4 @@ Dengan mengimplementasikan 16 poin perbaikan yang telah didokumentasikan secara 
 
 ---
 *Laporan Audit ini disusun secara independen, objektif, dan faktual berdasarkan analisis forensik kode sumber aktual di c:\laragon\www\GENIE.*  
-**Lead Audit Synthesizer & Enterprise System Auditor — 15 November 2026**
+**Lead Audit Synthesizer & Enterprise System Auditor - 15 November 2026**

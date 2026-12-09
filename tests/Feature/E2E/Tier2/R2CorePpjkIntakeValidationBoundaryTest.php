@@ -42,7 +42,7 @@ class R2CorePpjkIntakeValidationBoundaryTest extends E2ETestCase
     }
 
     // =========================================================================
-    // FEATURE 10 — R2.1: Vendor Detail Route & Client HS RBAC (5 Tier 2)
+    // FEATURE 10 - R2.1: Vendor Detail Route & Client HS RBAC (5 Tier 2)
     // =========================================================================
 
     /**
@@ -166,7 +166,7 @@ class R2CorePpjkIntakeValidationBoundaryTest extends E2ETestCase
     }
 
     // =========================================================================
-    // FEATURE 11 — R2.2: F15 Extraction & No-Dummy Contract (5 Tier 2)
+    // FEATURE 11 - R2.2: F15 Extraction & No-Dummy Contract (5 Tier 2)
     // =========================================================================
 
     /**
@@ -373,7 +373,7 @@ class R2CorePpjkIntakeValidationBoundaryTest extends E2ETestCase
     }
 
     // =========================================================================
-    // FEATURE 12 — R2.3: CEISA HS/Manifest & Fail-Closed Config (5 Tier 2)
+    // FEATURE 12 - R2.3: CEISA HS/Manifest & Fail-Closed Config (5 Tier 2)
     // =========================================================================
 
     /**
@@ -606,7 +606,7 @@ class R2CorePpjkIntakeValidationBoundaryTest extends E2ETestCase
     }
 
     // =========================================================================
-    // FEATURE 13 — R2.4: F15 Async Queue Jobs & F16 Jump Approval (5 Tier 2)
+    // FEATURE 13 - R2.4: F15 Async Queue Jobs & F16 Jump Approval (5 Tier 2)
     // =========================================================================
 
     /**
@@ -825,7 +825,7 @@ class R2CorePpjkIntakeValidationBoundaryTest extends E2ETestCase
     }
 
     // =========================================================================
-    // FEATURE 14 — R2.5: Cross-Document Validation V01-V10 + ISO 6346 (5 Tier 2)
+    // FEATURE 14 - R2.5: Cross-Document Validation V01-V10 + ISO 6346 (5 Tier 2)
     // =========================================================================
 
     /**
@@ -992,11 +992,11 @@ class R2CorePpjkIntakeValidationBoundaryTest extends E2ETestCase
     }
 
     // =========================================================================
-    // FEATURE 15 — R2.6: Surat Kuasa < 30 hari Enforcement BR-03 (5 Tier 2)
+    // FEATURE 15 - R2.6: Surat Kuasa < 30 hari Enforcement BR-03 (5 Tier 2)
     // =========================================================================
 
     /**
-     * @testdox T2-R2.6-01: Exact boundary failure — Surat Kuasa expiring in 29 calendar days rejected across all 3 paths (BR-03)
+     * @testdox T2-R2.6-01: Exact boundary failure - Surat Kuasa expiring in 29 calendar days rejected across all 3 paths (BR-03)
      */
     public function test_t2_r2_6_01_exact_boundary_29_days_surat_kuasa_rejected_across_all_3_paths(): void
     {

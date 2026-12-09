@@ -61,7 +61,7 @@
 | 12 | Insufficient Scope on Write Tool | MCP token with only `shipments:read` scope calls `shipment_update_status` | `getRequiredScopesForTool()` requires `shipments:write`; controller blocks execution with HTTP 403 Forbidden. |
 | 13 | CEISA Submit Without Approval Gate Token | External API or operator triggers `POST /api/v1/ceisa/bc-20/submit` when `ceisa_documents.approved_by_user_id` is null | `CeisaDocumentService::submit()` must abort submission with HTTP 403: `Dokumen belum disetujui oleh Supervisor PPJK (Approval Gate Lock active)`. |
 | 14 | Payload Tampered After Approval | Approval granted at timestamp T1; an item price is modified at T2 without re-approval | Hash verification `hash('sha256', json_encode($currentPayload)) !== $document->approval_payload_hash` fails; submission is blocked until supervisor re-approves modified payload. |
-| 15 | HS Code Generic Commodity Input | Item description is `"Spare parts"` or `"Accessories"` with no catalog/material | Anti-hallucination guardrail blocks AI from predicting HS code with high confidence; sets status to `Requires Manual Review — Clarifikasi Spesifikasi Produk`. |
+| 15 | HS Code Generic Commodity Input | Item description is `"Spare parts"` or `"Accessories"` with no catalog/material | Anti-hallucination guardrail blocks AI from predicting HS code with high confidence; sets status to `Requires Manual Review - Clarifikasi Spesifikasi Produk`. |
 | 16 | HS Code Override with Blank Reason | Supervisor clicks `X` (Reject) on AI recommendation and types manual HS code, but leaves reason field blank | System enforces reason entry for audit trail (`hs_code_override_logs.override_reason` is required when rejecting Top-1 recommendation). |
 | 17 | CEISA Gateway Transient Failure (HTTP 502 / 503 / 504 / 429) | CEISA DJBC gateway returns gateway timeout or rate limit exceeded during submit | `CeisaClientService` captures 502/503/504/429, logs failure in `ceisa_api_logs`, and dispatches retry job to queue with exponential backoff (10s -> 30s -> 120s), avoiding duplicate submission via `nomorAju` idempotency key. |
 | 18 | CEISA Mock Mode Active | `config('ceisa.api.mock_mode') === true` | `CeisaClientService::generateMockResponse` returns deterministic mock response (`SPPB` for BC 2.0, `NPE` for BC 3.0), logs request as mock in `ceisa_api_logs`, and prevents real external HTTP transmission. |
@@ -200,7 +200,7 @@ CREATE TABLE shipment_containers (
    - A=10, B=12, C=13, D=14, E=15, F=16, G=17, H=18, I=19, J=20
    - K=21, L=23, M=24, N=25, O=26, P=27, Q=28, R=29, S=30, T=31
    - U=32, V=34, W=35, X=36, Y=37, Z=38
-   *(Note: Multiples of 11 — 11, 22, 33 — are omitted in the ISO 6346 standard).*
+   *(Note: Multiples of 11 - 11, 22, 33 - are omitted in the ISO 6346 standard).*
 3. **Weighting Factor & Modulo 11**:
    For character index $i$ from 0 to 9:
    $$\text{Sum} = \sum_{i=0}^{9} \text{Value}(c_i) \times 2^i$$
@@ -212,7 +212,7 @@ CREATE TABLE shipment_containers (
 
 ### 4.2 Separate Import & Export State Machines
 
-#### Import Workflow (`IMPORT_BC20`) — 21 Sequential Stages
+#### Import Workflow (`IMPORT_BC20`) - 21 Sequential Stages
 1. `IMP_01_DOC_RECEIVED`: Customer instruction and preliminary files received. Trigger: Job creation. PIC: CS/Marketing.
 2. `IMP_02_BUNDLE_UPLOADED`: Document bundle uploaded (Invoice, PL, BL, Insurance, COO). Trigger: File upload.
 3. `IMP_03_CLASSIFIED`: Automatic and manual classification of document types. Trigger: Document classifier worker.
@@ -238,7 +238,7 @@ CREATE TABLE shipment_containers (
 20. `IMP_20_POD_CONFIRMED`: Warehouse unlading, delivery receipt, and signed Proof of Delivery (POD) upload.
 21. `IMP_21_COMPLETED`: Cost reconciliation, service and reimbursement invoicing, Odoo sync, and physical archiving.
 
-#### Export Workflow (`EXPORT_BC30`) — 17 Sequential Stages
+#### Export Workflow (`EXPORT_BC30`) - 17 Sequential Stages
 1. `EXP_01_INSTRUCTION_RECEIVED`: Shipping Instruction (SI) and booking confirmation received from exporter.
 2. `EXP_02_DOCS_UPLOADED`: Invoice, PL, SI, and export permits uploaded to bundle.
 3. `EXP_03_AUTO_EXTRACTED`: Document data extraction including export readiness (`kesiapanBarang`) and forex bank (`bankDevisa`).
@@ -363,14 +363,14 @@ Route::prefix('v1/ceisa')->group(function () {
 - `edited_at`: Timestamp of correction.
 
 #### HS Code Intelligence Workbench: 2-Panel Interface
-- **Left Panel (Part 1 — Final Customs Declaration Data)**:
+- **Left Panel (Part 1 - Final Customs Declaration Data)**:
   - Commodity name and description as declared on Invoice/PL.
   - Final Selected 8-digit HS Code input field.
   - Tariff legal basis (MFN / Form E / ACFTA).
   - Calculated duty rates: BM (%), PPN (%), PPh (%), BK (%), and total estimated duties.
   - Review Status badge (`APPROVED`, `MANUAL_VERIFIED`, `PENDING`).
   - Override Reason textarea (mandatory when rejecting AI suggestion).
-- **Right Panel (Part 2 — AI / BTKI Recommendation Engine)**:
+- **Right Panel (Part 2 - AI / BTKI Recommendation Engine)**:
   - Top-3 Ranked Suggestions:
     - **Rank #1**: HS Code, BTKI description, confidence score (e.g. `0.92`), match rationale (matched attributes: material, function, specifications), tariff snapshot (BM 0%, PPN 11%, PPh 2.5%, Lartas: Non-Lartas).
     - **Rank #2 & #3**: Alternative subheadings with comparative delta rationale.

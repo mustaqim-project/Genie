@@ -1,4 +1,4 @@
-# Progress — Test Environment & Architecture Survey
+# Progress - Test Environment & Architecture Survey
 
 Last visited: 2026-11-12T15:42:30Z
 

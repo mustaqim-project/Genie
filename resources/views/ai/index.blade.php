@@ -800,7 +800,7 @@ ITEMS:
                 document.getElementById('lookup_res_code').textContent = d.code;
                 document.getElementById('lookup_res_clean').textContent = d.clean_code || d.code.replace(/[^0-9]/g, '');
                 document.getElementById('lookup_res_desc').textContent = d.desc;
-                document.getElementById('lookup_res_legal').textContent = d.legal + (d.reasoning ? ' — ' + d.reasoning : '');
+                document.getElementById('lookup_res_legal').textContent = d.legal + (d.reasoning ? ' - ' + d.reasoning : '');
                 document.getElementById('lookup_res_bm').textContent = `${d.bm}%`;
                 document.getElementById('lookup_res_ppn').textContent = `${d.ppn}%`;
                 document.getElementById('lookup_res_pph').textContent = `${d.pph}%`;

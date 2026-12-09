@@ -309,7 +309,7 @@
     } else {
         $legacyCandidates = [
             [
-                'description' => 'Bea Masuk & Pajak Impor — Billing MPN G3 No. ' . ($invoice->shipment?->ceisaDocument?->kode_billing ?? ($invoice->shipment?->billing_code ?? '-')),
+                'description' => 'Bea Masuk & Pajak Impor - Billing MPN G3 No. ' . ($invoice->shipment?->ceisaDocument?->kode_billing ?? ($invoice->shipment?->billing_code ?? '-')),
                 'taxable' => false,
                 'amount' => (float) ($invoice->talangan_pabean_idr ?? 0),
             ],

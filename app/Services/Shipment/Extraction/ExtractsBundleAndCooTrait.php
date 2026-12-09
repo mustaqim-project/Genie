@@ -860,7 +860,7 @@ trait ExtractsBundleAndCooTrait
         $checks[] = [
             'label' => 'Nomor B/L / AWB',
             'status' => !empty($extracted['bl_number']) ? 'ok' : 'warn',
-            'detail' => !empty($extracted['bl_number']) ? $extracted['bl_number'] : 'Belum terbaca dari dokumen — periksa atau isi manual',
+            'detail' => !empty($extracted['bl_number']) ? $extracted['bl_number'] : 'Belum terbaca dari dokumen - periksa atau isi manual',
         ];
         $checks[] = [
             'label' => 'Commercial Invoice & Nilai',
@@ -870,7 +870,7 @@ trait ExtractsBundleAndCooTrait
         $checks[] = [
             'label' => 'Identitas Importir / Eksportir (NPWP)',
             'status' => !empty($extracted['client_npwp']) ? 'ok' : 'warn',
-            'detail' => ($extracted['client_name'] ?? '-') . (!empty($extracted['client_npwp']) ? ' (NPWP ' . $extracted['client_npwp'] . ')' : ' — NPWP belum terisi'),
+            'detail' => ($extracted['client_name'] ?? '-') . (!empty($extracted['client_npwp']) ? ' (NPWP ' . $extracted['client_npwp'] . ')' : ' - NPWP belum terisi'),
         ];
         $checks[] = [
             'label' => 'Bobot Netto & Bruto',
@@ -883,7 +883,7 @@ trait ExtractsBundleAndCooTrait
             'label' => 'Klasifikasi HS & Lartas (' . count($extracted['items'] ?? []) . ' Item)',
             'status' => !empty($extracted['items']) ? ($hasLartas ? 'warn' : 'ok') : 'warn',
             'detail' => $hasLartas
-                ? 'Ada barang terindikasi Lartas — pastikan dokumen LS/PI/SNI dilampirkan'
+                ? 'Ada barang terindikasi Lartas - pastikan dokumen LS/PI/SNI dilampirkan'
                 : (count($extracted['items'] ?? []) . ' pos barang siap dipetakan ke draft CEISA'),
         ];
 
