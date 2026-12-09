@@ -656,6 +656,14 @@
                     </a>
                     @endif
 
+                    @if($isSuper || $u->hasPermission('setting.view') || $u->hasPermission('setting.manage'))
+                    <a href="{{ route('settings.error-logs.index') }}"
+                       class="{{ $subLinkBase }} {{ request()->routeIs('settings.error-logs*') ? $subLinkActive : $subLinkIdle }}">
+                        <span class="w-1.5 h-1.5 rounded-full shrink-0 {{ request()->routeIs('settings.error-logs*') ? 'bg-white' : 'bg-slate-300 dark:bg-slate-600' }}"></span>
+                        <span class="truncate">Error Log &amp; Diagnostik</span>
+                    </a>
+                    @endif
+
                     @if($isSuper || $u->hasPermission('ai.view') || $u->hasPermission('setting.view'))
                     <a href="{{ route('settings.mcp') }}"
                        class="{{ $subLinkBase }} {{ request()->routeIs('settings.mcp*') || request()->routeIs('mcp.*') ? $subLinkActive : $subLinkIdle }}">

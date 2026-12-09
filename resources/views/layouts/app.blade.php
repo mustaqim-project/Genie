@@ -345,6 +345,17 @@
                         </div>
                     </a>
                     @endif
+                    @if(!auth()->check() || auth()->user()->isSuperAdmin() || auth()->user()->hasAnyPermission(['setting.view', 'setting.manage']))
+                    <a href="{{ route('settings.error-logs.index') }}"
+                       x-show="!searchQuery || 'error log diagnostik stack trace laravel'.includes(searchQuery.toLowerCase())"
+                       class="p-2.5 rounded-[12px] hover:bg-black/[0.04] dark:hover:bg-white/[0.04] border border-transparent hover:border-black/5 dark:hover:border-white/5 flex items-center space-x-3 text-black/80 dark:text-white/80 font-medium transition-colors group">
+                        <span class="w-8 h-8 rounded-[10px] bg-[#FF3B30]/10 text-[#FF3B30] flex items-center justify-center font-semibold text-xs flex-shrink-0">ERR</span>
+                        <div class="truncate">
+                            <div class="text-[13px] font-semibold text-black dark:text-white truncate">Error Log &amp; Diagnostik</div>
+                            <div class="text-[11px] text-black/45 dark:text-white/45 truncate">Pantau exception &amp; stack trace sistem</div>
+                        </div>
+                    </a>
+                    @endif
                 </div>
             </div>
 

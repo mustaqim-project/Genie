@@ -75,6 +75,13 @@ Route::middleware('auth')->group(function () {
     Route::get('/settings/recycle-bin', [\App\Http\Controllers\RecycleBinController::class, 'index'])->name('settings.recycle-bin.index');
     Route::post('/settings/recycle-bin/{entity}/{id}/restore', [\App\Http\Controllers\RecycleBinController::class, 'restore'])->name('settings.recycle-bin.restore');
 
+    // 0.7 Error Log & Diagnostik Sistem (Admin / Owner)
+    Route::prefix('settings/error-logs')->name('settings.error-logs.')->group(function () {
+        Route::get('/', [\App\Http\Controllers\ErrorLogController::class, 'index'])->name('index');
+        Route::get('/download', [\App\Http\Controllers\ErrorLogController::class, 'download'])->name('download');
+        Route::delete('/clear', [\App\Http\Controllers\ErrorLogController::class, 'clear'])->name('clear');
+    });
+
     // 1. Dashboard
     Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
 
