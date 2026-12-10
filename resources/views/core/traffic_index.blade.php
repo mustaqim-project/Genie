@@ -87,6 +87,13 @@
         </button>
     </div>
 
+    @include('core.partials._eta_alert_panel', [
+        'routeName' => 'core.traffic.index',
+        'moduleLabel' => 'Tim Traffic',
+        'etaAlertSummary' => $etaAlertSummary ?? [],
+        'etaAlertShipments' => $etaAlertShipments ?? collect(),
+    ])
+
     <!-- 2. 4 CUSTOMS CHANNEL FILTER PILLS (Horizontal Snap Slider Mobile + Grid Desktop) -->
     <div class="flex gap-3 overflow-x-auto snap-x snap-mandatory no-scrollbar -mx-4 px-4 pb-1 sm:grid sm:grid-cols-2 lg:grid-cols-4 sm:overflow-visible sm:mx-0 sm:px-0 sm:pb-0 text-[12px] font-semibold">
         <a href="{{ route('core.traffic.index', ['channel' => 'HIJAU']) }}" 
@@ -215,6 +222,11 @@
                                             @endif
                                             <span>{{ $etaInfo['detail'] }}</span>
                                         </span>
+                                        @if(($etaInfo['alert_level'] ?? '') === 'HIGH')
+                                            <a href="{{ route('todos.index') }}" class="inline-flex items-center px-1.5 py-0.5 rounded bg-[#0284c7]/10 text-[#0284c7] dark:text-[#38bdf8] text-[10.5px] font-semibold hover:underline">
+                                                To-Do List
+                                            </a>
+                                        @endif
                                         @if($shp->tps_location)
                                             <span class="text-[11px] text-black/45 dark:text-white/45 font-mono">
                                                 {{ $shp->tps_location }}

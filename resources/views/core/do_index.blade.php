@@ -150,6 +150,13 @@
         @endif
     </section>
 
+    @include('core.partials._eta_alert_panel', [
+        'routeName' => 'core.do.index',
+        'moduleLabel' => 'Tim DO',
+        'etaAlertSummary' => $etaAlertSummary ?? [],
+        'etaAlertShipments' => $etaAlertShipments ?? collect(),
+    ])
+
     {{-- Antrian Shipment Tim DO --}}
     <div class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.08] dark:border-white/[0.1] shadow-2xs overflow-hidden flex flex-col">
         <div class="p-4 sm:p-5 border-b border-black/[0.06] dark:border-white/[0.08] flex flex-col lg:flex-row lg:items-center justify-between gap-3">
@@ -279,6 +286,16 @@
                                 <div class="text-[12px] text-slate-500 dark:text-slate-400 font-mono truncate max-w-[230px]">{{ $defaultRecipient ?: 'Email belum diset' }}</div>
                                 <div class="text-[12px] mt-1.5 flex flex-wrap items-center gap-2">
                                     <span class="font-mono text-slate-700 dark:text-slate-300 tabular-nums">ETA: <span id="do_row_eta_{{ $shp->id }}">{{ $shp->eta_date?->format('d/m/Y H:i') ?? 'TBA' }}</span></span>
+                                    @php $doEtaInfo = $shp->eta_status_info; @endphp
+                                    @if(($doEtaInfo['alert_level'] ?? '') === 'HIGH')
+                                        <a href="{{ route('todos.index') }}" class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-200 text-[10.5px] font-bold hover:underline" title="Alert HIGH ETA <= H-1 (Otomatis masuk To-Do List)">
+                                            <span>HIGH &bull; {{ $doEtaInfo['h_label'] }} &bull; To-Do</span>
+                                        </a>
+                                    @elseif(($doEtaInfo['alert_level'] ?? '') === 'MEDIUM')
+                                        <span class="inline-flex items-center px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 dark:bg-amber-950/60 dark:text-amber-200 text-[10.5px] font-semibold" title="Alert MEDIUM ETA >= H-2">
+                                            MEDIUM &bull; {{ $doEtaInfo['h_label'] }}
+                                        </span>
+                                    @endif
                                     <button type="button"
                                             onclick="openEtaModal('{{ $shp->id }}', '{{ $etaInputVal }}', '{{ $shp->project_no }}')"
                                             class="text-[12px] font-medium text-[#0284c7] dark:text-[#38bdf8] hover:underline whitespace-nowrap cursor-pointer">Edit ETA</button>
