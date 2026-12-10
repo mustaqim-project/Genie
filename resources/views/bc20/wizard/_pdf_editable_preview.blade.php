@@ -63,6 +63,16 @@
                 </div>
             </div>
 
+            <!-- Skema Terdeteksi (Auto-Deteksi OCR & Editable Staff) -->
+            <div class="border border-sky-300 bg-sky-50/70 px-2.5 py-1.5 text-[10px] flex flex-wrap items-center justify-between gap-2">
+                <div class="font-bold text-sky-900">
+                    Skema PIB Aktif (Editable Staff):
+                    <span class="font-normal text-sky-800"
+                          x-text="({'1':'Biasa','2':'Berkala'}[w.header.kode_jenis_prosedur] || 'Biasa') + ' • ' + ({'1':'Untuk Dipakai','2':'Impor Sementara','5':'Pelayanan Segera','6':'Vooruitslag','9':'Gabungan'}[w.header.kode_jenis_impor] || 'Untuk Dipakai') + ' • ' + ({'11':'BC 1.1','12':'BC 1.2','14':'BC 1.4'}[w.pengangkut.kode_tutup_pu || '11']) + ' • Nilai ' + (w.transaksi.kode_jenis_nilai || 'NTR')"></span>
+                </div>
+                <div class="text-[9.5px] text-sky-700 font-medium" x-show="w.header.detected_schema_label" x-text="w.header.detected_schema_label"></div>
+            </div>
+
             <!-- Baris Header Kantor & Jenis -->
             <table>
                 <tr>
@@ -263,8 +273,15 @@
                 </tr>
                 <tr>
                     <td>
-                        <span class="lbl">Nomor BC 1.1</span>
-                        <input type="text" x-model="w.pengangkut.nomor_bc11" :disabled="isReadOnly" class="pdf-input font-mono">
+                        <span class="lbl">18. Tutup PU / Nomor BC</span>
+                        <div class="flex gap-1">
+                            <select x-model="w.pengangkut.kode_tutup_pu" @change="w.header.kode_tutup_pu = w.pengangkut.kode_tutup_pu" :disabled="isReadOnly" aria-label="Jenis Tutup PU" class="pdf-input font-mono w-20">
+                                <option value="11">BC 1.1</option>
+                                <option value="12">BC 1.2</option>
+                                <option value="14">BC 1.4</option>
+                            </select>
+                            <input type="text" x-model="w.pengangkut.nomor_bc11" :disabled="isReadOnly" placeholder="No. Manifes" class="pdf-input font-mono flex-1">
+                        </div>
                     </td>
                     <td>
                         <span class="lbl">Tanggal BC 1.1</span>
@@ -364,8 +381,14 @@
                                 <input type="number" step="any" x-model.number="w.transaksi.asuransi" @input="recalculatePungutan(false)" :disabled="isReadOnly" class="pdf-input font-mono text-right">
                             </td>
                             <td>
-                                <span class="lbl">VD / Tambahan</span>
-                                <input type="number" step="any" x-model.number="w.transaksi.biaya_tambahan" @input="recalculatePungutan(false)" :disabled="isReadOnly" class="pdf-input font-mono text-right">
+                                <span class="lbl">Biaya Tambahan / VD</span>
+                                <div class="flex gap-1">
+                                    <select x-model="w.header.flag_vd" :disabled="isReadOnly" aria-label="Voluntary Declaration" class="pdf-input font-mono w-14 text-center">
+                                        <option value="T">Non-VD</option>
+                                        <option value="Y">VD (Y)</option>
+                                    </select>
+                                    <input type="number" step="any" x-model.number="w.transaksi.vd" :disabled="isReadOnly" placeholder="VD" class="pdf-input font-mono text-right flex-1">
+                                </div>
                             </td>
                         </tr>
                         <tr>
@@ -377,11 +400,19 @@
                                 <span class="lbl">Berat Bersih (Kg)</span>
                                 <input type="number" step="any" x-model.number="w.transaksi.netto" :disabled="isReadOnly" class="pdf-input font-mono text-right">
                             </td>
-                            <td colspan="2" class="bg-slate-50">
+                            <td>
+                                <span class="lbl">16. Jenis Nilai</span>
+                                <select x-model="w.transaksi.kode_jenis_nilai" @change="w.header.kode_jenis_nilai = w.transaksi.kode_jenis_nilai" :disabled="isReadOnly" aria-label="Jenis Nilai Transaksi" class="pdf-input font-mono">
+                                    @foreach($refOptions['jenis_transaksi'] as $code => $label)
+                                        <option value="{{ $code }}">{{ $code }}</option>
+                                    @endforeach
+                                </select>
+                            </td>
+                            <td class="bg-slate-50">
                                 <span class="lbl">Nilai Pabean (CIF) / IDR</span>
-                                <div class="font-mono font-bold text-[10.5px]">
+                                <div class="font-mono font-bold text-[10px]">
                                     <span x-text="(w.transaksi.kode_valuta || 'USD') + ' ' + formatDecimal(computedCifValuta())"></span>
-                                    <span class="text-slate-500">(&approx; Rp <span x-text="formatInt(computedCifRupiah())"></span>)</span>
+                                    <span class="text-slate-500 block">(&approx; Rp <span x-text="formatInt(computedCifRupiah())"></span>)</span>
                                 </div>
                             </td>
                         </tr>
@@ -489,9 +520,10 @@
                         <td><input type="text" x-model="item.hs_code" :disabled="isReadOnly" class="pdf-input font-mono"></td>
                         <td class="space-y-1">
                             <input type="text" x-model="item.uraian" :disabled="isReadOnly" placeholder="Uraian barang" class="pdf-input font-semibold">
-                            <div class="grid grid-cols-2 gap-1">
+                            <div class="grid grid-cols-3 gap-1">
                                 <input type="text" x-model="item.merk" :disabled="isReadOnly" placeholder="Merek" class="pdf-input text-[9.5px]">
                                 <input type="text" x-model="item.tipe" :disabled="isReadOnly" placeholder="Tipe" class="pdf-input text-[9.5px]">
+                                <input type="text" x-model="item.spesifikasi" :disabled="isReadOnly" placeholder="Spesifikasi/Lot" class="pdf-input text-[9.5px]">
                             </div>
                         </td>
                         <td class="space-y-1">
@@ -529,8 +561,30 @@
                                 @endforeach
                             </select>
                         </td>
-                        <td><input type="number" step="any" x-model.number="item.tarif_ppn" @input="recalculatePungutan(false)" :disabled="isReadOnly" class="pdf-input font-mono text-right"></td>
-                        <td><input type="number" step="any" x-model.number="item.tarif_pph" @input="recalculatePungutan(false)" :disabled="isReadOnly" class="pdf-input font-mono text-right"></td>
+                        <td class="space-y-1">
+                            <input type="number" step="any" x-model.number="item.tarif_ppn" @input="recalculatePungutan(false)" :disabled="isReadOnly" aria-label="Tarif PPN Preview" class="pdf-input font-mono text-right">
+                            <select x-show="!isReadOnly"
+                                    x-model="item.kode_fasilitas_ppn"
+                                    @change="recalculatePungutan(false)"
+                                    aria-label="Fasilitas PPN Preview"
+                                    class="pdf-input text-[8.5px] font-semibold bg-slate-50">
+                                @foreach($refOptions['fasilitas_tarif'] as $fCode => $fLabel)
+                                    <option value="{{ $fCode }}">{{ $fLabel }}</option>
+                                @endforeach
+                            </select>
+                        </td>
+                        <td class="space-y-1">
+                            <input type="number" step="any" x-model.number="item.tarif_pph" @input="recalculatePungutan(false)" :disabled="isReadOnly" aria-label="Tarif PPh Preview" class="pdf-input font-mono text-right">
+                            <select x-show="!isReadOnly"
+                                    x-model="item.kode_fasilitas_pph"
+                                    @change="recalculatePungutan(false)"
+                                    aria-label="Fasilitas PPh Preview"
+                                    class="pdf-input text-[8.5px] font-semibold bg-slate-50">
+                                @foreach($refOptions['fasilitas_tarif'] as $fCode => $fLabel)
+                                    <option value="{{ $fCode }}">{{ $fLabel }}</option>
+                                @endforeach
+                            </select>
+                        </td>
                         <td x-show="!isReadOnly" class="text-center">
                             <button type="button" @click="removeBarang(idx)" class="text-rose-600 font-bold cursor-pointer" title="Hapus baris">&times;</button>
                         </td>

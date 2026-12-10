@@ -162,6 +162,136 @@ class CustomsAutoDetectionAndPlacementIntegrationTest extends TestCase
         $this->assertStringContainsString('COSU-MBL-9988', $html);
         $this->assertStringContainsString('005544', $html);
         $this->assertStringContainsString('COA-2026-800', $html);
+
+        // Staff tetap bisa mengedit seluruh field skema PIB melalui wizard update hingga billing terkunci
+        $wizardState = [
+            'header' => [
+                'kode_kantor' => '040300',
+                'pelabuhan_bongkar' => 'IDTPP',
+                'kode_jenis_prosedur' => '2', // Ubah ke PIB Berkala
+                'kode_jenis_impor' => '6',    // Vooruitslag
+                'kode_cara_bayar' => '3',     // Dengan Jaminan
+                'kode_tutup_pu' => '12',      // BC 1.2
+                'kode_jenis_nilai' => 'KMD',
+                'flag_vd' => 'Y',
+            ],
+            'entitas' => [
+                'importir_nama' => $this->client->name,
+                'importir_npwp' => $this->client->npwp,
+                'importir_alamat' => $this->client->address,
+                'importir_status' => 'MITA',
+                'importir_api' => '02',
+                'supplier_nama' => 'SHANGHAI CHEM CO., LTD',
+                'supplier_negara' => 'CN',
+                'supplier_alamat' => 'Shanghai',
+            ],
+            'pengangkut' => [
+                'kode_tutup_pu' => '12',
+                'nomor_bc11' => '009912',
+                'tanggal_bc11' => '2026-09-12',
+                'pos_bc11' => '0010',
+                'subpos_bc11' => '0001',
+                'cara_angkut' => '1',
+                'nama_sarana_pengangkut' => 'MV COSCO HARBOR',
+                'nomor_voyage' => 'V.881',
+                'pelabuhan_muat' => 'CNSHA',
+                'pelabuhan_bongkar' => 'IDTPP',
+                'tanggal_tiba' => '2026-09-15',
+                'kode_tps' => 'NPCT1',
+            ],
+            'transaksi' => [
+                'kode_valuta' => 'USD',
+                'ndbm_kurs' => 16000,
+                'kode_jenis_nilai' => 'KMD',
+                'kode_incoterm' => 'CIF',
+                'fob' => 10000,
+                'freight' => 500,
+                'asuransi' => 100,
+                'kode_asuransi' => 'DN',
+                'vd' => 250,
+                'bruto' => 5200,
+                'netto' => 5000,
+            ],
+            'kemasan' => [['seriKemasan' => 1, 'kodeJenisKemasan' => 'DR', 'jumlahKemasan' => 25, 'merkKemasan' => 'CHEM']],
+            'kontainer' => [
+                ['seriKontainer' => 1, 'nomorKontainer' => 'CSNU1111111', 'kodeUkuranKontainer' => '40', 'kodeJenisKontainer' => '8', 'kodeTipeKontainer' => '1'],
+                ['seriKontainer' => 2, 'nomorKontainer' => 'CSNU2222222', 'kodeUkuranKontainer' => '40', 'kodeJenisKontainer' => '8', 'kodeTipeKontainer' => '1'],
+                ['seriKontainer' => 3, 'nomorKontainer' => 'CSNU3333333', 'kodeUkuranKontainer' => '20', 'kodeJenisKontainer' => '8', 'kodeTipeKontainer' => '1'],
+            ],
+            'dokumen' => [
+                ['seriDokumen' => 1, 'kodeDokumen' => '380', 'nomorDokumen' => 'INV-01', 'tanggalDokumen' => '2026-09-01'],
+                ['seriDokumen' => 2, 'kodeDokumen' => '705', 'nomorDokumen' => 'BL-01', 'tanggalDokumen' => '2026-09-02'],
+                ['seriDokumen' => 3, 'kodeDokumen' => '913', 'nomorDokumen' => 'KEP-913/KITE/2026', 'tanggalDokumen' => '2026-09-01'],
+            ],
+            'barang' => [[
+                'seri' => 1,
+                'hs_code' => '38244000',
+                'uraian' => 'POLYCARBOXYLATE ETHER ADDITIVE',
+                'merk' => 'SINOCHEM',
+                'tipe' => 'PCE-10',
+                'spesifikasi' => 'Batch BCH-991 Purity 99.2%',
+                'negara_asal' => 'CN',
+                'jumlah' => 5000,
+                'satuan' => 'KGM',
+                'jumlah_kemasan' => 25,
+                'kemasan' => 'DR',
+                'netto' => 5000,
+                'bruto' => 5200,
+                'fob' => 10600,
+                'tarif_bm' => 10,
+                'tarif_ppn' => 11,
+                'tarif_pph' => 2.5,
+                'kode_fasilitas_bm' => '6',  // Dibebaskan (KITE 913)
+                'kode_fasilitas_ppn' => '5', // Tidak Dipungut
+                'kode_fasilitas_pph' => '6', // Dibebaskan
+                'barang_dokumen' => [['seriDokumen' => 3]],
+            ]],
+            'pernyataan' => [
+                'nama_ttd' => 'BUDI HARTONO',
+                'tanggal_ttd' => '2026-09-12',
+                'kota_ttd' => 'SURABAYA',
+                'jabatan_ttd' => 'MANAGER IMPOR',
+            ],
+        ];
+
+        $this->actingAs($this->user)
+            ->putJson(route('bc20.update', $bc20->id), ['wizard_payload' => $wizardState])
+            ->assertOk()
+            ->assertJson(['success' => true]);
+
+        $updatedBc20 = $bc20->fresh();
+        $updatedBc20->update([
+            'kode_billing' => '820260912000123',
+            'tgl_jatuh_tempo_billing' => '2026-09-15',
+            'nomor_sppb_npe' => 'SPPB-2026-9988',
+        ]);
+        $updatedPayload = $updatedBc20->raw_payload;
+        $this->assertSame('2', $updatedPayload['kodeJenisProsedur']);
+        $this->assertSame('6', $updatedPayload['kodeJenisImpor']);
+        $this->assertSame('3', $updatedPayload['kodeCaraBayar']);
+        $this->assertSame('12', $updatedPayload['kodeTutupPu']);
+        $this->assertSame('KMD', $updatedPayload['kodeJenisNilai']);
+        $this->assertSame('Y', $updatedPayload['flagVd']);
+
+        $updatedShipment = $updatedBc20->shipment()->with(['client', 'items', 'documents', 'itemCustomsDocuments'])->first();
+        $updatedPibHtml = view('pdf.pib', ['shipment' => $updatedShipment])->render();
+
+        // Verifikasi 100% kepatuhan standar PDF PIB DJBC
+        $this->assertStringContainsString('6. Vooruitslag', $updatedPibHtml);
+        $this->assertStringContainsString('18. BC 1.2', $updatedPibHtml);
+        $this->assertStringContainsString('24. Asuransi (DN)', $updatedPibHtml);
+        $this->assertStringContainsString('MITA', $updatedPibHtml);
+        $this->assertStringContainsString('API-P', $updatedPibHtml);
+        $this->assertStringContainsString('- KMD', $updatedPibHtml);
+        $this->assertStringContainsString('SURABAYA', $updatedPibHtml);
+        $this->assertStringContainsString('820260912000123', $updatedPibHtml);
+        $this->assertStringContainsString('SPPB-2026-9988', $updatedPibHtml);
+        $this->assertStringContainsString('LEMBAR LANJUTAN PETI KEMAS', $updatedPibHtml);
+        $this->assertStringContainsString('CSNU3333333', $updatedPibHtml);
+        // Verifikasi matriks 6-kolom tidak hardcoded 0.00 (BM KITE Dibebaskan & PPN Tidak Dipungut terisi)
+        $this->assertStringNotContainsString('38. BM KITE</td>' . "\n" . '                                <td class="text-right">0.00</td><td class="text-right">0.00</td><td class="text-right">0.00</td><td class="text-right">0.00</td><td class="text-right">0.00</td>', $updatedPibHtml);
+        $this->assertGreaterThan(0, (float) ($updatedPayload['pungutan']['BM_KITE']['dibebaskan'] ?? 0));
+        $this->assertGreaterThan(0, (float) ($updatedPayload['pungutan']['PPN']['tidak_dipungut'] ?? 0));
     }
 
     public function test_bc30_bundle_auto_detects_specialized_docs_places_fields_and_renders_peb(): void
@@ -266,5 +396,118 @@ class CustomsAutoDetectionAndPlacementIntegrationTest extends TestCase
         $this->assertStringContainsString('BMRI', $html);
         $this->assertStringContainsString('COA-EXP-800', $html);
         $this->assertStringContainsString('26.00123-0001.VL.ID', $html);
+        $this->assertStringContainsString('A. KANTOR PABEAN MUAT', $html);
+        $this->assertStringContainsString('B. JENIS EKSPOR', $html);
+        $this->assertStringContainsString('Flag Skema CEISA 4.0', $html);
+
+        // Staff tetap bisa mengedit seluruh skema PEB (Maklon, Curah, Migas, Barang Kiriman, > 2 kontainer) via PUT bc30.update
+        $wizard30 = [
+            'header' => [
+                'kode_kantor' => '040300',
+                'pelabuhan_muat' => 'IDTPP',
+                'pelabuhan_ekspor' => 'IDTPP',
+                'pelabuhan_bongkar' => 'SGSIN',
+                'kode_jenis_ekspor' => '3',     // Re-Ekspor
+                'kode_kategori_ekspor' => '2',  // Curah / Bea Keluar
+                'kode_cara_dagang' => '4',      // Maklon
+                'kode_cara_bayar' => '3',       // Advance T/T
+                'flag_curah' => '1',
+                'flag_migas' => '2',
+                'flag_barkir' => 'Y',
+            ],
+            'entitas' => [
+                'eksportir_nama' => $this->client->name,
+                'eksportir_npwp' => $this->client->npwp,
+                'eksportir_alamat' => $this->client->address,
+                'eksportir_status' => 'AEO',
+                'buyer_nama' => 'GLOBAL WOOD BUYER PTE LTD',
+                'buyer_negara' => 'SG',
+                'buyer_alamat' => 'Singapore',
+            ],
+            'pengangkut' => [
+                'cara_angkut' => '1',
+                'nama_sarana_pengangkut' => 'MV SINAR BANGKA',
+                'voyage_no' => 'V.99',
+                'tanggal_ekspor' => '2026-09-25',
+                'kode_tps' => 'NPCT1',
+            ],
+            'transaksi' => [
+                'kode_valuta' => 'USD',
+                'ndbm_kurs' => 16000,
+                'kode_incoterm' => 'FOB',
+                'fob' => 25000,
+                'freight' => 1000,
+                'asuransi' => 150,
+                'nilai_maklon' => 3500,
+                'bank_kode' => 'BMRI',
+                'bank_nama' => 'PT BANK MANDIRI',
+            ],
+            'kemasan' => [
+                'bruto' => 12500,
+                'netto' => 12000,
+                'rows' => [['seri' => 1, 'jumlah' => 40, 'jenis' => 'PX', 'merk' => 'N/M']],
+                'kontainer_rows' => [
+                    ['seri' => 1, 'nomor' => 'MRKU1111111', 'ukuran' => '40', 'jenis' => '8', 'tipe' => '1'],
+                    ['seri' => 2, 'nomor' => 'MRKU2222222', 'ukuran' => '40', 'jenis' => '8', 'tipe' => '1'],
+                    ['seri' => 3, 'nomor' => 'MRKU3333333', 'ukuran' => '20', 'jenis' => '8', 'tipe' => '1'],
+                ],
+            ],
+            'kesiapan' => [
+                'pic_pembuat' => 'SITI',
+                'telepon_pembuat' => '08123456',
+                'lokasi_siap_periksa' => 'NPCT1',
+                'tanggal_periksa' => '2026-09-24',
+            ],
+            'dokumen' => $raw['dokumen'],
+            'barang' => [[
+                'hs_code' => '44123100',
+                'uraian' => 'PLYWOOD MERANTI EXPORT GRADE',
+                'merk' => 'MERANTI',
+                'tipe' => 'BB-CC',
+                'spesifikasi' => 'Marine Plywood 18mm',
+                'jumlah' => 12000,
+                'satuan' => 'KGM',
+                'jumlah_kemasan' => 40,
+                'jenis_kemasan' => 'PX',
+                'netto' => 12000,
+                'fob' => 25000,
+                'tarif_bk' => 5,
+                'nilai_dana_sawit' => 500000,
+                'pernyataan_lartas' => 'Y',
+                'barang_dokumen' => $linkedSeris,
+            ]],
+            'pernyataan' => [
+                'nama_ttd' => 'SITI AMINAH',
+                'tanggal_ttd' => '2026-09-24',
+                'kota_ttd' => 'SEMARANG',
+                'jabatan_ttd' => 'EXPORT MANAGER',
+            ],
+        ];
+
+        $this->actingAs($this->user)
+            ->putJson(route('bc30.update', $bc30->id), ['wizard_payload' => $wizard30])
+            ->assertOk()
+            ->assertJson(['success' => true]);
+
+        $updatedBc30 = $bc30->fresh();
+        $upRaw30 = $updatedBc30->raw_payload;
+        $this->assertSame('3', $upRaw30['kodeJenisEkspor']);
+        $this->assertSame('2', $upRaw30['kodeKategoriEkspor']);
+        $this->assertSame('4', $upRaw30['kodeCaraDagang']);
+        $this->assertSame('1', $upRaw30['flagCurah']);
+        $this->assertSame('Y', $upRaw30['flagBarkir']);
+        $this->assertEquals(3500.0, (float) $upRaw30['nilaiMaklon']);
+
+        $upShip30 = $updatedBc30->shipment()->with(['client', 'items', 'documents', 'itemCustomsDocuments'])->first();
+        $updatedPebHtml = view('pdf.peb', ['shipment' => $upShip30])->render();
+        $this->assertStringContainsString('3 - Ekspor Kembali (Re-Ekspor)', $updatedPebHtml);
+        $this->assertStringContainsString('4 - Maklon / Subkontrak', $updatedPebHtml);
+        $this->assertStringContainsString('1 - Ya (Curah)', $updatedPebHtml);
+        $this->assertStringContainsString('Y - Ya (Barang Kiriman)', $updatedPebHtml);
+        $this->assertStringContainsString('33. Nilai Jasa Maklon', $updatedPebHtml);
+        $this->assertStringContainsString('3,500.00', $updatedPebHtml);
+        $this->assertStringContainsString('LEMBAR LANJUTAN PETI KEMAS', $updatedPebHtml);
+        $this->assertStringContainsString('MRKU3333333', $updatedPebHtml);
+        $this->assertStringContainsString('Rangkap ke-1 / 2 / 3 : Eksportir / Kantor Pabean / BPS / BI', $updatedPebHtml);
     }
 }

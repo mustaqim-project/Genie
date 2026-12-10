@@ -664,6 +664,15 @@ class BC20Controller extends Controller implements HasMiddleware
 
         // Susun Payload CEISA 9 Tahap
         $payload = DocumentBC20Service::buildPayload($inputData);
+        $priorPayload = is_array($bc20->raw_payload) ? $bc20->raw_payload : [];
+        $schemaLabel = is_array($wizardInput) ? ($wizardInput['header']['detected_schema_label'] ?? null) : null;
+        $schemaBadges = is_array($wizardInput) ? ($wizardInput['header']['detected_schema_badges'] ?? null) : null;
+        if (!empty($schemaLabel ?? ($priorPayload['detectedSchemaLabel'] ?? null))) {
+            $payload['detectedSchemaLabel'] = (string) ($schemaLabel ?? $priorPayload['detectedSchemaLabel']);
+        }
+        if (!empty($schemaBadges ?? ($priorPayload['detectedSchemaBadges'] ?? null))) {
+            $payload['detectedSchemaBadges'] = array_values((array) ($schemaBadges ?? $priorPayload['detectedSchemaBadges']));
+        }
         $compliance = DocumentBC20Service::validateCompliance($payload);
 
         $cif = $payload['header']['cif'];

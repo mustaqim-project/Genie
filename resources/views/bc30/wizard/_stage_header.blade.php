@@ -7,6 +7,30 @@
         <span class="px-2.5 py-1 rounded-lg bg-[#0284c7]/10 text-[#0284c7] text-[11px] font-bold font-mono">TAHAP 1 / 9</span>
     </div>
 
+    <!-- Banner Skema PEB Aktif (Auto-Deteksi OCR — Dapat Diedit Staff) -->
+    <div class="rounded-xl border border-sky-200 dark:border-sky-800/60 bg-sky-50/70 dark:bg-sky-950/30 px-3.5 py-2.5 text-[11px] space-y-1.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="font-bold text-sky-900 dark:text-sky-200 inline-flex items-center gap-1.5">
+                <i data-lucide="sparkles" class="w-3.5 h-3.5 text-sky-600"></i>
+                Skema PEB Aktif (Auto-Deteksi OCR — Dapat Diedit Staff)
+            </span>
+            <span class="text-[10px] font-medium text-sky-700 dark:text-sky-300" x-show="w.header.detected_schema_label" x-text="w.header.detected_schema_label"></span>
+        </div>
+        <div class="flex flex-wrap gap-1.5 text-[10px] font-semibold">
+            <span class="px-2 py-0.5 rounded-md bg-white dark:bg-[#2C2C2E] border border-sky-200 dark:border-white/10 text-slate-700 dark:text-slate-200"
+                  x-text="'Jenis: ' + ({'1':'1 - Ekspor Biasa','2':'2 - Terikat (KITE/KB)','3':'3 - Re-Ekspor','4':'4 - Komoditas Khusus'}[w.header.kode_jenis_ekspor] || w.header.kode_jenis_ekspor)"></span>
+            <span class="px-2 py-0.5 rounded-md bg-white dark:bg-[#2C2C2E] border border-sky-200 dark:border-white/10 text-slate-700 dark:text-slate-200"
+                  x-text="'Kategori: ' + ({'1':'1 - Umum','2':'2 - Curah/BK','3':'3 - Migas','4':'4 - Perikanan/Pertanian'}[w.header.kode_kategori_ekspor] || w.header.kode_kategori_ekspor)"></span>
+            <span class="px-2 py-0.5 rounded-md bg-white dark:bg-[#2C2C2E] border border-sky-200 dark:border-white/10 text-slate-700 dark:text-slate-200"
+                  x-text="'Dagang: ' + ({'1':'1 - Biasa','2':'2 - Barter','3':'3 - Konsinyasi','4':'4 - Maklon','9':'9 - Lainnya'}[w.header.kode_cara_dagang] || w.header.kode_cara_dagang)"></span>
+            <span class="px-2 py-0.5 rounded-md bg-white dark:bg-[#2C2C2E] border border-sky-200 dark:border-white/10 text-slate-700 dark:text-slate-200"
+                  x-text="'Bayar: ' + ({'1':'1 - Open Account','2':'2 - L/C','3':'3 - Advance T/T','4':'4 - Collection','9':'9 - Lainnya'}[w.header.kode_cara_bayar] || w.header.kode_cara_bayar)"></span>
+            <span x-show="w.header.flag_curah === '1'" class="px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 border border-amber-200">Curah (1)</span>
+            <span x-show="w.header.flag_migas === '1'" class="px-2 py-0.5 rounded-md bg-rose-100 text-rose-800 border border-rose-200">Migas (1)</span>
+            <span x-show="w.header.flag_barkir === 'Y'" class="px-2 py-0.5 rounded-md bg-indigo-100 text-indigo-800 border border-indigo-200">Barang Kiriman (Y)</span>
+        </div>
+    </div>
+
     <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
         <div>
             <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1.5">

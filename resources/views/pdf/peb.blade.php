@@ -603,7 +603,7 @@
         <!-- A. ENTITAS EKSPOR -->
         <table class="border-all" style="margin-bottom: 3px;">
             <tr>
-                <td colspan="2" class="section-band">H. DATA PEMBERITAHUAN — ENTITAS KEPABEANAN (1–11)</td>
+                <td colspan="2" class="section-band">H. DATA PEMBERITAHUAN â€” ENTITAS KEPABEANAN (1â€“11)</td>
             </tr>
             <tr>
                 <td style="width: 50%;" class="border-r">
@@ -628,7 +628,7 @@
                     <strong>Alamat :</strong> {{ $pemilikAlamat }}
                 </td>
                 <td>
-                    <strong>10–11. PPJK (KUASA PENGURUSAN PABEAN) :</strong><br>
+                    <strong>10â€“11. PPJK (KUASA PENGURUSAN PABEAN) :</strong><br>
                     <strong>NPWP :</strong> <span class="mono">{{ $ppjkNpwp }}</span> &nbsp;|&nbsp; <strong>Nama :</strong> {{ $ppjkNama }}<br>
                     <strong>Alamat :</strong> {{ $ppjkAlamat }}
                 </td>
@@ -638,7 +638,7 @@
         <!-- B. PENGANGKUTAN, PELABUHAN & KESIAPAN BARANG (PKB) -->
         <table class="border-all" style="margin-bottom: 3px;">
             <tr>
-                <td colspan="4" class="section-band">DATA PENGANGKUTAN, PELABUHAN &amp; KESIAPAN PEMERIKSAAN BARANG (12–24)</td>
+                <td colspan="4" class="section-band">DATA PENGANGKUTAN, PELABUHAN &amp; KESIAPAN PEMERIKSAAN BARANG (12â€“24)</td>
             </tr>
             <tr>
                 <td style="width: 24%;" class="border-r"><strong>12. Cara Pengangkutan:</strong><br>{{ $caraAngkutLabel }}</td>
@@ -656,7 +656,7 @@
                 <td class="border-r"><strong>20. Tempat Penimbunan (TPS):</strong><br>{{ $kodeTps }}</td>
                 <td class="border-r"><strong>21. Lokasi Siap Periksa (PKB):</strong><br>{{ $lokasiPkb }}</td>
                 <td class="border-r"><strong>22. Tanggal Periksa (PKB):</strong><br>{{ $tglPkb }}</td>
-                <td><strong>23–24. PIC / Telp PKB:</strong><br>{{ $picPkb }} ({{ $telpPkb }})</td>
+                <td><strong>23â€“24. PIC / Telp PKB:</strong><br>{{ $picPkb }} ({{ $telpPkb }})</td>
             </tr>
         </table>
 
@@ -666,7 +666,7 @@
                 <td style="width: 52%; padding: 0;" class="border-r">
                     <table>
                         <tr>
-                            <td colspan="3" class="section-band" style="border-top: none;">DOKUMEN PELENGKAP PABEAN (25–27)</td>
+                            <td colspan="3" class="section-band" style="border-top: none;">DOKUMEN PELENGKAP PABEAN (25â€“27)</td>
                         </tr>
                         <tr style="background: #f9fafb; font-size: 6.5pt;">
                             <th style="width: 14%; text-align: center;" class="border-r border-b">Kode</th>
@@ -696,7 +696,7 @@
                 <td style="width: 48%; padding: 0;">
                     <table>
                         <tr>
-                            <td colspan="2" class="section-band" style="border-top: none;">TRANSAKSI EKSPOR &amp; BANK DEVISA / DHE (28–34)</td>
+                            <td colspan="2" class="section-band" style="border-top: none;">TRANSAKSI EKSPOR &amp; BANK DEVISA / DHE (28â€“34)</td>
                         </tr>
                         <tr class="border-b">
                             <td style="width: 50%;" class="border-r"><strong>28. Valuta / Incoterm:</strong><br>{{ $valuta }} / {{ $incoterm }}</td>
@@ -732,7 +732,7 @@
                 <td style="width: 34%;" class="border-r">
                     <strong>35. Nomor, Ukuran &amp; Tipe Peti Kemas:</strong><br>
                     @if($hasContainerSheet)
-                        <span class="font-bold">{{ count($kontainerListArr) }} Peti Kemas — Lihat Lembar Lanjutan Peti Kemas</span>
+                        <span class="font-bold">{{ count($kontainerListArr) }} Peti Kemas â€” Lihat Lembar Lanjutan Peti Kemas</span>
                     @else
                         <span class="font-bold">{{ $kontainerText }}</span>
                     @endif
@@ -1031,7 +1031,7 @@
                                 $cJn = strtoupper(trim((string) ($cRow['kodeJenisKontainer'] ?? ($cRow['jenis'] ?? '8'))));
                                 $cTp = trim((string) ($cRow['kodeTipeKontainer'] ?? ($cRow['tipe'] ?? '1')));
                                 $cJnText = match ($cJn) { '7', 'L', 'LCL' => '7 - LCL', '4', 'EMPTY' => '4 - EMPTY', default => '8 - FCL' };
-                                $cTpText = match ($cTp) { '2', '4', 'RF' => '2 - REEFER', '3', 'OT' => '3 - OPEN TOP', '4', 'FR' => '4 - FLAT RACK', '5', 'TK' => '5 - TANK', default => '1 - GENERAL / DRY' };
+                                $cTpText = match ($cTp) { '2', 'RF' => '2 - REEFER', '3', 'OT' => '3 - OPEN TOP', '4', 'FR' => '4 - FLAT RACK', '5', 'TK' => '5 - TANK', default => '1 - GENERAL / DRY' };
                             @endphp
                             <tr>
                                 <td class="text-center">{{ $cRow['seriKontainer'] ?? (($contIdx * 30) + $loop->iteration) }}</td>

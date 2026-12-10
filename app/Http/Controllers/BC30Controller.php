@@ -734,6 +734,15 @@ class BC30Controller extends Controller implements HasMiddleware
         \App\Models\CeisaReference::syncFromData($validated);
 
         $payload = DocumentBC30Service::buildPayload($validated);
+        $priorPayload = is_array($bc30->raw_payload) ? $bc30->raw_payload : [];
+        $schemaLabel = is_array($wizardInput) ? ($wizardInput['header']['detected_schema_label'] ?? null) : null;
+        $schemaBadges = is_array($wizardInput) ? ($wizardInput['header']['detected_schema_badges'] ?? null) : null;
+        if (!empty($schemaLabel ?? ($priorPayload['detectedSchemaLabel'] ?? null))) {
+            $payload['detectedSchemaLabel'] = (string) ($schemaLabel ?? $priorPayload['detectedSchemaLabel']);
+        }
+        if (!empty($schemaBadges ?? ($priorPayload['detectedSchemaBadges'] ?? null))) {
+            $payload['detectedSchemaBadges'] = array_values((array) ($schemaBadges ?? $priorPayload['detectedSchemaBadges']));
+        }
         $compliance = DocumentBC30Service::validateCompliance($payload);
 
         $fob = $payload['header']['fob'];

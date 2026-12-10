@@ -62,6 +62,16 @@
                 </div>
             </div>
 
+            <!-- Skema PEB Terdeteksi (Auto-Deteksi OCR & Editable Staff) -->
+            <div class="border border-sky-300 bg-sky-50/70 px-2.5 py-1.5 text-[10px] flex flex-wrap items-center justify-between gap-2">
+                <div class="font-bold text-sky-900">
+                    Skema PEB Aktif (Editable Staff):
+                    <span class="font-normal text-sky-800"
+                          x-text="({'1':'Ekspor Biasa','2':'Terikat (KITE/KB)','3':'Re-Ekspor','4':'Komoditas Khusus'}[w.header.kode_jenis_ekspor] || 'Ekspor Biasa') + ' • Kategori: ' + ({'1':'Umum','2':'Curah/BK','3':'Migas','4':'Perikanan/Pertanian'}[w.header.kode_kategori_ekspor] || 'Umum') + (w.header.flag_curah === '1' ? ' • Curah' : '') + (w.header.flag_migas === '1' ? ' • Migas' : '') + (w.header.flag_barkir === 'Y' ? ' • Barang Kiriman' : '')"></span>
+                </div>
+                <div class="text-[9.5px] text-sky-700 font-medium" x-show="w.header.detected_schema_label" x-text="w.header.detected_schema_label"></div>
+            </div>
+
             <!-- Baris Header Kantor & Jenis Ekspor -->
             <table>
                 <tr>
@@ -104,6 +114,33 @@
                                 <option value="{{ $code }}">{{ $label }}</option>
                             @endforeach
                         </select>
+                    </td>
+                </tr>
+                <tr>
+                    <td colspan="5" style="padding: 2px 5px; background: #f8fafc;">
+                        <div class="grid grid-cols-3 gap-2">
+                            <div>
+                                <span class="lbl">Flag Curah</span>
+                                <select x-model="w.header.flag_curah" :disabled="isReadOnly" aria-label="Flag Curah Preview" class="pdf-input">
+                                    <option value="2">2 - Tidak (Non-Curah)</option>
+                                    <option value="1">1 - Ya (Curah / Bulk)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <span class="lbl">Flag Migas</span>
+                                <select x-model="w.header.flag_migas" :disabled="isReadOnly" aria-label="Flag Migas Preview" class="pdf-input">
+                                    <option value="2">2 - Tidak (Non-Migas)</option>
+                                    <option value="1">1 - Ya (Minyak &amp; Gas)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <span class="lbl">Flag Barang Kiriman</span>
+                                <select x-model="w.header.flag_barkir" :disabled="isReadOnly" aria-label="Flag Barang Kiriman Preview" class="pdf-input">
+                                    <option value="T">T - Tidak (Ekspor Reguler)</option>
+                                    <option value="Y">Y - Ya (Barang Kiriman)</option>
+                                </select>
+                            </div>
+                        </div>
                     </td>
                 </tr>
             </table>
@@ -353,11 +390,15 @@
                                 <span class="lbl">Berat Netto (Kg)</span>
                                 <input type="number" step="any" x-model.number="w.kemasan.netto" :disabled="isReadOnly" class="pdf-input font-mono text-right">
                             </td>
-                            <td colspan="2" class="bg-slate-50">
-                                <span class="lbl">Total FOB (IDR) / Estimasi Bea Keluar</span>
-                                <div class="font-mono font-bold text-[10.5px]">
+                            <td>
+                                <span class="lbl">Nilai Jasa Maklon</span>
+                                <input type="number" step="any" x-model.number="w.transaksi.nilai_maklon" :disabled="isReadOnly" placeholder="0" class="pdf-input font-mono text-right">
+                            </td>
+                            <td class="bg-slate-50">
+                                <span class="lbl">Total FOB (IDR) / Estimasi BK</span>
+                                <div class="font-mono font-bold text-[10px]">
                                     <span>Rp <span x-text="formatInt(computedFobRupiah())"></span></span>
-                                    <span class="text-slate-500">(BK: Rp <span x-text="formatInt(computedTotalBk())"></span>)</span>
+                                    <span class="text-slate-500 block">(BK: Rp <span x-text="formatInt(computedTotalBk())"></span>)</span>
                                 </div>
                             </td>
                         </tr>
@@ -458,16 +499,24 @@
                         <td><input type="text" x-model="item.hs_code" :disabled="isReadOnly" class="pdf-input font-mono"></td>
                         <td class="space-y-1">
                             <input type="text" x-model="item.uraian" :disabled="isReadOnly" placeholder="Uraian komoditas ekspor" class="pdf-input font-semibold">
-                            <div class="grid grid-cols-2 gap-1">
+                            <div class="grid grid-cols-3 gap-1">
                                 <input type="text" x-model="item.merk" :disabled="isReadOnly" placeholder="Merek" class="pdf-input text-[9.5px]">
                                 <input type="text" x-model="item.tipe" :disabled="isReadOnly" placeholder="Tipe" class="pdf-input text-[9.5px]">
+                                <input type="text" x-model="item.spesifikasi" :disabled="isReadOnly" placeholder="Spesifikasi/Lot" class="pdf-input text-[9.5px]">
                             </div>
                         </td>
                         <td><input type="number" step="any" x-model.number="item.jumlah" :disabled="isReadOnly" class="pdf-input font-mono text-right"></td>
                         <td><input type="text" x-model="item.satuan" :disabled="isReadOnly" class="pdf-input font-mono uppercase text-center"></td>
                         <td><input type="number" step="any" x-model.number="item.netto" :disabled="isReadOnly" class="pdf-input font-mono text-right"></td>
                         <td><input type="number" step="any" x-model.number="item.fob" @input="recalculatePungutan()" :disabled="isReadOnly" class="pdf-input font-mono text-right"></td>
-                        <td><input type="number" step="any" x-model.number="item.tarif_bk" @input="recalculatePungutan()" :disabled="isReadOnly" class="pdf-input font-mono text-right"></td>
+                        <td class="space-y-1">
+                            <input type="number" step="any" x-model.number="item.tarif_bk" @input="recalculatePungutan()" :disabled="isReadOnly" aria-label="Tarif BK Preview" class="pdf-input font-mono text-right">
+                            <input type="number" step="any" x-model.number="item.nilai_dana_sawit" @input="recalculatePungutan()" :disabled="isReadOnly" placeholder="Sawit" aria-label="Dana Sawit Preview" class="pdf-input font-mono text-right text-[8.5px]">
+                            <select x-show="!isReadOnly" x-model="item.pernyataan_lartas" aria-label="Status Lartas Preview" class="pdf-input text-[8.5px] font-semibold bg-slate-50">
+                                <option value="T">Non-Lartas</option>
+                                <option value="Y">Wajib Lartas</option>
+                            </select>
+                        </td>
                         <td x-show="!isReadOnly" class="text-center">
                             <button type="button" @click="removeBarang(idx)" class="text-rose-600 font-bold cursor-pointer">&times;</button>
                         </td>

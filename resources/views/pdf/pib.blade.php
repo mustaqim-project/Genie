@@ -849,7 +849,7 @@
                                             <strong>19. Pemenuhan Persyaratan/Fasilitas Impor :</strong><br>
                                             No. {{ $col19No }} &nbsp;&nbsp; Tgl. {{ $col19Date }}
                                             @if(count($attachmentRows) > 1)
-                                                <br><span style="font-size: 6.3pt; color: #333;">Total {{ count($attachmentRows) }} dokumen pelengkap — Lihat Lembar Lanjutan</span>
+                                                <br><span style="font-size: 6.3pt; color: #333;">Total {{ count($attachmentRows) }} dokumen pelengkap â€” Lihat Lembar Lanjutan</span>
                                             @endif
                                         </td>
                                         <td style="width: 14%; text-align: right; vertical-align: middle;" class="font-bold">{{ $col19Kode }}</td>
@@ -903,7 +903,7 @@
                             <td style="width: 34%;" class="border-r">
                                 <strong>27. Nomor, Ukuran, dan Tipe Peti Kemas</strong><br>
                                 @if($hasContainerSheet)
-                                    <span class="font-bold" style="font-size: 7.2pt;">{{ count($kontainerListArr) }} Peti Kemas — Lihat Lembar Lanjutan Peti Kemas</span>
+                                    <span class="font-bold" style="font-size: 7.2pt;">{{ count($kontainerListArr) }} Peti Kemas â€” Lihat Lembar Lanjutan Peti Kemas</span>
                                 @else
                                     <span class="font-bold" style="font-size: 7.3pt;">{{ $kontainerText }}</span>
                                 @endif
@@ -1120,12 +1120,21 @@
                         <tr class="border-b">
                             <td style="text-align: center;">a.</td>
                             <td style="height: 15px; font-family: monospace;">{{ $ceisa?->kode_billing ?: '-' }}</td>
-                            <td style="text-align: center;">{{ $formatDateId($ceisa?->billing_expired_at ?? ($ceisa?->tanggal_billing ?? null)) }}</td>
+                            <td style="text-align: center;">{{ $formatDateId($ceisa?->tgl_jatuh_tempo_billing ?? ($ceisa?->tanggal_daftar ?? null)) }}</td>
                         </tr>
+                        @php
+                            $ntpnVal = $ceisa?->ntpn ?? ($rawPayload['ntpn'] ?? ($ceisa?->last_response['ntpn'] ?? null));
+                            $colERef = $ntpnVal
+                                ? ('NTPN: ' . $ntpnVal)
+                                : ($ceisa?->nomor_sppb_npe ? ('SPPB: ' . $ceisa->nomor_sppb_npe) : ($nomorDaftar !== '-' ? 'Nopen: ' . $nomorDaftar : '-'));
+                            $colEDate = $ceisa?->tanggal_sppb_npe
+                                ? $formatDateId($ceisa->tanggal_sppb_npe)
+                                : ($tglDaftar !== '-' ? $tglDaftar : '-');
+                        @endphp
                         <tr>
                             <td style="text-align: center;">b.</td>
-                            <td style="height: 15px; font-family: monospace;">{{ $ceisa?->ntpn ?: ($nomorDaftar !== '-' ? 'Nopen: ' . $nomorDaftar : '-') }}</td>
-                            <td style="text-align: center;">{{ $ceisa?->ntpn ? $formatDateId($ceisa?->tanggal_bayar ?? $ceisa?->tanggal_daftar) : ($tglDaftar !== '-' ? $tglDaftar : '-') }}</td>
+                            <td style="height: 15px; font-family: monospace;">{{ $colERef }}</td>
+                            <td style="text-align: center;">{{ $colEDate }}</td>
                         </tr>
                     </table>
                 </td>
@@ -1318,7 +1327,7 @@
                                 $cJn = strtoupper(trim((string) ($cRow['kodeJenisKontainer'] ?? ($cRow['jenis'] ?? '8'))));
                                 $cTp = trim((string) ($cRow['kodeTipeKontainer'] ?? ($cRow['tipe'] ?? '1')));
                                 $cJnText = match ($cJn) { '7', 'L', 'LCL' => '7 - LCL', '4', 'EMPTY' => '4 - EMPTY', default => '8 - FCL' };
-                                $cTpText = match ($cTp) { '2', '4', 'RF' => '2 - REEFER', '3', 'OT' => '3 - OPEN TOP', '4', 'FR' => '4 - FLAT RACK', '5', 'TK' => '5 - TANK', default => '1 - GENERAL / DRY' };
+                                $cTpText = match ($cTp) { '2', 'RF' => '2 - REEFER', '3', 'OT' => '3 - OPEN TOP', '4', 'FR' => '4 - FLAT RACK', '5', 'TK' => '5 - TANK', default => '1 - GENERAL / DRY' };
                             @endphp
                             <tr class="border-b">
                                 <td class="text-center border-r">{{ $cRow['seriKontainer'] ?? (($contIdx * 30) + $loop->iteration) }}</td>

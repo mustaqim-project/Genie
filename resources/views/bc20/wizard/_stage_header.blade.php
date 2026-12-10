@@ -7,6 +7,31 @@
         <span class="px-2.5 py-1 rounded-lg bg-[#0284c7]/10 text-[#0284c7] text-[11px] font-bold font-mono">TAHAP 1 / 9</span>
     </div>
 
+    <!-- Banner Skema PIB Aktif (Auto-Deteksi OCR — Dapat Diedit Staff) -->
+    <div class="rounded-xl border border-sky-200 dark:border-sky-800/60 bg-sky-50/70 dark:bg-sky-950/30 px-3.5 py-2.5 text-[11px] space-y-1.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="font-bold text-sky-900 dark:text-sky-200 inline-flex items-center gap-1.5">
+                <i data-lucide="sparkles" class="w-3.5 h-3.5 text-sky-600"></i>
+                Skema PIB Aktif (Auto-Deteksi OCR — Dapat Diedit Staff)
+            </span>
+            <span class="text-[10px] font-medium text-sky-700 dark:text-sky-300" x-show="w.header.detected_schema_label" x-text="w.header.detected_schema_label"></span>
+        </div>
+        <div class="flex flex-wrap gap-1.5 text-[10px] font-semibold">
+            <span class="px-2 py-0.5 rounded-md bg-white dark:bg-[#2C2C2E] border border-sky-200 dark:border-white/10 text-slate-700 dark:text-slate-200"
+                  x-text="'PIB: ' + (w.header.kode_jenis_prosedur === '2' ? '2 - Berkala' : '1 - Biasa')"></span>
+            <span class="px-2 py-0.5 rounded-md bg-white dark:bg-[#2C2C2E] border border-sky-200 dark:border-white/10 text-slate-700 dark:text-slate-200"
+                  x-text="'Impor: ' + ({'1':'1 - Untuk Dipakai','2':'2 - Sementara','5':'5 - Pelayanan Segera','6':'6 - Vooruitslag','9':'9 - Gabungan'}[w.header.kode_jenis_impor] || w.header.kode_jenis_impor)"></span>
+            <span class="px-2 py-0.5 rounded-md bg-white dark:bg-[#2C2C2E] border border-sky-200 dark:border-white/10 text-slate-700 dark:text-slate-200"
+                  x-text="'Bayar: ' + ({'1':'1 - Tunai/Biasa','2':'2 - Berkala','3':'3 - Dengan Jaminan','9':'9 - Lainnya'}[w.header.kode_cara_bayar] || w.header.kode_cara_bayar)"></span>
+            <span class="px-2 py-0.5 rounded-md bg-white dark:bg-[#2C2C2E] border border-sky-200 dark:border-white/10 text-slate-700 dark:text-slate-200"
+                  x-text="'Tutup PU: ' + ({'11':'BC 1.1','12':'BC 1.2','14':'BC 1.4'}[w.pengangkut.kode_tutup_pu || w.header.kode_tutup_pu || '11'] || 'BC 1.1')"></span>
+            <span class="px-2 py-0.5 rounded-md bg-white dark:bg-[#2C2C2E] border border-sky-200 dark:border-white/10 text-slate-700 dark:text-slate-200"
+                  x-text="'Nilai: ' + (w.transaksi.kode_jenis_nilai || w.header.kode_jenis_nilai || 'NTR')"></span>
+            <span x-show="(w.header.flag_vd || 'T') === 'Y'"
+                  class="px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 border border-amber-200">Voluntary Declaration (Y)</span>
+        </div>
+    </div>
+
     <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
         <div>
             <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
@@ -68,10 +93,51 @@
                 Cara Bayar <span class="text-rose-500">*</span>
             </label>
             <select x-model="w.header.kode_cara_bayar"
+                    :disabled="isReadOnly"
                     class="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white focus:ring-2 focus:ring-[#0284c7]">
                 @foreach($refOptions['cara_bayar'] as $code => $label)
                     <option value="{{ $code }}">{{ $label }}</option>
                 @endforeach
+            </select>
+        </div>
+
+        <div>
+            <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                Jenis Dokumen Penutupan (Tutup PU)
+            </label>
+            <select x-model="w.pengangkut.kode_tutup_pu"
+                    @change="w.header.kode_tutup_pu = w.pengangkut.kode_tutup_pu"
+                    :disabled="isReadOnly"
+                    class="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white focus:ring-2 focus:ring-[#0284c7]">
+                <option value="11">11 - BC 1.1 (Manifes Inward Umum)</option>
+                <option value="12">12 - BC 1.2 (Pemberitahuan Angkut Terusan)</option>
+                <option value="14">14 - BC 1.4 (Barang Tertentu / Kawasan Pabean)</option>
+            </select>
+        </div>
+
+        <div>
+            <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                Jenis Nilai Transaksi (Kolom 16 &amp; 36)
+            </label>
+            <select x-model="w.transaksi.kode_jenis_nilai"
+                    @change="w.header.kode_jenis_nilai = w.transaksi.kode_jenis_nilai"
+                    :disabled="isReadOnly"
+                    class="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white focus:ring-2 focus:ring-[#0284c7]">
+                @foreach($refOptions['jenis_transaksi'] as $code => $label)
+                    <option value="{{ $code }}">{{ $label }}</option>
+                @endforeach
+            </select>
+        </div>
+
+        <div>
+            <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                Voluntary Declaration (VD / Royalti / Assist)
+            </label>
+            <select x-model="w.header.flag_vd"
+                    :disabled="isReadOnly"
+                    class="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white focus:ring-2 focus:ring-[#0284c7]">
+                <option value="T">T - Tidak Ada Nilai Ditambahkan (Non-VD)</option>
+                <option value="Y">Y - Ya (Voluntary Declaration)</option>
             </select>
         </div>
     </div>

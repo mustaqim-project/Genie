@@ -191,4 +191,79 @@ class CustomsDocumentClassifierServiceTest extends TestCase
         $this->assertSame('9120009876543', $nib['extracted_fields']['nib']);
         $this->assertSame('02', $nib['extracted_fields']['api_type']);
     }
+
+    public function test_detect_declaration_schema_covers_all_pib_and_peb_schemes(): void
+    {
+        $classifier = new CustomsDocumentClassifierService();
+
+        // 1. PIB Skema Umum / MFN
+        $pibUmum = $classifier->detectDeclarationSchema([], "COMMERCIAL INVOICE\nPayment Terms: T/T In Advance", false);
+        $this->assertSame('1', $pibUmum['kode_jenis_prosedur']);
+        $this->assertSame('1', $pibUmum['kode_jenis_impor']);
+        $this->assertSame('1', $pibUmum['kode_cara_bayar']);
+        $this->assertSame('11', $pibUmum['kode_tutup_pu']);
+        $this->assertSame('NTR', $pibUmum['kode_jenis_nilai']);
+        $this->assertSame('MFN_UMUM', $pibUmum['tariff_scheme']);
+
+        // 2. PIB FTA Preferensi (IA-CEPA / IK-CEPA / IE-CEPA / ACFTA)
+        $iaCepa = $classifier->detectDeclarationSchema([['kode_dokumen' => '861', 'nomor_dokumen' => 'IA-CEPA-2026']], 'INDONESIA AUSTRALIA IA-CEPA CERTIFICATE OF ORIGIN', false);
+        $this->assertSame('IACEPA', $iaCepa['tariff_scheme']);
+        $this->assertSame('4', $iaCepa['recommended_fasilitas_bm']);
+
+        $ikCepa = $classifier->detectDeclarationSchema([['kode_dokumen' => '861', 'nomor_dokumen' => 'IK-CEPA-99']], 'INDONESIA KOREA IK-CEPA ORIGIN', false);
+        $this->assertSame('IKCEPA', $ikCepa['tariff_scheme']);
+
+        $ieCepa = $classifier->detectDeclarationSchema([['kode_dokumen' => '864', 'nomor_dokumen' => 'EFTA-01']], 'IE-CEPA EFTA ORIGIN DECLARATION', false);
+        $this->assertSame('IECEPA', $ieCepa['tariff_scheme']);
+
+        // 3. PIB Fasilitas Fiskal (KITE, Masterlist, Kawasan Berikat, BMDTP)
+        $kitePib = $classifier->detectDeclarationSchema([['kode_dokumen' => '913', 'nomor_dokumen' => 'KEP-913']], 'KITE PEMBEBASAN NIPER', false);
+        $this->assertSame('KITE', $kitePib['tariff_scheme']);
+        $this->assertSame('6', $kitePib['recommended_fasilitas_bm']);
+
+        $bmdtp = $classifier->detectDeclarationSchema([], 'FASILITAS BMDTP BEA MASUK DITANGGUNG PEMERINTAH', false);
+        $this->assertSame('BMDTP', $bmdtp['tariff_scheme']);
+        $this->assertSame('2', $bmdtp['recommended_fasilitas_bm']);
+
+        // 4. PIB Prosedur Khusus: Impor Sementara + Jaminan, Vooruitslag, Pelayanan Segera, PIB Berkala + BC 1.2 + KMD + VD
+        $impSementara = $classifier->detectDeclarationSchema([], 'IMPOR SEMENTARA ATA CARNET DENGAN JAMINAN BANK GARANSI', false);
+        $this->assertSame('2', $impSementara['kode_jenis_impor']);
+        $this->assertSame('3', $impSementara['kode_cara_bayar']);
+        $this->assertSame('IMPOR_SEMENTARA', $impSementara['tariff_scheme']);
+
+        $vooruit = $classifier->detectDeclarationSchema([], 'VOORUITSLAG PENGELUARAN DENGAN JAMINAN', false);
+        $this->assertSame('6', $vooruit['kode_jenis_impor']);
+        $this->assertSame('3', $vooruit['kode_cara_bayar']);
+
+        $rush = $classifier->detectDeclarationSchema([], 'PELAYANAN SEGERA RUSH HANDLING PERISHABLE CARGO', false);
+        $this->assertSame('5', $rush['kode_jenis_impor']);
+
+        $berkala = $classifier->detectDeclarationSchema([], "PIB BERKALA\nBC 1.2\nPAYMENT TERMS: OPEN ACCOUNT NET 60\nVOLUNTARY DECLARATION ROYALTY", false);
+        $this->assertSame('2', $berkala['kode_jenis_prosedur']);
+        $this->assertSame('2', $berkala['kode_cara_bayar']);
+        $this->assertSame('12', $berkala['kode_tutup_pu']);
+        $this->assertSame('KMD', $berkala['kode_jenis_nilai']);
+        $this->assertSame('Y', $berkala['flag_vd']);
+
+        // 5. PEB Skema Lengkap (KITE/KB, Re-Ekspor, Curah, Migas, Perikanan, Barang Kiriman, Maklon, L/C)
+        $pebCurah = $classifier->detectDeclarationSchema([['kode_dokumen' => '880', 'nomor_dokumen' => 'LS-880']], "BULK CARGO CURAH\nBEA KELUAR\nLETTER OF CREDIT L/C NO LC-01", true, ['jenis_kemasan' => 'VQ']);
+        $this->assertSame('4', $pebCurah['kode_jenis_ekspor']);
+        $this->assertSame('2', $pebCurah['kode_kategori_ekspor']);
+        $this->assertSame('2', $pebCurah['kode_cara_bayar']);
+        $this->assertSame('1', $pebCurah['flag_curah']);
+        $this->assertSame('2', $pebCurah['flag_migas']);
+        $this->assertSame('T', $pebCurah['flag_barkir']);
+
+        $pebMigas = $classifier->detectDeclarationSchema([['kode_dokumen' => '872', 'nomor_dokumen' => 'ESDM-01']], 'CRUDE OIL LNG MIGAS EXPORT', true);
+        $this->assertSame('3', $pebMigas['kode_kategori_ekspor']);
+        $this->assertSame('1', $pebMigas['flag_migas']);
+
+        $pebReEks = $classifier->detectDeclarationSchema([], 'RE-EKSPOR RETURN TO SHIPPER TOLL MANUFACTURING MAKLON ADVANCE PAYMENT', true);
+        $this->assertSame('3', $pebReEks['kode_jenis_ekspor']);
+        $this->assertSame('4', $pebReEks['kode_cara_dagang']);
+        $this->assertSame('3', $pebReEks['kode_cara_bayar']);
+
+        $pebBarkir = $classifier->detectDeclarationSchema([], 'BARANG KIRIMAN DHL EXPRESS PARCEL', true, ['cara_angkut' => '4']);
+        $this->assertSame('Y', $pebBarkir['flag_barkir']);
+    }
 }
