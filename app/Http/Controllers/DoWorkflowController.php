@@ -72,8 +72,7 @@ class DoWorkflowController extends Controller implements HasMiddleware
             'P08_TRAFFIC_DELIVERY',
         ];
 
-        $query = Shipment::with(['client.shippingAccounts', 'shippingVendor', 'ceisaDocument', 'doDocuments', 'doPaymentRequests', 'doExtensions', 'stepLogs'])
-            ->whereIn('status_tahap', $activeStatuses);
+        $query = Shipment::with(['client.shippingAccounts', 'shippingVendor', 'ceisaDocument', 'doDocuments', 'doPaymentRequests', 'doExtensions', 'stepLogs']);
 
         if ($request->filled('vendor_id')) {
             $query->where('shipping_vendor_id', $request->vendor_id);
@@ -101,16 +100,23 @@ class DoWorkflowController extends Controller implements HasMiddleware
             if ($validStatus === 'expired') {
                 $query->whereNotNull('do_expired_at')
                     ->where('do_expired_at', '<', now())
-                    ->whereNotIn('status_tahap', ['TRAFFIC_GATE_OUT', 'DELIVERED_POD']);
+                    ->whereNull('closed_at')
+                    ->whereNotIn('status_tahap', Shipment::DO_FINISHED_STAGES);
             } elseif ($validStatus === 'expiring') {
                 $query->whereNotNull('do_expired_at')
                     ->where('do_expired_at', '<=', now()->addDays(3))
-                    ->whereNotIn('status_tahap', ['TRAFFIC_GATE_OUT', 'DELIVERED_POD']);
+                    ->whereNull('closed_at')
+                    ->whereNotIn('status_tahap', Shipment::DO_FINISHED_STAGES);
             } elseif ($validStatus === 'missing_date') {
                 $query->where($applyDoReleasedScope)
                     ->whereNull('do_expired_at')
-                    ->whereNotIn('status_tahap', ['TRAFFIC_GATE_OUT', 'DELIVERED_POD']);
+                    ->whereNull('closed_at')
+                    ->whereNotIn('status_tahap', Shipment::DO_FINISHED_STAGES);
             }
+        }
+
+        if ($request->filled('work_status')) {
+            Shipment::applyDoWorkStatusFilter($query, $request->input('work_status'));
         }
 
         $search = trim((string) ($request->input('search') ?: $request->input('q', '')));
@@ -122,8 +128,76 @@ class DoWorkflowController extends Controller implements HasMiddleware
                     ->orWhere('nomor_do', 'like', $like)
                     ->orWhere('nomor_kontainer', 'like', $like)
                     ->orWhere('nama_kapal', 'like', $like)
-                    ->orWhereHas('client', fn ($c) => $c->where('name', 'like', $like));
+                    ->orWhere('do_email_recipient', 'like', $like)
+                    ->orWhereHas('client', fn ($c) => $c->where('name', 'like', $like))
+                    ->orWhereHas('shippingVendor', fn ($v) => $v->where('name', 'like', $like)->orWhere('pic_email', 'like', $like));
             });
+        }
+
+        if ($request->filled('filter_project')) {
+            $projLike = '%' . trim((string) $request->input('filter_project')) . '%';
+            $query->where(function ($q) use ($projLike) {
+                $q->where('project_no', 'like', $projLike)
+                    ->orWhere('nomor_bl_awb', 'like', $projLike)
+                    ->orWhere('nomor_kontainer', 'like', $projLike);
+            });
+        }
+
+        if ($request->filled('filter_client')) {
+            $clientLike = '%' . trim((string) $request->input('filter_client')) . '%';
+            $query->whereHas('client', fn ($c) => $c->where('name', 'like', $clientLike));
+        }
+
+        if ($request->filled('filter_vessel_email')) {
+            $vesselLike = '%' . trim((string) $request->input('filter_vessel_email')) . '%';
+            $query->where(function ($q) use ($vesselLike) {
+                $q->where('nama_kapal', 'like', $vesselLike)
+                    ->orWhere('voyage_no', 'like', $vesselLike)
+                    ->orWhere('do_email_recipient', 'like', $vesselLike)
+                    ->orWhereHas('shippingVendor', fn ($v) => $v->where('name', 'like', $vesselLike)->orWhere('pic_email', 'like', $vesselLike));
+            });
+        }
+
+        $etaFrom = trim((string) $request->input('eta_from', ''));
+        if ($etaFrom !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $etaFrom)) {
+            $query->whereDate('eta_date', '>=', $etaFrom);
+        }
+
+        $etaTo = trim((string) $request->input('eta_to', ''));
+        if ($etaTo !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $etaTo)) {
+            $query->whereDate('eta_date', '<=', $etaTo);
+        }
+
+        if ($request->filled('filter_nomor_do')) {
+            $noDoLike = '%' . trim((string) $request->input('filter_nomor_do')) . '%';
+            $query->where('nomor_do', 'like', $noDoLike);
+        }
+
+        if ($request->filled('filter_do_docs')) {
+            $docFilter = strtoupper(trim((string) $request->input('filter_do_docs')));
+            if ($docFilter === 'HAS_DOCS') {
+                $query->whereHas('doDocuments');
+            } elseif ($docFilter === 'NO_DOCS') {
+                $query->whereDoesntHave('doDocuments');
+            } elseif (in_array($docFilter, ['INVOICE_DO', 'VALID_DO', 'EXTENSION_INVOICE', 'EXTENSION_DO', 'OTHER'], true)) {
+                $query->whereHas('doDocuments', fn ($d) => $d->where('doc_category', $docFilter));
+            }
+        }
+
+        if ($request->filled('filter_payment_status')) {
+            $payFilter = strtoupper(trim((string) $request->input('filter_payment_status')));
+            if ($payFilter === 'NONE') {
+                $query->whereDoesntHave('doPaymentRequests');
+            } elseif ($payFilter === 'HAS_REQUEST') {
+                $query->whereHas('doPaymentRequests');
+            } elseif (in_array($payFilter, ['PENDING', 'APPROVED', 'PAID', 'REJECTED'], true)) {
+                $query->whereHas('doPaymentRequests', fn ($p) => $p->where('status', $payFilter));
+            } elseif ($payFilter === 'CLIENT_PAY') {
+                $query->where(function ($q) {
+                    $q->where('do_paid_by_customer_remark', true)
+                        ->orWhereHas('doPaymentRequests', fn ($p) => $p->where('payment_option', 'CLIENT_PAY'));
+                });
+            }
         }
 
         if ($request->filled('status_do')) {
@@ -153,15 +227,20 @@ class DoWorkflowController extends Controller implements HasMiddleware
             Shipment::applyEtaAlertFilter($query, $request->query('eta_alert'));
         }
 
-        $shipments = $query->latest()->paginate(10)->withQueryString();
+        $perPage = (int) $request->input('per_page', 10);
+        if (!in_array($perPage, [10, 25, 50, 100], true)) {
+            $perPage = 10;
+        }
+
+        $shipments = $query->latest()->paginate($perPage)->withQueryString();
         $vendors = ShippingVendor::where('is_active', true)
             ->orderByRaw("CASE WHEN vendor_type = 'SHIPPING_LINE' THEN 0 ELSE 1 END")
             ->orderBy('name')
             ->get();
 
         $monitoringBase = Shipment::with(['client', 'shippingVendor', 'doExtensions'])
-            ->whereIn('status_tahap', $activeStatuses)
-            ->whereNotIn('status_tahap', ['TRAFFIC_GATE_OUT', 'DELIVERED_POD']);
+            ->whereNull('closed_at')
+            ->whereNotIn('status_tahap', Shipment::DO_FINISHED_STAGES);
 
         $validDoSummary = [
             'expired_count' => (clone $monitoringBase)->whereNotNull('do_expired_at')->where('do_expired_at', '<', now())->count(),
@@ -204,9 +283,16 @@ class DoWorkflowController extends Controller implements HasMiddleware
             : ("Hormat kami,\nTim Delivery Order (DO) - " . ($companyProfile['name'] ?? 'PT AGUNG TRANS SOLUSINDO')
                 . "\nHotline: " . ($companyProfile['phone'] ?? '-') . ' | Email: ' . ($doAccount?->email_address ?? ($companyProfile['email'] ?? '-')));
 
-        $doBaseQuery = Shipment::whereIn('status_tahap', $activeStatuses);
+        $doBaseQuery = Shipment::query();
+        $doWorkStatusCounts = [
+            'all' => (clone $doBaseQuery)->count(),
+            'draft' => (clone $doBaseQuery)->tap(static fn ($q) => Shipment::applyDoWorkStatusFilter($q, Shipment::WORK_STATUS_DRAFT))->count(),
+            'proses' => (clone $doBaseQuery)->tap(static fn ($q) => Shipment::applyDoWorkStatusFilter($q, Shipment::WORK_STATUS_PROSES))->count(),
+            'selesai' => (clone $doBaseQuery)->tap(static fn ($q) => Shipment::applyDoWorkStatusFilter($q, Shipment::WORK_STATUS_SELESAI))->count(),
+        ];
+
         $doSummary = [
-            'total_active' => (clone $doBaseQuery)->count(),
+            'total_active' => $doWorkStatusCounts['all'],
             'released_count' => (clone $doBaseQuery)->where($applyDoReleasedScope)->count(),
             'pending_count' => (clone $doBaseQuery)->where(function ($q) {
                 $q->whereNull('status_do')->orWhere('status_do', '!=', 'DO_RELEASED');
@@ -215,6 +301,9 @@ class DoWorkflowController extends Controller implements HasMiddleware
                 $q->where('spjm_received', true)->orWhere('customs_channel', 'MERAH');
             })->count(),
             'alert_count' => (int) ($validDoSummary['expired_count'] + $validDoSummary['critical_count'] + $validDoSummary['warning_count']),
+            'draft_count' => $doWorkStatusCounts['draft'],
+            'proses_count' => $doWorkStatusCounts['proses'],
+            'selesai_count' => $doWorkStatusCounts['selesai'],
         ];
 
         return view('core.do_index', compact(
@@ -224,6 +313,7 @@ class DoWorkflowController extends Controller implements HasMiddleware
             'expiringDoAlerts',
             'validDoSummary',
             'doSummary',
+            'doWorkStatusCounts',
             'etaAlertSummary',
             'etaAlertShipments',
             'doAccount',

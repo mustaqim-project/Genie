@@ -218,7 +218,7 @@
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
                     <input type="text" name="unit" required value="CONTAINER" placeholder="Satuan (CONTAINER/DOC/TRIP)" class="input-apple !h-9 !text-xs">
                     <input type="text" name="currency" required value="IDR" class="input-apple !h-9 !text-xs font-mono">
-                    <input type="number" name="rate_amount" required min="0" step="0.01" placeholder="Nominal Tarif *" class="input-apple !h-9 !text-xs font-mono">
+                    <input type="number" name="rate_amount" required min="0" step="any" placeholder="Nominal Tarif *" class="input-apple !h-9 !text-xs font-mono">
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     <input type="date" name="valid_from" class="input-apple !h-9 !text-xs">
@@ -256,7 +256,7 @@
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
                     <input type="text" name="unit" required x-model="editRate.unit" class="input-apple !h-9 !text-xs">
                     <input type="text" name="currency" required x-model="editRate.currency" class="input-apple !h-9 !text-xs font-mono">
-                    <input type="number" name="rate_amount" required min="0" step="0.01" x-model="editRate.rate_amount" class="input-apple !h-9 !text-xs font-mono">
+                    <input type="number" name="rate_amount" required min="0" step="any" x-model="editRate.rate_amount" class="input-apple !h-9 !text-xs font-mono">
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     <input type="date" name="valid_from" x-model="editRate.valid_from" class="input-apple !h-9 !text-xs">

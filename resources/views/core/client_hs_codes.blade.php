@@ -223,15 +223,15 @@
                 <div class="grid grid-cols-3 gap-3">
                     <div>
                         <label class="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">Tarif BM (%)</label>
-                        <input type="number" step="0.01" name="tarif_bm_persen" value="0" class="w-full text-xs rounded-xl border-slate-200 dark:border-neutral-700 bg-slate-50 dark:bg-neutral-800 text-slate-800 dark:text-white focus:ring-[#0284c7]">
+                        <input type="number" step="any" name="tarif_bm_persen" value="0" class="w-full text-xs rounded-xl border-slate-200 dark:border-neutral-700 bg-slate-50 dark:bg-neutral-800 text-slate-800 dark:text-white focus:ring-[#0284c7]">
                     </div>
                     <div>
                         <label class="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">Tarif PPN (%)</label>
-                        <input type="number" step="0.01" name="tarif_ppn_persen" value="11" class="w-full text-xs rounded-xl border-slate-200 dark:border-neutral-700 bg-slate-50 dark:bg-neutral-800 text-slate-800 dark:text-white focus:ring-[#0284c7]">
+                        <input type="number" step="any" name="tarif_ppn_persen" value="11" class="w-full text-xs rounded-xl border-slate-200 dark:border-neutral-700 bg-slate-50 dark:bg-neutral-800 text-slate-800 dark:text-white focus:ring-[#0284c7]">
                     </div>
                     <div>
                         <label class="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">Tarif PPh (%)</label>
-                        <input type="number" step="0.01" name="tarif_pph_persen" value="2.5" class="w-full text-xs rounded-xl border-slate-200 dark:border-neutral-700 bg-slate-50 dark:bg-neutral-800 text-slate-800 dark:text-white focus:ring-[#0284c7]">
+                        <input type="number" step="any" name="tarif_pph_persen" value="2.5" class="w-full text-xs rounded-xl border-slate-200 dark:border-neutral-700 bg-slate-50 dark:bg-neutral-800 text-slate-800 dark:text-white focus:ring-[#0284c7]">
                     </div>
                 </div>
 

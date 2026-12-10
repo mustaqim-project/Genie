@@ -97,7 +97,7 @@
                 </div>
                 <div>
                     <label class="block text-[11px] font-semibold text-slate-500 mb-1">Nominal (IDR) *</label>
-                    <input type="number" name="amount_idr" min="1" step="0.01" required placeholder="Nilai baru / selisih" class="w-full h-9 px-3 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] font-mono">
+                    <input type="number" name="amount_idr" min="1" step="any" required placeholder="Nilai baru / selisih" class="w-full h-9 px-3 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] font-mono">
                 </div>
                 <div>
                     <label class="block text-[11px] font-semibold text-slate-500 mb-1">Tanggal Efektif *</label>
@@ -167,8 +167,8 @@
                 <input type="text" name="deed_title" required placeholder="Judul Akta (Pendirian / Perubahan)" class="h-9 px-3 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E]">
                 <input type="date" name="deed_date" required class="h-9 px-3 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E]">
                 <input type="text" name="notary_name" required placeholder="Nama Notaris" class="h-9 px-3 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E]">
-                <input type="number" name="authorized_capital_idr" placeholder="Modal Dasar (Rp)" class="h-9 px-3 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E]">
-                <input type="number" name="paid_up_capital_idr" placeholder="Modal Disetor (Rp)" class="h-9 px-3 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E]">
+                <input type="number" step="any" name="authorized_capital_idr" placeholder="Modal Dasar (Rp)" class="h-9 px-3 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E]">
+                <input type="number" step="any" name="paid_up_capital_idr" placeholder="Modal Disetor (Rp)" class="h-9 px-3 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E]">
                 <div class="sm:col-span-2"><button type="submit" class="btn-apple-filled !h-9 cursor-pointer">Simpan Akta</button></div>
             </form>
             <div class="divide-y divide-black/[0.05]">
@@ -197,9 +197,9 @@
                 @csrf
                 <input type="text" name="shareholder_name" required placeholder="Nama Pemegang Saham" class="h-9 px-3 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E]">
                 <input type="text" name="role_title" placeholder="Jabatan (Direktur/Komisaris)" class="h-9 px-3 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E]">
-                <input type="number" name="share_count" required placeholder="Jumlah Lembar Saham" class="h-9 px-3 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E]">
-                <input type="number" name="nominal_per_share_idr" required placeholder="Nominal/Lembar (Rp)" class="h-9 px-3 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E]">
-                <input type="number" step="0.01" max="100" name="ownership_pct" required placeholder="% Kepemilikan" class="h-9 px-3 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E]">
+                <input type="number" step="any" name="share_count" required placeholder="Jumlah Lembar Saham" class="h-9 px-3 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E]">
+                <input type="number" step="any" name="nominal_per_share_idr" required placeholder="Nominal/Lembar (Rp)" class="h-9 px-3 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E]">
+                <input type="number" step="any" max="100" name="ownership_pct" required placeholder="% Kepemilikan" class="h-9 px-3 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E]">
                 <input type="date" name="effective_date" value="{{ now()->toDateString() }}" required class="h-9 px-3 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E]">
                 <div class="sm:col-span-2"><button type="submit" class="btn-apple-filled !h-9 cursor-pointer">Catat Pemegang Saham</button></div>
             </form>
@@ -235,10 +235,10 @@
             <h2 class="text-sm font-bold text-slate-900 dark:text-white mb-3">Annual Budget Manajemen (Terpisah &amp; Independen dari Ledger Finance/Accounting)</h2>
             <form action="{{ route('accounting.governance.budgets.store') }}" method="POST" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
                 @csrf
-                <div><label class="block font-semibold mb-1">Tahun *</label><input type="number" name="budget_year" value="{{ $budgetYear }}" required class="w-full h-9 px-2.5 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E]"></div>
+                <div><label class="block font-semibold mb-1">Tahun *</label><input type="number" step="any" name="budget_year" value="{{ $budgetYear }}" required class="w-full h-9 px-2.5 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E]"></div>
                 <div><label class="block font-semibold mb-1">Divisi *</label><input type="text" name="division" required placeholder="Traffic / Marketing / IT" class="w-full h-9 px-2.5 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E]"></div>
                 <div><label class="block font-semibold mb-1">Pos Anggaran *</label><input type="text" name="cost_center_name" required placeholder="Operasional Armada / Event" class="w-full h-9 px-2.5 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E]"></div>
-                <div><label class="block font-semibold mb-1">Pagu Tahunan (Rp) *</label><input type="number" step="1" name="planned_amount_idr" required class="w-full h-9 px-2.5 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E]"></div>
+                <div><label class="block font-semibold mb-1">Pagu Tahunan (Rp) *</label><input type="number" step="any" name="planned_amount_idr" required class="w-full h-9 px-2.5 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E]"></div>
                 <div><button type="submit" class="btn-apple-filled w-full h-9 justify-center cursor-pointer">Simpan Budget</button></div>
             </form>
         </div>
@@ -259,7 +259,7 @@
                             <td class="p-3 text-right space-x-1 whitespace-nowrap">
                                 <form action="{{ route('accounting.governance.budgets.realization', $bg->id) }}" method="POST" class="inline-flex items-center gap-1">
                                     @csrf
-                                    <input type="number" step="1" name="realized_amount_idr" value="{{ (int) $bg->realized_amount_idr }}" class="w-28 h-7 px-2 rounded border text-[11px] font-mono">
+                                    <input type="number" step="any" name="realized_amount_idr" value="{{ (int) $bg->realized_amount_idr }}" class="w-28 h-7 px-2 rounded border text-[11px] font-mono">
                                     <button type="submit" class="px-2 py-1 rounded bg-[#0284c7] text-white text-[11px] font-bold cursor-pointer">Simpan</button>
                                 </form>
                                 <button type="button" @click="editBg = {{ \Illuminate\Support\Js::from(['id'=>$bg->id,'budget_year'=>(int)$bg->budget_year,'division'=>$bg->division,'cost_center_name'=>$bg->cost_center_name,'planned_amount_idr'=>(float)$bg->planned_amount_idr,'realized_amount_idr'=>(float)$bg->realized_amount_idr,'status'=>$bg->status]) }}" class="px-2 py-1 rounded bg-slate-100 text-slate-700 text-[11px] font-bold">Edit</button>
@@ -287,8 +287,8 @@
                     <input type="text" name="deed_title" x-model="editDeed.deed_title" required class="h-10 px-3 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-black dark:text-white">
                     <input type="date" name="deed_date" x-model="editDeed.deed_date" required class="h-10 px-3 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-black dark:text-white">
                     <input type="text" name="notary_name" x-model="editDeed.notary_name" required class="h-10 px-3 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-black dark:text-white">
-                    <input type="number" name="authorized_capital_idr" x-model="editDeed.authorized_capital_idr" class="h-10 px-3 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-black dark:text-white">
-                    <input type="number" name="paid_up_capital_idr" x-model="editDeed.paid_up_capital_idr" class="h-10 px-3 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-black dark:text-white">
+                    <input type="number" step="any" name="authorized_capital_idr" x-model="editDeed.authorized_capital_idr" class="h-10 px-3 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-black dark:text-white">
+                    <input type="number" step="any" name="paid_up_capital_idr" x-model="editDeed.paid_up_capital_idr" class="h-10 px-3 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-black dark:text-white">
                     <div class="sm:col-span-2 flex justify-end gap-2 pt-2"><button type="button" @click="editDeed = null" class="btn-apple-gray">Batal</button><button type="submit" class="btn-apple-filled">Simpan</button></div>
                 </form>
             </div>
@@ -303,9 +303,9 @@
                 <form :action="'/accounting/governance/shareholders/' + editSh.id" method="POST" class="grid grid-cols-1 sm:grid-cols-2 gap-3">@csrf @method('PUT')
                     <input type="text" name="shareholder_name" x-model="editSh.shareholder_name" required class="h-10 px-3 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-black dark:text-white">
                     <input type="text" name="role_title" x-model="editSh.role_title" class="h-10 px-3 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-black dark:text-white">
-                    <input type="number" name="share_count" x-model="editSh.share_count" required class="h-10 px-3 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-black dark:text-white">
-                    <input type="number" name="nominal_per_share_idr" x-model="editSh.nominal_per_share_idr" required class="h-10 px-3 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-black dark:text-white">
-                    <input type="number" step="0.01" name="ownership_pct" x-model="editSh.ownership_pct" required class="h-10 px-3 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-black dark:text-white">
+                    <input type="number" step="any" name="share_count" x-model="editSh.share_count" required class="h-10 px-3 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-black dark:text-white">
+                    <input type="number" step="any" name="nominal_per_share_idr" x-model="editSh.nominal_per_share_idr" required class="h-10 px-3 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-black dark:text-white">
+                    <input type="number" step="any" name="ownership_pct" x-model="editSh.ownership_pct" required class="h-10 px-3 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-black dark:text-white">
                     <input type="date" name="effective_date" x-model="editSh.effective_date" required class="h-10 px-3 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-black dark:text-white">
                     <div class="sm:col-span-2 flex justify-end gap-2 pt-2"><button type="button" @click="editSh = null" class="btn-apple-gray">Batal</button><button type="submit" class="btn-apple-filled">Simpan</button></div>
                 </form>
@@ -319,11 +319,11 @@
             <div class="relative z-10 w-full sm:max-w-2xl max-h-[94vh] sm:max-h-[90vh] overflow-y-auto bg-white dark:bg-[#1C1C1E] border border-black/[0.08] dark:border-white/[0.10] rounded-t-[28px] sm:rounded-[22px] p-5 sm:p-6 pb-24 sm:pb-6 space-y-4 text-xs shadow-2xl">
                 <h3 class="text-sm font-semibold text-black dark:text-white">Edit Annual Budget</h3>
                 <form :action="'/accounting/governance/budgets/' + editBg.id" method="POST" class="grid grid-cols-1 sm:grid-cols-2 gap-3">@csrf @method('PUT')
-                    <input type="number" name="budget_year" x-model="editBg.budget_year" required class="h-10 px-3 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-black dark:text-white">
+                    <input type="number" step="any" name="budget_year" x-model="editBg.budget_year" required class="h-10 px-3 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-black dark:text-white">
                     <input type="text" name="division" x-model="editBg.division" required class="h-10 px-3 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-black dark:text-white">
                     <input type="text" name="cost_center_name" x-model="editBg.cost_center_name" required class="sm:col-span-2 h-10 px-3 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-black dark:text-white">
-                    <input type="number" name="planned_amount_idr" x-model="editBg.planned_amount_idr" required class="h-10 px-3 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-black dark:text-white">
-                    <input type="number" name="realized_amount_idr" x-model="editBg.realized_amount_idr" class="h-10 px-3 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-black dark:text-white">
+                    <input type="number" step="any" name="planned_amount_idr" x-model="editBg.planned_amount_idr" required class="h-10 px-3 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-black dark:text-white">
+                    <input type="number" step="any" name="realized_amount_idr" x-model="editBg.realized_amount_idr" class="h-10 px-3 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-black dark:text-white">
                     <div class="sm:col-span-2 flex justify-end gap-2 pt-2"><button type="button" @click="editBg = null" class="btn-apple-gray">Batal</button><button type="submit" class="btn-apple-filled">Simpan</button></div>
                 </form>
             </div>

@@ -295,7 +295,7 @@
                 </div>
                 <div>
                     <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Tahun</label>
-                    <input type="number" name="year" value="{{ $year }}" min="2024" max="2035" class="w-24 px-3 py-2 rounded-[10px] text-[12px] bg-slate-50 dark:bg-[#2C2C2E] border border-black/10 dark:border-white/10 text-slate-900 dark:text-white">
+                    <input type="number" step="any" name="year" value="{{ $year }}" min="2024" max="2035" class="w-24 px-3 py-2 rounded-[10px] text-[12px] bg-slate-50 dark:bg-[#2C2C2E] border border-black/10 dark:border-white/10 text-slate-900 dark:text-white">
                 </div>
                 <button type="submit" class="px-4 py-2 rounded-[10px] text-[12px] font-semibold bg-[#0284c7] hover:bg-[#0369a1] text-white transition cursor-pointer">
                     Terapkan Periode
@@ -470,29 +470,29 @@
                 <div class="grid grid-cols-2 gap-3">
                     <div>
                         <label class="block text-[11px] font-semibold text-slate-500 mb-1">Bulan</label>
-                        <input type="number" name="period_month" x-model="targetForm.period_month" min="1" max="12" required class="w-full px-3 py-2 rounded-[10px] text-[12px] bg-slate-50 dark:bg-[#2C2C2E] border border-black/10 dark:border-white/10 text-slate-900 dark:text-white">
+                        <input type="number" step="any" name="period_month" x-model="targetForm.period_month" min="1" max="12" required class="w-full px-3 py-2 rounded-[10px] text-[12px] bg-slate-50 dark:bg-[#2C2C2E] border border-black/10 dark:border-white/10 text-slate-900 dark:text-white">
                     </div>
                     <div>
                         <label class="block text-[11px] font-semibold text-slate-500 mb-1">Tahun</label>
-                        <input type="number" name="period_year" x-model="targetForm.period_year" min="2024" max="2035" required class="w-full px-3 py-2 rounded-[10px] text-[12px] bg-slate-50 dark:bg-[#2C2C2E] border border-black/10 dark:border-white/10 text-slate-900 dark:text-white">
+                        <input type="number" step="any" name="period_year" x-model="targetForm.period_year" min="2024" max="2035" required class="w-full px-3 py-2 rounded-[10px] text-[12px] bg-slate-50 dark:bg-[#2C2C2E] border border-black/10 dark:border-white/10 text-slate-900 dark:text-white">
                     </div>
                 </div>
                 <div>
                     <label class="block text-[11px] font-semibold text-slate-500 mb-1">Target Omzet (IDR)</label>
-                    <input type="number" name="target_revenue_idr" x-model="targetForm.target_revenue_idr" min="0" required class="w-full px-3 py-2 rounded-[10px] text-[12px] bg-slate-50 dark:bg-[#2C2C2E] border border-black/10 dark:border-white/10 text-slate-900 dark:text-white">
+                    <input type="number" step="any" name="target_revenue_idr" x-model="targetForm.target_revenue_idr" min="0" required class="w-full px-3 py-2 rounded-[10px] text-[12px] bg-slate-50 dark:bg-[#2C2C2E] border border-black/10 dark:border-white/10 text-slate-900 dark:text-white">
                 </div>
                 <div class="grid grid-cols-3 gap-2">
                     <div>
                         <label class="block text-[11px] font-semibold text-slate-500 mb-1">Target Visit</label>
-                        <input type="number" name="target_visits" x-model="targetForm.target_visits" min="0" required class="w-full px-3 py-2 rounded-[10px] text-[12px] bg-slate-50 dark:bg-[#2C2C2E] border border-black/10 dark:border-white/10 text-slate-900 dark:text-white">
+                        <input type="number" step="any" name="target_visits" x-model="targetForm.target_visits" min="0" required class="w-full px-3 py-2 rounded-[10px] text-[12px] bg-slate-50 dark:bg-[#2C2C2E] border border-black/10 dark:border-white/10 text-slate-900 dark:text-white">
                     </div>
                     <div>
                         <label class="block text-[11px] font-semibold text-slate-500 mb-1">Target Deal</label>
-                        <input type="number" name="target_deals" x-model="targetForm.target_deals" min="0" required class="w-full px-3 py-2 rounded-[10px] text-[12px] bg-slate-50 dark:bg-[#2C2C2E] border border-black/10 dark:border-white/10 text-slate-900 dark:text-white">
+                        <input type="number" step="any" name="target_deals" x-model="targetForm.target_deals" min="0" required class="w-full px-3 py-2 rounded-[10px] text-[12px] bg-slate-50 dark:bg-[#2C2C2E] border border-black/10 dark:border-white/10 text-slate-900 dark:text-white">
                     </div>
                     <div>
                         <label class="block text-[11px] font-semibold text-slate-500 mb-1">Klien Baru</label>
-                        <input type="number" name="target_new_clients" x-model="targetForm.target_new_clients" min="0" class="w-full px-3 py-2 rounded-[10px] text-[12px] bg-slate-50 dark:bg-[#2C2C2E] border border-black/10 dark:border-white/10 text-slate-900 dark:text-white">
+                        <input type="number" step="any" name="target_new_clients" x-model="targetForm.target_new_clients" min="0" class="w-full px-3 py-2 rounded-[10px] text-[12px] bg-slate-50 dark:bg-[#2C2C2E] border border-black/10 dark:border-white/10 text-slate-900 dark:text-white">
                     </div>
                 </div>
                 <div>

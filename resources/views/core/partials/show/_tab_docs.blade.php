@@ -216,7 +216,7 @@
                         </div>
                         <div>
                             <label class="block font-semibold mb-1 text-slate-700 dark:text-slate-300">Seri Dokumen CEISA</label>
-                            <input type="number" name="seri_dokumen" min="1" value="1"
+                            <input type="number" step="any" name="seri_dokumen" min="1" value="1"
                                    class="w-full px-3 py-2 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-xs font-mono">
                         </div>
                         <div>

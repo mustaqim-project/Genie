@@ -176,7 +176,7 @@
                 </div>
                 <div>
                     <label class="block font-semibold text-xs mb-1">Nominal Deposit (IDR) <span class="text-rose-500">*</span></label>
-                    <input type="number" step="1000" name="nominal" required placeholder="Contoh: 50000000" class="w-full px-3 py-2 rounded-xl border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] font-mono font-bold text-xs">
+                    <input type="number" step="any" name="nominal" required placeholder="Contoh: 50000000" class="w-full px-3 py-2 rounded-xl border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] font-mono font-bold text-xs">
                 </div>
             </div>
             <div class="grid grid-cols-2 gap-3">
@@ -231,7 +231,7 @@
             </div>
             <div>
                 <label class="block font-semibold text-xs mb-1">Nominal Pemotongan (IDR) <span class="text-rose-500">*</span></label>
-                <input type="number" step="1" name="nominal" id="deduct_nominal" required class="w-full px-3 py-2 rounded-xl border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] font-mono font-bold text-xs">
+                <input type="number" step="any" name="nominal" id="deduct_nominal" required class="w-full px-3 py-2 rounded-xl border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] font-mono font-bold text-xs">
             </div>
             <div>
                 <label class="block font-semibold text-xs mb-1">Keterangan Pemotongan <span class="text-rose-500">*</span></label>

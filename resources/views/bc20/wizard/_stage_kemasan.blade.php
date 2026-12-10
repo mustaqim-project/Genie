@@ -35,7 +35,7 @@
                         <tr>
                             <td class="px-3 py-2.5 text-center font-mono font-bold text-slate-700 dark:text-slate-200" x-text="kIdx + 1"></td>
                             <td class="px-3 py-2.5">
-                                <input type="number" min="1" x-model.number="k.jumlahKemasan" class="w-20 px-2 py-1 rounded-lg border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono tabular-nums">
+                                <input type="number" step="any" min="1" x-model.number="k.jumlahKemasan" class="w-20 px-2 py-1 rounded-lg border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono tabular-nums">
                             </td>
                             <td class="px-3 py-2.5">
                                 <select x-model="k.kodeJenisKemasan" class="w-full px-2 py-1 rounded-lg border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white">

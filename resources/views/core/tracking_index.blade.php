@@ -1763,10 +1763,10 @@
                                         <input type="hidden" name="slas[{{ $row['key'] }}][title]" value="{{ $row['title'] }}">
                                     </td>
                                     <td class="px-3 py-2">
-                                        <input type="number" name="slas[{{ $row['key'] }}][target_hours]" value="{{ $row['target_hours'] }}" min="1" max="720" class="input-apple !h-7 !w-20 !text-xs font-mono">
+                                        <input type="number" step="any" name="slas[{{ $row['key'] }}][target_hours]" value="{{ $row['target_hours'] }}" min="1" max="720" class="input-apple !h-7 !w-20 !text-xs font-mono">
                                     </td>
                                     <td class="px-3 py-2">
-                                        <input type="number" name="slas[{{ $row['key'] }}][warning_pct]" value="{{ $row['warning_pct'] }}" min="10" max="99" class="input-apple !h-7 !w-20 !text-xs font-mono">
+                                        <input type="number" step="any" name="slas[{{ $row['key'] }}][warning_pct]" value="{{ $row['warning_pct'] }}" min="10" max="99" class="input-apple !h-7 !w-20 !text-xs font-mono">
                                     </td>
                                     <td class="px-3 py-2 text-center">
                                         <input type="checkbox" name="slas[{{ $row['key'] }}][is_active]" value="1" {{ $row['is_active'] ? 'checked' : '' }} class="rounded">
@@ -1795,7 +1795,7 @@
                     @csrf
                     <input type="text" name="stage_code" required placeholder="Kode Pos (cth: P01)" class="input-apple !h-8 !text-xs font-mono">
                     <input type="text" name="stage_name" required placeholder="Nama Tahap *" class="input-apple !h-8 !text-xs">
-                    <input type="number" name="stage_number" required min="1" placeholder="Urutan" class="input-apple !h-8 !text-xs font-mono">
+                    <input type="number" step="any" name="stage_number" required min="1" placeholder="Urutan" class="input-apple !h-8 !text-xs font-mono">
                     <input type="text" name="required_fields_csv" placeholder="Field Wajib (koma)" class="input-apple !h-8 !text-xs">
                     <input type="text" name="required_documents_csv" placeholder="Dokumen Wajib (koma)" class="input-apple !h-8 !text-xs">
                     <button type="submit" class="btn-apple-filled !h-8 !text-xs">

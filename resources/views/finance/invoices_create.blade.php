@@ -481,7 +481,7 @@ window.invoiceBuilderApp = function invoiceBuilderApp() {
                                 </div>
                                 <div class="sm:col-span-2">
                                     <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Qty</label>
-                                    <input type="number" step="0.01" min="0.01" :name="'items[' + idx + '][qty]'" x-model.number="item.qty" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white text-xs font-mono">
+                                    <input type="number" step="any" min="0.01" :name="'items[' + idx + '][qty]'" x-model.number="item.qty" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white text-xs font-mono">
                                 </div>
                                 <div class="sm:col-span-2">
                                     <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Satuan</label>

@@ -414,7 +414,7 @@
 
                     <div>
                         <label for="amount" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Nominal (IDR) *</label>
-                        <input type="number" name="amount" id="amount" required min="1" step="0.01" placeholder="Contoh: 1500000"
+                        <input type="number" name="amount" id="amount" required min="1" step="any" placeholder="Contoh: 1500000"
                                class="w-full px-3.5 py-2.5 border border-slate-300 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white rounded-xl text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7] transition-colors font-mono font-bold">
                     </div>
 
@@ -531,7 +531,7 @@
 
                     <div>
                         <label for="amount" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Nominal Pindah Buku (IDR) *</label>
-                        <input type="number" name="amount" id="amount" required min="1" step="0.01" placeholder="Contoh: 50000000"
+                        <input type="number" name="amount" id="amount" required min="1" step="any" placeholder="Contoh: 50000000"
                                class="w-full px-3.5 py-2.5 border border-slate-300 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white rounded-xl text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7] transition-colors font-mono font-bold">
                     </div>
 
@@ -640,7 +640,7 @@
 
                     <div>
                         <label for="initial_balance" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Saldo Awal Pembukaan (IDR)</label>
-                        <input type="number" name="initial_balance" id="initial_balance" min="0" step="0.01" placeholder="0"
+                        <input type="number" name="initial_balance" id="initial_balance" min="0" step="any" placeholder="0"
                                class="w-full px-3.5 py-2.5 border border-slate-300 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white rounded-xl text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7] transition-colors font-mono">
                     </div>
                 </div>

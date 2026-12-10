@@ -811,15 +811,15 @@ if (!window.createProjectModalManagerRegistered) {
                         </div>
                         <div>
                             <label class="block font-semibold text-black dark:text-white mb-0.5 text-[11px]">Kemasan</label>
-                            <input type="number" min="0" x-model="detected.total_kemasan" class="w-full px-2.5 py-1.5 rounded-[8px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-black dark:text-white text-[12px]">
+                            <input type="number" step="any" min="0" x-model="detected.total_kemasan" class="w-full px-2.5 py-1.5 rounded-[8px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-black dark:text-white text-[12px]">
                         </div>
                         <div>
                             <label class="block font-semibold text-black dark:text-white mb-0.5 text-[11px]">Bruto (Kg)</label>
-                            <input type="number" min="0" step="0.01" x-model="detected.total_bruto" class="w-full px-2.5 py-1.5 rounded-[8px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-black dark:text-white text-[12px]">
+                            <input type="number" min="0" step="any" x-model="detected.total_bruto" class="w-full px-2.5 py-1.5 rounded-[8px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-black dark:text-white text-[12px]">
                         </div>
                         <div>
                             <label class="block font-semibold text-black dark:text-white mb-0.5 text-[11px]">Nilai Valuta (CIF)</label>
-                            <input type="number" min="0" step="0.01" x-model="detected.total_cif" class="w-full px-2.5 py-1.5 rounded-[8px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-black dark:text-white text-[12px]">
+                            <input type="number" min="0" step="any" x-model="detected.total_cif" class="w-full px-2.5 py-1.5 rounded-[8px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-black dark:text-white text-[12px]">
                         </div>
                     </div>
 
@@ -949,7 +949,7 @@ if (!window.createProjectModalManagerRegistered) {
                 <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
                     <div>
                         <label class="block font-semibold text-black dark:text-white mb-1 text-[12px]">Jumlah Kontainer</label>
-                        <input type="number" min="0" x-model="detected.total_kontainer" placeholder="1" class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-black dark:text-white text-[13px] focus:outline-none focus:border-[#0284c7]">
+                        <input type="number" step="any" min="0" x-model="detected.total_kontainer" placeholder="1" class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-black dark:text-white text-[13px] focus:outline-none focus:border-[#0284c7]">
                     </div>
                     <div>
                         <label class="block font-semibold text-black dark:text-white mb-1 text-[12px]">Nomor Kontainer</label>
@@ -957,7 +957,7 @@ if (!window.createProjectModalManagerRegistered) {
                     </div>
                     <div>
                         <label class="block font-semibold text-black dark:text-white mb-1 text-[12px]">Jumlah Kemasan</label>
-                        <input type="number" min="0" x-model="detected.total_kemasan" placeholder="600" class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-black dark:text-white text-[13px] focus:outline-none focus:border-[#0284c7]">
+                        <input type="number" step="any" min="0" x-model="detected.total_kemasan" placeholder="600" class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-black dark:text-white text-[13px] focus:outline-none focus:border-[#0284c7]">
                     </div>
                     <div>
                         <label class="block font-semibold text-black dark:text-white mb-1 text-[12px]">Jenis Kemasan</label>
@@ -968,11 +968,11 @@ if (!window.createProjectModalManagerRegistered) {
                 <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
                     <div>
                         <label class="block font-semibold text-black dark:text-white mb-1 text-[12px]">Berat Bruto (Kg)</label>
-                        <input type="number" min="0" step="0.01" x-model="detected.total_bruto" placeholder="18500" class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-black dark:text-white text-[13px] focus:outline-none focus:border-[#0284c7]">
+                        <input type="number" min="0" step="any" x-model="detected.total_bruto" placeholder="18500" class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-black dark:text-white text-[13px] focus:outline-none focus:border-[#0284c7]">
                     </div>
                     <div>
                         <label class="block font-semibold text-black dark:text-white mb-1 text-[12px]">Nilai CIF / Nilai Barang</label>
-                        <input type="number" min="0" step="0.01" x-model="detected.total_cif" placeholder="45000" class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-black dark:text-white text-[13px] focus:outline-none focus:border-[#0284c7]">
+                        <input type="number" min="0" step="any" x-model="detected.total_cif" placeholder="45000" class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-black dark:text-white text-[13px] focus:outline-none focus:border-[#0284c7]">
                     </div>
                     <div>
                         <label class="block font-semibold text-black dark:text-white mb-1 text-[12px]">Mata Uang (Valuta)</label>
@@ -993,7 +993,7 @@ if (!window.createProjectModalManagerRegistered) {
                             </label>
                             <button type="button" @click="syncManualKurs(true)" class="text-[11px] font-bold text-[#0284c7] hover:underline cursor-pointer">↻ Sync KMK</button>
                         </div>
-                        <input type="number" min="0" step="0.01" x-model="detected.ndbm_kurs" readonly tabindex="-1" placeholder="15850"
+                        <input type="number" min="0" step="any" x-model="detected.ndbm_kurs" readonly tabindex="-1" placeholder="15850"
                                title="Terkunci - gunakan tombol Sync KMK atau ubah Mata Uang untuk sinkronisasi kurs resmi"
                                class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-slate-100/90 dark:bg-white/[0.04] text-black/80 dark:text-white/80 font-mono text-[13px] cursor-not-allowed select-none focus:outline-none">
                     </div>

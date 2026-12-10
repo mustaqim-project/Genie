@@ -58,7 +58,7 @@
             </div>
             <div>
                 <label class="block font-semibold mb-1">Nominal (Rp) *</label>
-                <input type="number" step="1" min="1" name="amount_idr" required class="w-full h-9 px-2.5 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E]">
+                <input type="number" step="any" min="1" name="amount_idr" required class="w-full h-9 px-2.5 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E]">
             </div>
             <div>
                 <button type="submit" class="btn-apple-filled w-full h-9 justify-center cursor-pointer">Ajukan Expense</button>

@@ -67,7 +67,7 @@
                 <option value="{{ $m }}" {{ $month === $m ? 'selected' : '' }}>{{ \Carbon\Carbon::create()->month($m)->translatedFormat('F') }}</option>
             @endfor
         </select>
-        <input type="number" name="year" value="{{ $year }}" min="2024" max="2035" class="w-24 px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#1C1C1E]">
+        <input type="number" step="any" name="year" value="{{ $year }}" min="2024" max="2035" class="w-24 px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#1C1C1E]">
         <button type="submit" class="min-h-[40px] px-4 rounded-xl bg-slate-900 text-white font-semibold cursor-pointer">Tampilkan</button>
     </form>
 

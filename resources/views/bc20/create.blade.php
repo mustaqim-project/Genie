@@ -192,7 +192,7 @@ function bc20FormManager() {
                                 <div class="grid grid-cols-2 sm:grid-cols-6 gap-3 text-xs">
                                     <div>
                                         <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Jumlah</label>
-                                        <input type="number" name="barang[${idx}][jumlah]" 
+                                        <input type="number" step="any" name="barang[${idx}][jumlah]" 
                                                value="${qty}" 
                                                class="w-full px-3 py-1.5 rounded-lg border border-slate-200 dark:border-white/15 dark:bg-[#1C1C1E] dark:text-white font-mono tabular-nums" required>
                                     </div>
@@ -204,25 +204,25 @@ function bc20FormManager() {
                                     </div>
                                     <div>
                                         <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">FOB Valas *</label>
-                                        <input type="number" step="0.01" name="barang[${idx}][fob]" 
+                                        <input type="number" step="any" name="barang[${idx}][fob]" 
                                                value="${fob}" 
                                                class="w-full px-3 py-1.5 rounded-lg border border-slate-200 dark:border-white/15 dark:bg-[#1C1C1E] dark:text-white font-mono tabular-nums" required>
                                     </div>
                                     <div>
                                         <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">BM (%) *</label>
-                                        <input type="number" step="0.1" name="barang[${idx}][tarif_bm]" 
+                                        <input type="number" step="any" name="barang[${idx}][tarif_bm]" 
                                                value="${bm}" 
                                                class="w-full px-3 py-1.5 rounded-lg border border-slate-200 dark:border-white/15 dark:bg-[#1C1C1E] dark:text-white font-mono tabular-nums" required>
                                     </div>
                                     <div>
                                         <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">PPN (%) *</label>
-                                        <input type="number" step="0.1" name="barang[${idx}][tarif_ppn]" 
+                                        <input type="number" step="any" name="barang[${idx}][tarif_ppn]" 
                                                value="${ppn}" 
                                                class="w-full px-3 py-1.5 rounded-lg border border-slate-200 dark:border-white/15 dark:bg-[#1C1C1E] dark:text-white font-mono tabular-nums" required>
                                     </div>
                                     <div>
                                         <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">PPh 22 (%) *</label>
-                                        <input type="number" step="0.1" name="barang[${idx}][tarif_pph]" 
+                                        <input type="number" step="any" name="barang[${idx}][tarif_pph]" 
                                                value="${pph}" 
                                                class="w-full px-3 py-1.5 rounded-lg border border-slate-200 dark:border-white/15 dark:bg-[#1C1C1E] dark:text-white font-mono tabular-nums" required>
                                     </div>
@@ -770,7 +770,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                         </label>
                         <button type="button" onclick="fetchKurs(document.getElementById('kode_valuta').value, true)" class="text-[11px] text-[#0284c7] hover:underline font-bold cursor-pointer">↻ Sync KMK</button>
                     </div>
-                    <input type="number" step="0.01" name="ndbm_kurs" id="ndbm_kurs"
+                    <input type="number" step="any" name="ndbm_kurs" id="ndbm_kurs"
                            value="{{ old('ndbm_kurs', $activeKurs['nilai_kurs'] ?? ($selectedShipment?->ndbm_kurs ?? '')) }}"
                            placeholder="0.00" readonly tabindex="-1"
                            title="Terkunci - gunakan tombol Sync KMK atau ubah Valuta untuk sinkronisasi kurs resmi"
@@ -778,25 +778,25 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                 </div>
                 <div>
                     <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Nilai FOB *</label>
-                    <input type="number" step="0.01" name="fob" id="fob" 
+                    <input type="number" step="any" name="fob" id="fob" 
                            value="{{ old('fob', $selectedShipment?->total_cif ?? '') }}" 
                            placeholder="0.00"
                            class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 dark:bg-[#2C2C2E] font-mono font-bold text-[#0284c7] tabular-nums" required oninput="calculateCif()">
                 </div>
                 <div>
                     <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Freight *</label>
-                    <input type="number" step="0.01" name="freight" id="freight" value="{{ old('freight', '') }}" placeholder="0.00" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 dark:bg-[#2C2C2E] font-mono text-slate-800 dark:text-white tabular-nums" required oninput="calculateCif()">
+                    <input type="number" step="any" name="freight" id="freight" value="{{ old('freight', '') }}" placeholder="0.00" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 dark:bg-[#2C2C2E] font-mono text-slate-800 dark:text-white tabular-nums" required oninput="calculateCif()">
                 </div>
             </div>
 
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs pt-3 border-t border-slate-100 dark:border-white/10">
                 <div>
                     <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Asuransi *</label>
-                    <input type="number" step="0.01" name="asuransi" id="asuransi" value="{{ old('asuransi', '') }}" placeholder="0.00" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 dark:bg-[#2C2C2E] font-mono text-slate-800 dark:text-white tabular-nums" required oninput="calculateCif()">
+                    <input type="number" step="any" name="asuransi" id="asuransi" value="{{ old('asuransi', '') }}" placeholder="0.00" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 dark:bg-[#2C2C2E] font-mono text-slate-800 dark:text-white tabular-nums" required oninput="calculateCif()">
                 </div>
                 <div>
                     <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Berat Bruto (KG) *</label>
-                    <input type="number" step="0.01" name="bruto" id="create_bruto"
+                    <input type="number" step="any" name="bruto" id="create_bruto"
                            value="{{ old('bruto', $selectedShipment?->total_bruto ?? '') }}" 
                            oninput="validateCreateWeights()"
                            placeholder="0.00"
@@ -804,7 +804,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                 </div>
                 <div>
                     <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Berat Netto (KG) *</label>
-                    <input type="number" step="0.01" name="netto" id="create_netto"
+                    <input type="number" step="any" name="netto" id="create_netto"
                            value="{{ old('netto', $selectedShipment?->total_netto ?? '') }}" 
                            oninput="validateCreateWeights()"
                            placeholder="0.00"
@@ -883,7 +883,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                     <div class="grid grid-cols-2 sm:grid-cols-6 gap-3 text-xs">
                         <div>
                             <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Jumlah</label>
-                            <input type="number" name="barang[{{ $idx }}][jumlah]" 
+                            <input type="number" step="any" name="barang[{{ $idx }}][jumlah]" 
                                    value="{{ old("barang.$idx.jumlah", $item->jumlah_kemasan ?? '') }}" 
                                    placeholder="0"
                                    class="w-full px-3 py-1.5 rounded-lg border border-slate-200 dark:border-white/15 dark:bg-[#1C1C1E] dark:text-white font-mono tabular-nums" required>
@@ -897,27 +897,27 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                         </div>
                         <div>
                             <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">FOB Valas *</label>
-                            <input type="number" step="0.01" name="barang[{{ $idx }}][fob]" 
+                            <input type="number" step="any" name="barang[{{ $idx }}][fob]" 
                                    value="{{ old("barang.$idx.fob", $item->nilai_fob ?? '') }}" 
                                    placeholder="0.00"
                                    class="w-full px-3 py-1.5 rounded-lg border border-slate-200 dark:border-white/15 dark:bg-[#1C1C1E] dark:text-white font-mono tabular-nums" required>
                         </div>
                         <div>
                             <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">BM (%) *</label>
-                            <input type="number" step="0.1" name="barang[{{ $idx }}][tarif_bm]" 
+                            <input type="number" step="any" name="barang[{{ $idx }}][tarif_bm]" 
                                    value="{{ old("barang.$idx.tarif_bm", $item->tarif_bm_persen ?? '') }}" 
                                    placeholder="0.0"
                                    class="w-full px-3 py-1.5 rounded-lg border border-slate-200 dark:border-white/15 dark:bg-[#1C1C1E] dark:text-white font-mono tabular-nums" required>
                         </div>
                         <div>
                             <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">PPN (%) *</label>
-                            <input type="number" step="0.1" name="barang[{{ $idx }}][tarif_ppn]" 
+                            <input type="number" step="any" name="barang[{{ $idx }}][tarif_ppn]" 
                                    value="{{ old("barang.$idx.tarif_ppn", $item->tarif_ppn_persen ?? 11.0) }}" 
                                    class="w-full px-3 py-1.5 rounded-lg border border-slate-200 dark:border-white/15 dark:bg-[#1C1C1E] dark:text-white font-mono tabular-nums" required>
                         </div>
                         <div>
                             <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">PPh 22 (%) *</label>
-                            <input type="number" step="0.1" name="barang[{{ $idx }}][tarif_pph]" 
+                            <input type="number" step="any" name="barang[{{ $idx }}][tarif_pph]" 
                                    value="{{ old("barang.$idx.tarif_pph", $item->tarif_pph_persen ?? '') }}" 
                                    placeholder="2.5"
                                    class="w-full px-3 py-1.5 rounded-lg border border-slate-200 dark:border-white/15 dark:bg-[#1C1C1E] dark:text-white font-mono tabular-nums" required>
@@ -1174,7 +1174,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
             <div class="grid grid-cols-2 sm:grid-cols-6 gap-3 text-xs">
                 <div>
                     <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Jumlah</label>
-                    <input type="number" name="barang[${idx}][jumlah]" value="1" class="w-full px-3 py-1.5 rounded-lg border border-slate-200 dark:border-white/15 dark:bg-[#1C1C1E] dark:text-white font-mono tabular-nums" required>
+                    <input type="number" step="any" name="barang[${idx}][jumlah]" value="1" class="w-full px-3 py-1.5 rounded-lg border border-slate-200 dark:border-white/15 dark:bg-[#1C1C1E] dark:text-white font-mono tabular-nums" required>
                 </div>
                 <div>
                     <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Kemasan</label>
@@ -1182,19 +1182,19 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                 </div>
                 <div>
                     <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">FOB Valas *</label>
-                    <input type="number" step="0.01" name="barang[${idx}][fob]" placeholder="0.00" class="w-full px-3 py-1.5 rounded-lg border border-slate-200 dark:border-white/15 dark:bg-[#1C1C1E] dark:text-white font-mono tabular-nums" required>
+                    <input type="number" step="any" name="barang[${idx}][fob]" placeholder="0.00" class="w-full px-3 py-1.5 rounded-lg border border-slate-200 dark:border-white/15 dark:bg-[#1C1C1E] dark:text-white font-mono tabular-nums" required>
                 </div>
                 <div>
                     <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">BM (%) *</label>
-                    <input type="number" step="0.1" name="barang[${idx}][tarif_bm]" value="0" class="w-full px-3 py-1.5 rounded-lg border border-slate-200 dark:border-white/15 dark:bg-[#1C1C1E] dark:text-white font-mono tabular-nums" required>
+                    <input type="number" step="any" name="barang[${idx}][tarif_bm]" value="0" class="w-full px-3 py-1.5 rounded-lg border border-slate-200 dark:border-white/15 dark:bg-[#1C1C1E] dark:text-white font-mono tabular-nums" required>
                 </div>
                 <div>
                     <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">PPN (%) *</label>
-                    <input type="number" step="0.1" name="barang[${idx}][tarif_ppn]" value="11" class="w-full px-3 py-1.5 rounded-lg border border-slate-200 dark:border-white/15 dark:bg-[#1C1C1E] dark:text-white font-mono tabular-nums" required>
+                    <input type="number" step="any" name="barang[${idx}][tarif_ppn]" value="11" class="w-full px-3 py-1.5 rounded-lg border border-slate-200 dark:border-white/15 dark:bg-[#1C1C1E] dark:text-white font-mono tabular-nums" required>
                 </div>
                 <div>
                     <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">PPh 22 (%) *</label>
-                    <input type="number" step="0.1" name="barang[${idx}][tarif_pph]" value="2.5" class="w-full px-3 py-1.5 rounded-lg border border-slate-200 dark:border-white/15 dark:bg-[#1C1C1E] dark:text-white font-mono tabular-nums" required>
+                    <input type="number" step="any" name="barang[${idx}][tarif_pph]" value="2.5" class="w-full px-3 py-1.5 rounded-lg border border-slate-200 dark:border-white/15 dark:bg-[#1C1C1E] dark:text-white font-mono tabular-nums" required>
                 </div>
             </div>
         `;

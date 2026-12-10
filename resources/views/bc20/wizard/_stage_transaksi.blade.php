@@ -35,7 +35,7 @@
                         <span x-text="kursLoading ? 'Memuat...' : '↻ Sync KMK'"></span>
                     </button>
                 </div>
-                <input type="number" step="0.01" x-model.number="w.transaksi.ndbm_kurs" readonly tabindex="-1"
+                <input type="number" step="any" x-model.number="w.transaksi.ndbm_kurs" readonly tabindex="-1"
                        title="Terkunci - gunakan tombol Sync KMK atau ubah Valuta untuk sinkronisasi kurs resmi"
                        class="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-slate-100/90 dark:bg-white/[0.04] text-slate-700 dark:text-slate-200 font-mono tabular-nums cursor-not-allowed select-none">
                 <div class="text-[11px] text-slate-400 mt-0.5 truncate" x-show="kmkInfo?.nomor_kmk" x-text="(kmkInfo?.nomor_kmk || '') + (kmkInfo?.periode ? ' (' + kmkInfo.periode + ')' : '')"></div>
@@ -76,7 +76,7 @@
                     Samakan Barang (<span x-text="formatDecimal(totalBarangFob())"></span>)
                 </button>
             </div>
-            <input type="number" step="0.01" x-model.number="w.transaksi.fob" @input="recalculatePungutan()" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono font-bold tabular-nums">
+            <input type="number" step="any" x-model.number="w.transaksi.fob" @input="recalculatePungutan()" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono font-bold tabular-nums">
         </div>
 
         <div class="p-3 rounded-xl bg-slate-50 dark:bg-white/[0.04] border border-black/[0.06] dark:border-white/10">
@@ -93,17 +93,17 @@
 
         <div>
             <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1" x-text="'Biaya penambahan - ' + w.transaksi.kode_valuta"></label>
-            <input type="number" step="0.01" x-model.number="w.transaksi.biaya_tambahan" @input="recalculatePungutan()" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono tabular-nums">
+            <input type="number" step="any" x-model.number="w.transaksi.biaya_tambahan" @input="recalculatePungutan()" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono tabular-nums">
         </div>
 
         <div>
             <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1" x-text="'Biaya pengurang - ' + w.transaksi.kode_valuta"></label>
-            <input type="number" step="0.01" x-model.number="w.transaksi.biaya_pengurang" @input="recalculatePungutan()" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono tabular-nums">
+            <input type="number" step="any" x-model.number="w.transaksi.biaya_pengurang" @input="recalculatePungutan()" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono tabular-nums">
         </div>
 
         <div>
             <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1" x-text="'Freight - ' + w.transaksi.kode_valuta"></label>
-            <input type="number" step="0.01" x-model.number="w.transaksi.freight" @input="recalculatePungutan()" class="w-full px-2.5 py-2 rounded-xl border-l-4 border-l-rose-500 border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono tabular-nums">
+            <input type="number" step="any" x-model.number="w.transaksi.freight" @input="recalculatePungutan()" class="w-full px-2.5 py-2 rounded-xl border-l-4 border-l-rose-500 border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono tabular-nums">
         </div>
 
         <div @click="$refs.freightUploadInput.click()"
@@ -141,13 +141,13 @@
                         Est. 0,5%
                     </button>
                 </div>
-                <input type="number" step="0.01" x-model.number="w.transaksi.asuransi" @input="recalculatePungutan()" class="w-full px-2.5 py-2 rounded-xl border-l-4 border-l-rose-500 border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono tabular-nums">
+                <input type="number" step="any" x-model.number="w.transaksi.asuransi" @input="recalculatePungutan()" class="w-full px-2.5 py-2 rounded-xl border-l-4 border-l-rose-500 border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono tabular-nums">
             </div>
         </div>
 
         <div>
             <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Voluntary declaration</label>
-            <input type="number" step="0.01" x-model.number="w.transaksi.vd" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono tabular-nums">
+            <input type="number" step="any" x-model.number="w.transaksi.vd" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono tabular-nums">
         </div>
     </div>
 
@@ -159,12 +159,12 @@
 
         <div>
             <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Berat Kotor (KGM) <span class="text-rose-500">*</span></label>
-            <input type="number" step="0.01" x-model.number="w.transaksi.bruto" class="w-full px-3 py-3 rounded-xl border-l-4 border-l-emerald-500 border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono text-lg font-bold tabular-nums">
+            <input type="number" step="any" x-model.number="w.transaksi.bruto" class="w-full px-3 py-3 rounded-xl border-l-4 border-l-emerald-500 border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono text-lg font-bold tabular-nums">
         </div>
 
         <div>
             <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Berat Bersih (KGM) <span class="text-rose-500">*</span></label>
-            <input type="number" step="0.01" x-model.number="w.transaksi.netto" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono font-bold tabular-nums">
+            <input type="number" step="any" x-model.number="w.transaksi.netto" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono font-bold tabular-nums">
             <button type="button" @click="w.transaksi.netto = w.transaksi.bruto"
                     class="mt-2 text-[11px] font-semibold text-[#0284c7] hover:underline cursor-pointer">
                 Samakan ke berat kotor

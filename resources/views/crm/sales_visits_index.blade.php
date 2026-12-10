@@ -200,7 +200,7 @@
 
             <div>
                 <label class="block text-xs font-semibold text-slate-700 dark:text-neutral-300 mb-1">Estimasi Nilai Deal (IDR) <span class="text-slate-400 dark:text-neutral-500 font-normal">(Opsional)</span></label>
-                <input type="number" min="0" step="1000" name="deal_value_idr" placeholder="Contoh: 25000000" class="w-full bg-slate-50 dark:bg-neutral-950 border border-slate-300 dark:border-neutral-800 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white font-mono">
+                <input type="number" min="0" step="any" name="deal_value_idr" placeholder="Contoh: 25000000" class="w-full bg-slate-50 dark:bg-neutral-950 border border-slate-300 dark:border-neutral-800 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white font-mono">
             </div>
 
             <div>

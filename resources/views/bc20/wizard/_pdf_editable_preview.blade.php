@@ -440,7 +440,7 @@
                         </tr>
                         <template x-for="(k, kIdx) in w.kemasan" :key="'pdfkem20-' + kIdx">
                             <tr>
-                                <td><input type="number" x-model.number="k.jumlahKemasan" :disabled="isReadOnly" class="pdf-input font-mono text-right"></td>
+                                <td><input type="number" step="any" x-model.number="k.jumlahKemasan" :disabled="isReadOnly" class="pdf-input font-mono text-right"></td>
                                 <td><input type="text" x-model="k.kodeJenisKemasan" :disabled="isReadOnly" class="pdf-input font-mono uppercase text-center" maxlength="3"></td>
                                 <td><input type="text" x-model="k.merkKemasan" :disabled="isReadOnly" class="pdf-input"></td>
                                 <td x-show="!isReadOnly" class="text-center">

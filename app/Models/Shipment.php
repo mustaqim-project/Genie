@@ -13,6 +13,45 @@ class Shipment extends Model
 {
     use HasFactory, HasUuids, SoftDeletes, Auditable;
 
+    public const WORK_STATUS_DRAFT = 'DRAFT';
+    public const WORK_STATUS_PROSES = 'PROSES';
+    public const WORK_STATUS_SELESAI = 'SELESAI';
+
+    public const DO_FINISHED_STAGES = [
+        'TRAFFIC_GATE_OUT',
+        'GATE_OUT',
+        'DELIVERED_POD',
+        'DELIVERED',
+        'INVOICED_P19',
+        'COMPLETED',
+        'P09_COMPLETED',
+    ];
+
+    public const TRAFFIC_FINISHED_STAGES = [
+        'DELIVERED_POD',
+        'DELIVERED',
+        'INVOICED_P19',
+        'COMPLETED',
+        'P09_COMPLETED',
+    ];
+
+    public const TRAFFIC_IN_PROGRESS_STAGES = [
+        'TRAFFIC_SPPB',
+        'SPPB_RELEASED',
+        'TRAFFIC_HOLD',
+        'INSPECTION_CUSTOMS',
+        'STUFFING',
+        'GATE_IN_CY',
+        'NPE_ISSUED',
+        'VESSEL_DEPARTED',
+        'TRAFFIC_GATE_OUT',
+        'GATE_OUT',
+        'DELIVERY',
+        'ARRIVED',
+        'P06_CUSTOMS_CLEARANCE',
+        'P08_TRAFFIC_DELIVERY',
+    ];
+
     protected static function booted()
     {
         static::addGlobalScope('client_access', function (\Illuminate\Database\Eloquent\Builder $builder) {
@@ -1490,6 +1529,192 @@ class Shipment extends Model
         }
 
         return (bool) \App\Models\SystemSetting::get('document_require_review_approval', false);
+    }
+
+    /**
+     * Terapkan filter status pekerjaan DO ('DRAFT', 'PROSES', 'SELESAI') secara NULL-safe.
+     */
+    public static function applyDoWorkStatusFilter($query, ?string $workStatus): void
+    {
+        $status = strtoupper(trim((string) $workStatus));
+        if (!in_array($status, [self::WORK_STATUS_DRAFT, self::WORK_STATUS_PROSES, self::WORK_STATUS_SELESAI], true)) {
+            return;
+        }
+
+        $isDoDone = static function ($q): void {
+            $q->where(fn ($sq) => $sq->whereNotNull('status_do')->where('status_do', 'DO_RELEASED'))
+                ->orWhere(fn ($sq) => $sq->whereNotNull('status_tahap')->where('status_tahap', 'DO_RELEASED'))
+                ->orWhere(fn ($sq) => $sq->whereNotNull('nomor_do')->where('nomor_do', '!=', ''))
+                ->orWhereNotNull('closed_at')
+                ->orWhere(fn ($sq) => $sq->whereNotNull('status_tahap')->whereIn('status_tahap', self::DO_FINISHED_STAGES));
+        };
+
+        $hasDoActivity = static function ($q): void {
+            $q->where(fn ($sq) => $sq->whereNotNull('status_do')->whereIn('status_do', ['DO_REQUESTED', 'EMAIL_SENT', 'WAITING_INVOICE', 'WAITING_PAYMENT', 'DO_PROCESSING']))
+                ->orWhere(fn ($sq) => $sq->whereNotNull('status_tahap')->whereIn('status_tahap', ['DO_PROCESSING', 'DO_REQUESTED', 'P07_DO_RELEASE']))
+                ->orWhereNotNull('do_email_sent_at')
+                ->orWhereNotNull('do_requested_at')
+                ->orWhereHas('doDocuments')
+                ->orWhereHas('doPaymentRequests')
+                ->orWhereHas('doExtensions');
+        };
+
+        if ($status === self::WORK_STATUS_SELESAI) {
+            $query->where($isDoDone);
+            return;
+        }
+
+        if ($status === self::WORK_STATUS_PROSES) {
+            $query->whereNot($isDoDone)->where($hasDoActivity);
+            return;
+        }
+
+        $query->whereNot($isDoDone)->whereNot($hasDoActivity);
+    }
+
+    public function getDoWorkStatusAttribute(): string
+    {
+        if (
+            $this->status_do === 'DO_RELEASED'
+            || $this->status_tahap === 'DO_RELEASED'
+            || ((string) ($this->nomor_do ?? '') !== '')
+            || $this->closed_at !== null
+            || in_array((string) $this->status_tahap, self::DO_FINISHED_STAGES, true)
+        ) {
+            return self::WORK_STATUS_SELESAI;
+        }
+
+        $hasDoDocs = $this->relationLoaded('doDocuments') ? $this->doDocuments->isNotEmpty() : $this->doDocuments()->exists();
+        $hasDoPayments = $this->relationLoaded('doPaymentRequests') ? $this->doPaymentRequests->isNotEmpty() : $this->doPaymentRequests()->exists();
+        $hasDoExtensions = $this->relationLoaded('doExtensions') ? $this->doExtensions->isNotEmpty() : $this->doExtensions()->exists();
+
+        if (
+            in_array((string) $this->status_do, ['DO_REQUESTED', 'EMAIL_SENT', 'WAITING_INVOICE', 'WAITING_PAYMENT', 'DO_PROCESSING'], true)
+            || in_array((string) $this->status_tahap, ['DO_PROCESSING', 'DO_REQUESTED', 'P07_DO_RELEASE'], true)
+            || $this->do_email_sent_at !== null
+            || $this->do_requested_at !== null
+            || $hasDoDocs
+            || $hasDoPayments
+            || $hasDoExtensions
+        ) {
+            return self::WORK_STATUS_PROSES;
+        }
+
+        return self::WORK_STATUS_DRAFT;
+    }
+
+    public function getDoWorkStatusMetaAttribute(): array
+    {
+        return self::workStatusMeta($this->do_work_status);
+    }
+
+    /**
+     * Terapkan filter status pekerjaan Traffic ('DRAFT', 'PROSES', 'SELESAI') secara NULL-safe.
+     */
+    public static function applyTrafficWorkStatusFilter($query, ?string $workStatus): void
+    {
+        $status = strtoupper(trim((string) $workStatus));
+        if (!in_array($status, [self::WORK_STATUS_DRAFT, self::WORK_STATUS_PROSES, self::WORK_STATUS_SELESAI], true)) {
+            return;
+        }
+
+        $isTrafficDone = static function ($q): void {
+            $q->whereNotNull('closed_at')
+                ->orWhereNotNull('pod_signed_at')
+                ->orWhere(fn ($sq) => $sq->whereNotNull('status_tahap')->whereIn('status_tahap', self::TRAFFIC_FINISHED_STAGES));
+        };
+
+        $hasTrafficActivity = static function ($q): void {
+            $q->where(fn ($sq) => $sq->whereNotNull('status_tahap')->whereIn('status_tahap', self::TRAFFIC_IN_PROGRESS_STAGES))
+                ->orWhereNotNull('gate_out_at')
+                ->orWhere(fn ($sq) => $sq->whereNotNull('truck_plate_number')->where('truck_plate_number', '!=', ''))
+                ->orWhere(fn ($sq) => $sq->whereNotNull('surat_jalan_number')->where('surat_jalan_number', '!=', ''))
+                ->orWhere(fn ($sq) => $sq->whereNotNull('spjm_received')->where('spjm_received', true))
+                ->orWhere(fn ($sq) => $sq->whereNotNull('sppb_received')->where('sppb_received', true))
+                ->orWhere(fn ($sq) => $sq->whereNotNull('npd_received')->where('npd_received', true))
+                ->orWhere(fn ($sq) => $sq->whereNotNull('dnp_received')->where('dnp_received', true))
+                ->orWhere(fn ($sq) => $sq->whereNotNull('nhi_received')->where('nhi_received', true))
+                ->orWhere(fn ($sq) => $sq->whereNotNull('customs_channel')->whereIn('customs_channel', ['KUNING', 'MERAH', 'HOLD']))
+                ->orWhereHas('inspectionPhotos')
+                ->orWhereHas('operationCosts')
+                ->orWhereHas('expenseRequests');
+        };
+
+        if ($status === self::WORK_STATUS_SELESAI) {
+            $query->where($isTrafficDone);
+            return;
+        }
+
+        if ($status === self::WORK_STATUS_PROSES) {
+            $query->whereNot($isTrafficDone)->where($hasTrafficActivity);
+            return;
+        }
+
+        $query->whereNot($isTrafficDone)->whereNot($hasTrafficActivity);
+    }
+
+    public function getTrafficWorkStatusAttribute(): string
+    {
+        if (
+            $this->closed_at !== null
+            || $this->pod_signed_at !== null
+            || in_array((string) $this->status_tahap, self::TRAFFIC_FINISHED_STAGES, true)
+        ) {
+            return self::WORK_STATUS_SELESAI;
+        }
+
+        $hasPhotos = $this->relationLoaded('inspectionPhotos') ? $this->inspectionPhotos->isNotEmpty() : $this->inspectionPhotos()->exists();
+        $hasCosts = $this->relationLoaded('operationCosts') ? $this->operationCosts->isNotEmpty() : $this->operationCosts()->exists();
+        $hasExpenses = $this->relationLoaded('expenseRequests') ? $this->expenseRequests->isNotEmpty() : $this->expenseRequests()->exists();
+
+        if (
+            in_array((string) $this->status_tahap, self::TRAFFIC_IN_PROGRESS_STAGES, true)
+            || $this->gate_out_at !== null
+            || ((string) ($this->truck_plate_number ?? '') !== '')
+            || ((string) ($this->surat_jalan_number ?? '') !== '')
+            || (bool) $this->spjm_received
+            || (bool) $this->sppb_received
+            || (bool) $this->npd_received
+            || (bool) $this->dnp_received
+            || (bool) $this->nhi_received
+            || in_array(strtoupper((string) ($this->customs_channel ?? '')), ['KUNING', 'MERAH', 'HOLD'], true)
+            || $hasPhotos
+            || $hasCosts
+            || $hasExpenses
+        ) {
+            return self::WORK_STATUS_PROSES;
+        }
+
+        return self::WORK_STATUS_DRAFT;
+    }
+
+    public function getTrafficWorkStatusMetaAttribute(): array
+    {
+        return self::workStatusMeta($this->traffic_work_status);
+    }
+
+    public static function workStatusMeta(string $status): array
+    {
+        return match (strtoupper(trim($status))) {
+            self::WORK_STATUS_SELESAI => [
+                'code' => self::WORK_STATUS_SELESAI,
+                'label' => 'Selesai',
+                'badge_class' => 'bg-emerald-50 text-emerald-700 border border-emerald-200/80 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800/60',
+                'dot_class' => 'bg-emerald-500',
+            ],
+            self::WORK_STATUS_PROSES => [
+                'code' => self::WORK_STATUS_PROSES,
+                'label' => 'Di Proses',
+                'badge_class' => 'bg-amber-50 text-amber-800 border border-amber-200/80 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800/60',
+                'dot_class' => 'bg-amber-500',
+            ],
+            default => [
+                'code' => self::WORK_STATUS_DRAFT,
+                'label' => 'Draft',
+                'badge_class' => 'bg-slate-100 text-slate-700 border border-slate-200/80 dark:bg-white/[0.08] dark:text-slate-200 dark:border-white/10',
+                'dot_class' => 'bg-slate-400',
+            ],
+        };
     }
 }
 

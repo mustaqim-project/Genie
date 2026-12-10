@@ -126,11 +126,11 @@
                 </div>
                 <div>
                     <label class="block font-semibold text-slate-700 dark:text-slate-200 mb-1">Tonase (Kg) - FCL</label>
-                    <input type="number" step="0.01" name="tonnage_kg" placeholder="0.00" class="w-full h-9 px-2.5 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white font-mono focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
+                    <input type="number" step="any" name="tonnage_kg" placeholder="0.00" class="w-full h-9 px-2.5 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white font-mono focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
                 </div>
                 <div>
                     <label class="block font-semibold text-slate-700 dark:text-slate-200 mb-1">Kubikasi (CBM) - LCL</label>
-                    <input type="number" step="0.01" name="volume_cbm" placeholder="0.00" class="w-full h-9 px-2.5 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white font-mono focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
+                    <input type="number" step="any" name="volume_cbm" placeholder="0.00" class="w-full h-9 px-2.5 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white font-mono focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
                 </div>
                 <div>
                     <label class="block font-semibold text-slate-700 dark:text-slate-200 mb-1">Nama Kapal / Penerbangan</label>
@@ -213,7 +213,7 @@
                 </div>
                 <div>
                     <label class="block font-semibold text-slate-700 dark:text-slate-200 mb-1">Nominal (Rp) *</label>
-                    <input type="number" step="1" min="1" name="amount_idr" required placeholder="500000" class="w-full h-9 px-2.5 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white font-mono">
+                    <input type="number" step="any" min="1" name="amount_idr" required placeholder="500000" class="w-full h-9 px-2.5 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white font-mono">
                 </div>
                 <div><button type="submit" class="btn-apple-filled w-full h-9 justify-center cursor-pointer">Ajukan ke Finance</button></div>
             </form>

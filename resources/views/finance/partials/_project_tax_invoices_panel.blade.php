@@ -329,15 +329,15 @@
                     <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
                         <div>
                             <label class="block font-semibold mb-1.5 text-xs text-slate-800 dark:text-slate-200">DPP Jasa (IDR)</label>
-                            <input type="number" step="0.01" name="dpp_idr" x-model="dppIdr" class="w-full min-h-[40px] px-3 py-2 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] font-mono text-xs">
+                            <input type="number" step="any" name="dpp_idr" x-model="dppIdr" class="w-full min-h-[40px] px-3 py-2 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] font-mono text-xs">
                         </div>
                         <div>
                             <label class="block font-semibold mb-1.5 text-xs text-slate-800 dark:text-slate-200">DPP Nilai Lain (IDR)</label>
-                            <input type="number" step="0.01" name="dpp_nilai_lain_idr" x-model="dppLainIdr" class="w-full min-h-[40px] px-3 py-2 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] font-mono text-xs">
+                            <input type="number" step="any" name="dpp_nilai_lain_idr" x-model="dppLainIdr" class="w-full min-h-[40px] px-3 py-2 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] font-mono text-xs">
                         </div>
                         <div>
                             <label class="block font-semibold mb-1.5 text-xs text-slate-800 dark:text-slate-200">PPN (IDR)</label>
-                            <input type="number" step="0.01" name="ppn_idr" x-model="ppnIdr" class="w-full min-h-[40px] px-3 py-2 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] font-mono text-xs">
+                            <input type="number" step="any" name="ppn_idr" x-model="ppnIdr" class="w-full min-h-[40px] px-3 py-2 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] font-mono text-xs">
                         </div>
                         <div>
                             <label class="block font-semibold mb-1.5 text-xs text-slate-800 dark:text-slate-200">Ref / No. SPT Coretax</label>

@@ -1318,6 +1318,8 @@ function emailCenterApp() {
             return `<!DOCTYPE html><html><head><meta charset="UTF-8"><style>body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;font-size:12.5px;line-height:1.55;color:#1e293b;background:#fff;}</style></head><body>${hdr}<div style="padding:14px;">${cleanBody}</div>${ftr}</body></html>`;
         }
     };
+}
+
 window.__printEmailMessage = function (btn) {
     try {
         const payload = JSON.parse(btn.getAttribute('data-print-email') || '{}');

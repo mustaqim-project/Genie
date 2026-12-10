@@ -33,7 +33,7 @@
             <div class="grid grid-cols-2 gap-3">
                 <div>
                     <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Jumlah Kemasan</label>
-                    <input type="number" name="jumlah_kemasan" value="50" min="1" required class="w-full px-3.5 py-2 rounded-xl border border-black/10 dark:border-white/10 bg-black/[0.02] dark:bg-white/[0.04] text-slate-900 dark:text-white text-xs tabular-nums focus:ring-2 focus:ring-[#0284c7] focus:outline-none">
+                    <input type="number" step="any" name="jumlah_kemasan" value="50" min="1" required class="w-full px-3.5 py-2 rounded-xl border border-black/10 dark:border-white/10 bg-black/[0.02] dark:bg-white/[0.04] text-slate-900 dark:text-white text-xs tabular-nums focus:ring-2 focus:ring-[#0284c7] focus:outline-none">
                 </div>
                 <div>
                     <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Jenis Kemasan</label>
@@ -44,30 +44,30 @@
             <div class="grid grid-cols-3 gap-3">
                 <div>
                     <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Berat Bruto (Kg)</label>
-                    <input type="number" step="0.01" name="berat_bruto" value="100.00" required class="w-full px-3.5 py-2 rounded-xl border border-black/10 dark:border-white/10 bg-black/[0.02] dark:bg-white/[0.04] text-slate-900 dark:text-white text-xs tabular-nums focus:ring-2 focus:ring-[#0284c7] focus:outline-none">
+                    <input type="number" step="any" name="berat_bruto" value="100.00" required class="w-full px-3.5 py-2 rounded-xl border border-black/10 dark:border-white/10 bg-black/[0.02] dark:bg-white/[0.04] text-slate-900 dark:text-white text-xs tabular-nums focus:ring-2 focus:ring-[#0284c7] focus:outline-none">
                 </div>
                 <div>
                     <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Berat Netto (Kg)</label>
-                    <input type="number" step="0.01" name="berat_netto" value="95.00" required class="w-full px-3.5 py-2 rounded-xl border border-black/10 dark:border-white/10 bg-black/[0.02] dark:bg-white/[0.04] text-slate-900 dark:text-white text-xs tabular-nums focus:ring-2 focus:ring-[#0284c7] focus:outline-none">
+                    <input type="number" step="any" name="berat_netto" value="95.00" required class="w-full px-3.5 py-2 rounded-xl border border-black/10 dark:border-white/10 bg-black/[0.02] dark:bg-white/[0.04] text-slate-900 dark:text-white text-xs tabular-nums focus:ring-2 focus:ring-[#0284c7] focus:outline-none">
                 </div>
                 <div>
                     <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Nilai FOB/CIF ({{ $shipment->currency }})</label>
-                    <input type="number" step="0.01" name="nilai_fob" value="1000.00" required class="w-full px-3.5 py-2 rounded-xl border border-black/10 dark:border-white/10 bg-black/[0.02] dark:bg-white/[0.04] text-slate-900 dark:text-white text-xs font-mono tabular-nums focus:ring-2 focus:ring-[#0284c7] focus:outline-none">
+                    <input type="number" step="any" name="nilai_fob" value="1000.00" required class="w-full px-3.5 py-2 rounded-xl border border-black/10 dark:border-white/10 bg-black/[0.02] dark:bg-white/[0.04] text-slate-900 dark:text-white text-xs font-mono tabular-nums focus:ring-2 focus:ring-[#0284c7] focus:outline-none">
                 </div>
             </div>
 
             <div class="grid grid-cols-3 gap-3 bg-black/[0.02] dark:bg-white/[0.03] p-3 rounded-2xl border border-black/[0.06] dark:border-white/[0.06]">
                 <div>
                     <label class="block font-medium text-slate-600 dark:text-slate-400 mb-1 text-[11px]">Bea Masuk (%)</label>
-                    <input type="number" step="0.1" name="tarif_bm_persen" value="5.0" class="w-full px-2.5 py-1.5 rounded-xl border border-black/10 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-slate-900 dark:text-white text-xs tabular-nums">
+                    <input type="number" step="any" name="tarif_bm_persen" value="5.0" class="w-full px-2.5 py-1.5 rounded-xl border border-black/10 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-slate-900 dark:text-white text-xs tabular-nums">
                 </div>
                 <div>
                     <label class="block font-medium text-slate-600 dark:text-slate-400 mb-1 text-[11px]">PPN (%)</label>
-                    <input type="number" step="0.1" name="tarif_ppn_persen" value="11.0" class="w-full px-2.5 py-1.5 rounded-xl border border-black/10 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-slate-900 dark:text-white text-xs tabular-nums">
+                    <input type="number" step="any" name="tarif_ppn_persen" value="11.0" class="w-full px-2.5 py-1.5 rounded-xl border border-black/10 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-slate-900 dark:text-white text-xs tabular-nums">
                 </div>
                 <div>
                     <label class="block font-medium text-slate-600 dark:text-slate-400 mb-1 text-[11px]">PPh 22 (%)</label>
-                    <input type="number" step="0.1" name="tarif_pph_persen" value="2.5" class="w-full px-2.5 py-1.5 rounded-xl border border-black/10 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-slate-900 dark:text-white text-xs tabular-nums">
+                    <input type="number" step="any" name="tarif_pph_persen" value="2.5" class="w-full px-2.5 py-1.5 rounded-xl border border-black/10 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-slate-900 dark:text-white text-xs tabular-nums">
                 </div>
             </div>
 

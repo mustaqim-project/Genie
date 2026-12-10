@@ -119,27 +119,27 @@
                                     <div class="text-[11px] font-mono text-slate-400">{{ $emp->nik }} / {{ $emp->position }}</div>
                                 </td>
                                 <td class="px-3 py-3">
-                                    <input type="number" name="employees[{{ $emp->id }}][base_salary]" value="{{ $base }}"
+                                    <input type="number" step="any" name="employees[{{ $emp->id }}][base_salary]" value="{{ $base }}"
                                            class="w-28 px-2 py-1.5 rounded-lg border border-slate-200 font-mono font-bold text-slate-800 text-xs">
                                 </td>
                                 <td class="px-3 py-3">
-                                    <input type="number" name="employees[{{ $emp->id }}][allowance_meal]" value="{{ $meal }}"
+                                    <input type="number" step="any" name="employees[{{ $emp->id }}][allowance_meal]" value="{{ $meal }}"
                                            class="w-24 px-2 py-1.5 rounded-lg border border-slate-200 font-mono text-slate-700 text-xs">
                                 </td>
                                 <td class="px-3 py-3">
-                                    <input type="number" name="employees[{{ $emp->id }}][allowance_transport]" value="{{ $transport }}"
+                                    <input type="number" step="any" name="employees[{{ $emp->id }}][allowance_transport]" value="{{ $transport }}"
                                            class="w-24 px-2 py-1.5 rounded-lg border border-slate-200 font-mono text-slate-700 text-xs">
                                 </td>
                                 <td class="px-3 py-3">
-                                    <input type="number" name="employees[{{ $emp->id }}][allowance_customs]" value="{{ $customs }}"
+                                    <input type="number" step="any" name="employees[{{ $emp->id }}][allowance_customs]" value="{{ $customs }}"
                                            class="w-24 px-2 py-1.5 rounded-lg border border-slate-200 font-mono text-slate-700 text-xs">
                                 </td>
                                 <td class="px-3 py-3">
-                                    <input type="number" name="employees[{{ $emp->id }}][overtime_pay]" value="0"
+                                    <input type="number" step="any" name="employees[{{ $emp->id }}][overtime_pay]" value="0"
                                            class="w-24 px-2 py-1.5 rounded-lg border border-slate-200 font-mono text-slate-700 text-xs">
                                 </td>
                                 <td class="px-3 py-3">
-                                    <input type="number" name="employees[{{ $emp->id }}][deduct_kasbon]" value="{{ $kasbonDeduct }}"
+                                    <input type="number" step="any" name="employees[{{ $emp->id }}][deduct_kasbon]" value="{{ $kasbonDeduct }}"
                                            class="w-24 px-2 py-1.5 rounded-lg border border-slate-200 font-mono text-rose-600 text-xs">
                                 </td>
                                 <td class="px-3 py-3 font-mono font-semibold text-slate-600">

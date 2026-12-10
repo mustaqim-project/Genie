@@ -862,10 +862,10 @@
                         </select>
                     </div>
                     <div class="col-span-3">
-                        <input type="number" step="0.01" min="0" name="lines[{{ $lineIdx }}][debit]" value="0" oninput="updateManualEntryTotals()" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-right font-mono text-xs manual-debit">
+                        <input type="number" step="any" min="0" name="lines[{{ $lineIdx }}][debit]" value="0" oninput="updateManualEntryTotals()" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-right font-mono text-xs manual-debit">
                     </div>
                     <div class="col-span-3">
-                        <input type="number" step="0.01" min="0" name="lines[{{ $lineIdx }}][credit]" value="0" oninput="updateManualEntryTotals()" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-right font-mono text-xs manual-credit">
+                        <input type="number" step="any" min="0" name="lines[{{ $lineIdx }}][credit]" value="0" oninput="updateManualEntryTotals()" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-right font-mono text-xs manual-credit">
                     </div>
                 </div>
                 @endfor

@@ -238,7 +238,7 @@
                     </div>
                     <div>
                         <label class="block text-[11px] font-semibold mb-1">Rate Limit / Jam</label>
-                        <input type="number" name="rate_limit_per_hour" value="60" min="1" max="500" class="input-apple !h-9 !text-xs w-full">
+                        <input type="number" step="any" name="rate_limit_per_hour" value="60" min="1" max="500" class="input-apple !h-9 !text-xs w-full">
                     </div>
                 </div>
                 <div>
@@ -278,7 +278,7 @@
                         </select>
                     </div>
                     <input type="hidden" name="recipient_mode" x-model="editRule.recipient_mode">
-                    <input type="number" name="rate_limit_per_hour" x-model="editRule.rate_limit_per_hour" min="1" max="500" class="input-apple !h-9 !text-xs w-full">
+                    <input type="number" step="any" name="rate_limit_per_hour" x-model="editRule.rate_limit_per_hour" min="1" max="500" class="input-apple !h-9 !text-xs w-full">
                     <div class="flex justify-end gap-2"><button type="button" @click="editRule = null" class="btn-apple-gray">Batal</button><button type="submit" class="btn-apple-filled">Simpan</button></div>
                 </form>
             </div>

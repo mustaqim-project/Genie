@@ -20,7 +20,7 @@
         <div>
             <h3 class="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
                 <i data-lucide="shield-check" class="w-4 h-4 text-[#0284c7]"></i>
-                <span>Kontrol Submit CEISA (Step 5 → 6 → 7): Cek Ulang Hasil Submit Sebelum {{ $docLabel }} Final</span>
+                <span>Kontrol Submit CEISA : Cek Ulang Hasil Submit Sebelum {{ $docLabel }} Final</span>
             </h3>
             <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                 Pastikan hasil respon CEISA 4.0 (Nopen, Kode Billing, &amp; Valuta) cocok dengan data GENIE sebelum mengirim {{ $docLabel }} Final (<code class="font-mono">isFinal=true</code>).

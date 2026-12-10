@@ -635,7 +635,7 @@ window.invoiceShowApp = function invoiceShowApp() {
                         </div>
                         <div>
                             <label for="partial_pay_amount" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Nominal Bayar (Parsial / Penuh) *</label>
-                            <input type="number" step="100" name="amount" id="partial_pay_amount" value="{{ (float) ($invoice->sisa_tagihan_idr ?? $invoice->total_tagihan_idr) }}" min="1" required
+                            <input type="number" step="any" name="amount" id="partial_pay_amount" value="{{ (float) ($invoice->sisa_tagihan_idr ?? $invoice->total_tagihan_idr) }}" min="1" required
                                    class="w-full px-3.5 py-2.5 border border-slate-300 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white rounded-xl text-xs font-mono focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
                         </div>
                     </div>
@@ -833,7 +833,7 @@ window.invoiceShowApp = function invoiceShowApp() {
                 <div class="grid grid-cols-2 gap-3">
                     <div>
                         <label class="block font-semibold mb-1">Qty</label>
-                        <input type="number" step="0.01" name="qty" x-model.number="manualQty" min="0.01" class="input-apple !h-9 !text-xs w-full font-mono">
+                        <input type="number" step="any" name="qty" x-model.number="manualQty" min="0.01" class="input-apple !h-9 !text-xs w-full font-mono">
                     </div>
                     <div>
                         <label class="block font-semibold mb-1">Satuan</label>
@@ -937,7 +937,7 @@ window.invoiceShowApp = function invoiceShowApp() {
                 <div class="grid grid-cols-2 gap-3">
                     <div>
                         <label class="block font-semibold mb-1">Qty</label>
-                        <input type="number" step="0.01" name="qty" x-model.number="editQty" min="0.01" required class="input-apple !h-9 !text-xs w-full font-mono">
+                        <input type="number" step="any" name="qty" x-model.number="editQty" min="0.01" required class="input-apple !h-9 !text-xs w-full font-mono">
                     </div>
                     <div>
                         <label class="block font-semibold mb-1">Satuan</label>
@@ -988,7 +988,7 @@ window.invoiceShowApp = function invoiceShowApp() {
                 </div>
                 <div>
                     <label class="block font-semibold mb-1">Nominal Penyesuaian (+ tambah / - kurang IDR)</label>
-                    <input type="number" step="100" name="adjustment_amount_idr" value="0" class="input-apple !h-9 !text-xs w-full font-mono">
+                    <input type="number" step="any" name="adjustment_amount_idr" value="0" class="input-apple !h-9 !text-xs w-full font-mono">
                 </div>
                 <div>
                     <label class="block font-semibold mb-1">Keterangan Penyesuaian</label>

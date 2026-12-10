@@ -1034,7 +1034,7 @@
                     <div>
                         <label class="block text-xs font-bold text-slate-700 mb-2">Masa Berlaku Idle Sesi Maksimal</label>
                         <div class="relative">
-                            <input type="number" name="session_lifetime_days" min="1" max="30" 
+                            <input type="number" step="any" name="session_lifetime_days" min="1" max="30" 
                                 value="{{ $settings['session_lifetime_days'] ?? 7 }}" required
                                 class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-mono focus:ring-2 focus:ring-amber-500 focus:outline-none">
                             <span class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-xs text-slate-400 pointer-events-none">Hari</span>
@@ -1552,7 +1552,7 @@
                                             <div>
                                                 <label class="block font-semibold text-slate-700 dark:text-slate-300 text-[11px] mb-1">Port &amp; Enkripsi</label>
                                                 <div class="flex gap-1.5">
-                                                    <input type="number" name="email_accounts[{{ $cCode }}][smtp_port]" x-model="port"
+                                                    <input type="number" step="any" name="email_accounts[{{ $cCode }}][smtp_port]" x-model="port"
                                                            placeholder="587"
                                                            class="w-16 px-2 py-1.5 rounded-lg border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono text-[11px] focus:ring-2 focus:ring-[#0284c7] focus:outline-none">
                                                     <select name="email_accounts[{{ $cCode }}][smtp_encryption]" x-model="enc" class="flex-1 px-1.5 py-1.5 rounded-lg border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono text-[11px] focus:ring-2 focus:ring-[#0284c7] focus:outline-none">
@@ -1634,7 +1634,7 @@
                     <div>
                         <label class="block text-xs font-bold text-slate-700 mb-1.5">Masa Retensi Arsip Dokumen</label>
                         <div class="relative">
-                            <input type="number" name="backup_retention_years" min="1" max="30"
+                            <input type="number" step="any" name="backup_retention_years" min="1" max="30"
                                    value="{{ \App\Models\SystemSetting::get('backup_retention_years', 10) }}"
                                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-mono focus:ring-2 focus:ring-purple-500 focus:outline-none">
                             <span class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-xs text-slate-400 pointer-events-none">Tahun</span>
@@ -1766,7 +1766,7 @@
                             <span>Wajibkan Approval Draft PIB/PEB (Customer atau SPV/Manager) sebelum penagihan/billing</span>
                         </label>
                         <label class="block text-[11px] font-semibold text-slate-600 mb-1">Default Free Time Kontainer (Hari)</label>
-                        <input type="number" name="core_default_free_time_days" value="{{ $featureSettings['core_default_free_time_days'] }}" min="0" max="60" class="w-32 px-3 py-1.5 rounded-xl border border-slate-200">
+                        <input type="number" step="any" name="core_default_free_time_days" value="{{ $featureSettings['core_default_free_time_days'] }}" min="0" max="60" class="w-32 px-3 py-1.5 rounded-xl border border-slate-200">
                     </div>
                 </div>
 
@@ -1784,11 +1784,11 @@
                     <div class="grid grid-cols-2 gap-3">
                         <div>
                             <label class="block text-[11px] font-semibold text-slate-600 mb-1">Radius Geofence Klien (m)</label>
-                            <input type="number" name="sales_geofence_radius_m" value="{{ $featureSettings['sales_geofence_radius_m'] }}" min="50" max="5000" class="w-full px-3 py-1.5 rounded-xl border border-slate-200">
+                            <input type="number" step="any" name="sales_geofence_radius_m" value="{{ $featureSettings['sales_geofence_radius_m'] }}" min="50" max="5000" class="w-full px-3 py-1.5 rounded-xl border border-slate-200">
                         </div>
                         <div>
                             <label class="block text-[11px] font-semibold text-slate-600 mb-1">Interval Ping GPS (detik)</label>
-                            <input type="number" name="sales_ping_interval_sec" value="{{ $featureSettings['sales_ping_interval_sec'] }}" min="10" max="600" class="w-full px-3 py-1.5 rounded-xl border border-slate-200">
+                            <input type="number" step="any" name="sales_ping_interval_sec" value="{{ $featureSettings['sales_ping_interval_sec'] }}" min="10" max="600" class="w-full px-3 py-1.5 rounded-xl border border-slate-200">
                         </div>
                     </div>
                 </div>
@@ -1803,15 +1803,15 @@
                     <div class="grid grid-cols-2 gap-3">
                         <div>
                             <label class="block text-[11px] font-semibold text-slate-600 mb-1">Dispensasi Keterlambatan (Menit)</label>
-                            <input type="number" name="hrm_grace_period_minutes" value="{{ $featureSettings['hrm_grace_period_minutes'] }}" min="0" max="120" class="w-full px-3 py-1.5 rounded-xl border border-slate-200">
+                            <input type="number" step="any" name="hrm_grace_period_minutes" value="{{ $featureSettings['hrm_grace_period_minutes'] }}" min="0" max="120" class="w-full px-3 py-1.5 rounded-xl border border-slate-200">
                         </div>
                         <div>
                             <label class="block text-[11px] font-semibold text-slate-600 mb-1">Denda Telat / 10 Menit (Rp)</label>
-                            <input type="number" name="hrm_late_fine_per_10m_idr" value="{{ $featureSettings['hrm_late_fine_per_10m_idr'] }}" min="0" step="1000" class="w-full px-3 py-1.5 rounded-xl border border-slate-200">
+                            <input type="number" name="hrm_late_fine_per_10m_idr" value="{{ $featureSettings['hrm_late_fine_per_10m_idr'] }}" min="0" step="any" class="w-full px-3 py-1.5 rounded-xl border border-slate-200">
                         </div>
                         <div>
                             <label class="block text-[11px] font-semibold text-slate-600 mb-1">Tanggal Cut-Off Absensi</label>
-                            <input type="number" name="hrm_cutoff_day" value="{{ $featureSettings['hrm_cutoff_day'] }}" min="1" max="28" class="w-full px-3 py-1.5 rounded-xl border border-slate-200">
+                            <input type="number" step="any" name="hrm_cutoff_day" value="{{ $featureSettings['hrm_cutoff_day'] }}" min="1" max="28" class="w-full px-3 py-1.5 rounded-xl border border-slate-200">
                         </div>
                         <div>
                             <label class="block text-[11px] font-semibold text-slate-600 mb-1">Jam Pulang WFO Sabtu</label>
@@ -1819,13 +1819,13 @@
                         </div>
                         <div>
                             <label class="block text-[11px] font-semibold text-slate-600 mb-1">Insentif WFO Sabtu (Rp)</label>
-                            <input type="number" name="hrm_saturday_incentive_idr" value="{{ $featureSettings['hrm_saturday_incentive_idr'] }}" min="0" step="5000" class="w-full px-3 py-1.5 rounded-xl border border-slate-200">
+                            <input type="number" name="hrm_saturday_incentive_idr" value="{{ $featureSettings['hrm_saturday_incentive_idr'] }}" min="0" step="any" class="w-full px-3 py-1.5 rounded-xl border border-slate-200">
                         </div>
                         <div>
                             <label class="block text-[11px] font-semibold text-slate-600 mb-1">Lembur/Jam &amp; Uang Makan (>2j)</label>
                             <div class="flex gap-1.5">
-                                <input type="number" name="hrm_overtime_hourly_idr" value="{{ $featureSettings['hrm_overtime_hourly_idr'] }}" min="0" step="1000" class="w-1/2 px-2 py-1.5 rounded-xl border border-slate-200" title="Insentif Lembur / Jam">
-                                <input type="number" name="hrm_overtime_meal_idr" value="{{ $featureSettings['hrm_overtime_meal_idr'] }}" min="0" step="1000" class="w-1/2 px-2 py-1.5 rounded-xl border border-slate-200" title="Uang Makan Lembur >2 jam">
+                                <input type="number" name="hrm_overtime_hourly_idr" value="{{ $featureSettings['hrm_overtime_hourly_idr'] }}" min="0" step="any" class="w-1/2 px-2 py-1.5 rounded-xl border border-slate-200" title="Insentif Lembur / Jam">
+                                <input type="number" name="hrm_overtime_meal_idr" value="{{ $featureSettings['hrm_overtime_meal_idr'] }}" min="0" step="any" class="w-1/2 px-2 py-1.5 rounded-xl border border-slate-200" title="Uang Makan Lembur >2 jam">
                             </div>
                         </div>
                     </div>
@@ -1841,31 +1841,31 @@
                     <div class="grid grid-cols-2 gap-3">
                         <div>
                             <label class="block text-[11px] font-semibold text-slate-600 mb-1">TOP Invoice Default (Hari)</label>
-                            <input type="number" name="finance_default_payment_terms_days" value="{{ $featureSettings['finance_default_payment_terms_days'] }}" min="0" max="180" class="w-full px-3 py-1.5 rounded-xl border border-slate-200">
+                            <input type="number" step="any" name="finance_default_payment_terms_days" value="{{ $featureSettings['finance_default_payment_terms_days'] }}" min="0" max="180" class="w-full px-3 py-1.5 rounded-xl border border-slate-200">
                         </div>
                         <div>
                             <label class="block text-[11px] font-semibold text-slate-600 mb-1">Tarif PPN Umum (%)</label>
-                            <input type="number" step="0.1" name="finance_ppn_rate_pct" value="{{ $featureSettings['finance_ppn_rate_pct'] }}" min="0" max="25" class="w-full px-3 py-1.5 rounded-xl border border-slate-200">
+                            <input type="number" step="any" name="finance_ppn_rate_pct" value="{{ $featureSettings['finance_ppn_rate_pct'] }}" min="0" max="25" class="w-full px-3 py-1.5 rounded-xl border border-slate-200">
                         </div>
                         <div>
                             <label class="block text-[11px] font-semibold text-slate-600 mb-1">Tarif PPN Jasa Forwarding (%)</label>
-                            <input type="number" step="0.1" name="finance_ppn_jasa_rate_pct" value="{{ $featureSettings['finance_ppn_jasa_rate_pct'] }}" min="0" max="25" class="w-full px-3 py-1.5 rounded-xl border border-slate-200">
+                            <input type="number" step="any" name="finance_ppn_jasa_rate_pct" value="{{ $featureSettings['finance_ppn_jasa_rate_pct'] }}" min="0" max="25" class="w-full px-3 py-1.5 rounded-xl border border-slate-200">
                         </div>
                         <div>
                             <label class="block text-[11px] font-semibold text-slate-600 mb-1">Tarif PPh 23 Jasa (%)</label>
-                            <input type="number" step="0.1" name="finance_pph23_rate_pct" value="{{ $featureSettings['finance_pph23_rate_pct'] }}" min="0" max="25" class="w-full px-3 py-1.5 rounded-xl border border-slate-200">
+                            <input type="number" step="any" name="finance_pph23_rate_pct" value="{{ $featureSettings['finance_pph23_rate_pct'] }}" min="0" max="25" class="w-full px-3 py-1.5 rounded-xl border border-slate-200">
                         </div>
                         <div>
                             <label class="block text-[11px] font-semibold text-slate-600 mb-1">Tarif PPh Final / Alternatif (%)</label>
-                            <input type="number" step="0.1" name="finance_pph_final_rate_pct" value="{{ $featureSettings['finance_pph_final_rate_pct'] }}" min="0" max="25" class="w-full px-3 py-1.5 rounded-xl border border-slate-200">
+                            <input type="number" step="any" name="finance_pph_final_rate_pct" value="{{ $featureSettings['finance_pph_final_rate_pct'] }}" min="0" max="25" class="w-full px-3 py-1.5 rounded-xl border border-slate-200">
                         </div>
                         <div>
                             <label class="block text-[11px] font-semibold text-slate-600 mb-1">Min. Surat Kuasa PPJK (Hari)</label>
-                            <input type="number" name="crm_surat_kuasa_min_days" value="{{ $featureSettings['crm_surat_kuasa_min_days'] }}" min="0" max="365" class="w-full px-3 py-1.5 rounded-xl border border-slate-200">
+                            <input type="number" step="any" name="crm_surat_kuasa_min_days" value="{{ $featureSettings['crm_surat_kuasa_min_days'] }}" min="0" max="365" class="w-full px-3 py-1.5 rounded-xl border border-slate-200">
                         </div>
                         <div class="col-span-2">
                             <label class="block text-[11px] font-semibold text-slate-600 mb-1">Maks. Diskon Tanpa Approval (%)</label>
-                            <input type="number" step="0.5" name="crm_max_discount_without_approval_pct" value="{{ $featureSettings['crm_max_discount_without_approval_pct'] }}" min="0" max="100" class="w-full px-3 py-1.5 rounded-xl border border-slate-200">
+                            <input type="number" step="any" name="crm_max_discount_without_approval_pct" value="{{ $featureSettings['crm_max_discount_without_approval_pct'] }}" min="0" max="100" class="w-full px-3 py-1.5 rounded-xl border border-slate-200">
                         </div>
                     </div>
                 </div>

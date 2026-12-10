@@ -3,12 +3,16 @@
 namespace Tests\Feature;
 
 use App\Models\Client;
+use App\Models\DoDocument;
+use App\Models\DoPaymentRequest;
+use App\Models\ExpenseRequest;
 use App\Models\Shipment;
 use App\Models\ShippingVendor;
 use App\Models\SuratTugasPengeluaran;
 use App\Models\TruckingPortalToken;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
@@ -234,5 +238,223 @@ class DoAndTrafficEnterpriseOptimizationTest extends TestCase
 
         $this->assertSame('081900112233', $shipment->fresh()->driver_phone);
         $this->assertSame('B 9111 PQR', $shipment->fresh()->truck_plate_number);
+    }
+
+    public function test_do_and_traffic_show_all_work_with_draft_proses_selesai_statuses_and_all_column_filters(): void
+    {
+        $otherClient = Client::create([
+            'code' => 'CLI-DT-FILTER-02',
+            'name' => 'PT Nusantara Logistik Raya',
+            'address' => 'Kawasan Jababeka Cikarang',
+            'pic_name' => 'Andi Wijaya',
+            'phone' => '021-77889900',
+            'npwp' => '0987654321098765',
+            'nib' => '9120007654321',
+            'is_active' => true,
+        ]);
+
+        $otherVendor = ShippingVendor::create([
+            'code' => 'SHP-ENT-02',
+            'name' => 'Evergreen Marine Line',
+            'vendor_type' => 'SHIPPING_LINE',
+            'pic_email' => 'release@evergreen-test.local',
+            'is_active' => true,
+        ]);
+
+        $etaEarly = now()->addDays(2)->startOfHour();
+        $etaLate = now()->addDays(12)->startOfHour();
+
+        // 1. Shipment DRAFT (belum ada aktivitas DO maupun Traffic)
+        $draftShipment = Shipment::create([
+            'project_no' => 'SHP-WORK-DRAFT-01',
+            'client_id' => $this->client->id,
+            'shipping_vendor_id' => $this->shippingVendor->id,
+            'jenis_layanan' => 'IMPORT_BC20',
+            'nomor_bl_awb' => 'BL-DRAFT-1001',
+            'nomor_kontainer' => 'CONT-DRAFT-01',
+            'nama_kapal' => 'MV DRAFT PIONEER',
+            'voyage_no' => '10A',
+            'tps_location' => 'KOJA TPK',
+            'eta_date' => $etaEarly,
+            'status_tahap' => 'DOC_COLLECTING',
+            'status_do' => 'PENDING_REQUEST',
+            'customs_channel' => 'HIJAU',
+            'created_by_user_id' => $this->admin->id,
+        ]);
+
+        // 2. Shipment DI PROSES (DO & Traffic sedang dikerjakan)
+        $prosesShipment = Shipment::create([
+            'project_no' => 'SHP-WORK-PROSES-02',
+            'client_id' => $otherClient->id,
+            'shipping_vendor_id' => $otherVendor->id,
+            'jenis_layanan' => 'EKSPORT_BC30',
+            'nomor_bl_awb' => 'BL-PROSES-2002',
+            'nomor_kontainer' => 'CONT-PROSES-02',
+            'nama_kapal' => 'MV EVERGREEN STAR',
+            'voyage_no' => '22B',
+            'tps_location' => 'JICT Priok',
+            'eta_date' => $etaLate,
+            'status_tahap' => 'INSPECTION_CUSTOMS',
+            'status_do' => 'EMAIL_SENT',
+            'do_email_recipient' => 'ops@evergreen-test.local',
+            'do_email_sent_at' => now(),
+            'customs_channel' => 'MERAH',
+            'spjm_received' => true,
+            'driver_name' => 'Bambang Pamungkas',
+            'driver_phone' => '081777888999',
+            'truck_plate_number' => 'B 7777 TRF',
+            'trucking_vendor_name' => 'PT Truk Cepat Mandiri',
+            'surat_jalan_number' => 'SJ/ATS/PROSES/002',
+            'created_by_user_id' => $this->admin->id,
+        ]);
+
+        DoDocument::create([
+            'shipment_id' => $prosesShipment->id,
+            'title' => 'Invoice DO Evergreen',
+            'doc_category' => DoDocument::CATEGORY_INVOICE_DO,
+            'original_filename' => 'inv_do_evergreen.pdf',
+            'file_path' => 'do_docs/inv_do_evergreen.pdf',
+            'mime_type' => 'application/pdf',
+            'file_size_kb' => 120,
+            'uploaded_by_user_id' => $this->admin->id,
+        ]);
+
+        DoPaymentRequest::create([
+            'shipment_id' => $prosesShipment->id,
+            'request_no' => 'DPR-ENT-002',
+            'payment_option' => DoPaymentRequest::OPTION_FINANCE_PAY,
+            'amount_idr' => 3500000,
+            'vendor_name' => 'Evergreen Marine Line',
+            'status' => 'APPROVED',
+            'requested_by_user_id' => $this->admin->id,
+        ]);
+
+        ExpenseRequest::create([
+            'request_no' => 'EXP-TRF-002',
+            'shipment_id' => $prosesShipment->id,
+            'requester_division' => 'TRAFFIC',
+            'category' => 'BEHANDLE',
+            'description' => 'Biaya buruh behandle JICT',
+            'amount_idr' => 750000,
+            'status' => 'PAID',
+            'requested_by_user_id' => $this->admin->id,
+        ]);
+
+        // 3. Shipment SELESAI (termasuk INVOICED_P19 / COMPLETED & closed_at terisi)
+        $selesaiShipment = Shipment::create([
+            'project_no' => 'SHP-WORK-SELESAI-03',
+            'client_id' => $this->client->id,
+            'shipping_vendor_id' => $this->shippingVendor->id,
+            'jenis_layanan' => 'IMPORT_BC20',
+            'nomor_bl_awb' => 'BL-SELESAI-3003',
+            'nomor_kontainer' => 'CONT-SELESAI-03',
+            'nama_kapal' => 'MV COSCO FINISH',
+            'voyage_no' => '99Z',
+            'tps_location' => 'NPCT 1',
+            'eta_date' => $etaEarly,
+            'status_tahap' => 'INVOICED_P19',
+            'status_do' => 'DO_RELEASED',
+            'nomor_do' => 'DO-FINAL-9903',
+            'customs_channel' => 'HIJAU',
+            'sppb_received' => true,
+            'driver_name' => 'Rudi Hartono',
+            'driver_phone' => '081555666777',
+            'truck_plate_number' => 'B 9999 FIN',
+            'surat_jalan_number' => 'SJ/ATS/FINAL/003',
+            'closed_at' => now(),
+            'created_by_user_id' => $this->admin->id,
+        ]);
+
+        $executedSql = [];
+        DB::listen(static function ($query) use (&$executedSql): void {
+            $executedSql[] = strtolower($query->sql);
+        });
+
+        // A. Semua 3 pekerjaan (Draft, Di Proses, Selesai termasuk closed_at) tampil di /core/do
+        $doAll = $this->actingAs($this->admin)->get(route('core.do.index', ['per_page' => 100]));
+        $doAll->assertOk()
+            ->assertSee('SHP-WORK-DRAFT-01')
+            ->assertSee('SHP-WORK-PROSES-02')
+            ->assertSee('SHP-WORK-SELESAI-03')
+            ->assertSee('Draft')
+            ->assertSee('Di Proses')
+            ->assertSee('Selesai');
+
+        $doCounts = $doAll->viewData('doWorkStatusCounts');
+        $this->assertGreaterThanOrEqual(1, $doCounts['draft']);
+        $this->assertGreaterThanOrEqual(1, $doCounts['proses']);
+        $this->assertGreaterThanOrEqual(1, $doCounts['selesai']);
+        $this->assertSame($doCounts['all'], $doCounts['draft'] + $doCounts['proses'] + $doCounts['selesai']);
+
+        // Filter work_status di /core/do
+        $this->assertContains($draftShipment->id, $this->actingAs($this->admin)->get(route('core.do.index', ['work_status' => 'DRAFT', 'per_page' => 100]))->viewData('shipments')->pluck('id')->all());
+        $this->assertContains($prosesShipment->id, $this->actingAs($this->admin)->get(route('core.do.index', ['work_status' => 'PROSES', 'per_page' => 100]))->viewData('shipments')->pluck('id')->all());
+        $this->assertContains($selesaiShipment->id, $this->actingAs($this->admin)->get(route('core.do.index', ['work_status' => 'SELESAI', 'per_page' => 100]))->viewData('shipments')->pluck('id')->all());
+
+        // Uji seluruh filter per-kolom /core/do
+        $doFilterChecks = [
+            [['filter_project' => 'BL-DRAFT-1001'], $draftShipment->id],
+            [['filter_client' => 'Nusantara Logistik'], $prosesShipment->id],
+            [['jenis' => 'EXPORT'], $prosesShipment->id],
+            [['vendor_id' => $otherVendor->id], $prosesShipment->id],
+            [['filter_vessel_email' => 'ops@evergreen-test.local'], $prosesShipment->id],
+            [['eta_from' => $etaLate->toDateString(), 'eta_to' => $etaLate->toDateString()], $prosesShipment->id],
+            [['filter_nomor_do' => 'DO-FINAL-9903'], $selesaiShipment->id],
+            [['filter_do_docs' => 'INVOICE_DO'], $prosesShipment->id],
+            [['filter_payment_status' => 'APPROVED'], $prosesShipment->id],
+        ];
+        foreach ($doFilterChecks as [$params, $expectedId]) {
+            $ids = $this->actingAs($this->admin)->get(route('core.do.index', $params))->assertOk()->viewData('shipments')->pluck('id')->all();
+            $this->assertContains($expectedId, $ids, 'DO filter failed for: ' . json_encode($params));
+        }
+
+        // B. Semua 3 pekerjaan (Draft, Di Proses, Selesai termasuk closed_at) tampil di /core/traffic
+        $trfAll = $this->actingAs($this->admin)->get(route('core.traffic.index', ['per_page' => 100]));
+        $trfAll->assertOk()
+            ->assertSee('SHP-WORK-DRAFT-01')
+            ->assertSee('SHP-WORK-PROSES-02')
+            ->assertSee('SHP-WORK-SELESAI-03')
+            ->assertSee('Draft')
+            ->assertSee('Di Proses')
+            ->assertSee('Selesai')
+            ->assertSee('Kargo Selesai (POD)');
+
+        $trfCounts = $trfAll->viewData('trafficWorkStatusCounts');
+        $this->assertGreaterThanOrEqual(1, $trfCounts['draft']);
+        $this->assertGreaterThanOrEqual(1, $trfCounts['proses']);
+        $this->assertGreaterThanOrEqual(1, $trfCounts['selesai']);
+        $this->assertSame($trfCounts['all'], $trfCounts['draft'] + $trfCounts['proses'] + $trfCounts['selesai']);
+
+        // Filter work_status di /core/traffic
+        $this->assertContains($draftShipment->id, $this->actingAs($this->admin)->get(route('core.traffic.index', ['work_status' => 'DRAFT', 'per_page' => 100]))->viewData('shipments')->pluck('id')->all());
+        $this->assertContains($prosesShipment->id, $this->actingAs($this->admin)->get(route('core.traffic.index', ['work_status' => 'PROSES', 'per_page' => 100]))->viewData('shipments')->pluck('id')->all());
+        $this->assertContains($selesaiShipment->id, $this->actingAs($this->admin)->get(route('core.traffic.index', ['work_status' => 'SELESAI', 'per_page' => 100]))->viewData('shipments')->pluck('id')->all());
+
+        // Uji seluruh filter per-kolom /core/traffic
+        $trfFilterChecks = [
+            [['filter_shipment' => 'CONT-DRAFT-01'], $draftShipment->id],
+            [['jenis' => 'EXPORT'], $prosesShipment->id],
+            [['filter_client' => 'Jababeka'], $prosesShipment->id],
+            [['filter_armada' => '081777888999'], $prosesShipment->id],
+            [['filter_vessel' => 'JICT Priok'], $prosesShipment->id],
+            [['eta_from' => $etaLate->toDateString(), 'eta_to' => $etaLate->toDateString()], $prosesShipment->id],
+            [['channel' => 'MERAH'], $prosesShipment->id],
+            [['filter_response' => 'SPPB'], $selesaiShipment->id],
+            [['filter_do_status' => 'RELEASED'], $selesaiShipment->id],
+            [['filter_do_status' => 'NOT_RELEASED'], $draftShipment->id],
+            [['filter_nomor_do' => 'DO-FINAL-9903'], $selesaiShipment->id],
+            [['stage' => 'DELIVERED'], $selesaiShipment->id],
+            [['filter_sj' => 'SJ/ATS/PROSES/002'], $prosesShipment->id],
+            [['filter_expense_status' => 'PAID'], $prosesShipment->id],
+        ];
+        foreach ($trfFilterChecks as [$params, $expectedId]) {
+            $ids = $this->actingAs($this->admin)->get(route('core.traffic.index', $params))->assertOk()->viewData('shipments')->pluck('id')->all();
+            $this->assertContains($expectedId, $ids, 'Traffic filter failed for: ' . json_encode($params));
+        }
+
+        // Pastikan tidak ada query SQL yang menyebut accessor do_is_released
+        foreach ($executedSql as $sql) {
+            $this->assertStringNotContainsString('do_is_released', $sql);
+        }
     }
 }

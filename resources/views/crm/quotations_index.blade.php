@@ -370,7 +370,7 @@
 
                 <div>
                     <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Estimasi Total Penawaran (IDR) <span class="text-rose-500">*</span></label>
-                    <input type="number" name="total_estimate" required placeholder="Contoh: 26800000" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white focus:ring-2 focus:ring-[#0284c7] focus:outline-none font-mono">
+                    <input type="number" step="any" name="total_estimate" required placeholder="Contoh: 26800000" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white focus:ring-2 focus:ring-[#0284c7] focus:outline-none font-mono">
                 </div>
 
                 <div>
@@ -509,7 +509,7 @@
                 <div class="grid grid-cols-2 gap-3">
                     <div>
                         <label class="block font-semibold mb-1">Estimasi Total (IDR) *</label>
-                        <input type="number" name="total_estimate" x-model="editQuo.total_estimate" min="0" required class="input-apple !h-9 !text-xs w-full font-mono">
+                        <input type="number" step="any" name="total_estimate" x-model="editQuo.total_estimate" min="0" required class="input-apple !h-9 !text-xs w-full font-mono">
                     </div>
                     <div>
                         <label class="block font-semibold mb-1">Berlaku Sampai</label>

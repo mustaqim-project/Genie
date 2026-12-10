@@ -419,7 +419,7 @@
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
                             <label for="amount" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Nominal Tagihan (IDR) *</label>
-                            <input type="number" name="amount" id="amount" required min="1" step="0.01" placeholder="Contoh: 4500000"
+                            <input type="number" name="amount" id="amount" required min="1" step="any" placeholder="Contoh: 4500000"
                                    class="w-full px-3.5 py-2.5 border border-slate-300 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white rounded-xl text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7] transition-colors font-mono font-bold">
                             <span class="text-[11px] text-slate-400 dark:text-slate-500 mt-1 block">&gt; Rp 10 Jt perlu approval Pimpinan</span>
                         </div>
@@ -508,7 +508,7 @@
 
                     <div>
                         <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Nominal yang Dicairkan / Partial (IDR) *</label>
-                        <input type="number" step="1" min="1" name="amount" :value="payAmount" required
+                        <input type="number" step="any" min="1" name="amount" :value="payAmount" required
                                class="w-full px-3.5 py-2.5 bg-white dark:bg-[#2C2C2E] border border-slate-300 dark:border-white/15 rounded-xl text-slate-900 dark:text-white font-mono font-bold text-xs tabular-nums">
                         <span class="text-[11px] text-slate-400 mt-1 block">Dapat dicairkan sebagian (Partial Payment) atau penuh sesuai sisa hutang.</span>
                     </div>

@@ -326,7 +326,7 @@
                     </select>
                     <input type="text" name="vendor_name" placeholder="Nama Vendor / Pelayaran" class="px-2.5 py-1.5 rounded-lg border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E]">
                     <input type="text" name="invoice_number" placeholder="No. Kwitansi / INV" class="px-2.5 py-1.5 rounded-lg border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E]">
-                    <input type="number" step="0.01" name="amount" required placeholder="Nominal (IDR)" class="px-2.5 py-1.5 rounded-lg border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E]">
+                    <input type="number" step="any" name="amount" required placeholder="Nominal (IDR)" class="px-2.5 py-1.5 rounded-lg border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E]">
                     <button type="submit" class="btn-apple-filled !h-8 text-xs">+ Catat Biaya</button>
                 </form>
 

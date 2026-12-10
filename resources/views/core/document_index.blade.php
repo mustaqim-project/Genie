@@ -89,7 +89,7 @@
         <div class="relative z-10 w-full sm:max-w-[94vw] lg:max-w-2xl max-h-[96vh] sm:max-h-[90vh] overflow-y-auto rounded-t-[28px] sm:rounded-[24px] bg-white dark:bg-[#1C1C1E] border border-black/10 dark:border-white/10 shadow-2xl p-5 sm:p-6 pb-24 sm:pb-6 text-[13px]">
             <div class="flex items-center justify-between pb-3 border-b border-black/5 dark:border-white/5 mb-4">
                 <div>
-                    <h3 class="text-[16px] font-bold text-black dark:text-white">Input Data Legal Customer Baru (KYC Step 1)</h3>
+                    <h3 class="text-[16px] font-bold text-black dark:text-white">Input Data Legal Customer Baru (KYC)</h3>
                     <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Registrasi cepat klien baru + unggah NIB, NPWP, KTP Penanggung Jawab, &amp; Surat Kuasa langsung dari Tim Dok.</p>
                 </div>
                 <button type="button" @click="quickClientOpen = false" class="p-1 rounded-lg cursor-pointer"><i data-lucide="x" class="w-5 h-5"></i></button>

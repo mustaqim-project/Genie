@@ -307,11 +307,11 @@
                     </div>
                     <div>
                         <label class="block text-[11px] font-semibold text-slate-500 mb-1">Nilai Perolehan (IDR) *</label>
-                        <input type="number" name="purchase_value" required min="0" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-[#2C2C2E]">
+                        <input type="number" step="any" name="purchase_value" required min="0" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-[#2C2C2E]">
                     </div>
                     <div>
                         <label class="block text-[11px] font-semibold text-slate-500 mb-1">Masa Manfaat (Tahun)</label>
-                        <input type="number" name="useful_life_years" value="5" min="1" max="100" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-[#2C2C2E]">
+                        <input type="number" step="any" name="useful_life_years" value="5" min="1" max="100" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-[#2C2C2E]">
                     </div>
                     <div>
                         <label class="block text-[11px] font-semibold text-slate-500 mb-1">Metode Depresiasi</label>
@@ -322,7 +322,7 @@
                     </div>
                     <div>
                         <label class="block text-[11px] font-semibold text-slate-500 mb-1">Nilai Sisa / Residu (IDR)</label>
-                        <input type="number" name="salvage_value" value="0" min="0" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-[#2C2C2E]">
+                        <input type="number" step="any" name="salvage_value" value="0" min="0" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-[#2C2C2E]">
                     </div>
                     <div>
                         <label class="block text-[11px] font-semibold text-slate-500 mb-1">Tanggal Perolehan</label>
@@ -395,13 +395,13 @@
                 </select>
                 <input type="text" name="serial_or_cert_no" x-model="editAsset.serial_or_cert_no" placeholder="No Seri / Sertifikat" class="input-apple !h-9 !text-xs">
                 <input type="text" name="location" x-model="editAsset.location" placeholder="Lokasi" class="input-apple !h-9 !text-xs">
-                <input type="number" name="purchase_value" x-model="editAsset.purchase_value" min="0" required class="input-apple !h-9 !text-xs font-mono">
-                <input type="number" name="useful_life_years" x-model="editAsset.useful_life_years" min="1" max="100" class="input-apple !h-9 !text-xs font-mono">
+                <input type="number" step="any" name="purchase_value" x-model="editAsset.purchase_value" min="0" required class="input-apple !h-9 !text-xs font-mono">
+                <input type="number" step="any" name="useful_life_years" x-model="editAsset.useful_life_years" min="1" max="100" class="input-apple !h-9 !text-xs font-mono">
                 <select name="depreciation_method" x-model="editAsset.depreciation_method" class="input-apple !h-9 !text-xs">
                     <option value="STRAIGHT_LINE">Garis Lurus (Straight-Line)</option>
                     <option value="DECLINING_BALANCE">Saldo Menurun Ganda (Declining Balance)</option>
                 </select>
-                <input type="number" name="salvage_value" x-model="editAsset.salvage_value" min="0" placeholder="Nilai Sisa / Residu (IDR)" class="input-apple !h-9 !text-xs font-mono">
+                <input type="number" step="any" name="salvage_value" x-model="editAsset.salvage_value" min="0" placeholder="Nilai Sisa / Residu (IDR)" class="input-apple !h-9 !text-xs font-mono">
                 <div class="col-span-2 flex justify-end gap-2 pt-2">
                     <button type="button" @click="showEditModal = false" class="btn-apple-gray">Batal</button>
                     <button type="submit" class="btn-apple-filled">Simpan Perubahan</button>
@@ -477,7 +477,7 @@
                 </div>
                 <div>
                     <label class="block text-[11px] font-semibold text-slate-500 mb-1" x-text="valuationAsset.valuation_mode === 'APPRAISAL' ? 'Nilai Pasar / Appraisal Baru (IDR) *' : 'Nominal Selisih (IDR) *'"></label>
-                    <input type="number" name="amount_idr" x-model="valuationAsset.amount_idr" min="1" step="0.01" required class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-[#2C2C2E] font-mono font-bold">
+                    <input type="number" name="amount_idr" x-model="valuationAsset.amount_idr" min="1" step="any" required class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-[#2C2C2E] font-mono font-bold">
                 </div>
                 <div>
                     <label class="block text-[11px] font-semibold text-slate-500 mb-1">Tanggal Efektif *</label>

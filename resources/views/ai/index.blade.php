@@ -936,7 +936,7 @@ ITEMS:
                     </div>
                     <div>
                         <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Timeout Koneksi (Detik)</label>
-                        <input type="number" id="cfg_timeout" value="60" min="5" max="300" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono text-xs">
+                        <input type="number" step="any" id="cfg_timeout" value="60" min="5" max="300" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono text-xs">
                         <p class="text-[11px] text-slate-400 mt-1">Disarankan: 60 - 120 detik untuk dokumen PDF besar.</p>
                     </div>
                 </div>

@@ -80,26 +80,41 @@ class TrafficWorkflowController extends Controller implements HasMiddleware
             'P08_TRAFFIC_DELIVERY',
         ];
 
-        $baseTrafficQuery = Shipment::whereNull('closed_at')
-            ->whereIn('status_tahap', $activeStatuses);
+        $baseTrafficQuery = Shipment::query();
 
         $gateOutStages = ['GATE_OUT', 'TRAFFIC_GATE_OUT'];
-        $deliveredStages = ['DELIVERED_POD', 'DELIVERED'];
+
+        $trafficWorkStatusCounts = [
+            'all' => (clone $baseTrafficQuery)->count(),
+            'draft' => (clone $baseTrafficQuery)->tap(static fn ($q) => Shipment::applyTrafficWorkStatusFilter($q, Shipment::WORK_STATUS_DRAFT))->count(),
+            'proses' => (clone $baseTrafficQuery)->tap(static fn ($q) => Shipment::applyTrafficWorkStatusFilter($q, Shipment::WORK_STATUS_PROSES))->count(),
+            'selesai' => (clone $baseTrafficQuery)->tap(static fn ($q) => Shipment::applyTrafficWorkStatusFilter($q, Shipment::WORK_STATUS_SELESAI))->count(),
+        ];
+        $gateOutCount = (clone $baseTrafficQuery)
+            ->whereIn('status_tahap', $gateOutStages)
+            ->whereNull('closed_at')
+            ->whereNull('pod_signed_at')
+            ->count();
 
         $trafficSummary = [
-            'total' => (clone $baseTrafficQuery)->count(),
+            'total' => $trafficWorkStatusCounts['all'],
             'hijau' => (clone $baseTrafficQuery)->where(fn ($q) => $q->where('customs_channel', 'HIJAU')->orWhereNull('customs_channel'))->count(),
             'kuning' => (clone $baseTrafficQuery)->where('customs_channel', 'KUNING')->count(),
             'merah' => (clone $baseTrafficQuery)->where('customs_channel', 'MERAH')->count(),
             'hold' => (clone $baseTrafficQuery)->where('customs_channel', 'HOLD')->count(),
-            'ready_gate_out' => (clone $baseTrafficQuery)->whereNotIn('status_tahap', array_merge($gateOutStages, $deliveredStages))->count(),
-            'gate_out' => (clone $baseTrafficQuery)->whereIn('status_tahap', $gateOutStages)->count(),
-            'delivered' => (clone $baseTrafficQuery)->whereIn('status_tahap', $deliveredStages)->count(),
+            'ready_gate_out' => max(0, $trafficWorkStatusCounts['all'] - $gateOutCount - $trafficWorkStatusCounts['selesai']),
+            'gate_out' => $gateOutCount,
+            'delivered' => $trafficWorkStatusCounts['selesai'],
+            'draft' => $trafficWorkStatusCounts['draft'],
+            'proses' => $trafficWorkStatusCounts['proses'],
+            'selesai' => $trafficWorkStatusCounts['selesai'],
         ];
 
-        $query = Shipment::with(['client', 'ceisaDocument', 'shippingVendor', 'inspectionPhotos', 'operationCosts', 'expenseRequests'])
-            ->whereNull('closed_at')
-            ->whereIn('status_tahap', $activeStatuses);
+        $query = Shipment::with(['client', 'ceisaDocument', 'shippingVendor', 'inspectionPhotos', 'operationCosts', 'expenseRequests']);
+
+        if ($request->filled('work_status')) {
+            Shipment::applyTrafficWorkStatusFilter($query, $request->input('work_status'));
+        }
 
         if ($request->filled('channel')) {
             $channel = strtoupper(trim((string) $request->channel));
@@ -113,13 +128,26 @@ class TrafficWorkflowController extends Controller implements HasMiddleware
         if ($request->filled('stage')) {
             $stage = strtoupper(trim((string) $request->stage));
             if ($stage === 'READY') {
-                $query->whereNotIn('status_tahap', array_merge($gateOutStages, $deliveredStages));
+                $query->whereNotIn('status_tahap', array_merge($gateOutStages, Shipment::TRAFFIC_FINISHED_STAGES))
+                    ->whereNull('closed_at')
+                    ->whereNull('pod_signed_at');
             } elseif ($stage === 'GATE_OUT') {
-                $query->whereIn('status_tahap', $gateOutStages);
+                $query->whereIn('status_tahap', $gateOutStages)
+                    ->whereNull('closed_at')
+                    ->whereNull('pod_signed_at');
             } elseif ($stage === 'DELIVERED') {
-                $query->whereIn('status_tahap', $deliveredStages);
+                Shipment::applyTrafficWorkStatusFilter($query, Shipment::WORK_STATUS_SELESAI);
             } elseif ($stage === 'SPJM') {
                 $query->where(fn ($q) => $q->where('spjm_received', true)->orWhere('customs_channel', 'MERAH'));
+            }
+        }
+
+        if ($request->filled('jenis')) {
+            $jenis = strtoupper(trim((string) $request->input('jenis')));
+            if ($jenis === 'IMPORT') {
+                $query->whereIn('jenis_layanan', ['IMPORT_BC20', 'IMPORT_AIR']);
+            } elseif ($jenis === 'EXPORT') {
+                $query->where('jenis_layanan', 'EKSPORT_BC30');
             }
         }
 
@@ -129,21 +157,123 @@ class TrafficWorkflowController extends Controller implements HasMiddleware
             $query->where(function ($q) use ($like) {
                 $q->where('project_no', 'like', $like)
                     ->orWhere('nomor_bl_awb', 'like', $like)
+                    ->orWhere('nomor_do', 'like', $like)
                     ->orWhere('nomor_kontainer', 'like', $like)
                     ->orWhere('nama_kapal', 'like', $like)
+                    ->orWhere('tps_location', 'like', $like)
                     ->orWhere('truck_plate_number', 'like', $like)
+                    ->orWhere('trucking_vendor_name', 'like', $like)
                     ->orWhere('driver_name', 'like', $like)
                     ->orWhere('driver_phone', 'like', $like)
                     ->orWhere('surat_jalan_number', 'like', $like)
-                    ->orWhereHas('client', fn ($c) => $c->where('name', 'like', $like));
+                    ->orWhereHas('client', fn ($c) => $c->where('name', 'like', $like)->orWhere('address', 'like', $like))
+                    ->orWhereHas('shippingVendor', fn ($v) => $v->where('name', 'like', $like));
             });
+        }
+
+        if ($request->filled('filter_shipment')) {
+            $shipLike = '%' . trim((string) $request->input('filter_shipment')) . '%';
+            $query->where(function ($q) use ($shipLike) {
+                $q->where('project_no', 'like', $shipLike)
+                    ->orWhere('nomor_bl_awb', 'like', $shipLike)
+                    ->orWhere('nomor_kontainer', 'like', $shipLike);
+            });
+        }
+
+        if ($request->filled('filter_client')) {
+            $clientLike = '%' . trim((string) $request->input('filter_client')) . '%';
+            $query->whereHas('client', fn ($c) => $c->where('name', 'like', $clientLike)->orWhere('address', 'like', $clientLike));
+        }
+
+        if ($request->filled('filter_armada')) {
+            $armadaLike = '%' . trim((string) $request->input('filter_armada')) . '%';
+            $query->where(function ($q) use ($armadaLike) {
+                $q->where('truck_plate_number', 'like', $armadaLike)
+                    ->orWhere('trucking_vendor_name', 'like', $armadaLike)
+                    ->orWhere('driver_name', 'like', $armadaLike)
+                    ->orWhere('driver_phone', 'like', $armadaLike);
+            });
+        }
+
+        if ($request->filled('filter_vessel')) {
+            $vesselLike = '%' . trim((string) $request->input('filter_vessel')) . '%';
+            $query->where(function ($q) use ($vesselLike) {
+                $q->where('nama_kapal', 'like', $vesselLike)
+                    ->orWhere('voyage_no', 'like', $vesselLike)
+                    ->orWhere('tps_location', 'like', $vesselLike)
+                    ->orWhereHas('shippingVendor', fn ($v) => $v->where('name', 'like', $vesselLike));
+            });
+        }
+
+        $etaFrom = trim((string) $request->input('eta_from', ''));
+        if ($etaFrom !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $etaFrom)) {
+            $query->whereDate('eta_date', '>=', $etaFrom);
+        }
+
+        $etaTo = trim((string) $request->input('eta_to', ''));
+        if ($etaTo !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $etaTo)) {
+            $query->whereDate('eta_date', '<=', $etaTo);
+        }
+
+        if ($request->filled('filter_response')) {
+            $resp = strtoupper(trim((string) $request->input('filter_response')));
+            match ($resp) {
+                'SPJM' => $query->where('spjm_received', true),
+                'SPPB' => $query->where('sppb_received', true),
+                'NPD' => $query->where('npd_received', true),
+                'DNP' => $query->where('dnp_received', true),
+                'NHI' => $query->where('nhi_received', true),
+                'HAS_PHOTOS' => $query->whereHas('inspectionPhotos'),
+                'NO_PHOTOS' => $query->whereDoesntHave('inspectionPhotos'),
+                default => null,
+            };
+        }
+
+        if ($request->filled('filter_do_status')) {
+            $doStatus = strtoupper(trim((string) $request->input('filter_do_status')));
+            $isDoReleased = static function ($q): void {
+                $q->where('status_do', 'DO_RELEASED')
+                    ->orWhere('status_tahap', 'DO_RELEASED')
+                    ->orWhere(fn ($nq) => $nq->whereNotNull('nomor_do')->where('nomor_do', '!=', ''));
+            };
+            if ($doStatus === 'RELEASED') {
+                $query->where($isDoReleased);
+            } elseif ($doStatus === 'NOT_RELEASED') {
+                $query->whereNot($isDoReleased);
+            }
+        }
+
+        if ($request->filled('filter_nomor_do')) {
+            $noDoLike = '%' . trim((string) $request->input('filter_nomor_do')) . '%';
+            $query->where('nomor_do', 'like', $noDoLike);
+        }
+
+        if ($request->filled('filter_sj')) {
+            $sjLike = '%' . trim((string) $request->input('filter_sj')) . '%';
+            $query->where('surat_jalan_number', 'like', $sjLike);
+        }
+
+        if ($request->filled('filter_expense_status')) {
+            $expFilter = strtoupper(trim((string) $request->input('filter_expense_status')));
+            if ($expFilter === 'NONE') {
+                $query->whereDoesntHave('expenseRequests');
+            } elseif ($expFilter === 'HAS_EXPENSE') {
+                $query->whereHas('expenseRequests');
+            } elseif (in_array($expFilter, ['PENDING', 'APPROVED', 'PAID', 'REJECTED'], true)) {
+                $query->whereHas('expenseRequests', fn ($e) => $e->where('status', $expFilter));
+            }
         }
 
         if ($request->filled('eta_alert')) {
             Shipment::applyEtaAlertFilter($query, $request->query('eta_alert'));
         }
 
-        $shipments = $query->latest()->paginate(10)->withQueryString();
+        $perPage = (int) $request->input('per_page', 10);
+        if (!in_array($perPage, [10, 25, 50, 100], true)) {
+            $perPage = 10;
+        }
+
+        $shipments = $query->latest()->paginate($perPage)->withQueryString();
         $etaMonitoring = Shipment::buildEtaAlertMonitoringData($activeStatuses, 8, function ($q) use ($request): void {
             if ($request->filled('channel')) {
                 $q->where('customs_channel', $request->channel);
@@ -163,7 +293,7 @@ class TrafficWorkflowController extends Controller implements HasMiddleware
 
         $financeEmail = EmailAccount::where('code', 'finance')->where('is_active', true)->value('email_address');
 
-        return view('core.traffic_index', compact('shipments', 'shippingVendors', 'truckingVendors', 'financeEmail', 'etaAlertSummary', 'etaAlertShipments', 'trafficSummary'));
+        return view('core.traffic_index', compact('shipments', 'shippingVendors', 'truckingVendors', 'financeEmail', 'etaAlertSummary', 'etaAlertShipments', 'trafficSummary', 'trafficWorkStatusCounts'));
     }
 
     /**

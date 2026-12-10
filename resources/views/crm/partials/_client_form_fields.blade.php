@@ -132,21 +132,21 @@
             <div>
                 <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Termin Kredit (TOP Hari)</label>
                 @if($isCreate)
-                    <input type="number" name="payment_terms_days" value="14" min="0" max="365" class="input-apple !h-9 !text-xs font-mono w-full">
+                    <input type="number" step="any" name="payment_terms_days" value="14" min="0" max="365" class="input-apple !h-9 !text-xs font-mono w-full">
                 @elseif($isEdit)
-                    <input type="number" name="payment_terms_days" x-model="{{ $modelVar }}.payment_terms_days" min="0" max="365" class="input-apple !h-9 !text-xs font-mono w-full">
+                    <input type="number" step="any" name="payment_terms_days" x-model="{{ $modelVar }}.payment_terms_days" min="0" max="365" class="input-apple !h-9 !text-xs font-mono w-full">
                 @else
-                    <input type="number" :value="{{ $modelVar }}.payment_terms_days ?? 14" readonly class="input-apple !h-9 !text-xs font-mono w-full {{ $roClass }}">
+                    <input type="number" step="any" :value="{{ $modelVar }}.payment_terms_days ?? 14" readonly class="input-apple !h-9 !text-xs font-mono w-full {{ $roClass }}">
                 @endif
             </div>
             <div>
                 <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Limit Kredit (Rp)</label>
                 @if($isCreate)
-                    <input type="number" name="credit_limit_idr" value="0" min="0" step="1000" class="input-apple !h-9 !text-xs font-mono w-full">
+                    <input type="number" name="credit_limit_idr" value="0" min="0" step="any" class="input-apple !h-9 !text-xs font-mono w-full">
                 @elseif($isEdit)
-                    <input type="number" name="credit_limit_idr" x-model="{{ $modelVar }}.credit_limit_idr" min="0" step="1000" class="input-apple !h-9 !text-xs font-mono w-full">
+                    <input type="number" name="credit_limit_idr" x-model="{{ $modelVar }}.credit_limit_idr" min="0" step="any" class="input-apple !h-9 !text-xs font-mono w-full">
                 @else
-                    <input type="number" :value="{{ $modelVar }}.credit_limit_idr ?? 0" readonly class="input-apple !h-9 !text-xs font-mono w-full {{ $roClass }}">
+                    <input type="number" step="any" :value="{{ $modelVar }}.credit_limit_idr ?? 0" readonly class="input-apple !h-9 !text-xs font-mono w-full {{ $roClass }}">
                 @endif
             </div>
         </div>

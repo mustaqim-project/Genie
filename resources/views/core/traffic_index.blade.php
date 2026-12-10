@@ -107,7 +107,20 @@
         $tsHold = (int) ($trafficSummary['hold'] ?? 0);
         $activeChannel = strtoupper((string) request('channel', ''));
         $activeStage = strtoupper((string) request('stage', ''));
-        $hasTrafficFilters = request()->filled('channel') || request()->filled('stage') || request()->filled('search') || request()->filled('q') || request()->filled('eta_alert');
+        $activeTrafficWorkStatus = strtoupper((string) request('work_status', ''));
+        $trafficCounts = $trafficWorkStatusCounts ?? [
+            'all' => $tsTotal,
+            'draft' => (int) ($trafficSummary['draft'] ?? 0),
+            'proses' => (int) ($trafficSummary['proses'] ?? 0),
+            'selesai' => (int) ($trafficSummary['selesai'] ?? $tsDelivered),
+        ];
+        $hasTrafficFilters = collect([
+            'work_status', 'channel', 'stage', 'jenis', 'search', 'q', 'eta_alert',
+            'filter_shipment', 'filter_client', 'filter_armada', 'filter_vessel',
+            'eta_from', 'eta_to', 'filter_response', 'filter_do_status', 'filter_nomor_do',
+            'filter_sj', 'filter_expense_status',
+        ])->contains(fn ($k) => request()->filled($k));
+        $trafficCurrentPerPage = (int) request('per_page', 10);
     @endphp
 
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 text-[12px]">
@@ -198,15 +211,42 @@
 
     <!-- 3. TABLE TRAFFIC WORKFLOW -->
     <div class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.08] dark:border-white/[0.1] shadow-2xs overflow-hidden flex flex-col">
+        {{-- Segmented Tab Status Pekerjaan Traffic (Semua / Draft / Di Proses / Selesai) --}}
+        <div class="px-4 sm:px-5 pt-3.5 pb-2.5 border-b border-black/[0.06] dark:border-white/[0.08] bg-slate-50/60 dark:bg-white/[0.02] flex flex-wrap items-center justify-between gap-2.5">
+            <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar text-[12px] font-semibold">
+                <a href="{{ route('core.traffic.index', request()->except('work_status', 'page')) }}"
+                   class="inline-flex items-center gap-1.5 min-h-[34px] px-3 py-1 rounded-xl border transition-colors whitespace-nowrap {{ $activeTrafficWorkStatus === '' ? 'bg-[#0284c7] text-white border-[#0284c7] shadow-2xs' : 'bg-white dark:bg-[#2C2C2E] text-slate-700 dark:text-slate-200 border-black/10 dark:border-white/15 hover:bg-slate-100 dark:hover:bg-white/10' }}">
+                    <span>Semua</span>
+                    <span class="px-1.5 py-0.5 rounded-full text-[10.5px] font-mono tabular-nums {{ $activeTrafficWorkStatus === '' ? 'bg-white/20 text-white' : 'bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-slate-300' }}">{{ number_format((int) ($trafficCounts['all'] ?? 0)) }}</span>
+                </a>
+                <a href="{{ route('core.traffic.index', array_merge(request()->except('work_status', 'page'), ['work_status' => 'DRAFT'])) }}"
+                   class="inline-flex items-center gap-1.5 min-h-[34px] px-3 py-1 rounded-xl border transition-colors whitespace-nowrap {{ $activeTrafficWorkStatus === 'DRAFT' ? 'bg-slate-800 dark:bg-slate-100 text-white dark:text-slate-900 border-slate-800 dark:border-slate-100 shadow-2xs' : 'bg-white dark:bg-[#2C2C2E] text-slate-700 dark:text-slate-200 border-black/10 dark:border-white/15 hover:bg-slate-100 dark:hover:bg-white/10' }}">
+                    <span class="w-1.5 h-1.5 rounded-full {{ $activeTrafficWorkStatus === 'DRAFT' ? 'bg-slate-300 dark:bg-slate-600' : 'bg-slate-400' }}"></span>
+                    <span>Draft</span>
+                    <span class="px-1.5 py-0.5 rounded-full text-[10.5px] font-mono tabular-nums {{ $activeTrafficWorkStatus === 'DRAFT' ? 'bg-white/20 dark:bg-black/10' : 'bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-slate-300' }}">{{ number_format((int) ($trafficCounts['draft'] ?? 0)) }}</span>
+                </a>
+                <a href="{{ route('core.traffic.index', array_merge(request()->except('work_status', 'page'), ['work_status' => 'PROSES'])) }}"
+                   class="inline-flex items-center gap-1.5 min-h-[34px] px-3 py-1 rounded-xl border transition-colors whitespace-nowrap {{ $activeTrafficWorkStatus === 'PROSES' ? 'bg-amber-600 text-white border-amber-600 shadow-2xs' : 'bg-white dark:bg-[#2C2C2E] text-slate-700 dark:text-slate-200 border-black/10 dark:border-white/15 hover:bg-amber-50 dark:hover:bg-amber-950/30' }}">
+                    <span class="w-1.5 h-1.5 rounded-full {{ $activeTrafficWorkStatus === 'PROSES' ? 'bg-white' : 'bg-amber-500' }}"></span>
+                    <span>Di Proses</span>
+                    <span class="px-1.5 py-0.5 rounded-full text-[10.5px] font-mono tabular-nums {{ $activeTrafficWorkStatus === 'PROSES' ? 'bg-white/20 text-white' : 'bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300' }}">{{ number_format((int) ($trafficCounts['proses'] ?? 0)) }}</span>
+                </a>
+                <a href="{{ route('core.traffic.index', array_merge(request()->except('work_status', 'page'), ['work_status' => 'SELESAI'])) }}"
+                   class="inline-flex items-center gap-1.5 min-h-[34px] px-3 py-1 rounded-xl border transition-colors whitespace-nowrap {{ $activeTrafficWorkStatus === 'SELESAI' ? 'bg-emerald-600 text-white border-emerald-600 shadow-2xs' : 'bg-white dark:bg-[#2C2C2E] text-slate-700 dark:text-slate-200 border-black/10 dark:border-white/15 hover:bg-emerald-50 dark:hover:bg-emerald-950/30' }}">
+                    <span class="w-1.5 h-1.5 rounded-full {{ $activeTrafficWorkStatus === 'SELESAI' ? 'bg-white' : 'bg-emerald-500' }}"></span>
+                    <span>Selesai</span>
+                    <span class="px-1.5 py-0.5 rounded-full text-[10.5px] font-mono tabular-nums {{ $activeTrafficWorkStatus === 'SELESAI' ? 'bg-white/20 text-white' : 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300' }}">{{ number_format((int) ($trafficCounts['selesai'] ?? 0)) }}</span>
+                </a>
+            </div>
+            <span class="text-[11px] text-slate-500 dark:text-slate-400">Semua pekerjaan Traffic ditampilkan (Draft, Di Proses &amp; Selesai). Filter tersedia di setiap kolom tabel.</span>
+        </div>
+
         <div class="p-4 sm:p-5 border-b border-black/[0.06] dark:border-white/[0.08] flex flex-col lg:flex-row lg:items-center justify-between gap-3">
             <div class="flex items-center gap-2.5 min-w-0">
                 <span class="font-semibold text-[14px] text-slate-900 dark:text-white truncate">Antrian Pergerakan Kargo &amp; Armada Truk</span>
                 <span class="px-2.5 py-0.5 rounded-full text-[11px] bg-slate-100 dark:bg-white/[0.08] text-slate-700 dark:text-slate-200 font-mono font-medium tabular-nums shrink-0">{{ $shipments->total() }} Kargo</span>
             </div>
-            <form method="GET" action="{{ route('core.traffic.index') }}" class="flex flex-wrap items-center gap-2 text-[12px]">
-                @if(request()->filled('channel'))
-                    <input type="hidden" name="channel" value="{{ request('channel') }}">
-                @endif
+            <form id="traffic-filter-form" method="GET" action="{{ route('core.traffic.index') }}" class="flex flex-wrap items-center gap-2 text-[12px]">
                 @if(request()->filled('eta_alert'))
                     <input type="hidden" name="eta_alert" value="{{ request('eta_alert') }}">
                 @endif
@@ -215,15 +255,13 @@
                     <input type="text"
                            name="search"
                            value="{{ request('search', request('q')) }}"
-                           placeholder="Cari Proyek, B/L, Nopol, Supir, No. HP..."
+                           placeholder="Cari Global (Proyek, B/L, Nopol, Supir, No. HP)..."
                            class="w-full min-h-[38px] pl-8 pr-3 py-1.5 rounded-xl bg-slate-50 dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[12px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
                 </div>
-                <select name="stage" aria-label="Filter Tahap Traffic" onchange="this.form.submit()" class="min-h-[38px] px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[12px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
-                    <option value="">Semua Tahap</option>
-                    <option value="READY" {{ $activeStage === 'READY' ? 'selected' : '' }}>Siap / Proses Gate Out</option>
-                    <option value="GATE_OUT" {{ $activeStage === 'GATE_OUT' ? 'selected' : '' }}>Sudah Gate Out (Jalan)</option>
-                    <option value="DELIVERED" {{ $activeStage === 'DELIVERED' ? 'selected' : '' }}>Selesai POD (Terkirim)</option>
-                    <option value="SPJM" {{ $activeStage === 'SPJM' ? 'selected' : '' }}>SPJM / Jalur Merah</option>
+                <select name="per_page" aria-label="Baris per halaman" onchange="this.form.submit()" class="min-h-[38px] px-2.5 py-1.5 rounded-xl bg-slate-50 dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[12px] font-mono tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
+                    @foreach([10, 25, 50, 100] as $pp)
+                        <option value="{{ $pp }}" {{ $trafficCurrentPerPage === $pp ? 'selected' : '' }}>{{ $pp }} / hal</option>
+                    @endforeach
                 </select>
                 <button type="submit" class="btn-apple-tinted !min-h-[38px] !px-3 !text-[12px] cursor-pointer">
                     <i data-lucide="search" class="w-3.5 h-3.5"></i>
@@ -242,6 +280,7 @@
             <table class="w-full text-left text-[13px]">
                 <thead class="text-[11px] font-semibold text-slate-600 dark:text-slate-300 bg-slate-50/80 dark:bg-white/[0.03] border-b border-black/[0.06] dark:border-white/[0.08]">
                     <tr>
+                        <th class="py-3 px-4 whitespace-nowrap">Status Kerja</th>
                         <th class="py-3 px-4 whitespace-nowrap">No. Shipment &amp; B/L</th>
                         <th class="py-3 px-4 whitespace-nowrap">Importir &amp; Armada / Supir</th>
                         <th class="py-3 px-4 whitespace-nowrap">Kapal / Maskapai &amp; ETA</th>
@@ -249,6 +288,110 @@
                         <th class="py-3 px-4 whitespace-nowrap">Status Rilis DO</th>
                         <th class="py-3 px-4 whitespace-nowrap">Status Pengiriman</th>
                         <th class="py-3 px-4 text-right whitespace-nowrap">Aksi Lapangan &amp; Trucking</th>
+                    </tr>
+                    <tr class="bg-slate-100/70 dark:bg-white/[0.02] border-t border-black/[0.05] dark:border-white/[0.06] text-[11px] font-normal align-top">
+                        <th class="p-2 min-w-[120px]">
+                            <select name="work_status" form="traffic-filter-form" aria-label="Filter Status Kerja Traffic" onchange="this.form.submit()"
+                                    class="w-full h-8 px-2 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[11px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
+                                <option value="">Semua Status</option>
+                                <option value="DRAFT" {{ $activeTrafficWorkStatus === 'DRAFT' ? 'selected' : '' }}>Draft</option>
+                                <option value="PROSES" {{ $activeTrafficWorkStatus === 'PROSES' ? 'selected' : '' }}>Di Proses</option>
+                                <option value="SELESAI" {{ $activeTrafficWorkStatus === 'SELESAI' ? 'selected' : '' }}>Selesai</option>
+                            </select>
+                        </th>
+                        <th class="p-2 min-w-[175px] space-y-1.5">
+                            <input type="text" name="filter_shipment" form="traffic-filter-form" value="{{ request('filter_shipment') }}" placeholder="Proyek / B/L / Kont..." aria-label="Filter No. Shipment atau B/L"
+                                   class="w-full h-8 px-2 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[11px] font-mono focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
+                            <select name="jenis" form="traffic-filter-form" aria-label="Filter Jenis Layanan" onchange="this.form.submit()"
+                                    class="w-full h-7 px-2 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[11px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
+                                <option value="">PIB &amp; PEB</option>
+                                <option value="IMPORT" {{ request('jenis') === 'IMPORT' ? 'selected' : '' }}>BC 2.0 PIB</option>
+                                <option value="EXPORT" {{ request('jenis') === 'EXPORT' ? 'selected' : '' }}>BC 3.0 PEB</option>
+                            </select>
+                        </th>
+                        <th class="p-2 min-w-[205px] space-y-1.5">
+                            <input type="text" name="filter_client" form="traffic-filter-form" value="{{ request('filter_client') }}" placeholder="Filter Importir / Alamat..." aria-label="Filter Importir atau Alamat"
+                                   class="w-full h-8 px-2 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[11px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
+                            <input type="text" name="filter_armada" form="traffic-filter-form" value="{{ request('filter_armada') }}" placeholder="Nopol / Trucking / Supir / HP..." aria-label="Filter Armada atau Supir"
+                                   class="w-full h-7 px-2 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[11px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
+                        </th>
+                        <th class="p-2 min-w-[200px] space-y-1.5">
+                            <input type="text" name="filter_vessel" form="traffic-filter-form" value="{{ request('filter_vessel') }}" placeholder="Kapal / Voy / Carrier / TPS..." aria-label="Filter Kapal, Carrier atau TPS"
+                                   class="w-full h-8 px-2 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[11px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
+                            <div class="grid grid-cols-2 gap-1">
+                                <input type="date" name="eta_from" form="traffic-filter-form" value="{{ request('eta_from') }}" title="ETA Dari" aria-label="ETA Dari"
+                                       class="w-full h-7 px-1.5 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[10.5px] font-mono focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
+                                <input type="date" name="eta_to" form="traffic-filter-form" value="{{ request('eta_to') }}" title="ETA Sampai" aria-label="ETA Sampai"
+                                       class="w-full h-7 px-1.5 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[10.5px] font-mono focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
+                            </div>
+                        </th>
+                        <th class="p-2 min-w-[165px] space-y-1.5">
+                            <select name="channel" form="traffic-filter-form" aria-label="Filter Jalur Pabean" onchange="this.form.submit()"
+                                    class="w-full h-8 px-2 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[11px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
+                                <option value="">Semua Jalur</option>
+                                <option value="HIJAU" {{ $activeChannel === 'HIJAU' ? 'selected' : '' }}>HIJAU (SPPB)</option>
+                                <option value="KUNING" {{ $activeChannel === 'KUNING' ? 'selected' : '' }}>KUNING (SPJK)</option>
+                                <option value="MERAH" {{ $activeChannel === 'MERAH' ? 'selected' : '' }}>MERAH (SPJM)</option>
+                                <option value="HOLD" {{ $activeChannel === 'HOLD' ? 'selected' : '' }}>HOLD / NOTUL</option>
+                            </select>
+                            <select name="filter_response" form="traffic-filter-form" aria-label="Filter Respon Bea Cukai & Foto" onchange="this.form.submit()"
+                                    class="w-full h-7 px-2 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[11px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
+                                <option value="">Semua Respon</option>
+                                <option value="SPJM" {{ strtoupper((string) request('filter_response')) === 'SPJM' ? 'selected' : '' }}>SPJM</option>
+                                <option value="SPPB" {{ strtoupper((string) request('filter_response')) === 'SPPB' ? 'selected' : '' }}>SPPB</option>
+                                <option value="NPD" {{ strtoupper((string) request('filter_response')) === 'NPD' ? 'selected' : '' }}>NPD</option>
+                                <option value="DNP" {{ strtoupper((string) request('filter_response')) === 'DNP' ? 'selected' : '' }}>DNP</option>
+                                <option value="NHI" {{ strtoupper((string) request('filter_response')) === 'NHI' ? 'selected' : '' }}>NHI</option>
+                                <option value="HAS_PHOTOS" {{ strtoupper((string) request('filter_response')) === 'HAS_PHOTOS' ? 'selected' : '' }}>Sudah Ada Foto</option>
+                                <option value="NO_PHOTOS" {{ strtoupper((string) request('filter_response')) === 'NO_PHOTOS' ? 'selected' : '' }}>Belum Ada Foto</option>
+                            </select>
+                        </th>
+                        <th class="p-2 min-w-[155px] space-y-1.5">
+                            <select name="filter_do_status" form="traffic-filter-form" aria-label="Filter Status Rilis DO" onchange="this.form.submit()"
+                                    class="w-full h-8 px-2 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[11px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
+                                <option value="">Semua Status DO</option>
+                                <option value="RELEASED" {{ strtoupper((string) request('filter_do_status')) === 'RELEASED' ? 'selected' : '' }}>DO Rilis</option>
+                                <option value="NOT_RELEASED" {{ strtoupper((string) request('filter_do_status')) === 'NOT_RELEASED' ? 'selected' : '' }}>DO Proses / Paralel</option>
+                            </select>
+                            <input type="text" name="filter_nomor_do" form="traffic-filter-form" value="{{ request('filter_nomor_do') }}" placeholder="Filter No. DO..." aria-label="Filter Nomor DO"
+                                   class="w-full h-7 px-2 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[11px] font-mono focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
+                        </th>
+                        <th class="p-2 min-w-[195px] space-y-1.5">
+                            <select name="stage" form="traffic-filter-form" aria-label="Filter Tahap Traffic" onchange="this.form.submit()"
+                                    class="w-full h-8 px-2 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[11px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
+                                <option value="">Semua Tahap</option>
+                                <option value="READY" {{ $activeStage === 'READY' ? 'selected' : '' }}>Siap / Proses Gate Out</option>
+                                <option value="GATE_OUT" {{ $activeStage === 'GATE_OUT' ? 'selected' : '' }}>Sudah Gate Out (Jalan)</option>
+                                <option value="DELIVERED" {{ $activeStage === 'DELIVERED' ? 'selected' : '' }}>Selesai POD (Terkirim)</option>
+                                <option value="SPJM" {{ $activeStage === 'SPJM' ? 'selected' : '' }}>SPJM / Jalur Merah</option>
+                            </select>
+                            <div class="grid grid-cols-2 gap-1">
+                                <input type="text" name="filter_sj" form="traffic-filter-form" value="{{ request('filter_sj') }}" placeholder="No. SJ..." aria-label="Filter Nomor Surat Jalan"
+                                       class="w-full h-7 px-2 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[11px] font-mono focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
+                                <select name="filter_expense_status" form="traffic-filter-form" aria-label="Filter Status Request Biaya" onchange="this.form.submit()"
+                                        class="w-full h-7 px-1.5 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[11px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
+                                    <option value="">Semua Biaya</option>
+                                    <option value="HAS_EXPENSE" {{ strtoupper((string) request('filter_expense_status')) === 'HAS_EXPENSE' ? 'selected' : '' }}>Ada Req Biaya</option>
+                                    <option value="NONE" {{ strtoupper((string) request('filter_expense_status')) === 'NONE' ? 'selected' : '' }}>Belum Ada</option>
+                                    <option value="PENDING" {{ strtoupper((string) request('filter_expense_status')) === 'PENDING' ? 'selected' : '' }}>PENDING</option>
+                                    <option value="APPROVED" {{ strtoupper((string) request('filter_expense_status')) === 'APPROVED' ? 'selected' : '' }}>APPROVED</option>
+                                    <option value="PAID" {{ strtoupper((string) request('filter_expense_status')) === 'PAID' ? 'selected' : '' }}>PAID</option>
+                                    <option value="REJECTED" {{ strtoupper((string) request('filter_expense_status')) === 'REJECTED' ? 'selected' : '' }}>REJECTED</option>
+                                </select>
+                            </div>
+                        </th>
+                        <th class="p-2 text-right whitespace-nowrap">
+                            <div class="inline-flex items-center gap-1">
+                                <button type="submit" form="traffic-filter-form" class="h-8 px-2.5 rounded-lg bg-[#0284c7] hover:bg-[#0369a1] text-white text-[11px] font-semibold cursor-pointer">
+                                    Filter
+                                </button>
+                                @if($hasTrafficFilters)
+                                    <a href="{{ route('core.traffic.index') }}" class="inline-flex items-center justify-center h-8 px-2 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-600 dark:text-slate-300 text-[11px] font-medium hover:bg-slate-100">
+                                        Reset
+                                    </a>
+                                @endif
+                            </div>
+                        </th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-black/[0.06] dark:divide-white/[0.06]">
@@ -277,7 +420,15 @@
                             ];
                             $trafficExpensePayloadJson = htmlspecialchars(json_encode($trafficExpensePayload, JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8');
                         @endphp
+                        @php $trafficWorkMeta = $shp->traffic_work_status_meta; @endphp
                         <tr class="hover:bg-black/[0.02] dark:hover:bg-white/[0.02] transition-colors">
+                            <td class="py-3.5 px-4 whitespace-nowrap align-top">
+                                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold {{ $trafficWorkMeta['badge_class'] }}">
+                                    <span class="w-1.5 h-1.5 rounded-full {{ $trafficWorkMeta['dot_class'] }}"></span>
+                                    <span>{{ $trafficWorkMeta['label'] }}</span>
+                                </span>
+                                <div class="text-[10.5px] font-mono text-slate-500 dark:text-slate-400 mt-1">{{ $shp->status_tahap ?? 'DRAFT' }}</div>
+                            </td>
                             @php
                                 $rawDriverPhone = trim((string) ($shp->driver_phone ?? ''));
                                 $waDigits = preg_replace('/\D+/', '', $rawDriverPhone);
@@ -441,8 +592,8 @@
                                 @endif
                             </td>
                             @php
-                                $isDeliveredState = in_array($shp->status, ['DELIVERED', 'DELIVERED_POD'], true);
-                                $isGateOutState = in_array($shp->status, ['GATE_OUT', 'TRAFFIC_GATE_OUT'], true);
+                                $isDeliveredState = $shp->traffic_work_status === \App\Models\Shipment::WORK_STATUS_SELESAI;
+                                $isGateOutState = !$isDeliveredState && in_array($shp->status, ['GATE_OUT', 'TRAFFIC_GATE_OUT'], true);
                             @endphp
                             <td class="py-3 px-4 space-y-1">
                                 <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold font-mono
@@ -589,7 +740,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="7" class="py-12 text-center text-black/40 dark:text-white/40 text-[13px]">
+                            <td colspan="8" class="py-12 text-center text-black/40 dark:text-white/40 text-[13px]">
                                 <i data-lucide="truck" class="w-8 h-8 mx-auto mb-2 opacity-50"></i>
                                 <div>Belum ada shipment pada antrian Tim Traffic.</div>
                             </td>
@@ -921,7 +1072,7 @@
                 <!-- 7. Ongkos Angkut / Biaya Trucking (Otomatis masuk Rekap Biaya) -->
                 <div>
                     <label for="gateout_trucking_cost" class="block font-semibold text-black dark:text-white mb-1 text-[12px]">Biaya Trucking (IDR)</label>
-                    <input type="number" step="1000" id="gateout_trucking_cost" name="trucking_cost" placeholder="Contoh: 3500000" class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] text-black dark:text-white font-mono text-[13px] focus:outline-none focus:border-[#0284c7]">
+                    <input type="number" step="any" id="gateout_trucking_cost" name="trucking_cost" placeholder="Contoh: 3500000" class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] text-black dark:text-white font-mono text-[13px] focus:outline-none focus:border-[#0284c7]">
                     <span class="text-[11px] text-black/40 dark:text-white/40">Otomatis dicatat ke rekapan biaya</span>
                 </div>
             </div>
@@ -1009,7 +1160,7 @@
                 </div>
                 <div>
                     <label class="block font-semibold text-black/70 dark:text-white/70 mb-1 text-[11px]">Nominal Biaya (IDR) <span class="text-[#FF3B30]">*</span></label>
-                    <input type="number" step="0.01" name="amount" required placeholder="Contoh: 1500000" class="w-full px-2.5 py-1.5 rounded-lg border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] text-black dark:text-white font-mono font-bold">
+                    <input type="number" step="any" name="amount" required placeholder="Contoh: 1500000" class="w-full px-2.5 py-1.5 rounded-lg border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] text-black dark:text-white font-mono font-bold">
                 </div>
                 <div class="sm:col-span-2 flex justify-end pt-1">
                     <button type="submit" class="btn-apple-filled !h-8 !px-4 text-xs !bg-[#0284c7] hover:!bg-[#0066D6] cursor-pointer">
@@ -1685,7 +1836,7 @@ function openPhotoInspectionModal(shipmentId, shipmentNumber, containerNo, sealN
                 </div>
                 <div>
                     <label class="block font-semibold text-black dark:text-white mb-1 text-[12px]">Nominal Pengajuan (IDR) *</label>
-                    <input type="number" step="1" min="1" id="traffic_exp_amount" name="amount_idr" required placeholder="Contoh: 850000" class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-black dark:text-white font-mono text-xs">
+                    <input type="number" step="any" min="1" id="traffic_exp_amount" name="amount_idr" required placeholder="Contoh: 850000" class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-black dark:text-white font-mono text-xs">
                 </div>
             </div>
 

@@ -175,22 +175,22 @@
                 <div class="grid grid-cols-3 gap-2">
                     <div>
                         <label class="block text-[11px] font-semibold text-slate-500 mb-1">Cap BPJS Kes (Rp)</label>
-                        <input type="number" name="bpjs_kes_cap" value="{{ $taxParams['bpjs_kes_cap'] ?? 12000000 }}" required class="input-apple !h-8 !text-xs font-mono w-full">
+                        <input type="number" step="any" name="bpjs_kes_cap" value="{{ $taxParams['bpjs_kes_cap'] ?? 12000000 }}" required class="input-apple !h-8 !text-xs font-mono w-full">
                     </div>
                     <div>
                         <label class="block text-[11px] font-semibold text-slate-500 mb-1">Cap BPJS JP (Rp)</label>
-                        <input type="number" name="bpjs_jp_cap" value="{{ $taxParams['bpjs_jp_cap'] ?? 10042300 }}" required class="input-apple !h-8 !text-xs font-mono w-full">
+                        <input type="number" step="any" name="bpjs_jp_cap" value="{{ $taxParams['bpjs_jp_cap'] ?? 10042300 }}" required class="input-apple !h-8 !text-xs font-mono w-full">
                     </div>
                     <div>
                         <label class="block text-[11px] font-semibold text-slate-500 mb-1">Biaya Jabatan/Thn</label>
-                        <input type="number" name="biaya_jabatan_max_yr" value="{{ $taxParams['biaya_jabatan_max_yr'] ?? 6000000 }}" required class="input-apple !h-8 !text-xs font-mono w-full">
+                        <input type="number" step="any" name="biaya_jabatan_max_yr" value="{{ $taxParams['biaya_jabatan_max_yr'] ?? 6000000 }}" required class="input-apple !h-8 !text-xs font-mono w-full">
                     </div>
                 </div>
                 <div class="grid grid-cols-3 gap-2">
                     @foreach(($taxParams['ptkp_rules'] ?? []) as $ptkpCode => $ptkpVal)
                         <div>
                             <label class="block text-[11px] font-semibold text-slate-500 mb-1">PTKP {{ $ptkpCode }}</label>
-                            <input type="number" name="ptkp_rules[{{ $ptkpCode }}]" value="{{ (int) $ptkpVal }}" class="input-apple !h-8 !text-xs font-mono w-full">
+                            <input type="number" step="any" name="ptkp_rules[{{ $ptkpCode }}]" value="{{ (int) $ptkpVal }}" class="input-apple !h-8 !text-xs font-mono w-full">
                         </div>
                     @endforeach
                 </div>
@@ -210,10 +210,10 @@
                         <option value="{{ $emp->id }}">{{ $emp->full_name }}</option>
                     @endforeach
                 </select>
-                <input type="number" name="year" value="{{ date('Y') }}" required class="input-apple !h-8 !text-xs font-mono">
+                <input type="number" step="any" name="year" value="{{ date('Y') }}" required class="input-apple !h-8 !text-xs font-mono">
                 <input type="hidden" name="kind" value="ANNUAL">
                 <div class="flex gap-1">
-                    <input type="number" step="0.5" name="balance" value="12" required class="input-apple !h-8 !text-xs font-mono w-16">
+                    <input type="number" step="any" name="balance" value="12" required class="input-apple !h-8 !text-xs font-mono w-16">
                     <button type="submit" class="btn-apple-filled !h-8 !px-2.5 !text-xs flex-1">Set</button>
                 </div>
             </form>

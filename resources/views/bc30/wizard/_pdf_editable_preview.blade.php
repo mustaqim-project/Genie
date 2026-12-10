@@ -426,7 +426,7 @@
                         </tr>
                         <template x-for="(k, kIdx) in (w.kemasan?.rows || [])" :key="'pdfkem30-' + kIdx">
                             <tr>
-                                <td><input type="number" x-model.number="k.jumlah" :disabled="isReadOnly" class="pdf-input font-mono text-right"></td>
+                                <td><input type="number" step="any" x-model.number="k.jumlah" :disabled="isReadOnly" class="pdf-input font-mono text-right"></td>
                                 <td><input type="text" x-model="k.jenis" :disabled="isReadOnly" class="pdf-input font-mono uppercase text-center" maxlength="3"></td>
                                 <td><input type="text" x-model="k.merk" :disabled="isReadOnly" class="pdf-input"></td>
                                 <td x-show="!isReadOnly" class="text-center">

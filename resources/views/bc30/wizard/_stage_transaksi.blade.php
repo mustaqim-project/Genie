@@ -31,7 +31,7 @@
                         <i data-lucide="lock" class="w-3 h-3 text-slate-400"></i>
                         <span>NDPBM (Kurs KMK) <span class="text-rose-500">*</span></span>
                     </label>
-                    <input type="number" step="0.01" x-model.number="w.transaksi.ndbm_kurs" readonly tabindex="-1"
+                    <input type="number" step="any" x-model.number="w.transaksi.ndbm_kurs" readonly tabindex="-1"
                            title="Terkunci - gunakan tombol Sync Kurs KMK atau ubah Valuta untuk sinkronisasi kurs resmi"
                            class="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-slate-100/90 dark:bg-white/[0.04] text-slate-700 dark:text-slate-200 font-mono tabular-nums cursor-not-allowed select-none">
                     <div class="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">Terkunci · hanya diperbarui via Sync Kurs KMK</div>
@@ -55,7 +55,7 @@
 
             <div>
                 <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Total Nilai FOB (<span x-text="w.transaksi.kode_valuta"></span>) <span class="text-rose-500">*</span></label>
-                <input type="number" step="0.01" x-model.number="w.transaksi.fob" :disabled="isReadOnly" @input="recalculatePungutan()" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono font-bold tabular-nums">
+                <input type="number" step="any" x-model.number="w.transaksi.fob" :disabled="isReadOnly" @input="recalculatePungutan()" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono font-bold tabular-nums">
             </div>
 
             <div class="p-3 rounded-xl bg-slate-50 dark:bg-white/[0.04] border border-black/[0.06] dark:border-white/10">
@@ -73,17 +73,17 @@
 
             <div>
                 <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Freight (Biaya Tambang)</label>
-                <input type="number" step="0.01" x-model.number="w.transaksi.freight" :disabled="isReadOnly" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono tabular-nums">
+                <input type="number" step="any" x-model.number="w.transaksi.freight" :disabled="isReadOnly" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono tabular-nums">
             </div>
 
             <div>
                 <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Asuransi Ekspor</label>
-                <input type="number" step="0.01" x-model.number="w.transaksi.asuransi" :disabled="isReadOnly" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono tabular-nums">
+                <input type="number" step="any" x-model.number="w.transaksi.asuransi" :disabled="isReadOnly" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono tabular-nums">
             </div>
 
             <div>
                 <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Nilai Maklon (Jasa Pengerjaan)</label>
-                <input type="number" step="0.01" x-model.number="w.transaksi.nilai_maklon" :disabled="isReadOnly" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono tabular-nums">
+                <input type="number" step="any" x-model.number="w.transaksi.nilai_maklon" :disabled="isReadOnly" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono tabular-nums">
             </div>
         </div>
 

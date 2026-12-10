@@ -155,7 +155,7 @@
                 </select>
                 <div class="grid grid-cols-2 gap-3">
                     <input type="text" name="default_unit" required value="SHIPMENT" placeholder="Satuan (SHIPMENT/CONTAINER/DOC)" class="input-apple !h-9 !text-xs">
-                    <input type="number" name="default_price_idr" required min="0" step="100" value="0" placeholder="Tarif Default IDR" class="input-apple !h-9 !text-xs font-mono">
+                    <input type="number" name="default_price_idr" required min="0" step="any" value="0" placeholder="Tarif Default IDR" class="input-apple !h-9 !text-xs font-mono">
                 </div>
                 <div class="flex items-center gap-4">
                     <label class="inline-flex items-center gap-1.5"><input type="checkbox" name="is_taxable_ppn" value="1" checked> Kena PPN Jasa</label>
@@ -198,7 +198,7 @@
                 </select>
                 <div class="grid grid-cols-2 gap-3">
                     <input type="text" name="default_unit" required x-model="editItem.default_unit" class="input-apple !h-9 !text-xs">
-                    <input type="number" name="default_price_idr" required min="0" step="100" x-model="editItem.default_price_idr" class="input-apple !h-9 !text-xs font-mono">
+                    <input type="number" name="default_price_idr" required min="0" step="any" x-model="editItem.default_price_idr" class="input-apple !h-9 !text-xs font-mono">
                 </div>
                 <div class="flex items-center gap-4">
                     <label class="inline-flex items-center gap-1.5"><input type="checkbox" name="is_taxable_ppn" value="1" x-model="editItem.is_taxable_ppn"> Kena PPN Jasa</label>

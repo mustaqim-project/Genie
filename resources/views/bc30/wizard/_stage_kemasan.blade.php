@@ -30,7 +30,7 @@
                             <tr>
                                 <td class="px-3 py-2 text-center font-mono font-bold text-slate-700 dark:text-slate-200" x-text="kIdx + 1"></td>
                                 <td class="px-3 py-2">
-                                    <input type="number" min="1" x-model.number="k.jumlah" :disabled="isReadOnly" class="w-20 px-2 py-1 rounded-lg border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono tabular-nums">
+                                    <input type="number" step="any" min="1" x-model.number="k.jumlah" :disabled="isReadOnly" class="w-20 px-2 py-1 rounded-lg border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono tabular-nums">
                                 </td>
                                 <td class="px-3 py-2">
                                     <select x-model="k.jenis" :disabled="isReadOnly" class="w-full px-2 py-1 rounded-lg border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono">
@@ -62,11 +62,11 @@
             <div class="grid grid-cols-2 gap-3 pt-2 border-t border-black/[0.06] dark:border-white/[0.06]">
                 <div>
                     <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Berat Kotor (Bruto KG) <span class="text-rose-500">*</span></label>
-                    <input type="number" step="0.0001" x-model.number="w.kemasan.bruto" :disabled="isReadOnly" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono font-bold">
+                    <input type="number" step="any" x-model.number="w.kemasan.bruto" :disabled="isReadOnly" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono font-bold">
                 </div>
                 <div>
                     <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Berat Bersih (Netto KG) <span class="text-rose-500">*</span></label>
-                    <input type="number" step="0.0001" x-model.number="w.kemasan.netto" :disabled="isReadOnly" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono font-bold">
+                    <input type="number" step="any" x-model.number="w.kemasan.netto" :disabled="isReadOnly" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono font-bold">
                 </div>
             </div>
             <div x-show="Number(w.kemasan.bruto || 0) > 0 && Number(w.kemasan.netto || 0) > Number(w.kemasan.bruto || 0)" x-cloak

@@ -128,7 +128,7 @@
                         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
                             <input type="text" name="smtp_host" value="{{ $account->smtp_host }}" placeholder="smtp.domain.co.id" class="input-apple !h-8 !text-xs sm:col-span-2">
                             <div class="flex gap-1.5">
-                                <input type="number" name="smtp_port" value="{{ $account->smtp_port ?? 587 }}" placeholder="587" class="input-apple !h-8 !text-xs w-20">
+                                <input type="number" step="any" name="smtp_port" value="{{ $account->smtp_port ?? 587 }}" placeholder="587" class="input-apple !h-8 !text-xs w-20">
                                 <select name="smtp_encryption" class="input-apple !h-8 !py-1 !text-xs flex-1">
                                     <option value="tls" {{ $account->smtp_encryption === 'tls' ? 'selected' : '' }}>TLS</option>
                                     <option value="ssl" {{ $account->smtp_encryption === 'ssl' ? 'selected' : '' }}>SSL</option>
@@ -156,7 +156,7 @@
                         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
                             <input type="text" name="imap_host" value="{{ $account->imap_host }}" placeholder="imap.domain.co.id" class="input-apple !h-8 !text-xs sm:col-span-2">
                             <div class="flex gap-1.5">
-                                <input type="number" name="imap_port" value="{{ $account->imap_port ?? 993 }}" placeholder="993" class="input-apple !h-8 !text-xs w-20">
+                                <input type="number" step="any" name="imap_port" value="{{ $account->imap_port ?? 993 }}" placeholder="993" class="input-apple !h-8 !text-xs w-20">
                                 <select name="imap_encryption" class="input-apple !h-8 !py-1 !text-xs flex-1">
                                     <option value="ssl" {{ $account->imap_encryption === 'ssl' ? 'selected' : '' }}>SSL</option>
                                     <option value="tls" {{ $account->imap_encryption === 'tls' ? 'selected' : '' }}>TLS</option>
@@ -228,7 +228,7 @@
                 </div>
                 <div class="grid grid-cols-3 gap-2">
                     <input type="text" name="smtp_host" placeholder="SMTP Host (opsional)" class="input-apple !h-9 !text-xs col-span-2">
-                    <input type="number" name="smtp_port" value="587" class="input-apple !h-9 !text-xs font-mono">
+                    <input type="number" step="any" name="smtp_port" value="587" class="input-apple !h-9 !text-xs font-mono">
                 </div>
                 <div class="flex justify-end gap-2 pt-2">
                     <button type="button" @click="showAddAccountModal = false" class="btn-apple-gray">Batal</button>

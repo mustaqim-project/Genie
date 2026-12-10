@@ -1490,7 +1490,7 @@
                                 <option value="{{ $m }}" {{ $recapMonth === $m ? 'selected' : '' }}>{{ \Carbon\Carbon::create()->month($m)->translatedFormat('F') }}</option>
                             @endfor
                         </select>
-                        <input type="number" name="recap_year" value="{{ $recapYear }}" min="2024" max="2035" class="w-20 px-2.5 py-1.5 rounded-xl border border-slate-200 text-xs">
+                        <input type="number" step="any" name="recap_year" value="{{ $recapYear }}" min="2024" max="2035" class="w-20 px-2.5 py-1.5 rounded-xl border border-slate-200 text-xs">
                         <button type="submit" class="px-3 py-1.5 rounded-xl bg-sky-600 text-white font-semibold text-xs">Filter</button>
                     </form>
                     <a href="{{ route('hrm.attendance.monthly-recap.export', ['year' => $recapYear, 'month' => $recapMonth]) }}"
@@ -1719,7 +1719,7 @@
                     </div>
                     <div>
                         <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Gaji Pokok (Nominal Rp)</label>
-                        <input type="number" name="base_salary" placeholder="5000000" required
+                        <input type="number" step="any" name="base_salary" placeholder="5000000" required
                                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs focus:ring-2 focus:ring-sky-500/20 font-mono">
                     </div>
                 </div>
@@ -1856,7 +1856,7 @@
                 <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
                     <div>
                         <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Gaji Pokok (Rp) *</label>
-                        <input type="number" name="base_salary" x-model="editEmpForm.base_salary" min="0" required
+                        <input type="number" step="any" name="base_salary" x-model="editEmpForm.base_salary" min="0" required
                                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs font-mono">
                     </div>
                     <div>
@@ -1985,7 +1985,7 @@
                     </div>
                     <div class="col-span-2 sm:col-span-1">
                         <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Radius Toleransi (Meter)</label>
-                        <input type="number" name="radius_m" x-model.number="locForm.radius_m" @input="syncPickerFromInputs()" min="20" max="5000" required
+                        <input type="number" step="any" name="radius_m" x-model.number="locForm.radius_m" @input="syncPickerFromInputs()" min="20" max="5000" required
                                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs font-mono">
                     </div>
                 </div>
@@ -2053,7 +2053,7 @@
                 <div class="grid grid-cols-2 gap-3 items-center">
                     <div>
                         <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Toleransi (Menit)</label>
-                        <input type="number" name="grace_period_minutes" value="15" min="0" max="120"
+                        <input type="number" step="any" name="grace_period_minutes" value="15" min="0" max="120"
                                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs">
                     </div>
                     <div class="pt-4">

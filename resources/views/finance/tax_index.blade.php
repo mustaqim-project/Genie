@@ -354,7 +354,7 @@
             <form action="{{ route('finance.tax.rules.store') }}" method="POST" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5 items-end">
                 @csrf
                 <input type="text" name="tax_type" required placeholder="Kode Pajak (PPN_JASA/PPH_23) *" class="input-apple !h-9 !text-xs font-mono">
-                <input type="number" step="0.0001" min="0" name="rate_pct" required placeholder="Tarif (%) *" class="input-apple !h-9 !text-xs font-mono">
+                <input type="number" step="any" min="0" name="rate_pct" required placeholder="Tarif (%) *" class="input-apple !h-9 !text-xs font-mono">
                 <input type="text" name="tax_base_description" required placeholder="Dasar Pengenaan Pajak *" class="input-apple !h-9 !text-xs lg:col-span-2">
                 <input type="date" name="effective_from" value="{{ now()->toDateString() }}" required class="input-apple !h-9 !text-xs">
                 <input type="text" name="regulatory_reference" required placeholder="Dasar Regulasi (PMK/UU) *" class="input-apple !h-9 !text-xs">
@@ -417,7 +417,7 @@
             <form action="{{ route('finance.tax.exchange-rates.store') }}" method="POST" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5 items-end">
                 @csrf
                 <input type="text" name="kode_valuta" required placeholder="Valuta (USD/SGD/EUR) *" class="input-apple !h-9 !text-xs font-mono">
-                <input type="number" step="0.0001" min="1" name="nilai_kurs" required placeholder="Nilai Kurs (IDR) *" class="input-apple !h-9 !text-xs font-mono">
+                <input type="number" step="any" min="1" name="nilai_kurs" required placeholder="Nilai Kurs (IDR) *" class="input-apple !h-9 !text-xs font-mono">
                 <input type="date" name="tanggal_mulai" value="{{ now()->startOfWeek()->toDateString() }}" required class="input-apple !h-9 !text-xs">
                 <input type="date" name="tanggal_selesai" value="{{ now()->endOfWeek()->toDateString() }}" required class="input-apple !h-9 !text-xs">
                 <input type="text" name="nomor_kmk" placeholder="Nomor KMK" class="input-apple !h-9 !text-xs font-mono">
@@ -467,7 +467,7 @@
                 <form :action="'/finance/tax/rules/' + editTaxRule.id" method="POST" class="space-y-3">@csrf @method('PUT')
                     <div class="grid grid-cols-2 gap-2">
                         <input type="text" name="tax_type" x-model="editTaxRule.tax_type" required class="input-apple !h-9 !text-xs font-mono">
-                        <input type="number" step="0.0001" name="rate_pct" x-model="editTaxRule.rate_pct" required class="input-apple !h-9 !text-xs font-mono">
+                        <input type="number" step="any" name="rate_pct" x-model="editTaxRule.rate_pct" required class="input-apple !h-9 !text-xs font-mono">
                     </div>
                     <input type="text" name="tax_base_description" x-model="editTaxRule.tax_base_description" required class="input-apple !h-9 !text-xs w-full">
                     <div class="grid grid-cols-2 gap-2">
@@ -489,7 +489,7 @@
                 <form :action="'/finance/tax/exchange-rates/' + editExRate.id" method="POST" class="space-y-3">@csrf @method('PUT')
                     <div class="grid grid-cols-2 gap-2">
                         <input type="text" name="kode_valuta" x-model="editExRate.kode_valuta" required class="input-apple !h-9 !text-xs font-mono">
-                        <input type="number" step="0.0001" name="nilai_kurs" x-model="editExRate.nilai_kurs" required class="input-apple !h-9 !text-xs font-mono">
+                        <input type="number" step="any" name="nilai_kurs" x-model="editExRate.nilai_kurs" required class="input-apple !h-9 !text-xs font-mono">
                     </div>
                     <div class="grid grid-cols-2 gap-2">
                         <input type="date" name="tanggal_mulai" x-model="editExRate.tanggal_mulai" required class="input-apple !h-9 !text-xs">
