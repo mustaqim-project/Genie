@@ -48,7 +48,7 @@
     <!-- 1. APPLE macOS STYLE HEADER & BRAND LOGO -->
     <div :class="sidebarCollapsed ? 'lg:h-auto lg:py-3 lg:px-0 lg:flex-col lg:gap-2 lg:justify-center' : 'h-14 px-3.5 justify-between'"
          class="flex items-center border-b border-black/[0.06] dark:border-white/[0.08] bg-white/40 dark:bg-white/[0.02] shrink-0 transition-colors duration-200">
-        <a href="{{ ($isSuper || $u->hasPermission('dashboard.view')) ? route('dashboard') : route('hrm.portal') }}"
+        <a href="{{ ($isSuper || $u->hasPermission('dashboard.view')) ? route('dashboard') : ($u->hasAnyPermission(['hrm.portal', 'hrm.view', 'hrm.manage']) ? route('hrm.portal') : route('todos.index')) }}"
            :class="sidebarCollapsed ? 'lg:justify-center' : ''"
            class="flex items-center gap-2.5 overflow-hidden group min-w-0">
             <div class="w-8 h-8 rounded-[9px] bg-[#0284c7] dark:bg-[#0A84FF] flex items-center justify-center text-white font-semibold flex-shrink-0">
@@ -89,6 +89,7 @@
                 || $u->hasPermission('traffic.view')
                 || $u->hasPermission('hrm.view')
                 || $u->hasPermission('do.view')
+                || $u->hasPermission('crm.view')
                 || $u->hasPermission('setting.manage');
         @endphp
 
@@ -390,12 +391,17 @@
         <!-- ============================================================== -->
         <!-- GRUP 7: HRM                                                    -->
         <!-- ============================================================== -->
+        @php
+            $canHrmGroup = $isSuper || $u->hasAnyPermission(['hrm.portal', 'hrm.view', 'hrm.manage']);
+        @endphp
+        @if($canHrmGroup)
         <div x-show="sidebarCollapsed" x-cloak class="hidden lg:block w-7 h-px mx-auto my-2 bg-black/[0.08] dark:bg-white/[0.1]"></div>
 
         <div :class="sidebarCollapsed ? 'lg:space-y-1' : 'space-y-0.5'">
             <div x-show="!sidebarCollapsed" class="px-2.5 pt-2 mb-1.5 text-[11px] font-semibold text-black/45 dark:text-white/45">
                 HRM
             </div>
+            @if($isSuper || $u->hasAnyPermission(['hrm.portal', 'hrm.view', 'hrm.manage']))
             <a href="{{ route('hrm.portal') }}"
                :class="sidebarCollapsed ? 'lg:w-10 lg:h-10 lg:mx-auto lg:px-0 lg:justify-center' : 'w-full px-2.5 py-2'"
                class="{{ $navLinkBase }} {{ request()->routeIs('hrm.portal*') ? $navLinkActive : $navLinkIdle }}"
@@ -403,6 +409,7 @@
                 <i data-lucide="user-check" class="w-4 h-4 flex-shrink-0 {{ request()->routeIs('hrm.portal*') ? 'text-white' : 'text-slate-400 dark:text-slate-500 group-hover:text-slate-900 dark:group-hover:text-white' }}"></i>
                 <span x-show="!sidebarCollapsed" class="truncate">Absen &amp; Portal (ESS)</span>
             </a>
+            @endif
             @if($isSuper || $u->hasPermission('hrm.view'))
             <a href="{{ route('hrm.index') }}"
                :class="sidebarCollapsed ? 'lg:w-10 lg:h-10 lg:mx-auto lg:px-0 lg:justify-center' : 'w-full px-2.5 py-2'"
@@ -429,6 +436,7 @@
             </a>
             @endif
         </div>
+        @endif
 
         <!-- ============================================================== -->
         <!-- GRUP 8: CRM                                                    -->

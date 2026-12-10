@@ -234,6 +234,11 @@ class SyncReleasedCeisaEtaCommand extends Command
             $this->info(" -> [BC {$doc->jenis_dokumen}] {$doc->nomor_aju}: " . ($res['status'] ?? 'OK') . " | ETA/ATA: " . ($resolvedDateYmd ?? '-') . ' (' . ($res['source'] ?? 'API') . ')');
         }
 
+        $etaHighTodos = 0;
+        if (!$dryRun) {
+            $etaHighTodos = app(\App\Services\Todo\DailyRoleTodoService::class)->syncHighEtaAlertsToTodos(now());
+        }
+
         $summary = [
             'total_checked' => $documents->count(),
             'updated' => $updatedCount,
@@ -242,12 +247,13 @@ class SyncReleasedCeisaEtaCommand extends Command
             'estimated_skipped' => $estimatedSkipped,
             'skipped' => $skippedCount,
             'failed' => $failedCount,
+            'eta_high_todos' => $etaHighTodos,
             'dry_run' => $dryRun,
         ];
 
         Log::info('Cron ceisa:sync-released-eta selesai', $summary);
         $this->newLine();
-        $this->info("Selesai! Diperiksa: {$documents->count()}, Diperbarui: {$updatedCount} (Live API: {$liveCount}, Sandar/Tiba: {$arrivedCount}, Skip Estimasi: {$estimatedSkipped}, Skip Kosong: {$skippedCount}, Gagal: {$failedCount}).");
+        $this->info("Selesai! Diperiksa: {$documents->count()}, Diperbarui: {$updatedCount} (Live API: {$liveCount}, Sandar/Tiba: {$arrivedCount}, Skip Estimasi: {$estimatedSkipped}, Skip Kosong: {$skippedCount}, Gagal: {$failedCount}, To-Do ETA HIGH: {$etaHighTodos}).");
 
         return self::SUCCESS;
     }

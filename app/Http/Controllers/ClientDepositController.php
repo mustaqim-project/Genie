@@ -19,7 +19,8 @@ class ClientDepositController extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
-            new Middleware('permission:finance.view|finance.invoice', only: ['index', 'downloadProof', 'ledger']),
+            new Middleware('permission:finance.view', only: ['index']),
+            new Middleware('permission:finance.view|finance.invoice', only: ['downloadProof', 'ledger']),
             new Middleware('permission:finance.invoice|finance.manage', only: ['store', 'deduct', 'confirm', 'refund']),
         ];
     }

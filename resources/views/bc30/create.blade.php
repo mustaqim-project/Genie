@@ -12,7 +12,8 @@ function bc30FormManager() {
         selectedModel: 'cx/gpt-6-astra',
         scanning: false,
         scanned: false,
-        fileNames: { bl: '', invoice: '', pl: '', other: '' },
+        bundleFileNames: [],
+        detectedBundleFiles: [],
         init() {
             this.$nextTick(() => {
                 this.initAutoSaveDraft();
@@ -20,22 +21,19 @@ function bc30FormManager() {
                 if (typeof validateCreateWeights === 'function') validateCreateWeights();
             });
         },
-        updateFileName(type, event) {
+        handleBundleFiles(event) {
             const files = event.target.files;
-            if (files && files[0]) {
-                this.fileNames[type] = files[0].name;
-            }
+            this.bundleFileNames = files ? Array.from(files).map(f => f.name) : [];
         },
         async scanAndExtractFiles() {
-            const blInput = document.getElementById('bc30-bl-file');
-            const invInput = document.getElementById('bc30-inv-file');
-            const plInput = document.getElementById('bc30-pl-file');
+            const bundleInput = document.getElementById('bc30-bundle-files');
+            const otherInput = document.getElementById('bc30-other-file');
 
-            if (!blInput?.files?.length && !invInput?.files?.length && !plInput?.files?.length) {
+            if (!bundleInput?.files?.length && !otherInput?.files?.length) {
                 Swal.fire({
                     icon: 'warning',
-                    title: 'Pilih Berkas Dokumen',
-                    text: 'Silakan pilih minimal 1 berkas dokumen (B/L, Commercial Invoice, atau Packing List) untuk dipindai.',
+                    title: 'Pilih Bundle Dokumen',
+                    text: 'Silakan pilih bundle dokumen (Multi-File / ZIP) atau berkas pendukung untuk dipindai.',
                     confirmButtonColor: '#0284c7'
                 });
                 return;
@@ -44,9 +42,12 @@ function bc30FormManager() {
             this.scanning = true;
 
             const formData = new FormData();
-            if (blInput?.files?.[0]) formData.append('bl_file', blInput.files[0]);
-            if (invInput?.files?.[0]) formData.append('invoice_file', invInput.files[0]);
-            if (plInput?.files?.[0]) formData.append('packing_list_file', plInput.files[0]);
+            if (bundleInput?.files?.length) {
+                Array.from(bundleInput.files).forEach(f => formData.append('bundle_files[]', f));
+            }
+            if (otherInput?.files?.[0]) {
+                formData.append('lartas_file', otherInput.files[0]);
+            }
             formData.append('type', 'EXPORT');
             formData.append('ai_model', this.selectedModel || 'cx/gpt-6-astra');
 
@@ -58,6 +59,7 @@ function bc30FormManager() {
                 });
                 const res = await response.json();
                 if (res.status === 'success' && res.data) {
+                    this.detectedBundleFiles = res.data.bundle_files_detected || [];
                     this.applyExtractedData(res.data);
                     this.scanned = true;
                     if (window.SwalToast) {
@@ -436,80 +438,56 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
             <div>
                 <div class="flex items-center justify-between">
                     <h3 class="text-[14px] font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                        <i data-lucide="file-up" class="w-4 h-4 text-[#0284c7]"></i>
-                        <span>Unggah Berkas Ekspor untuk Ekstraksi Otomatis</span>
+                        <i data-lucide="layers" class="w-4 h-4 text-[#0284c7]"></i>
+                        <span>Upload Bundle Dokumen Ekspor (Multi-File / ZIP)</span>
                     </h3>
-                    <span class="text-[11px] text-slate-400">PDF, Excel, JPG - Maks. 15MB</span>
+                    <span class="text-[11px] text-slate-400">PDF, Excel, CSV, Gambar &amp; ZIP - Maks. 50MB</span>
                 </div>
-                <p class="text-[12px] text-slate-500 dark:text-slate-400 mt-0.5">Unggah berkas kargo ekspor (Booking/BL, Invoice, Packing List). Sistem mengekstrak informasi dan mengisi seluruh formulir pabean PEB di bawah secara otomatis.</p>
+                <p class="text-[12px] text-slate-500 dark:text-slate-400 mt-0.5">Pilih sekaligus Booking/B/L, Commercial Invoice, Packing List, COO, SC/PO, atau arsip <code>.zip</code> (termasuk seluruh file di dalam folder). Sistem mendeteksi otomatis &amp; mengisi form PEB BC 3.0 di bawah.</p>
             </div>
 
-            <!-- 3 Dropzone Upload Dokumen Utama -->
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-                <!-- 1. Bill of Lading / Booking Sheet -->
-                <div class="p-3.5 rounded-[14px] border-2 border-dashed border-[#0284c7]/30 hover:border-[#0284c7] bg-[#0284c7]/5 transition-colors flex flex-col justify-between">
-                    <div>
-                        <div class="flex items-center justify-between mb-1">
-                            <span class="font-bold text-slate-900 dark:text-white flex items-center space-x-1.5">
-                                <i data-lucide="ship" class="w-4 h-4 text-[#0284c7]"></i>
-                                <span>Booking Pelayaran / BL</span>
-                            </span>
-                            <span class="text-[11px] px-1.5 py-0.5 rounded-[4px] bg-[#0284c7]/15 text-[#0284c7] font-bold">Wajib</span>
+            <!-- Dropzone Upload Bundle Dokumen (Multi-File / ZIP) -->
+            <div class="p-4 rounded-[14px] border-2 border-dashed border-[#0284c7]/35 hover:border-[#0284c7] bg-[#0284c7]/5 transition-colors space-y-3">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div class="flex items-center gap-3 text-xs">
+                        <div class="w-9 h-9 rounded-[10px] bg-[#0284c7]/15 text-[#0284c7] flex items-center justify-center shrink-0">
+                            <i data-lucide="folder-up" class="w-4 h-4"></i>
                         </div>
-                        <p class="text-[11px] text-slate-500 mb-2">Diekstrak: No. Booking/BL, Kapal, Pelabuhan Muat/Tujuan.</p>
+                        <div>
+                            <div class="font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                                <span>Bundle Dokumen Ekspor (Multi-File / Arsip .ZIP)</span>
+                                <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#34C759]/15 text-[#248A3D] dark:text-[#30D158]">Deteksi Otomatis</span>
+                            </div>
+                            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Mendukung banyak file sekaligus maupun berkas <code>.zip</code> berisi folder.</p>
+                        </div>
                     </div>
-                    <div>
-                        <input type="file" id="bc30-bl-file" accept=".pdf,.png,.jpg,.jpeg,.doc,.docx" class="hidden" @change="updateFileName('bl', $event)">
-                        <button type="button" onclick="document.getElementById('bc30-bl-file').click()" 
-                                class="w-full py-1.5 px-2.5 rounded-[8px] border border-[#0284c7]/30 bg-white dark:bg-[#2C2C2E] text-[#0284c7] font-semibold text-[11px] truncate flex items-center justify-center space-x-1.5 cursor-pointer">
+                    <div class="shrink-0">
+                        <input type="file" id="bc30-bundle-files" multiple accept=".pdf,.xlsx,.xls,.csv,.txt,.zip,.png,.jpg,.jpeg" class="hidden" @change="handleBundleFiles($event)">
+                        <button type="button" onclick="document.getElementById('bc30-bundle-files').click()"
+                                class="btn-apple-filled !h-9 !px-4 text-xs cursor-pointer">
                             <i data-lucide="folder-open" class="w-3.5 h-3.5 shrink-0" aria-hidden="true"></i>
-                            <span class="truncate" x-text="fileNames.bl ? fileNames.bl : 'Pilih File Booking/BL'">Pilih File Booking/BL</span>
+                            <span x-text="bundleFileNames.length ? bundleFileNames.length + ' Berkas Bundle Dipilih' : 'Pilih Bundle Dokumen'">Pilih Bundle Dokumen</span>
                         </button>
                     </div>
                 </div>
 
-                <!-- 2. Commercial Invoice Ekspor -->
-                <div class="p-3.5 rounded-[14px] border-2 border-dashed border-[#5856D6]/30 hover:border-[#5856D6] bg-[#5856D6]/5 transition-colors flex flex-col justify-between">
-                    <div>
-                        <div class="flex items-center justify-between mb-1">
-                            <span class="font-bold text-slate-900 dark:text-white flex items-center space-x-1.5">
-                                <i data-lucide="receipt" class="w-4 h-4 text-[#5856D6]"></i>
-                                <span>Commercial Invoice Ekspor</span>
-                            </span>
-                            <span class="text-[11px] px-1.5 py-0.5 rounded-[4px] bg-[#5856D6]/15 text-[#5856D6] font-bold">Wajib</span>
-                        </div>
-                        <p class="text-[11px] text-slate-500 mb-2">Diekstrak: Nilai FOB, Valuta, Pembeli (Buyer), Termin.</p>
-                    </div>
-                    <div>
-                        <input type="file" id="bc30-inv-file" accept=".pdf,.xlsx,.xls,.png,.jpg,.jpeg,.doc,.docx" class="hidden" @change="updateFileName('invoice', $event)">
-                        <button type="button" onclick="document.getElementById('bc30-inv-file').click()" 
-                                class="w-full py-1.5 px-2.5 rounded-[8px] border border-[#5856D6]/30 bg-white dark:bg-[#2C2C2E] text-[#5856D6] font-semibold text-[11px] truncate flex items-center justify-center space-x-1.5 cursor-pointer">
-                            <i data-lucide="folder-open" class="w-3.5 h-3.5 shrink-0" aria-hidden="true"></i>
-                            <span class="truncate" x-text="fileNames.invoice ? fileNames.invoice : 'Pilih Invoice Ekspor'">Pilih Invoice Ekspor</span>
-                        </button>
-                    </div>
+                <div x-show="bundleFileNames.length > 0 && detectedBundleFiles.length === 0" class="flex flex-wrap gap-1.5 pt-2 border-t border-[#0284c7]/15">
+                    <template x-for="(fname, idx) in bundleFileNames" :key="idx">
+                        <span class="px-2 py-1 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/10 text-[11px] font-medium text-slate-700 dark:text-slate-200" x-text="fname"></span>
+                    </template>
                 </div>
 
-                <!-- 3. Packing List (P/L) Ekspor -->
-                <div class="p-3.5 rounded-[14px] border-2 border-dashed border-[#34C759]/30 hover:border-[#34C759] bg-[#34C759]/5 transition-colors flex flex-col justify-between">
-                    <div>
-                        <div class="flex items-center justify-between mb-1">
-                            <span class="font-bold text-slate-900 dark:text-white flex items-center space-x-1.5">
-                                <i data-lucide="package" class="w-4 h-4 text-[#34C759]"></i>
-                                <span>Packing List (P/L) Ekspor</span>
-                            </span>
-                            <span class="text-[11px] px-1.5 py-0.5 rounded-[4px] bg-[#34C759]/15 text-[#248A3D] dark:text-[#30D158] font-bold">Wajib</span>
+                <div x-show="detectedBundleFiles.length > 0" class="pt-2.5 border-t border-[#0284c7]/15 grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                    <template x-for="(bf, idx) in detectedBundleFiles" :key="idx">
+                        <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-[8px] bg-white dark:bg-[#1C1C1E] border border-black/5 dark:border-white/10 text-[11px]">
+                            <div class="min-w-0 flex items-center gap-1.5" :title="bf.zip_path || bf.filename">
+                                <i data-lucide="file-check" class="w-3.5 h-3.5 text-[#34C759] shrink-0"></i>
+                                <span x-show="bf.folder_path" class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-white/10 text-[10px] font-mono text-slate-600 dark:text-slate-300 truncate max-w-[110px] shrink-0" x-text="bf.folder_path"></span>
+                                <span class="truncate font-medium text-black dark:text-white" x-text="bf.filename"></span>
+                            </div>
+                            <span class="px-2 py-0.5 rounded-[6px] bg-[#0284c7]/10 text-[#0284c7] font-bold text-[10px] shrink-0" x-text="bf.doc_type || 'DOK'"></span>
                         </div>
-                        <p class="text-[11px] text-slate-500 mb-2">Diekstrak: Rincian barang, kemasan, bobot bruto/netto, HS Code.</p>
-                    </div>
-                    <div>
-                        <input type="file" id="bc30-pl-file" accept=".pdf,.xlsx,.xls,.png,.jpg,.jpeg,.doc,.docx" class="hidden" @change="updateFileName('pl', $event)">
-                        <button type="button" onclick="document.getElementById('bc30-pl-file').click()" 
-                                class="w-full py-1.5 px-2.5 rounded-[8px] border border-[#34C759]/30 bg-white dark:bg-[#2C2C2E] text-[#248A3D] dark:text-[#30D158] font-semibold text-[11px] truncate flex items-center justify-center space-x-1.5 cursor-pointer">
-                            <i data-lucide="folder-open" class="w-3.5 h-3.5 shrink-0" aria-hidden="true"></i>
-                            <span class="truncate" x-text="fileNames.pl ? fileNames.pl : 'Pilih Packing List'">Pilih Packing List</span>
-                        </button>
-                    </div>
+                    </template>
                 </div>
             </div>
 
@@ -1360,7 +1338,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
     'lockType' => true,
     'defaultAfterAction' => 'fill_bc_form',
     'title' => 'Buat Pengajuan Ekspor BC 3.0 (PEB)',
-    'subtitle' => 'Unggah berkas kargo (Booking Confirmation, Commercial Invoice, Packing List). Sistem mengekstrak informasi dan membuat draft dokumen PEB BC 3.0 secara otomatis.',
+    'subtitle' => 'Unggah bundle dokumen kargo (Multi-File / ZIP). Sistem mengekstrak informasi dan membuat draft dokumen PEB BC 3.0 secara otomatis.',
     'clients' => $clients,
     'vendors' => $vendors
 ])

@@ -623,7 +623,7 @@
     'lockType' => true,
     'defaultAfterAction' => 'fill_bc_form',
     'title' => 'Buat Pengajuan Impor BC 2.0 (PIB)',
-    'subtitle' => 'Unggah berkas kargo (B/L, Commercial Invoice, Packing List). Sistem mengekstrak informasi dan membuat draft dokumen PIB BC 2.0 secara otomatis.',
+    'subtitle' => 'Unggah bundle dokumen kargo (Multi-File / ZIP). Sistem mengekstrak informasi dan membuat draft dokumen PIB BC 2.0 secara otomatis.',
     'clients' => $clients,
     'vendors' => $vendors
 ])

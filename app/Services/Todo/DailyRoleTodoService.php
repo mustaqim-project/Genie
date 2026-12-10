@@ -62,6 +62,7 @@ class DailyRoleTodoService
         ?Carbon $date = null
     ): array {
         $today = ($date ?? now())->copy()->startOfDay();
+        $etaHighSynced = !$dryRun ? $this->syncHighEtaAlertsToTodos($today) : 0;
         $query = User::where('is_active', true)->with('roles.permissions');
 
         if ($userFilter) {
@@ -85,6 +86,7 @@ class DailyRoleTodoService
             'emails_sent' => 0,
             'whatsapp_sent' => 0,
             'todos_created' => 0,
+            'eta_high_todos_synced' => $etaHighSynced,
             'details' => [],
         ];
 

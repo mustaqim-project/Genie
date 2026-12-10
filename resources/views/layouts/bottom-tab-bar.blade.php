@@ -7,6 +7,7 @@
      style="min-height: 56px;">
     
     <!-- 1. Dashboard -->
+    @if(!auth()->check() || auth()->user()->hasPermission('dashboard.view'))
     <a href="{{ route('dashboard') }}" 
        class="flex flex-col items-center justify-center flex-1 min-h-[44px] py-1 text-center transition-colors active:scale-95 group relative {{ request()->routeIs('dashboard') ? 'text-[#0284c7] dark:text-[#0A84FF] font-semibold' : 'text-black/50 dark:text-white/50 hover:text-black dark:hover:text-white font-medium' }}">
         @if(request()->routeIs('dashboard'))
@@ -15,6 +16,7 @@
         <i data-lucide="layout-grid" class="w-4 h-4 mb-0.5"></i>
         <span class="text-[11px]">Beranda</span>
     </a>
+    @endif
 
     <!-- 2. Dokumen Pabean (BC 2.0 / 3.0 / P01) -->
     @if(!auth()->check() || auth()->user()->hasPermission('document.view'))
@@ -148,10 +150,12 @@
         <!-- Profile, ESS Portal & Logout Link -->
         <div class="pt-3 border-t border-black/5 dark:border-white/10 flex items-center justify-between gap-2">
             <div class="flex items-center gap-3">
+                @if(!auth()->check() || auth()->user()->hasAnyPermission(['hrm.portal', 'hrm.view', 'hrm.manage']))
                 <a href="{{ route('hrm.portal') }}" class="flex items-center gap-1.5 text-xs font-semibold text-sky-600 dark:text-sky-400">
                     <i data-lucide="user-check" class="w-4 h-4"></i>
                     <span>Absen</span>
                 </a>
+                @endif
                 <a href="{{ route('profile') }}" class="flex items-center gap-1.5 text-xs font-semibold text-black/80 dark:text-white/80">
                     <i data-lucide="user" class="w-4 h-4 text-slate-500"></i>
                     <span>Profil</span>

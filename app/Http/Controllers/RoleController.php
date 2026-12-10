@@ -21,7 +21,7 @@ class RoleController extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
-            new Middleware('permission:setting.view', only: ['index']),
+            new Middleware('permission:setting.view|setting.manage', only: ['index']),
             new Middleware('permission:setting.manage', except: ['index']),
         ];
     }

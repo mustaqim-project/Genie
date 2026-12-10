@@ -295,4 +295,79 @@ class DailyRoleTodoAutomationTest extends TestCase
         $this->assertStringNotContainsString('APPROVE CUTI/IZIN', $texts);
         $this->assertStringNotContainsString('BALAS PESAN', $texts);
     }
+
+    public function test_morning_0700_schedule_syncs_eta_before_todos_and_updates_eta_alerts(): void
+    {
+        Mail::fake();
+        \Illuminate\Support\Facades\Cache::flush();
+        \Illuminate\Support\Facades\Config::set('services.radar.ais_provider', 'openwaters');
+        \Illuminate\Support\Facades\Http::fake([
+            'ais.openwaters.io/v1/vessels*' => \Illuminate\Support\Facades\Http::response([
+                'type' => 'FeatureCollection',
+                'features' => [[
+                    'type' => 'Feature',
+                    'geometry' => ['type' => 'Point', 'coordinates' => [103.85, 1.26]],
+                    'properties' => [
+                        'mmsi' => 416036000,
+                        'imo' => 9784128,
+                        'name' => 'MV SYNC PAGI',
+                        'flag' => 'TW',
+                        'eta' => now()->addDay()->format('m-d H:i'),
+                        'nav_status' => 0,
+                        'sog' => 14.2,
+                        'seen' => now()->toIso8601String(),
+                    ],
+                ]],
+            ], 200),
+            '*' => \Illuminate\Support\Facades\Http::response([], 200),
+        ]);
+
+        // 1. Pastikan 3 command 07:00 WIB terdaftar berurutan: tracking ETA -> CEISA released ETA -> daily To-Do briefing
+        Artisan::call('schedule:list');
+        $scheduleOutput = preg_replace('/\s+/', ' ', (string) Artisan::output());
+
+        $posLiveEta = strpos($scheduleOutput, 'tracking:sync-live-eta');
+        $posCeisaEta = strpos($scheduleOutput, 'ceisa:sync-released-eta');
+        $posTodos = strpos($scheduleOutput, 'todos:send-daily-briefing');
+
+        $this->assertNotFalse($posLiveEta);
+        $this->assertNotFalse($posCeisaEta);
+        $this->assertNotFalse($posTodos);
+        $this->assertTrue($posLiveEta < $posCeisaEta && $posCeisaEta < $posTodos, 'Schedule order must sync ETA before sending daily To-Do briefing.');
+        $this->assertMatchesRegularExpression('/0\s+7\s+\*\s+\*\s+\*.*tracking:sync-live-eta/', $scheduleOutput);
+        $this->assertMatchesRegularExpression('/0\s+7\s+\*\s+\*\s+\*.*ceisa:sync-released-eta/', $scheduleOutput);
+        $this->assertMatchesRegularExpression('/0\s+7\s+\*\s+\*\s+\*.*todos:send-daily-briefing/', $scheduleOutput);
+
+        // 2. Pastikan shipment DO_RELEASED dengan ETA H-1 otomatis masuk ETA_ALERT_HIGH To-Do saat sinkronisasi 07:00
+        $client = Client::firstOrFail();
+        $shipment = Shipment::create([
+            'project_no' => 'PRJ-0700-SYNC',
+            'type' => 'IMPORT',
+            'status_tahap' => 'DO_RELEASED',
+            'client_id' => $client->id,
+            'nama_kapal' => 'MV SYNC PAGI',
+            'voyage_no' => 'V.070',
+            'nomor_bl_awb' => 'BL-0700-SYNC',
+            'eta_date' => now()->addDay()->setTime(10, 0),
+        ]);
+
+        $this->artisan('tracking:sync-live-eta', ['--shipment' => $shipment->id])
+            ->assertExitCode(0);
+
+        $doStaff = User::where('email', 'do.staff@agungtrans.co.id')->firstOrFail();
+        $this->assertTrue(
+            Todo::where('category', 'ETA_ALERT_HIGH')
+                ->where('shipment_id', $shipment->id)
+                ->where('assigned_to_user_id', $doStaff->id)
+                ->exists(),
+            'ETA sync must create HIGH ETA To-Do card for DO/Traffic staff.'
+        );
+
+        // 3. Tombol UI Sync ETA & Kirim Briefing 07:00 WIB berjalan mulus untuk admin
+        $admin = User::where('email', 'admin@agungtrans.co.id')->firstOrFail();
+        $this->actingAs($admin)
+            ->post(route('todos.trigger-daily-briefing'), ['force' => 1, 'sync_eta' => 1])
+            ->assertRedirect()
+            ->assertSessionHas('success');
+    }
 }

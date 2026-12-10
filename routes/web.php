@@ -150,19 +150,19 @@ Route::middleware('auth')->group(function () {
     });
 
     // 2. Core Bisnis - Tim DO & Tim Traffic (Unified Redirects to Active Workflows)
-    Route::prefix('do')->name('do.')->group(function () {
+    Route::prefix('do')->name('do.')->middleware('permission:do.view')->group(function () {
         Route::get('/', fn() => redirect()->route('core.do.index'))->name('index');
         Route::get('/{id}', fn($id) => redirect()->route('core.do.index'))->name('show');
     });
 
-    Route::prefix('traffic')->name('traffic.')->group(function () {
+    Route::prefix('traffic')->name('traffic.')->middleware('permission:traffic.view')->group(function () {
         Route::get('/', fn() => redirect()->route('core.traffic.index'))->name('index');
         Route::get('/{id}', fn($id) => redirect()->route('core.traffic.index'))->name('show');
     });
 
     // 2.5 Staff Personal Portal & Attendance Hub (Employee Self-Service / ESS)
     Route::get('/hrm/portal', [StaffPortalController::class, 'index'])->name('hrm.portal');
-    Route::get('/my-portal', fn() => redirect()->route('hrm.portal'))->name('my-portal');
+    Route::get('/my-portal', fn() => redirect()->route('hrm.portal'))->middleware('permission:hrm.portal|hrm.view|hrm.manage')->name('my-portal');
     Route::post('/hrm/portal/clock-in', [StaffPortalController::class, 'clockIn'])->name('hrm.portal.clock-in');
     Route::post('/hrm/portal/clock-out', [StaffPortalController::class, 'clockOut'])->name('hrm.portal.clock-out');
     Route::post('/hrm/portal/corrections', [StaffPortalController::class, 'storeCorrection'])->name('hrm.portal.corrections.store');

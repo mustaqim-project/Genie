@@ -151,7 +151,9 @@ class AuthController extends Controller
 
         AuditLog::record('LOGIN_SUCCESS', 'User', $user->id, null, ['auth_type' => 'STANDARD', 'email' => $user->email]);
 
-        $landingRoute = $user->hasPermission('dashboard.view') ? route('dashboard') : route('hrm.portal');
+        $landingRoute = $user->hasPermission('dashboard.view')
+            ? route('dashboard')
+            : ($user->hasAnyPermission(['hrm.portal', 'hrm.view', 'hrm.manage']) ? route('hrm.portal') : route('todos.index'));
 
         return redirect()->intended($landingRoute)
             ->with('success', 'Selamat datang kembali di Genie, ' . $user->name);
@@ -249,7 +251,9 @@ class AuthController extends Controller
 
         AuditLog::record('LOGIN_SUCCESS', 'User', $user->id, null, ['auth_type' => '2FA', 'email' => $user->email]);
 
-        $landingRoute = $user->hasPermission('dashboard.view') ? route('dashboard') : route('hrm.portal');
+        $landingRoute = $user->hasPermission('dashboard.view')
+            ? route('dashboard')
+            : ($user->hasAnyPermission(['hrm.portal', 'hrm.view', 'hrm.manage']) ? route('hrm.portal') : route('todos.index'));
 
         return redirect()->intended($landingRoute)
             ->with('success', 'Verifikasi 2-Langkah berhasil. Selamat datang, ' . $user->name);

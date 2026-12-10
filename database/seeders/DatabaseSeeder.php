@@ -74,6 +74,7 @@ class DatabaseSeeder extends Seeder
             ['code' => 'traffic.gateout', 'name' => 'Perekaman Gate Out TPS & Bukti Serah Terima (POD)', 'module' => 'Core Bisnis - Traffic'],
 
             // HRM
+            ['code' => 'hrm.portal', 'name' => 'Akses Absen & Portal Karyawan (ESS)', 'module' => 'HRM'],
             ['code' => 'hrm.view', 'name' => 'Melihat Data Karyawan & Absensi', 'module' => 'HRM'],
             ['code' => 'hrm.manage', 'name' => 'Mengelola Pegawai, Cuti & Payroll', 'module' => 'HRM'],
 
@@ -127,6 +128,7 @@ class DatabaseSeeder extends Seeder
             $permissions['document.create']->id,
             $permissions['document.edit']->id,
             $permissions['document.verify']->id,
+            $permissions['hrm.portal']->id,
             $permissions['project.view']->id,
             $permissions['approval.view']->id,
         ]);
@@ -141,6 +143,7 @@ class DatabaseSeeder extends Seeder
             $permissions['document.submit']->id,
             $permissions['ceisa.submit']->id,
             $permissions['workflow.rollback_stage']->id,
+            $permissions['hrm.portal']->id,
             $permissions['project.view']->id,
             $permissions['project.manage']->id,
             $permissions['approval.view']->id,
@@ -154,6 +157,7 @@ class DatabaseSeeder extends Seeder
             $permissions['do.manage']->id,
             $permissions['do.process']->id,
             $permissions['do.release']->id,
+            $permissions['hrm.portal']->id,
             $permissions['project.view']->id,
             $permissions['approval.view']->id,
         ]);
@@ -165,6 +169,7 @@ class DatabaseSeeder extends Seeder
             $permissions['traffic.manage']->id,
             $permissions['traffic.process']->id,
             $permissions['traffic.gateout']->id,
+            $permissions['hrm.portal']->id,
             $permissions['project.view']->id,
             $permissions['approval.view']->id,
         ]);
@@ -172,6 +177,7 @@ class DatabaseSeeder extends Seeder
             $permissions['traffic.view']->id,
             $permissions['traffic.behandle']->id,
             $permissions['traffic.gateout']->id,
+            $permissions['hrm.portal']->id,
         ]);
 
         // R-FIN
@@ -185,6 +191,7 @@ class DatabaseSeeder extends Seeder
             $permissions['finance.bill']->id,
             $permissions['accounting.view']->id,
             $permissions['accounting.manage']->id,
+            $permissions['hrm.portal']->id,
             $permissions['project.view']->id,
             $permissions['approval.view']->id,
             $permissions['approval.manage']->id,
@@ -193,6 +200,7 @@ class DatabaseSeeder extends Seeder
         // R-HR
         $roles['R-HR']->permissions()->sync([
             $permissions['dashboard.view']->id,
+            $permissions['hrm.portal']->id,
             $permissions['hrm.view']->id,
             $permissions['hrm.manage']->id,
             $permissions['project.view']->id,
@@ -205,6 +213,7 @@ class DatabaseSeeder extends Seeder
             $permissions['dashboard.view']->id,
             $permissions['crm.view']->id,
             $permissions['crm.manage']->id,
+            $permissions['hrm.portal']->id,
             $permissions['project.view']->id,
         ]);
         $roles['R-AM']->permissions()->sync([
@@ -213,6 +222,7 @@ class DatabaseSeeder extends Seeder
             $permissions['crm.view']->id,
             $permissions['crm.manage']->id,
             $permissions['crm.deal']->id,
+            $permissions['hrm.portal']->id,
             $permissions['project.view']->id,
             $permissions['approval.view']->id,
         ]);
@@ -225,6 +235,7 @@ class DatabaseSeeder extends Seeder
                 $permissions['document.approve']->id,
                 $permissions['do.view']->id,
                 $permissions['traffic.view']->id,
+                $permissions['hrm.portal']->id,
                 $permissions['hrm.view']->id,
                 $permissions['crm.view']->id,
                 $permissions['finance.view']->id,

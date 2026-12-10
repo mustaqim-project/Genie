@@ -5,7 +5,7 @@
     $lockType = $lockType ?? false;
     $defaultAfterAction = $defaultAfterAction ?? 'fill_bc_form';
     $title = $title ?? 'Buka Proyek Pengapalan & Dokumen Pabean Baru';
-    $subtitle = $subtitle ?? 'Unggah berkas kargo (B/L, Invoice, Packing List). Sistem mengekstrak informasi dan mencocokkan pos tarif HS Code secara otomatis.';
+    $subtitle = $subtitle ?? 'Unggah bundle dokumen kargo (Multi-File / ZIP). Sistem mengekstrak informasi dan mencocokkan pos tarif HS Code secara otomatis.';
     $clients = $clients ?? \App\Models\Client::orderBy('name')->get();
     $vendors = $vendors ?? \App\Models\ShippingVendor::orderBy('name')->get();
     $aiAvailability = app(\App\Services\Ai\OpenAiCustomsService::class)->getAvailabilitySummary();
@@ -129,7 +129,7 @@ if (!window.createProjectModalManagerRegistered) {
                 const files = event.target.files;
                 if (files && files[0]) {
                     this.fileNames[type] = files[0].name;
-                    if ((this.fileNames.bl || this.fileNames.invoice || this.fileNames.pl || this.bundleFileNames.length > 0) && !this.scanned && ['IMPORT', 'EXPORT'].includes(this.detected.type)) {
+                    if ((this.fileNames.coo || this.fileNames.insurance || this.fileNames.lartas || this.bundleFileNames.length > 0) && !this.scanned && ['IMPORT', 'EXPORT'].includes(this.detected.type)) {
                         this.scanFiles();
                     }
                 }
@@ -145,21 +145,18 @@ if (!window.createProjectModalManagerRegistered) {
                     return;
                 }
                 const bundleInput = document.getElementById(pfx + 'input-bundle-files');
-                const blInput = document.getElementById(pfx + 'input-bl-file');
-                const invInput = document.getElementById(pfx + 'input-inv-file');
-                const plInput = document.getElementById(pfx + 'input-pl-file');
                 const cooInput = document.getElementById(pfx + 'input-coo-file');
                 const insInput = document.getElementById(pfx + 'input-insurance-file');
                 const lartasInput = document.getElementById(pfx + 'input-lartas-file');
 
                 const hasBundle = bundleInput?.files?.length > 0;
-                const hasSingle = blInput?.files?.length || invInput?.files?.length || plInput?.files?.length || cooInput?.files?.length || insInput?.files?.length || lartasInput?.files?.length;
+                const hasSingle = cooInput?.files?.length || insInput?.files?.length || lartasInput?.files?.length;
 
                 if (!hasBundle && !hasSingle) {
                     Swal.fire({
                         icon: 'warning',
-                        title: 'Pilih Berkas Dokumen',
-                        text: 'Silakan pilih minimal 1 berkas (Bundle Multi-File/ZIP, B/L, Commercial Invoice, atau Packing List) untuk dipindai.',
+                        title: 'Pilih Bundle Dokumen',
+                        text: 'Silakan pilih bundle dokumen (Multi-File / ZIP) atau dokumen pendukung untuk dipindai.',
                         confirmButtonColor: '#0284c7'
                     });
                     return;
@@ -170,9 +167,6 @@ if (!window.createProjectModalManagerRegistered) {
                 if (hasBundle) {
                     Array.from(bundleInput.files).forEach(f => formData.append('bundle_files[]', f));
                 }
-                if (blInput?.files?.[0]) formData.append('bl_file', blInput.files[0]);
-                if (invInput?.files?.[0]) formData.append('invoice_file', invInput.files[0]);
-                if (plInput?.files?.[0]) formData.append('packing_list_file', plInput.files[0]);
                 if (cooInput?.files?.[0]) formData.append('coo_file', cooInput.files[0]);
                 if (insInput?.files?.[0]) formData.append('insurance_file', insInput.files[0]);
                 if (lartasInput?.files?.[0]) formData.append('lartas_file', lartasInput.files[0]);
@@ -527,7 +521,7 @@ if (!window.createProjectModalManagerRegistered) {
                             <input type="hidden" name="type" value="{{ $defaultType }}">
                         @else
                             <select name="type" x-model="detected.type" :required="tab === 'ai'"
-                                    @change="if (['IMPORT','EXPORT'].includes(detected.type) && !scanned && !scanning && (bundleFileNames.length > 0 || fileNames.bl || fileNames.invoice || fileNames.pl)) { scanFiles(); }"
+                                    @change="if (['IMPORT','EXPORT'].includes(detected.type) && !scanned && !scanning && (bundleFileNames.length > 0 || fileNames.coo || fileNames.insurance || fileNames.lartas)) { scanFiles(); }"
                                     class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] text-black dark:text-white text-[13px] focus:outline-none focus:border-[#0284c7]">
                                 <option value="">-- Wajib Pilih: Impor atau Ekspor --</option>
                                 <option value="IMPORT">IMPOR (BC 2.0 / PIB)</option>
@@ -588,72 +582,6 @@ if (!window.createProjectModalManagerRegistered) {
                                 </select>
                             </div>
                         </template>
-                    </div>
-                </div>
-
-                <!-- 3 Dropzone Upload Dokumen Utama (Opsional Per Slot) -->
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <!-- 1. Bill of Lading (B/L) -->
-                    <div class="p-3 rounded-[14px] border-2 border-dashed border-[#0284c7]/30 hover:border-[#0284c7] bg-[#0284c7]/5 transition-colors flex flex-col justify-between">
-                        <div>
-                            <div class="flex items-center justify-between mb-1.5">
-                                <span class="font-semibold text-black dark:text-white flex items-center space-x-1.5">
-                                    <i data-lucide="ship" class="w-4 h-4 text-[#0284c7]"></i>
-                                    <span>Bill of Lading (B/L)</span>
-                                </span>
-                                <span class="text-[11px] px-1.5 py-0.5 rounded-[4px] bg-[#0284c7]/15 text-[#0284c7] font-bold">Wajib</span>
-                            </div>
-                            <p class="text-[11px] text-black/50 dark:text-white/50 mb-2">Diekstrak: No. BL, Kapal, Pelayaran, Kontainer, Bobot.</p>
-                        </div>
-                        <div>
-                            <input type="file" id="{{ $pfx }}input-bl-file" name="bl_file" accept=".pdf,.png,.jpg,.jpeg,.doc,.docx" class="hidden" @change="updateFileName('bl', $event)">
-                            <button type="button" onclick="document.getElementById('{{ $pfx }}input-bl-file').click()" 
-                                    class="w-full py-1.5 px-2.5 rounded-[8px] border border-[#0284c7]/30 bg-white dark:bg-[#2C2C2E] text-[#0284c7] font-semibold text-[11px] truncate flex items-center justify-center space-x-1.5 cursor-pointer">
-                                <span x-text="fileNames.bl ? '✓ ' + fileNames.bl : 'Pilih File B/L'"></span>
-                            </button>
-                        </div>
-                    </div>
-
-                    <!-- 2. Commercial Invoice (C/I) -->
-                    <div class="p-3 rounded-[14px] border-2 border-dashed border-[#5856D6]/30 hover:border-[#5856D6] bg-[#5856D6]/5 transition-colors flex flex-col justify-between">
-                        <div>
-                            <div class="flex items-center justify-between mb-1.5">
-                                <span class="font-semibold text-black dark:text-white flex items-center space-x-1.5">
-                                    <i data-lucide="receipt" class="w-4 h-4 text-[#5856D6]"></i>
-                                    <span>Commercial Invoice</span>
-                                </span>
-                                <span class="text-[11px] px-1.5 py-0.5 rounded-[4px] bg-[#5856D6]/15 text-[#5856D6] font-bold">Wajib</span>
-                            </div>
-                            <p class="text-[11px] text-black/50 dark:text-white/50 mb-2">Diekstrak: Nilai FOB/CIF, Valuta, Pemasok, Termin.</p>
-                        </div>
-                        <div>
-                            <input type="file" id="{{ $pfx }}input-inv-file" name="invoice_file" accept=".pdf,.xlsx,.xls,.png,.jpg,.jpeg,.doc,.docx" class="hidden" @change="updateFileName('invoice', $event)">
-                            <button type="button" onclick="document.getElementById('{{ $pfx }}input-inv-file').click()" 
-                                    class="w-full py-1.5 px-2.5 rounded-[8px] border border-[#5856D6]/30 bg-white dark:bg-[#2C2C2E] text-[#5856D6] font-semibold text-[11px] truncate flex items-center justify-center space-x-1.5 cursor-pointer">
-                                <span x-text="fileNames.invoice ? '✓ ' + fileNames.invoice : 'Pilih Commercial Invoice'"></span>
-                            </button>
-                        </div>
-                    </div>
-
-                    <!-- 3. Packing List (P/L) -->
-                    <div class="p-3 rounded-[14px] border-2 border-dashed border-[#34C759]/30 hover:border-[#34C759] bg-[#34C759]/5 transition-colors flex flex-col justify-between">
-                        <div>
-                            <div class="flex items-center justify-between mb-1.5">
-                                <span class="font-semibold text-black dark:text-white flex items-center space-x-1.5">
-                                    <i data-lucide="package" class="w-4 h-4 text-[#34C759]"></i>
-                                    <span>Packing List (P/L)</span>
-                                </span>
-                                <span class="text-[11px] px-1.5 py-0.5 rounded-[4px] bg-[#34C759]/15 text-[#248A3D] dark:text-[#30D158] font-bold">Wajib</span>
-                            </div>
-                            <p class="text-[11px] text-black/50 dark:text-white/50 mb-2">Diekstrak: Rincian barang, kemasan, klasifikasi HS Code BTKI.</p>
-                        </div>
-                        <div>
-                            <input type="file" id="{{ $pfx }}input-pl-file" name="packing_list_file" accept=".pdf,.xlsx,.xls,.png,.jpg,.jpeg,.doc,.docx" class="hidden" @change="updateFileName('pl', $event)">
-                            <button type="button" onclick="document.getElementById('{{ $pfx }}input-pl-file').click()" 
-                                    class="w-full py-1.5 px-2.5 rounded-[8px] border border-[#34C759]/30 bg-white dark:bg-[#2C2C2E] text-[#248A3D] dark:text-[#30D158] font-semibold text-[11px] truncate flex items-center justify-center space-x-1.5 cursor-pointer">
-                                <span x-text="fileNames.pl ? '✓ ' + fileNames.pl : 'Pilih Packing List'"></span>
-                            </button>
-                        </div>
                     </div>
                 </div>
 

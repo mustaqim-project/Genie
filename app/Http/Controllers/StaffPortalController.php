@@ -33,6 +33,7 @@ class StaffPortalController extends Controller implements HasMiddleware
     {
         return [
             new Middleware('auth'),
+            new Middleware('permission:hrm.portal|hrm.view|hrm.manage'),
         ];
     }
     /**

@@ -203,6 +203,11 @@ class TodoController extends Controller implements HasMiddleware
             abort(403, 'Anda tidak memiliki izin (setting.manage) untuk menjalankan briefing To-Do harian seluruh pengguna.');
         }
 
+        if ($request->boolean('sync_eta', false)) {
+            \Illuminate\Support\Facades\Artisan::call('tracking:sync-live-eta');
+            \Illuminate\Support\Facades\Artisan::call('ceisa:sync-released-eta');
+        }
+
         $result = $briefingService->dispatchForAllUsers(
             roleFilter: $request->input('role'),
             force: $request->boolean('force', true),
@@ -210,7 +215,8 @@ class TodoController extends Controller implements HasMiddleware
 
         return back()->with(
             'success',
-            "Briefing To-Do Harian dikirim ke {$result['sent']} pengguna ({$result['todos_created']} kartu To-Do, {$result['emails_sent']} email, {$result['whatsapp_sent']} WhatsApp)."
+            ($request->boolean('sync_eta', false) ? 'ETA & ' : '')
+            . "Briefing To-Do Harian dikirim ke {$result['sent']} pengguna ({$result['todos_created']} kartu To-Do, {$result['emails_sent']} email, {$result['whatsapp_sent']} WhatsApp)."
         );
     }
 

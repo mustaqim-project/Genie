@@ -249,10 +249,12 @@
                             <div class="font-semibold text-black dark:text-white truncate">{{ auth()->user()->name }}</div>
                             <div class="text-[11px] text-black/45 dark:text-white/45 font-mono truncate">{{ auth()->user()->email }}</div>
                         </div>
+                        @if(auth()->user()->isSuperAdmin() || auth()->user()->hasAnyPermission(['hrm.portal', 'hrm.view', 'hrm.manage']))
                         <a href="{{ route('hrm.portal') }}" class="flex items-center space-x-2 px-3 py-1.5 text-black/70 dark:text-white/70 hover:bg-black/[0.04] dark:hover:bg-white/[0.04] font-medium transition-colors">
                             <i data-lucide="user-check" class="w-3.5 h-3.5 text-[#0284c7] dark:text-[#0A84FF]"></i>
                             <span>Absen</span>
                         </a>
+                        @endif
                         <a href="{{ route('profile') }}" class="flex items-center space-x-2 px-3 py-1.5 text-black/70 dark:text-white/70 hover:bg-black/[0.04] dark:hover:bg-white/[0.04] font-medium transition-colors">
                             <i data-lucide="user" class="w-3.5 h-3.5 text-black/40 dark:text-white/40"></i>
                             <span>Profil & Akun</span>

@@ -24,7 +24,16 @@
             </button>
 
             @if(auth()->user()->hasPermission('setting.manage'))
-            <x-action-menu label="Lainnya" size="md" :width="220">
+            <x-action-menu label="Lainnya" size="md" :width="250">
+                <form action="{{ route('todos.trigger-daily-briefing') }}" method="POST">
+                    @csrf
+                    <input type="hidden" name="force" value="1">
+                    <input type="hidden" name="sync_eta" value="1">
+                    <button type="submit" class="action-menu-item">
+                        <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-sky-500 shrink-0"></i>
+                        <span>Sync ETA &amp; To-Do 07:00 WIB</span>
+                    </button>
+                </form>
                 <form action="{{ route('todos.trigger-daily-briefing') }}" method="POST">
                     @csrf
                     <input type="hidden" name="force" value="1">
