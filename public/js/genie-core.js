@@ -167,13 +167,23 @@ window.showInfo = function(message, title = 'Informasi') {
 
 // Universal Confirm Handler with SweetAlert2
 window.confirmSweetAlert = function(event, message, options = {}) {
-    if (event) {
+    if (event && typeof event.preventDefault === 'function') {
         event.preventDefault();
-        event.stopPropagation();
+        if (typeof event.stopPropagation === 'function') {
+            event.stopPropagation();
+        }
     }
-    const target = event ? (event.currentTarget || event.target) : null;
-    const form = target ? (target.tagName === 'FORM' ? target : target.closest('form')) : null;
-    const isDanger = options.isDanger || (form && (form.querySelector('input[name="_method"][value="DELETE"]') || form.action.includes('destroy') || form.action.includes('delete') || form.action.includes('revoke') || form.action.includes('reset')));
+    const rawCurrent = event && event.currentTarget && typeof event.currentTarget.closest === 'function' ? event.currentTarget : null;
+    const rawTarget = event && event.target && typeof event.target.closest === 'function'
+        ? event.target
+        : (event && typeof event.closest === 'function' ? event : null);
+    const elementTarget = rawCurrent || rawTarget;
+    const form = (event && event.target && event.target.tagName === 'FORM')
+        ? event.target
+        : (elementTarget ? (elementTarget.tagName === 'FORM' ? elementTarget : elementTarget.closest('form')) : null);
+    const target = elementTarget || form;
+    const formAction = form && typeof form.getAttribute === 'function' ? String(form.getAttribute('action') || '') : '';
+    const isDanger = options.isDanger || (form && (form.querySelector('input[name="_method"][value="DELETE"]') || formAction.includes('destroy') || formAction.includes('delete') || formAction.includes('revoke') || formAction.includes('reset')));
 
     Swal.fire({
         title: options.title || (isDanger ? 'Konfirmasi Hapus' : 'Konfirmasi Tindakan'),
