@@ -141,7 +141,19 @@ class DoWorkflowController extends Controller implements HasMiddleware
             ->limit(8)
             ->get();
 
-        $etaMonitoring = Shipment::buildEtaAlertMonitoringData($activeStatuses, 8);
+        $etaMonitoring = Shipment::buildEtaAlertMonitoringData($activeStatuses, 8, function ($q) use ($request): void {
+            if ($request->filled('vendor_id')) {
+                $q->where('shipping_vendor_id', $request->vendor_id);
+            }
+            if ($request->filled('jenis')) {
+                $jenis = strtoupper(trim((string) $request->jenis));
+                if ($jenis === 'IMPORT') {
+                    $q->whereIn('jenis_layanan', ['IMPORT_BC20', 'IMPORT_AIR']);
+                } elseif ($jenis === 'EXPORT') {
+                    $q->where('jenis_layanan', 'EKSPORT_BC30');
+                }
+            }
+        });
         $etaAlertSummary = $etaMonitoring['summary'];
         $etaAlertShipments = $etaMonitoring['items'];
 

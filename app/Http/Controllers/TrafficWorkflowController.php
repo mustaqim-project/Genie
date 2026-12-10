@@ -93,7 +93,11 @@ class TrafficWorkflowController extends Controller implements HasMiddleware
         }
 
         $shipments = $query->latest()->paginate(10);
-        $etaMonitoring = Shipment::buildEtaAlertMonitoringData($activeStatuses, 8);
+        $etaMonitoring = Shipment::buildEtaAlertMonitoringData($activeStatuses, 8, function ($q) use ($request): void {
+            if ($request->filled('channel')) {
+                $q->where('customs_channel', $request->channel);
+            }
+        });
         $etaAlertSummary = $etaMonitoring['summary'];
         $etaAlertShipments = $etaMonitoring['items'];
 

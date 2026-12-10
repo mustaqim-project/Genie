@@ -406,4 +406,101 @@ class Bc20CompleteLifecycleTest extends TestCase
             'process_code' => 'DO_ETA_SYNCED',
         ]);
     }
+
+    public function test_do_and_traffic_display_medium_and_high_eta_alerts_and_h_minus_1_enters_todo_list(): void
+    {
+        $highH1Shipment = Shipment::create([
+            'project_no' => 'SHP-ETA-HIGH-01',
+            'client_id' => $this->client->id,
+            'shipping_vendor_id' => $this->vendor->id,
+            'jenis_layanan' => 'IMPORT_BC20',
+            'nomor_bl_awb' => 'BL-HIGH-H1',
+            'nama_kapal' => 'MV HIGH PRIORITY',
+            'status_tahap' => 'DO_PROCESSING',
+            'status_do' => 'PENDING_REQUEST',
+            'eta_date' => now()->addDay()->setTime(10, 0), // H-1 => HIGH + To-Do List
+        ]);
+
+        $mediumH2Shipment = Shipment::create([
+            'project_no' => 'SHP-ETA-MED-02',
+            'client_id' => $this->client->id,
+            'shipping_vendor_id' => $this->vendor->id,
+            'jenis_layanan' => 'IMPORT_BC20',
+            'nomor_bl_awb' => 'BL-MED-H2',
+            'nama_kapal' => 'MV MEDIUM SCHEDULE',
+            'status_tahap' => 'DO_PROCESSING',
+            'status_do' => 'PENDING_REQUEST',
+            'eta_date' => now()->addDays(2)->setTime(10, 0), // H-2 => MEDIUM only
+        ]);
+
+        // 1. Model accessor membedakan HIGH (H-1, in_todo = true) vs MEDIUM (H-2, in_todo = false)
+        $this->assertSame('HIGH', $highH1Shipment->eta_status_info['alert_level']);
+        $this->assertTrue($highH1Shipment->eta_status_info['in_todo']);
+        $this->assertSame('H-1', $highH1Shipment->eta_status_info['h_label']);
+
+        $this->assertSame('MEDIUM', $mediumH2Shipment->eta_status_info['alert_level']);
+        $this->assertFalse($mediumH2Shipment->eta_status_info['in_todo']);
+        $this->assertSame('H-2', $mediumH2Shipment->eta_status_info['h_label']);
+
+        // 2. Dashboard DO & Traffic keduanya menampilkan 2 tipe alert (HIGH & MEDIUM) beserta filter masing-masing
+        foreach (['core.do.index', 'core.traffic.index'] as $routeName) {
+            $this->actingAs($this->operator)
+                ->get(route($routeName))
+                ->assertOk()
+                ->assertSee('ALERT HIGH')
+                ->assertSee('ALERT MEDIUM')
+                ->assertSee('SHP-ETA-HIGH-01')
+                ->assertSee('SHP-ETA-MED-02')
+                ->assertSee('Masuk To-Do List');
+
+            $this->actingAs($this->operator)
+                ->get(route($routeName, ['eta_alert' => 'HIGH']))
+                ->assertOk()
+                ->assertSee('SHP-ETA-HIGH-01')
+                ->assertDontSee('BL-MED-H2');
+
+            $this->actingAs($this->operator)
+                ->get(route($routeName, ['eta_alert' => 'MEDIUM']))
+                ->assertOk()
+                ->assertSee('SHP-ETA-MED-02')
+                ->assertDontSee('BL-HIGH-H1');
+        }
+
+        // 3. DailyRoleTodoService & halaman To-Do otomatis memasukkan ETA H-1 (HIGH) ke To-Do List DO & Traffic, sedangkan H-2 tidak masuk
+        $todoService = app(\App\Services\Todo\DailyRoleTodoService::class);
+        $tasks = $todoService->collectTasksForUser($this->operator, ['do.view', 'do.process', 'traffic.view', 'traffic.process'], now());
+        $etaLabelsText = collect($tasks)->where('category', 'Alert ETA (HIGH)')->pluck('label')->implode("\n");
+        $this->assertStringContainsString('SHP-ETA-HIGH-01', $etaLabelsText);
+        $this->assertStringNotContainsString('SHP-ETA-MED-02', $etaLabelsText);
+
+        $this->actingAs($this->operator)
+            ->get(route('todos.index'))
+            ->assertOk()
+            ->assertSee('SHP-ETA-HIGH-01');
+
+        $this->assertDatabaseHas('todos', [
+            'shipment_id' => $highH1Shipment->id,
+            'category' => 'ETA_ALERT_HIGH',
+            'priority' => 'HIGH',
+        ]);
+        $this->assertDatabaseMissing('todos', [
+            'shipment_id' => $mediumH2Shipment->id,
+            'category' => 'ETA_ALERT_HIGH',
+        ]);
+
+        // 4. Jika ETA H-1 diundur ke H-3 lewat Edit ETA DO, kartu To-Do HIGH otomatis dibersihkan (turun ke MEDIUM)
+        $this->actingAs($this->operator)
+            ->post(route('core.do.eta.update', $highH1Shipment->id), [
+                'eta_date' => now()->addDays(3)->format('Y-m-d\TH:i'),
+                'notes' => 'Jadwal sandar bergeser ke H-3',
+            ])
+            ->assertRedirect();
+
+        $highH1Shipment->refresh();
+        $this->assertSame('MEDIUM', $highH1Shipment->eta_status_info['alert_level']);
+        $this->assertSoftDeleted('todos', [
+            'shipment_id' => $highH1Shipment->id,
+            'category' => 'ETA_ALERT_HIGH',
+        ]);
+    }
 }

@@ -1258,9 +1258,10 @@ class Shipment extends Model
      * untuk digunakan bersama oleh modul DO maupun Traffic.
      *
      * @param  array<int, string>  $activeStatuses
+     * @param  callable|null  $scopeFilter
      * @return array{summary:array{high_count:int,medium_count:int,total_alert_count:int},items:\Illuminate\Support\Collection}
      */
-    public static function buildEtaAlertMonitoringData(array $activeStatuses, int $limit = 8): array
+    public static function buildEtaAlertMonitoringData(array $activeStatuses, int $limit = 8, ?callable $scopeFilter = null): array
     {
         $cutoffHigh = self::etaHighAlertCutoff();
 
@@ -1269,6 +1270,10 @@ class Shipment extends Model
             ->whereNull('actual_arrival_date')
             ->whereNotNull('eta_date')
             ->whereIn('status_tahap', $activeStatuses);
+
+        if ($scopeFilter !== null) {
+            $scopeFilter($baseQuery);
+        }
 
         $highCount = (clone $baseQuery)->where('eta_date', '<=', $cutoffHigh)->count();
         $mediumCount = (clone $baseQuery)->where('eta_date', '>', $cutoffHigh)->count();
