@@ -262,6 +262,34 @@ class DocumentBC20Service
                 }
             }
 
+            if ($lartasFlag === 'Y') {
+                $normalizedHeaderDocs = self::normalizeDocumentsForColumn33($data['dokumen'] ?? []);
+                $alreadyHasLartasLink = collect($barangDocs)->contains(function ($bd) use ($normalizedHeaderDocs) {
+                    $kode = trim((string) ($bd['kodeDokumen'] ?? ''));
+                    if ($kode === '') {
+                        $seriDoc = (int) ($bd['seriDokumen'] ?? 0);
+                        $matchedDoc = collect($normalizedHeaderDocs)->firstWhere('seriDokumen', $seriDoc);
+                        $kode = $matchedDoc['kodeDokumen'] ?? '';
+                    }
+                    return in_array($kode, self::LARTAS_DOC_CODES, true);
+                });
+                if (!$alreadyHasLartasLink) {
+                    foreach ($normalizedHeaderDocs as $nd) {
+                        if (in_array($nd['kodeDokumen'], self::LARTAS_DOC_CODES, true)) {
+                            $barangDocs[] = [
+                                'seriDokumen' => (int) $nd['seriDokumen'],
+                                'seriIzin' => count($barangDocs) + 1,
+                                'seriBarang' => $seri,
+                                'kodeDokumen' => $nd['kodeDokumen'],
+                                'nomorDokumen' => $nd['nomorDokumen'],
+                                'tanggalDokumen' => $nd['tanggalDokumen'],
+                            ];
+                            break;
+                        }
+                    }
+                }
+            }
+
             $formattedBarang[] = [
                 'seriBarang' => $seri,
                 'groupBarang' => (int) ($item['group'] ?? ($item['groupBarang'] ?? 1)),
@@ -1101,61 +1129,78 @@ class DocumentBC20Service
 
         $originCountry = strtoupper(trim((string) ($item['negara_asal'] ?? ($item['kodeNegaraAsal'] ?? ''))));
 
-        // 1. Jika item sudah punya dokumen tertaut eksplisit (barangDokumen), prioritaskan dokumen item tsb dulu
+        // 1. Deteksi baris Fasilitas & No. Urut (prioritas dokumen tertaut barangDokumen -> header HANYA jika item belum menautkan barangDokumen eksplisit -> fasilitas BM/basis HS)
+        $facilityLine = null;
         if ($linkedSeris !== []) {
             foreach ($normalizedDocs as $nd) {
                 if (in_array($nd['kodeDokumen'], ['861', '860'], true) && in_array($nd['seriDokumen'], $linkedSeris, true)) {
                     $scheme = self::detectColumn33Scheme($nd, $originCountry, $item);
-                    return self::formatColumn33ByScheme($scheme, $nd);
+                    $facilityLine = self::formatColumn33ByScheme($scheme, $nd);
+                    break;
                 }
             }
-            foreach ($normalizedDocs as $nd) {
-                if ($nd['kodeDokumen'] === '911' && in_array($nd['seriDokumen'], $linkedSeris, true)) {
-                    return self::formatColumn33ByScheme('SK_911', $nd);
+            if ($facilityLine === null) {
+                foreach ($normalizedDocs as $nd) {
+                    if ($nd['kodeDokumen'] === '911' && in_array($nd['seriDokumen'], $linkedSeris, true)) {
+                        $facilityLine = self::formatColumn33ByScheme('SK_911', $nd);
+                        break;
+                    }
                 }
             }
+        } else {
+            $skaDoc = self::findFormEDocument($dokumenList, $linkedDocs);
+            if ($skaDoc !== null) {
+                $scheme = self::detectColumn33Scheme($skaDoc, $originCountry, $item);
+                $facilityLine = self::formatColumn33ByScheme($scheme, $skaDoc);
+            }
+            if ($facilityLine === null) {
+                foreach ($normalizedDocs as $nd) {
+                    if ($nd['kodeDokumen'] === '911') {
+                        $facilityLine = self::formatColumn33ByScheme('SK_911', $nd);
+                        break;
+                    }
+                }
+            }
+        }
+
+        if ($facilityLine === null) {
+            $tarifs = collect($item['barangTarif'] ?? [])->keyBy('kodeJenisPungutan');
+            $bmFas = (string) ($item['kodeFasilitasBm'] ?? ($item['kode_fasilitas_bm'] ?? ($tarifs->get('BM')['kodeFasilitasTarif'] ?? '1')));
+            $hsBasis = strtolower((string) ($item['hs_legal_basis'] ?? ($item['hs_info'] ?? '')));
+            if ($bmFas === '4' || str_contains($hsBasis, 'acfta') || str_contains($hsBasis, 'atiga') || str_contains($hsBasis, 'akfta') || str_contains($hsBasis, 'ijepa') || str_contains($hsBasis, 'rcep') || str_contains($hsBasis, 'kite')) {
+                $scheme = self::detectColumn33Scheme(null, $originCountry, $item);
+                $facilityLine = self::formatColumn33ByScheme($scheme, null);
+            }
+        }
+
+        // 2. Deteksi baris Persyaratan Lartas & No. Urut (dari barangDokumen tertaut maupun status Lartas item)
+        $requirementLines = [];
+        if ($linkedSeris !== []) {
             foreach ($normalizedDocs as $nd) {
                 if (in_array($nd['kodeDokumen'], self::LARTAS_DOC_CODES, true) && in_array($nd['seriDokumen'], $linkedSeris, true)) {
-                    return self::formatColumn33ByScheme('LARTAS', $nd);
+                    $requirementLines[] = self::formatColumn33ByScheme('LARTAS', $nd);
                 }
             }
         }
 
-        // 2. Fallback ke dokumen SKA/COO (861/860) di header apabila tidak bentrok dengan dokumen item
-        $skaDoc = self::findFormEDocument($dokumenList, $linkedDocs);
-        if ($skaDoc !== null) {
-            $scheme = self::detectColumn33Scheme($skaDoc, $originCountry, $item);
-            return self::formatColumn33ByScheme($scheme, $skaDoc);
-        }
-
-        // 3. Fallback ke SK Fasilitas (911) di header jika tersedia
-        foreach ($normalizedDocs as $nd) {
-            if ($nd['kodeDokumen'] === '911') {
-                return self::formatColumn33ByScheme('SK_911', $nd);
-            }
-        }
-
-        // 4. Cek fasilitas tarif BM (4 = Bebas / Preferensi, 5 = Dibebaskan) atau hint legal basis HS
-        $tarifs = collect($item['barangTarif'] ?? [])->keyBy('kodeJenisPungutan');
-        $bmFas = (string) ($item['kodeFasilitasBm'] ?? ($item['kode_fasilitas_bm'] ?? ($tarifs->get('BM')['kodeFasilitasTarif'] ?? '1')));
-        $hsBasis = strtolower((string) ($item['hs_legal_basis'] ?? ($item['hs_info'] ?? '')));
-        if ($bmFas === '4' || str_contains($hsBasis, 'acfta') || str_contains($hsBasis, 'atiga') || str_contains($hsBasis, 'akfta') || str_contains($hsBasis, 'ijepa') || str_contains($hsBasis, 'rcep') || str_contains($hsBasis, 'kite')) {
-            $scheme = self::detectColumn33Scheme(null, $originCountry, $item);
-            return self::formatColumn33ByScheme($scheme, null);
-        }
-
-        // 5. Cek status Lartas item & dokumen perizinan K/L
         $lartasFlag = strtoupper(trim((string) ($item['pernyataanLartas'] ?? ($item['pernyataan_lartas'] ?? 'T'))));
         $isLartas = in_array($lartasFlag, ['Y', 'YA', 'LARTAS', '1', 'TRUE'], true) || !empty($item['is_lartas']);
-        if ($isLartas) {
+        if ($requirementLines === [] && $isLartas) {
             foreach ($normalizedDocs as $nd) {
                 if (in_array($nd['kodeDokumen'], self::LARTAS_DOC_CODES, true)) {
-                    return self::formatColumn33ByScheme('LARTAS', $nd);
+                    $requirementLines[] = self::formatColumn33ByScheme('LARTAS', $nd);
                 }
             }
-            return self::formatColumn33ByScheme('LARTAS', null);
+            if ($requirementLines === []) {
+                $requirementLines[] = self::formatColumn33ByScheme('LARTAS', null);
+            }
         }
 
-        return '-';
+        $lines = array_values(array_unique(array_filter(array_merge(
+            $facilityLine !== null ? [$facilityLine] : [],
+            $requirementLines
+        ), fn ($l) => trim((string) $l) !== '' && trim((string) $l) !== '-')));
+
+        return $lines !== [] ? implode("\n", $lines) : '-';
     }
 }

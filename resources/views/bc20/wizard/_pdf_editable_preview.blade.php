@@ -489,15 +489,21 @@
                             </div>
                         </td>
                         <td class="space-y-1">
-                            <select x-show="!isReadOnly"
-                                    :value="getKolom33Preset(item)"
-                                    @change="applyKolom33Preset(item, $event.target.value)"
-                                    aria-label="Pilih Skema Kolom 33 Preview"
-                                    class="pdf-input text-[8.5px] font-semibold bg-slate-50">
-                                <template x-for="p in kolom33Presets" :key="'prev-col33-' + idx + '-' + p.key">
-                                    <option :value="p.key" x-text="p.label"></option>
-                                </template>
-                            </select>
+                            <div x-show="!isReadOnly" class="flex items-center gap-1">
+                                <select :value="getKolom33Preset(item)"
+                                        @change="applyKolom33Preset(item, $event.target.value)"
+                                        aria-label="Pilih Skema Kolom 33 Preview"
+                                        class="pdf-input text-[8.5px] font-semibold bg-slate-50 flex-1">
+                                    <template x-for="p in kolom33Presets" :key="'prev-col33-' + idx + '-' + p.key">
+                                        <option :value="p.key" x-text="p.label"></option>
+                                    </template>
+                                </select>
+                                <button type="button"
+                                        @click="refreshAutoKolom33(item, true)"
+                                        class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[8.5px] font-bold cursor-pointer shrink-0">
+                                    Auto
+                                </button>
+                            </div>
                             <textarea rows="2" x-model="item.keterangan_fasilitas" :disabled="isReadOnly" placeholder="- FORM E / ATIGA / LARTAS / Fasilitas" class="pdf-input font-mono text-[9px] leading-tight"></textarea>
                         </td>
                         <td><input type="text" x-model="item.negara_asal" :disabled="isReadOnly" class="pdf-input font-mono uppercase text-center" maxlength="2"></td>
@@ -505,7 +511,18 @@
                         <td><input type="text" x-model="item.satuan" :disabled="isReadOnly" class="pdf-input font-mono uppercase text-center"></td>
                         <td><input type="number" step="any" x-model.number="item.netto" :disabled="isReadOnly" class="pdf-input font-mono text-right"></td>
                         <td><input type="number" step="any" x-model.number="item.fob" @input="recalculatePungutan(false)" :disabled="isReadOnly" class="pdf-input font-mono text-right"></td>
-                        <td><input type="number" step="any" x-model.number="item.tarif_bm" @input="recalculatePungutan(false)" :disabled="isReadOnly" class="pdf-input font-mono text-right"></td>
+                        <td class="space-y-1">
+                            <input type="number" step="any" x-model.number="item.tarif_bm" @input="recalculatePungutan(false)" :disabled="isReadOnly" aria-label="Tarif BM Preview" class="pdf-input font-mono text-right">
+                            <select x-show="!isReadOnly"
+                                    x-model="item.kode_fasilitas_bm"
+                                    @change="onBmFacilityChange(item); recalculatePungutan(false)"
+                                    aria-label="Fasilitas BM Preview"
+                                    class="pdf-input text-[8.5px] font-semibold bg-slate-50">
+                                @foreach($refOptions['fasilitas_tarif'] as $fCode => $fLabel)
+                                    <option value="{{ $fCode }}">{{ $fLabel }}</option>
+                                @endforeach
+                            </select>
+                        </td>
                         <td><input type="number" step="any" x-model.number="item.tarif_ppn" @input="recalculatePungutan(false)" :disabled="isReadOnly" class="pdf-input font-mono text-right"></td>
                         <td><input type="number" step="any" x-model.number="item.tarif_pph" @input="recalculatePungutan(false)" :disabled="isReadOnly" class="pdf-input font-mono text-right"></td>
                         <td x-show="!isReadOnly" class="text-center">

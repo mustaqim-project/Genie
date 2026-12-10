@@ -502,4 +502,138 @@ class EditablePdfPreviewAndAutoDoTest extends TestCase
             ->assertSee('applyKolom33Preset(barangForm, $event.target.value)', false)
             ->assertSee('applyKolom33Preset(item, $event.target.value)', false);
     }
+
+    public function test_combined_facility_and_lartas_requirements_with_manual_bm_and_col33_override(): void
+    {
+        $dokumenList = [
+            ['seriDokumen' => 1, 'kodeDokumen' => '380', 'nomorDokumen' => 'INV-2026-88', 'tanggalDokumen' => '2026-12-01'],
+            ['seriDokumen' => 2, 'kodeDokumen' => '705', 'nomorDokumen' => 'BL-2026-88', 'tanggalDokumen' => '2026-12-01'],
+            ['seriDokumen' => 3, 'kodeDokumen' => '861', 'nomorDokumen' => 'E26009911', 'tanggalDokumen' => '2026-12-02'],
+            ['seriDokumen' => 4, 'kodeDokumen' => '853', 'nomorDokumen' => 'LS-KMD-4455', 'tanggalDokumen' => '2026-12-02'],
+        ];
+
+        $payload = \App\Services\Ceisa\DocumentBC20Service::buildPayload([
+            'nomor_aju' => '00002001062020261210000077',
+            'kode_kantor' => '040300',
+            'supplier_negara' => 'CN',
+            'ndbm_kurs' => 16000,
+            'fob' => 1000,
+            'dokumen' => $dokumenList,
+            'barang' => [
+                [
+                    'hs_code' => '72104919',
+                    'uraian' => 'GALVANIZED STEEL SHEET',
+                    'negara_asal' => 'CN',
+                    'pernyataan_lartas' => 'LARTAS',
+                    'jumlah' => 10,
+                    'satuan' => 'TNE',
+                    'netto' => 1000,
+                    'fob' => 1000,
+                    'tarif_bm' => 12.5,
+                    'kode_fasilitas_bm' => '4',
+                    'barang_dokumen' => [['seriDokumen' => 3], ['seriDokumen' => 4]],
+                ],
+            ],
+        ]);
+
+        $expectedCol33 = "- PREFERENSI TARIF IMPORTASI ASEAN-CHINA (ACFTA) - FORM E NO. E26009911 (3)\n- WAJIB PEMENUHAN LARTAS - DOK 853 NO. LS-KMD-4455 (4)";
+        $this->assertSame($expectedCol33, $payload['barang'][0]['keteranganFasilitas']);
+        $linkedSeris = collect($payload['barang'][0]['barangDokumen'])->pluck('seriDokumen')->all();
+        $this->assertContains(3, $linkedSeris);
+        $this->assertContains(4, $linkedSeris);
+
+        $shipment = Shipment::create([
+            'project_no' => 'PRJ-BM-COL33-01',
+            'type' => 'IMPORT',
+            'status_tahap' => 'DRAFT_REVIEW',
+            'client_id' => $this->client->id,
+            'shipping_vendor_id' => $this->vendor->id,
+            'nomor_bl_awb' => 'BL-2026-88',
+        ]);
+
+        $bc20 = CeisaDocument::create([
+            'client_id' => $this->client->id,
+            'shipment_id' => $shipment->id,
+            'document_type' => 'BC20',
+            'nomor_aju' => '00002001062020261210000077',
+            'status' => 'DRAFT',
+            'raw_payload' => $payload,
+        ]);
+
+        // Edit page exposes inline BM %, Fasilitas BM, Lartas & Kolom 33 editors + Preview controls
+        $this->actingAs($this->admin)
+            ->get(route('bc20.edit', $bc20->id))
+            ->assertOk()
+            ->assertSee('x-model.number="w.barang[item._origIdx].tarif_bm"', false)
+            ->assertSee('x-model="w.barang[item._origIdx].kode_fasilitas_bm"', false)
+            ->assertSee('x-model="w.barang[item._origIdx].pernyataan_lartas"', false)
+            ->assertSee('x-model.number="item.tarif_bm"', false)
+            ->assertSee('x-model="item.kode_fasilitas_bm"', false);
+
+        // Save manual override for BM (tarif + fasilitas '1' Dibayar) and manual Column 33 text
+        $wizardPayload = [
+            'header' => ['kode_kantor' => '040300', 'pelabuhan_bongkar' => 'IDTPP'],
+            'entitas' => [
+                'importir_nama' => 'PT Test',
+                'importir_npwp' => '012345678901234',
+                'supplier_nama' => 'China Mill',
+                'supplier_negara' => 'CN',
+            ],
+            'pengangkut' => [
+                'nama_sarana_pengangkut' => 'MV OVERRIDE',
+                'nomor_voyage' => 'V.10',
+                'pelabuhan_muat' => 'CNSHA',
+                'pelabuhan_bongkar' => 'IDTPP',
+            ],
+            'transaksi' => [
+                'kode_valuta' => 'USD',
+                'ndbm_kurs' => 16000,
+                'fob' => 1000,
+                'freight' => 0,
+                'asuransi' => 0,
+                'bruto' => 1100,
+                'netto' => 1000,
+            ],
+            'dokumen' => $dokumenList,
+            'kemasan' => [['kodeJenisKemasan' => 'PK', 'jumlahKemasan' => 10, 'merkKemasan' => '-']],
+            'kontainer' => [['nomorKontainer' => 'CNTU1234567', 'kodeUkuranKontainer' => '20', 'kodeJenisKontainer' => '8']],
+            'barang' => [[
+                'seri' => 1,
+                'hs_code' => '72104919',
+                'uraian' => 'GALVANIZED STEEL SHEET',
+                'negara_asal' => 'CN',
+                'pernyataan_lartas' => 'LARTAS',
+                'jumlah' => 10,
+                'satuan' => 'TNE',
+                'jumlah_kemasan' => 10,
+                'kemasan' => 'PK',
+                'netto' => 1000,
+                'bruto' => 1100,
+                'fob' => 1000,
+                'tarif_bm' => 15.0,
+                'tarif_ppn' => 11.0,
+                'tarif_pph' => 2.5,
+                'kode_fasilitas_bm' => '1',
+                'kode_fasilitas_ppn' => '1',
+                'kode_fasilitas_pph' => '1',
+                'barang_dokumen' => [['seriDokumen' => 4]],
+                'keterangan_fasilitas' => '- EDIT MANUAL PERSYARATAN LS NO. LS-KMD-4455 (4)',
+            ]],
+        ];
+
+        $this->actingAs($this->admin)
+            ->putJson(route('bc20.update', $bc20->id), [
+                'wizard_payload' => json_encode($wizardPayload),
+            ])
+            ->assertOk()
+            ->assertJsonPath('success', true);
+
+        $bc20->refresh();
+        $savedItem = $bc20->raw_payload['barang'][0];
+        $this->assertSame('- EDIT MANUAL PERSYARATAN LS NO. LS-KMD-4455 (4)', $savedItem['keteranganFasilitas']);
+        $this->assertSame(15.0, (float) $savedItem['barangTarif'][0]['tarif']);
+        $this->assertSame('1', (string) $savedItem['barangTarif'][0]['kodeFasilitasTarif']);
+        // 15% * (1000 * 16000) = 2,400,000
+        $this->assertEquals(2400000.0, (float) $bc20->raw_payload['pungutan']['BM']['dibayar']);
+    }
 }

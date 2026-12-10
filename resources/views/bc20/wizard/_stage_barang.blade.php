@@ -195,9 +195,14 @@
                             </button>
                         </td>
                         <td class="px-3 py-3 text-center">
-                            <span class="px-2 py-0.5 rounded-md text-[11px] font-bold"
-                                  :class="item.pernyataan_lartas === 'LARTAS' ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300' : 'bg-teal-50 text-teal-800 dark:bg-teal-950/40 dark:text-teal-300 border border-teal-200 dark:border-teal-800'"
-                                  x-text="item.pernyataan_lartas || 'NON'"></span>
+                            <select x-model="w.barang[item._origIdx].pernyataan_lartas"
+                                    @change="refreshAutoKolom33(w.barang[item._origIdx])"
+                                    aria-label="Status Persyaratan Lartas"
+                                    :class="item.pernyataan_lartas === 'LARTAS' ? 'bg-amber-100 text-amber-800 border-amber-300 dark:bg-amber-950/60 dark:text-amber-300' : 'bg-teal-50 text-teal-800 border-teal-200 dark:bg-teal-950/40 dark:text-teal-300 dark:border-teal-800'"
+                                    class="px-2 py-1 rounded-md border text-[11px] font-bold cursor-pointer focus:outline-none focus:ring-1 focus:ring-[#0284c7]">
+                                <option value="NON">NON</option>
+                                <option value="LARTAS">LARTAS</option>
+                            </select>
                         </td>
                         <td class="px-3 py-3">
                             <div class="font-semibold text-slate-900 dark:text-white uppercase" x-text="item.uraian"></div>
@@ -215,20 +220,28 @@
                                 </button>
                             </div>
                         </td>
-                        <td class="px-3 py-3 min-w-[235px] space-y-1">
-                            <select :value="getKolom33Preset(w.barang[item._origIdx])"
-                                    @change="applyKolom33Preset(w.barang[item._origIdx], $event.target.value)"
-                                    aria-label="Pilih Skema Fasilitas Kolom 33"
-                                    class="w-full px-2 py-1 rounded-md border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-[#1C1C1E] text-slate-700 dark:text-slate-200 text-[10px] font-semibold focus:outline-none focus:ring-1 focus:ring-[#0284c7]">
-                                <template x-for="p in kolom33Presets" :key="'tbl-col33-' + p.key">
-                                    <option :value="p.key" x-text="p.label"></option>
-                                </template>
-                            </select>
-                            <input type="text"
-                                   x-model="w.barang[item._origIdx].keterangan_fasilitas"
-                                   placeholder="- PREFERENSI TARIF ... / Form E / Lartas"
-                                   aria-label="Keterangan Kolom 33 Form E / Fasilitas"
-                                   class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-800 dark:text-slate-100 text-[11px] font-mono focus:outline-none focus:ring-2 focus:ring-[#0284c7]/30 focus:border-[#0284c7]">
+                        <td class="px-3 py-3 min-w-[260px] space-y-1">
+                            <div class="flex items-center gap-1">
+                                <select :value="getKolom33Preset(w.barang[item._origIdx])"
+                                        @change="applyKolom33Preset(w.barang[item._origIdx], $event.target.value)"
+                                        aria-label="Pilih Skema Fasilitas Kolom 33"
+                                        class="flex-1 px-2 py-1 rounded-md border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-[#1C1C1E] text-slate-700 dark:text-slate-200 text-[10px] font-semibold focus:outline-none focus:ring-1 focus:ring-[#0284c7]">
+                                    <template x-for="p in kolom33Presets" :key="'tbl-col33-' + p.key">
+                                        <option :value="p.key" x-text="p.label"></option>
+                                    </template>
+                                </select>
+                                <button type="button"
+                                        @click="refreshAutoKolom33(w.barang[item._origIdx], true)"
+                                        title="Auto-Deteksi Fasilitas, Persyaratan & No. Urut"
+                                        class="px-2 py-1 rounded-md bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold cursor-pointer shrink-0">
+                                    Auto
+                                </button>
+                            </div>
+                            <textarea rows="2"
+                                      x-model="w.barang[item._origIdx].keterangan_fasilitas"
+                                      placeholder="- Fasilitas & No. Urut / Persyaratan Lartas & No. Urut"
+                                      aria-label="Keterangan Kolom 33 Form E / Fasilitas"
+                                      class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-800 dark:text-slate-100 text-[11px] font-mono leading-snug focus:outline-none focus:ring-2 focus:ring-[#0284c7]/30 focus:border-[#0284c7]"></textarea>
                         </td>
                         <td class="px-3 py-3 text-center text-slate-500 font-mono text-[11px]" x-text="item.spesifikasi || '-'"></td>
                         <td class="px-3 py-3 text-right font-mono font-bold tabular-nums text-slate-900 dark:text-white" x-text="formatDecimal(item.fob)"></td>
@@ -259,10 +272,24 @@
                         <td class="px-3 py-3 text-center">
                             <span class="px-2 py-0.5 rounded-md bg-sky-50 dark:bg-sky-950/50 text-[#0284c7] font-mono font-bold text-[11px]" x-text="(item.tarif_pph ?? 2.5) + '%'"></span>
                         </td>
-                        <td class="px-3 py-3 text-center">
-                            <div>
-                                <span class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-white/10 font-mono font-bold text-[11px]" x-text="(item.tarif_bm ?? 0) + '%'"></span>
-                                <div class="text-[11px] text-slate-400 mt-0.5 font-mono">Data INSW</div>
+                        <td class="px-3 py-3 text-center min-w-[120px]">
+                            <div class="space-y-1">
+                                <div class="inline-flex items-center gap-1">
+                                    <input type="number" step="any" min="0"
+                                           x-model.number="w.barang[item._origIdx].tarif_bm"
+                                           @input="recalculatePungutan(false)"
+                                           aria-label="Tarif BM (%)"
+                                           class="w-16 px-2 py-1 rounded-lg border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white font-mono font-bold text-[11px] text-right focus:outline-none focus:ring-2 focus:ring-[#0284c7]/30 focus:border-[#0284c7]">
+                                    <span class="text-[11px] font-mono text-slate-500">%</span>
+                                </div>
+                                <select x-model="w.barang[item._origIdx].kode_fasilitas_bm"
+                                        @change="onBmFacilityChange(w.barang[item._origIdx]); recalculatePungutan(false)"
+                                        aria-label="Kode Fasilitas Tarif BM"
+                                        class="w-full px-1.5 py-0.5 rounded-md border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-[#1C1C1E] text-slate-600 dark:text-slate-300 text-[10px] font-semibold">
+                                    @foreach($refOptions['fasilitas_tarif'] as $fCode => $fLabel)
+                                        <option value="{{ $fCode }}">{{ $fLabel }}</option>
+                                    @endforeach
+                                </select>
                             </div>
                         </td>
                         <td class="px-3 py-3 text-center whitespace-nowrap sticky right-0 z-10 bg-white/95 dark:bg-[#1C1C1E]/95 backdrop-blur-xs border-l border-black/[0.06] dark:border-white/[0.08] shadow-[-6px_0_12px_rgba(0,0,0,0.06)]">
@@ -536,7 +563,7 @@
                 <div>
                     <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Status Lartas &amp; Negara Asal</label>
                     <div class="grid grid-cols-2 gap-1.5">
-                        <select x-model="barangForm.pernyataan_lartas" class="px-2 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white">
+                        <select x-model="barangForm.pernyataan_lartas" @change="refreshAutoKolom33(barangForm)" class="px-2 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white">
                             <option value="NON">NON</option>
                             <option value="LARTAS">LARTAS</option>
                         </select>
@@ -609,10 +636,13 @@
 
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs pt-2 border-t border-black/[0.06] dark:border-white/[0.06]">
                 <div class="p-3 rounded-xl bg-slate-50 dark:bg-white/[0.04] space-y-2">
-                    <label class="block font-bold text-slate-700 dark:text-slate-200">BM (%)</label>
+                    <div class="flex items-center justify-between">
+                        <label class="block font-bold text-slate-700 dark:text-slate-200">BM (%)</label>
+                        <button type="button" @click="lookupHsForModal()" class="text-[10px] font-semibold text-[#0284c7] hover:underline cursor-pointer">Auto BTKI</button>
+                    </div>
                     <div class="grid grid-cols-2 gap-1.5">
-                        <input type="number" step="0.1" x-model.number="barangForm.tarif_bm" class="px-2 py-1.5 rounded-lg border border-slate-200 dark:border-white/15 bg-white dark:bg-[#1C1C1E] dark:text-white font-mono">
-                        <select x-model="barangForm.kode_fasilitas_bm" class="px-2 py-1.5 rounded-lg border border-slate-200 dark:border-white/15 bg-white dark:bg-[#1C1C1E] dark:text-white text-[11px]">
+                        <input type="number" step="0.1" x-model.number="barangForm.tarif_bm" @input="recalculatePungutan(false)" class="px-2 py-1.5 rounded-lg border border-slate-200 dark:border-white/15 bg-white dark:bg-[#1C1C1E] dark:text-white font-mono">
+                        <select x-model="barangForm.kode_fasilitas_bm" @change="onBmFacilityChange(barangForm); recalculatePungutan(false)" class="px-2 py-1.5 rounded-lg border border-slate-200 dark:border-white/15 bg-white dark:bg-[#1C1C1E] dark:text-white text-[11px]">
                             @foreach($refOptions['fasilitas_tarif'] as $fCode => $fLabel)
                                 <option value="{{ $fCode }}">{{ $fLabel }}</option>
                             @endforeach

@@ -442,45 +442,74 @@ window.bc20WizardManager = function bc20WizardManager() {
                 return this.formatKolom33ByScheme(upper, skaDoc);
             }
 
-            // Auto-deteksi prioritas 1: dokumen tertaut eksplisit pada item (861/860 -> 911 -> Lartas)
-            const linkedSka = this.findDocForKolom33(linkedDocs, ['861', '860'], false);
-            if (linkedSka) {
-                return this.formatKolom33ByScheme(this.detectKolom33Scheme(linkedSka, origin, item), linkedSka);
+            // Auto-deteksi prioritas 1: kumpulkan baris Fasilitas & No. Urut + Persyaratan Lartas & No. Urut
+            const docs = this.normalizeDokumenForKolom33();
+            const linkedSeris = (Array.isArray(linkedDocs) ? linkedDocs : [])
+                .map(d => Number(d?.seriDokumen ?? d))
+                .filter(n => n > 0);
+
+            let facilityLine = '';
+            if (linkedSeris.length > 0) {
+                const linkedSka = this.findDocForKolom33(linkedDocs, ['861', '860'], false);
+                if (linkedSka) {
+                    facilityLine = this.formatKolom33ByScheme(this.detectKolom33Scheme(linkedSka, origin, item), linkedSka);
+                } else {
+                    const linked911 = this.findDocForKolom33(linkedDocs, ['911'], false);
+                    if (linked911) {
+                        facilityLine = this.formatKolom33ByScheme('SK_911', linked911);
+                    }
+                }
+            } else {
+                const headerSka = this.findDocForKolom33(linkedDocs, ['861', '860'], true);
+                if (headerSka) {
+                    facilityLine = this.formatKolom33ByScheme(this.detectKolom33Scheme(headerSka, origin, item), headerSka);
+                } else {
+                    const header911 = this.findDocForKolom33([], ['911'], true);
+                    if (header911) {
+                        facilityLine = this.formatKolom33ByScheme('SK_911', header911);
+                    }
+                }
             }
-            const linked911 = this.findDocForKolom33(linkedDocs, ['911'], false);
-            if (linked911) {
-                return this.formatKolom33ByScheme('SK_911', linked911);
-            }
-            const linkedLartas = this.findDocForKolom33(linkedDocs, this.lartasDocCodes, false);
-            if (linkedLartas) {
-                return this.formatKolom33ByScheme('LARTAS', linkedLartas);
+            if (!facilityLine && String(item?.kode_fasilitas_bm || '1') === '4') {
+                facilityLine = this.formatKolom33ByScheme(this.detectKolom33Scheme(null, origin, item), null);
             }
 
-            // Auto-deteksi prioritas 2: dokumen SKA/COO (861/860) atau SK (911) header
-            const headerSka = this.findDocForKolom33(linkedDocs, ['861', '860'], true);
-            if (headerSka) {
-                return this.formatKolom33ByScheme(this.detectKolom33Scheme(headerSka, origin, item), headerSka);
+            const requirementLines = [];
+            if (linkedSeris.length > 0) {
+                docs.filter(d => this.lartasDocCodes.includes(d.kodeDokumen) && linkedSeris.includes(d.seriDokumen))
+                    .forEach((d) => requirementLines.push(this.formatKolom33ByScheme('LARTAS', d)));
             }
-            const header911 = this.findDocForKolom33([], ['911'], true);
-            if (header911) {
-                return this.formatKolom33ByScheme('SK_911', header911);
+            if (requirementLines.length === 0 && String(item?.pernyataan_lartas || 'NON').toUpperCase() === 'LARTAS') {
+                const headerLartasDocs = docs.filter(d => this.lartasDocCodes.includes(d.kodeDokumen));
+                if (headerLartasDocs.length > 0) {
+                    headerLartasDocs.forEach((d) => requirementLines.push(this.formatKolom33ByScheme('LARTAS', d)));
+                } else {
+                    requirementLines.push(this.formatKolom33ByScheme('LARTAS', null));
+                }
             }
 
-            // Auto-deteksi prioritas 3: kode fasilitas BM atau Lartas
-            if (String(item?.kode_fasilitas_bm || '1') === '4') {
-                return this.formatKolom33ByScheme(this.detectKolom33Scheme(null, origin, item), null);
-            }
-            if (String(item?.pernyataan_lartas || 'NON').toUpperCase() === 'LARTAS') {
-                const headerLartas = this.findDocForKolom33([], this.lartasDocCodes, true);
-                return this.formatKolom33ByScheme('LARTAS', headerLartas);
-            }
-            return '-';
+            const combined = Array.from(new Set(
+                [facilityLine, ...requirementLines].map(v => String(v || '').trim()).filter(v => v !== '' && v !== '-')
+            ));
+            return combined.length > 0 ? combined.join('\n') : '-';
         },
 
         getKolom33Preset(item = {}) {
             const val = String(item?.keterangan_fasilitas || '').trim();
-            const upper = val.toUpperCase();
             if (val === '' || val === '-') return 'NONE';
+            const lines = val.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+            const firstUpper = (lines[0] || '').toUpperCase();
+            if (lines.length > 1) {
+                const allKnownAuto = lines.every(l => {
+                    const u = l.toUpperCase();
+                    return u.startsWith('- PREFERENSI TARIF IMPORTASI')
+                        || u.startsWith('- FASILITAS KITE PEMBEBASAN')
+                        || u.startsWith('- FASILITAS PEMBEBASAN / KERINGANAN')
+                        || u.startsWith('- WAJIB PEMENUHAN LARTAS');
+                });
+                if (!allKnownAuto) return 'CUSTOM';
+            }
+            const upper = firstUpper;
             if (upper.startsWith('- PREFERENSI TARIF IMPORTASI ASEAN-CHINA (ACFTA)')) return 'ACFTA';
             if (upper.startsWith('- PREFERENSI TARIF IMPORTASI ASEAN (ATIGA)')) return 'ATIGA';
             if (upper.startsWith('- PREFERENSI TARIF IMPORTASI ASEAN-KOREA (AKFTA)')) return 'AKFTA';
@@ -494,6 +523,23 @@ window.bc20WizardManager = function bc20WizardManager() {
             if (upper.startsWith('- FASILITAS PEMBEBASAN / KERINGANAN')) return 'SK_911';
             if (upper.startsWith('- WAJIB PEMENUHAN LARTAS')) return 'LARTAS';
             return 'CUSTOM';
+        },
+
+        isAutoKolom33Editable(item) {
+            const cur = String(item?.keterangan_fasilitas || '').trim();
+            return cur === '' || cur === '-' || this.getKolom33Preset(item) !== 'CUSTOM';
+        },
+
+        refreshAutoKolom33(item, force = false) {
+            if (!item) return;
+            if (force || this.isAutoKolom33Editable(item)) {
+                item.keterangan_fasilitas = this.buildDefaultKolom33(item, 'AUTO');
+            }
+        },
+
+        onBmFacilityChange(item) {
+            if (!item) return;
+            this.refreshAutoKolom33(item);
         },
 
         applyKolom33Preset(targetItem, presetKey) {
@@ -1711,7 +1757,11 @@ window.bc20WizardManager = function bc20WizardManager() {
                     nomorDokumen: doc.nomorDokumen || '',
                     tanggalDokumen: doc.tanggalDokumen || ''
                 });
+                if (this.lartasDocCodes.includes(String(doc.kodeDokumen || '').trim())) {
+                    this.barangForm.pernyataan_lartas = 'LARTAS';
+                }
             }
+            this.refreshAutoKolom33(this.barangForm);
         },
         isBarangDocLinked(seriDokumen) {
             if (!Array.isArray(this.barangForm?.barang_dokumen)) return false;
@@ -1770,6 +1820,7 @@ window.bc20WizardManager = function bc20WizardManager() {
                         if (d.pph !== undefined) this.barangForm.tarif_pph = parseFloat(d.pph);
                         this.barangForm.pernyataan_lartas = (d.has_lartas || d.is_lartas) ? 'LARTAS' : 'NON';
                         this.barangForm.hs_info = 'BTKI: BM ' + (d.bm ?? 0) + '%, PPN ' + (d.ppn ?? 11) + '%, PPh ' + (d.pph ?? 2.5) + '% - ' + (d.lartas || 'Non-Lartas');
+                        this.refreshAutoKolom33(this.barangForm);
                         this.showToast('Tarif BTKI ' + (d.code || hs) + ' dimuat.');
                     } else {
                         this.showToast('Pos tarif tidak ditemukan di database BTKI.', 'warning');
@@ -1810,6 +1861,7 @@ window.bc20WizardManager = function bc20WizardManager() {
             if (item.duty_pph !== undefined) this.barangForm.tarif_pph = parseFloat(item.duty_pph || 2.5);
             this.barangForm.pernyataan_lartas = item.has_lartas ? 'LARTAS' : 'NON';
             this.barangForm.hs_info = 'BTKI ' + this.barangForm.hs_code + ': ' + (item.description || '').slice(0, 70);
+            this.refreshAutoKolom33(this.barangForm);
             this.modalHsOpen = false;
             this.showToast('HS Code ' + this.barangForm.hs_code + ' dipilih.');
         },
@@ -1860,6 +1912,7 @@ window.bc20WizardManager = function bc20WizardManager() {
             if (item.duty_pph !== undefined) this.w.barang[idx].tarif_pph = parseFloat(item.duty_pph || 2.5);
             this.w.barang[idx].pernyataan_lartas = item.has_lartas ? 'LARTAS' : 'NON';
             this.w.barang[idx].hs_info = item.description || '';
+            this.refreshAutoKolom33(this.w.barang[idx]);
             this.recalculatePungutan(false);
             this.closeInlineHsEditor();
             this.showToast('HS Code Seri #' + (idx + 1) + ' diperbarui ke ' + code + '.');
@@ -1884,6 +1937,7 @@ window.bc20WizardManager = function bc20WizardManager() {
                         if (d.pph !== undefined) this.w.barang[idx].tarif_pph = parseFloat(d.pph);
                         this.w.barang[idx].pernyataan_lartas = (d.has_lartas || d.is_lartas) ? 'LARTAS' : 'NON';
                         if (d.desc) this.w.barang[idx].hs_info = d.desc;
+                        this.refreshAutoKolom33(this.w.barang[idx]);
                     }
                 }
             } catch (e) {}
@@ -1909,6 +1963,7 @@ window.bc20WizardManager = function bc20WizardManager() {
                                     if (d.pph !== undefined) this.w.barang[i].tarif_pph = parseFloat(d.pph);
                                     this.w.barang[i].pernyataan_lartas = (d.has_lartas || d.is_lartas) ? 'LARTAS' : 'NON';
                                     if (d.desc) this.w.barang[i].hs_info = d.desc;
+                                    this.refreshAutoKolom33(this.w.barang[i]);
                                     synced++;
                                 }
                             }

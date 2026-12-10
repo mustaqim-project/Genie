@@ -227,7 +227,7 @@ if (!window.createProjectModalManagerRegistered) {
                 }
             },
             showQuickClientModal: false,
-            quickClient: { name: '', npwp: '', nib: '', client_type: defaultType === 'EXPORT' ? 'EKSPORTIR' : 'IMPORTIR_UMUM', pic_name: '', phone: '', email: '', address: '', surat_kuasa_expired_at: new Date(Date.now() + 365 * 86400000).toISOString().slice(0, 10) },
+            quickClient: { name: '', npwp: '', nib: '', client_type: defType === 'EXPORT' ? 'EKSPORTIR' : 'IMPORTIR_UMUM', pic_name: '', phone: '', email: '', address: '', surat_kuasa_expired_at: new Date(Date.now() + 365 * 86400000).toISOString().slice(0, 10) },
             quickClientLoading: false,
             quickClientError: '',
             openQuickClient() {
