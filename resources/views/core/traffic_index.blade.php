@@ -378,21 +378,6 @@
 
                                         <div class="action-menu-divider"></div>
 
-                                        <button type="button"
-                                                onclick="openTrafficEmailModal('{{ $shp->id }}', '{{ $shp->shipment_number ?? $shp->project_no }}', '{{ addslashes($shp->vessel_name ?? '') }}', '{{ addslashes($shp->client?->email ?? '') }}')"
-                                                @click="open = false"
-                                                class="action-menu-item text-sky-600 dark:text-sky-400">
-                                            <i data-lucide="send" class="w-3.5 h-3.5 shrink-0"></i>
-                                            <span>Kirim Email ETA</span>
-                                        </button>
-                                        <a href="{{ route('emails.preview.traffic', $shp->id) }}" target="_blank" rel="noopener noreferrer"
-                                           class="action-menu-item">
-                                            <i data-lucide="eye" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
-                                            <span>Preview Email ETA</span>
-                                        </a>
-
-                                        <div class="action-menu-divider"></div>
-
                                         <div class="px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
                                             Cetak Surat Jalan
                                         </div>
@@ -1352,17 +1337,6 @@ function openPhotoInspectionModal(shipmentId, shipmentNumber, containerNo, sealN
     modal.classList.remove('hidden');
     if (window.lucide) window.lucide.createIcons();
 }
-
-function openTrafficEmailModal(shipmentId, shipmentNumber, vesselName, clientEmail) {
-    const modal = document.getElementById('modal-send-traffic-email');
-    const form = document.getElementById('form-send-traffic-email');
-    form.action = `/core/traffic/${shipmentId}/send-eta-email`;
-    document.getElementById('traffic_email_shipment_label').value = `${shipmentNumber} (${vesselName || 'Armada Kapal/Pesawat'})`;
-    document.getElementById('traffic_email_recipient').value = clientEmail || '';
-    document.getElementById('traffic_email_preview_link').href = `/emails/preview/traffic/${shipmentId}`;
-    modal.classList.remove('hidden');
-    if (window.lucide) window.lucide.createIcons();
-}
 </script>
 
 <!-- Modal Foto Pemeriksaan Fisik SPJM & Segel Kembali -->
@@ -1415,90 +1389,6 @@ function openTrafficEmailModal(shipmentId, shipmentNumber, vesselName, clientEma
             <div class="pt-3 border-t border-black/5 flex justify-end gap-2">
                 <button type="button" onclick="document.getElementById('modal-inspection-photo').classList.add('hidden')" class="btn-apple-gray !h-9 text-[12px]">Batal</button>
                 <button type="submit" class="btn-apple-filled !h-9 text-[12px]">Simpan Foto Pemeriksaan</button>
-            </div>
-        </form>
-    </div>
-</div>
-
-<!-- Modal Kirim Email Update Posisi Kargo & ETA (Divisi Traffic) -->
-<div id="modal-send-traffic-email" class="hidden fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6">
-    <div onclick="document.getElementById('modal-send-traffic-email').classList.add('hidden')" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
-    <div class="relative z-10 w-full sm:max-w-[94vw] lg:max-w-3xl max-h-[92vh] overflow-y-auto rounded-t-[28px] sm:rounded-[24px] bg-white dark:bg-[#1C1C1E] border border-black/10 dark:border-white/10 shadow-2xl p-6 pb-24 sm:pb-6 text-[13px] space-y-4">
-        <div class="flex items-center justify-between pb-3 border-b border-black/5 dark:border-white/5">
-            <div class="flex items-center gap-2.5">
-                <div class="w-8 h-8 rounded-xl bg-sky-500/15 text-sky-600 dark:text-sky-400 flex items-center justify-center font-bold">
-                    <i data-lucide="navigation" class="w-4 h-4"></i>
-                </div>
-                <div>
-                    <h3 class="text-sm font-bold text-black dark:text-white">Kirim Email Update Status Kargo &amp; ETA</h3>
-                    <p class="text-[11px] text-black/50 dark:text-white/50 mt-0.5">Dikirim atas nama resmi Divisi Traffic &amp; Armada Lapangan</p>
-                </div>
-            </div>
-            <button type="button" onclick="document.getElementById('modal-send-traffic-email').classList.add('hidden')" class="btn-apple-gray !p-1.5 rounded-full">
-                <i data-lucide="x" class="w-4 h-4"></i>
-            </button>
-        </div>
-
-        <!-- Identitas Pengirim Resmi Divisi Traffic -->
-        <div class="p-3 rounded-2xl bg-sky-50/50 dark:bg-sky-950/20 border border-sky-200/80 dark:border-sky-900/40 text-[11px] space-y-1">
-            <div class="flex items-center justify-between">
-                <span class="font-semibold text-sky-900 dark:text-sky-300 flex items-center gap-1.5">
-                    <i data-lucide="badge-check" class="w-3.5 h-3.5 text-sky-600"></i>
-                    <span>Divisi Pengirim: <strong>Traffic &amp; Dispatch Lapangan</strong></span>
-                </span>
-                <span class="px-2 py-0.5 rounded-md font-mono text-[11px] font-bold bg-sky-200/80 dark:bg-sky-900/60 text-sky-900 dark:text-sky-200">
-                    {{ \App\Models\SystemSetting::get('email_traffic_from_address', 'traffic@agungtranssolusindo.com') }}
-                </span>
-            </div>
-            <div class="text-slate-600 dark:text-slate-300">
-                Nama Pengirim: <strong>{{ \App\Models\SystemSetting::get('email_traffic_from_name', 'PT Agung Trans Solusindo - Traffic') }}</strong> &bull; Reply-To: <span class="font-mono">{{ \App\Models\SystemSetting::get('email_traffic_reply_to', 'traffic@agungtranssolusindo.com') }}</span>
-            </div>
-        </div>
-
-        <form id="form-send-traffic-email" action="" method="POST" class="space-y-3.5">
-            @csrf
-            <div>
-                <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1 text-[11px]">Proyek / Sarana Pengangkut</label>
-                <input type="text" id="traffic_email_shipment_label" readonly class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-200 text-xs font-semibold cursor-not-allowed">
-            </div>
-
-            <div>
-                <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1 text-[11px]">Email Klien Penerima <span class="text-rose-500">*</span></label>
-                <input type="email" name="recipient_email" id="traffic_email_recipient" required placeholder="logistik@klien.com" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white font-mono text-xs focus:ring-2 focus:ring-sky-500 focus:outline-none">
-            </div>
-
-            <div>
-                <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1 text-[11px]">Format Lampiran Surat Jalan Resmi (MoM Poin 2)</label>
-                <select name="surat_jalan_template" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white text-xs focus:ring-2 focus:ring-sky-500 focus:outline-none">
-                    <option value="fcl">Template 1: Pengiriman Kontainer FCL (Pelabuhan ke Gudang Klien)</option>
-                    <option value="lcl">Template 2: Pengiriman Kargo LCL / Air Freight Parsial</option>
-                    <option value="inter_factory">Template 3: Pengeluaran Antar Pabrik KB (Kawasan Berikat)</option>
-                    <option value="empty_depo">Template 4: Pengembalian Kontainer Kosong (Empty Depo Return)</option>
-                </select>
-            </div>
-
-            <div>
-                <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1 text-[11px]">Catatan Lapangan / Update ETA (Opsional)</label>
-                <textarea name="custom_notes" rows="3" placeholder="Contoh: Kapal telah sandar di dermaga JICT 1. SPPB telah terbit dan truk standby untuk proses pengeluaran kontainer..." class="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white text-xs focus:ring-2 focus:ring-sky-500 focus:outline-none"></textarea>
-            </div>
-
-            <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200/80 dark:border-white/10 flex items-center justify-between text-[11px] text-slate-600 dark:text-slate-300">
-                <span class="flex items-center gap-1.5">
-                    <i data-lucide="file-text" class="w-3.5 h-3.5 text-rose-500"></i>
-                    <span>Lampiran: <strong>Surat Jalan PDF</strong></span>
-                </span>
-                <a id="traffic_email_preview_link" href="#" target="_blank" class="text-sky-600 dark:text-sky-400 hover:underline font-semibold flex items-center gap-1" rel="noopener noreferrer">
-                    <span>Preview Format Email</span>
-                    <i data-lucide="external-link" class="w-3 h-3"></i>
-                </a>
-            </div>
-
-            <div class="pt-3 border-t border-slate-100 dark:border-white/10 flex items-center justify-end space-x-2">
-                <button type="button" onclick="document.getElementById('modal-send-traffic-email').classList.add('hidden')" class="btn-apple-gray !h-9 text-[12px]">Batal</button>
-                <button type="submit" class="btn-apple-filled !bg-sky-600 hover:!bg-sky-700 !h-9 text-[12px] inline-flex items-center gap-1.5 text-white">
-                    <i data-lucide="send" class="w-3.5 h-3.5"></i>
-                    <span>Kirim Email Traffic Sekarang</span>
-                </button>
             </div>
         </form>
     </div>

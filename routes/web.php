@@ -616,6 +616,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/', [\App\Http\Controllers\DoWorkflowController::class, 'index'])->name('index');
         Route::post('/{id}/send-email', [\App\Http\Controllers\DoWorkflowController::class, 'sendVendorEmail'])->name('send-email');
         Route::post('/{id}/eta', [\App\Http\Controllers\DoWorkflowController::class, 'updateEta'])->name('eta.update');
+        Route::post('/{id}/eta-sync', [\App\Http\Controllers\DoWorkflowController::class, 'syncEtaFromApi'])->name('eta.sync');
         Route::post('/{id}/documents', [\App\Http\Controllers\DoWorkflowController::class, 'uploadDocument'])->name('documents.store');
         Route::get('/{id}/documents/{docId}/download', [\App\Http\Controllers\DoWorkflowController::class, 'downloadDocument'])->name('documents.download');
         Route::get('/{id}/download-all-pdf', [\App\Http\Controllers\DoWorkflowController::class, 'downloadAllPdf'])->name('download-all-pdf');

@@ -1244,7 +1244,73 @@ class Shipment extends Model
     }
 
     /**
-     * Informasi Status ETA & Kedatangan Terkini
+     * Batas tanggal akhir H-1 untuk penentuan Alert HIGH ETA & masuk To-Do List.
+     */
+    public static function etaHighAlertCutoff(?\Carbon\CarbonInterface $referenceDate = null): \Carbon\Carbon
+    {
+        $base = $referenceDate ? \Carbon\Carbon::parse($referenceDate) : now();
+
+        return $base->copy()->addDay()->endOfDay();
+    }
+
+    /**
+     * Ambil ringkasan Alert ETA 2 tipe (HIGH <= H-1, MEDIUM >= H-2) serta daftar item prioritasnya
+     * untuk digunakan bersama oleh modul DO maupun Traffic.
+     *
+     * @param  array<int, string>  $activeStatuses
+     * @return array{summary:array{high_count:int,medium_count:int,total_alert_count:int},items:\Illuminate\Support\Collection}
+     */
+    public static function buildEtaAlertMonitoringData(array $activeStatuses, int $limit = 8): array
+    {
+        $cutoffHigh = self::etaHighAlertCutoff();
+
+        $baseQuery = self::withoutGlobalScopes()
+            ->whereNull('closed_at')
+            ->whereNull('actual_arrival_date')
+            ->whereNotNull('eta_date')
+            ->whereIn('status_tahap', $activeStatuses);
+
+        $highCount = (clone $baseQuery)->where('eta_date', '<=', $cutoffHigh)->count();
+        $mediumCount = (clone $baseQuery)->where('eta_date', '>', $cutoffHigh)->count();
+
+        $items = (clone $baseQuery)
+            ->with(['client', 'shippingVendor'])
+            ->orderByRaw('CASE WHEN eta_date <= ? THEN 0 ELSE 1 END', [$cutoffHigh->toDateTimeString()])
+            ->orderBy('eta_date')
+            ->limit($limit)
+            ->get();
+
+        return [
+            'summary' => [
+                'high_count' => $highCount,
+                'medium_count' => $mediumCount,
+                'total_alert_count' => $highCount + $mediumCount,
+            ],
+            'items' => $items,
+        ];
+    }
+
+    /**
+     * Terapkan filter alert_level ETA ('HIGH' <= H-1 atau 'MEDIUM' >= H-2) ke query Shipment.
+     */
+    public static function applyEtaAlertFilter($query, ?string $alertLevel): void
+    {
+        $level = strtoupper(trim((string) $alertLevel));
+        if (!in_array($level, ['HIGH', 'MEDIUM'], true)) {
+            return;
+        }
+
+        $cutoffHigh = self::etaHighAlertCutoff();
+        $query->whereNull('actual_arrival_date')->whereNotNull('eta_date');
+        if ($level === 'HIGH') {
+            $query->where('eta_date', '<=', $cutoffHigh);
+        } else {
+            $query->where('eta_date', '>', $cutoffHigh);
+        }
+    }
+
+    /**
+     * Informasi Status ETA, Kedatangan Terkini & Level Alert 2 Tipe (HIGH <= H-1 + To-Do, MEDIUM >= H-2)
      */
     public function getEtaStatusInfoAttribute(): array
     {
@@ -1252,6 +1318,11 @@ class Shipment extends Model
             return [
                 'status' => 'ARRIVED',
                 'label' => 'SANDAR / TIBA',
+                'alert_level' => null,
+                'alert_label' => null,
+                'h_label' => 'TIBA',
+                'days_until_eta' => null,
+                'in_todo' => false,
                 'color' => 'emerald',
                 'badge_class' => 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30',
                 'date_formatted' => $this->actual_arrival_date->format('d/m/Y H:i'),
@@ -1261,42 +1332,75 @@ class Shipment extends Model
         }
 
         if ($this->eta_date) {
-            $now = now();
+            $todayStart = now()->startOfDay();
             $eta = $this->eta_date;
+            $etaDayStart = $eta->copy()->startOfDay();
+            $daysRemaining = (int) $todayStart->diffInDays($etaDayStart, false);
 
-            if ($eta->isToday()) {
+            if ($daysRemaining === 0) {
                 return [
                     'status' => 'TODAY',
                     'label' => 'TIBA HARI INI',
-                    'color' => 'amber',
-                    'badge_class' => 'bg-amber-500/20 text-amber-800 dark:text-amber-300 border border-amber-500/40 animate-pulse',
+                    'alert_level' => 'HIGH',
+                    'alert_label' => 'ALERT HIGH',
+                    'h_label' => 'H-0 (HARI INI)',
+                    'days_until_eta' => 0,
+                    'in_todo' => true,
+                    'color' => 'rose',
+                    'badge_class' => 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border border-rose-500/35 animate-pulse',
                     'date_formatted' => $eta->format('d/m/Y H:i'),
-                    'detail' => 'ETA Hari Ini (' . $eta->format('H:i') . ')',
+                    'detail' => 'HIGH • ETA Hari Ini (' . $eta->format('H:i') . ')',
                     'is_arrived' => false,
                 ];
             }
 
-            if ($eta->isPast()) {
-                $daysPast = (int) $now->diffInDays($eta);
+            if ($daysRemaining < 0) {
+                $daysPast = abs($daysRemaining);
                 return [
                     'status' => 'OVERDUE',
                     'label' => 'OVERDUE',
+                    'alert_level' => 'HIGH',
+                    'alert_label' => 'ALERT HIGH',
+                    'h_label' => 'OVERDUE H+' . $daysPast,
+                    'days_until_eta' => $daysRemaining,
+                    'in_todo' => true,
                     'color' => 'rose',
                     'badge_class' => 'bg-rose-500/15 text-rose-700 dark:text-rose-400 border border-rose-500/30',
                     'date_formatted' => $eta->format('d/m/Y H:i'),
-                    'detail' => 'Lewat ' . ($daysPast > 0 ? $daysPast . ' hari' : 'beberapa jam'),
+                    'detail' => 'HIGH • Lewat ' . $daysPast . ' hari',
                     'is_arrived' => false,
                 ];
             }
 
-            $daysRemaining = (int) $now->diffInDays($eta);
+            if ($daysRemaining === 1) {
+                return [
+                    'status' => 'H_MINUS_1',
+                    'label' => 'ETA H-1 (BESOK)',
+                    'alert_level' => 'HIGH',
+                    'alert_label' => 'ALERT HIGH',
+                    'h_label' => 'H-1',
+                    'days_until_eta' => 1,
+                    'in_todo' => true,
+                    'color' => 'rose',
+                    'badge_class' => 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border border-rose-500/35',
+                    'date_formatted' => $eta->format('d/m/Y H:i'),
+                    'detail' => 'HIGH • H-1 Besok (' . $eta->format('d M Y, H:i') . ')',
+                    'is_arrived' => false,
+                ];
+            }
+
             return [
                 'status' => 'SCHEDULED',
                 'label' => 'DALAM PERJALANAN',
-                'color' => 'sky',
-                'badge_class' => 'bg-sky-500/15 text-sky-700 dark:text-sky-400 border border-sky-500/30',
+                'alert_level' => 'MEDIUM',
+                'alert_label' => 'ALERT MEDIUM',
+                'h_label' => 'H-' . $daysRemaining,
+                'days_until_eta' => $daysRemaining,
+                'in_todo' => false,
+                'color' => 'amber',
+                'badge_class' => 'bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-500/35',
                 'date_formatted' => $eta->format('d/m/Y H:i'),
-                'detail' => 'ETA: ' . $eta->format('d M Y') . ' (' . ($daysRemaining > 0 ? $daysRemaining . ' hari lagi' : 'besok') . ')',
+                'detail' => 'MEDIUM • H-' . $daysRemaining . ' (' . $eta->format('d M Y') . ')',
                 'is_arrived' => false,
             ];
         }
@@ -1304,6 +1408,11 @@ class Shipment extends Model
         return [
             'status' => 'UNKNOWN',
             'label' => 'BELUM DISET',
+            'alert_level' => null,
+            'alert_label' => null,
+            'h_label' => '-',
+            'days_until_eta' => null,
+            'in_todo' => false,
             'color' => 'slate',
             'badge_class' => 'bg-black/5 dark:bg-white/10 text-black/50 dark:text-white/50 border border-black/10 dark:border-white/10',
             'date_formatted' => '-',

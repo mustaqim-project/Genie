@@ -277,11 +277,18 @@
                             <td class="py-3.5 px-4 min-w-[210px]">
                                 <div class="font-semibold text-slate-900 dark:text-white truncate max-w-[230px]">{{ $shp->shippingVendor?->name ?? ($shp->nama_kapal ?? 'Pelayaran') }}</div>
                                 <div class="text-[12px] text-slate-500 dark:text-slate-400 font-mono truncate max-w-[230px]">{{ $defaultRecipient ?: 'Email belum diset' }}</div>
-                                <div class="text-[12px] mt-1.5 flex items-center gap-2">
-                                    <span class="font-mono text-slate-700 dark:text-slate-300 tabular-nums">ETA: {{ $shp->eta_date?->format('d/m/Y H:i') ?? 'TBA' }}</span>
+                                <div class="text-[12px] mt-1.5 flex flex-wrap items-center gap-2">
+                                    <span class="font-mono text-slate-700 dark:text-slate-300 tabular-nums">ETA: <span id="do_row_eta_{{ $shp->id }}">{{ $shp->eta_date?->format('d/m/Y H:i') ?? 'TBA' }}</span></span>
                                     <button type="button"
-                                            onclick="openEtaModal('{{ $shp->id }}', '{{ $etaInputVal }}')"
+                                            onclick="openEtaModal('{{ $shp->id }}', '{{ $etaInputVal }}', '{{ $shp->project_no }}')"
                                             class="text-[12px] font-medium text-[#0284c7] dark:text-[#38bdf8] hover:underline whitespace-nowrap cursor-pointer">Edit ETA</button>
+                                    <button type="button"
+                                            onclick="quickSyncDoEta('{{ $shp->id }}', this)"
+                                            class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-sky-50 dark:bg-sky-950/40 text-[#0284c7] dark:text-[#38bdf8] border border-sky-200/80 dark:border-sky-800/50 text-[10.5px] font-semibold hover:bg-sky-100 whitespace-nowrap cursor-pointer"
+                                            title="Sinkronkan ETA langsung dari Sistem API ETA">
+                                        <i data-lucide="radar" aria-hidden="true" class="w-3 h-3 shrink-0"></i>
+                                        <span>Sync API ETA</span>
+                                    </button>
                                 </div>
                             </td>
                             @php
@@ -391,7 +398,7 @@
                                     @endif
                                     @if(!$shp->do_is_released && $shp->status_do !== 'DO_RELEASED')
                                         <button type="button"
-                                                onclick="openReleaseModal('{{ $shp->id }}', '{{ $shp->project_no }}')"
+                                                onclick="openReleaseModal('{{ $shp->id }}', '{{ $shp->project_no }}', '{{ addslashes($shp->nomor_bl_awb ?: '-') }}')"
                                                 class="btn-apple-filled !min-h-[36px] !px-3.5 !text-[12px] whitespace-nowrap cursor-pointer">
                                             <i data-lucide="check-circle" aria-hidden="true" class="w-3.5 h-3.5 shrink-0"></i>
                                             <span>Rilis DO</span>
@@ -480,19 +487,19 @@
     </div>
 </div>
 
-<!-- Modal 1: Release DO -->
+<!-- Modal 1: Double Konfirmasi Rilis DO (Tanpa Form Input) -->
 <div id="modal-release-do" role="dialog" aria-modal="true" aria-labelledby="modal-release-do-title" class="hidden fixed inset-0 z-[200] flex items-stretch justify-stretch p-0">
     <div onclick="closeDoModal('modal-release-do')" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
     <div class="relative z-10 w-full min-h-[100dvh] max-h-[100dvh] overflow-y-auto bg-white dark:bg-[#1C1C1E] text-[13px] flex flex-col">
         <div class="sticky top-0 z-10 bg-white/95 dark:bg-[#1C1C1E]/95 backdrop-blur-md border-b border-black/[0.08] dark:border-white/[0.1] px-5 sm:px-8 py-4">
-            <div class="max-w-3xl mx-auto w-full flex items-center justify-between gap-3">
+            <div class="max-w-2xl mx-auto w-full flex items-center justify-between gap-3">
                 <div class="flex items-center gap-3 min-w-0">
                     <div class="w-9 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
                         <i data-lucide="check-circle" aria-hidden="true" class="w-4 h-4"></i>
                     </div>
                     <div class="min-w-0">
                         <h3 id="modal-release-do-title" class="text-[16px] font-semibold text-slate-900 dark:text-white truncate">Konfirmasi Rilis Delivery Order (DO)</h3>
-                        <p class="text-[12px] text-slate-500 dark:text-slate-400">Catat nomor DO resmi, tanggal masa berlaku DO, dan lampirkan berkas DO asli.</p>
+                        <p class="text-[12px] text-slate-500 dark:text-slate-400">Verifikasi dua tahap untuk mengesahkan status DO menjadi Rilis.</p>
                     </div>
                 </div>
                 <button type="button" onclick="closeDoModal('modal-release-do')" aria-label="Tutup dialog" class="btn-apple-gray !min-h-[36px] !px-3 !text-xs shrink-0 whitespace-nowrap cursor-pointer">
@@ -501,32 +508,63 @@
                 </button>
             </div>
         </div>
-        <div class="flex-1 w-full px-5 sm:px-8 py-6 pb-28 sm:pb-10">
-            <form id="form-release-do" action="" method="POST" enctype="multipart/form-data" class="max-w-3xl mx-auto w-full space-y-5">
+        <div class="flex-1 w-full px-5 sm:px-8 py-8 flex items-center justify-center">
+            <form id="form-release-do" action="" method="POST" class="max-w-2xl w-full space-y-5">
                 @csrf
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div class="rounded-2xl bg-slate-50/80 dark:bg-white/[0.03] border border-black/[0.08] dark:border-white/[0.1] p-4 flex flex-wrap items-center justify-between gap-3">
                     <div>
-                        <label for="do_release_number" class="block font-semibold mb-1.5 text-[12px] text-slate-800 dark:text-slate-200">Nomor DO Resmi *</label>
-                        <input id="do_release_number" type="text" name="do_number" required placeholder="DO-MAE-2026-001"
-                               class="w-full min-h-[40px] px-3 py-2 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white font-mono text-[13px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
+                        <div class="text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">No. Proyek</div>
+                        <div id="release_do_proj" class="font-mono font-bold text-[15px] text-slate-900 dark:text-white">-</div>
                     </div>
-                    <div>
-                        <label for="do_release_expired_at" class="block font-semibold mb-1.5 text-[12px] text-slate-800 dark:text-slate-200">Masa Berlaku DO *</label>
-                        <input id="do_release_expired_at" type="date" name="do_expired_at" required value="{{ now()->addDays(7)->format('Y-m-d') }}"
-                               class="w-full min-h-[40px] px-3 py-2 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-[13px] tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
+                    <div class="text-right">
+                        <div class="text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">No. B/L</div>
+                        <div id="release_do_bl" class="font-mono font-semibold text-[13px] text-slate-700 dark:text-slate-200">-</div>
                     </div>
                 </div>
-                <div class="rounded-xl bg-slate-50/70 dark:bg-white/[0.03] border border-black/[0.08] dark:border-white/[0.1] p-4">
-                    <label for="do_release_file" class="block font-semibold mb-1.5 text-[12px] text-slate-800 dark:text-slate-200">Unggah Berkas DO Asli</label>
-                    <input id="do_release_file" type="file" name="do_file"
-                           class="w-full text-[12px] text-slate-600 dark:text-slate-300 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-[#0284c7]/10 file:text-[#0284c7] hover:file:bg-[#0284c7]/20 cursor-pointer">
+
+                <!-- Langkah 1: Konfirmasi Awal -->
+                <div id="release_do_step1" class="rounded-2xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50/50 dark:bg-emerald-950/20 p-5 space-y-4">
+                    <div class="flex items-start gap-3">
+                        <div class="w-8 h-8 rounded-full bg-emerald-100 dark:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 font-bold text-xs flex items-center justify-center shrink-0">1/2</div>
+                        <div class="space-y-1">
+                            <div class="text-[14px] font-semibold text-slate-900 dark:text-white">Konfirmasi Rilis DO (Tahap 1 dari 2)</div>
+                            <p class="text-[12.5px] text-slate-600 dark:text-slate-300 leading-relaxed">
+                                Apakah Anda yakin ingin merilis DO untuk proyek ini? Pastikan dokumen/Valid DO sudah lengkap sebelum melanjutkan.
+                            </p>
+                        </div>
+                    </div>
+                    <div class="flex items-center justify-end gap-2.5 pt-3 border-t border-emerald-200/70 dark:border-emerald-800/40">
+                        <button type="button" onclick="closeDoModal('modal-release-do')" class="btn-apple-gray !min-h-[40px] !px-4 whitespace-nowrap cursor-pointer">Batal</button>
+                        <button type="button" onclick="goReleaseDoStep2()" class="btn-apple-filled !min-h-[40px] !px-5 whitespace-nowrap cursor-pointer">
+                            <span>Lanjutkan Konfirmasi (1/2)</span>
+                            <i data-lucide="arrow-right" aria-hidden="true" class="w-4 h-4 shrink-0"></i>
+                        </button>
+                    </div>
                 </div>
-                <div class="flex items-center justify-end gap-2.5 pt-4 border-t border-black/[0.06] dark:border-white/[0.08]">
-                    <button type="button" onclick="closeDoModal('modal-release-do')" class="btn-apple-gray !min-h-[40px] !px-4 whitespace-nowrap cursor-pointer">Batal</button>
-                    <button type="submit" class="btn-apple-filled !min-h-[40px] !px-5 whitespace-nowrap cursor-pointer">
-                        <i data-lucide="check" aria-hidden="true" class="w-4 h-4 shrink-0"></i>
-                        <span>Simpan &amp; Rilis DO</span>
-                    </button>
+
+                <!-- Langkah 2: Double Konfirmasi Akhir -->
+                <div id="release_do_step2" class="hidden rounded-2xl border border-amber-300 dark:border-amber-700/70 bg-amber-50/70 dark:bg-amber-950/30 p-5 space-y-4">
+                    <div class="flex items-start gap-3">
+                        <div class="w-8 h-8 rounded-full bg-amber-200 dark:bg-amber-900/70 text-amber-800 dark:text-amber-200 font-bold text-xs flex items-center justify-center shrink-0">2/2</div>
+                        <div class="space-y-1">
+                            <div class="text-[14px] font-semibold text-amber-900 dark:text-amber-200">Konfirmasi Akhir Rilis DO (Tahap 2 dari 2)</div>
+                            <p class="text-[12.5px] text-amber-900/85 dark:text-amber-100/90 leading-relaxed">
+                                Konfirmasi ulang: Tindakan ini akan langsung menandai status DO proyek
+                                <strong id="release_do_proj_step2" class="font-mono">-</strong>
+                                sebagai <strong>DO RELEASED</strong> dan mencatat penyelesaian KPI DO. Lanjutkan rilis sekarang?
+                            </p>
+                        </div>
+                    </div>
+                    <div class="flex items-center justify-end gap-2.5 pt-3 border-t border-amber-200/80 dark:border-amber-800/50">
+                        <button type="button" onclick="backReleaseDoStep1()" class="btn-apple-gray !min-h-[40px] !px-4 whitespace-nowrap cursor-pointer">
+                            <i data-lucide="arrow-left" aria-hidden="true" class="w-4 h-4 shrink-0"></i>
+                            <span>Kembali</span>
+                        </button>
+                        <button type="submit" class="btn-apple-filled !min-h-[40px] !px-5 whitespace-nowrap cursor-pointer">
+                            <i data-lucide="check-circle" aria-hidden="true" class="w-4 h-4 shrink-0"></i>
+                            <span>Ya, Rilis DO Sekarang</span>
+                        </button>
+                    </div>
                 </div>
             </form>
         </div>
@@ -613,7 +651,14 @@
                                    class="w-full min-h-[40px] px-3 py-2 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white font-mono text-[12px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
                         </div>
                         <div>
-                            <label for="do_email_eta" class="block font-semibold mb-1.5 text-[12px] text-slate-800 dark:text-slate-200">ETA Kapal</label>
+                            <div class="flex items-center justify-between gap-2 mb-1.5">
+                                <label for="do_email_eta" class="font-semibold text-[12px] text-slate-800 dark:text-slate-200">ETA Kapal</label>
+                                <button type="button" id="btn_do_email_sync_eta" onclick="syncDoEtaInEmailModal()"
+                                        class="text-[11px] font-semibold text-[#0284c7] dark:text-[#38bdf8] hover:underline inline-flex items-center gap-1 cursor-pointer">
+                                    <i data-lucide="radar" aria-hidden="true" class="w-3 h-3 shrink-0"></i>
+                                    <span>Sync API ETA</span>
+                                </button>
+                            </div>
                             <input type="datetime-local" id="do_email_eta" name="eta_date" oninput="refreshDoEmailPreview()"
                                    class="w-full min-h-[40px] px-3 py-2 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-[12px] tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
                         </div>
@@ -704,7 +749,7 @@
     </div>
 </div>
 
-<!-- Modal 3: Edit ETA -->
+<!-- Modal 3: Edit / Sync API ETA (Tim DO) -->
 <div id="modal-do-eta" role="dialog" aria-modal="true" aria-labelledby="modal-do-eta-title" class="hidden fixed inset-0 z-[200] flex items-stretch justify-stretch p-0">
     <div onclick="closeDoModal('modal-do-eta')" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
     <div class="relative z-10 w-full min-h-[100dvh] max-h-[100dvh] overflow-y-auto bg-white dark:bg-[#1C1C1E] text-[13px] flex flex-col">
@@ -715,8 +760,10 @@
                         <i data-lucide="clock" aria-hidden="true" class="w-4 h-4"></i>
                     </div>
                     <div class="min-w-0">
-                        <h3 id="modal-do-eta-title" class="text-[16px] font-semibold text-slate-900 dark:text-white truncate">Update ETA Kedatangan (Tim DO)</h3>
-                        <p class="text-[12px] text-slate-500 dark:text-slate-400">Perbarui estimasi waktu sandar kapal dan catatan perubahan jadwal pelayaran.</p>
+                        <h3 id="modal-do-eta-title" class="text-[16px] font-semibold text-slate-900 dark:text-white truncate">
+                            Update ETA Kedatangan &middot; <span id="do_eta_proj_label" class="font-mono text-[#0284c7] dark:text-[#38bdf8]">-</span>
+                        </h3>
+                        <p class="text-[12px] text-slate-500 dark:text-slate-400">Perbarui jadwal ETA kapal secara manual atau sinkronkan langsung dari Sistem API ETA.</p>
                     </div>
                 </div>
                 <button type="button" onclick="closeDoModal('modal-do-eta')" aria-label="Tutup dialog" class="btn-apple-gray !min-h-[36px] !px-3 !text-xs shrink-0 whitespace-nowrap cursor-pointer">
@@ -726,23 +773,43 @@
             </div>
         </div>
         <div class="flex-1 w-full px-5 sm:px-8 py-6 pb-28 sm:pb-10">
-            <form id="form-do-eta" action="" method="POST" class="max-w-3xl mx-auto w-full space-y-5">
-                @csrf
-                <div>
-                    <label for="do_only_eta" class="block font-semibold mb-1.5 text-[12px] text-slate-800 dark:text-slate-200">Tanggal &amp; Jam ETA *</label>
-                    <input type="datetime-local" id="do_only_eta" name="eta_date" required
-                           class="w-full min-h-[40px] px-3 py-2 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
+            <div class="max-w-3xl mx-auto w-full space-y-5">
+                <!-- Sync Otomatis dari Sistem API ETA -->
+                <div class="rounded-2xl border border-sky-200 dark:border-sky-800/60 bg-sky-50/70 dark:bg-sky-950/25 p-4 flex flex-wrap items-center justify-between gap-3">
+                    <div class="space-y-0.5 min-w-0 flex-1">
+                        <div class="text-xs font-semibold text-sky-900 dark:text-sky-200 flex items-center gap-1.5">
+                            <i data-lucide="radar" aria-hidden="true" class="w-4 h-4 text-[#0284c7] shrink-0"></i>
+                            <span>Sinkronisasi Sistem API ETA (Live Radar Pelayaran / Penerbangan)</span>
+                        </div>
+                        <p class="text-[11.5px] text-sky-800/80 dark:text-sky-300/85">Tarik estimasi waktu tiba &amp; sandar kapal terbaru secara otomatis tanpa input manual.</p>
+                    </div>
+                    <button type="button" id="btn_do_sync_eta_modal" onclick="syncDoEtaInModal()"
+                            class="btn-apple-tinted !min-h-[38px] !px-4 !text-xs shrink-0 whitespace-nowrap cursor-pointer">
+                        <i data-lucide="refresh-cw" aria-hidden="true" class="w-3.5 h-3.5 shrink-0"></i>
+                        <span>Sync API ETA Sekarang</span>
+                    </button>
                 </div>
-                <div>
-                    <label for="do_only_eta_notes" class="block font-semibold mb-1.5 text-[12px] text-slate-800 dark:text-slate-200">Catatan Perubahan</label>
-                    <input id="do_only_eta_notes" type="text" name="notes" placeholder="Alasan perubahan estimasi sandar kapal"
-                           class="w-full min-h-[40px] px-3 py-2 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
-                </div>
-                <div class="flex items-center justify-end gap-2.5 pt-4 border-t border-black/[0.06] dark:border-white/[0.08]">
-                    <button type="button" onclick="closeDoModal('modal-do-eta')" class="btn-apple-gray !min-h-[40px] !px-4 whitespace-nowrap cursor-pointer">Batal</button>
-                    <button type="submit" class="btn-apple-filled !min-h-[40px] !px-5 whitespace-nowrap cursor-pointer">Simpan ETA</button>
-                </div>
-            </form>
+
+                <div id="do_eta_api_status" class="hidden rounded-xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50/70 dark:bg-emerald-950/30 p-3.5 text-xs text-emerald-900 dark:text-emerald-200 space-y-1"></div>
+
+                <form id="form-do-eta" action="" method="POST" class="space-y-5">
+                    @csrf
+                    <div>
+                        <label for="do_only_eta" class="block font-semibold mb-1.5 text-[12px] text-slate-800 dark:text-slate-200">Tanggal &amp; Jam ETA (Manual / Hasil Sync) *</label>
+                        <input type="datetime-local" id="do_only_eta" name="eta_date" required
+                               class="w-full min-h-[40px] px-3 py-2 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
+                    </div>
+                    <div>
+                        <label for="do_only_eta_notes" class="block font-semibold mb-1.5 text-[12px] text-slate-800 dark:text-slate-200">Catatan Perubahan</label>
+                        <input id="do_only_eta_notes" type="text" name="notes" placeholder="Alasan perubahan estimasi sandar kapal"
+                               class="w-full min-h-[40px] px-3 py-2 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
+                    </div>
+                    <div class="flex items-center justify-end gap-2.5 pt-4 border-t border-black/[0.06] dark:border-white/[0.08]">
+                        <button type="button" onclick="closeDoModal('modal-do-eta')" class="btn-apple-gray !min-h-[40px] !px-4 whitespace-nowrap cursor-pointer">Batal</button>
+                        <button type="submit" class="btn-apple-filled !min-h-[40px] !px-5 whitespace-nowrap cursor-pointer">Simpan ETA Manual</button>
+                    </div>
+                </form>
+            </div>
         </div>
     </div>
 </div>
@@ -1135,21 +1202,23 @@ function buildDefaultDoEmail(payload) {
     const vessel = payload.vessel || '-';
     const container = payload.container || '-';
 
-    const subject = `Permintaan Rilis Delivery Order (DO) - B/L ${bl} - ${clientName}`;
+    const subject = `Permintaan Invoice DO & Konfirmasi ETA - B/L ${bl} - ${clientName}`;
     const body = [
         `Kepada Yth.`,
-        `Tim Finance & Rilis DO ${vendorName},`,
+        `Tim Finance & Customer Service ${vendorName},`,
         ``,
         `Dengan hormat,`,
-        `Kami dari ${DO_COMPANY_NAME} (PPJK Resmi) mengajukan permohonan rincian invoice tagihan pelayaran (Ocean Freight, THC, Cleaning, dan DO Release Fee) serta proses rilis Delivery Order (DO) untuk pengapalan berikut:`,
+        `Kami dari ${DO_COMPANY_NAME} (PPJK Resmi) mengajukan permohonan sebagai berikut untuk pengapalan di bawah ini:`,
+        `1. Penerbitan rincian INVOICE tagihan Delivery Order (DO) / pelayaran (Ocean Freight, THC, Cleaning, dan DO Release Fee) beserta informasi nomor rekening pembayaran resmi.`,
+        `2. Konfirmasi / update jadwal ETA (Estimasi Waktu Tiba / Sandar) terbaru di pelabuhan/bandara bongkar.`,
         ``,
         `- No. B/L : ${bl}`,
         `- Kapal / Voyage : ${vessel}`,
         `- No. Kontainer : ${container}`,
         `- Consignee / Importir : ${clientName}`,
-        `- Estimasi Tiba (ETA) : ${etaDisplay}`,
+        `- ETA Tercatat Saat Ini : ${etaDisplay}`,
         ``,
-        `Mohon dapat mengirimkan invoice resmi beserta nomor rekening pelayaran agar kami dapat segera melakukan pelunasan sebelum masa Free Time berakhir.`,
+        `Mohon bantuannya untuk mengirimkan Invoice DO beserta konfirmasi update ETA terbaru agar kami dapat segera memproses pelunasan dan koordinasi pembongkaran sebelum masa Free Time berakhir.`,
         ``,
         `Terima kasih atas kerja samanya.`,
         ``,
@@ -1423,15 +1492,145 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 });
-function openReleaseModal(shipmentId, shipmentNumber) {
+function openReleaseModal(shipmentId, shipmentNumber, blNumber = '-') {
     const modal = document.getElementById('modal-release-do');
     document.getElementById('form-release-do').action = `/core/do/${shipmentId}/release-do`;
+    document.getElementById('release_do_proj').textContent = shipmentNumber || '-';
+    document.getElementById('release_do_proj_step2').textContent = shipmentNumber || '-';
+    document.getElementById('release_do_bl').textContent = blNumber || '-';
+    backReleaseDoStep1();
     modal.classList.remove('hidden');
 }
-function openEtaModal(shipmentId, etaDate) {
+function goReleaseDoStep2() {
+    document.getElementById('release_do_step1')?.classList.add('hidden');
+    document.getElementById('release_do_step2')?.classList.remove('hidden');
+}
+function backReleaseDoStep1() {
+    document.getElementById('release_do_step2')?.classList.add('hidden');
+    document.getElementById('release_do_step1')?.classList.remove('hidden');
+}
+let currentEtaShipmentId = null;
+
+function openEtaModal(shipmentId, etaDate, projectNo = '-') {
+    currentEtaShipmentId = shipmentId;
     document.getElementById('form-do-eta').action = `/core/do/${shipmentId}/eta`;
+    document.getElementById('do_eta_proj_label').textContent = projectNo || '-';
     document.getElementById('do_only_eta').value = etaDate || '';
+    const statusBox = document.getElementById('do_eta_api_status');
+    if (statusBox) {
+        statusBox.classList.add('hidden');
+        statusBox.textContent = '';
+    }
     document.getElementById('modal-do-eta').classList.remove('hidden');
+}
+
+async function requestDoEtaSync(shipmentId) {
+    const res = await fetch(`/core/do/${shipmentId}/eta-sync`, {
+        method: 'POST',
+        headers: {
+            'Accept': 'application/json',
+            'X-Requested-With': 'XMLHttpRequest',
+            'X-CSRF-TOKEN': DO_CSRF_TOKEN,
+        },
+    });
+    if (!res.ok) {
+        throw new Error('Gagal melakukan sinkronisasi API ETA.');
+    }
+    const json = await res.json();
+    const d = json?.data || {};
+    const rowEta = document.getElementById(`do_row_eta_${shipmentId}`);
+    if (rowEta && d.eta_display) {
+        rowEta.textContent = d.eta_display;
+    }
+    return { message: json?.message || 'ETA tersinkron.', data: d };
+}
+
+async function quickSyncDoEta(shipmentId, btnEl) {
+    const prevHtml = btnEl ? btnEl.innerHTML : '';
+    if (btnEl) {
+        btnEl.disabled = true;
+        btnEl.textContent = 'Sync...';
+    }
+    try {
+        await requestDoEtaSync(shipmentId);
+    } catch (err) {
+        alert(err.message || 'Gagal sinkronisasi API ETA.');
+    } finally {
+        if (btnEl) {
+            btnEl.disabled = false;
+            btnEl.innerHTML = prevHtml;
+            if (window.lucide) window.lucide.createIcons();
+        }
+    }
+}
+
+async function syncDoEtaInModal() {
+    if (!currentEtaShipmentId) return;
+    const btn = document.getElementById('btn_do_sync_eta_modal');
+    const statusBox = document.getElementById('do_eta_api_status');
+    const prevText = btn ? btn.innerHTML : '';
+    if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Menyinkronkan API...';
+    }
+    try {
+        const { message, data } = await requestDoEtaSync(currentEtaShipmentId);
+        if (data.eta_input) {
+            document.getElementById('do_only_eta').value = data.eta_input;
+        }
+        if (statusBox) {
+            statusBox.classList.remove('hidden');
+            statusBox.replaceChildren();
+            const title = document.createElement('div');
+            title.className = 'font-semibold';
+            title.textContent = `${message} (ETA tersimpan: ${data.eta_display || '-'})`;
+            statusBox.appendChild(title);
+            if (data.explanation) {
+                const desc = document.createElement('div');
+                desc.className = 'text-[11px] opacity-90';
+                desc.textContent = data.explanation;
+                statusBox.appendChild(desc);
+            }
+        }
+    } catch (err) {
+        if (statusBox) {
+            statusBox.classList.remove('hidden');
+            statusBox.textContent = err.message || 'Gagal sinkronisasi API ETA.';
+        }
+    } finally {
+        if (btn) {
+            btn.disabled = false;
+            btn.innerHTML = prevText;
+            if (window.lucide) window.lucide.createIcons();
+        }
+    }
+}
+
+async function syncDoEtaInEmailModal() {
+    if (!currentDoEmailPayload?.id) return;
+    const btn = document.getElementById('btn_do_email_sync_eta');
+    const prevText = btn ? btn.innerHTML : '';
+    if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Syncing...';
+    }
+    try {
+        const { data } = await requestDoEtaSync(currentDoEmailPayload.id);
+        if (data.eta_input) {
+            document.getElementById('do_email_eta').value = data.eta_input;
+            currentDoEmailPayload.eta = data.eta_input;
+            currentDoEmailPayload.eta_display = data.eta_display || data.eta_input;
+            resetDoEmailTemplate();
+        }
+    } catch (err) {
+        alert(err.message || 'Gagal sinkronisasi API ETA.');
+    } finally {
+        if (btn) {
+            btn.disabled = false;
+            btn.innerHTML = prevText;
+            if (window.lucide) window.lucide.createIcons();
+        }
+    }
 }
 function toggleDoDocsCategoryFields() {
     const catSelect = document.getElementById('do_docs_category');

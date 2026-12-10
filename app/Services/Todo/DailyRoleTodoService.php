@@ -634,25 +634,9 @@ class DailyRoleTodoService
             ];
         }
 
-        // 2. Kapal tiba hari ini atau ETA lewat belum konfirmasi sandar
-        $arrivals = Shipment::withoutGlobalScopes()
-            ->whereNull('closed_at')
-            ->whereNull('actual_arrival_date')
-            ->whereNotNull('eta_date')
-            ->whereDate('eta_date', '<=', $today->toDateString())
-            ->orderBy('eta_date')
-            ->limit(5)
-            ->get();
-
-        foreach ($arrivals as $shp) {
-            $items[] = [
-                'key' => 'trf-eta-' . $shp->id,
-                'category' => 'Kedatangan Kapal',
-                'priority' => 'HIGH',
-                'label' => "[CEK KEDATANGAN KAPAL ETA] {$shp->project_no} • {$shp->nama_kapal} (ETA: " . Carbon::parse($shp->eta_date)->format('d/m/Y') . ')',
-                'url' => $this->safeRoute('core.traffic.index'),
-                'shipment_id' => $shp->id,
-            ];
+        // 2. Alert ETA HIGH (<= H-1: Overdue, Hari Ini, Besok / H-1) otomatis masuk To-Do List Tim Traffic
+        foreach ($this->collectHighEtaAlertTasks($today, 'trf', $this->safeRoute('core.traffic.index'), 8) as $etaTask) {
+            $items[] = $etaTask;
         }
 
         // 3. Armada / Gate Out (berjalan paralel dengan proses DO)
@@ -696,12 +680,17 @@ class DailyRoleTodoService
     }
 
     /**
-     * R-DO: Penebusan DO pelayaran & kontainer mendekati batas Free Time (<= H-3).
+     * R-DO: Penebusan DO pelayaran, Alert ETA HIGH (<= H-1), & kontainer mendekati batas Free Time (<= H-3).
      */
     protected function tasksForDeliveryOrder(Carbon $today): array
     {
         $items = [];
         $freeTimeBoundary = $today->copy()->addDays(3)->toDateString();
+
+        // 0. Alert ETA HIGH (<= H-1) otomatis masuk To-Do List Tim DO (sedangkan >= H-2 tetap alert MEDIUM di dashboard)
+        foreach ($this->collectHighEtaAlertTasks($today, 'do', $this->safeRoute('core.do.index'), 8) as $etaTask) {
+            $items[] = $etaTask;
+        }
 
         // 1. Kritis Free Time (demurrage <= H-3)
         $urgentFreeTime = Shipment::withoutGlobalScopes()
@@ -1352,6 +1341,170 @@ class DailyRoleTodoService
         }
 
         return $items;
+    }
+
+    /**
+     * Kumpulkan shipment dengan ETA <= H-1 (Alert HIGH) untuk masuk To-Do List Tim DO & Traffic.
+     * Shipment dengan ETA >= H-2 tetap berstatus alert MEDIUM dan belum masuk To-Do List.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    protected function collectHighEtaAlertTasks(Carbon $today, string $domainPrefix, string $routeUrl, int $limit = 8): array
+    {
+        $cutoffHigh = Shipment::etaHighAlertCutoff($today);
+        $todayStart = $today->copy()->startOfDay();
+
+        $shipments = Shipment::withoutGlobalScopes()
+            ->with(['client', 'shippingVendor'])
+            ->whereNull('closed_at')
+            ->whereNull('actual_arrival_date')
+            ->whereNotNull('eta_date')
+            ->where('eta_date', '<=', $cutoffHigh)
+            ->orderBy('eta_date')
+            ->limit($limit)
+            ->get();
+
+        $items = [];
+        foreach ($shipments as $shp) {
+            $eta = Carbon::parse($shp->eta_date);
+            $daysLeft = (int) $todayStart->diffInDays($eta->copy()->startOfDay(), false);
+            $hBadge = $daysLeft < 0
+                ? 'OVERDUE H+' . abs($daysLeft)
+                : ($daysLeft === 0 ? 'HARI INI (H-0)' : 'H-1 BESOK');
+            $vessel = $shp->nama_kapal ?: ($shp->shippingVendor?->name ?: ($shp->nomor_bl_awb ?: '-'));
+
+            $items[] = [
+                'key' => "{$domainPrefix}-eta-high-{$shp->id}",
+                'category' => 'Alert ETA (HIGH)',
+                'priority' => 'HIGH',
+                'label' => "[ALERT ETA HIGH • {$hBadge}] {$shp->project_no} • {$vessel} (ETA: " . $eta->format('d/m/Y H:i') . ')',
+                'url' => $routeUrl,
+                'shipment_id' => $shp->id,
+            ];
+        }
+
+        return $items;
+    }
+
+    /**
+     * Sinkronisasi otomatis Alert ETA HIGH (<= H-1) ke kartu To-Do (todos) untuk Tim DO & Traffic.
+     * Shipment >= H-2 tetap di tier MEDIUM dan bila ETA dimundurkan >= H-2 maka To-Do HIGH otomatis dibersihkan.
+     */
+    public function syncHighEtaAlertsToTodos(?Carbon $referenceDate = null, ?User $fallbackUser = null): int
+    {
+        if (!Schema::hasTable('todos')) {
+            return 0;
+        }
+
+        $today = ($referenceDate ?? now())->copy()->startOfDay();
+        $cutoffHigh = Shipment::etaHighAlertCutoff($today);
+
+        $highShipments = Shipment::withoutGlobalScopes()
+            ->with(['client', 'shippingVendor'])
+            ->whereNull('closed_at')
+            ->whereNull('actual_arrival_date')
+            ->whereNotNull('eta_date')
+            ->where('eta_date', '<=', $cutoffHigh)
+            ->orderBy('eta_date')
+            ->get();
+
+        $highIds = $highShipments->pluck('id')->all();
+
+        // Bersihkan kartu To-Do ETA_ALERT_HIGH yang masih TODO jika ETA dimundurkan >= H-2 atau shipment sudah tiba/tutup
+        Todo::where('category', 'ETA_ALERT_HIGH')
+            ->where('status', 'TODO')
+            ->when(
+                count($highIds) > 0,
+                fn ($q) => $q->whereNotIn('shipment_id', $highIds),
+            )
+            ->delete();
+
+        if ($highShipments->isEmpty()) {
+            return 0;
+        }
+
+        $doTrafficPerms = [
+            'do.view', 'do.manage', 'do.process', 'do.release',
+            'traffic.view', 'traffic.manage', 'traffic.process', 'traffic.behandle', 'traffic.gateout',
+        ];
+
+        $targetUsers = User::where('is_active', true)
+            ->with('roles.permissions')
+            ->get()
+            ->filter(fn (User $u) => $this->hasAnyPerm($this->resolveUserPermissionCodes($u), $doTrafficPerms))
+            ->values();
+
+        if ($fallbackUser && !$targetUsers->contains('id', $fallbackUser->id)) {
+            $fallbackUser->loadMissing('roles.permissions');
+            if ($this->hasAnyPerm($this->resolveUserPermissionCodes($fallbackUser), $doTrafficPerms)) {
+                $targetUsers->push($fallbackUser);
+            }
+        }
+
+        if ($targetUsers->isEmpty() && $fallbackUser) {
+            $targetUsers = collect([$fallbackUser]);
+        }
+
+        $createdCount = 0;
+        foreach ($highShipments as $shp) {
+            $eta = Carbon::parse($shp->eta_date);
+            $daysLeft = (int) $today->diffInDays($eta->copy()->startOfDay(), false);
+            $hTag = $daysLeft < 0
+                ? 'OVERDUE H+' . abs($daysLeft)
+                : ($daysLeft === 0 ? 'HARI INI' : 'H-1');
+            $vessel = $shp->nama_kapal ?: ($shp->shippingVendor?->name ?: '-');
+            $title = "[ALERT ETA HIGH • {$hTag}] {$shp->project_no} - {$vessel}";
+            $description = "ETA kapal tercatat {$eta->format('d/m/Y H:i')} (No. B/L: " . ($shp->nomor_bl_awb ?: '-')
+                . '). Batas H-1 memicu Alert HIGH untuk koordinasi paralel Tim DO (Invoice/Valid DO) & Tim Traffic (Penjaluran/Armada).';
+
+            foreach ($targetUsers as $u) {
+                $existing = Todo::where('category', 'ETA_ALERT_HIGH')
+                    ->where('shipment_id', $shp->id)
+                    ->where('assigned_to_user_id', $u->id)
+                    ->whereIn('status', ['TODO', 'IN_PROGRESS'])
+                    ->first();
+
+                if ($existing) {
+                    if ($existing->title !== $title || $existing->due_date?->toDateString() !== $eta->toDateString()) {
+                        $existing->update([
+                            'title' => $title,
+                            'description' => $description,
+                            'due_date' => $eta->toDateString(),
+                        ]);
+                    }
+                    continue;
+                }
+
+                $todo = Todo::create([
+                    'title' => $title,
+                    'description' => $description,
+                    'priority' => 'HIGH',
+                    'status' => 'TODO',
+                    'due_date' => $eta->toDateString(),
+                    'assigned_to_user_id' => $u->id,
+                    'created_by_user_id' => $u->id,
+                    'shipment_id' => $shp->id,
+                    'category' => 'ETA_ALERT_HIGH',
+                    'is_recurring' => false,
+                ]);
+
+                if (Schema::hasTable('todo_checklists')) {
+                    TodoChecklist::create([
+                        'todo_id' => $todo->id,
+                        'item_text' => 'Tim DO: Pastikan Invoice, Pembayaran & Valid DO siap sebelum kapal sandar',
+                        'is_completed' => false,
+                    ]);
+                    TodoChecklist::create([
+                        'todo_id' => $todo->id,
+                        'item_text' => 'Tim Traffic: Pantau penjaluran (SPPB/Behandle) & kesiapan armada Gate Out',
+                        'is_completed' => false,
+                    ]);
+                }
+                $createdCount++;
+            }
+        }
+
+        return $createdCount;
     }
 
     /**

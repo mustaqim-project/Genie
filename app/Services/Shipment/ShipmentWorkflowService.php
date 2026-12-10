@@ -1162,48 +1162,44 @@ class ShipmentWorkflowService
     /**
      * 8. TIM DO: Update Rilis DO Pelayaran & Batas Waktu Expired DO
      */
-    public function releaseDo(Shipment $shipment, string|array $nomorDo, ?string $doExpiredAt = null): void
+    public function releaseDo(Shipment $shipment, string|array $nomorDo = [], ?string $doExpiredAt = null): void
     {
         $doFilePath = null;
+        $providedNumber = null;
+        $providedExpiredAt = null;
         if (is_array($nomorDo)) {
             $data = $nomorDo;
-            $nomorDo = $data['do_number'] ?? ($data['nomor_do'] ?? 'DO-' . date('Ymd'));
-            $doExpiredAt = $data['do_expired_at'] ?? now()->addDays(7)->toDateString();
+            $providedNumber = $data['do_number'] ?? ($data['nomor_do'] ?? null);
+            $providedExpiredAt = $data['do_expired_at'] ?? null;
             $doFilePath = $data['do_file_path'] ?? null;
+        } else {
+            $providedNumber = $nomorDo;
+            $providedExpiredAt = $doExpiredAt;
         }
 
-        $downstreamStatuses = [
-            'TRAFFIC_SPPB',
-            'SPPB_RELEASED',
-            'TRAFFIC_HOLD',
-            'INSPECTION_CUSTOMS',
-            'STUFFING',
-            'GATE_IN_CY',
-            'NPE_ISSUED',
-            'VESSEL_DEPARTED',
-            'TRAFFIC_GATE_OUT',
-            'GATE_OUT',
-            'DELIVERED_POD',
-            'DELIVERED',
-            'P08_TRAFFIC_DELIVERY',
-            'INVOICED_P19',
-            'P09_COMPLETED',
-            'COMPLETED',
-        ];
+        $effectiveNomorDo = ($providedNumber !== null && trim((string) $providedNumber) !== '')
+            ? trim((string) $providedNumber)
+            : ($shipment->nomor_do ?: null);
+
+        $effectiveExpiredAt = !empty($providedExpiredAt)
+            ? Carbon::parse($providedExpiredAt)
+            : $shipment->do_expired_at;
+
+        // Rilis DO hanya mengesahkan status DO tanpa mengubah/mendorong status_tahap ke Tim Traffic (berjalan paralel)
         $releaseUpdates = [
-            'nomor_do' => $nomorDo,
-            'do_expired_at' => Carbon::parse($doExpiredAt ?? now()->addDays(7)),
             'status_do' => 'DO_RELEASED',
         ];
-        // Jangan memundurkan status_tahap apabila Tim Traffic sudah melangkah lebih dulu secara paralel
-        if (!in_array((string) $shipment->status_tahap, $downstreamStatuses, true)) {
-            $releaseUpdates['status_tahap'] = 'DO_RELEASED';
+        if ($effectiveNomorDo !== null) {
+            $releaseUpdates['nomor_do'] = $effectiveNomorDo;
+        }
+        if ($effectiveExpiredAt !== null) {
+            $releaseUpdates['do_expired_at'] = $effectiveExpiredAt;
         }
         $shipment->update($releaseUpdates);
 
         // Simpan / perbarui dokumen DO_ORIGINAL (buat otomatis bila slot belum ada agar file Valid DO tidak hilang)
         $ext = $doFilePath ? strtolower(pathinfo($doFilePath, PATHINFO_EXTENSION) ?: 'pdf') : 'pdf';
-        $safeDoNo = preg_replace('/[^A-Za-z0-9._-]/', '_', $nomorDo) ?: date('Ymd');
+        $safeDoNo = preg_replace('/[^A-Za-z0-9._-]/', '_', (string) ($effectiveNomorDo ?: $shipment->project_no ?: date('Ymd'))) ?: date('Ymd');
         \App\Models\ShipmentDocument::updateOrCreate(
             [
                 'shipment_id' => $shipment->id,
@@ -1223,7 +1219,7 @@ class ShipmentWorkflowService
             try {
                 \App\Models\DoDocument::create([
                     'shipment_id' => $shipment->id,
-                    'title' => "Valid DO Resmi ({$nomorDo})",
+                    'title' => $effectiveNomorDo ? "Valid DO Resmi ({$effectiveNomorDo})" : 'Valid DO Resmi',
                     'doc_category' => \App\Models\DoDocument::CATEGORY_VALID_DO,
                     'original_filename' => basename($doFilePath),
                     'file_path' => $doFilePath,
@@ -1237,21 +1233,23 @@ class ShipmentWorkflowService
             }
         }
 
-        // Catat event & KPI DO Step 7 (Upload Valid DO) & Step 8 (Done) -> buka Step 9 (Monitor & Perpanjang)
+        // Catat event & KPI DO Step 7 (Upload Valid DO) & Step 8 (Done)
+        $eventLabel = $effectiveNomorDo ? "No. {$effectiveNomorDo}" : "Proyek {$shipment->project_no}";
+        $expSuffix = $effectiveExpiredAt ? ' (Berlaku s/d ' . $effectiveExpiredAt->format('d/m/Y') . ').' : '.';
         try {
             \App\Models\ShipmentEvent::create([
                 'shipment_id' => $shipment->id,
                 'process_code' => 'DO_RELEASED',
                 'from_status' => $shipment->status_tahap ?? 'DO_PROCESSING',
-                'to_status' => 'DO_RELEASED',
+                'to_status' => $shipment->status_tahap ?? 'DO_RELEASED',
                 'actor_id' => auth()->id(),
-                'note' => "Valid DO No. {$nomorDo} diunggah & dirilis (Berlaku s/d " . Carbon::parse($doExpiredAt ?? now()->addDays(7))->format('d/m/Y') . ').',
+                'note' => "Valid DO {$eventLabel} dirilis{$expSuffix}",
                 'created_at' => now(),
             ]);
             $kpi = app(WorkflowStepKpiService::class);
             $actorId = auth()->id() ? (string) auth()->id() : null;
-            $kpi->completeStep($shipment, \App\Models\ShipmentStepLog::TRACK_DO, 'DO_07_UPLOAD_VALID_DO', $actorId, "Upload Valid DO No. {$nomorDo}.");
-            $kpi->completeStep($shipment, \App\Models\ShipmentStepLog::TRACK_DO, 'DO_08_DONE', $actorId, 'Proses DO selesai dirilis ke Traffic.');
+            $kpi->completeStep($shipment, \App\Models\ShipmentStepLog::TRACK_DO, 'DO_07_UPLOAD_VALID_DO', $actorId, "Valid DO {$eventLabel} dirilis.");
+            $kpi->completeStep($shipment, \App\Models\ShipmentStepLog::TRACK_DO, 'DO_08_DONE', $actorId, 'Proses DO selesai dirilis (DO Released).');
         } catch (\Throwable) {
         }
 
@@ -1261,9 +1259,9 @@ class ShipmentWorkflowService
             app(\App\Services\Email\EmailAutomationService::class)->trigger('do.released', [
                 'recipient_email' => $shipment->client?->email ?? $shipment->do_email_recipient,
                 'client_name' => $shipment->client?->name ?? 'Klien',
-                'delivery_order_number' => $nomorDo,
+                'delivery_order_number' => $effectiveNomorDo ?: $shipment->project_no,
                 'document_number' => $shipment->project_no,
-                'due_date' => Carbon::parse($doExpiredAt ?? now()->addDays(7))->format('d/m/Y'),
+                'due_date' => ($effectiveExpiredAt ?? now()->addDays(7))->format('d/m/Y'),
                 'status' => 'DO_RELEASED',
                 'linkable_type' => Shipment::class,
             ], (string) $shipment->id);

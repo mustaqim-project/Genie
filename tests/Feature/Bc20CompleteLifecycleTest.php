@@ -203,8 +203,10 @@ class Bc20CompleteLifecycleTest extends TestCase
         $shipment->refresh();
 
         $this->assertTrue($shipment->do_is_released, 'DO harus berstatus rilis');
+        $this->assertEquals('DO_RELEASED', $shipment->status_do);
         $this->assertEquals('DO-MSK-202610-8812', $shipment->nomor_do);
-        $this->assertEquals('DO_RELEASED', $shipment->status_tahap);
+        // Rilis DO tidak mendorong/menimpa status_tahap ke Traffic karena berjalan paralel
+        $this->assertEquals('DO_PROCESSING', $shipment->status_tahap);
 
         // ------------------------------------------------------------------
         // TAHAP 5: Tim Traffic & Lapangan Pelabuhan (Penjaluran, Gate Out, POD)
@@ -274,11 +276,15 @@ class Bc20CompleteLifecycleTest extends TestCase
             'nomor_do' => null, // DO belum rilis
         ]);
 
-        // 1. Shipment impor muncul bersamaan di Dashboard DO maupun Radar Traffic
+        // 1. Shipment impor muncul bersamaan di Dashboard DO maupun Radar Traffic, dengan popup double konfirmasi tanpa form input
         $this->actingAs($this->operator)
             ->get(route('core.do.index'))
             ->assertOk()
-            ->assertSee($shipment->project_no);
+            ->assertSee($shipment->project_no)
+            ->assertSee('Konfirmasi Rilis DO (Tahap 1 dari 2)')
+            ->assertSee('Konfirmasi Akhir Rilis DO (Tahap 2 dari 2)')
+            ->assertSee('Ya, Rilis DO Sekarang')
+            ->assertDontSee('id="do_release_number"', false);
 
         $this->actingAs($this->operator)
             ->get(route('core.traffic.index'))
@@ -299,16 +305,13 @@ class Bc20CompleteLifecycleTest extends TestCase
         $shipment->refresh();
         $this->assertEquals('GATE_OUT', $shipment->status_tahap);
 
-        // 3. Ketika Tim DO menyusul mencatat Rilis DO secara paralel, status Traffic tidak mundur ke DO_RELEASED
+        // 3. Ketika Tim DO menekan konfirmasi Rilis DO (tanpa form input), status_do menjadi DO_RELEASED tanpa mengubah status_tahap Traffic
         $this->actingAs($this->operator)
-            ->post(route('core.do.release-do', $shipment->id), [
-                'do_number' => 'DO-PAR-2026-099',
-                'do_expired_at' => now()->addDays(7)->format('Y-m-d'),
-            ])
+            ->post(route('core.do.release-do', $shipment->id))
             ->assertSessionHas('success');
 
         $shipment->refresh();
-        $this->assertEquals('DO-PAR-2026-099', $shipment->nomor_do);
+        $this->assertTrue($shipment->do_is_released);
         $this->assertEquals('DO_RELEASED', $shipment->status_do);
         $this->assertEquals('GATE_OUT', $shipment->status_tahap);
     }
@@ -337,5 +340,70 @@ class Bc20CompleteLifecycleTest extends TestCase
 
         $response->assertSessionHas('error');
         $this->assertStringContainsString('Dokumen wajib (Invoice, Packing List, B/L) belum 100% diverifikasi', session('error'));
+    }
+
+    public function test_eta_management_and_request_email_are_centralized_in_do_with_api_sync_and_removed_from_traffic_ui(): void
+    {
+        $shipment = Shipment::create([
+            'project_no' => Shipment::generateProjectNo(),
+            'client_id' => $this->client->id,
+            'shipping_vendor_id' => $this->vendor->id,
+            'jenis_layanan' => 'IMPORT_BC20',
+            'nomor_bl_awb' => 'BL-ETA-DO-001',
+            'nama_kapal' => 'MV PACIFIC HARMONY',
+            'status_tahap' => 'DO_PROCESSING',
+            'status_do' => 'PENDING_REQUEST',
+        ]);
+
+        // 1. Traffic UI tidak lagi memiliki tombol/modal Kirim Email ETA
+        $this->actingAs($this->operator)
+            ->get(route('core.traffic.index'))
+            ->assertOk()
+            ->assertDontSee('Kirim Email ETA')
+            ->assertDontSee('Preview Email ETA')
+            ->assertDontSee('id="modal-send-traffic-email"', false);
+
+        // 2. DO UI menyediakan update ETA manual, Sync API ETA, serta template email permintaan Invoice & ETA
+        $this->actingAs($this->operator)
+            ->get(route('core.do.index'))
+            ->assertOk()
+            ->assertSee('Sync API ETA')
+            ->assertSee('Simpan ETA Manual')
+            ->assertSee('Permintaan Invoice DO & Konfirmasi ETA', false)
+            ->assertSee('Konfirmasi / update jadwal ETA', false);
+
+        // 3. Mock Sistem API ETA dan verifikasi syncEtaFromApi di modul DO
+        $syncedAt = now()->addDays(4)->setTime(14, 30);
+        $mockRadar = $this->mock(\App\Services\Tracking\LiveRadarTrackingService::class);
+        $mockRadar->shouldReceive('detectArrival')
+            ->once()
+            ->andReturn([
+                'eta_date' => $syncedAt->format('Y-m-d H:i'),
+                'eta_display' => $syncedAt->format('d/m/Y H:i'),
+                'actual_arrival_date' => null,
+                'source' => 'AISHub Maritime API',
+                'explanation' => 'ETA kapal diperbarui otomatis dari satelit AIS.',
+            ]);
+
+        $syncRes = $this->actingAs($this->operator)
+            ->postJson(route('core.do.eta.sync', $shipment->id));
+
+        $syncRes->assertOk()
+            ->assertJson([
+                'success' => true,
+                'data' => [
+                    'eta_date' => $syncedAt->format('Y-m-d H:i'),
+                    'eta_input' => $syncedAt->format('Y-m-d\TH:i'),
+                    'source' => 'AISHub Maritime API',
+                ],
+            ]);
+
+        $shipment->refresh();
+        $this->assertSame($syncedAt->format('Y-m-d H:i'), $shipment->eta_date?->format('Y-m-d H:i'));
+        $this->assertNotNull($shipment->free_time_expired_at);
+        $this->assertDatabaseHas('shipment_events', [
+            'shipment_id' => $shipment->id,
+            'process_code' => 'DO_ETA_SYNCED',
+        ]);
     }
 }

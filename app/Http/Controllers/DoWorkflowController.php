@@ -14,6 +14,7 @@ use App\Models\ShippingVendor;
 use App\Services\Email\EmailCenterService;
 use App\Services\Shipment\ShipmentWorkflowService;
 use App\Services\Shipment\WorkflowStepKpiService;
+use App\Services\Tracking\LiveRadarTrackingService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
@@ -112,6 +113,10 @@ class DoWorkflowController extends Controller implements HasMiddleware
             }
         }
 
+        if ($request->filled('eta_alert')) {
+            Shipment::applyEtaAlertFilter($query, $request->query('eta_alert'));
+        }
+
         $shipments = $query->latest()->paginate(10);
         $vendors = ShippingVendor::where('is_active', true)
             ->orderByRaw("CASE WHEN vendor_type = 'SHIPPING_LINE' THEN 0 ELSE 1 END")
@@ -136,6 +141,10 @@ class DoWorkflowController extends Controller implements HasMiddleware
             ->limit(8)
             ->get();
 
+        $etaMonitoring = Shipment::buildEtaAlertMonitoringData($activeStatuses, 8);
+        $etaAlertSummary = $etaMonitoring['summary'];
+        $etaAlertShipments = $etaMonitoring['items'];
+
         $financeEmail = EmailAccount::where('code', 'finance')->where('is_active', true)->value('email_address');
         $doAccount = EmailAccount::where('code', 'do')->where('is_active', true)->first();
         $companyProfile = \App\Support\CompanyProfile::get();
@@ -153,6 +162,8 @@ class DoWorkflowController extends Controller implements HasMiddleware
             'financeEmail',
             'expiringDoAlerts',
             'validDoSummary',
+            'etaAlertSummary',
+            'etaAlertShipments',
             'doAccount',
             'doEmailHeaderDefault',
             'doEmailFooterDefault'
@@ -247,7 +258,7 @@ class DoWorkflowController extends Controller implements HasMiddleware
 
         $subject = trim((string) ($validated['email_subject'] ?? ''));
         if ($subject === '') {
-            $subject = "Permintaan Rilis Delivery Order (DO) - B/L {$shipment->nomor_bl_awb} - " . ($shipment->client?->name ?? 'Klien');
+            $subject = "Permintaan Invoice DO & Konfirmasi ETA - B/L {$shipment->nomor_bl_awb} - " . ($shipment->client?->name ?? 'Klien');
         }
 
         $customBody = trim((string) ($validated['email_body'] ?? ''));
@@ -255,11 +266,12 @@ class DoWorkflowController extends Controller implements HasMiddleware
             $bodyHtml = '<div style="line-height:1.65;">' . nl2br(e($customBody)) . '</div>';
         } else {
             $bodyHtml = '<p>Yth. ' . e($shipment->shippingVendor?->name ?? 'Agen Pelayaran') . ',</p>'
-                . '<p>Mohon proses rilis Delivery Order (DO) untuk pengapalan berikut:</p>'
+                . '<p>Mohon bantuannya untuk mengirimkan <strong>Invoice tagihan Delivery Order (DO)</strong> serta <strong>konfirmasi update ETA (Estimasi Waktu Tiba / Sandar) terbaru</strong> untuk pengapalan berikut:</p>'
                 . '<ul><li><strong>No. B/L:</strong> ' . e($shipment->nomor_bl_awb ?? '-') . '</li>'
                 . '<li><strong>Kapal / Voyage:</strong> ' . e($shipment->vessel_name ?? '-') . '</li>'
-                . '<li><strong>ETA:</strong> ' . e($shipment->eta_date?->format('d/m/Y') ?? '-') . '</li>'
+                . '<li><strong>ETA Tercatat:</strong> ' . e($shipment->eta_date?->format('d/m/Y H:i') ?? '-') . '</li>'
                 . '<li><strong>Importir:</strong> ' . e($shipment->client?->name ?? '-') . '</li></ul>'
+                . '<p>Mohon rincian invoice resmi beserta nomor rekening pelayaran serta jadwal ETA terbaru kapal agar kami dapat segera memproses pelunasan sebelum masa Free Time berakhir.</p>'
                 . (!empty($validated['notes']) ? '<p><strong>Catatan:</strong> ' . nl2br(e($validated['notes'])) . '</p>' : '');
         }
 
@@ -469,7 +481,83 @@ class DoWorkflowController extends Controller implements HasMiddleware
             'created_at' => now(),
         ]);
 
+        try {
+            app(\App\Services\Todo\DailyRoleTodoService::class)->syncHighEtaAlertsToTodos(now(), $request->user());
+        } catch (\Throwable) {
+        }
+
         return back()->with('success', "ETA {$shipment->project_no} berhasil diperbarui ke " . $shipment->eta_date?->format('d/m/Y H:i') . '.');
+    }
+
+    /**
+     * Sinkronisasi ETA Kapal/Penerbangan langsung dari Sistem API ETA (Live Radar & Vessel/Flight Telemetry) oleh Tim DO.
+     */
+    public function syncEtaFromApi(string $id, LiveRadarTrackingService $radarService)
+    {
+        if (!\Illuminate\Support\Facades\Gate::any(['do.process', 'do.manage'])) {
+            abort(403, 'Anda tidak memiliki hak akses untuk sinkronisasi API ETA.');
+        }
+
+        $shipment = Shipment::with('shippingVendor')->findOrFail($id);
+        $oldEta = $shipment->eta_date ? $shipment->eta_date->copy() : null;
+
+        $result = $radarService->detectArrival($shipment);
+        $shipment->refresh();
+
+        $resolvedEta = $shipment->eta_date;
+        if (!$resolvedEta && !empty($result['eta_date'])) {
+            $resolvedEta = \Carbon\Carbon::parse($result['eta_date']);
+        } elseif (!$resolvedEta && !empty($result['actual_arrival_date'])) {
+            $resolvedEta = \Carbon\Carbon::parse($result['actual_arrival_date']);
+        }
+
+        if ($resolvedEta) {
+            $updates = ['eta_date' => $resolvedEta];
+            if ($shipment->free_time_expired_at && $oldEta) {
+                $freeDaysOffset = $oldEta->diffInDays($shipment->free_time_expired_at, false);
+                $updates['free_time_expired_at'] = $resolvedEta->copy()->addDays($freeDaysOffset);
+            } elseif (!$shipment->free_time_expired_at) {
+                $defaultFreeDays = (int) (\App\Models\SystemSetting::get('demurrage_threshold_config', [])['default_free_time_days'] ?? 5);
+                $updates['free_time_expired_at'] = $resolvedEta->copy()->addDays($defaultFreeDays);
+            }
+            $shipment->update($updates);
+            $shipment->refresh();
+        }
+
+        $source = (string) ($result['source'] ?? 'Sistem API ETA');
+        $etaFormatted = $shipment->eta_date?->format('d/m/Y H:i') ?? ($result['eta_display'] ?? 'TBA');
+
+        ShipmentEvent::create([
+            'shipment_id' => $shipment->id,
+            'process_code' => 'DO_ETA_SYNCED',
+            'from_status' => $shipment->status_tahap,
+            'to_status' => $shipment->status_tahap ?? 'DO_PROCESSING',
+            'actor_id' => auth()->id(),
+            'note' => "Sinkronisasi API ETA ke {$etaFormatted} via {$source}.",
+            'created_at' => now(),
+        ]);
+
+        try {
+            app(\App\Services\Todo\DailyRoleTodoService::class)->syncHighEtaAlertsToTodos(now(), request()->user());
+        } catch (\Throwable) {
+        }
+
+        if (request()->wantsJson() || request()->ajax()) {
+            return response()->json([
+                'success' => true,
+                'message' => "ETA berhasil disinkronkan via {$source}.",
+                'data' => [
+                    'eta_date' => $shipment->eta_date?->format('Y-m-d H:i'),
+                    'eta_input' => $shipment->eta_date?->format('Y-m-d\TH:i') ?? '',
+                    'eta_display' => $etaFormatted,
+                    'free_time_expired_at' => $shipment->free_time_expired_at?->format('d/m/Y'),
+                    'source' => $source,
+                    'explanation' => $result['explanation'] ?? '',
+                ],
+            ]);
+        }
+
+        return back()->with('success', "ETA {$shipment->project_no} berhasil disinkronkan dari API ({$source}) ke {$etaFormatted}.");
     }
 
     /**
@@ -953,9 +1041,9 @@ class DoWorkflowController extends Controller implements HasMiddleware
     {
         Gate::authorize('do.release');
 
-        $request->validate([
-            'do_number' => 'required|string|max:100',
-            'do_expired_at' => 'required|date',
+        $validated = $request->validate([
+            'do_number' => 'nullable|string|max:100',
+            'do_expired_at' => 'nullable|date',
             'do_file' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:5120',
         ]);
 
@@ -974,13 +1062,22 @@ class DoWorkflowController extends Controller implements HasMiddleware
             $doFilePath = $request->file('do_file')->store("shipments/{$shipment->id}/do", 'private');
         }
 
-        $this->workflowService->releaseDo($shipment, [
-            'do_number' => $request->do_number,
-            'do_expired_at' => $request->do_expired_at,
-            'do_file_path' => $doFilePath,
-        ]);
+        $payload = [];
+        if (!empty($validated['do_number'])) {
+            $payload['do_number'] = trim((string) $validated['do_number']);
+        }
+        if (!empty($validated['do_expired_at'])) {
+            $payload['do_expired_at'] = $validated['do_expired_at'];
+        }
+        if ($doFilePath !== null) {
+            $payload['do_file_path'] = $doFilePath;
+        }
 
-        return back()->with('success', "Delivery Order No. {$request->do_number} berhasil dirilis. Status pengiriman siap dialihkan ke Tim Traffic.");
+        $this->workflowService->releaseDo($shipment, $payload);
+
+        $releasedLabel = $shipment->fresh()?->nomor_do ?: $shipment->project_no;
+
+        return back()->with('success', "Delivery Order ({$releasedLabel}) berhasil dirilis.");
     }
 
     /**

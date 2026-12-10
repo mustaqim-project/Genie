@@ -30,6 +30,12 @@ class TodoController extends Controller implements HasMiddleware
     public function index(Request $request)
     {
         $user = auth()->user();
+
+        try {
+            app(DailyRoleTodoService::class)->syncHighEtaAlertsToTodos(now(), $user);
+        } catch (\Throwable) {
+        }
+
         $query = Todo::with(['assignee', 'creator', 'shipment', 'checklists']);
 
         // Filter status tab

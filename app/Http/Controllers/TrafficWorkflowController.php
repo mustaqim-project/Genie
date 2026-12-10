@@ -53,40 +53,50 @@ class TrafficWorkflowController extends Controller implements HasMiddleware
     {
         Gate::authorize('traffic.view');
 
+        $activeStatuses = [
+            'DOC_COLLECTING',
+            'DOC_READY',
+            'HS_DETECTED',
+            'DRAFT_REVIEW',
+            'CEISA_SUBMITTED',
+            'BILLING_ISSUED',
+            'DO_PROCESSING',
+            'DO_REQUESTED',
+            'DO_RELEASED',
+            'P07_DO_RELEASE',
+            'TRAFFIC_SPPB',
+            'SPPB_RELEASED',
+            'TRAFFIC_HOLD',
+            'INSPECTION_CUSTOMS',
+            'STUFFING',
+            'GATE_IN_CY',
+            'NPE_ISSUED',
+            'VESSEL_DEPARTED',
+            'TRAFFIC_GATE_OUT',
+            'GATE_OUT',
+            'DELIVERED_POD',
+            'DELIVERED',
+            'P06_CUSTOMS_CLEARANCE',
+            'P08_TRAFFIC_DELIVERY',
+        ];
+
         $query = Shipment::with(['client', 'ceisaDocument', 'shippingVendor', 'inspectionPhotos', 'operationCosts', 'expenseRequests'])
             ->whereNull('closed_at')
-            ->whereIn('status_tahap', [
-                'DOC_COLLECTING',
-                'DOC_READY',
-                'HS_DETECTED',
-                'DRAFT_REVIEW',
-                'CEISA_SUBMITTED',
-                'BILLING_ISSUED',
-                'DO_PROCESSING',
-                'DO_REQUESTED',
-                'DO_RELEASED',
-                'P07_DO_RELEASE',
-                'TRAFFIC_SPPB',
-                'SPPB_RELEASED',
-                'TRAFFIC_HOLD',
-                'INSPECTION_CUSTOMS',
-                'STUFFING',
-                'GATE_IN_CY',
-                'NPE_ISSUED',
-                'VESSEL_DEPARTED',
-                'TRAFFIC_GATE_OUT',
-                'GATE_OUT',
-                'DELIVERED_POD',
-                'DELIVERED',
-                'P06_CUSTOMS_CLEARANCE',
-                'P08_TRAFFIC_DELIVERY',
-            ]);
+            ->whereIn('status_tahap', $activeStatuses);
 
         if ($request->filled('channel')) {
             $query->where('customs_channel', $request->channel);
         }
 
+        if ($request->filled('eta_alert')) {
+            Shipment::applyEtaAlertFilter($query, $request->query('eta_alert'));
+        }
+
         $shipments = $query->latest()->paginate(10);
+        $etaMonitoring = Shipment::buildEtaAlertMonitoringData($activeStatuses, 8);
+        $etaAlertSummary = $etaMonitoring['summary'];
+        $etaAlertShipments = $etaMonitoring['items'];
+
         $shippingVendors = \App\Models\ShippingVendor::where('is_active', true)
             ->orderByRaw("CASE WHEN vendor_type = 'TRUCKING' THEN 0 ELSE 1 END")
             ->orderBy('name')
@@ -98,7 +108,7 @@ class TrafficWorkflowController extends Controller implements HasMiddleware
 
         $financeEmail = EmailAccount::where('code', 'finance')->where('is_active', true)->value('email_address');
 
-        return view('core.traffic_index', compact('shipments', 'shippingVendors', 'truckingVendors', 'financeEmail'));
+        return view('core.traffic_index', compact('shipments', 'shippingVendors', 'truckingVendors', 'financeEmail', 'etaAlertSummary', 'etaAlertShipments'));
     }
 
     /**
@@ -385,6 +395,11 @@ class TrafficWorkflowController extends Controller implements HasMiddleware
             ]);
         }
 
+        try {
+            app(\App\Services\Todo\DailyRoleTodoService::class)->syncHighEtaAlertsToTodos(now(), auth()->user());
+        } catch (\Throwable) {
+        }
+
         $namaPengangkut = $shipment->nama_kapal ?: ($shipment->is_air_freight ? 'Penerbangan' : 'Kapal');
         return back()->with('success', "Informasi tracking & jadwal kedatangan (ETA) sarana pengangkut [{$namaPengangkut}] berhasil disimpan.");
     }
@@ -400,6 +415,11 @@ class TrafficWorkflowController extends Controller implements HasMiddleware
         $shipment = Shipment::with('shippingVendor')->findOrFail($id);
 
         $result = $radarService->detectArrival($shipment);
+
+        try {
+            app(\App\Services\Todo\DailyRoleTodoService::class)->syncHighEtaAlertsToTodos(now(), auth()->user());
+        } catch (\Throwable) {
+        }
 
         if (request()->wantsJson() || request()->ajax()) {
             return response()->json([
