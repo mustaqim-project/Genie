@@ -130,6 +130,7 @@ class HrmPortalAccessTest extends TestCase
         // Render portal page and verify mirrored camera viewport & AI script
         $page = $this->actingAs($user)->get(route('hrm.portal'));
         $page->assertStatus(200);
+        $page->assertSee('genie-searchable-select.js', false);
         $page->assertSee('camera-mirror', false);
         $page->assertSee('camera-viewport', false);
         $page->assertSee('@vladmandic/face-api@1.7.14', false);

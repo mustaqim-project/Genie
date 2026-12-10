@@ -501,4 +501,235 @@ class PibPebPdfStandardAndUnitSanitizerTest extends TestCase
         $dl->assertOk();
         $this->assertStringStartsWith('%PDF-', $dl->getContent());
     }
+
+    public function test_ceisa_reference_exposes_comprehensive_supporting_document_catalog(): void
+    {
+        $groups = \App\Models\CeisaReference::groupedDokumenCatalog();
+        $options = \App\Models\CeisaReference::dokumenOptions();
+        $names = \App\Models\CeisaReference::dokumenNameMap();
+
+        $this->assertGreaterThanOrEqual(7, count($groups));
+        $this->assertGreaterThanOrEqual(60, count($names));
+        $this->assertArrayHasKey('800', $names);
+        $this->assertArrayHasKey('707', $names);
+        $this->assertArrayHasKey('801', $names);
+        $this->assertArrayHasKey('803', $names);
+        $this->assertStringContainsString('COA', $options['800']);
+        $this->assertStringContainsString('Manifest', $options['707']);
+        $this->assertStringContainsString('Spesifikasi Barang', $options['801']);
+        $this->assertSame('Mutu, COA & Spek', \App\Models\CeisaReference::dokumenCategoryLabel('800'));
+        $this->assertSame('Pengangkutan & Manifes', \App\Models\CeisaReference::dokumenCategoryLabel('707'));
+        $this->assertSame('Dokumen Utama', \App\Models\CeisaReference::dokumenCategoryLabel('380'));
+    }
+
+    public function test_bc20_and_bc30_persist_many_supporting_documents_and_render_on_pib_peb_with_pagination(): void
+    {
+        // Build 26 supporting documents (includes COA, Manifest, Spesifikasi Barang, MSDS, Custom 999)
+        $dokumenPayload = [
+            ['seriDokumen' => 1, 'kodeDokumen' => '380', 'namaDokumen' => '', 'nomorDokumen' => 'INV-2026-MULTI', 'tanggalDokumen' => '2026-12-01'],
+            ['seriDokumen' => 2, 'kodeDokumen' => '705', 'namaDokumen' => '', 'nomorDokumen' => 'HBL-2026-MULTI', 'tanggalDokumen' => '2026-12-01'],
+            ['seriDokumen' => 3, 'kodeDokumen' => '704', 'namaDokumen' => '', 'nomorDokumen' => 'MBL-2026-001', 'tanggalDokumen' => '2026-12-01'],
+            ['seriDokumen' => 4, 'kodeDokumen' => '217', 'namaDokumen' => '', 'nomorDokumen' => 'PL-2026-MULTI', 'tanggalDokumen' => '2026-12-01'],
+            ['seriDokumen' => 5, 'kodeDokumen' => '800', 'namaDokumen' => 'COA Chemical Batch #99', 'nomorDokumen' => 'COA-99881', 'tanggalDokumen' => '2026-12-01'],
+            ['seriDokumen' => 6, 'kodeDokumen' => '707', 'namaDokumen' => '', 'nomorDokumen' => 'MAN-BC11-77', 'tanggalDokumen' => '2026-12-01'],
+            ['seriDokumen' => 7, 'kodeDokumen' => '801', 'namaDokumen' => '', 'nomorDokumen' => 'SPEC-VALVE-2026', 'tanggalDokumen' => '2026-12-01'],
+            ['seriDokumen' => 8, 'kodeDokumen' => '803', 'namaDokumen' => '', 'nomorDokumen' => 'MSDS-POLY-01', 'tanggalDokumen' => '2026-12-01'],
+            ['seriDokumen' => 9, 'kodeDokumen' => '999', 'namaDokumen' => 'SURAT PERNYATAAN NON-LIMBAH', 'nomorDokumen' => 'SP-NL-009', 'tanggalDokumen' => '2026-12-01'],
+        ];
+        for ($i = 10; $i <= 26; $i++) {
+            $dokumenPayload[] = [
+                'seriDokumen' => $i,
+                'kodeDokumen' => '805',
+                'namaDokumen' => "CERTIFICATE OF QUALITY #{$i}",
+                'nomorDokumen' => "COQ-{$i}",
+                'tanggalDokumen' => '2026-12-01',
+            ];
+        }
+
+        // 1. BC 2.0 Wizard save & PIB PDF + detail + split sheet
+        $bc20Payload = DocumentBC20Service::buildPayload([
+            'kode_kantor' => '040300',
+            'ndbm_kurs' => 16100,
+            'kode_valuta' => 'USD',
+            'fob' => 5000,
+            'bruto' => 1200,
+            'netto' => 1000,
+            'supplier_nama' => 'SHENZHEN CHEM CO',
+            'supplier_negara' => 'CN',
+            'barang' => [[
+                'hs_code' => '38244000',
+                'uraian' => 'POLYMER ADDITIVE',
+                'merk' => 'CHEMCO',
+                'tipe' => 'PCE-10',
+                'jumlah' => 10,
+                'satuan' => 'TNE',
+                'jumlah_kemasan' => 10,
+                'jenis_kemasan' => 'DR',
+                'netto' => 1000,
+                'bruto' => 1200,
+                'fob' => 5000,
+            ]],
+        ]);
+        $bc20 = CeisaDocument::create([
+            'nomor_aju' => $bc20Payload['nomorAju'],
+            'jenis_dokumen' => '20',
+            'kode_kantor' => '040300',
+            'nama_kantor' => 'KPU Bea dan Cukai Tipe A Tanjung Priok',
+            'status' => 'DRAFT',
+            'kode_valuta' => 'USD',
+            'ndbm_kurs' => 16100,
+            'total_nilai' => 5000,
+            'total_nilai_idr' => 80500000,
+            'total_bruto' => 1200,
+            'total_netto' => 1000,
+            'total_kemasan' => 10,
+            'total_kontainer' => 1,
+            'total_barang' => 1,
+            'raw_payload' => $bc20Payload,
+        ]);
+        $ship20 = $bc20->ensureShipment();
+
+        $this->actingAs($this->admin)->putJson(route('bc20.update', $bc20->id), [
+            'wizard_payload' => [
+                'header' => ['kode_kantor' => '040300', 'pelabuhan_bongkar' => 'IDTPP'],
+                'entitas' => [
+                    'importir_nama' => $this->client->name,
+                    'importir_npwp' => $this->client->npwp,
+                    'importir_alamat' => $this->client->address,
+                    'supplier_nama' => 'SHENZHEN CHEM CO',
+                    'supplier_negara' => 'CN',
+                ],
+                'pengangkut' => ['nama_sarana_pengangkut' => 'MV OCEAN STAR', 'pelabuhan_muat' => 'CNNSH', 'pelabuhan_bongkar' => 'IDTPP'],
+                'transaksi' => ['kode_valuta' => 'USD', 'ndbm_kurs' => 16100, 'fob' => 5000, 'bruto' => 1200, 'netto' => 1000],
+                'dokumen' => $dokumenPayload,
+                'barang' => [[
+                    'hs_code' => '3824.40.00',
+                    'uraian' => 'POLYMER ADDITIVE',
+                    'merk' => 'CHEMCO',
+                    'tipe' => 'PCE-10',
+                    'jumlah' => 10,
+                    'satuan' => 'TNE',
+                    'jumlah_kemasan' => 10,
+                    'jenis_kemasan' => 'DR',
+                    'netto' => 1000,
+                    'bruto' => 1200,
+                    'fob' => 5000,
+                ]],
+            ],
+        ])->assertOk()->assertJson(['success' => true]);
+
+        $bc20->refresh();
+        $this->assertCount(26, $bc20->raw_payload['dokumen']);
+        $this->assertSame('COA Chemical Batch #99', $bc20->raw_payload['dokumen'][4]['namaDokumen']);
+
+        // Official CEISA serializer strips UI-only namaDokumen
+        $serialized20 = \App\Services\Ceisa\CeisaPayloadSerializer::serialize($bc20->raw_payload, '20');
+        $this->assertCount(26, $serialized20['dokumen']);
+        $this->assertArrayNotHasKey('namaDokumen', $serialized20['dokumen'][4]);
+
+        // PIB PDF includes all docs, Master B/L, and paginates Lembar Lanjutan across 2 pages (24 + 2) => totalPages = 3
+        $pibHtml = $this->actingAs($this->admin)->get(route('pdf.pib', $ship20->id))->assertOk()->getContent();
+        $this->assertStringContainsString('MBL-2026-001', $pibHtml);
+        $this->assertStringContainsString('COA CHEMICAL BATCH #99', $pibHtml);
+        $this->assertStringContainsString('MAN-BC11-77', $pibHtml);
+        $this->assertStringContainsString('SPEC-VALVE-2026', $pibHtml);
+        $this->assertStringContainsString('SPESIFIKASI BARANG / TECHNICAL SPECIFICATION', $pibHtml);
+        $this->assertStringContainsString('SURAT PERNYATAAN NON-LIMBAH', $pibHtml);
+        $this->assertStringContainsString('COQ-26', $pibHtml);
+        $this->assertStringContainsString('Halaman ke-2 dari 3', $pibHtml);
+        $this->assertStringContainsString('Halaman ke-3 dari 3', $pibHtml);
+
+        // BC 2.0 Show page displays all supporting docs and category labels
+        $show20Html = $this->actingAs($this->admin)->get(route('bc20.show', $bc20->id))->assertOk()->getContent();
+        $this->assertStringContainsString('COA Chemical Batch #99', $show20Html);
+        $this->assertStringContainsString('Mutu, COA &amp; Spek', $show20Html);
+
+        // 2. BC 3.0 Wizard save & PEB PDF pagination
+        $bc30Payload = DocumentBC30Service::buildPayload([
+            'kode_kantor' => '040300',
+            'ndbm_kurs' => 16100,
+            'kode_valuta' => 'USD',
+            'fob' => 12000,
+            'bruto' => 1500,
+            'netto' => 1300,
+            'eksportir_nama' => $this->client->name,
+            'eksportir_npwp' => $this->client->npwp,
+            'buyer_nama' => 'TOKYO TRADING CO',
+            'buyer_negara' => 'JP',
+            'nama_sarana_pengangkut' => 'MV EXPORT PRIDE',
+            'pelabuhan_muat' => 'IDTPP',
+            'pelabuhan_bongkar' => 'JPTYO',
+            'barang' => [[
+                'hs_code' => '38244000',
+                'uraian' => 'EXPORT CHEMICAL',
+                'merk' => 'CHEMCO',
+                'tipe' => 'EXP-10',
+                'jumlah' => 10,
+                'satuan' => 'TNE',
+                'jumlah_kemasan' => 10,
+                'jenis_kemasan' => 'DR',
+                'netto' => 1300,
+                'bruto' => 1500,
+                'fob' => 12000,
+            ]],
+        ]);
+        $bc30 = CeisaDocument::create([
+            'nomor_aju' => $bc30Payload['nomorAju'],
+            'jenis_dokumen' => '30',
+            'kode_kantor' => '040300',
+            'nama_kantor' => 'KPU Bea dan Cukai Tipe A Tanjung Priok',
+            'status' => 'DRAFT',
+            'kode_valuta' => 'USD',
+            'ndbm_kurs' => 16100,
+            'total_nilai' => 12000,
+            'total_nilai_idr' => 193200000,
+            'total_bruto' => 1500,
+            'total_netto' => 1300,
+            'total_kemasan' => 10,
+            'total_kontainer' => 0,
+            'total_barang' => 1,
+            'raw_payload' => $bc30Payload,
+        ]);
+        $ship30 = $bc30->ensureShipment();
+
+        $this->actingAs($this->admin)->putJson(route('bc30.update', $bc30->id), [
+            'wizard_payload' => [
+                'header' => ['kode_kantor' => '040300', 'pelabuhan_muat' => 'IDTPP', 'pelabuhan_ekspor' => 'IDTPP', 'pelabuhan_bongkar' => 'JPTYO'],
+                'entitas' => [
+                    'eksportir_nama' => $this->client->name,
+                    'eksportir_npwp' => $this->client->npwp,
+                    'eksportir_alamat' => $this->client->address,
+                    'buyer_nama' => 'TOKYO TRADING CO',
+                    'buyer_negara' => 'JP',
+                ],
+                'pengangkut' => ['nama_sarana_pengangkut' => 'MV EXPORT PRIDE', 'voyage_no' => 'V.12', 'tanggal_ekspor' => '2026-12-05'],
+                'transaksi' => ['kode_valuta' => 'USD', 'ndbm_kurs' => 16100, 'fob' => 12000],
+                'kemasan' => ['bruto' => 1500, 'netto' => 1300, 'jumlah_kemasan' => 10, 'kode_kemasan' => 'DR'],
+                'kesiapan' => ['pic_pembuat' => 'BUDI', 'telepon_pembuat' => '08123456', 'lokasi_siap_periksa' => 'TPS1', 'tanggal_periksa' => '2026-12-04'],
+                'dokumen' => $dokumenPayload,
+                'barang' => [[
+                    'hs_code' => '3824.40.00',
+                    'uraian' => 'EXPORT CHEMICAL',
+                    'merk' => 'CHEMCO',
+                    'tipe' => 'EXP-10',
+                    'jumlah' => 10,
+                    'satuan' => 'TNE',
+                    'jumlah_kemasan' => 10,
+                    'jenis_kemasan' => 'DR',
+                    'netto' => 1300,
+                    'bruto' => 1500,
+                    'fob' => 12000,
+                ]],
+            ],
+        ])->assertOk()->assertJson(['success' => true]);
+
+        $pebHtml = $this->actingAs($this->admin)->get(route('pdf.peb', $ship30->id))->assertOk()->getContent();
+        $this->assertStringContainsString('LEMBAR LANJUTAN DOKUMEN PELENGKAP PABEAN EKSPOR', $pebHtml);
+        $this->assertStringContainsString('COA CHEMICAL BATCH #99', $pebHtml);
+        $this->assertStringContainsString('MAN-BC11-77', $pebHtml);
+        $this->assertStringContainsString('SPEC-VALVE-2026', $pebHtml);
+        $this->assertStringContainsString('COQ-26', $pebHtml);
+        $this->assertStringContainsString('Halaman ke-2 dari 3', $pebHtml);
+        $this->assertStringContainsString('Halaman ke-3 dari 3', $pebHtml);
+    }
 }

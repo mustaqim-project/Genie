@@ -396,6 +396,8 @@ class BC20Controller extends Controller implements HasMiddleware
         $canEditData = $bc20->canEditData();
         $canSubmitCeisa = $bc20->canSubmitCeisa();
 
+        $dokumenRef = \App\Models\CeisaReference::dokumenNameMap();
+
         return view('bc20.show', compact(
             'bc20',
             'shipment',
@@ -409,7 +411,8 @@ class BC20Controller extends Controller implements HasMiddleware
             'isBillingLocked',
             'isFromCeisaPull',
             'canEditData',
-            'canSubmitCeisa'
+            'canSubmitCeisa',
+            'dokumenRef'
         ));
     }
 
@@ -761,6 +764,7 @@ class BC20Controller extends Controller implements HasMiddleware
         $validated = $request->validate([
             'file' => 'required|file|mimes:pdf,jpg,jpeg,png,webp,txt,csv|max:10240',
             'kode_dokumen' => 'nullable|string|max:10',
+            'nama_dokumen' => 'nullable|string|max:200',
             'nomor_dokumen' => 'nullable|string|max:100',
             'tanggal_dokumen' => 'nullable|date',
             'purpose' => 'nullable|string|in:dokumen,noa,freight',
@@ -770,17 +774,22 @@ class BC20Controller extends Controller implements HasMiddleware
         ]);
 
         $shipment = $bc20->shipment ?? $this->workflowService->ensureShipmentForCeisaDocument($bc20);
-        $kodeDok = $validated['kode_dokumen'] ?? '380';
+        $file = $request->file('file');
+        $kodeDokInput = trim((string) ($validated['kode_dokumen'] ?? ''));
+        $autoClass = null;
+        if ($kodeDokInput === '' || strtolower($kodeDokInput) === 'auto') {
+            $autoClass = $this->classifyFileForCustoms(
+                $file->getClientOriginalName(),
+                $extractionService->extractTextFromFile($file),
+                false
+            );
+            $kodeDok = $autoClass['kode_dokumen'];
+        } else {
+            $kodeDok = $kodeDokInput;
+        }
         $purpose = $validated['purpose'] ?? 'dokumen';
 
-        $slot = match ($kodeDok) {
-            '380' => 'INVOICE',
-            '705', '740' => 'BL_AWB',
-            '217' => 'PACKING_LIST',
-            '861' => 'COO_FORME',
-            '430' => 'INSURANCE',
-            default => 'PERIJINAN_LARTAS',
-        };
+        $slot = \App\Services\Ceisa\CustomsDocumentClassifierService::mapKodeToShipmentSlot($kodeDok);
 
         $notePrefix = match ($purpose) {
             'noa' => 'Notice of Arrival (NOA)',
@@ -788,7 +797,6 @@ class BC20Controller extends Controller implements HasMiddleware
             default => "Lampiran CEISA 2.0 Kode {$kodeDok}",
         };
 
-        $file = $request->file('file');
         $doc = $this->workflowService->uploadDocument(
             $shipment,
             $slot,
@@ -799,10 +807,11 @@ class BC20Controller extends Controller implements HasMiddleware
         $previewEntry = $this->formatPreviewFileEntry($shipment, $doc);
         $docEntry = [
             'kodeDokumen' => $kodeDok,
-            'nomorDokumen' => ($validated['nomor_dokumen'] ?? null) ?: pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME),
-            'tanggalDokumen' => ($validated['tanggal_dokumen'] ?? null) ?: date('Y-m-d'),
+            'namaDokumen' => trim((string) ($validated['nama_dokumen'] ?? '')) ?: ($autoClass['label'] ?? ''),
+            'nomorDokumen' => ($validated['nomor_dokumen'] ?? null) ?: ($autoClass['nomor_dokumen'] ?? pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME)),
+            'tanggalDokumen' => ($validated['tanggal_dokumen'] ?? null) ?: ($autoClass['tanggal_dokumen'] ?? date('Y-m-d')),
             'shipmentDocumentId' => $doc->id,
-            'ecooStatus' => $kodeDok === '861' ? 'Valid / Linked' : '-',
+            'ecooStatus' => in_array($kodeDok, \App\Services\Ceisa\CustomsDocumentClassifierService::SKA_CODES, true) ? 'Valid / Linked' : '-',
             'linkedSeri' => '',
         ];
 
@@ -936,6 +945,7 @@ class BC20Controller extends Controller implements HasMiddleware
         $currentDokumen = json_decode($request->input('current_dokumen', '[]'), true) ?: [];
         $matchedRows = 0;
         $addedRows = 0;
+        $detectedFilesMeta = [];
 
         foreach ($filesToProcess as $file) {
             $origName = $file->getClientOriginalName();
@@ -947,6 +957,18 @@ class BC20Controller extends Controller implements HasMiddleware
             $nomorDok = $classification['nomor_dokumen'];
             $tglDok = $classification['tanggal_dokumen'];
             $label = $classification['label'];
+            $isSkaDoc = in_array($kodeDok, \App\Services\Ceisa\CustomsDocumentClassifierService::SKA_CODES, true);
+
+            $detectedFilesMeta[] = [
+                'filename' => $origName,
+                'kode_dokumen' => $kodeDok,
+                'label' => $label,
+                'category' => $classification['category'] ?? '',
+                'nomor_dokumen' => $nomorDok,
+                'tanggal_dokumen' => $tglDok,
+                'confidence' => $classification['confidence'] ?? 80,
+                'placement' => $classification['placement'] ?? \App\Services\Ceisa\CustomsDocumentClassifierService::placementFor($kodeDok),
+            ];
 
             $doc = $this->workflowService->uploadDocument(
                 $shipment,
@@ -967,13 +989,16 @@ class BC20Controller extends Controller implements HasMiddleware
             if ($matchedIdx !== -1) {
                 // Tautkan berkas fisik ke baris yang ada (misal dari tarikan CEISA metadata)
                 $currentDokumen[$matchedIdx]['shipmentDocumentId'] = $doc->id;
+                if (empty($currentDokumen[$matchedIdx]['namaDokumen']) && $kodeDok === '999') {
+                    $currentDokumen[$matchedIdx]['namaDokumen'] = $label;
+                }
                 if (empty($currentDokumen[$matchedIdx]['nomorDokumen']) || $currentDokumen[$matchedIdx]['nomorDokumen'] === '-') {
                     $currentDokumen[$matchedIdx]['nomorDokumen'] = $nomorDok;
                 }
                 if (empty($currentDokumen[$matchedIdx]['tanggalDokumen']) || $currentDokumen[$matchedIdx]['tanggalDokumen'] === '-') {
                     $currentDokumen[$matchedIdx]['tanggalDokumen'] = $tglDok;
                 }
-                if (in_array($kodeDok, ['860', '861'], true)) {
+                if ($isSkaDoc) {
                     $currentDokumen[$matchedIdx]['ecooStatus'] = 'Valid / Linked';
                 }
                 $matchedRows++;
@@ -982,10 +1007,11 @@ class BC20Controller extends Controller implements HasMiddleware
                 $currentDokumen[] = [
                     'seriDokumen' => count($currentDokumen) + 1,
                     'kodeDokumen' => $kodeDok,
+                    'namaDokumen' => $kodeDok === '999' ? $label : '',
                     'nomorDokumen' => $nomorDok,
                     'tanggalDokumen' => $tglDok,
                     'shipmentDocumentId' => $doc->id,
-                    'ecooStatus' => in_array($kodeDok, ['860', '861'], true) ? 'Valid / Linked' : '-',
+                    'ecooStatus' => $isSkaDoc ? 'Valid / Linked' : '-',
                     'linkedSeri' => '',
                 ];
                 $addedRows++;
@@ -1059,6 +1085,7 @@ class BC20Controller extends Controller implements HasMiddleware
             'message' => "Bundle berhasil diproses! " . count($filesToProcess) . " berkas fisik diunggah ({$matchedRows} ditautkan ke metadata, {$addedRows} baris baru)" . ($aiUsed ? ' [AI/Vision Aktif].' : '.'),
             'preview_files' => $allPreviewFiles,
             'dokumen' => $currentDokumen,
+            'detected_files' => $detectedFilesMeta,
             'detected_count' => count($filesToProcess),
             'sync_data' => $syncPayload['sync_data'],
             'summary' => $syncPayload['summary'],

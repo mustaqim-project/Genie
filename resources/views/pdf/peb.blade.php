@@ -296,31 +296,18 @@
     $telpPkb = $kesiapanPayload['nomorTelpPic'] ?? ($ceisa?->telepon_pembuat ?: '-');
 
     // Dokumen Pelengkap
-    $docNameMap = [
-        '380' => 'COMMERCIAL INVOICE',
-        '705' => 'BILL OF LADING (B/L)',
-        '740' => 'AIR WAYBILL (AWB)',
-        '217' => 'PACKING LIST',
-        '861' => 'LAPORAN SURVEYOR EKSPOR (LS)',
-        '860' => 'PERSETUJUAN EKSPOR (PE)',
-        '810' => 'SERTIFIKAT STANDAR / MUTU',
-        '853' => 'SERTIFIKAT STANDAR SDPPI / POSTEL',
-        '831' => 'SERTIFIKAT KARANTINA / FITOSANITARI',
-        '880' => 'DOKUMEN V-LEGAL (KLHK)',
-        '872' => 'EKSPORTIR TERDAFTAR (ET)',
-        '911' => 'SURAT REKOMENDASI TEKNIS',
-        '999' => 'DOKUMEN PELENGKAP EKSPOR LAINNYA',
-    ];
+    $docNameMap = array_map('strtoupper', \App\Models\CeisaReference::dokumenNameMap());
 
     $attachmentRows = [];
     if ($payloadDocsRaw->isNotEmpty()) {
         foreach ($payloadDocsRaw->sortBy(fn ($d) => (int) ($d['seriDokumen'] ?? 999))->values() as $idx => $pd) {
             $kDok = trim((string) ($pd['kodeDokumen'] ?? '-'));
             $nDok = trim((string) ($pd['nomorDokumen'] ?? ''));
+            $customName = trim((string) ($pd['namaDokumen'] ?? ''));
             $attachmentRows[] = [
                 'no' => $idx + 1,
                 'kode' => $kDok,
-                'nama' => $docNameMap[$kDok] ?? strtoupper((string) ($pd['namaDokumen'] ?? 'DOKUMEN PELENGKAP EKSPOR')),
+                'nama' => $customName !== '' ? strtoupper($customName) : ($docNameMap[$kDok] ?? 'DOKUMEN PELENGKAP EKSPOR'),
                 'nomor' => $nDok !== '' ? $nDok : '-',
                 'tanggal' => $formatDateId($pd['tanggalDokumen'] ?? null),
             ];
@@ -359,7 +346,8 @@
     }
 
     $hasAttachmentSheet = count($attachmentRows) > 6;
-    $totalPages = 1 + $totalItemSheets + ($hasAttachmentSheet ? 1 : 0);
+    $attachmentChunks = $hasAttachmentSheet ? array_chunk($attachmentRows, 24) : [];
+    $totalPages = 1 + $totalItemSheets + count($attachmentChunks);
 
     // Transaksi, Valuta, Bank Devisa DHE & Berat Header
     $valuta = strtoupper(trim((string) ($rawPayload['kodeValuta'] ?? ($ceisa?->kode_valuta ?: ($shipment->kode_valuta ?: 'USD')))));
@@ -867,66 +855,69 @@
     <!-- LEMBAR LANJUTAN DOKUMEN PELENGKAP (JIKA > 6 DOKUMEN)     -->
     <!-- ======================================================== -->
     @if($hasAttachmentSheet)
-        <div class="page page-break">
-            <table class="inner-table" style="margin-bottom: 2px;">
-                <tr>
-                    <td style="width: 18%;"></td>
-                    <td style="width: 64%; text-align: center;">
-                        <div style="font-size: 7.5pt; font-weight: bold;">LEMBAR LANJUTAN DOKUMEN PELENGKAP PABEAN EKSPOR</div>
-                        <div class="header-title" style="margin-bottom: 0;">PEMBERITAHUAN EKSPOR BARANG (PEB)</div>
-                    </td>
-                    <td style="width: 18%; text-align: right;">
-                        <span class="doc-type-badge">BC 3.0</span>
-                    </td>
-                </tr>
-            </table>
-
-            <table class="border-all" style="margin-bottom: 4px;">
-                <tr>
-                    <td style="width: 18%;" class="font-bold">Kantor Pabean</td>
-                    <td style="width: 2%;" class="text-center">:</td>
-                    <td style="width: 38%;">{{ $kantorPabean }} ({{ $kodeKantor }})</td>
-                    <td style="width: 17%;" class="border-l font-bold">Nomor Aju</td>
-                    <td style="width: 25%; text-align: right;" class="mono">{{ $nomorAju }}</td>
-                </tr>
-                <tr class="border-t">
-                    <td class="font-bold">No. Pendaftaran / NPE</td>
-                    <td class="text-center">:</td>
-                    <td>{{ $nomorDaftar }} ({{ $tglDaftar }})</td>
-                    <td class="border-l font-bold">Halaman</td>
-                    <td class="text-right">Halaman ke-{{ $totalPages }} dari {{ $totalPages }}</td>
-                </tr>
-            </table>
-
-            <table class="table-items">
-                <thead>
+        @foreach($attachmentChunks as $attPageIdx => $attChunk)
+            @php $attPageNumber = 1 + $totalItemSheets + 1 + $attPageIdx; @endphp
+            <div class="page page-break">
+                <table class="inner-table" style="margin-bottom: 2px;">
                     <tr>
-                        <th style="width: 6%; text-align: center;">No</th>
-                        <th style="width: 12%; text-align: center;">Kode Dokumen</th>
-                        <th style="width: 40%;">Nama / Jenis Dokumen</th>
-                        <th style="width: 28%;">Nomor Dokumen</th>
-                        <th style="width: 14%;">Tanggal</th>
+                        <td style="width: 18%;"></td>
+                        <td style="width: 64%; text-align: center;">
+                            <div style="font-size: 7.5pt; font-weight: bold;">LEMBAR LANJUTAN DOKUMEN PELENGKAP PABEAN EKSPOR</div>
+                            <div class="header-title" style="margin-bottom: 0;">PEMBERITAHUAN EKSPOR BARANG (PEB)</div>
+                        </td>
+                        <td style="width: 18%; text-align: right;">
+                            <span class="doc-type-badge">BC 3.0</span>
+                        </td>
                     </tr>
-                </thead>
-                <tbody>
-                    @foreach($attachmentRows as $att)
-                        <tr>
-                            <td class="text-center">{{ $att['no'] }}</td>
-                            <td class="text-center font-bold">{{ $att['kode'] }}</td>
-                            <td>{{ $att['nama'] }}</td>
-                            <td class="font-bold">{{ $att['nomor'] }}</td>
-                            <td>{{ $att['tanggal'] }}</td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
+                </table>
 
-            <div style="margin-top: 20px; text-align: right; font-size: 7pt; padding-right: 20px;">
-                {{ $kotaTtd }}, {{ $tglTtd }}<br>
-                {{ $jabatanTtd }}<br><br><br>
-                <strong>{{ $namaTtd }}</strong>
+                <table class="border-all" style="margin-bottom: 4px;">
+                    <tr>
+                        <td style="width: 18%;" class="font-bold">Kantor Pabean</td>
+                        <td style="width: 2%;" class="text-center">:</td>
+                        <td style="width: 38%;">{{ $kantorPabean }} ({{ $kodeKantor }})</td>
+                        <td style="width: 17%;" class="border-l font-bold">Nomor Aju</td>
+                        <td style="width: 25%; text-align: right;" class="mono">{{ $nomorAju }}</td>
+                    </tr>
+                    <tr class="border-t">
+                        <td class="font-bold">No. Pendaftaran / NPE</td>
+                        <td class="text-center">:</td>
+                        <td>{{ $nomorDaftar }} ({{ $tglDaftar }})</td>
+                        <td class="border-l font-bold">Halaman</td>
+                        <td class="text-right">Halaman ke-{{ $attPageNumber }} dari {{ $totalPages }}</td>
+                    </tr>
+                </table>
+
+                <table class="table-items">
+                    <thead>
+                        <tr>
+                            <th style="width: 6%; text-align: center;">No</th>
+                            <th style="width: 12%; text-align: center;">Kode Dokumen</th>
+                            <th style="width: 40%;">Nama / Jenis Dokumen</th>
+                            <th style="width: 28%;">Nomor Dokumen</th>
+                            <th style="width: 14%;">Tanggal</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach($attChunk as $att)
+                            <tr>
+                                <td class="text-center">{{ $att['no'] }}</td>
+                                <td class="text-center font-bold">{{ $att['kode'] }}</td>
+                                <td>{{ $att['nama'] }}</td>
+                                <td class="font-bold">{{ $att['nomor'] }}</td>
+                                <td>{{ $att['tanggal'] }}</td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+
+                <div style="margin-top: 20px; text-align: right; font-size: 7pt; padding-right: 20px;">
+                    {{ $kotaTtd }}, {{ $tglTtd }}<br>
+                    {{ $jabatanTtd }}<br><br><br>
+                    <strong>{{ $namaTtd }}</strong>
+                </div>
             </div>
-        </div>
+        @endforeach
     @endif
 
 @if(empty($isPdf))

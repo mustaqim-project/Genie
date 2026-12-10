@@ -6,6 +6,8 @@
 @push('styles')
 @php
     $docLabels = $refOptions['kode_dokumen'] ?? [];
+    $docGroups = $refOptions['kode_dokumen_groups'] ?? \App\Models\CeisaReference::groupedDokumenCatalog();
+    $docPlacementMap = $refOptions['kode_dokumen_placement'] ?? [];
     $complianceData = $initialCompliance ?? ['valid' => true, 'score' => 100, 'errors' => [], 'warnings' => []];
     $wizardAiOptions = $aiOptions ?? [
         'configured' => false,
@@ -16,6 +18,8 @@
     $initialWizardJson = json_encode($wizardState ?? [], $jsonFlags) ?: '{}';
     $initialFilesJson = json_encode($previewFiles ?? [], $jsonFlags) ?: '[]';
     $docLabelsJson = json_encode($docLabels, $jsonFlags) ?: '{}';
+    $docGroupsJson = json_encode($docGroups, $jsonFlags) ?: '{}';
+    $docPlacementMapJson = json_encode($docPlacementMap, $jsonFlags) ?: '{}';
     $satuanCiplHintsJson = json_encode($refOptions['satuan_cipl_hints'] ?? \App\Models\CeisaReference::satuanCiplHintMap(), $jsonFlags) ?: '{}';
     $initialComplianceJson = json_encode($complianceData, $jsonFlags) ?: '{"valid":true,"score":100,"errors":[],"warnings":[]}';
     $aiOptionsJson = json_encode($wizardAiOptions, $jsonFlags) ?: '{"configured":false,"default_model":"ag/gemini-3.8-flash-high","models":[]}';
@@ -32,6 +36,8 @@ function bc30WizardManager() {
     const initialWizard = {!! $initialWizardJson !!};
     const initialFiles = {!! $initialFilesJson !!};
     const docLabels = {!! $docLabelsJson !!};
+    const docGroups = {!! $docGroupsJson !!};
+    const docPlacementMap = {!! $docPlacementMapJson !!};
     const satuanCiplHints = {!! $satuanCiplHintsJson !!};
     const initialCompliance = {!! $initialComplianceJson !!};
     const aiOptions = {!! $aiOptionsJson !!};
@@ -129,10 +135,63 @@ function bc30WizardManager() {
         // Dokumen modal state
         docModalOpen: false,
         editingDocIndex: null,
+        docTypeSearch: '',
         bundleUploading: false,
         singleDocUploadingIndex: null,
         modalSaving: false,
-        docForm: { kodeDokumen: '380', nomorDokumen: '', tanggalDokumen: '', shipmentDocumentId: '' },
+        docForm: { kodeDokumen: '380', namaDokumen: '', nomorDokumen: '', tanggalDokumen: '', shipmentDocumentId: '' },
+        docQuickPicks: [
+            { code: '380', short: 'Invoice' },
+            { code: '217', short: 'Packing List' },
+            { code: '705', short: 'B/L' },
+            { code: '800', short: 'COA' },
+            { code: '707', short: 'Manifest' },
+            { code: '801', short: 'Spesifikasi' },
+            { code: '803', short: 'MSDS' },
+            { code: '861', short: 'COO / SKA' },
+            { code: '854', short: 'V-Legal' },
+            { code: '999', short: 'Lainnya' },
+        ],
+        get filteredDocGroups() {
+            const q = (this.docTypeSearch || '').trim().toLowerCase();
+            const groups = [];
+            const knownCodes = new Set();
+
+            for (const [groupName, items] of Object.entries(docGroups || {})) {
+                const entries = [];
+                for (const [code, label] of Object.entries(items || {})) {
+                    knownCodes.add(String(code));
+                    if (!q || String(code).toLowerCase().includes(q) || String(label).toLowerCase().includes(q) || groupName.toLowerCase().includes(q)) {
+                        entries.push({ code: String(code), label: String(label) });
+                    }
+                }
+                if (entries.length > 0) {
+                    groups.push({ group: groupName, items: entries });
+                }
+            }
+
+            const extraEntries = [];
+            for (const [code, rawLabel] of Object.entries(docLabels || {})) {
+                const k = String(code);
+                if (knownCodes.has(k) || k === '20' || k === '30') continue;
+                const cleanLabel = String(rawLabel).replace(new RegExp('^' + k + '\\s*-\\s*', 'i'), '');
+                if (!q || k.toLowerCase().includes(q) || cleanLabel.toLowerCase().includes(q)) {
+                    extraEntries.push({ code: k, label: cleanLabel });
+                }
+            }
+            if (extraEntries.length > 0) {
+                groups.push({ group: 'Referensi Tambahan', items: extraEntries });
+            }
+
+            return groups;
+        },
+        get totalDocCatalogCount() {
+            let count = 0;
+            for (const items of Object.values(docGroups || {})) {
+                count += Object.keys(items || {}).length;
+            }
+            return count;
+        },
 
         // Barang search & modal state
         barangSearch: '',
@@ -177,6 +236,7 @@ function bc30WizardManager() {
                 }
             }
 
+            this.syncIntegratedDocPlacementToItems(sd.item_spec_notes || '');
             this.recalculatePungutan();
 
             if (this.previewFiles && this.previewFiles.length > 0) {
@@ -211,7 +271,8 @@ function bc30WizardManager() {
                 if (!Array.isArray(this.w.barang) || this.w.barang.length === 0) {
                     this.addQuickBarangRow();
                 }
-                this.recalculatePungutan();
+                this.syncIntegratedDocPlacementToItems(sd.item_spec_notes || '');
+            this.recalculatePungutan();
             }
             this.$nextTick(() => { if (window.lucide) window.lucide.createIcons(); });
         },
@@ -221,6 +282,7 @@ function bc30WizardManager() {
             this.w.dokumen.push({
                 seriDokumen: this.w.dokumen.length + 1,
                 kodeDokumen: '380',
+                namaDokumen: '',
                 nomorDokumen: '',
                 tanggalDokumen: new Date().toISOString().slice(0, 10),
                 shipmentDocumentId: ''
@@ -566,7 +628,8 @@ function bc30WizardManager() {
                     const data = await res.json();
                     if (data.nilai_kurs) {
                         this.w.transaksi.ndbm_kurs = parseFloat(data.nilai_kurs);
-                        this.recalculatePungutan();
+                        this.syncIntegratedDocPlacementToItems(sd.item_spec_notes || '');
+            this.recalculatePungutan();
                         if (notify) this.showToast('Kurs KMK diperbarui: Rp ' + this.formatNumber(this.w.transaksi.ndbm_kurs));
                     }
                 }
@@ -614,7 +677,8 @@ function bc30WizardManager() {
             const sum = Math.round(this.totalBarangFob() * 100) / 100;
             if (sum > 0) {
                 this.w.transaksi.fob = sum;
-                this.recalculatePungutan();
+                this.syncIntegratedDocPlacementToItems(sd.item_spec_notes || '');
+            this.recalculatePungutan();
                 this.showToast('FOB Header disamakan dengan Total FOB Barang.');
             }
         },
@@ -813,6 +877,7 @@ function bc30WizardManager() {
             this.w.barang[idx].pernyataan_lartas = item.has_lartas ? 'Y' : 'T';
             this.w.barang[idx].has_lartas = !!item.has_lartas;
             this.w.barang[idx].hs_info = item.description || '';
+            this.syncIntegratedDocPlacementToItems(sd.item_spec_notes || '');
             this.recalculatePungutan();
             this.closeInlineHsEditor();
             this.showToast('HS Code Seri #' + (idx + 1) + ' diperbarui ke ' + code + '.');
@@ -838,6 +903,7 @@ function bc30WizardManager() {
                     }
                 }
             } catch (e) {}
+            this.syncIntegratedDocPlacementToItems(sd.item_spec_notes || '');
             this.recalculatePungutan();
             this.closeInlineHsEditor();
             this.showToast('HS Code Seri #' + (idx + 1) + ' diset ke ' + clean + '.');
@@ -861,7 +927,8 @@ function bc30WizardManager() {
                         }
                     }
                 }
-                this.recalculatePungutan();
+                this.syncIntegratedDocPlacementToItems(sd.item_spec_notes || '');
+            this.recalculatePungutan();
                 this.showToast('Tarif Bea Keluar & Lartas BTKI disinkronkan.');
             } catch (e) {
                 this.showToast('Gagal sinkronisasi tarif BTKI.', 'error');
@@ -903,6 +970,7 @@ function bc30WizardManager() {
             }
             this.w.barang.forEach((b, i) => b.seri = i + 1);
             this.barangModalOpen = false;
+            this.syncIntegratedDocPlacementToItems(sd.item_spec_notes || '');
             this.recalculatePungutan();
             this.showToast('Data komoditas ekspor berhasil disimpan.');
         },
@@ -911,6 +979,7 @@ function bc30WizardManager() {
             const copy = JSON.parse(JSON.stringify(this.w.barang[index]));
             this.w.barang.splice(index + 1, 0, copy);
             this.w.barang.forEach((b, i) => b.seri = i + 1);
+            this.syncIntegratedDocPlacementToItems(sd.item_spec_notes || '');
             this.recalculatePungutan();
             if (this.showPreview && this.pdfMode === 'canvas') {
                 this.$nextTick(() => this.refreshPdfHighlights());
@@ -921,7 +990,8 @@ function bc30WizardManager() {
             if (this.w.barang.length > 1) {
                 this.w.barang.splice(index, 1);
                 this.w.barang.forEach((b, i) => b.seri = i + 1);
-                this.recalculatePungutan();
+                this.syncIntegratedDocPlacementToItems(sd.item_spec_notes || '');
+            this.recalculatePungutan();
                 this.showToast('Barang berhasil dihapus.');
             }
         },
@@ -957,6 +1027,7 @@ function bc30WizardManager() {
             }
             this.csvImportModalOpen = false;
             this.csvImportText = '';
+            this.syncIntegratedDocPlacementToItems(sd.item_spec_notes || '');
             this.recalculatePungutan();
             this.showToast(added + ' baris barang ekspor berhasil diimpor.');
         },
@@ -964,13 +1035,15 @@ function bc30WizardManager() {
         // Stage 3: Dokumen Modals & OCR Resync
         openNewDocModal() {
             this.editingDocIndex = null;
-            this.docForm = { kodeDokumen: '380', nomorDokumen: '', tanggalDokumen: new Date().toISOString().slice(0, 10), shipmentDocumentId: '' };
+            this.docTypeSearch = '';
+            this.docForm = { kodeDokumen: '380', namaDokumen: '', nomorDokumen: '', tanggalDokumen: new Date().toISOString().slice(0, 10), shipmentDocumentId: '' };
             if (this.$refs.docModalFileInput) this.$refs.docModalFileInput.value = '';
             this.docModalOpen = true;
         },
         editDocModal(index) {
             this.editingDocIndex = index;
-            this.docForm = JSON.parse(JSON.stringify(this.w.dokumen[index]));
+            this.docTypeSearch = '';
+            this.docForm = Object.assign({ namaDokumen: '' }, JSON.parse(JSON.stringify(this.w.dokumen[index])));
             if (this.$refs.docModalFileInput) this.$refs.docModalFileInput.value = '';
             this.docModalOpen = true;
         },
@@ -993,6 +1066,7 @@ function bc30WizardManager() {
                     const fd = new FormData();
                     fd.append('file', file);
                     fd.append('kode_dokumen', this.docForm.kodeDokumen);
+                    fd.append('nama_dokumen', (this.docForm.namaDokumen || '').trim());
                     fd.append('nomor_dokumen', this.docForm.nomorDokumen.trim());
                     fd.append('tanggal_dokumen', this.docForm.tanggalDokumen);
                     fd.append('purpose', 'dokumen');
@@ -1036,6 +1110,7 @@ function bc30WizardManager() {
 
             if (keepOpen) {
                 this.showToast('Dokumen ditambahkan.');
+                this.docForm.namaDokumen = '';
                 this.docForm.nomorDokumen = '';
                 this.docForm.shipmentDocumentId = '';
             } else {
@@ -1051,10 +1126,19 @@ function bc30WizardManager() {
         },
 
         sortDocumentsAuto() {
-            const priority = { '380': 1, '217': 2, '705': 3, '740': 3, '861': 4, '430': 5 };
+            const priority = {
+                '380': 1, '315': 2, '331': 2, '217': 3, '804': 4,
+                '704': 5, '741': 5, '705': 6, '706': 6, '740': 6, '743': 7, '707': 8, '714': 8, '785': 8,
+                '860': 9, '861': 9, '864': 9, '865': 9, '863': 9,
+                '430': 10, '465': 11, '454': 11, '111': 12,
+                '800': 13, '801': 13, '802': 13, '803': 13, '805': 13, '806': 13, '807': 13, '808': 13, '809': 13, '815': 13,
+                '854': 14, '880': 14, '810': 14, '814': 14, '862': 14, '831': 14, '852': 14, '853': 14, '856': 14, '857': 14, '858': 14, '872': 14, '882': 14, '885': 14, '888': 14, '943': 14, '944': 14, '951': 14, '952': 14,
+                '911': 15, '912': 15, '913': 15, '914': 15, '915': 15, '916': 15,
+                '920': 16, '921': 16, '922': 16, '923': 16
+            };
             this.w.dokumen.sort((a, b) => (priority[a.kodeDokumen] || 99) - (priority[b.kodeDokumen] || 99));
             this.w.dokumen.forEach((d, i) => d.seriDokumen = i + 1);
-            this.showToast('Dokumen pelengkap diurutkan otomatis.');
+            this.showToast('Dokumen pelengkap diurutkan otomatis sesuai standar PEB.');
         },
 
         toggleAiExtraction() {
@@ -1106,12 +1190,15 @@ function bc30WizardManager() {
                 this.mergeRefUpdates(sd.ref_updates);
             }
 
-            // 1. Header Kantor & Pelabuhan Ekspor/Bongkar
+            // 1. Header Kantor, Pelabuhan Ekspor/Bongkar & Atribut dari Dokumen
             if (sd.header) {
                 if (sd.header.kode_kantor && !this.w.header.kode_kantor) this.w.header.kode_kantor = sd.header.kode_kantor;
                 if (sd.header.pelabuhan_muat) this.w.header.pelabuhan_muat = sd.header.pelabuhan_muat;
                 if (sd.header.pelabuhan_ekspor) this.w.header.pelabuhan_ekspor = sd.header.pelabuhan_ekspor;
                 if (sd.header.pelabuhan_bongkar) this.w.header.pelabuhan_bongkar = sd.header.pelabuhan_bongkar;
+                if (sd.header.kode_cara_bayar) this.w.header.kode_cara_bayar = sd.header.kode_cara_bayar;
+                if (sd.header.kode_jenis_ekspor) this.w.header.kode_jenis_ekspor = sd.header.kode_jenis_ekspor;
+                if (sd.header.flag_migas) this.w.header.flag_migas = sd.header.flag_migas;
             }
 
             // 2. Entitas Eksportir & Buyer
@@ -1122,9 +1209,10 @@ function bc30WizardManager() {
                 if (sd.entitas.eksportir_nama && !this.w.entitas.eksportir_nama) this.w.entitas.eksportir_nama = sd.entitas.eksportir_nama;
                 if (sd.entitas.eksportir_npwp && !this.w.entitas.eksportir_npwp) this.w.entitas.eksportir_npwp = sd.entitas.eksportir_npwp;
                 if (sd.entitas.eksportir_alamat && !this.w.entitas.eksportir_alamat) this.w.entitas.eksportir_alamat = sd.entitas.eksportir_alamat;
+                if (sd.entitas.eksportir_nib && !this.w.entitas.eksportir_nib) this.w.entitas.eksportir_nib = sd.entitas.eksportir_nib;
             }
 
-            // 3. Pengangkut & Tanggal Ekspor
+            // 3. Pengangkut, TPS & Tanggal Ekspor
             if (sd.pengangkut) {
                 if (sd.pengangkut.cara_angkut) this.w.pengangkut.cara_angkut = sd.pengangkut.cara_angkut;
                 if (sd.pengangkut.nama_sarana_pengangkut) this.w.pengangkut.nama_sarana_pengangkut = sd.pengangkut.nama_sarana_pengangkut;
@@ -1133,9 +1221,31 @@ function bc30WizardManager() {
                     this.w.pengangkut.bendera_sarana_pengangkut = sd.pengangkut.bendera_sarana_pengangkut || sd.pengangkut.bendera_kapal;
                 }
                 if (sd.pengangkut.tanggal_ekspor) this.w.pengangkut.tanggal_ekspor = sd.pengangkut.tanggal_ekspor;
+                if (sd.pengangkut.kode_tps) this.w.pengangkut.kode_tps = sd.pengangkut.kode_tps;
             }
 
-            // 4. Dokumen Pelengkap (Invoice, Packing List, B/L, COO/SKA)
+            // 4. Dokumen Pelengkap & Auto-Deteksi 72 Jenis Dokumen Ekspor
+            if (Array.isArray(sd.dokumen_tambahan) && Array.isArray(this.w.dokumen)) {
+                sd.dokumen_tambahan.forEach((ed) => {
+                    const edKode = String(ed.kode_dokumen || '').trim();
+                    const edNomor = String(ed.nomor_dokumen || '').trim();
+                    if (!edKode || !edNomor) return;
+                    const exists = this.w.dokumen.some(d => String(d.kodeDokumen || '') === edKode && (
+                        !d.nomorDokumen || d.nomorDokumen === '-' || String(d.nomorDokumen).toUpperCase() === edNomor.toUpperCase() || ['380','217','704','705','740','741'].includes(edKode)
+                    ));
+                    if (!exists) {
+                        this.w.dokumen.push({
+                            seriDokumen: this.w.dokumen.length + 1,
+                            kodeDokumen: edKode,
+                            namaDokumen: ed.nama_dokumen || '',
+                            nomorDokumen: edNomor,
+                            tanggalDokumen: ed.tanggal_dokumen || new Date().toISOString().slice(0, 10),
+                            shipmentDocumentId: '',
+                        });
+                    }
+                });
+                this.w.dokumen.forEach((d, i) => d.seriDokumen = i + 1);
+            }
             if (sd.dokumen_nomor && Array.isArray(this.w.dokumen)) {
                 if (sd.dokumen_nomor.invoice || sd.dokumen_nomor.tgl_invoice) {
                     const invDoc = this.w.dokumen.find(d => d.kodeDokumen === '380');
@@ -1167,7 +1277,7 @@ function bc30WizardManager() {
                 }
             }
 
-            // 5. Transaksi & Kurs
+            // 5. Transaksi, Bank Devisa DHE & Kurs
             if (sd.transaksi) {
                 if (sd.transaksi.kode_valuta) this.w.transaksi.kode_valuta = sd.transaksi.kode_valuta;
                 if (Number(sd.transaksi.ndbm_kurs || 0) > 0) this.w.transaksi.ndbm_kurs = Number(sd.transaksi.ndbm_kurs);
@@ -1175,6 +1285,8 @@ function bc30WizardManager() {
                 if (Number(sd.transaksi.fob || 0) > 0) this.w.transaksi.fob = Number(sd.transaksi.fob);
                 if (Number(sd.transaksi.freight || 0) > 0) this.w.transaksi.freight = Number(sd.transaksi.freight);
                 if (Number(sd.transaksi.asuransi || 0) > 0) this.w.transaksi.asuransi = Number(sd.transaksi.asuransi);
+                if (sd.transaksi.bank_kode) this.w.transaksi.bank_kode = sd.transaksi.bank_kode;
+                if (sd.transaksi.bank_nama) this.w.transaksi.bank_nama = sd.transaksi.bank_nama;
                 if (Number(sd.transaksi.bruto || 0) > 0) this.w.kemasan.bruto = Number(sd.transaksi.bruto);
                 if (Number(sd.transaksi.netto || 0) > 0) this.w.kemasan.netto = Number(sd.transaksi.netto);
             }
@@ -1243,6 +1355,7 @@ function bc30WizardManager() {
                 });
             }
 
+            this.syncIntegratedDocPlacementToItems(sd.item_spec_notes || '');
             this.recalculatePungutan();
             if (this.showPreview && this.pdfMode === 'canvas') {
                 this.$nextTick(() => this.refreshPdfHighlights());
@@ -1491,7 +1604,49 @@ function bc30WizardManager() {
             return hs || '-';
         },
         getDocTypeLabel(code) {
-            return docLabels[code] || ('Dokumen Kode ' + code);
+            const k = String(code || '').trim();
+            const raw = docLabels[k];
+            if (!raw) return 'Dokumen Pelengkap (' + k + ')';
+            return String(raw).replace(new RegExp('^' + k + '\\s*-\\s*', 'i'), '');
+        },
+
+        getDocPlacement(code) {
+            const k = String(code || '').trim();
+            return docPlacementMap[k] || docPlacementMap['999'] || {
+                pib_section: 'Kolom 19 (Dokumen) + Lembar Lanjutan Dokumen',
+                peb_section: 'Bagian C (Dokumen) + Lembar Lanjutan Dokumen',
+                auto_link_barang: false,
+                badge_color: 'slate',
+            };
+        },
+
+        syncIntegratedDocPlacementToItems(specNotes = '') {
+            if (!Array.isArray(this.w.dokumen) || !Array.isArray(this.w.barang)) return;
+            const autoLinkSeris = [];
+            let hasLartasDoc = false;
+            this.w.dokumen.forEach((d, idx) => {
+                const k = String(d?.kodeDokumen || '').trim();
+                const s = Number(d?.seriDokumen || (idx + 1));
+                const p = this.getDocPlacement(k);
+                if (p.auto_link_barang && s > 0) autoLinkSeris.push(s);
+                if (p.is_lartas) hasLartasDoc = true;
+            });
+
+            this.w.barang.forEach((item) => {
+                if (!Array.isArray(item.barang_dokumen)) item.barang_dokumen = [];
+                autoLinkSeris.forEach((s) => {
+                    if (!item.barang_dokumen.includes(s)) {
+                        item.barang_dokumen.push(s);
+                    }
+                });
+                if (hasLartasDoc) {
+                    item.pernyataan_lartas = 'Y';
+                    item.has_lartas = true;
+                }
+                if (specNotes && (!item.spesifikasi || String(item.spesifikasi).trim() === '-')) {
+                    item.spesifikasi = String(specNotes).slice(0, 120);
+                }
+            });
         }
     };
 };

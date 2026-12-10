@@ -38,6 +38,8 @@ window.bc20WizardManager = function bc20WizardManager() {
     const initialWizard = @json($wizardState);
     const initialFiles = @json($previewFiles);
     const docLabels = @json($refOptions['kode_dokumen']);
+    const docGroups = @json($refOptions['kode_dokumen_groups'] ?? \App\Models\CeisaReference::groupedDokumenCatalog());
+    const docPlacementMap = @json($refOptions['kode_dokumen_placement'] ?? []);
     const satuanCiplHints = @json($refOptions['satuan_cipl_hints'] ?? \App\Models\CeisaReference::satuanCiplHintMap());
     const initialCompliance = @json($initialComplianceData);
     const initialKmkInfo = @json($initialKmkInfo);
@@ -143,7 +145,60 @@ window.bc20WizardManager = function bc20WizardManager() {
         // Dokumen modal state
         docModalOpen: false,
         editingDocIndex: null,
-        docForm: { kodeDokumen: '380', nomorDokumen: '', tanggalDokumen: '', shipmentDocumentId: '', ecooStatus: '-', linkedSeri: '' },
+        docTypeSearch: '',
+        docForm: { kodeDokumen: '380', namaDokumen: '', nomorDokumen: '', tanggalDokumen: '', shipmentDocumentId: '', ecooStatus: '-', linkedSeri: '' },
+        docQuickPicks: [
+            { code: '380', short: 'Invoice' },
+            { code: '217', short: 'Packing List' },
+            { code: '705', short: 'B/L' },
+            { code: '800', short: 'COA' },
+            { code: '707', short: 'Manifest' },
+            { code: '801', short: 'Spesifikasi' },
+            { code: '803', short: 'MSDS' },
+            { code: '861', short: 'COO / SKA' },
+            { code: '814', short: 'Laporan Surveyor' },
+            { code: '999', short: 'Lainnya' },
+        ],
+        get filteredDocGroups() {
+            const q = (this.docTypeSearch || '').trim().toLowerCase();
+            const groups = [];
+            const knownCodes = new Set();
+
+            for (const [groupName, items] of Object.entries(docGroups || {})) {
+                const entries = [];
+                for (const [code, label] of Object.entries(items || {})) {
+                    knownCodes.add(String(code));
+                    if (!q || String(code).toLowerCase().includes(q) || String(label).toLowerCase().includes(q) || groupName.toLowerCase().includes(q)) {
+                        entries.push({ code: String(code), label: String(label) });
+                    }
+                }
+                if (entries.length > 0) {
+                    groups.push({ group: groupName, items: entries });
+                }
+            }
+
+            const extraEntries = [];
+            for (const [code, rawLabel] of Object.entries(docLabels || {})) {
+                const k = String(code);
+                if (knownCodes.has(k) || k === '20' || k === '30') continue;
+                const cleanLabel = String(rawLabel).replace(new RegExp('^' + k + '\\s*-\\s*', 'i'), '');
+                if (!q || k.toLowerCase().includes(q) || cleanLabel.toLowerCase().includes(q)) {
+                    extraEntries.push({ code: k, label: cleanLabel });
+                }
+            }
+            if (extraEntries.length > 0) {
+                groups.push({ group: 'Referensi Tambahan', items: extraEntries });
+            }
+
+            return groups;
+        },
+        get totalDocCatalogCount() {
+            let count = 0;
+            for (const items of Object.values(docGroups || {})) {
+                count += Object.keys(items || {}).length;
+            }
+            return count;
+        },
 
         // Barang search & modal state
         barangSearch: '',
@@ -215,6 +270,7 @@ window.bc20WizardManager = function bc20WizardManager() {
             this.w.dokumen.push({
                 seriDokumen: this.w.dokumen.length + 1,
                 kodeDokumen: '380',
+                namaDokumen: '',
                 nomorDokumen: '',
                 tanggalDokumen: new Date().toISOString().slice(0, 10),
                 shipmentDocumentId: '',
@@ -242,7 +298,9 @@ window.bc20WizardManager = function bc20WizardManager() {
             { key: 'NONE', label: 'Tanpa Fasilitas (-)' },
             { key: 'CUSTOM', label: 'Custom / Edit Manual' },
         ],
-        lartasDocCodes: ['810', '814', '831', '852', '853', '854', '862', '872', '943', '944', '951'],
+        lartasDocCodes: ['810', '814', '831', '852', '853', '854', '856', '857', '858', '862', '872', '880', '882', '885', '888', '943', '944', '951', '952'],
+        skaDocCodes: ['860', '861', '863', '864', '865'],
+        facilityDocCodes: ['911', '912', '913', '914', '915', '916'],
 
         addQuickBarangRow() {
             if (!Array.isArray(this.w.barang)) this.w.barang = [];
@@ -308,13 +366,19 @@ window.bc20WizardManager = function bc20WizardManager() {
         },
 
         getFormEDocument(linkedDocs = []) {
-            return this.findDocForKolom33(linkedDocs, ['861', '860'], true);
+            return this.findDocForKolom33(linkedDocs, ['861', '860', '864', '865', '863'], true);
         },
 
         detectKolom33Scheme(doc = null, originCountry = '', item = {}) {
             if (doc) {
                 const kode = String(doc.kodeDokumen || '').trim();
                 if (kode === '911') return 'SK_911';
+                if (kode === '912') return 'MASTERLIST';
+                if (kode === '913') return 'KITE';
+                if (kode === '914') return 'TPB_KB';
+                if (kode === '915') return 'SKB_PAJAK';
+                if (kode === '916') return 'PKSI';
+                if (kode === '863') return 'SKA_UMUM';
                 if (this.lartasDocCodes.includes(kode)) return 'LARTAS';
 
                 const hint = `${doc.nomorDokumen || ''} ${doc.namaDokumen || ''}`.toUpperCase();
@@ -932,9 +996,15 @@ window.bc20WizardManager = function bc20WizardManager() {
                 if (s.entitas.importir_alamat && !this.w.entitas.importir_alamat) {
                     this.w.entitas.importir_alamat = s.entitas.importir_alamat;
                 }
+                if (s.entitas.importir_nib && !this.w.entitas.importir_nib) {
+                    this.w.entitas.importir_nib = s.entitas.importir_nib;
+                }
+                if (s.entitas.importir_api && !this.w.entitas.importir_api) {
+                    this.w.entitas.importir_api = s.entitas.importir_api;
+                }
             }
 
-            // 2. Sinkron Pengangkut
+            // 2. Sinkron Pengangkut, Manifes BC 1.1 & TPS
             if (s.pengangkut) {
                 if (s.pengangkut.cara_angkut) this.w.pengangkut.cara_angkut = s.pengangkut.cara_angkut;
                 if (s.pengangkut.nama_sarana_pengangkut) this.w.pengangkut.nama_sarana_pengangkut = s.pengangkut.nama_sarana_pengangkut;
@@ -943,6 +1013,11 @@ window.bc20WizardManager = function bc20WizardManager() {
                 if (s.pengangkut.pelabuhan_muat) this.w.pengangkut.pelabuhan_muat = s.pengangkut.pelabuhan_muat;
                 if (s.pengangkut.pelabuhan_bongkar) this.w.pengangkut.pelabuhan_bongkar = s.pengangkut.pelabuhan_bongkar;
                 if (s.pengangkut.tanggal_tiba) this.w.pengangkut.tanggal_tiba = s.pengangkut.tanggal_tiba;
+                if (s.pengangkut.nomor_bc11) this.w.pengangkut.nomor_bc11 = s.pengangkut.nomor_bc11;
+                if (s.pengangkut.tanggal_bc11) this.w.pengangkut.tanggal_bc11 = s.pengangkut.tanggal_bc11;
+                if (s.pengangkut.pos_bc11) this.w.pengangkut.pos_bc11 = s.pengangkut.pos_bc11;
+                if (s.pengangkut.subpos_bc11) this.w.pengangkut.subpos_bc11 = s.pengangkut.subpos_bc11;
+                if (s.pengangkut.kode_tps) this.w.pengangkut.kode_tps = s.pengangkut.kode_tps;
             }
 
             // 3. Sinkron Transaksi & Nilai (mendukung key CEISA & kompatibilitas)
@@ -957,6 +1032,7 @@ window.bc20WizardManager = function bc20WizardManager() {
                 if (s.transaksi.kode_valuta) this.w.transaksi.kode_valuta = s.transaksi.kode_valuta;
                 if (Number(s.transaksi.ndbm_kurs || 0) > 0) this.w.transaksi.ndbm_kurs = Number(s.transaksi.ndbm_kurs);
                 if (s.transaksi.kode_incoterm) this.w.transaksi.kode_incoterm = s.transaksi.kode_incoterm;
+                if (s.transaksi.kode_asuransi) this.w.transaksi.kode_asuransi = s.transaksi.kode_asuransi;
                 if (fobVal > 0) this.w.transaksi.fob = fobVal;
                 else if (cifVal > 0) this.w.transaksi.fob = cifVal;
                 if (frVal > 0) this.w.transaksi.freight = frVal;
@@ -965,7 +1041,30 @@ window.bc20WizardManager = function bc20WizardManager() {
                 if (netVal > 0) this.w.transaksi.netto = netVal;
             }
 
-            // 4. Sinkron Nomor Dokumen (Invoice, Packing List, BL/AWB, COO)
+            // 4. Sinkron Nomor Dokumen (Invoice, Packing List, BL/AWB, COO) & 72 Dokumen Pelengkap Tambahan
+            if (Array.isArray(s.dokumen_tambahan) && Array.isArray(this.w.dokumen)) {
+                s.dokumen_tambahan.forEach((ed) => {
+                    const edKode = String(ed.kode_dokumen || '').trim();
+                    const edNomor = String(ed.nomor_dokumen || '').trim();
+                    if (!edKode || !edNomor) return;
+                    const exists = this.w.dokumen.some(d => String(d.kodeDokumen || '') === edKode && (
+                        !d.nomorDokumen || d.nomorDokumen === '-' || String(d.nomorDokumen).toUpperCase() === edNomor.toUpperCase() || ['380','217','704','705','740','741'].includes(edKode)
+                    ));
+                    if (!exists) {
+                        this.w.dokumen.push({
+                            seriDokumen: this.w.dokumen.length + 1,
+                            kodeDokumen: edKode,
+                            namaDokumen: ed.nama_dokumen || '',
+                            nomorDokumen: edNomor,
+                            tanggalDokumen: ed.tanggal_dokumen || new Date().toISOString().slice(0, 10),
+                            shipmentDocumentId: '',
+                            ecooStatus: this.skaDocCodes.includes(edKode) ? 'Valid / Linked' : '-',
+                            linkedSeri: '',
+                        });
+                    }
+                });
+                this.renumberDocs();
+            }
             if (s.dokumen_nomor && Array.isArray(this.w.dokumen)) {
                 if (s.dokumen_nomor.invoice || s.dokumen_nomor.tgl_invoice) {
                     const invDoc = this.w.dokumen.find(d => d.kodeDokumen === '380');
@@ -1070,6 +1169,7 @@ window.bc20WizardManager = function bc20WizardManager() {
                     };
                 });
             }
+            this.syncIntegratedDocPlacementToItems(s.item_spec_notes || '');
             this.syncKolom33FromFormE(false);
 
             this.recalculatePungutan(false);
@@ -1102,7 +1202,62 @@ window.bc20WizardManager = function bc20WizardManager() {
         },
 
         getDocTypeLabel(kode) {
-            return docLabels[kode] || (kode + ' - Dokumen Pelengkap');
+            const k = String(kode || '').trim();
+            const raw = docLabels[k];
+            if (!raw) return 'Dokumen Pelengkap (' + k + ')';
+            return String(raw).replace(new RegExp('^' + k + '\\s*-\\s*', 'i'), '');
+        },
+
+        getDocPlacement(kode) {
+            const k = String(kode || '').trim();
+            return docPlacementMap[k] || docPlacementMap['999'] || {
+                pib_section: 'Kolom 19 (Dokumen) + Lembar Lanjutan Dokumen',
+                peb_section: 'Bagian C (Dokumen) + Lembar Lanjutan Dokumen',
+                auto_link_barang: false,
+                badge_color: 'slate',
+            };
+        },
+
+        syncIntegratedDocPlacementToItems(specNotes = '') {
+            if (!Array.isArray(this.w.dokumen) || !Array.isArray(this.w.barang)) return;
+            const autoLinkSeris = [];
+            let hasLartasDoc = false;
+            let facilityKode = null;
+            this.w.dokumen.forEach((d, idx) => {
+                const k = String(d?.kodeDokumen || '').trim();
+                const s = Number(d?.seriDokumen || (idx + 1));
+                const p = this.getDocPlacement(k);
+                if (p.auto_link_barang && s > 0) autoLinkSeris.push(s);
+                if (this.lartasDocCodes.includes(k)) hasLartasDoc = true;
+                if (!facilityKode && this.facilityDocCodes.includes(k)) facilityKode = k;
+            });
+
+            this.w.barang.forEach((item) => {
+                if (!Array.isArray(item.barang_dokumen)) item.barang_dokumen = [];
+                const existing = new Set(item.barang_dokumen.map(bd => Number(bd?.seriDokumen ?? bd)));
+                autoLinkSeris.forEach((s) => {
+                    if (!existing.has(s)) {
+                        item.barang_dokumen.push({ seriDokumen: s });
+                        existing.add(s);
+                    }
+                });
+                if (hasLartasDoc) item.pernyataan_lartas = 'LARTAS';
+                if (specNotes && (!item.spesifikasi || String(item.spesifikasi).trim() === '-')) {
+                    item.spesifikasi = String(specNotes).slice(0, 120);
+                }
+                if (facilityKode) {
+                    if (['911', '912', '913'].includes(facilityKode) && String(item.kode_fasilitas_bm || '1') === '1') {
+                        item.kode_fasilitas_bm = '6';
+                    } else if (facilityKode === '914') {
+                        if (String(item.kode_fasilitas_bm || '1') === '1') item.kode_fasilitas_bm = '5';
+                        if (String(item.kode_fasilitas_ppn || '1') === '1') item.kode_fasilitas_ppn = '5';
+                        if (String(item.kode_fasilitas_pph || '1') === '1') item.kode_fasilitas_pph = '5';
+                    } else if (facilityKode === '915') {
+                        if (String(item.kode_fasilitas_ppn || '1') === '1') item.kode_fasilitas_ppn = '6';
+                        if (String(item.kode_fasilitas_pph || '1') === '1') item.kode_fasilitas_pph = '6';
+                    }
+                }
+            });
         },
 
         goToStep(stepId) {
@@ -1172,8 +1327,10 @@ window.bc20WizardManager = function bc20WizardManager() {
         // Stage 3: Dokumen helpers & Deteksi Otomatis
         openNewDocModal() {
             this.editingDocIndex = null;
+            this.docTypeSearch = '';
             this.docForm = {
                 kodeDokumen: '380',
+                namaDokumen: '',
                 nomorDokumen: '',
                 tanggalDokumen: new Date().toISOString().slice(0, 10),
                 shipmentDocumentId: '',
@@ -1188,7 +1345,8 @@ window.bc20WizardManager = function bc20WizardManager() {
 
         openEditDocModal(idx) {
             this.editingDocIndex = idx;
-            this.docForm = Object.assign({}, this.w.dokumen[idx]);
+            this.docTypeSearch = '';
+            this.docForm = Object.assign({ namaDokumen: '' }, this.w.dokumen[idx]);
             if (this.$refs.docModalFileInput) {
                 this.$refs.docModalFileInput.value = '';
             }
@@ -1227,6 +1385,7 @@ window.bc20WizardManager = function bc20WizardManager() {
                     const fd = new FormData();
                     fd.append('file', file);
                     fd.append('kode_dokumen', this.docForm.kodeDokumen);
+                    fd.append('nama_dokumen', (this.docForm.namaDokumen || '').trim());
                     fd.append('nomor_dokumen', this.docForm.nomorDokumen.trim());
                     fd.append('tanggal_dokumen', this.docForm.tanggalDokumen);
                     fd.append('purpose', 'dokumen');
@@ -1275,6 +1434,7 @@ window.bc20WizardManager = function bc20WizardManager() {
 
             if (keepOpen) {
                 this.showToast('Dokumen berhasil ditambahkan. Silakan isi dokumen berikutnya.');
+                this.docForm.namaDokumen = '';
                 this.docForm.nomorDokumen = '';
                 this.docForm.shipmentDocumentId = '';
                 if (fileInput) fileInput.value = '';
@@ -1301,7 +1461,17 @@ window.bc20WizardManager = function bc20WizardManager() {
         },
 
         sortDocumentsAuto() {
-            const order = { '380': 1, '705': 2, '740': 2, '861': 3, '217': 4, '430': 5 };
+            const order = {
+                '380': 1, '325': 2, '315': 3, '331': 4, '217': 5, '804': 6,
+                '704': 7, '741': 7, '705': 8, '706': 8, '740': 8,
+                '707': 9, '714': 9, '785': 9, '750': 10, '640': 10, '760': 10,
+                '860': 11, '861': 11, '864': 11, '865': 11, '863': 11,
+                '430': 12, '465': 13, '454': 13, '111': 14,
+                '800': 15, '801': 15, '802': 15, '803': 15, '805': 15, '806': 15, '807': 15, '808': 15, '809': 15, '815': 15,
+                '810': 16, '814': 16, '852': 16, '853': 16, '854': 16, '856': 16, '857': 16, '858': 16, '862': 16, '831': 16, '872': 16, '880': 16, '882': 16, '885': 16, '888': 16, '943': 16, '944': 16, '951': 16, '952': 16,
+                '911': 17, '912': 17, '913': 17, '914': 17, '915': 17, '916': 17,
+                '920': 18, '921': 18, '922': 18, '923': 18
+            };
             this.w.dokumen.sort((a, b) => (order[a.kodeDokumen] || 99) - (order[b.kodeDokumen] || 99));
             this.renumberDocs();
             this.showToast('Urutan seri dokumen disusun otomatis sesuai standar PIB.');
@@ -1310,12 +1480,12 @@ window.bc20WizardManager = function bc20WizardManager() {
         validateEcooDocs() {
             let found = false;
             this.w.dokumen.forEach(d => {
-                if (d.kodeDokumen === '861') {
+                if (this.skaDocCodes.includes(String(d.kodeDokumen || ''))) {
                     d.ecooStatus = 'Valid / Terhubung';
                     found = true;
                 }
             });
-            this.showToast(found ? 'Dokumen e-COO (861) tervalidasi aktif.' : 'Belum ada dokumen kode 861 (e-COO) pada daftar.', found ? 'success' : 'error');
+            this.showToast(found ? 'Dokumen SKA / e-COO (860/861/864/865) tervalidasi aktif.' : 'Belum ada dokumen SKA / COO pada daftar.', found ? 'success' : 'error');
         },
 
         // Unggah Bundle Berkas (Multi-File / ZIP) dengan Auto-Matching Cerdas
@@ -1432,7 +1602,7 @@ window.bc20WizardManager = function bc20WizardManager() {
             const fd = new FormData();
             fd.append('file', file);
             fd.append('purpose', purpose);
-            fd.append('kode_dokumen', purpose === 'noa' ? '999' : (purpose === 'freight' ? '430' : '380'));
+            fd.append('kode_dokumen', purpose === 'noa' ? '750' : (purpose === 'freight' ? '430' : 'auto'));
             fd.append('use_ai', this.useAiExtraction ? '1' : '0');
             fd.append('ai_model', this.aiModel || '');
 

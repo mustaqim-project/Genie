@@ -67,7 +67,7 @@
     <div class="p-3 rounded-xl bg-black/[0.02] dark:bg-white/[0.03] border border-black/[0.06] dark:border-white/[0.08] text-xs flex flex-wrap items-center justify-between gap-2">
         <div class="flex items-center gap-2 text-slate-700 dark:text-slate-300">
             <i data-lucide="sparkles" class="w-4 h-4 text-[#0284c7] shrink-0"></i>
-            <span><strong>Checklist Dokumen Wajib PIB:</strong></span>
+            <span><strong>Checklist Dokumen Wajib &amp; Auto-Deteksi 72 Jenis Dokumen PIB:</strong></span>
             <span class="px-2 py-0.5 rounded-full text-[11px] font-bold"
                   :class="w.dokumen.some(d => d.kodeDokumen === '380') ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300' : 'bg-rose-100 text-rose-800 dark:bg-rose-950/50 dark:text-rose-300'">
                 <span x-text="w.dokumen.some(d => d.kodeDokumen === '380') ? '380 Invoice (Ada)' : '380 Invoice (Kurang)'"></span>
@@ -116,8 +116,15 @@
                         <!-- Jenis Dokumen -->
                         <td class="px-3 py-3">
                             <div class="flex items-center gap-2">
-                                <span class="font-semibold text-slate-800 dark:text-white" x-text="getDocTypeLabel(doc.kodeDokumen)"></span>
+                                <span class="font-semibold text-slate-800 dark:text-white" x-text="doc.namaDokumen ? doc.namaDokumen : getDocTypeLabel(doc.kodeDokumen)"></span>
                                 <span class="px-1.5 py-0.2 rounded bg-black/5 dark:bg-white/10 font-mono text-[11px] text-slate-500" x-text="doc.kodeDokumen"></span>
+                            </div>
+                            <div x-show="doc.namaDokumen && doc.namaDokumen !== getDocTypeLabel(doc.kodeDokumen)"
+                                 class="text-[10.5px] text-slate-400 dark:text-slate-500 mt-0.5"
+                                 x-text="getDocTypeLabel(doc.kodeDokumen)"></div>
+                            <div class="mt-1 inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-sky-50 dark:bg-sky-950/30 text-[#0284c7] dark:text-sky-300 border border-sky-200/70 dark:border-sky-800/40 text-[10px] font-medium">
+                                <i data-lucide="arrow-right" class="w-2.5 h-2.5 shrink-0"></i>
+                                <span x-text="'PIB: ' + getDocPlacement(doc.kodeDokumen).pib_section"></span>
                             </div>
                         </td>
 
@@ -245,31 +252,95 @@
             <div class="p-5 sm:p-6 space-y-4 overflow-y-auto flex-1 pb-24 sm:pb-6">
 
             <div class="space-y-3.5 text-xs">
-                <!-- Jenis Dokumen (Pengelompokan Optgroup Standar CEISA) -->
+                <!-- Jenis Dokumen (Pencarian 70+ Jenis Standar CEISA 4.0) -->
+                <div class="space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                        <label class="font-semibold text-slate-700 dark:text-slate-300">Jenis Dokumen Pabean <span class="text-rose-500">*</span></label>
+                        <span class="px-2 py-0.5 rounded-full bg-[#0284c7]/10 text-[#0284c7] font-mono font-semibold text-[10px]"
+                              x-text="totalDocCatalogCount + ' jenis dokumen CEISA 4.0'"></span>
+                    </div>
+
+                    <!-- Quick-Pick Chips untuk Dokumen Populer -->
+                    <div class="flex flex-wrap gap-1.5">
+                        <template x-for="qp in docQuickPicks" :key="'qp20-' + qp.code">
+                            <button type="button"
+                                    @click="docForm.kodeDokumen = qp.code"
+                                    :class="String(docForm.kodeDokumen) === String(qp.code)
+                                        ? 'bg-[#0284c7] text-white border-[#0284c7] shadow-2xs'
+                                        : 'bg-slate-50 dark:bg-white/[0.04] text-slate-700 dark:text-slate-300 border-slate-200 dark:border-white/10 hover:bg-slate-100 dark:hover:bg-white/10'"
+                                    class="px-2 py-1 rounded-lg border text-[11px] font-semibold transition-colors cursor-pointer">
+                                <span class="font-mono opacity-80" x-text="qp.code"></span>
+                                <span x-text="qp.short"></span>
+                            </button>
+                        </template>
+                    </div>
+
+                    <!-- Pencarian Cepat + Pilihan Aktif -->
+                    <div class="relative">
+                        <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                        <input type="text"
+                               x-model="docTypeSearch"
+                               placeholder="Cari jenis atau kode dokumen (misal: COA, Manifest, Spesifikasi, MSDS, 800, 707)..."
+                               class="w-full pl-8 pr-8 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white text-xs">
+                        <button type="button" x-show="docTypeSearch" @click="docTypeSearch = ''"
+                                class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer" title="Reset pencarian">
+                            <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                        </button>
+                    </div>
+
+                    <!-- Kartu Terpilih Saat Ini & Penempatan PIB -->
+                    <div class="px-3 py-2 rounded-xl bg-sky-50/80 dark:bg-sky-950/30 border border-sky-200/80 dark:border-sky-800/50 space-y-1">
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-2 min-w-0">
+                                <span class="px-2 py-0.5 rounded-md bg-[#0284c7] text-white font-mono font-bold text-[11px] shrink-0" x-text="docForm.kodeDokumen"></span>
+                                <span class="font-semibold text-slate-900 dark:text-white truncate" x-text="getDocTypeLabel(docForm.kodeDokumen)"></span>
+                            </div>
+                            <span class="text-[10px] font-bold uppercase tracking-wider text-[#0284c7] shrink-0">Terpilih</span>
+                        </div>
+                        <div class="flex flex-wrap items-center justify-between gap-2 text-[10.5px] text-sky-800 dark:text-sky-200 pt-1 border-t border-sky-200/60 dark:border-sky-800/40">
+                            <span><strong>Penempatan Otomatis PIB:</strong> <span x-text="getDocPlacement(docForm.kodeDokumen).pib_section"></span></span>
+                            <span x-show="getDocPlacement(docForm.kodeDokumen).auto_link_barang" class="px-1.5 py-0.2 rounded bg-emerald-100 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300 font-semibold text-[10px]">Taut Otomatis ke Barang</span>
+                        </div>
+                    </div>
+
+                    <!-- Daftar Jenis Dokumen Tergrup & Dapat Dicari -->
+                    <div class="max-h-48 overflow-y-auto rounded-xl border border-slate-200 dark:border-white/15 bg-slate-50/60 dark:bg-[#2C2C2E]/60 p-1.5 space-y-2">
+                        <template x-for="grp in filteredDocGroups" :key="'grp20-' + grp.group">
+                            <div>
+                                <div class="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500" x-text="grp.group"></div>
+                                <div class="space-y-0.5">
+                                    <template x-for="item in grp.items" :key="'opt20-' + item.code">
+                                        <button type="button"
+                                                @click="docForm.kodeDokumen = item.code"
+                                                :class="String(docForm.kodeDokumen) === String(item.code)
+                                                    ? 'bg-[#0284c7]/15 text-[#0284c7] dark:text-sky-300 font-bold border-[#0284c7]/30'
+                                                    : 'text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-white/10 border-transparent'"
+                                                class="w-full text-left px-2.5 py-1.5 rounded-lg border text-xs flex items-center justify-between gap-2 transition-colors cursor-pointer">
+                                            <span class="flex items-center gap-2 min-w-0">
+                                                <span class="font-mono font-bold text-[11px] w-9 shrink-0" x-text="item.code"></span>
+                                                <span class="truncate" x-text="item.label"></span>
+                                            </span>
+                                            <i data-lucide="check" class="w-3.5 h-3.5 shrink-0" x-show="String(docForm.kodeDokumen) === String(item.code)"></i>
+                                        </button>
+                                    </template>
+                                </div>
+                            </div>
+                        </template>
+                        <div x-show="filteredDocGroups.length === 0" class="py-4 text-center text-[11px] text-slate-400">
+                            Tidak ada jenis dokumen yang cocok. Pilih kode <button type="button" @click="docForm.kodeDokumen = '999'; docTypeSearch = ''" class="text-[#0284c7] font-bold underline cursor-pointer">999 (Custom)</button> dan tulis namanya di bawah.
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Nama / Keterangan Khusus Dokumen (Opsional - Tercetak di PIB) -->
                 <div>
-                    <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Jenis Dokumen Pabean <span class="text-rose-500">*</span></label>
-                    <select x-model="docForm.kodeDokumen" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-medium">
-                        <optgroup label="Dokumen Wajib Impor / Pengangkutan">
-                            <option value="380">380 - Commercial Invoice</option>
-                            <option value="217">217 - Packing List</option>
-                            <option value="705">705 - Bill of Lading (B/L) / AWB</option>
-                            <option value="740">740 - Delivery Order (DO) / Booking</option>
-                        </optgroup>
-                        <optgroup label="Fasilitas Tarif & Asuransi">
-                            <option value="861">861 - Certificate of Origin (e-COO / Form SKA)</option>
-                            <option value="430">430 - Polis Asuransi Kargo (Insurance)</option>
-                        </optgroup>
-                        <optgroup label="Perizinan Lartas & Instansi Teknis">
-                            <option value="860">860 - Persetujuan Impor (PI Kemendag)</option>
-                            <option value="853">853 - Sertifikat Standar / SDPPI / Postel</option>
-                            <option value="814">814 - Sertifikat Karantina (KT-2 / KT-9 / HC)</option>
-                            <option value="854">854 - Laporan Surveyor (LS)</option>
-                            <option value="862">862 - Surat Keterangan / Izin Kementerian Teknis</option>
-                        </optgroup>
-                        <optgroup label="Lainnya">
-                            <option value="999">999 - Dokumen Pelengkap Pabean Lainnya</option>
-                        </optgroup>
-                    </select>
+                    <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                        Nama / Judul Spesifik Dokumen <span class="text-slate-400 font-normal">(Opsional — tercetak di PIB)</span>
+                    </label>
+                    <input type="text"
+                           x-model="docForm.namaDokumen"
+                           :placeholder="String(docForm.kodeDokumen) === '999' ? 'Wajib isi nama dokumen (misal: Mill Certificate / Surat Pernyataan)' : 'Kosongkan untuk pakai nama standar, atau isi judul khusus (misal: COA Batch #2026)'"
+                           class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white text-xs">
                 </div>
 
                 <!-- Nomor Dokumen (Auto-Uppercase & Quick Fill) -->

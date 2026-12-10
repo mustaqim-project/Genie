@@ -450,6 +450,21 @@ class CeisaReference extends Model
             }
         }
 
+        // 5. Dokumen Pelengkap Pabean: pastikan kode dokumen khusus yang dikirim tersimpan
+        $docs = $data['dokumen'] ?? [];
+        if (is_array($docs)) {
+            foreach ($docs as $doc) {
+                if (!is_array($doc)) {
+                    continue;
+                }
+                $dokCode = trim((string) ($doc['kodeDokumen'] ?? ($doc['kode_dokumen'] ?? '')));
+                if ($dokCode !== '' && preg_match('/^\d{2,4}$/', $dokCode)) {
+                    $dokName = trim((string) ($doc['namaDokumen'] ?? ($doc['nama_dokumen'] ?? '')));
+                    static::ensureExists('dokumen', $dokCode, $dokName !== '' ? $dokName : null);
+                }
+            }
+        }
+
         return [
             'pelabuhan' => static::labeledOptions('pelabuhan'),
             'negara' => static::labeledOptions('negara'),
@@ -469,6 +484,7 @@ class CeisaReference extends Model
         $code = strtoupper(trim($code));
 
         return match (strtolower($category)) {
+            'dokumen' => static::defaultDokumenCatalog()[$code] ?? null,
             'gudang_tps' => static::defaultTpsCatalog()[$code] ?? null,
             'satuan' => static::defaultSatuanCatalog()[$code] ?? null,
             'valuta' => [
@@ -546,5 +562,189 @@ class CeisaReference extends Model
         }
 
         return $merged;
+    }
+
+    /**
+     * Katalog lengkap dokumen pelengkap pabean standar CEISA 4.0 (72+ jenis terkelompok).
+     *
+     * @return array<string, array<string, string>>
+     */
+    public static function groupedDokumenCatalog(): array
+    {
+        return [
+            'Dokumen Utama & Komersial' => [
+                '380' => 'Commercial Invoice (Faktur Komersial)',
+                '217' => 'Packing List',
+                '315' => 'Kontrak / Sales Contract',
+                '325' => 'Proforma Invoice',
+                '331' => 'Purchase Order (PO)',
+                '383' => 'Debit Note',
+                '384' => 'Credit Note',
+                '388' => 'Faktur Pajak',
+                '410' => 'Surat Sanggup Bayar / Promissory Note',
+                '430' => 'Polis Asuransi Kargo (Marine Cargo Insurance)',
+                '454' => 'Bukti Pembayaran / Telegraphic Transfer (T/T)',
+                '465' => 'Letter of Credit (L/C)',
+                '111' => 'Bank Devisa Hasil Ekspor (DHE)',
+            ],
+            'Pengangkutan, Manifes & Penimbunan' => [
+                '704' => 'Master Bill of Lading (Master B/L)',
+                '705' => 'House Bill of Lading (B/L)',
+                '706' => 'Sea Waybill / Non-Negotiable B/L',
+                '707' => 'Manifest / BC 1.1 (Inward / Outward Manifest)',
+                '714' => 'House Manifest / Pos BC 1.1',
+                '740' => 'House Air Waybill (AWB) / Shipping Instruction (SI)',
+                '741' => 'Master Air Waybill (Master AWB)',
+                '743' => 'Booking Confirmation / Shipping Order',
+                '640' => 'Delivery Order (DO)',
+                '750' => 'Notice of Arrival (NOA)',
+                '760' => 'Container Load Plan (CLP) / Daftar Kontainer',
+                '785' => 'Cargo Manifest / Daftar Muatan Kapal',
+                '666' => 'Surat Jalan / Tally Sheet / Bukti Timbang',
+            ],
+            'Sertifikat Mutu, COA & Spesifikasi Barang' => [
+                '800' => 'Certificate of Analysis (COA)',
+                '801' => 'Spesifikasi Barang / Technical Specification',
+                '802' => 'Brosur / Katalog Produk (Catalogue / Brochure)',
+                '803' => 'Material Safety Data Sheet (MSDS / SDS)',
+                '804' => 'Certificate of Weight / Weight List',
+                '805' => 'Certificate of Quality / Inspection (COQ / COI)',
+                '806' => 'Mill Test Certificate (MTC)',
+                '807' => 'Fumigation Certificate / Sertifikat Fumigasi',
+                '808' => 'Non-Wood / ISPM-15 Packaging Declaration',
+                '809' => 'Certificate of Free Sale (CFS) / GMP',
+                '815' => 'Certificate of Conformity / Test Report',
+            ],
+            'SKA / Certificate of Origin (COO) & Preferensi Tarif' => [
+                '860' => 'Electronic Certificate of Origin (e-COO / E-CO)',
+                '861' => 'Certificate of Origin (COO / SKA - Form E/D/AK/AJ/IJEPA/RCEP)',
+                '863' => 'SKA Non-Preferensi (Certificate of Origin Non-Preferential)',
+                '864' => 'Invoice Declaration / Origin Declaration (ATIGA / RCEP / EFTA)',
+                '865' => 'Back-to-Back COO / Movement Certificate',
+            ],
+            'Perizinan Lartas & Instansi Teknis (K/L)' => [
+                '810' => 'Persetujuan Impor / Ekspor (PI / PE Kemendag)',
+                '814' => 'Laporan Surveyor (LS)',
+                '831' => 'Surat Izin / Sertifikat Karantina (Barantan / Kementan)',
+                '852' => 'Surat Keterangan Impor / Ekspor BPOM (SKI / SKE BPOM)',
+                '853' => 'Sertifikat Standar / SDPPI Postel / Izin Kemenkes',
+                '854' => 'Dokumen V-Legal / SVLK / FLEGT (KLHK)',
+                '856' => 'Sertifikat Karantina Ikan & Mutu (KI / KKP)',
+                '857' => 'Sertifikat Standar Nasional Indonesia (SPPT SNI / LSPro)',
+                '858' => 'Surat Keterangan / Pertimbangan Teknis Kemenperin (Pertek)',
+                '862' => 'Phytosanitary Certificate (Karantina Tumbuhan)',
+                '872' => 'Sertifikat / Rekomendasi Migas & ESDM',
+                '880' => 'Laporan Surveyor Ekspor (LS Ekspor) / V-Legal',
+                '882' => 'Izin Impor / Ekspor B3 & Limbah Non-B3 (KLHK)',
+                '885' => 'Rekomendasi / Izin Kepolisian (Polri / Bahan Peledak)',
+                '888' => 'Izin Bapeten (Zat Radioaktif / Nuklir)',
+                '943' => 'KH-5 / Sertifikat Kesehatan Karantina Hewan',
+                '944' => 'KH-7 / Izin Karantina Hewan',
+                '951' => 'Health Certificate (HC) / Veterinary Certificate',
+                '952' => 'Halal Certificate / Sertifikat Halal (BPJPH)',
+            ],
+            'Fasilitas Kepabeanan, SKEP & Perpajakan' => [
+                '911' => 'Surat Keputusan Fasilitas / Pembebasan (SKEP)',
+                '912' => 'SKEP Masterlist BKPM / Investasi',
+                '913' => 'SKEP KITE Pembebasan / Pengembalian',
+                '914' => 'SKEP Kawasan Berikat / KEK / TPB',
+                '915' => 'SKB PPN / SKB PPh Pasal 22 (DJP)',
+                '916' => 'Keputusan Penetapan Tarif / Nilai Pabean (PKSI)',
+            ],
+            'Legalitas & Dokumen Pendukung Lainnya' => [
+                '920' => 'NIB / API-U / API-P (OSS)',
+                '921' => 'Surat Kuasa Pengurusan Kepabeanan (PPJK)',
+                '922' => 'Surat Pernyataan Importir / Eksportir',
+                '923' => 'Surat Tugas / Pengantar Perusahaan',
+                '999' => 'Dokumen Pelengkap Pabean Lainnya (Custom)',
+            ],
+        ];
+    }
+
+    /**
+     * Daftar datar [kode => nama] seluruh jenis dokumen pelengkap CEISA 4.0.
+     *
+     * @return array<string, string>
+     */
+    public static function defaultDokumenCatalog(): array
+    {
+        $flat = [];
+        foreach (static::groupedDokumenCatalog() as $items) {
+            foreach ($items as $code => $name) {
+                $flat[(string) $code] = $name;
+            }
+        }
+
+        return $flat;
+    }
+
+    /**
+     * Gabungkan katalog dokumen bawaan dengan referensi database (tanpa kode header 20/30).
+     *
+     * @return array<string, string>
+     */
+    public static function dokumenNameMap(): array
+    {
+        $catalog = static::defaultDokumenCatalog();
+        $db = static::options('dokumen');
+
+        $merged = $catalog;
+        foreach ($db as $code => $name) {
+            $k = (string) $code;
+            if (in_array($k, ['20', '30'], true)) {
+                continue;
+            }
+            $clean = trim((string) $name);
+            if (str_starts_with(strtoupper($clean), strtoupper($k . ' - '))) {
+                $clean = trim(substr($clean, strlen($k) + 3));
+            }
+            if (!isset($merged[$k]) || $clean !== '') {
+                $merged[$k] = $clean !== '' ? $clean : ($merged[$k] ?? $k);
+            }
+        }
+
+        return $merged;
+    }
+
+    /**
+     * Peta opsi [kode => 'kode - nama'] untuk dropdown/autocomplete dokumen pelengkap pabean.
+     *
+     * @return array<string, string>
+     */
+    public static function dokumenOptions(): array
+    {
+        $out = [];
+        foreach (static::dokumenNameMap() as $code => $name) {
+            $out[(string) $code] = "{$code} - {$name}";
+        }
+
+        return $out;
+    }
+
+    /**
+     * Kembalikan label kategori dokumen untuk tampilan detail BC 2.0 / BC 3.0.
+     */
+    public static function dokumenCategoryLabel(string $code): string
+    {
+        $code = trim($code);
+        if (in_array($code, ['380', '217', '704', '705', '706', '740', '741'], true)) {
+            return 'Dokumen Utama';
+        }
+
+        foreach (static::groupedDokumenCatalog() as $groupName => $items) {
+            if (isset($items[$code])) {
+                return match ($groupName) {
+                    'Dokumen Utama & Komersial' => 'Komersial / Transaksi',
+                    'Pengangkutan, Manifes & Penimbunan' => 'Pengangkutan & Manifes',
+                    'Sertifikat Mutu, COA & Spesifikasi Barang' => 'Mutu, COA & Spek',
+                    'SKA / Certificate of Origin (COO) & Preferensi Tarif' => 'SKA / Preferensi',
+                    'Perizinan Lartas & Instansi Teknis (K/L)' => 'Perizinan Lartas',
+                    'Fasilitas Kepabeanan, SKEP & Perpajakan' => 'Fasilitas & SKEP',
+                    default => 'Dokumen Pendukung',
+                };
+            }
+        }
+
+        return 'Dokumen Pelengkap';
     }
 }

@@ -63,6 +63,7 @@
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
         [x-cloak] { display: none !important; }
     </style>
+    <script defer src="{{ asset('js/genie-searchable-select.js') }}?v={{ @filemtime(public_path('js/genie-searchable-select.js')) }}"></script>
 </head>
 <body class="min-h-screen flex flex-col text-slate-800 dark:text-slate-100 transition-colors duration-200">
     @php

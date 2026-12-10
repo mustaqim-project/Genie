@@ -282,10 +282,18 @@
                             <th style="width: 28%;">Tanggal</th>
                             <th x-show="!isReadOnly" style="width: 28px;"></th>
                         </tr>
+                        <datalist id="ceisa-doc-codes-30">
+                            @foreach(($refOptions['kode_dokumen'] ?? \App\Models\CeisaReference::dokumenOptions()) as $dCode => $dLabel)
+                                <option value="{{ $dCode }}">{{ $dLabel }}</option>
+                            @endforeach
+                        </datalist>
                         <template x-for="(d, idx) in w.dokumen" :key="'pdfdoc30-' + idx">
                             <tr>
-                                <td><input type="text" x-model="d.kodeDokumen" :disabled="isReadOnly" class="pdf-input font-mono text-center" maxlength="5"></td>
-                                <td><input type="text" x-model="d.nomorDokumen" :disabled="isReadOnly" class="pdf-input font-mono"></td>
+                                <td><input type="text" x-model="d.kodeDokumen" list="ceisa-doc-codes-30" :disabled="isReadOnly" class="pdf-input font-mono text-center" maxlength="5"></td>
+                                <td>
+                                    <input type="text" x-model="d.nomorDokumen" :disabled="isReadOnly" class="pdf-input font-mono">
+                                    <div class="text-[8.5px] text-slate-500 truncate px-0.5" x-text="d.namaDokumen || getDocTypeLabel(d.kodeDokumen)"></div>
+                                </td>
                                 <td><input type="date" x-model="d.tanggalDokumen" :disabled="isReadOnly" class="pdf-input font-mono"></td>
                                 <td x-show="!isReadOnly" class="text-center">
                                     <button type="button" @click="removeDoc(idx)" class="text-rose-600 font-bold cursor-pointer">&times;</button>

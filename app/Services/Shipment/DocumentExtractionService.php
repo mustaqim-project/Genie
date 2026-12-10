@@ -624,6 +624,123 @@ class DocumentExtractionService
         $commoditySummary = $bundleExtras['commodity_summary']
             ?: collect($cargoItems)->pluck('uraian_barang')->filter()->take(3)->implode(', ');
 
+        // 15. Agregasi auto-deteksi seluruh 72 jenis dokumen CEISA 4.0 & ekstraksi field penempatan terintegrasi (BC 2.0 & BC 3.0)
+        $classifier = app(\App\Services\Ceisa\CustomsDocumentClassifierService::class);
+        $detectedSupportingDocs = [];
+        $integratedFields = [
+            'nomor_bc11' => null,
+            'tanggal_bc11' => null,
+            'pos_bc11' => null,
+            'subpos_bc11' => null,
+            'kode_tps' => null,
+            'nomor_do' => null,
+            'master_bl_number' => null,
+            'master_bl_date' => null,
+            'kode_asuransi' => null,
+            'kode_cara_bayar' => null,
+            'kode_jenis_ekspor' => null,
+            'flag_migas' => null,
+            'bank_kode' => null,
+            'bank_nama' => null,
+            'detected_nib' => null,
+            'detected_api_type' => null,
+            'detected_lartas_codes' => [],
+            'detected_facility_codes' => [],
+            'detected_ska_codes' => [],
+        ];
+        $specNotes = [];
+        $extraEta = null;
+        $extraEtd = null;
+        $extraContainers = null;
+
+        foreach ($filesData as $fEntry) {
+            $fName = (string) ($fEntry['filename'] ?? ($fEntry['name'] ?? 'document.pdf'));
+            $fText = (string) ($fEntry['text'] ?? '');
+            $cRes = $classifier->classify($fName, $fText, $isExport);
+            $kodeDok = $cRes['kode_dokumen'];
+            $flds = $cRes['extracted_fields'] ?? [];
+
+            $detectedSupportingDocs[] = [
+                'kode_dokumen' => $kodeDok,
+                'nama_dokumen' => $cRes['label'],
+                'category' => $cRes['category'],
+                'nomor_dokumen' => $cRes['nomor_dokumen'],
+                'tanggal_dokumen' => $cRes['tanggal_dokumen'],
+                'filename' => $fName,
+                'confidence' => $cRes['confidence'],
+                'placement' => $cRes['placement'],
+                'extracted_fields' => $flds,
+            ];
+
+            foreach ([
+                'nomor_bc11', 'tanggal_bc11', 'pos_bc11', 'subpos_bc11', 'kode_tps', 'nomor_do',
+                'master_bl_number', 'master_bl_date', 'kode_asuransi', 'kode_cara_bayar',
+                'kode_jenis_ekspor', 'flag_migas', 'bank_kode', 'bank_nama',
+            ] as $fk) {
+                if (empty($integratedFields[$fk]) && !empty($flds[$fk])) {
+                    $integratedFields[$fk] = $flds[$fk];
+                }
+            }
+            if (empty($integratedFields['detected_nib']) && !empty($flds['nib'])) {
+                $integratedFields['detected_nib'] = $flds['nib'];
+            }
+            if (empty($integratedFields['detected_api_type']) && !empty($flds['api_type'])) {
+                $integratedFields['detected_api_type'] = $flds['api_type'];
+            }
+            if ((float) ($commercialData['insurance'] ?? 0) <= 0 && !empty($flds['asuransi']) && (float) $flds['asuransi'] > 0) {
+                $commercialData['insurance'] = (float) $flds['asuransi'];
+            }
+            if ($packageData['total_bruto'] <= 0 && !empty($flds['bruto']) && (float) $flds['bruto'] > 0) {
+                $packageData['total_bruto'] = (float) $flds['bruto'];
+            }
+            if ($packageData['total_netto'] <= 0 && !empty($flds['netto']) && (float) $flds['netto'] > 0) {
+                $packageData['total_netto'] = (float) $flds['netto'];
+            }
+            if ($extraEta === null && !empty($flds['tanggal_tiba'])) {
+                $extraEta = $flds['tanggal_tiba'];
+            }
+            if ($extraEtd === null && !empty($flds['tanggal_ekspor'])) {
+                $extraEtd = $flds['tanggal_ekspor'];
+            }
+            if ($extraContainers === null && !empty($flds['nomor_kontainer'])) {
+                $extraContainers = $flds['nomor_kontainer'];
+            }
+            if (!empty($flds['cara_angkut']) && empty($containerData['numbers']) && $caraAngkut === '1' && $flds['cara_angkut'] === '4') {
+                $caraAngkut = '4';
+            }
+            if (!empty($flds['spesifikasi_ringkas'])) {
+                $specNotes[] = $flds['spesifikasi_ringkas'];
+            }
+            if (!empty($cRes['placement']['is_lartas'])) {
+                $integratedFields['detected_lartas_codes'][] = $kodeDok;
+            }
+            if (!empty($cRes['placement']['is_facility'])) {
+                $integratedFields['detected_facility_codes'][] = $kodeDok;
+            }
+            if (!empty($cRes['placement']['is_ska'])) {
+                $integratedFields['detected_ska_codes'][] = $kodeDok;
+            }
+        }
+
+        if ($etaDate === null && $extraEta !== null) {
+            try {
+                $etaDate = Carbon::parse($extraEta);
+            } catch (\Throwable) {
+            }
+        }
+        if (empty($bundleExtras['etd_date']) && $extraEtd !== null) {
+            $bundleExtras['etd_date'] = $extraEtd;
+        }
+        if (empty($containerData['numbers']) && $extraContainers !== null) {
+            $containerData['numbers'] = $extraContainers;
+            $containerData['count'] = count(array_filter(explode(',', $extraContainers)));
+        }
+
+        $integratedFields['detected_lartas_codes'] = array_values(array_unique($integratedFields['detected_lartas_codes']));
+        $integratedFields['detected_facility_codes'] = array_values(array_unique($integratedFields['detected_facility_codes']));
+        $integratedFields['detected_ska_codes'] = array_values(array_unique($integratedFields['detected_ska_codes']));
+        $integratedFields['item_spec_notes'] = Str::limit(implode('; ', array_values(array_unique($specNotes))), 240, '');
+
         $extractionMode = $aiUsed ? 'AI_HYBRID' : 'RULE_ENGINE_NO_AI';
 
         $pelabuhanOptsAll = CeisaReference::options('pelabuhan');
@@ -714,6 +831,27 @@ class DocumentExtractionService
             'coo_form_type' => $cooDetails['coo_form_type'] ?? null,
             'coo_origin_country' => $cooDetails['coo_origin_country'] ?? null,
             'sc_po_number' => $bundleExtras['sc_po_number'],
+            'nomor_bc11' => $integratedFields['nomor_bc11'],
+            'tanggal_bc11' => $integratedFields['tanggal_bc11'],
+            'pos_bc11' => $integratedFields['pos_bc11'],
+            'subpos_bc11' => $integratedFields['subpos_bc11'],
+            'kode_tps' => $integratedFields['kode_tps'],
+            'nomor_do' => $integratedFields['nomor_do'],
+            'master_bl_number' => $integratedFields['master_bl_number'],
+            'master_bl_date' => $integratedFields['master_bl_date'],
+            'kode_asuransi' => $integratedFields['kode_asuransi'],
+            'kode_cara_bayar' => $integratedFields['kode_cara_bayar'],
+            'kode_jenis_ekspor' => $integratedFields['kode_jenis_ekspor'],
+            'flag_migas' => $integratedFields['flag_migas'],
+            'bank_kode' => $integratedFields['bank_kode'],
+            'bank_nama' => $integratedFields['bank_nama'],
+            'detected_nib' => $integratedFields['detected_nib'],
+            'detected_api_type' => $integratedFields['detected_api_type'],
+            'item_spec_notes' => $integratedFields['item_spec_notes'],
+            'detected_lartas_codes' => $integratedFields['detected_lartas_codes'],
+            'detected_facility_codes' => $integratedFields['detected_facility_codes'],
+            'detected_ska_codes' => $integratedFields['detected_ska_codes'],
+            'detected_supporting_docs' => $detectedSupportingDocs,
             'extraction_mode' => $extractionMode,
             'ai_used' => $aiUsed,
             'has_image_only_files' => $hasImageOnlyFiles,

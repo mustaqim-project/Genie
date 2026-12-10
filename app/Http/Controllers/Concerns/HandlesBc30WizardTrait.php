@@ -26,6 +26,9 @@ trait HandlesBc30WizardTrait
                 'pelabuhan_muat' => $pol,
                 'pelabuhan_ekspor' => $pol,
                 'pelabuhan_bongkar' => $pod,
+                'kode_cara_bayar' => $extracted['kode_cara_bayar'] ?? null,
+                'kode_jenis_ekspor' => $extracted['kode_jenis_ekspor'] ?? null,
+                'flag_migas' => $extracted['flag_migas'] ?? null,
             ],
             'entitas' => [
                 'buyer_nama' => $extracted['buyer_nama'] ?? ($extracted['exporter_name'] ?? null),
@@ -34,6 +37,7 @@ trait HandlesBc30WizardTrait
                 'eksportir_nama' => $extracted['client_name'] ?? null,
                 'eksportir_npwp' => $extracted['client_npwp'] ?? null,
                 'eksportir_alamat' => $extracted['client_address'] ?? null,
+                'eksportir_nib' => $extracted['detected_nib'] ?? null,
             ],
             'pengangkut' => [
                 'nama_sarana_pengangkut' => $extracted['vessel_name'] ?? null,
@@ -43,11 +47,15 @@ trait HandlesBc30WizardTrait
                 'pelabuhan_muat' => $pol,
                 'pelabuhan_bongkar' => $pod,
                 'tanggal_ekspor' => $extracted['etd_date'] ?? ($extracted['tgl_bl'] ?? ($extracted['eta'] ?? null)),
+                'kode_tps' => $extracted['kode_tps'] ?? null,
             ],
             'transaksi' => [
                 'kode_valuta' => $extracted['currency'] ?? 'USD',
                 'ndbm_kurs' => (float) ($extracted['ndbm_kurs'] ?? 0),
                 'kode_incoterm' => $extracted['incoterm'] ?? null,
+                'kode_asuransi' => $extracted['kode_asuransi'] ?? null,
+                'bank_kode' => $extracted['bank_kode'] ?? null,
+                'bank_nama' => $extracted['bank_nama'] ?? null,
                 'fob' => (float) ($extracted['total_fob'] ?? $extracted['total_cif'] ?? 0),
                 'freight' => (float) ($extracted['freight'] ?? 0),
                 'asuransi' => (float) ($extracted['insurance'] ?? 0),
@@ -74,6 +82,10 @@ trait HandlesBc30WizardTrait
                 'coo_form_type' => $extracted['coo_form_type'] ?? null,
                 'sc_po' => $extracted['sc_po_number'] ?? null,
             ],
+            'dokumen_tambahan' => $extracted['detected_supporting_docs'] ?? [],
+            'item_spec_notes' => $extracted['item_spec_notes'] ?? '',
+            'detected_lartas_codes' => $extracted['detected_lartas_codes'] ?? [],
+            'detected_facility_codes' => $extracted['detected_facility_codes'] ?? [],
             'items' => collect($extracted['items'] ?? [])
                 ->sortBy(fn ($it, $k) => (int) ($it['nomor_urut'] ?? ($k + 1)))
                 ->values()
@@ -166,6 +178,7 @@ trait HandlesBc30WizardTrait
             $dokumenList[] = [
                 'seriDokumen' => (int) ($d['seriDokumen'] ?? ($idx + 1)),
                 'kodeDokumen' => $kode,
+                'namaDokumen' => trim((string) ($d['namaDokumen'] ?? '')),
                 'nomorDokumen' => (string) ($d['nomorDokumen'] ?? ''),
                 'tanggalDokumen' => (string) ($d['tanggalDokumen'] ?? date('Y-m-d')),
                 'shipmentDocumentId' => $docId,
@@ -209,6 +222,15 @@ trait HandlesBc30WizardTrait
         if (!empty($hSync['kode_kantor']) && empty($bc30->kode_kantor)) {
             $payload['kodeKantor'] = (string) $hSync['kode_kantor'];
             $bc30->kode_kantor = (string) $hSync['kode_kantor'];
+        }
+        if (!empty($hSync['kode_cara_bayar'])) {
+            $payload['kodeCaraBayar'] = (string) $hSync['kode_cara_bayar'];
+        }
+        if (!empty($hSync['kode_jenis_ekspor'])) {
+            $payload['kodeJenisEkspor'] = (string) $hSync['kode_jenis_ekspor'];
+        }
+        if (!empty($hSync['flag_migas'])) {
+            $payload['flagMigas'] = (string) $hSync['flag_migas'];
         }
         $pol = trim((string) ($hSync['pelabuhan_muat'] ?? ($pSync['pelabuhan_muat'] ?? '')));
         if ($pol !== '') {
@@ -257,6 +279,14 @@ trait HandlesBc30WizardTrait
             $payload['tanggalEkspor'] = (string) $pSync['tanggal_ekspor'];
             $angkut['tanggalKeberangkatan'] = (string) $pSync['tanggal_ekspor'];
             $shipment->etd_date = $pSync['tanggal_ekspor'];
+        }
+        if (!empty($pSync['kode_tps'])) {
+            $tpsClean = strtoupper(trim((string) $pSync['kode_tps']));
+            $payload['kodeTps'] = $tpsClean;
+            $bc30->kode_tps = $tpsClean;
+            if (empty($shipment->tps_location)) {
+                $shipment->tps_location = $tpsClean;
+            }
         }
         $payload['pengangkut'] = [$angkut];
 
@@ -346,6 +376,20 @@ trait HandlesBc30WizardTrait
                 $payload['header']['asuransi'] = (float) $tSync['asuransi'];
             }
         }
+        if (!empty($tSync['kode_asuransi'])) {
+            $payload['kodeAsuransi'] = strtoupper((string) $tSync['kode_asuransi']);
+        }
+        if (!empty($tSync['bank_kode'])) {
+            $bankCode = strtoupper(trim((string) $tSync['bank_kode']));
+            $bankName = trim((string) ($tSync['bank_nama'] ?? '')) ?: $bankCode;
+            $bc30->bank_kode = $bankCode;
+            $bc30->bank_nama = $bankName;
+            $payload['bankDevisa'] = [[
+                'seriBank' => 1,
+                'kodeBank' => $bankCode,
+                'namaBank' => $bankName,
+            ]];
+        }
         if ((float) ($tSync['bruto'] ?? 0) > 0) {
             $payload['bruto'] = (float) $tSync['bruto'];
             $bc30->total_bruto = (float) $tSync['bruto'];
@@ -360,6 +404,14 @@ trait HandlesBc30WizardTrait
         // 4. Entitas Buyer Luar Negeri
         $eSync = $syncData['entitas'] ?? [];
         $entitas = is_array($payload['entitas'] ?? null) ? $payload['entitas'] : [];
+        if (!empty($eSync['eksportir_nib'])) {
+            foreach ($entitas as $ei => $row) {
+                if ((string) ($row['kodeEntitas'] ?? '') === '2' && empty($row['nibEntitas'])) {
+                    $entitas[$ei]['nibEntitas'] = (string) $eSync['eksportir_nib'];
+                }
+            }
+            $payload['entitas'] = array_values($entitas);
+        }
         if (!empty($eSync['buyer_nama'])) {
             $bc30->nama_mitra_luar_negeri = (string) $eSync['buyer_nama'];
             if (!empty($eSync['buyer_negara'])) {
@@ -451,6 +503,35 @@ trait HandlesBc30WizardTrait
                 ];
             }
         }
+        // Sinkronkan dokumen tambahan hasil auto-deteksi 72 jenis dokumen CEISA 4.0
+        $extraDocs = is_array($syncData['dokumen_tambahan'] ?? null) ? $syncData['dokumen_tambahan'] : [];
+        foreach ($extraDocs as $ed) {
+            $edKode = trim((string) ($ed['kode_dokumen'] ?? ''));
+            $edNomor = trim((string) ($ed['nomor_dokumen'] ?? ''));
+            $edTgl = trim((string) ($ed['tanggal_dokumen'] ?? ''));
+            if ($edKode === '' || $edNomor === '') {
+                continue;
+            }
+            $alreadyExists = false;
+            foreach ($dokumenList as $dRow) {
+                if ((string) ($dRow['kodeDokumen'] ?? '') === $edKode) {
+                    $rowNo = trim((string) ($dRow['nomorDokumen'] ?? ''));
+                    if ($rowNo === '' || $rowNo === '-' || strcasecmp($rowNo, $edNomor) === 0 || in_array($edKode, ['380', '217', '704', '705', '740', '741'], true)) {
+                        $alreadyExists = true;
+                        break;
+                    }
+                }
+            }
+            if (!$alreadyExists) {
+                $dokumenList[] = [
+                    'seriDokumen' => count($dokumenList) + 1,
+                    'kodeDokumen' => $edKode,
+                    'namaDokumen' => (string) ($ed['nama_dokumen'] ?? ''),
+                    'nomorDokumen' => $edNomor,
+                    'tanggalDokumen' => ($edTgl !== '' ? $edTgl : date('Y-m-d')),
+                ];
+            }
+        }
         foreach ($dokumenList as $di => &$dRow) {
             $dRow['seriDokumen'] = $di + 1;
         }
@@ -513,6 +594,53 @@ trait HandlesBc30WizardTrait
                     ]);
                 }
             }
+        }
+
+        // 7. Penempatan Terintegrasi Dokumen Ekspor ke Rincian Barang (barangDokumen, Lartas, & Spek COA/MSDS/Teknik)
+        if (!empty($payload['barang']) && is_array($payload['barang'])) {
+            $autoLinkDocs = [];
+            $hasLartasDoc = false;
+            foreach ($dokumenList as $dRow) {
+                $kDok = trim((string) ($dRow['kodeDokumen'] ?? ''));
+                $sDok = (int) ($dRow['seriDokumen'] ?? 0);
+                if ($sDok <= 0) {
+                    continue;
+                }
+                $placement = \App\Services\Ceisa\CustomsDocumentClassifierService::placementFor($kDok);
+                if (!empty($placement['auto_link_barang'])) {
+                    $autoLinkDocs[] = $sDok;
+                }
+                if (!empty($placement['is_lartas'])) {
+                    $hasLartasDoc = true;
+                }
+            }
+
+            $specSummary = trim((string) ($syncData['item_spec_notes'] ?? ''));
+            foreach ($payload['barang'] as &$bItem) {
+                $existingLinks = array_values((array) ($bItem['barangDokumen'] ?? []));
+                $linkedSeriSet = [];
+                foreach ($existingLinks as $lk) {
+                    $val = is_array($lk) ? (int) ($lk['seriDokumen'] ?? 0) : (int) $lk;
+                    if ($val > 0) {
+                        $linkedSeriSet[$val] = true;
+                    }
+                }
+                foreach ($autoLinkDocs as $addSeri) {
+                    if (!isset($linkedSeriSet[$addSeri])) {
+                        $existingLinks[] = ['seriDokumen' => $addSeri];
+                        $linkedSeriSet[$addSeri] = true;
+                    }
+                }
+                $bItem['barangDokumen'] = $existingLinks;
+
+                if ($hasLartasDoc) {
+                    $bItem['pernyataanLartas'] = 'Y';
+                }
+                if ($specSummary !== '' && (empty($bItem['spesifikasiLain']) || trim((string) $bItem['spesifikasiLain']) === '-')) {
+                    $bItem['spesifikasiLain'] = mb_substr($specSummary, 0, 120);
+                }
+            }
+            unset($bItem);
         }
 
         $bc30->raw_payload = $payload;
@@ -640,19 +768,9 @@ trait HandlesBc30WizardTrait
                 'BBRI' => 'BBRI - Bank Rakyat Indonesia',
             ]),
             'tps' => \App\Models\CeisaReference::tpsOptions(),
-            'kode_dokumen' => \App\Models\CeisaReference::options('dokumen') ?: config('ceisa.kode_dokumen', [
-                '380' => 'Commercial Invoice',
-                '217' => 'Packing List',
-                '705' => 'Bill of Lading / Booking Confirmation',
-                '740' => 'Air Waybill / Shipping Instruction',
-                '861' => 'Certificate of Origin (e-COO)',
-                '430' => 'Polis Asuransi',
-                '854' => 'Laporan Surveyor Ekspor (LS)',
-                '860' => 'Persetujuan Ekspor (PE Kemendag)',
-                '880' => 'Dokumen V-Legal / SVLK (KLHK)',
-                '831' => 'Phytosanitary / Sertifikat Karantina',
-                '999' => 'Lain-lain / Dokumen Pendukung',
-            ]),
+            'kode_dokumen' => \App\Models\CeisaReference::dokumenOptions(),
+            'kode_dokumen_groups' => \App\Models\CeisaReference::groupedDokumenCatalog(),
+            'kode_dokumen_placement' => \App\Services\Ceisa\CustomsDocumentClassifierService::placementMap(),
         ];
     }
 
@@ -971,6 +1089,7 @@ trait HandlesBc30WizardTrait
                 return [
                     'seriDokumen' => $idx + 1,
                     'kodeDokumen' => (string) ($d['kodeDokumen'] ?? '380'),
+                    'namaDokumen' => trim((string) ($d['namaDokumen'] ?? '')),
                     'nomorDokumen' => (string) ($d['nomorDokumen'] ?? ''),
                     'tanggalDokumen' => (string) ($d['tanggalDokumen'] ?? date('Y-m-d')),
                     'shipmentDocumentId' => $d['shipmentDocumentId'] ?? null,

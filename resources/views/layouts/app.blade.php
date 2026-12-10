@@ -57,6 +57,7 @@
 
     <!-- Global Helpers (from COOCA Design Architecture) -->
     <script src="{{ asset('js/genie-core.js') }}?v={{ @filemtime(public_path('js/genie-core.js')) }}"></script>
+    <script defer src="{{ asset('js/genie-searchable-select.js') }}?v={{ @filemtime(public_path('js/genie-searchable-select.js')) }}"></script>
 
     @stack('styles')
 </head>

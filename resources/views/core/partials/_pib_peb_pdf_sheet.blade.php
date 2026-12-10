@@ -89,6 +89,50 @@
     $ppnBayar = (float) ($taxes['ppn'] ?? 0);
     $pphBayar = (float) ($taxes['pph'] ?? 0);
     $totalBayar = $bmBayar + $ppnBayar + $pphBayar;
+
+    $sheetDocNameMap = array_map('strtoupper', \App\Models\CeisaReference::dokumenNameMap());
+    $payloadDocsList = collect($rawPayload['dokumen'] ?? []);
+    $sheetAttachmentRows = [];
+    if ($payloadDocsList->isNotEmpty()) {
+        foreach ($payloadDocsList->sortBy(fn ($d) => (int) ($d['seriDokumen'] ?? 999))->values() as $idx => $pd) {
+            $kDok = trim((string) ($pd['kodeDokumen'] ?? '-'));
+            $nDok = trim((string) ($pd['nomorDokumen'] ?? ''));
+            $customName = trim((string) ($pd['namaDokumen'] ?? ''));
+            $tRaw = trim((string) ($pd['tanggalDokumen'] ?? ''));
+            $tFmt = $tRaw !== '' && $tRaw !== '-' ? (strtotime($tRaw) ? date('d-m-Y', strtotime($tRaw)) : $tRaw) : '-';
+            $sheetAttachmentRows[] = [
+                'no' => $idx + 1,
+                'kode' => $kDok,
+                'nama' => $customName !== '' ? strtoupper($customName) : ($sheetDocNameMap[$kDok] ?? 'DOKUMEN PELENGKAP PABEAN'),
+                'nomor' => $nDok !== '' ? $nDok : '-',
+                'tanggal' => $tFmt,
+                'status' => ($nDok !== '' && $nDok !== '-') ? 'YA' : '-',
+            ];
+        }
+    } else {
+        $sheetAttachmentRows = [
+            ['no' => 1, 'kode' => '705', 'nama' => $sheetDocNameMap['705'] ?? 'B/L', 'nomor' => $blNo, 'tanggal' => $blDate, 'status' => ($blNo && $blNo !== '-') ? 'YA' : '-'],
+            ['no' => 2, 'kode' => '380', 'nama' => $sheetDocNameMap['380'] ?? 'INVOICE', 'nomor' => $invNo, 'tanggal' => $invDate, 'status' => ($invNo && $invNo !== '-') ? 'YA' : '-'],
+            ['no' => 3, 'kode' => '217', 'nama' => $sheetDocNameMap['217'] ?? 'PACKING LIST', 'nomor' => $plNo, 'tanggal' => $plDate, 'status' => ($plNo && $plNo !== '-') ? 'YA' : '-'],
+        ];
+        if ($cooNo !== '-') {
+            $sheetAttachmentRows[] = ['no' => 4, 'kode' => '860', 'nama' => $sheetDocNameMap['860'] ?? 'ELECTRONIC CERTIFICATE OF ORIGIN (E-CO)', 'nomor' => $cooNo, 'tanggal' => $cooDate, 'status' => 'YA'];
+        }
+    }
+    $existingSheetKeys = collect($sheetAttachmentRows)->map(fn ($r) => $r['kode'] . '|' . $r['nomor'])->all();
+    foreach ($itemCustomsDocs as $cDoc) {
+        $cKey = trim((string) $cDoc->kode_dokumen) . '|' . trim((string) ($cDoc->nomor_dokumen ?: ''));
+        if (!in_array($cKey, $existingSheetKeys, true)) {
+            $sheetAttachmentRows[] = [
+                'no' => count($sheetAttachmentRows) + 1,
+                'kode' => $cDoc->kode_dokumen,
+                'nama' => strtoupper((string) ($cDoc->nama_dokumen ?: ($sheetDocNameMap[$cDoc->kode_dokumen] ?? 'DOKUMEN LARTAS'))),
+                'nomor' => $cDoc->nomor_dokumen ?: 'DALAM PROSES',
+                'tanggal' => $cDoc->tanggal_dokumen ? $cDoc->tanggal_dokumen->format('d-m-Y') : '-',
+                'status' => !empty($cDoc->nomor_dokumen) ? 'YA' : '-',
+            ];
+        }
+    }
 @endphp
 
 <style>
@@ -795,17 +839,13 @@
                 </tr>
             </thead>
             <tbody>
-                <tr class="pib-border-b"><td class="text-center pib-border-r">1</td><td class="text-center font-bold pib-border-r">705</td><td class="pib-border-r">B/L</td><td class="pib-border-r font-bold">No. {{ $blNo }}<br><span class="font-normal text-[11px]">Tgl. {{ $blDate }}</span></td><td class="text-center font-bold">YA</td></tr>
-                <tr class="pib-border-b"><td class="text-center pib-border-r">2</td><td class="text-center font-bold pib-border-r">380</td><td class="pib-border-r">INVOICE</td><td class="pib-border-r font-bold">No. {{ $invNo }}<br><span class="font-normal text-[11px]">Tgl. {{ $invDate }}</span></td><td class="text-center font-bold">YA</td></tr>
-                <tr class="pib-border-b"><td class="text-center pib-border-r">3</td><td class="text-center font-bold pib-border-r">217</td><td class="pib-border-r">PACKING LIST</td><td class="pib-border-r font-bold">No. {{ $plNo }}<br><span class="font-normal text-[11px]">Tgl. {{ $plDate }}</span></td><td class="text-center font-bold">YA</td></tr>
-                <tr class="pib-border-b"><td class="text-center pib-border-r">4</td><td class="text-center font-bold pib-border-r">860</td><td class="pib-border-r">ELECTRONIC CERTIFICATE OF ORIGIN (E-CO)</td><td class="pib-border-r font-bold">No. {{ $cooNo }}<br><span class="font-normal text-[11px]">Tgl. {{ $cooDate }}</span></td><td class="text-center font-bold">{{ $cooNo !== '-' ? 'YA' : '-' }}</td></tr>
-                @foreach($itemCustomsDocs as $dIdx => $cDoc)
+                @foreach($sheetAttachmentRows as $sAtt)
                     <tr class="pib-border-b">
-                        <td class="text-center pib-border-r">{{ $dIdx + 5 }}</td>
-                        <td class="text-center font-bold pib-border-r">{{ $cDoc->kode_dokumen }}</td>
-                        <td class="pib-border-r">{{ $cDoc->nama_dokumen }}</td>
-                        <td class="pib-border-r font-bold">No. {{ $cDoc->nomor_dokumen ?: 'DALAM PROSES' }}<br><span class="font-normal text-[11px]">Tgl. {{ $cDoc->tanggal_dokumen ? $cDoc->tanggal_dokumen->format('d-m-Y') : '-' }}</span></td>
-                        <td class="text-center font-bold">YA</td>
+                        <td class="text-center pib-border-r">{{ $sAtt['no'] }}</td>
+                        <td class="text-center font-bold pib-border-r">{{ $sAtt['kode'] }}</td>
+                        <td class="pib-border-r">{{ $sAtt['nama'] }}</td>
+                        <td class="pib-border-r font-bold">No. {{ $sAtt['nomor'] }}<br><span class="font-normal text-[11px]">Tgl. {{ $sAtt['tanggal'] }}</span></td>
+                        <td class="text-center font-bold">{{ $sAtt['status'] }}</td>
                     </tr>
                 @endforeach
             </tbody>
@@ -962,16 +1002,13 @@
                     </tr>
                 </thead>
                 <tbody>
-                    <tr><td class="text-center">1</td><td class="font-bold">380</td><td>Commercial Invoice</td><td class="font-bold">{{ $invNo }}</td><td>{{ $invDate }}</td></tr>
-                    <tr><td class="text-center">2</td><td class="font-bold">705</td><td>Bill of Lading / AWB</td><td class="font-bold">{{ $blNo }}</td><td>{{ $blDate }}</td></tr>
-                    <tr><td class="text-center">3</td><td class="font-bold">217</td><td>Packing List</td><td class="font-bold">{{ $plNo }}</td><td>{{ $plDate }}</td></tr>
-                    @foreach($itemCustomsDocs as $lidx => $ldoc)
+                    @foreach($sheetAttachmentRows as $sAtt)
                         <tr>
-                            <td class="text-center">{{ $lidx + 4 }}</td>
-                            <td class="font-bold">{{ $ldoc->kode_dokumen }}</td>
-                            <td>{{ $ldoc->nama_dokumen }}</td>
-                            <td class="font-bold">{{ $ldoc->nomor_dokumen ?: 'DALAM PROSES' }}</td>
-                            <td>{{ $ldoc->tanggal_dokumen ? $ldoc->tanggal_dokumen->format('d-m-Y') : '-' }}</td>
+                            <td class="text-center">{{ $sAtt['no'] }}</td>
+                            <td class="font-bold">{{ $sAtt['kode'] }}</td>
+                            <td>{{ $sAtt['nama'] }}</td>
+                            <td class="font-bold">{{ $sAtt['nomor'] }}</td>
+                            <td>{{ $sAtt['tanggal'] }}</td>
                         </tr>
                     @endforeach
                 </tbody>

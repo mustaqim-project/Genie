@@ -271,6 +271,7 @@ trait ExtractsBundleAndCooTrait
                                 'name' => $subName,
                                 'mime_type' => $subMime,
                                 'doc_type' => $classified['doc_type'],
+                                'ceisa_code' => $classified['ceisa_code'] ?? null,
                                 'text' => $text,
                                 'pages' => $extractedRes['pages'],
                                 'ocr_used' => !empty($extractedRes['ocr_used']),
@@ -338,6 +339,7 @@ trait ExtractsBundleAndCooTrait
                     'name' => $origName,
                     'mime_type' => $mime,
                     'doc_type' => $classified['doc_type'],
+                    'ceisa_code' => $classified['ceisa_code'] ?? null,
                     'text' => $text,
                     'pages' => $pages,
                     'ocr_used' => !empty($extractedRes['ocr_used']),
@@ -401,7 +403,18 @@ trait ExtractsBundleAndCooTrait
     /**
      * Klasifikasi jenis dokumen kepabeanan & pengiriman 100% deterministik tanpa AI.
      *
-     * @return array{doc_type:string,doc_label:string,confidence:int}
+     * @return array{
+     *     doc_type:string,
+     *     doc_label:string,
+     *     confidence:int,
+     *     ceisa_code?:string,
+     *     ceisa_label?:string,
+     *     ceisa_category?:string,
+     *     nomor_dokumen?:string,
+     *     tanggal_dokumen?:string,
+     *     placement?:array<string,mixed>,
+     *     extracted_fields?:array<string,mixed>
+     * }
      */
     public function classifyBundleFile(string $filename, string $text = '', ?string $slotHint = null): array
     {
@@ -428,61 +441,47 @@ trait ExtractsBundleAndCooTrait
         $fname = strtoupper($filename);
         $sample = strtoupper(substr($text, 0, 5000));
 
-        $rules = [
+        // Dokumen status/respon kepabeanan CEISA tetap diprioritaskan untuk portal respon
+        $statusRules = [
             'SPJM' => ['SPJM', 'JALUR MERAH', 'SURAT PEMBERITAHUAN JALUR MERAH'],
             'SPPB' => ['SPPB', 'SURAT PERSETUJUAN PENGELUARAN BARANG'],
             'NPD' => ['NPD', 'NOTA PERMINTAAN DOKUMEN'],
             'DNP' => ['DNP', 'DEKLARASI NILAI PABEAN'],
             'NHI' => ['NHI', 'NOTA HASIL INTELIJEN'],
             'BERITA_ACARA' => ['BERITA ACARA', 'BA PEMERIKSAAN', 'SLIM'],
-            'DO' => ['DELIVERY ORDER', 'SURAT PENYERAHAN KONTAINER', '_DO_', ' DO ', 'DO.PDF'],
-            'BL' => ['BILL OF LADING', 'B/L', 'OCEAN BILL', 'MASTER BL', 'HOUSE BL', 'SEA WAYBILL', 'AIR WAYBILL', 'AWB', 'HBL', 'MBL', 'SWB', 'SHIPPER', 'CONSIGNEE', 'OCEAN VESSEL', 'PORT OF LOADING', 'LADEN ON BOARD', 'KONOSEMEN', 'SURAT MUATAN', '提单', '海运提单', '提貨單', '船荷証券', '선하증권', 'CONNAISSEMENT', 'KONNOSSEMENT', 'CONOCIMIENTO DE EMBARQUE'],
-            'INV' => ['COMMERCIAL INVOICE', 'PROFORMA INVOICE', 'TAX INVOICE', 'INVOICE NO', 'INV NO', 'INVOICE', 'INV_', '商业发票', '发票', 'FAKTUR', 'COMMERCIAL', 'RECHNUNG', 'FACTURE', 'FACTURA', '送り状', '송장'],
-            'PL' => ['PACKING LIST', 'WEIGHT LIST', 'PKL', 'P/L', 'NET WEIGHT', 'GROSS WEIGHT', 'CBM', '装箱单', '装货单', 'パッキングリスト', '포장명세서', 'PACKLISTE'],
-            'COO' => ['CERTIFICATE OF ORIGIN', 'FORM E', 'FORM_E', 'FORM-E', 'FORME', 'FORM D', 'FORM AK', 'FORM AI', 'ACFTA', 'ATIGA', 'ASEAN-CHINA FREE TRADE', 'SKA', 'COO', 'E-COO', 'E-CO'],
-            'SC_PO' => ['SALES CONTRACT', 'PURCHASE ORDER', 'PO NO', 'S/C', 'CONTRACT NO'],
-            'INS' => ['MARINE CARGO', 'INSURANCE POLICY', 'INSURANCE CERTIFICATE', 'POLIS ASURANSI', 'ASURANSI'],
-            'BOOKING_RECEIPT' => ['BOOKING CONFIRMATION', 'SHIPPING INSTRUCTION', 'BOOKING RECEIPT', 'NPE', 'NOTA PELAYANAN EKSPOR'],
-            'LARTAS' => ['LAPORAN SURVEYOR', 'PERSETUJUAN IMPOR', 'BPOM', 'KARANTINA', 'LARTAS', 'SNI'],
         ];
-
-        $bestCode = 'ETC';
-        $bestScore = 0;
-
-        foreach ($rules as $code => $keywords) {
-            $score = 0;
-            foreach ($keywords as $idx => $kw) {
-                if (str_contains($fname, $kw)) {
-                    $score += ($idx === 0 ? 55 : 40);
+        foreach ($statusRules as $statusCode => $keywords) {
+            foreach ($keywords as $kw) {
+                if (str_contains($fname, $kw) || ($sample !== '' && str_contains($sample, $kw))) {
+                    return [
+                        'doc_type' => $statusCode,
+                        'doc_label' => $labels[$statusCode] ?? $statusCode,
+                        'confidence' => 95,
+                    ];
                 }
-                if ($sample !== '' && str_contains($sample, $kw)) {
-                    $score += ($idx === 0 ? 35 : 20);
-                }
-            }
-            // Deteksi singkatan nama file dokumen standar PPJK (misal: "BL 1476...pdf", "FE E26...pdf", "INV ...pdf", "PL ...pdf")
-            if ($code === 'BL' && preg_match('/(?:^|[^A-Z0-9])(BL|B_L|HBL|MBL|SWB|AWB|MAWB|HAWB)(?:[^A-Z0-9]|$)/', $fname)) {
-                $score += 75;
-            }
-            if ($code === 'COO' && preg_match('/(?:^|[^A-Z0-9])(FE|FD|FORME|ACFTA|ATIGA)(?:[^A-Z0-9]|$)/', $fname)) {
-                $score += 75;
-            }
-            if ($score > $bestScore) {
-                $bestScore = $score;
-                $bestCode = $code;
             }
         }
 
-        // Khusus jika satu file merupakan gabungan INV + PL (sangat umum di impor China)
-        if ($bestCode === 'INV' && str_contains($sample, 'PACKING LIST') && str_contains($sample, 'NET WEIGHT')) {
-            $bestScore = min(99, max($bestScore, 90));
-        }
+        // Delegasikan deteksi 72 jenis dokumen pelengkap CEISA 4.0 ke classifier terpusat
+        $classified = app(\App\Services\Ceisa\CustomsDocumentClassifierService::class)
+            ->classify($filename, $text, false);
 
-        $confidence = $bestScore > 0 ? min(99, max(65, $bestScore)) : 50;
+        $bundleType = $classified['bundle_doc_type'] ?? 'ETC';
+        if ($bundleType === 'INV' && str_contains($sample, 'PACKING LIST') && str_contains($sample, 'NET WEIGHT')) {
+            $classified['confidence'] = min(99, max((int) $classified['confidence'], 90));
+        }
 
         return [
-            'doc_type' => $bestCode,
-            'doc_label' => $labels[$bestCode] ?? $bestCode,
-            'confidence' => $confidence,
+            'doc_type' => $bundleType,
+            'doc_label' => $labels[$bundleType] ?? $classified['label'],
+            'confidence' => (int) ($classified['confidence'] ?? 80),
+            'ceisa_code' => $classified['kode_dokumen'],
+            'ceisa_label' => $classified['label'],
+            'ceisa_category' => $classified['category'],
+            'nomor_dokumen' => $classified['nomor_dokumen'],
+            'tanggal_dokumen' => $classified['tanggal_dokumen'],
+            'placement' => $classified['placement'],
+            'extracted_fields' => $classified['extracted_fields'],
         ];
     }
 

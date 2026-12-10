@@ -460,13 +460,7 @@ class BC30Controller extends Controller implements HasMiddleware
         $canEditData = $bc30->canEditData();
         $canSubmitCeisa = $bc30->canSubmitCeisa();
 
-        $dokumenRef = config('ceisa.kode_dokumen', [
-            '380' => 'Commercial Invoice',
-            '217' => 'Packing List',
-            '705' => 'Bill of Lading / Booking Confirmation',
-            '861' => 'Certificate of Origin (e-COO)',
-            '430' => 'Polis Asuransi',
-        ]);
+        $dokumenRef = \App\Models\CeisaReference::dokumenNameMap();
         $payload = $bc30->raw_payload ?? [];
         $dokumenList = $payload['dokumen'] ?? [];
         $barangList = $payload['barang'] ?? [];
@@ -829,6 +823,7 @@ class BC30Controller extends Controller implements HasMiddleware
         $validated = $request->validate([
             'file' => 'required|file|mimes:pdf,jpg,jpeg,png,webp,txt,csv|max:10240',
             'kode_dokumen' => 'nullable|string|max:10',
+            'nama_dokumen' => 'nullable|string|max:200',
             'nomor_dokumen' => 'nullable|string|max:100',
             'tanggal_dokumen' => 'nullable|date',
             'purpose' => 'nullable|string|in:dokumen,pebdraft,freight',
@@ -838,19 +833,24 @@ class BC30Controller extends Controller implements HasMiddleware
         ]);
 
         $shipment = $bc30->shipment ?? $this->workflowService->ensureShipmentForCeisaDocument($bc30);
-        $kodeDok = $validated['kode_dokumen'] ?? '380';
+        $file = $request->file('file');
+        $kodeDokInput = trim((string) ($validated['kode_dokumen'] ?? ''));
+        $autoClass = null;
+        if ($kodeDokInput === '' || strtolower($kodeDokInput) === 'auto') {
+            $autoClass = $this->classifyFileForCustoms(
+                $file->getClientOriginalName(),
+                $extractionService->extractTextFromFile($file),
+                true
+            );
+            $kodeDok = $autoClass['kode_dokumen'];
+        } else {
+            $kodeDok = $kodeDokInput;
+        }
         $purpose = $validated['purpose'] ?? 'dokumen';
         $nomorDokInput = $validated['nomor_dokumen'] ?? null;
         $tglDokInput = $validated['tanggal_dokumen'] ?? null;
 
-        $slot = match ($kodeDok) {
-            '380' => 'INVOICE',
-            '705', '740' => 'BL_AWB',
-            '217' => 'PACKING_LIST',
-            '861' => 'COO_FORME',
-            '430' => 'INSURANCE',
-            default => 'PERIJINAN_LARTAS',
-        };
+        $slot = \App\Services\Ceisa\CustomsDocumentClassifierService::mapKodeToShipmentSlot($kodeDok);
 
         $notePrefix = match ($purpose) {
             'pebdraft' => 'Draft PEB / Booking',
@@ -858,7 +858,6 @@ class BC30Controller extends Controller implements HasMiddleware
             default => "Lampiran CEISA 3.0 Kode {$kodeDok}",
         };
 
-        $file = $request->file('file');
         $doc = $this->workflowService->uploadDocument(
             $shipment,
             $slot,
@@ -869,8 +868,9 @@ class BC30Controller extends Controller implements HasMiddleware
         $previewEntry = $this->formatPreviewFileEntry($shipment, $doc);
         $docEntry = [
             'kodeDokumen' => $kodeDok,
-            'nomorDokumen' => $nomorDokInput ?: pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME),
-            'tanggalDokumen' => $tglDokInput ?: date('Y-m-d'),
+            'namaDokumen' => trim((string) ($validated['nama_dokumen'] ?? '')) ?: ($autoClass['label'] ?? ''),
+            'nomorDokumen' => $nomorDokInput ?: ($autoClass['nomor_dokumen'] ?? pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME)),
+            'tanggalDokumen' => $tglDokInput ?: ($autoClass['tanggal_dokumen'] ?? date('Y-m-d')),
             'shipmentDocumentId' => $doc->id,
         ];
 
@@ -1006,6 +1006,7 @@ class BC30Controller extends Controller implements HasMiddleware
         $currentDokumen = json_decode($request->input('current_dokumen', '[]'), true) ?: [];
         $matchedRows = 0;
         $addedRows = 0;
+        $detectedFilesMeta = [];
 
         foreach ($filesToProcess as $file) {
             $origName = $file->getClientOriginalName();
@@ -1017,6 +1018,17 @@ class BC30Controller extends Controller implements HasMiddleware
             $nomorDok = $classification['nomor_dokumen'];
             $tglDok = $classification['tanggal_dokumen'];
             $label = $classification['label'];
+
+            $detectedFilesMeta[] = [
+                'filename' => $origName,
+                'kode_dokumen' => $kodeDok,
+                'label' => $label,
+                'category' => $classification['category'] ?? '',
+                'nomor_dokumen' => $nomorDok,
+                'tanggal_dokumen' => $tglDok,
+                'confidence' => $classification['confidence'] ?? 80,
+                'placement' => $classification['placement'] ?? \App\Services\Ceisa\CustomsDocumentClassifierService::placementFor($kodeDok),
+            ];
 
             $doc = $this->workflowService->uploadDocument(
                 $shipment,
@@ -1035,6 +1047,9 @@ class BC30Controller extends Controller implements HasMiddleware
 
             if ($matchedIdx !== -1) {
                 $currentDokumen[$matchedIdx]['shipmentDocumentId'] = $doc->id;
+                if (empty($currentDokumen[$matchedIdx]['namaDokumen']) && $kodeDok === '999') {
+                    $currentDokumen[$matchedIdx]['namaDokumen'] = $label;
+                }
                 if (empty($currentDokumen[$matchedIdx]['nomorDokumen']) || $currentDokumen[$matchedIdx]['nomorDokumen'] === '-') {
                     $currentDokumen[$matchedIdx]['nomorDokumen'] = $nomorDok;
                 }
@@ -1046,6 +1061,7 @@ class BC30Controller extends Controller implements HasMiddleware
                 $currentDokumen[] = [
                     'seriDokumen' => count($currentDokumen) + 1,
                     'kodeDokumen' => $kodeDok,
+                    'namaDokumen' => $kodeDok === '999' ? $label : '',
                     'nomorDokumen' => $nomorDok,
                     'tanggalDokumen' => $tglDok,
                     'shipmentDocumentId' => $doc->id,
@@ -1118,6 +1134,7 @@ class BC30Controller extends Controller implements HasMiddleware
             'message' => 'Bundle Ekspor berhasil diproses! ' . count($filesToProcess) . " berkas fisik diunggah ({$matchedRows} ditautkan ke metadata, {$addedRows} baris baru)" . ($aiUsed ? ' [AI/Vision Aktif].' : '.'),
             'preview_files' => $allPreviewFiles,
             'dokumen' => $currentDokumen,
+            'detected_files' => $detectedFilesMeta,
             'detected_count' => count($filesToProcess),
             'sync_data' => $syncPayload['sync_data'],
             'extracted' => $syncPayload['extracted'],

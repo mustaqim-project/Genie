@@ -496,21 +496,7 @@
 
         <!-- Rincian Barang Table -->
         @php
-            $dokumenRef = [
-                '380' => 'Invoice (Commercial Invoice)',
-                '705' => 'Bill of Lading (B/L)',
-                '740' => 'Air Waybill (AWB)',
-                '217' => 'Packing List',
-                '861' => 'Laporan Surveyor (LS Kemendag)',
-                '860' => 'Persetujuan Impor (PI Kemendag)',
-                '810' => 'Sertifikat Standar / SNI Wajib',
-                '853' => 'Sertifikat Standar SDPPI / POSTEL',
-                '852' => 'Surat Keterangan Impor (SKI BPOM)',
-                '831' => 'Sertifikat Karantina / Fitosanitari (Barantin)',
-                '880' => 'Dokumen V-Legal (KLHK)',
-                '872' => 'Eksportir Terdaftar (ET) Sawit / CPO',
-                '911' => 'Surat Rekomendasi Teknis Kementerian',
-            ];
+            $dokumenRef = $dokumenRef ?? \App\Models\CeisaReference::dokumenNameMap();
             $barangList = $bc20->raw_payload['barang'] ?? [];
             $dokumenList = $bc20->raw_payload['dokumen'] ?? [];
         @endphp
@@ -593,9 +579,11 @@
                     <tbody class="divide-y divide-black/[0.04] dark:divide-white/[0.04]">
                         @forelse($dokumenList as $doc)
                             @php
-                                $kode = $doc['kodeDokumen'] ?? '-';
-                                $isLartas = !in_array($kode, ['380', '705', '740', '217']);
-                                $nama = $dokumenRef[$kode] ?? ($doc['namaDokumen'] ?? 'Dokumen Pelengkap Pabean');
+                                $kode = (string) ($doc['kodeDokumen'] ?? '-');
+                                $isMain = in_array($kode, ['380', '704', '705', '706', '740', '741', '217'], true);
+                                $customNama = trim((string) ($doc['namaDokumen'] ?? ''));
+                                $nama = $customNama !== '' ? $customNama : ($dokumenRef[$kode] ?? 'Dokumen Pelengkap Pabean');
+                                $kategoriLabel = \App\Models\CeisaReference::dokumenCategoryLabel($kode);
                                 $linkedItems = collect($barangList)->filter(function($b) use ($doc) {
                                     return collect($b['barangDokumen'] ?? [])->contains('seriDokumen', $doc['seriDokumen']);
                                 });
@@ -603,7 +591,7 @@
                             <tr class="hover:bg-black/[0.02] dark:hover:bg-white/[0.02] transition-colors">
                                 <td class="py-3 px-3.5 text-center font-mono font-bold text-slate-700 dark:text-slate-300">#{{ $doc['seriDokumen'] ?? '-' }}</td>
                                 <td class="py-3 px-3.5 font-mono">
-                                    <span class="px-2 py-0.5 rounded font-mono font-bold text-[11px] {{ $isLartas ? 'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300 border border-amber-200/80' : 'bg-black/5 dark:bg-white/10 text-slate-700 dark:text-slate-300' }}">
+                                    <span class="px-2 py-0.5 rounded font-mono font-bold text-[11px] {{ !$isMain ? 'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300 border border-amber-200/80' : 'bg-black/5 dark:bg-white/10 text-slate-700 dark:text-slate-300' }}">
                                         {{ $kode }}
                                     </span>
                                 </td>
@@ -611,8 +599,8 @@
                                 <td class="py-3 px-3.5 font-mono font-semibold text-slate-900 dark:text-white">{{ $doc['nomorDokumen'] ?? '-' }}</td>
                                 <td class="py-3 px-3.5 font-mono text-slate-600 dark:text-slate-300 tabular-nums">{{ $doc['tanggalDokumen'] ?? '-' }}</td>
                                 <td class="py-3 px-3.5">
-                                    <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold {{ $isLartas ? 'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300 border border-amber-200/80' : 'bg-black/5 dark:bg-white/10 text-slate-600 dark:text-slate-400' }}">
-                                        {{ $isLartas ? 'Perizinan Lartas' : 'Dokumen Utama' }}
+                                    <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold {{ !$isMain ? 'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300 border border-amber-200/80' : 'bg-black/5 dark:bg-white/10 text-slate-600 dark:text-slate-400' }}">
+                                        {{ $kategoriLabel }}
                                     </span>
                                 </td>
                                 <td class="py-3 px-3.5 text-[11px] text-slate-500 dark:text-slate-400">

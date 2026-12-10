@@ -1054,3 +1054,182 @@ html.sidebar-is-collapsed {
     border: 0 !important;
     overflow-y: auto !important;
 }
+
+/* ==========================================================================
+   GLOBAL SEARCHABLE DROPDOWN POPOVER (GENIE SEARCHABLE SELECT)
+   ========================================================================== */
+.genie-ss-popover {
+    position: fixed;
+    z-index: 99999;
+    display: flex;
+    flex-direction: column;
+    border-radius: 16px;
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid rgba(15, 23, 42, 0.1);
+    box-shadow: 0 22px 48px -12px rgba(15, 23, 42, 0.24), 0 0 0 1px rgba(15, 23, 42, 0.04);
+    overflow: hidden;
+    color: #0f172a;
+}
+.dark .genie-ss-popover {
+    background: rgba(36, 36, 38, 0.97);
+    border-color: rgba(255, 255, 255, 0.14);
+    color: #f8fafc;
+    box-shadow: 0 24px 52px -12px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(255, 255, 255, 0.06);
+}
+.genie-ss-header {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 10px;
+    border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+    background: rgba(248, 250, 252, 0.9);
+}
+.dark .genie-ss-header {
+    border-bottom-color: rgba(255, 255, 255, 0.1);
+    background: rgba(255, 255, 255, 0.04);
+}
+.genie-ss-search-icon {
+    width: 14px;
+    height: 14px;
+    color: #64748b;
+    flex-shrink: 0;
+}
+.dark .genie-ss-search-icon {
+    color: #94a3b8;
+}
+.genie-ss-input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    outline: none;
+    background: transparent;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.4;
+    color: inherit;
+    padding: 2px 0;
+}
+.genie-ss-input::placeholder {
+    color: #94a3b8;
+}
+.genie-ss-clear {
+    border: 0;
+    background: rgba(15, 23, 42, 0.08);
+    color: #475569;
+    width: 18px;
+    height: 18px;
+    border-radius: 9999px;
+    font-size: 13px;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background-color 0.12s ease;
+}
+.genie-ss-clear:hover {
+    background: rgba(15, 23, 42, 0.15);
+}
+.dark .genie-ss-clear {
+    background: rgba(255, 255, 255, 0.14);
+    color: #cbd5e1;
+}
+.dark .genie-ss-clear:hover {
+    background: rgba(255, 255, 255, 0.24);
+}
+.genie-ss-clear.is-hidden {
+    display: none;
+}
+.genie-ss-count {
+    font-size: 10px;
+    font-weight: 700;
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    color: #0284c7;
+    background: rgba(2, 132, 199, 0.12);
+    padding: 2px 6px;
+    border-radius: 9999px;
+    flex-shrink: 0;
+}
+.dark .genie-ss-count {
+    color: #38bdf8;
+    background: rgba(56, 189, 248, 0.16);
+}
+.genie-ss-list {
+    overflow-y: auto;
+    padding: 5px;
+    max-height: 260px;
+}
+.genie-ss-group {
+    padding: 6px 8px 3px;
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #64748b;
+}
+.dark .genie-ss-group {
+    color: #94a3b8;
+}
+.genie-ss-option {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+    text-align: left;
+    padding: 6px 9px;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: inherit;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.35;
+    cursor: pointer;
+    transition: background-color 0.12s ease, color 0.12s ease;
+}
+.genie-ss-option:hover,
+.genie-ss-option.is-active {
+    background: rgba(2, 132, 199, 0.1);
+    color: #0284c7;
+}
+.dark .genie-ss-option:hover,
+.dark .genie-ss-option.is-active {
+    background: rgba(56, 189, 248, 0.16);
+    color: #7dd3fc;
+}
+.genie-ss-option.is-selected {
+    background: rgba(2, 132, 199, 0.14);
+    color: #0369a1;
+    font-weight: 700;
+}
+.dark .genie-ss-option.is-selected {
+    background: rgba(56, 189, 248, 0.22);
+    color: #38bdf8;
+}
+.genie-ss-option.is-disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+.genie-ss-option.is-disabled:hover {
+    background: transparent;
+    color: inherit;
+}
+.genie-ss-check {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+    color: #0284c7;
+}
+.dark .genie-ss-check {
+    color: #38bdf8;
+}
+.genie-ss-empty {
+    padding: 16px 10px;
+    text-align: center;
+    font-size: 11.5px;
+    color: #94a3b8;
+}

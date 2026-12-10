@@ -278,7 +278,6 @@
     $chunkSize = 9;
     $itemChunks = $renderItems->chunk($chunkSize);
     $totalItemSheets = $itemCount > 1 ? $itemChunks->count() : 0;
-    $totalPages = 1 + $totalItemSheets + 1;
 
     $cleanAddress = static function (?string $addr): string {
         $s = trim((string) $addr);
@@ -382,6 +381,7 @@
 
     $invDocEntry = $payloadDocs->get('380');
     $blDocEntry = $payloadDocs->get('705') ?? $payloadDocs->get('740');
+    $masterBlDocEntry = $payloadDocs->get('704') ?? $payloadDocs->get('741');
     $plDocEntry = $payloadDocs->get('217');
     $cooDocEntry = $payloadDocs->get('861') ?? $payloadDocs->get('860');
 
@@ -389,6 +389,8 @@
     $invDate = $formatDateId($invDocEntry['tanggalDokumen'] ?? $invShipDoc?->created_at);
     $blNo = $shipment->nomor_bl_awb ?: ($blDocEntry['nomorDokumen'] ?? '-');
     $blDate = $formatDateId($shipment->tgl_bl_awb ?? ($blDocEntry['tanggalDokumen'] ?? null));
+    $masterBlNo = trim((string) ($masterBlDocEntry['nomorDokumen'] ?? '')) ?: '-';
+    $masterBlDate = $formatDateId($masterBlDocEntry['tanggalDokumen'] ?? null);
     $plNo = $shipment->packing_list_number ?: ($plDocEntry['nomorDokumen'] ?? $invNo);
     $plDate = $formatDateId($plDocEntry['tanggalDokumen'] ?? $plShipDoc?->created_at, $invDate);
     $cooNo = $cooDocEntry['nomorDokumen'] ?? '-';
@@ -435,20 +437,7 @@
     $kemasanMerk = trim((string) ($kemasanPayload['merkKemasan'] ?? ''));
     $kemasanDisplay = number_format($kemasanQty) . ' ' . $kemasanJenis . ($kemasanMerk !== '' ? ' (' . $kemasanMerk . ')' : '');
 
-    $docNameMap = [
-        '705' => 'BILL OF LADING (B/L)',
-        '740' => 'AIR WAYBILL (AWB)',
-        '380' => 'COMMERCIAL INVOICE',
-        '217' => 'PACKING LIST',
-        '861' => 'CERTIFICATE OF ORIGIN (FORM E / SKA)',
-        '860' => 'PERSETUJUAN IMPOR (PI) / E-COO',
-        '430' => 'POLIS ASURANSI KARGO',
-        '853' => 'SERTIFIKAT STANDAR / POSTEL',
-        '814' => 'SERTIFIKAT KARANTINA',
-        '854' => 'LAPORAN SURVEYOR (LS)',
-        '862' => 'SURAT KETERANGAN KEMENTERIAN TEKNIS',
-        '999' => 'DOKUMEN PELENGKAP PABEAN LAINNYA',
-    ];
+    $docNameMap = array_map('strtoupper', \App\Models\CeisaReference::dokumenNameMap());
 
     $attachmentRows = [];
     if ($payloadDocsRaw->isNotEmpty()) {
@@ -456,10 +445,11 @@
             $kDok = trim((string) ($pd['kodeDokumen'] ?? '-'));
             $nDok = trim((string) ($pd['nomorDokumen'] ?? ''));
             $tDok = $formatDateId($pd['tanggalDokumen'] ?? null);
+            $customName = trim((string) ($pd['namaDokumen'] ?? ''));
             $attachmentRows[] = [
                 'no' => $idx + 1,
                 'kode' => $kDok,
-                'nama' => $docNameMap[$kDok] ?? ($pd['namaDokumen'] ?? 'DOKUMEN PELENGKAP PABEAN'),
+                'nama' => $customName !== '' ? strtoupper($customName) : ($docNameMap[$kDok] ?? 'DOKUMEN PELENGKAP PABEAN'),
                 'nomor' => $nDok !== '' ? $nDok : '-',
                 'tanggal' => $tDok,
                 'status' => $nDok !== '' && $nDok !== '-' ? 'YA' : 'TIDAK',
@@ -467,10 +457,10 @@
         }
     } else {
         $attachmentRows = [
-            ['no' => 1, 'kode' => '705', 'nama' => $docNameMap['705'], 'nomor' => $blNo, 'tanggal' => $blDate, 'status' => ($blNo && $blNo !== '-') ? 'YA' : 'TIDAK'],
-            ['no' => 2, 'kode' => '380', 'nama' => $docNameMap['380'], 'nomor' => $invNo, 'tanggal' => $invDate, 'status' => ($invNo && $invNo !== '-') ? 'YA' : 'TIDAK'],
-            ['no' => 3, 'kode' => '217', 'nama' => $docNameMap['217'], 'nomor' => $plNo, 'tanggal' => $plDate, 'status' => ($plNo && $plNo !== '-') ? 'YA' : 'TIDAK'],
-            ['no' => 4, 'kode' => '861', 'nama' => $docNameMap['861'], 'nomor' => $cooNo, 'tanggal' => $cooDate, 'status' => ($cooNo && $cooNo !== '-') ? 'YA' : 'TIDAK'],
+            ['no' => 1, 'kode' => '705', 'nama' => $docNameMap['705'] ?? 'HOUSE BILL OF LADING (B/L)', 'nomor' => $blNo, 'tanggal' => $blDate, 'status' => ($blNo && $blNo !== '-') ? 'YA' : 'TIDAK'],
+            ['no' => 2, 'kode' => '380', 'nama' => $docNameMap['380'] ?? 'COMMERCIAL INVOICE', 'nomor' => $invNo, 'tanggal' => $invDate, 'status' => ($invNo && $invNo !== '-') ? 'YA' : 'TIDAK'],
+            ['no' => 3, 'kode' => '217', 'nama' => $docNameMap['217'] ?? 'PACKING LIST', 'nomor' => $plNo, 'tanggal' => $plDate, 'status' => ($plNo && $plNo !== '-') ? 'YA' : 'TIDAK'],
+            ['no' => 4, 'kode' => '861', 'nama' => $docNameMap['861'] ?? 'CERTIFICATE OF ORIGIN (COO / SKA)', 'nomor' => $cooNo, 'tanggal' => $cooDate, 'status' => ($cooNo && $cooNo !== '-') ? 'YA' : 'TIDAK'],
         ];
     }
 
@@ -488,6 +478,20 @@
             ];
         }
     }
+
+    $attachmentChunks = array_chunk($attachmentRows, 24);
+    if (empty($attachmentChunks)) {
+        $attachmentChunks = [[]];
+    }
+    $totalAttachmentPages = count($attachmentChunks);
+    $totalPages = 1 + $totalItemSheets + $totalAttachmentPages;
+
+    $extraFacilityDoc = collect($attachmentRows)->first(
+        fn ($r) => !in_array((string) $r['kode'], ['380', '217', '704', '705', '740', '741'], true)
+    );
+    $col19No = $cooNo !== '-' ? $cooNo : ($extraFacilityDoc['nomor'] ?? '-');
+    $col19Date = $cooNo !== '-' ? $cooDate : ($extraFacilityDoc['tanggal'] ?? '-');
+    $col19Kode = $cooNo !== '-' ? $cooKode : ($extraFacilityDoc['kode'] ?? '-');
 
     $signName = $rawPayload['namaTtd'] ?? ($rawPayload['pernyataan']['namaTtd'] ?? (auth()->user()?->name ?? config('ceisa.company.name', '-')));
     $signTitle = $rawPayload['jabatanTtd'] ?? ($rawPayload['pernyataan']['jabatanTtd'] ?? 'Importir/PPJK');
@@ -722,7 +726,8 @@
                                         <td style="text-align: right;">Tgl. {{ $blDate }}</td>
                                     </tr>
                                     <tr>
-                                        <td colspan="2" style="padding-left: 14px;"><strong>Master-BL/AWB :</strong> No. -</td>
+                                        <td><strong>Master-BL/AWB :</strong> No. {{ $masterBlNo }}</td>
+                                        <td style="text-align: right;">{{ $masterBlDate !== '-' ? 'Tgl. ' . $masterBlDate : '' }}</td>
                                     </tr>
                                     <tr>
                                         <td colspan="2">
@@ -740,9 +745,12 @@
                                     <tr>
                                         <td style="width: 86%;">
                                             <strong>19. Pemenuhan Persyaratan/Fasilitas Impor :</strong><br>
-                                            No. {{ $cooNo }} &nbsp;&nbsp; Tgl. {{ $cooDate }}
+                                            No. {{ $col19No }} &nbsp;&nbsp; Tgl. {{ $col19Date }}
+                                            @if(count($attachmentRows) > 1)
+                                                <br><span style="font-size: 6.3pt; color: #333;">Total {{ count($attachmentRows) }} dokumen pelengkap — Lihat Lembar Lanjutan</span>
+                                            @endif
                                         </td>
-                                        <td style="width: 14%; text-align: right; vertical-align: middle;" class="font-bold">{{ $cooKode }}</td>
+                                        <td style="width: 14%; text-align: right; vertical-align: middle;" class="font-bold">{{ $col19Kode }}</td>
                                     </tr>
                                 </table>
                             </td>
@@ -1133,76 +1141,85 @@
     <!-- ======================================================== -->
     <!-- HALAMAN TERAKHIR: LEMBAR LANJUTAN DOKUMEN LAMPIRAN       -->
     <!-- ======================================================== -->
-    <div class="page page-break">
-        <table class="inner-table" style="margin-bottom: 2px;">
-            <tr>
-                <td style="width: 15%;"></td>
-                <td style="width: 70%; text-align: center;">
-                    <div style="font-size: 7.5pt; font-weight: bold;">LEMBAR LANJUTAN DOKUMEN DAN PEMENUHAN PERSYARATAN/FASILITAS</div>
-                    <div class="header-title" style="margin-bottom: 0;">PEMBERITAHUAN IMPOR BARANG (PIB)</div>
-                </td>
-                <td style="width: 15%; text-align: right;">
-                    <span class="doc-type-badge">BC 2.0</span>
-                </td>
-            </tr>
-        </table>
-
-        <table class="border-all" style="margin-bottom: 4px;">
-            <tr>
-                <td style="width: 17%; white-space: nowrap;" class="font-bold">Kantor Pabean</td>
-                <td style="width: 2%; text-align: center;">:</td>
-                <td style="width: 37%;">{{ $kantorPabean }}</td>
-                <td style="width: 19%; text-align: center;" class="border-l border-r font-bold">{{ $kodeKantor }}</td>
-                <td style="width: 25%; text-align: right;">Halaman ke-{{ $totalPages }} dari {{ $totalPages }}</td>
-            </tr>
-            <tr class="border-t">
-                <td class="font-bold" style="white-space: nowrap;">Nomor Pengajuan</td>
-                <td style="text-align: center;">:</td>
-                <td class="font-bold" style="font-family: monospace;">{{ $nomorAju }}</td>
-                <td class="border-l font-bold" style="white-space: nowrap;">Tanggal Pengajuan</td>
-                <td style="text-align: right; white-space: nowrap;">: {{ $tglAju }}</td>
-            </tr>
-            <tr class="border-t">
-                <td class="font-bold" style="white-space: nowrap;">Nomor Pendaftaran</td>
-                <td style="text-align: center;">:</td>
-                <td class="font-bold">{{ $nomorDaftar }}</td>
-                <td class="border-l font-bold" style="white-space: nowrap;">Tanggal Pendaftaran</td>
-                <td style="text-align: right; white-space: nowrap;">: {{ $tglDaftar }}</td>
-            </tr>
-        </table>
-
-        <table class="border-all" style="width: 100%; border: 1px solid #000; margin-top: 4px;">
-            <thead>
-                <tr style="background: #f3f4f6; font-size: 7.1pt;">
-                    <th style="width: 5%; text-align: center;" class="border-r border-b">No</th>
-                    <th style="width: 12%; text-align: center;" class="border-r border-b">Kode Dokumen</th>
-                    <th style="width: 38%;" class="border-r border-b">Nama Dokumen</th>
-                    <th style="width: 33%;" class="border-r border-b">Nomor dan Tanggal Dokumen</th>
-                    <th style="width: 12%; text-align: center;" class="border-b">Dilampirkan</th>
+    @foreach($attachmentChunks as $attPageIdx => $attChunk)
+        @php
+            $attPageNumber = 1 + $totalItemSheets + 1 + $attPageIdx;
+        @endphp
+        <div class="page page-break">
+            <table class="inner-table" style="margin-bottom: 2px;">
+                <tr>
+                    <td style="width: 15%;"></td>
+                    <td style="width: 70%; text-align: center;">
+                        <div style="font-size: 7.5pt; font-weight: bold;">LEMBAR LANJUTAN DOKUMEN DAN PEMENUHAN PERSYARATAN/FASILITAS</div>
+                        <div class="header-title" style="margin-bottom: 0;">PEMBERITAHUAN IMPOR BARANG (PIB)</div>
+                    </td>
+                    <td style="width: 15%; text-align: right;">
+                        <span class="doc-type-badge">BC 2.0</span>
+                    </td>
                 </tr>
-            </thead>
-            <tbody>
-                @foreach($attachmentRows as $att)
-                    <tr class="border-b">
-                        <td style="text-align: center;" class="border-r">{{ $att['no'] }}</td>
-                        <td style="text-align: center; font-weight: bold;" class="border-r">{{ $att['kode'] }}</td>
-                        <td class="border-r">{{ $att['nama'] }}</td>
-                        <td class="border-r font-bold">
-                            No. {{ $att['nomor'] }}<br>
-                            <span style="font-weight: normal; font-size: 6.7pt;">Tgl. {{ $att['tanggal'] }}</span>
-                        </td>
-                        <td style="text-align: center; font-weight: bold;">{{ $att['status'] }}</td>
-                    </tr>
-                @endforeach
-            </tbody>
-        </table>
+            </table>
 
-        <div style="margin-top: 28px; text-align: right; font-size: 7.2pt; padding-right: 30px;">
-            JAKARTA, {{ $tglAju }}<br>
-            Importir/PPJK<br><br><br><br>
-            <strong>{{ $signName }}</strong>
+            <table class="border-all" style="margin-bottom: 4px;">
+                <tr>
+                    <td style="width: 17%; white-space: nowrap;" class="font-bold">Kantor Pabean</td>
+                    <td style="width: 2%; text-align: center;">:</td>
+                    <td style="width: 37%;">{{ $kantorPabean }}</td>
+                    <td style="width: 19%; text-align: center;" class="border-l border-r font-bold">{{ $kodeKantor }}</td>
+                    <td style="width: 25%; text-align: right;">Halaman ke-{{ $attPageNumber }} dari {{ $totalPages }}</td>
+                </tr>
+                <tr class="border-t">
+                    <td class="font-bold" style="white-space: nowrap;">Nomor Pengajuan</td>
+                    <td style="text-align: center;">:</td>
+                    <td class="font-bold" style="font-family: monospace;">{{ $nomorAju }}</td>
+                    <td class="border-l font-bold" style="white-space: nowrap;">Tanggal Pengajuan</td>
+                    <td style="text-align: right; white-space: nowrap;">: {{ $tglAju }}</td>
+                </tr>
+                <tr class="border-t">
+                    <td class="font-bold" style="white-space: nowrap;">Nomor Pendaftaran</td>
+                    <td style="text-align: center;">:</td>
+                    <td class="font-bold">{{ $nomorDaftar }}</td>
+                    <td class="border-l font-bold" style="white-space: nowrap;">Tanggal Pendaftaran</td>
+                    <td style="text-align: right; white-space: nowrap;">: {{ $tglDaftar }}</td>
+                </tr>
+            </table>
+
+            <table class="border-all" style="width: 100%; border: 1px solid #000; margin-top: 4px;">
+                <thead>
+                    <tr style="background: #f3f4f6; font-size: 7.1pt;">
+                        <th style="width: 5%; text-align: center;" class="border-r border-b">No</th>
+                        <th style="width: 12%; text-align: center;" class="border-r border-b">Kode Dokumen</th>
+                        <th style="width: 38%;" class="border-r border-b">Nama Dokumen</th>
+                        <th style="width: 33%;" class="border-r border-b">Nomor dan Tanggal Dokumen</th>
+                        <th style="width: 12%; text-align: center;" class="border-b">Dilampirkan</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse($attChunk as $att)
+                        <tr class="border-b">
+                            <td style="text-align: center;" class="border-r">{{ $att['no'] }}</td>
+                            <td style="text-align: center; font-weight: bold;" class="border-r">{{ $att['kode'] }}</td>
+                            <td class="border-r">{{ $att['nama'] }}</td>
+                            <td class="border-r font-bold">
+                                No. {{ $att['nomor'] }}<br>
+                                <span style="font-weight: normal; font-size: 6.7pt;">Tgl. {{ $att['tanggal'] }}</span>
+                            </td>
+                            <td style="text-align: center; font-weight: bold;">{{ $att['status'] }}</td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="5" style="text-align: center; padding: 10px;">Belum ada dokumen pelengkap.</td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+
+            <div style="margin-top: 28px; text-align: right; font-size: 7.2pt; padding-right: 30px;">
+                JAKARTA, {{ $tglAju }}<br>
+                Importir/PPJK<br><br><br><br>
+                <strong>{{ $signName }}</strong>
+            </div>
         </div>
-    </div>
+    @endforeach
 
 @if(empty($isPdf))
 </div>

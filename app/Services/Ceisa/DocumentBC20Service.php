@@ -871,7 +871,21 @@ class DocumentBC20Service
      *
      * @var array<int, string>
      */
-    public const LARTAS_DOC_CODES = ['810', '814', '831', '852', '853', '854', '862', '872', '943', '944', '951'];
+    public const LARTAS_DOC_CODES = ['810', '814', '831', '852', '853', '854', '856', '857', '858', '862', '872', '880', '882', '885', '888', '943', '944', '951', '952'];
+
+    /**
+     * Daftar kode dokumen SKA / Certificate of Origin standar CEISA 4.0.
+     *
+     * @var array<int, string>
+     */
+    public const SKA_DOC_CODES = ['860', '861', '863', '864', '865'];
+
+    /**
+     * Daftar kode dokumen SKEP Fasilitas & Pembebasan standar CEISA 4.0.
+     *
+     * @var array<int, string>
+     */
+    public const FACILITY_DOC_CODES = ['911', '912', '913', '914', '915', '916'];
 
     /**
      * Normalisasi daftar dokumen PIB untuk kebutuhan resolusi Kolom 33.
@@ -922,7 +936,7 @@ class DocumentBC20Service
             ->filter(fn ($s) => $s > 0)
             ->all();
 
-        $skaCodes = ['861', '860'];
+        $skaCodes = self::SKA_DOC_CODES;
         if ($linkedSeris !== []) {
             foreach ($normalizedDocs as $nd) {
                 if (in_array($nd['kodeDokumen'], $skaCodes, true) && in_array($nd['seriDokumen'], $linkedSeris, true)) {
@@ -931,15 +945,11 @@ class DocumentBC20Service
             }
         }
 
-        foreach ($normalizedDocs as $nd) {
-            if ($nd['kodeDokumen'] === '861') {
-                return $nd;
-            }
-        }
-
-        foreach ($normalizedDocs as $nd) {
-            if ($nd['kodeDokumen'] === '860') {
-                return $nd;
+        foreach (['861', '860', '864', '865', '863'] as $priorityCode) {
+            foreach ($normalizedDocs as $nd) {
+                if ($nd['kodeDokumen'] === $priorityCode) {
+                    return $nd;
+                }
             }
         }
 
@@ -958,6 +968,24 @@ class DocumentBC20Service
             $kode = trim((string) ($doc['kodeDokumen'] ?? ''));
             if ($kode === '911') {
                 return 'SK_911';
+            }
+            if ($kode === '912') {
+                return 'MASTERLIST';
+            }
+            if ($kode === '913') {
+                return 'KITE';
+            }
+            if ($kode === '914') {
+                return 'TPB_KB';
+            }
+            if ($kode === '915') {
+                return 'SKB_PAJAK';
+            }
+            if ($kode === '916') {
+                return 'PKSI';
+            }
+            if ($kode === '863') {
+                return 'SKA_NON_PREF';
             }
             if (in_array($kode, self::LARTAS_DOC_CODES, true)) {
                 return 'LARTAS';
@@ -1091,9 +1119,24 @@ class DocumentBC20Service
             'SKA_UMUM' => $docRef !== ''
                 ? "- PREFERENSI TARIF IMPORTASI (COO / SKA) {$docRef}"
                 : '- PREFERENSI TARIF IMPORTASI (COO / SKA)',
+            'SKA_NON_PREF' => $docRef !== ''
+                ? "- SURAT KETERANGAN ASAL NON-PREFERENSI (863) {$docRef}"
+                : '- SURAT KETERANGAN ASAL NON-PREFERENSI (863)',
             'KITE' => $docRef !== ''
                 ? "- FASILITAS KITE PEMBEBASAN {$docRef}"
                 : '- FASILITAS KITE PEMBEBASAN',
+            'MASTERLIST' => $docRef !== ''
+                ? "- FASILITAS MASTERLIST BKPM / INVESTASI {$docRef}"
+                : '- FASILITAS MASTERLIST BKPM / INVESTASI (912)',
+            'TPB_KB' => $docRef !== ''
+                ? "- FASILITAS KAWASAN BERIKAT / KEK / TPB {$docRef}"
+                : '- FASILITAS KAWASAN BERIKAT / KEK / TPB (914)',
+            'SKB_PAJAK' => $docRef !== ''
+                ? "- BEBAS PPN / PPH PASAL 22 (SKB DJP) {$docRef}"
+                : '- BEBAS PPN / PPH PASAL 22 (915)',
+            'PKSI' => $docRef !== ''
+                ? "- KEPUTUSAN PENETAPAN KLASIFIKASI / TARIF (PKSI) {$docRef}"
+                : '- KEPUTUSAN PENETAPAN KLASIFIKASI / TARIF (916)',
             'SK_911' => $docRef !== ''
                 ? "- FASILITAS PEMBEBASAN / KERINGANAN BM - SK {$docRef}"
                 : '- FASILITAS PEMBEBASAN / KERINGANAN BEA MASUK (911)',
@@ -1133,7 +1176,7 @@ class DocumentBC20Service
         $facilityLine = null;
         if ($linkedSeris !== []) {
             foreach ($normalizedDocs as $nd) {
-                if (in_array($nd['kodeDokumen'], ['861', '860'], true) && in_array($nd['seriDokumen'], $linkedSeris, true)) {
+                if (in_array($nd['kodeDokumen'], self::SKA_DOC_CODES, true) && in_array($nd['seriDokumen'], $linkedSeris, true)) {
                     $scheme = self::detectColumn33Scheme($nd, $originCountry, $item);
                     $facilityLine = self::formatColumn33ByScheme($scheme, $nd);
                     break;
@@ -1141,8 +1184,9 @@ class DocumentBC20Service
             }
             if ($facilityLine === null) {
                 foreach ($normalizedDocs as $nd) {
-                    if ($nd['kodeDokumen'] === '911' && in_array($nd['seriDokumen'], $linkedSeris, true)) {
-                        $facilityLine = self::formatColumn33ByScheme('SK_911', $nd);
+                    if (in_array($nd['kodeDokumen'], self::FACILITY_DOC_CODES, true) && in_array($nd['seriDokumen'], $linkedSeris, true)) {
+                        $scheme = self::detectColumn33Scheme($nd, $originCountry, $item);
+                        $facilityLine = self::formatColumn33ByScheme($scheme, $nd);
                         break;
                     }
                 }
@@ -1155,8 +1199,9 @@ class DocumentBC20Service
             }
             if ($facilityLine === null) {
                 foreach ($normalizedDocs as $nd) {
-                    if ($nd['kodeDokumen'] === '911') {
-                        $facilityLine = self::formatColumn33ByScheme('SK_911', $nd);
+                    if (in_array($nd['kodeDokumen'], self::FACILITY_DOC_CODES, true)) {
+                        $scheme = self::detectColumn33Scheme($nd, $originCountry, $item);
+                        $facilityLine = self::formatColumn33ByScheme($scheme, $nd);
                         break;
                     }
                 }

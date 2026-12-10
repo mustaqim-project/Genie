@@ -31,6 +31,8 @@ trait HandlesBc20WizardTrait
                 'importir_nama' => $extracted['client_name'] ?? null,
                 'importir_npwp' => $extracted['client_npwp'] ?? null,
                 'importir_alamat' => $extracted['client_address'] ?? null,
+                'importir_nib' => $extracted['detected_nib'] ?? null,
+                'importir_api' => $extracted['detected_api_type'] ?? null,
             ],
             'pengangkut' => [
                 'nama_sarana_pengangkut' => $extracted['vessel_name'] ?? null,
@@ -40,11 +42,17 @@ trait HandlesBc20WizardTrait
                 'pelabuhan_muat' => $extracted['port_of_loading_code'] ?? $extracted['port_of_loading'] ?? null,
                 'pelabuhan_bongkar' => $extracted['port_of_discharge_code'] ?? $extracted['port_of_discharge'] ?? null,
                 'tanggal_tiba' => $extracted['eta'] ?? null,
+                'nomor_bc11' => $extracted['nomor_bc11'] ?? null,
+                'tanggal_bc11' => $extracted['tanggal_bc11'] ?? null,
+                'pos_bc11' => $extracted['pos_bc11'] ?? null,
+                'subpos_bc11' => $extracted['subpos_bc11'] ?? null,
+                'kode_tps' => $extracted['kode_tps'] ?? null,
             ],
             'transaksi' => [
                 'kode_valuta' => $extracted['currency'] ?? 'USD',
                 'ndbm_kurs' => (float) ($extracted['ndbm_kurs'] ?? 0),
                 'kode_incoterm' => $extracted['incoterm'] ?? null,
+                'kode_asuransi' => $extracted['kode_asuransi'] ?? null,
                 'cif' => (float) ($extracted['total_cif'] ?? 0),
                 'fob' => (float) ($extracted['total_fob'] ?? $extracted['total_cif'] ?? 0),
                 'freight' => (float) ($extracted['freight'] ?? 0),
@@ -65,6 +73,8 @@ trait HandlesBc20WizardTrait
             'dokumen_nomor' => [
                 'bl' => $extracted['bl_number'] ?? null,
                 'tgl_bl' => $extracted['tgl_bl'] ?? ($extracted['invoice_date'] ?? null),
+                'master_bl' => $extracted['master_bl_number'] ?? null,
+                'tgl_master_bl' => $extracted['master_bl_date'] ?? null,
                 'invoice' => $extracted['invoice_number'] ?? null,
                 'tgl_invoice' => $extracted['invoice_date'] ?? null,
                 'packing_list' => $extracted['packing_list_number'] ?? null,
@@ -74,6 +84,10 @@ trait HandlesBc20WizardTrait
                 'coo_form_type' => $extracted['coo_form_type'] ?? null,
                 'sc_po' => $extracted['sc_po_number'] ?? null,
             ],
+            'dokumen_tambahan' => $extracted['detected_supporting_docs'] ?? [],
+            'item_spec_notes' => $extracted['item_spec_notes'] ?? '',
+            'detected_lartas_codes' => $extracted['detected_lartas_codes'] ?? [],
+            'detected_facility_codes' => $extracted['detected_facility_codes'] ?? [],
             'items' => collect($extracted['items'] ?? [])
                 ->sortBy(fn ($it, $k) => (int) ($it['nomor_urut'] ?? ($k + 1)))
                 ->values()
@@ -195,6 +209,7 @@ trait HandlesBc20WizardTrait
             $dokumenList[] = [
                 'seriDokumen' => (int) ($d['seriDokumen'] ?? ($idx + 1)),
                 'kodeDokumen' => $kode,
+                'namaDokumen' => trim((string) ($d['namaDokumen'] ?? '')),
                 'nomorDokumen' => (string) ($d['nomorDokumen'] ?? ''),
                 'tanggalDokumen' => (string) ($d['tanggalDokumen'] ?? date('Y-m-d')),
                 'shipmentDocumentId' => $docId,
@@ -220,13 +235,20 @@ trait HandlesBc20WizardTrait
         ];
         foreach ($uploadedDocs as $u) {
             if ($u->is_current && !in_array($u->id, $linkedIds, true)) {
+                $autoDet = app(\App\Services\Ceisa\CustomsDocumentClassifierService::class)
+                    ->classify((string) $u->nama_file, (string) ($u->catatan ?? ''), false);
+                $fallbackKode = $slotToKodeMap[$u->jenis_dokumen] ?? $autoDet['kode_dokumen'] ?? '999';
+                if ($fallbackKode === '860' && ($autoDet['kode_dokumen'] ?? '999') !== '999') {
+                    $fallbackKode = $autoDet['kode_dokumen'];
+                }
                 $dokumenList[] = [
                     'seriDokumen' => count($dokumenList) + 1,
-                    'kodeDokumen' => $slotToKodeMap[$u->jenis_dokumen] ?? '999',
-                    'nomorDokumen' => pathinfo((string) $u->nama_file, PATHINFO_FILENAME),
+                    'kodeDokumen' => $fallbackKode,
+                    'namaDokumen' => '',
+                    'nomorDokumen' => $autoDet['nomor_dokumen'] ?: pathinfo((string) $u->nama_file, PATHINFO_FILENAME),
                     'tanggalDokumen' => optional($u->created_at)->format('Y-m-d') ?? date('Y-m-d'),
                     'shipmentDocumentId' => $u->id,
-                    'ecooStatus' => '-',
+                    'ecooStatus' => in_array($fallbackKode, ['860', '861', '864', '865'], true) ? 'Valid / Linked' : '-',
                     'linkedSeri' => '',
                 ];
                 $linkedIds[] = $u->id;
@@ -312,6 +334,30 @@ trait HandlesBc20WizardTrait
             $payload['tanggalTiba'] = (string) $pSync['tanggal_tiba'];
             $bc20->tanggal_tiba = $pSync['tanggal_tiba'];
             $shipment->eta_date = $pSync['tanggal_tiba'];
+        }
+        if (!empty($pSync['nomor_bc11'])) {
+            $payload['nomorBc11'] = (string) $pSync['nomor_bc11'];
+            $bc20->nomor_bc11 = (string) $pSync['nomor_bc11'];
+        }
+        if (!empty($pSync['tanggal_bc11'])) {
+            $payload['tanggalBc11'] = (string) $pSync['tanggal_bc11'];
+            $bc20->tanggal_bc11 = (string) $pSync['tanggal_bc11'];
+        }
+        if (!empty($pSync['pos_bc11'])) {
+            $payload['posBc11'] = (string) $pSync['pos_bc11'];
+            $bc20->pos_bc11 = (string) $pSync['pos_bc11'];
+        }
+        if (!empty($pSync['subpos_bc11'])) {
+            $payload['subposBc11'] = (string) $pSync['subpos_bc11'];
+            $bc20->subpos_bc11 = (string) $pSync['subpos_bc11'];
+        }
+        if (!empty($pSync['kode_tps'])) {
+            $tpsClean = strtoupper(trim((string) $pSync['kode_tps']));
+            $payload['kodeTps'] = $tpsClean;
+            $bc20->kode_tps = $tpsClean;
+            if (empty($shipment->tps_location)) {
+                $shipment->tps_location = $tpsClean;
+            }
         }
         $payload['pengangkut'] = [$angkut];
 
@@ -401,6 +447,9 @@ trait HandlesBc20WizardTrait
                 $payload['header']['asuransi'] = (float) $tSync['asuransi'];
             }
         }
+        if (!empty($tSync['kode_asuransi'])) {
+            $payload['kodeAsuransi'] = strtoupper((string) $tSync['kode_asuransi']);
+        }
         if ((float) ($tSync['bruto'] ?? 0) > 0) {
             $payload['bruto'] = (float) $tSync['bruto'];
             $bc20->total_bruto = (float) $tSync['bruto'];
@@ -415,6 +464,14 @@ trait HandlesBc20WizardTrait
         // 4. Entitas Mitra Luar Negeri
         $eSync = $syncData['entitas'] ?? [];
         $entitas = is_array($payload['entitas'] ?? null) ? $payload['entitas'] : [];
+        if (!empty($eSync['importir_nib'])) {
+            foreach ($entitas as $ei => $row) {
+                if ((string) ($row['kodeEntitas'] ?? '') === '1' && empty($row['nibEntitas'])) {
+                    $entitas[$ei]['nibEntitas'] = (string) $eSync['importir_nib'];
+                }
+            }
+            $payload['entitas'] = array_values($entitas);
+        }
         if (!empty($eSync['supplier_nama'])) {
             $bc20->nama_mitra_luar_negeri = (string) $eSync['supplier_nama'];
             if (!empty($eSync['supplier_negara'])) {
@@ -512,6 +569,37 @@ trait HandlesBc20WizardTrait
                 ];
             }
         }
+        // Sinkronkan dokumen tambahan hasil auto-deteksi 72 jenis dokumen CEISA 4.0
+        $extraDocs = is_array($syncData['dokumen_tambahan'] ?? null) ? $syncData['dokumen_tambahan'] : [];
+        foreach ($extraDocs as $ed) {
+            $edKode = trim((string) ($ed['kode_dokumen'] ?? ''));
+            $edNomor = trim((string) ($ed['nomor_dokumen'] ?? ''));
+            $edTgl = trim((string) ($ed['tanggal_dokumen'] ?? ''));
+            if ($edKode === '' || $edNomor === '') {
+                continue;
+            }
+            $alreadyExists = false;
+            foreach ($dokumenList as $di => $dRow) {
+                if ((string) ($dRow['kodeDokumen'] ?? '') === $edKode) {
+                    $rowNo = trim((string) ($dRow['nomorDokumen'] ?? ''));
+                    if ($rowNo === '' || $rowNo === '-' || strcasecmp($rowNo, $edNomor) === 0 || in_array($edKode, ['380', '217', '704', '705', '740', '741'], true)) {
+                        $alreadyExists = true;
+                        break;
+                    }
+                }
+            }
+            if (!$alreadyExists) {
+                $dokumenList[] = [
+                    'seriDokumen' => count($dokumenList) + 1,
+                    'kodeDokumen' => $edKode,
+                    'namaDokumen' => (string) ($ed['nama_dokumen'] ?? ''),
+                    'nomorDokumen' => $edNomor,
+                    'tanggalDokumen' => ($edTgl !== '' ? $edTgl : date('Y-m-d')),
+                    'ecooStatus' => in_array($edKode, \App\Services\Ceisa\CustomsDocumentClassifierService::SKA_CODES, true) ? 'Valid / Linked' : '-',
+                    'linkedSeri' => '',
+                ];
+            }
+        }
         foreach ($dokumenList as $di => &$dRow) {
             $dRow['seriDokumen'] = $di + 1;
         }
@@ -593,6 +681,81 @@ trait HandlesBc20WizardTrait
                     ]);
                 }
             }
+        }
+
+        // 7. Penempatan Terintegrasi Dokumen ke Rincian Barang (barangDokumen, Lartas, Fasilitas SKEP, & Spek COA/MSDS/Teknik)
+        if (!empty($payload['barang']) && is_array($payload['barang'])) {
+            $autoLinkDocs = [];
+            $hasLartasDoc = false;
+            $detectedFacilityDoc = null;
+            foreach ($dokumenList as $dRow) {
+                $kDok = trim((string) ($dRow['kodeDokumen'] ?? ''));
+                $sDok = (int) ($dRow['seriDokumen'] ?? 0);
+                if ($sDok <= 0) {
+                    continue;
+                }
+                $placement = \App\Services\Ceisa\CustomsDocumentClassifierService::placementFor($kDok);
+                if (!empty($placement['auto_link_barang'])) {
+                    $autoLinkDocs[] = $sDok;
+                }
+                if (!empty($placement['is_lartas'])) {
+                    $hasLartasDoc = true;
+                }
+                if ($detectedFacilityDoc === null && !empty($placement['is_facility'])) {
+                    $detectedFacilityDoc = $kDok;
+                }
+            }
+
+            $specSummary = trim((string) ($syncData['item_spec_notes'] ?? ''));
+            foreach ($payload['barang'] as &$bItem) {
+                $existingLinks = array_values((array) ($bItem['barangDokumen'] ?? []));
+                $linkedSeriSet = [];
+                foreach ($existingLinks as $lk) {
+                    $val = is_array($lk) ? (int) ($lk['seriDokumen'] ?? 0) : (int) $lk;
+                    if ($val > 0) {
+                        $linkedSeriSet[$val] = true;
+                    }
+                }
+                foreach ($autoLinkDocs as $addSeri) {
+                    if (!isset($linkedSeriSet[$addSeri])) {
+                        $existingLinks[] = ['seriDokumen' => $addSeri];
+                        $linkedSeriSet[$addSeri] = true;
+                    }
+                }
+                $bItem['barangDokumen'] = $existingLinks;
+
+                if ($hasLartasDoc) {
+                    $bItem['pernyataanLartas'] = 'Y';
+                }
+                if ($specSummary !== '' && (empty($bItem['spesifikasiLain']) || trim((string) $bItem['spesifikasiLain']) === '-')) {
+                    $bItem['spesifikasiLain'] = mb_substr($specSummary, 0, 120);
+                }
+                if ($detectedFacilityDoc !== null && !empty($bItem['barangTarif']) && is_array($bItem['barangTarif'])) {
+                    foreach ($bItem['barangTarif'] as &$bt) {
+                        $pung = strtoupper((string) ($bt['kodeJenisPungutan'] ?? ''));
+                        $fas = (string) ($bt['kodeFasilitasTarif'] ?? '1');
+                        if ($fas === '1') {
+                            if ($pung === 'BM' && in_array($detectedFacilityDoc, ['911', '912', '913'], true)) {
+                                $bt['kodeFasilitasTarif'] = '6';
+                            } elseif ($pung === 'BM' && $detectedFacilityDoc === '914') {
+                                $bt['kodeFasilitasTarif'] = '5';
+                            } elseif (in_array($pung, ['PPN', 'PPH'], true) && $detectedFacilityDoc === '915') {
+                                $bt['kodeFasilitasTarif'] = '6';
+                            } elseif (in_array($pung, ['PPN', 'PPH'], true) && $detectedFacilityDoc === '914') {
+                                $bt['kodeFasilitasTarif'] = '5';
+                            }
+                        }
+                    }
+                    unset($bt);
+                }
+                if (empty($bItem['keteranganFasilitas']) || trim((string) $bItem['keteranganFasilitas']) === '-') {
+                    $resolvedCol33 = DocumentBC20Service::resolveDefaultColumn33($bItem, $dokumenList);
+                    if ($resolvedCol33 !== '-' && $resolvedCol33 !== '') {
+                        $bItem['keteranganFasilitas'] = $resolvedCol33;
+                    }
+                }
+            }
+            unset($bItem);
         }
 
         $bc20->raw_payload = $payload;
@@ -681,20 +844,9 @@ trait HandlesBc20WizardTrait
                 '5' => '5 - NPWP 15 DIGIT',
                 '0' => '0 - LAINNYA',
             ]),
-            'kode_dokumen' => \App\Models\CeisaReference::labeledOptions('dokumen', [
-                '380' => '380 - INVOICE',
-                '705' => '705 - B/L (Bill of Lading)',
-                '740' => '740 - AWB (Air Waybill)',
-                '217' => '217 - PACKING LIST',
-                '861' => '861 - Electronic Certificate of Origin (E-CO)',
-                '860' => '860 - Persetujuan Impor (PI Kemendag)',
-                '810' => '810 - Laporan Surveyor (LS)',
-                '852' => '852 - Surat Keterangan Impor (SKI BPOM)',
-                '853' => '853 - Sertifikat SDPPI / POSTEL',
-                '430' => '430 - Polis Asuransi',
-                '911' => '911 - Surat Keputusan Fasilitas',
-                '999' => '999 - Dokumen Pendukung Lainnya',
-            ]),
+            'kode_dokumen' => \App\Models\CeisaReference::dokumenOptions(),
+            'kode_dokumen_groups' => \App\Models\CeisaReference::groupedDokumenCatalog(),
+            'kode_dokumen_placement' => \App\Services\Ceisa\CustomsDocumentClassifierService::placementMap(),
             'negara' => array_merge($fallbackNegara, \App\Models\CeisaReference::labeledOptions('negara', $fallbackNegara)),
             'kemasan' => \App\Models\CeisaReference::labeledOptions('kemasan', [
                 'CT' => 'CT - Carton',
@@ -982,6 +1134,7 @@ trait HandlesBc20WizardTrait
                 return [
                     'seriDokumen' => $idx + 1,
                     'kodeDokumen' => (string) ($d['kodeDokumen'] ?? '380'),
+                    'namaDokumen' => trim((string) ($d['namaDokumen'] ?? '')),
                     'nomorDokumen' => (string) ($d['nomorDokumen'] ?? ''),
                     'tanggalDokumen' => (string) ($d['tanggalDokumen'] ?? date('Y-m-d')),
                     'shipmentDocumentId' => $d['shipmentDocumentId'] ?? null,

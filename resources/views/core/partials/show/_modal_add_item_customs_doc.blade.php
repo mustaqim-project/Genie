@@ -30,16 +30,14 @@
             <div>
                 <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Jenis &amp; Kode Dokumen Pabean <span class="text-rose-500">*</span></label>
                 <select id="preset_doc_selector" onchange="applyCustomsDocPreset(this.value)" class="w-full px-3 py-2 rounded-xl border border-black/10 dark:border-white/10 bg-black/[0.02] dark:bg-white/[0.04] text-slate-900 dark:text-white text-xs font-medium mb-2">
-                    <option value="">-- Pilih Rekomendasi Jenis Dokumen --</option>
-                    <option value="861|Laporan Surveyor (LS Kemendag)|Kementerian Perdagangan / Surveyor">861 - Laporan Surveyor (LS Kemendag)</option>
-                    <option value="860|Persetujuan Impor (PI Kemendag)|Kementerian Perdagangan">860 - Persetujuan Impor (PI Kemendag)</option>
-                    <option value="810|Sertifikat Standar Nasional Indonesia (SNI)|BSN / LSPro">810 - Sertifikat Standar Nasional Indonesia (SNI)</option>
-                    <option value="853|Sertifikat Alat Telekomunikasi (SDPPI)|Kementerian Kominfo">853 - Sertifikat Alat Telekomunikasi (SDPPI)</option>
-                    <option value="880|Dokumen V-Legal (SVLK)|Kementerian Lingkungan Hidup dan Kehutanan">880 - Dokumen V-Legal Kayu / Kehutanan (KLHK)</option>
-                    <option value="854|Sertifikat Karantina Tumbuhan (KT-9)|Badan Karantina Indonesia">854 - Karantina Tumbuhan / Fitosanitari (Barantan)</option>
-                    <option value="852|Sertifikat Karantina Hewan (KH-12)|Badan Karantina Indonesia">852 - Karantina Hewan / Veteriner (Barantan)</option>
-                    <option value="856|Sertifikat Karantina Ikan (KI-D12)|Badan Karantina Indonesia">856 - Karantina Ikan / Mutu (Barantan)</option>
-                    <option value="999|Dokumen Khusus Lainnya (COA/MSDS/Form E)|Instansi Penerbit">999 - Dokumen Khusus Lainnya (COA / MSDS / Form E)</option>
+                    <option value="">-- Pilih Jenis Dokumen Pabean (70+ Standar CEISA 4.0) --</option>
+                    @foreach(\App\Models\CeisaReference::groupedDokumenCatalog() as $groupName => $groupItems)
+                        <optgroup label="{{ $groupName }}">
+                            @foreach($groupItems as $dCode => $dLabel)
+                                <option value="{{ $dCode }}|{{ $dLabel }}|{{ $groupName }}">{{ $dCode }} - {{ $dLabel }}</option>
+                            @endforeach
+                        </optgroup>
+                    @endforeach
                 </select>
             </div>
 
