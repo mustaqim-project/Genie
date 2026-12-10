@@ -136,6 +136,11 @@ class ClientInvoice extends Model
         return $this->belongsTo(User::class, 'created_by_user_id');
     }
 
+    public function taxInvoices()
+    {
+        return $this->hasMany(ProjectTaxInvoice::class, 'client_invoice_id')->latest('tanggal_faktur');
+    }
+
     public function lines()
     {
         return $this->hasMany(ClientInvoiceLine::class, 'invoice_id');

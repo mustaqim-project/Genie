@@ -390,14 +390,15 @@ class ClientInvoiceController extends Controller implements HasMiddleware
     {
         Gate::authorize('finance.view');
 
-        $invoice = ClientInvoice::with(['client', 'lines.costItem', 'shipment.ceisaDocument', 'shipment.items'])->findOrFail($id);
+        $invoice = ClientInvoice::with(['client', 'lines.costItem', 'shipment.ceisaDocument', 'shipment.items', 'taxInvoices'])->findOrFail($id);
         $bankAccounts = CashBankAccount::all();
         $masterCostItems = MasterCostItem::where('is_active', true)->orderBy('category')->orderBy('name')->get();
         $projectExpensesData = $invoice->shipment
             ? app(ProjectExpenseCollectorService::class)->collectForShipment($invoice->shipment)
             : null;
+        $bundleAttachmentGroups = app(\App\Services\Finance\InvoicePdfBundleService::class)->collectAvailableAttachments($invoice);
 
-        return view('finance.invoices_show', compact('invoice', 'bankAccounts', 'masterCostItems', 'projectExpensesData'));
+        return view('finance.invoices_show', compact('invoice', 'bankAccounts', 'masterCostItems', 'projectExpensesData', 'bundleAttachmentGroups'));
     }
 
     /**

@@ -21,7 +21,7 @@ class PdfController extends Controller implements HasMiddleware
         return [
             new Middleware('permission:document.view', only: ['pib', 'peb']),
             new Middleware('permission:document.view|finance.view|finance.pay', only: ['billingMpn']),
-            new Middleware('permission:finance.view|finance.invoice', only: ['invoice']),
+            new Middleware('permission:finance.view|finance.invoice|accounting.view', only: ['invoice']),
             new Middleware('permission:crm.view', only: ['quotation']),
             new Middleware('permission:do.view|do.manage|document.view', only: ['doRequest', 'suratTugasDo', 'suratTugasSpjm']),
             new Middleware('permission:traffic.view|traffic.process|traffic.manage|document.view', only: ['suratJalan']),
@@ -86,20 +86,43 @@ class PdfController extends Controller implements HasMiddleware
     }
 
     /**
-     * Cetak / Download Invoice Klien P19 (Hak Akses: finance.view)
+     * Cetak / Download Invoice Klien P19 (+ opsional Lampiran Project dalam 1 PDF)
+     * Hak Akses: finance.view | finance.invoice | accounting.view
      */
     public function invoice(string $id, Request $request)
     {
-        Gate::authorize('finance.view');
-
-        $invoice = ClientInvoice::with(['client', 'lines', 'shipment.ceisaDocument'])->findOrFail($id);
-
-        if ($request->has('download')) {
-            $pdf = Pdf::loadView('pdf.invoice', ['invoice' => $invoice, 'isPdf' => true]);
-            return $pdf->download("INVOICE-{$invoice->invoice_number}.pdf");
+        if (!Gate::any(['finance.view', 'finance.invoice', 'accounting.view'])) {
+            abort(403);
         }
 
-        return view('pdf.invoice', compact('invoice'));
+        $invoice = ClientInvoice::with([
+            'client',
+            'lines',
+            'taxInvoices',
+            'shipment.ceisaDocument',
+            'shipment.documents',
+            'shipment.doDocuments',
+            'shipment.doPaymentRequests',
+            'shipment.expenseRequests',
+        ])->findOrFail($id);
+
+        $selectedKeys = array_values(array_filter((array) $request->input('attachments', [])));
+        $bundleAttachments = $selectedKeys !== []
+            ? app(\App\Services\Finance\InvoicePdfBundleService::class)->prepareSelectedBundleEntries($invoice, $selectedKeys)
+            : [];
+
+        if ($request->has('download')) {
+            $pdf = Pdf::loadView('pdf.invoice', [
+                'invoice' => $invoice,
+                'isPdf' => true,
+                'bundleAttachments' => $bundleAttachments,
+            ])->setPaper('a4', 'portrait');
+
+            $suffix = count($bundleAttachments) > 0 ? '-PLUS-LAMPIRAN' : '';
+            return $pdf->download("INVOICE-{$invoice->invoice_number}{$suffix}.pdf");
+        }
+
+        return view('pdf.invoice', compact('invoice', 'bundleAttachments'));
     }
 
     /**

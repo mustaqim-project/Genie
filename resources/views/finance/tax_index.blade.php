@@ -3,7 +3,7 @@
 @section('title', 'Perpajakan Forwarding & PPJK - PPN 1.1% & PPh 23')
 
 @section('content')
-<div class="w-full px-4 sm:px-6 lg:px-8 space-y-6 pt-4 pb-28 lg:pb-12" x-data="{ activeTab: 'ppn_keluaran', editTaxRule: null, editExRate: null }">
+<div class="w-full px-4 sm:px-6 lg:px-8 space-y-6 pt-4 pb-28 lg:pb-12" x-data="{ activeTab: @js(request('tab', 'pelaporan_project')), editTaxRule: null, editExRate: null }">
 
     <x-module-header
         title="Kepatuhan Pajak & Rekapitulasi PPN / PPh 23"
@@ -157,6 +157,11 @@
 
     <!-- Navigation Tabs (Segmented Control Anti-Slop) -->
     <div class="inline-flex flex-wrap p-1 rounded-xl bg-slate-200/70 dark:bg-white/10 mb-6 text-xs font-semibold gap-1">
+        <button type="button" @click="activeTab = 'pelaporan_project'"
+                :class="activeTab === 'pelaporan_project' ? 'bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'"
+                class="py-2 px-4 rounded-lg transition-colors font-bold">
+            Pelaporan Faktur Pajak &amp; Coretax ({{ ($projectTaxInvoices ?? collect())->count() }})
+        </button>
         <button type="button" @click="activeTab = 'ppn_keluaran'"
                 :class="activeTab === 'ppn_keluaran' ? 'bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'"
                 class="py-2 px-4 rounded-lg transition-colors font-bold">
@@ -177,6 +182,16 @@
                 class="py-2 px-4 rounded-lg transition-colors font-bold">
             Kurs Pajak KMK ({{ ($exchangeRates ?? collect())->count() }})
         </button>
+    </div>
+
+    <!-- TAB 0: Pelaporan Faktur Pajak per Project & Upload e-Faktur Coretax -->
+    <div x-show="activeTab === 'pelaporan_project'">
+        @include('finance.partials._project_tax_invoices_panel', [
+            'projectTaxInvoices' => $projectTaxInvoices ?? collect(),
+            'projectTaxSummary' => $projectTaxSummary ?? [],
+            'availableShipments' => $availableShipments ?? collect(),
+            'availableInvoices' => $availableInvoices ?? collect(),
+        ])
     </div>
 
     <!-- TAB 1: Faktur Pajak Keluaran (Invoices) -->

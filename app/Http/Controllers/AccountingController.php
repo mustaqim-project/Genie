@@ -171,11 +171,14 @@ class AccountingController extends Controller implements HasMiddleware
         // =========================================================================
         // 4. ANALISIS JOB COSTING & PROFIT MARGIN PER SHIPMENT
         // =========================================================================
+        $projectTaxData = \App\Http\Controllers\TaxController::buildProjectTaxReportingData($dateFrom, $dateTo);
+        $taxByShipment = $projectTaxData['projectTaxStatusMap'] ?? collect();
+
         $shipments = Shipment::with(['client', 'ceisaDocument', 'invoices', 'vendorBills'])
             ->latest()
             ->take(20)
             ->get()
-            ->map(function ($shipment) {
+            ->map(function ($shipment) use ($taxByShipment) {
                 $inv = $shipment->invoices->first();
                 // Pendapatan Resmi Forwarding (DPP Jasa + Trucking + Handling Pelayaran)
                 $revForwarding = $inv 
@@ -197,6 +200,9 @@ class AccountingController extends Controller implements HasMiddleware
                     $health = 'LOW_MARGIN';
                 }
 
+                $shipmentTaxes = $taxByShipment->get($shipment->id, collect());
+                $latestTax = $shipmentTaxes->first();
+
                 return [
                     'id' => $shipment->id,
                     'number' => $shipment->shipment_number,
@@ -209,10 +215,14 @@ class AccountingController extends Controller implements HasMiddleware
                     'margin_pct' => $marginPct,
                     'health' => $health,
                     'status' => $shipment->status_tahap,
+                    'tax_count' => $shipmentTaxes->count(),
+                    'tax_latest_no' => $latestTax?->nomor_faktur_pajak,
+                    'tax_latest_status' => $latestTax?->reporting_status,
+                    'tax_has_efaktur' => $shipmentTaxes->contains(fn ($pt) => !empty($pt->efaktur_file_path)),
                 ];
             });
 
-        return view('accounting.index', compact(
+        return view('accounting.index', array_merge(compact(
             'activeTab',
             'dateFrom',
             'dateTo',
@@ -243,7 +253,7 @@ class AccountingController extends Controller implements HasMiddleware
             'arAging',
             'apAging',
             'periods'
-        ));
+        ), $projectTaxData));
     }
 
     /**

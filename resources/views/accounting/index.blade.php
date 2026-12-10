@@ -143,6 +143,10 @@
                 :class="currentTab === 'aging' ? 'border-sky-600 text-sky-700 border-b-2 font-bold pb-2.5' : 'text-slate-500 hover:text-slate-800 pb-2.5'">
             6. Aging Piutang & Hutang (AR/AP)
         </button>
+        <button type="button" @click="currentTab = 'faktur_pajak'"
+                :class="currentTab === 'faktur_pajak' ? 'border-sky-600 text-sky-700 border-b-2 font-bold pb-2.5' : 'text-slate-500 hover:text-slate-800 pb-2.5'">
+            7. Faktur Pajak Project &amp; Coretax ({{ ($projectTaxInvoices ?? collect())->count() }})
+        </button>
     </div>
 
     <!-- ========================================================================= -->
@@ -500,6 +504,7 @@
                         <th class="py-3 px-4 text-right">Beban Vendor HPP (IDR)</th>
                         <th class="py-3 px-4 text-right">Gross Margin (IDR)</th>
                         <th class="py-3 px-4 text-center">Margin (%)</th>
+                        <th class="py-3 px-4">Faktur Pajak &amp; Coretax</th>
                         <th class="py-3 px-4 text-center">Status Keuangan</th>
                     </tr>
                 </thead>
@@ -528,6 +533,18 @@
                                     {{ $sh['margin_pct'] }}%
                                 </span>
                             </td>
+                            <td class="py-3 px-4 text-xs">
+                                @if(($sh['tax_count'] ?? 0) > 0)
+                                    <div class="font-mono font-semibold text-slate-800">{{ $sh['tax_latest_no'] ?: ($sh['tax_count'] . ' Faktur') }}</div>
+                                    <div class="text-[10.5px] {{ !empty($sh['tax_has_efaktur']) ? 'text-emerald-700 font-semibold' : 'text-amber-700' }}">
+                                        {{ $sh['tax_latest_status'] ?? 'DRAFT' }}{{ !empty($sh['tax_has_efaktur']) ? ' • e-Faktur Coretax' : '' }}
+                                    </div>
+                                @else
+                                    <button type="button" @click="currentTab = 'faktur_pajak'" class="text-[11px] font-semibold text-[#0284c7] hover:underline cursor-pointer">
+                                        + Catat Faktur
+                                    </button>
+                                @endif
+                            </td>
                             <td class="py-3 px-4 text-center">
                                 @if($sh['health'] === 'HEALTHY')
                                     <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-100 text-emerald-800">Sangat Sehat</span>
@@ -542,7 +559,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="7" class="py-8 text-center text-slate-400">Belum ada data shipment untuk dianalisis.</td>
+                            <td colspan="8" class="py-8 text-center text-slate-400">Belum ada data shipment untuk dianalisis.</td>
                         </tr>
                     @endforelse
                 </tbody>
@@ -700,6 +717,18 @@
                 </table>
             </div>
         </div>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- TAB 7: PELAPORAN FAKTUR PAJAK PER PROJECT & UPLOAD e-FAKTUR CORETAX       -->
+    <!-- ========================================================================= -->
+    <div x-show="currentTab === 'faktur_pajak'" x-cloak>
+        @include('finance.partials._project_tax_invoices_panel', [
+            'projectTaxInvoices' => $projectTaxInvoices ?? collect(),
+            'projectTaxSummary' => $projectTaxSummary ?? [],
+            'availableShipments' => $availableShipments ?? collect(),
+            'availableInvoices' => $availableInvoices ?? collect(),
+        ])
     </div>
 
     <!-- ========================================================================= -->

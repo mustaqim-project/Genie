@@ -11,6 +11,7 @@ window.invoiceShowApp = function invoiceShowApp() {
         showReviseModal: false,
         showAddItemModal: false,
         showEditItemModal: false,
+        showPdfBundleModal: false,
         addTab: 'manual',
 
         manualDesc: '',
@@ -39,6 +40,15 @@ window.invoiceShowApp = function invoiceShowApp() {
         ])->values()) }},
         projectExpenses: {{ \Illuminate\Support\Js::from($projectExpensesData['expenses'] ?? []) }},
         selectedExpenseUids: [],
+        allAttachmentKeys: {{ \Illuminate\Support\Js::from(collect($bundleAttachmentGroups ?? [])->flatMap(fn ($g) => collect($g['items'] ?? [])->pluck('key'))->values()->all()) }},
+        selectedAttachments: {{ \Illuminate\Support\Js::from(collect($bundleAttachmentGroups ?? [])->flatMap(fn ($g) => collect($g['items'] ?? [])->pluck('key'))->values()->all()) }},
+
+        selectAllAttachments() {
+            this.selectedAttachments = [...this.allAttachmentKeys];
+        },
+        clearAttachments() {
+            this.selectedAttachments = [];
+        },
 
         openEditItem(url, desc, kind, qty, unit, price, hpp) {
             this.editLineUrl = url;
@@ -105,12 +115,23 @@ window.invoiceShowApp = function invoiceShowApp() {
         ]"
     >
         <x-slot name="actions">
-            {{-- Secondary (1 button) --}}
+            {{-- Secondary (1 button + Download 1 PDF Bundle) --}}
             <a href="{{ route('pdf.invoice', $invoice->id) }}" target="_blank" rel="noopener noreferrer"
                class="btn-apple-gray !h-9 !px-3.5 !text-xs">
                 <i data-lucide="printer" class="w-3.5 h-3.5 text-sky-600 dark:text-sky-400 shrink-0"></i>
                 <span>Cetak Invoice (PDF)</span>
             </a>
+            <button type="button" @click="showPdfBundleModal = true"
+                    class="btn-apple-tinted !h-9 !px-3.5 !text-xs cursor-pointer whitespace-nowrap">
+                <i data-lucide="files" class="w-3.5 h-3.5 shrink-0"></i>
+                <span>Download 1 PDF + Lampiran</span>
+                @php
+                    $totalAvailAtt = collect($bundleAttachmentGroups ?? [])->sum(fn ($g) => count($g['items'] ?? []));
+                @endphp
+                @if($totalAvailAtt > 0)
+                    <span class="px-1.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-[#0284c7]/15 text-[#0284c7] dark:text-[#38bdf8]">{{ $totalAvailAtt }}</span>
+                @endif
+            </button>
 
             {{-- Primary (1 button) --}}
             @if($invoice->status !== 'PAID' && $invoice->status !== 'VOID')
@@ -492,6 +513,50 @@ window.invoiceShowApp = function invoiceShowApp() {
                         <span class="font-semibold text-slate-800 dark:text-slate-200 tabular-nums">Rp {{ number_format((float) ($invoice->hpp_idr ?? 0), 0, ',', '.') }}</span>
                     </div>
                 </div>
+            </div>
+
+            <!-- Pelaporan Faktur Pajak & Upload e-Faktur Coretax -->
+            <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-slate-200/80 dark:border-white/10 shadow-xs p-5 space-y-3 text-xs">
+                <div class="flex items-center justify-between gap-2">
+                    <h3 class="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
+                        <i data-lucide="file-check-2" class="w-4 h-4 text-[#0284c7]"></i>
+                        <span>Faktur Pajak &amp; Coretax</span>
+                    </h3>
+                    <a href="{{ route('finance.tax.index', ['tab' => 'pelaporan_project']) }}" class="text-[11px] font-semibold text-[#0284c7] hover:underline">Buka Pajak</a>
+                </div>
+                @forelse(($invoice->taxInvoices ?? collect()) as $invTax)
+                    <div class="p-3 rounded-xl bg-slate-50 dark:bg-white/[0.04] border border-slate-200/70 dark:border-white/10 space-y-1.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="font-mono font-bold text-slate-900 dark:text-white">{{ $invTax->nomor_faktur_pajak ?: 'Draft Faktur' }}</span>
+                            <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-sky-100 text-sky-800 dark:bg-sky-950/50 dark:text-sky-300">{{ $invTax->status_label }}</span>
+                        </div>
+                        <div class="text-[11px] text-slate-500">Masa: {{ $invTax->masa_pajak ?? '-' }} &bull; PPN: Rp {{ number_format((float) $invTax->ppn_idr, 0, ',', '.') }}</div>
+                        @if($invTax->efaktur_file_path)
+                            <a href="{{ route('finance.tax.project-faktur.download', $invTax->id) }}" class="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 hover:underline">
+                                <i data-lucide="download" class="w-3 h-3"></i>
+                                <span>{{ $invTax->efaktur_file_name ?: 'Unduh e-Faktur Coretax' }}</span>
+                            </a>
+                        @endif
+                    </div>
+                @empty
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400">Belum ada faktur pajak Coretax tertaut untuk invoice ini.</p>
+                @endforelse
+
+                @if(auth()->user()?->hasAnyPermission(['finance.manage', 'accounting.manage']))
+                    <form action="{{ route('finance.tax.project-faktur.store') }}" method="POST" enctype="multipart/form-data" class="pt-2 border-t border-slate-100 dark:border-white/10 space-y-2.5">
+                        @csrf
+                        <input type="hidden" name="shipment_id" value="{{ $invoice->shipment_id }}">
+                        <input type="hidden" name="client_invoice_id" value="{{ $invoice->id }}">
+                        <input type="hidden" name="tax_direction" value="KELUARAN">
+                        <input type="text" name="nomor_faktur_pajak" placeholder="No. Faktur Pajak / NSFP Coretax"
+                               class="w-full px-3 py-1.5 rounded-lg border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] font-mono text-[11px]">
+                        <input type="file" name="efaktur_file" accept=".pdf,.xml,.csv,.xlsx,.xls,.jpg,.jpeg,.png"
+                               class="w-full text-[11px] file:mr-2 file:py-1 file:px-2.5 file:rounded-md file:border-0 file:text-[10.5px] file:font-semibold file:bg-[#0284c7]/10 file:text-[#0284c7] cursor-pointer">
+                        <button type="submit" class="btn-apple-filled w-full !h-8 !text-[11px] cursor-pointer">
+                            Catat &amp; Upload e-Faktur Coretax
+                        </button>
+                    </form>
+                @endif
             </div>
 
         </div>
@@ -934,6 +999,92 @@ window.invoiceShowApp = function invoiceShowApp() {
                     <button type="submit" class="btn-apple-filled !h-8 !px-4 !bg-amber-600">Terbitkan Revisi</button>
                 </div>
             </form>
+        </div>
+    </div>
+
+    <!-- Modal Pilih Lampiran Document Project dalam 1 PDF Invoice -->
+    <div x-show="showPdfBundleModal" x-cloak role="dialog" aria-modal="true" aria-labelledby="pdf-bundle-modal-title"
+         class="fixed inset-0 z-[200] flex items-stretch justify-stretch p-0">
+        <div @click="showPdfBundleModal = false" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
+        <div class="relative z-10 w-full min-h-[100dvh] max-h-[100dvh] overflow-y-auto bg-white dark:bg-[#1C1C1E] text-[13px] flex flex-col">
+            <div class="sticky top-0 z-10 bg-white/95 dark:bg-[#1C1C1E]/95 backdrop-blur-md border-b border-black/[0.08] dark:border-white/[0.1] px-5 sm:px-8 py-4">
+                <div class="max-w-4xl mx-auto w-full flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div class="w-9 h-9 rounded-xl bg-sky-50 dark:bg-sky-950/50 text-[#0284c7] flex items-center justify-center shrink-0">
+                            <i data-lucide="files" class="w-4 h-4"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <h3 id="pdf-bundle-modal-title" class="text-[16px] font-semibold text-slate-900 dark:text-white truncate">
+                                Pilih Lampiran Dokumen Project untuk 1 PDF Invoice ({{ $invNumber }})
+                            </h3>
+                            <p class="text-[12px] text-slate-500 dark:text-slate-400">
+                                Centang dokumen apa saja yang ingin digabung ke dalam 1 file PDF Invoice (e-Faktur Coretax, PDF PIB/PEB, berkas upload PIB/PEB, DO, maupun bukti bayar).
+                            </p>
+                        </div>
+                    </div>
+                    <button type="button" @click="showPdfBundleModal = false" class="btn-apple-gray !min-h-[36px] !px-3 !text-xs shrink-0 cursor-pointer">
+                        Tutup
+                    </button>
+                </div>
+            </div>
+
+            <div class="flex-1 w-full px-5 sm:px-8 py-6 pb-24">
+                <form method="GET" action="{{ route('pdf.invoice', $invoice->id) }}" target="_blank" class="max-w-4xl mx-auto w-full space-y-5">
+                    <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-slate-50 dark:bg-white/[0.04] border border-black/[0.06] dark:border-white/10 px-4 py-2.5 text-xs">
+                        <span class="text-slate-700 dark:text-slate-300">
+                            Dipilih: <strong class="font-mono text-[#0284c7]" x-text="selectedAttachments.length"></strong> dari <strong class="font-mono" x-text="allAttachmentKeys.length"></strong> dokumen
+                        </span>
+                        <div class="flex items-center gap-3">
+                            <button type="button" @click="selectAllAttachments()" class="font-semibold text-[#0284c7] hover:underline cursor-pointer">Pilih Semua</button>
+                            <button type="button" @click="clearAttachments()" class="font-semibold text-slate-500 hover:underline cursor-pointer">Kosongkan</button>
+                        </div>
+                    </div>
+
+                    @forelse(($bundleAttachmentGroups ?? []) as $grpKey => $grp)
+                        <div class="rounded-2xl border border-slate-200/80 dark:border-white/10 overflow-hidden bg-white dark:bg-[#1C1C1E]">
+                            <div class="px-4 py-2.5 bg-slate-50 dark:bg-[#2C2C2E] border-b border-slate-200/70 dark:border-white/10 font-bold text-xs text-slate-800 dark:text-slate-100">
+                                {{ $grp['label'] }} ({{ count($grp['items']) }})
+                            </div>
+                            <div class="divide-y divide-slate-100 dark:divide-white/5">
+                                @foreach($grp['items'] as $attItem)
+                                    <label class="flex items-start gap-3 px-4 py-3 hover:bg-sky-50/40 dark:hover:bg-white/[0.03] cursor-pointer">
+                                        <input type="checkbox"
+                                               name="attachments[]"
+                                               value="{{ $attItem['key'] }}"
+                                               x-model="selectedAttachments"
+                                               class="mt-0.5 rounded border-slate-300 text-[#0284c7] focus:ring-[#0284c7]">
+                                        <div class="min-w-0 flex-1">
+                                            <div class="flex flex-wrap items-center gap-2">
+                                                <span class="font-semibold text-slate-900 dark:text-white text-xs">{{ $attItem['title'] }}</span>
+                                                <span class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-white/10 font-mono text-[10px] uppercase text-slate-600 dark:text-slate-300">
+                                                    {{ $attItem['ext'] === 'system_view' ? 'PDF SISTEM' : ($attItem['ext'] === 'coretax_data' ? 'CORETAX' : strtoupper($attItem['ext'])) }}
+                                                </span>
+                                            </div>
+                                            <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 truncate">{{ $attItem['subtitle'] }}</div>
+                                        </div>
+                                    </label>
+                                @endforeach
+                            </div>
+                        </div>
+                    @empty
+                        <div class="rounded-2xl border border-dashed border-slate-300 dark:border-white/15 p-8 text-center text-xs text-slate-500">
+                            Belum ada lampiran dokumen project (e-Faktur Coretax / PIB / PEB / Berkas Upload) yang terhubung dengan invoice ini. Anda tetap bisa langsung mengunduh PDF Invoice utama.
+                        </div>
+                    @endforelse
+
+                    <div class="flex flex-wrap items-center justify-end gap-2.5 pt-4 border-t border-black/[0.06] dark:border-white/[0.08]">
+                        <button type="button" @click="showPdfBundleModal = false" class="btn-apple-gray !min-h-[40px] !px-4 cursor-pointer">Batal</button>
+                        <button type="submit" class="btn-apple-tinted !min-h-[40px] !px-4 cursor-pointer">
+                            <i data-lucide="eye" class="w-4 h-4 shrink-0"></i>
+                            <span>Pratinjau Gabungan</span>
+                        </button>
+                        <button type="submit" name="download" value="1" class="btn-apple-filled !min-h-[40px] !px-5 cursor-pointer">
+                            <i data-lucide="download" class="w-4 h-4 shrink-0"></i>
+                            <span>Download 1 PDF Sekarang</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
         </div>
     </div>
 

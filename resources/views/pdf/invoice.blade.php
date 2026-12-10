@@ -494,5 +494,114 @@
     </div>
 </div>
 
+@if(!empty($bundleAttachments))
+    <style>
+        .inv-bundle-page {
+            page-break-before: always;
+            background: #FFFFFF;
+            padding: 14mm 16mm;
+            width: 100%;
+            max-width: {{ empty($isPdf) ? '210mm' : '100%' }};
+            margin: {{ empty($isPdf) ? '18px auto 32px auto' : '0' }};
+        }
+        .inv-bundle-banner {
+            border-left: 4px solid #B5892E;
+            background: #F8F5EC;
+            padding: 8px 12px;
+            margin-bottom: 12px;
+        }
+        .inv-bundle-banner-title {
+            font-size: 10.5pt;
+            font-weight: 700;
+            color: #111827;
+        }
+        .inv-bundle-banner-sub {
+            font-size: 8pt;
+            color: #4B5563;
+            margin-top: 2px;
+        }
+        .inv-bundle-img {
+            max-width: 100%;
+            max-height: 235mm;
+            border: 1px solid #CBD5E1;
+            display: block;
+            margin: 6px auto 0 auto;
+        }
+        .inv-bundle-box {
+            background: #F8FAFC;
+            border: 1px solid #CBD5E1;
+            padding: 10px 12px;
+            font-family: 'DejaVu Sans Mono', monospace;
+            font-size: 7.5pt;
+            line-height: 1.45;
+            white-space: pre-wrap;
+            word-break: break-word;
+            color: #1E293B;
+        }
+        .inv-bundle-tax-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 10px;
+            font-size: 8.5pt;
+        }
+        .inv-bundle-tax-table th,
+        .inv-bundle-tax-table td {
+            border: 1px solid #CBD5E1;
+            padding: 5px 8px;
+            text-align: left;
+        }
+        .inv-bundle-tax-table th {
+            width: 34%;
+            background: #F1F5F9;
+            color: #334155;
+            font-weight: 700;
+        }
+    </style>
+
+    @foreach($bundleAttachments as $attIdx => $att)
+        <div class="inv-bundle-page">
+            <div class="inv-bundle-banner">
+                <div class="inv-bundle-banner-title">Lampiran #{{ $attIdx + 1 }}: {{ $att['title'] }}</div>
+                <div class="inv-bundle-banner-sub">
+                    Invoice: {{ $invoiceNo }} &bull; Berkas: {{ $att['filename'] }}
+                    @if(!empty($att['subtitle'])) &bull; {{ $att['subtitle'] }} @endif
+                </div>
+            </div>
+
+            @if(!empty($att['tax_meta']))
+                @php $tm = $att['tax_meta']; @endphp
+                <table class="inv-bundle-tax-table">
+                    <tr><th>Arah &amp; Kode Transaksi</th><td>{{ $tm['direction'] }} &bull; Kode {{ $tm['kode_transaksi'] }}</td></tr>
+                    <tr><th>Nomor Faktur Pajak (NSFP / Coretax)</th><td><strong>{{ $tm['nomor_faktur_pajak'] }}</strong></td></tr>
+                    <tr><th>Tanggal &amp; Masa Pajak</th><td>{{ $tm['tanggal_faktur'] }} &bull; Masa {{ $tm['masa_pajak'] }}</td></tr>
+                    <tr><th>Lawan Transaksi &amp; NPWP</th><td>{{ $tm['nama'] }} (NPWP: {{ $tm['npwp'] }})</td></tr>
+                    <tr><th>DPP / DPP Nilai Lain</th><td>Rp {{ number_format($tm['dpp'], 0, ',', '.') }} @if($tm['dpp_lain'] > 0) (DPP Nilai Lain: Rp {{ number_format($tm['dpp_lain'], 0, ',', '.') }}) @endif</td></tr>
+                    <tr><th>Nilai PPN</th><td><strong>Rp {{ number_format($tm['ppn'], 0, ',', '.') }}</strong></td></tr>
+                    <tr><th>Status Pelaporan &amp; Ref Coretax</th><td>{{ $tm['status'] }} &bull; Ref: {{ $tm['coretax_reference'] }} (Lapor: {{ $tm['reported_at'] }})</td></tr>
+                </table>
+            @endif
+
+            @if($att['kind'] === 'system_html')
+                @if(!empty($att['html_style']))
+                    <style>{!! $att['html_style'] !!}</style>
+                @endif
+                <div class="inv-bundle-system-doc">{!! $att['html_body'] !!}</div>
+            @elseif($att['kind'] === 'pdf_images' && !empty($att['page_images']))
+                @foreach($att['page_images'] as $pgIdx => $pgUri)
+                    <div @if($pgIdx > 0) style="page-break-before: always; padding-top: 8px;" @endif>
+                        <img src="{{ $pgUri }}" alt="{{ $att['title'] }} Halaman {{ $pgIdx + 1 }}" class="inv-bundle-img">
+                    </div>
+                @endforeach
+            @elseif($att['kind'] === 'image' && !empty($att['data_uri']))
+                <img src="{{ $att['data_uri'] }}" alt="{{ $att['title'] }}" class="inv-bundle-img">
+            @elseif(!empty($att['extracted_text']))
+                <div class="inv-bundle-box">{{ $att['extracted_text'] }}</div>
+            @elseif(empty($att['tax_meta']))
+                <div class="inv-bundle-box">Berkas terlampir pada arsip digital GENIE ({{ $att['filename'] }}).</div>
+            @endif
+        </div>
+    @endforeach
+@endif
+
 </body>
 </html>

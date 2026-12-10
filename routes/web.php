@@ -714,10 +714,16 @@ Route::middleware('auth')->group(function () {
         Route::delete('/{id}', [\App\Http\Controllers\MasterCostItemController::class, 'destroy'])->name('destroy');
     });
 
-    // Finance Tax (Perpajakan PPN 1.1% PMK 71/2022 & PPh 23 + Master Tax Rules & Kurs KMK)
+    // Finance Tax (Perpajakan PPN 1.1% PMK 71/2022 & PPh 23 + Master Tax Rules & Kurs KMK + Pelaporan Faktur Pajak Coretax)
     Route::prefix('finance/tax')->name('finance.tax.')->group(function () {
         Route::get('/', [\App\Http\Controllers\TaxController::class, 'index'])->name('index');
         Route::get('/export-efaktur', [\App\Http\Controllers\TaxController::class, 'exportEfaktur'])->name('export');
+        Route::post('/project-faktur', [\App\Http\Controllers\TaxController::class, 'storeProjectTaxInvoice'])->name('project-faktur.store');
+        Route::put('/project-faktur/{id}', [\App\Http\Controllers\TaxController::class, 'updateProjectTaxInvoice'])->name('project-faktur.update');
+        Route::post('/project-faktur/{id}/upload-efaktur', [\App\Http\Controllers\TaxController::class, 'uploadCoretaxEfaktur'])->name('project-faktur.upload');
+        Route::post('/project-faktur/{id}/mark-reported', [\App\Http\Controllers\TaxController::class, 'markProjectTaxReported'])->name('project-faktur.report');
+        Route::get('/project-faktur/{id}/download', [\App\Http\Controllers\TaxController::class, 'downloadCoretaxEfaktur'])->name('project-faktur.download');
+        Route::delete('/project-faktur/{id}', [\App\Http\Controllers\TaxController::class, 'destroyProjectTaxInvoice'])->name('project-faktur.destroy');
         Route::post('/rules', [\App\Http\Controllers\TaxController::class, 'storeRule'])->name('rules.store');
         Route::put('/rules/{id}', [\App\Http\Controllers\TaxController::class, 'updateRule'])->name('rules.update');
         Route::patch('/rules/{id}/toggle', [\App\Http\Controllers\TaxController::class, 'toggleRule'])->name('rules.toggle');

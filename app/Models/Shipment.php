@@ -1458,6 +1458,11 @@ class Shipment extends Model
         return $this->hasMany(DoExtension::class, 'shipment_id')->orderByDesc('extension_no');
     }
 
+    public function taxInvoices()
+    {
+        return $this->hasMany(ProjectTaxInvoice::class, 'shipment_id')->latest('tanggal_faktur');
+    }
+
     public function isBillingPaid(): bool
     {
         return !empty($this->billing_paid_at)

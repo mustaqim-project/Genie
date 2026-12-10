@@ -5,13 +5,18 @@ namespace App\Http\Controllers;
 use App\Models\AuditLog;
 use App\Models\CeisaExchangeRate;
 use App\Models\ClientInvoice;
+use App\Models\ProjectTaxInvoice;
+use App\Models\Shipment;
 use App\Models\TaxRule;
 use App\Models\VendorBill;
+use App\Services\Finance\CoretaxEfakturParserService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
 
 class TaxController extends Controller implements HasMiddleware
 {
@@ -21,17 +26,97 @@ class TaxController extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
-            new Middleware('permission:finance.view|accounting.view', only: ['index', 'show', 'exportEfaktur']),
-            new Middleware('permission:finance.manage|accounting.manage', except: ['index', 'show', 'exportEfaktur']),
+            new Middleware('permission:finance.view|accounting.view', only: ['index', 'show', 'exportEfaktur', 'downloadCoretaxEfaktur']),
+            new Middleware('permission:finance.manage|accounting.manage', except: ['index', 'show', 'exportEfaktur', 'downloadCoretaxEfaktur']),
         ];
     }
+
+    /**
+     * Data bersama pelaporan faktur pajak per project & unggahan e-Faktur Coretax (untuk Finance & Accounting).
+     *
+     * @return array<string, mixed>
+     */
+    public static function buildProjectTaxReportingData(?Carbon $startDate = null, ?Carbon $endDate = null): array
+    {
+        if (!Schema::hasTable('project_tax_invoices')) {
+            return [
+                'projectTaxInvoices' => collect(),
+                'projectTaxSummary' => [
+                    'total_count' => 0,
+                    'keluaran_count' => 0,
+                    'masukan_count' => 0,
+                    'uploaded_coretax_count' => 0,
+                    'reported_spt_count' => 0,
+                    'pending_count' => 0,
+                    'total_ppn_keluaran_faktur' => 0.0,
+                    'total_ppn_masukan_faktur' => 0.0,
+                ],
+                'availableShipments' => collect(),
+                'availableInvoices' => collect(),
+                'projectTaxStatusMap' => collect(),
+            ];
+        }
+
+        $query = ProjectTaxInvoice::with(['shipment.client', 'clientInvoice', 'recorder', 'reporter'])
+            ->latest('tanggal_faktur')
+            ->latest();
+
+        $allTaxInvoices = $query->get();
+        $filteredTaxInvoices = $allTaxInvoices;
+
+        if ($startDate && $endDate) {
+            $from = $startDate->copy()->startOfDay();
+            $to = $endDate->copy()->endOfDay();
+            $filteredTaxInvoices = $allTaxInvoices->filter(function (ProjectTaxInvoice $pt) use ($from, $to): bool {
+                $refDate = $pt->tanggal_faktur ?: $pt->created_at;
+                return $refDate ? $refDate->between($from, $to) : true;
+            })->values();
+        }
+
+        $summary = [
+            'total_count' => $filteredTaxInvoices->count(),
+            'keluaran_count' => $filteredTaxInvoices->where('tax_direction', ProjectTaxInvoice::DIRECTION_KELUARAN)->count(),
+            'masukan_count' => $filteredTaxInvoices->where('tax_direction', ProjectTaxInvoice::DIRECTION_MASUKAN)->count(),
+            'uploaded_coretax_count' => $filteredTaxInvoices->filter(fn (ProjectTaxInvoice $pt) => !empty($pt->efaktur_file_path))->count(),
+            'reported_spt_count' => $filteredTaxInvoices->whereIn('reporting_status', [
+                ProjectTaxInvoice::STATUS_REPORTED_SPT,
+                ProjectTaxInvoice::STATUS_APPROVED_DJP,
+            ])->count(),
+            'pending_count' => $filteredTaxInvoices->whereIn('reporting_status', [
+                ProjectTaxInvoice::STATUS_DRAFT,
+                ProjectTaxInvoice::STATUS_READY_UPLOAD,
+            ])->count(),
+            'total_ppn_keluaran_faktur' => (float) $filteredTaxInvoices->where('tax_direction', ProjectTaxInvoice::DIRECTION_KELUARAN)->sum('ppn_idr'),
+            'total_ppn_masukan_faktur' => (float) $filteredTaxInvoices->where('tax_direction', ProjectTaxInvoice::DIRECTION_MASUKAN)->sum('ppn_idr'),
+        ];
+
+        $availableShipments = Shipment::with('client')->whereNull('closed_at')->latest()->limit(100)->get();
+        $availableInvoices = ClientInvoice::with(['client', 'shipment'])
+            ->whereNotIn('status', ['VOID', 'CANCELLED'])
+            ->latest('tanggal')
+            ->limit(100)
+            ->get();
+
+        $projectTaxStatusMap = $allTaxInvoices->groupBy('shipment_id');
+
+        return [
+            'projectTaxInvoices' => $filteredTaxInvoices,
+            'projectTaxSummary' => $summary,
+            'availableShipments' => $availableShipments,
+            'availableInvoices' => $availableInvoices,
+            'projectTaxStatusMap' => $projectTaxStatusMap,
+        ];
+    }
+
     /**
      * Dashboard Perpajakan Logistik & PPJK (PPN 1.1% PMK 71/2022 & PPh 23)
-     * Hak Akses: finance.view
+     * Hak Akses: finance.view | accounting.view
      */
     public function index(Request $request)
     {
-        Gate::authorize('finance.view');
+        if (!Gate::any(['finance.view', 'accounting.view'])) {
+            abort(403);
+        }
 
         $year = (int) ($request->year ?? now()->year);
         $month = (int) ($request->month ?? now()->month);
@@ -111,8 +196,9 @@ class TaxController extends Controller implements HasMiddleware
 
         $taxRules = TaxRule::orderBy('tax_type')->orderByDesc('effective_from')->get();
         $exchangeRates = CeisaExchangeRate::orderByDesc('tanggal_mulai')->orderBy('kode_valuta')->take(100)->get();
+        $projectTaxData = self::buildProjectTaxReportingData($startDate, $endDate);
 
-        return view('finance.tax_index', compact(
+        return view('finance.tax_index', array_merge(compact(
             'year',
             'month',
             'startDate',
@@ -128,7 +214,7 @@ class TaxController extends Controller implements HasMiddleware
             'taxCalendar',
             'taxRules',
             'exchangeRates'
-        ));
+        ), $projectTaxData));
     }
 
     /**
@@ -136,7 +222,9 @@ class TaxController extends Controller implements HasMiddleware
      */
     public function exportEfaktur(Request $request)
     {
-        Gate::authorize('finance.view');
+        if (!Gate::any(['finance.view', 'accounting.view'])) {
+            abort(403);
+        }
 
         $year = (int) ($request->year ?? now()->year);
         $month = (int) ($request->month ?? now()->month);
@@ -365,5 +453,347 @@ class TaxController extends Controller implements HasMiddleware
         }
 
         return back()->with('success', "Kurs pajak [{$rate->kode_valuta}] dipindahkan ke Recycle Bin.");
+    }
+
+    /**
+     * Catat pelaporan faktur pajak per project (+ opsional upload langsung file e-Faktur dari Coretax).
+     * Hak Akses: finance.manage | accounting.manage
+     */
+    public function storeProjectTaxInvoice(Request $request, CoretaxEfakturParserService $parser)
+    {
+        if (!Gate::any(['finance.manage', 'accounting.manage'])) {
+            abort(403);
+        }
+
+        $validated = $request->validate([
+            'shipment_id' => 'nullable|exists:shipments,id',
+            'client_invoice_id' => 'nullable|exists:client_invoices,id',
+            'tax_direction' => 'required|in:KELUARAN,MASUKAN',
+            'faktur_kode_transaksi' => 'nullable|string|max:10',
+            'nomor_faktur_pajak' => 'nullable|string|max:64',
+            'tanggal_faktur' => 'nullable|date',
+            'masa_pajak' => 'nullable|string|max:10',
+            'npwp_lawan_transaksi' => 'nullable|string|max:32',
+            'nama_lawan_transaksi' => 'nullable|string|max:160',
+            'dpp_idr' => 'nullable|numeric|min:0',
+            'dpp_nilai_lain_idr' => 'nullable|numeric|min:0',
+            'ppn_idr' => 'nullable|numeric|min:0',
+            'ppnbm_idr' => 'nullable|numeric|min:0',
+            'reporting_status' => 'nullable|in:DRAFT,READY_UPLOAD,UPLOADED_CORETAX,APPROVED_DJP,REPORTED_SPT,REPLACED',
+            'coretax_reference' => 'nullable|string|max:120',
+            'notes' => 'nullable|string|max:1000',
+            'efaktur_file' => 'nullable|file|mimes:pdf,xml,csv,xlsx,xls,jpg,jpeg,png|max:10240',
+        ]);
+
+        $invoice = !empty($validated['client_invoice_id'])
+            ? ClientInvoice::with(['client', 'shipment'])->find($validated['client_invoice_id'])
+            : null;
+        $shipment = !empty($validated['shipment_id'])
+            ? Shipment::with('client')->find($validated['shipment_id'])
+            : $invoice?->shipment;
+
+        if (!$shipment && !$invoice) {
+            return back()->with('error', 'Pilih minimal satu Project/Shipment atau Invoice terkait faktur pajak.');
+        }
+
+        $parsedMeta = [];
+        $fileData = [];
+        if ($request->hasFile('efaktur_file')) {
+            $file = $request->file('efaktur_file');
+            $parsedMeta = $parser->parseUploadedFile($file);
+            $dir = 'tax/efaktur/' . ($shipment?->id ?? 'general');
+            $storedPath = $file->store($dir, 'private');
+            $fileData = [
+                'efaktur_file_path' => $storedPath,
+                'efaktur_file_name' => $file->getClientOriginalName(),
+                'efaktur_mime_type' => $file->getClientMimeType(),
+                'efaktur_file_size_kb' => (int) max(1, round(($file->getSize() ?: 1024) / 1024)),
+            ];
+        }
+
+        $tanggalFaktur = !empty($validated['tanggal_faktur'])
+            ? Carbon::parse($validated['tanggal_faktur'])
+            : (!empty($parsedMeta['tanggal_faktur'])
+                ? Carbon::parse($parsedMeta['tanggal_faktur'])
+                : ($invoice?->tanggal ?? now()));
+
+        $masaPajak = trim((string) ($validated['masa_pajak'] ?? ''));
+        if ($masaPajak === '') {
+            $masaPajak = $parsedMeta['masa_pajak'] ?? $tanggalFaktur->format('Y-m');
+        }
+        $tahunPajak = (int) ($parsedMeta['tahun_pajak'] ?? $tanggalFaktur->format('Y'));
+
+        $defaultDpp = $invoice ? (float) ($invoice->biaya_pelayaran_idr + $invoice->jasa_ppjk_idr + $invoice->biaya_trucking_idr) : 0.0;
+        $defaultPpn = $invoice ? (float) $invoice->ppn_jasa_idr : 0.0;
+
+        $dppIdr = isset($validated['dpp_idr']) ? (float) $validated['dpp_idr'] : (float) ($parsedMeta['dpp_idr'] ?? $defaultDpp);
+        $dppNilaiLainIdr = isset($validated['dpp_nilai_lain_idr'])
+            ? (float) $validated['dpp_nilai_lain_idr']
+            : (float) ($parsedMeta['dpp_nilai_lain_idr'] ?? round($dppIdr * 0.1, 2));
+        $ppnIdr = isset($validated['ppn_idr']) ? (float) $validated['ppn_idr'] : (float) ($parsedMeta['ppn_idr'] ?? $defaultPpn);
+        $ppnbmIdr = isset($validated['ppnbm_idr']) ? (float) $validated['ppnbm_idr'] : (float) ($parsedMeta['ppnbm_idr'] ?? 0.0);
+
+        $status = $validated['reporting_status'] ?? ProjectTaxInvoice::STATUS_DRAFT;
+        if (!empty($fileData) && in_array($status, [ProjectTaxInvoice::STATUS_DRAFT, ProjectTaxInvoice::STATUS_READY_UPLOAD], true)) {
+            $status = ProjectTaxInvoice::STATUS_UPLOADED_CORETAX;
+        }
+
+        $isReported = in_array($status, [ProjectTaxInvoice::STATUS_REPORTED_SPT, ProjectTaxInvoice::STATUS_APPROVED_DJP], true);
+
+        $taxInvoice = ProjectTaxInvoice::create(array_merge([
+            'shipment_id' => $shipment?->id,
+            'client_invoice_id' => $invoice?->id,
+            'tax_direction' => $validated['tax_direction'],
+            'faktur_kode_transaksi' => trim((string) ($validated['faktur_kode_transaksi'] ?? ($parsedMeta['faktur_kode_transaksi'] ?? '04'))) ?: '04',
+            'nomor_faktur_pajak' => trim((string) ($validated['nomor_faktur_pajak'] ?? ($parsedMeta['nomor_faktur_pajak'] ?? ''))) ?: null,
+            'tanggal_faktur' => $tanggalFaktur->toDateString(),
+            'masa_pajak' => $masaPajak,
+            'tahun_pajak' => $tahunPajak,
+            'npwp_lawan_transaksi' => trim((string) ($validated['npwp_lawan_transaksi'] ?? ($parsedMeta['npwp_lawan_transaksi'] ?? ($shipment?->client?->npwp ?? $invoice?->client?->npwp ?? '')))) ?: null,
+            'nama_lawan_transaksi' => trim((string) ($validated['nama_lawan_transaksi'] ?? ($parsedMeta['nama_lawan_transaksi'] ?? ($shipment?->client?->name ?? $invoice?->client?->name ?? '')))) ?: null,
+            'dpp_idr' => $dppIdr,
+            'dpp_nilai_lain_idr' => $dppNilaiLainIdr,
+            'ppn_idr' => $ppnIdr,
+            'ppnbm_idr' => $ppnbmIdr,
+            'reporting_status' => $status,
+            'reported_at' => $isReported ? now() : null,
+            'coretax_reference' => trim((string) ($validated['coretax_reference'] ?? ($parsedMeta['coretax_reference'] ?? ''))) ?: null,
+            'coretax_parsed_meta' => $parsedMeta ?: null,
+            'notes' => $validated['notes'] ?? null,
+            'recorded_by_user_id' => $request->user()?->id,
+            'reported_by_user_id' => $isReported ? $request->user()?->id : null,
+        ], $fileData));
+
+        AuditLog::record('CREATE_PROJECT_TAX_INVOICE', 'ProjectTaxInvoice', $taxInvoice->id, null, [
+            'shipment_id' => $taxInvoice->shipment_id,
+            'nomor_faktur_pajak' => $taxInvoice->nomor_faktur_pajak,
+            'reporting_status' => $taxInvoice->reporting_status,
+            'has_efaktur_file' => !empty($taxInvoice->efaktur_file_path),
+        ]);
+
+        if ($request->wantsJson() || $request->ajax()) {
+            return response()->json(['status' => 'success', 'data' => $taxInvoice->load(['shipment', 'clientInvoice'])]);
+        }
+
+        return back()->with('success', 'Pelaporan faktur pajak project' . ($taxInvoice->nomor_faktur_pajak ? " ({$taxInvoice->nomor_faktur_pajak})" : '') . ' berhasil dicatat.');
+    }
+
+    /**
+     * Perbarui data faktur pajak project (+ opsional ganti/upload e-Faktur Coretax).
+     * Hak Akses: finance.manage | accounting.manage
+     */
+    public function updateProjectTaxInvoice(string $id, Request $request, CoretaxEfakturParserService $parser)
+    {
+        if (!Gate::any(['finance.manage', 'accounting.manage'])) {
+            abort(403);
+        }
+
+        $taxInvoice = ProjectTaxInvoice::findOrFail($id);
+
+        $validated = $request->validate([
+            'tax_direction' => 'nullable|in:KELUARAN,MASUKAN',
+            'faktur_kode_transaksi' => 'nullable|string|max:10',
+            'nomor_faktur_pajak' => 'nullable|string|max:64',
+            'tanggal_faktur' => 'nullable|date',
+            'masa_pajak' => 'nullable|string|max:10',
+            'npwp_lawan_transaksi' => 'nullable|string|max:32',
+            'nama_lawan_transaksi' => 'nullable|string|max:160',
+            'dpp_idr' => 'nullable|numeric|min:0',
+            'dpp_nilai_lain_idr' => 'nullable|numeric|min:0',
+            'ppn_idr' => 'nullable|numeric|min:0',
+            'ppnbm_idr' => 'nullable|numeric|min:0',
+            'reporting_status' => 'nullable|in:DRAFT,READY_UPLOAD,UPLOADED_CORETAX,APPROVED_DJP,REPORTED_SPT,REPLACED',
+            'coretax_reference' => 'nullable|string|max:120',
+            'notes' => 'nullable|string|max:1000',
+            'efaktur_file' => 'nullable|file|mimes:pdf,xml,csv,xlsx,xls,jpg,jpeg,png|max:10240',
+        ]);
+
+        $updates = [];
+        foreach (['tax_direction', 'faktur_kode_transaksi', 'nomor_faktur_pajak', 'masa_pajak', 'npwp_lawan_transaksi', 'nama_lawan_transaksi', 'dpp_idr', 'dpp_nilai_lain_idr', 'ppn_idr', 'ppnbm_idr', 'reporting_status', 'coretax_reference', 'notes'] as $field) {
+            if (array_key_exists($field, $validated) && $validated[$field] !== null) {
+                $updates[$field] = $validated[$field];
+            }
+        }
+        if (!empty($validated['tanggal_faktur'])) {
+            $dt = Carbon::parse($validated['tanggal_faktur']);
+            $updates['tanggal_faktur'] = $dt->toDateString();
+            $updates['tahun_pajak'] = (int) $dt->format('Y');
+            if (empty($updates['masa_pajak'])) {
+                $updates['masa_pajak'] = $dt->format('Y-m');
+            }
+        }
+
+        if ($request->hasFile('efaktur_file')) {
+            $file = $request->file('efaktur_file');
+            $parsedMeta = $parser->parseUploadedFile($file);
+            $dir = 'tax/efaktur/' . ($taxInvoice->shipment_id ?? 'general');
+            $updates['efaktur_file_path'] = $file->store($dir, 'private');
+            $updates['efaktur_file_name'] = $file->getClientOriginalName();
+            $updates['efaktur_mime_type'] = $file->getClientMimeType();
+            $updates['efaktur_file_size_kb'] = (int) max(1, round(($file->getSize() ?: 1024) / 1024));
+            if ($parsedMeta) {
+                $updates['coretax_parsed_meta'] = $parsedMeta;
+            }
+            $nextStatus = $updates['reporting_status'] ?? $taxInvoice->reporting_status;
+            if (in_array($nextStatus, [ProjectTaxInvoice::STATUS_DRAFT, ProjectTaxInvoice::STATUS_READY_UPLOAD], true)) {
+                $updates['reporting_status'] = ProjectTaxInvoice::STATUS_UPLOADED_CORETAX;
+            }
+        }
+
+        if (isset($updates['reporting_status']) && in_array($updates['reporting_status'], [ProjectTaxInvoice::STATUS_REPORTED_SPT, ProjectTaxInvoice::STATUS_APPROVED_DJP], true)) {
+            $updates['reported_at'] = $taxInvoice->reported_at ?? now();
+            $updates['reported_by_user_id'] = $taxInvoice->reported_by_user_id ?? $request->user()?->id;
+        }
+
+        $taxInvoice->update($updates);
+        AuditLog::record('UPDATE_PROJECT_TAX_INVOICE', 'ProjectTaxInvoice', $taxInvoice->id, null, $updates);
+
+        return back()->with('success', 'Data pelaporan faktur pajak berhasil diperbarui.');
+    }
+
+    /**
+     * Upload file e-Faktur dari Coretax (PDF / XML / CSV / XLSX / Image) untuk faktur pajak project tertentu.
+     * Hak Akses: finance.manage | accounting.manage
+     */
+    public function uploadCoretaxEfaktur(string $id, Request $request, CoretaxEfakturParserService $parser)
+    {
+        if (!Gate::any(['finance.manage', 'accounting.manage'])) {
+            abort(403);
+        }
+
+        $taxInvoice = ProjectTaxInvoice::findOrFail($id);
+
+        $validated = $request->validate([
+            'efaktur_file' => 'required|file|mimes:pdf,xml,csv,xlsx,xls,jpg,jpeg,png|max:10240',
+            'nomor_faktur_pajak' => 'nullable|string|max:64',
+            'coretax_reference' => 'nullable|string|max:120',
+            'reporting_status' => 'nullable|in:UPLOADED_CORETAX,APPROVED_DJP,REPORTED_SPT',
+        ]);
+
+        $file = $request->file('efaktur_file');
+        $parsedMeta = $parser->parseUploadedFile($file);
+        $dir = 'tax/efaktur/' . ($taxInvoice->shipment_id ?? 'general');
+        $storedPath = $file->store($dir, 'private');
+
+        $nextStatus = $validated['reporting_status'] ?? (
+            in_array($taxInvoice->reporting_status, [ProjectTaxInvoice::STATUS_REPORTED_SPT, ProjectTaxInvoice::STATUS_APPROVED_DJP], true)
+                ? $taxInvoice->reporting_status
+                : ProjectTaxInvoice::STATUS_UPLOADED_CORETAX
+        );
+
+        $updates = [
+            'efaktur_file_path' => $storedPath,
+            'efaktur_file_name' => $file->getClientOriginalName(),
+            'efaktur_mime_type' => $file->getClientMimeType(),
+            'efaktur_file_size_kb' => (int) max(1, round(($file->getSize() ?: 1024) / 1024)),
+            'coretax_parsed_meta' => $parsedMeta ?: $taxInvoice->coretax_parsed_meta,
+            'reporting_status' => $nextStatus,
+        ];
+
+        $explicitNo = trim((string) ($validated['nomor_faktur_pajak'] ?? ''));
+        if ($explicitNo !== '') {
+            $updates['nomor_faktur_pajak'] = $explicitNo;
+        } elseif (empty($taxInvoice->nomor_faktur_pajak) && !empty($parsedMeta['nomor_faktur_pajak'])) {
+            $updates['nomor_faktur_pajak'] = $parsedMeta['nomor_faktur_pajak'];
+        }
+
+        $explicitRef = trim((string) ($validated['coretax_reference'] ?? ''));
+        if ($explicitRef !== '') {
+            $updates['coretax_reference'] = $explicitRef;
+        } elseif (empty($taxInvoice->coretax_reference) && !empty($parsedMeta['coretax_reference'])) {
+            $updates['coretax_reference'] = $parsedMeta['coretax_reference'];
+        }
+
+        foreach (['npwp_lawan_transaksi', 'nama_lawan_transaksi', 'faktur_kode_transaksi', 'tanggal_faktur', 'masa_pajak', 'tahun_pajak'] as $autoField) {
+            if (empty($taxInvoice->{$autoField}) && !empty($parsedMeta[$autoField])) {
+                $updates[$autoField] = $parsedMeta[$autoField];
+            }
+        }
+        if ((float) $taxInvoice->dpp_idr == 0.0 && !empty($parsedMeta['dpp_idr'])) {
+            $updates['dpp_idr'] = $parsedMeta['dpp_idr'];
+        }
+        if ((float) $taxInvoice->dpp_nilai_lain_idr == 0.0 && !empty($parsedMeta['dpp_nilai_lain_idr'])) {
+            $updates['dpp_nilai_lain_idr'] = $parsedMeta['dpp_nilai_lain_idr'];
+        }
+        if ((float) $taxInvoice->ppn_idr == 0.0 && !empty($parsedMeta['ppn_idr'])) {
+            $updates['ppn_idr'] = $parsedMeta['ppn_idr'];
+        }
+
+        $taxInvoice->update($updates);
+        AuditLog::record('UPLOAD_CORETAX_EFAKTUR', 'ProjectTaxInvoice', $taxInvoice->id, null, [
+            'efaktur_file_name' => $updates['efaktur_file_name'],
+            'nomor_faktur_pajak' => $updates['nomor_faktur_pajak'] ?? $taxInvoice->nomor_faktur_pajak,
+        ]);
+
+        return back()->with('success', "File e-Faktur Coretax ({$file->getClientOriginalName()}) berhasil diunggah dan ditautkan.");
+    }
+
+    /**
+     * Tandai faktur pajak project telah disetujui DJP / dilaporkan pada SPT Masa PPN (Coretax).
+     */
+    public function markProjectTaxReported(string $id, Request $request)
+    {
+        if (!Gate::any(['finance.manage', 'accounting.manage'])) {
+            abort(403);
+        }
+
+        $taxInvoice = ProjectTaxInvoice::findOrFail($id);
+        $validated = $request->validate([
+            'reporting_status' => 'nullable|in:APPROVED_DJP,REPORTED_SPT',
+            'coretax_reference' => 'nullable|string|max:120',
+            'nomor_faktur_pajak' => 'nullable|string|max:64',
+        ]);
+
+        $nextStatus = $validated['reporting_status'] ?? ProjectTaxInvoice::STATUS_REPORTED_SPT;
+        $taxInvoice->update([
+            'reporting_status' => $nextStatus,
+            'reported_at' => now(),
+            'reported_by_user_id' => $request->user()?->id,
+            'coretax_reference' => trim((string) ($validated['coretax_reference'] ?? '')) ?: $taxInvoice->coretax_reference,
+            'nomor_faktur_pajak' => trim((string) ($validated['nomor_faktur_pajak'] ?? '')) ?: $taxInvoice->nomor_faktur_pajak,
+        ]);
+
+        AuditLog::record('REPORT_PROJECT_TAX_INVOICE', 'ProjectTaxInvoice', $taxInvoice->id, null, [
+            'reporting_status' => $nextStatus,
+            'coretax_reference' => $taxInvoice->coretax_reference,
+        ]);
+
+        return back()->with('success', 'Faktur pajak project ditandai telah ' . ProjectTaxInvoice::REPORTING_STATUSES[$nextStatus] . '.');
+    }
+
+    /**
+     * Unduh aman dokumen e-Faktur Coretax yang sudah diunggah.
+     */
+    public function downloadCoretaxEfaktur(string $id)
+    {
+        if (!Gate::any(['finance.view', 'accounting.view'])) {
+            abort(403);
+        }
+
+        $taxInvoice = ProjectTaxInvoice::findOrFail($id);
+        if (!$taxInvoice->efaktur_file_path || !Storage::disk('private')->exists($taxInvoice->efaktur_file_path)) {
+            return back()->with('error', 'File e-Faktur Coretax tidak ditemukan di penyimpanan.');
+        }
+
+        return Storage::disk('private')->download(
+            $taxInvoice->efaktur_file_path,
+            $taxInvoice->efaktur_file_name ?: ('efaktur_' . ($taxInvoice->nomor_faktur_pajak ?: $taxInvoice->id) . '.pdf')
+        );
+    }
+
+    /**
+     * Hapus lunak (soft delete) catatan pelaporan faktur pajak project.
+     */
+    public function destroyProjectTaxInvoice(string $id)
+    {
+        if (!Gate::any(['finance.manage', 'accounting.manage'])) {
+            abort(403);
+        }
+
+        $taxInvoice = ProjectTaxInvoice::findOrFail($id);
+        $taxInvoice->delete();
+        AuditLog::record('SOFT_DELETE_PROJECT_TAX_INVOICE', 'ProjectTaxInvoice', $taxInvoice->id, null, ['status' => 'SOFT_DELETED']);
+
+        return back()->with('success', 'Catatan faktur pajak project dipindahkan ke Recycle Bin.');
     }
 }
