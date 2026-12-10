@@ -20,6 +20,16 @@ trait HandlesBc20WizardTrait
             'header' => [
                 'kode_kantor' => $extracted['kode_kantor'] ?? null,
                 'pelabuhan_bongkar' => $extracted['port_of_discharge_code'] ?? $extracted['port_of_discharge'] ?? null,
+                'kode_jenis_prosedur' => $extracted['kode_jenis_prosedur'] ?? '1',
+                'kode_jenis_impor' => $extracted['kode_jenis_impor'] ?? '1',
+                'kode_cara_bayar' => $extracted['kode_cara_bayar'] ?? '1',
+                'kode_tutup_pu' => $extracted['kode_tutup_pu'] ?? '11',
+                'kode_jenis_nilai' => $extracted['kode_jenis_nilai'] ?? 'NTR',
+                'flag_vd' => $extracted['flag_vd'] ?? 'T',
+                'tariff_scheme' => $extracted['tariff_scheme'] ?? 'MFN_UMUM',
+                'recommended_fasilitas_bm' => $extracted['recommended_fasilitas_bm'] ?? '1',
+                'detected_schema_label' => $extracted['detected_schema_label'] ?? '',
+                'detected_schema_badges' => $extracted['detected_schema_badges'] ?? [],
             ],
             'entitas' => [
                 'supplier_nama' => $extracted['supplier_nama'] ?? ($extracted['exporter_name'] ?? null),
@@ -292,6 +302,30 @@ trait HandlesBc20WizardTrait
         if (!empty($hSync['kode_kantor']) && empty($bc20->kode_kantor)) {
             $payload['kodeKantor'] = (string) $hSync['kode_kantor'];
             $bc20->kode_kantor = (string) $hSync['kode_kantor'];
+        }
+        if (!empty($hSync['kode_jenis_prosedur'])) {
+            $payload['kodeJenisProsedur'] = (string) $hSync['kode_jenis_prosedur'];
+        }
+        if (!empty($hSync['kode_jenis_impor'])) {
+            $payload['kodeJenisImpor'] = (string) $hSync['kode_jenis_impor'];
+        }
+        if (!empty($hSync['kode_cara_bayar'])) {
+            $payload['kodeCaraBayar'] = (string) $hSync['kode_cara_bayar'];
+        }
+        if (!empty($hSync['kode_tutup_pu'])) {
+            $payload['kodeTutupPu'] = (string) $hSync['kode_tutup_pu'];
+        }
+        if (!empty($hSync['kode_jenis_nilai'])) {
+            $payload['kodeJenisNilai'] = (string) $hSync['kode_jenis_nilai'];
+        }
+        if (!empty($hSync['flag_vd'])) {
+            $payload['flagVd'] = (string) $hSync['flag_vd'];
+        }
+        if (!empty($hSync['detected_schema_label'])) {
+            $payload['detectedSchemaLabel'] = (string) $hSync['detected_schema_label'];
+        }
+        if (!empty($hSync['detected_schema_badges']) && is_array($hSync['detected_schema_badges'])) {
+            $payload['detectedSchemaBadges'] = array_values($hSync['detected_schema_badges']);
         }
         $pol = trim((string) ($pSync['pelabuhan_muat'] ?? ''));
         if ($pol !== '') {
@@ -879,8 +913,11 @@ trait HandlesBc20WizardTrait
                 '5' => '5 - TANK',
             ]),
             'jenis_transaksi' => \App\Models\CeisaReference::labeledOptions('jenis_transaksi', [
-                'KMD' => 'KMD - Pembayaran Kemudian',
-                'NTR' => 'NTR - Transaksi Jual Beli',
+                'NTR' => 'NTR - Transaksi Jual Beli Normal',
+                'KMD' => 'KMD - Pembayaran Kemudian (Open Account)',
+                'BTR' => 'BTR - Barter / Imbal Dagang',
+                'KNS' => 'KNS - Konsinyasi',
+                'MKL' => 'MKL - Maklon / Subkontrak / FOC',
                 'FOB' => 'FOB - Transaksi FOB',
                 'LAI' => 'LAI - Transaksi Lainnya',
             ]),
@@ -974,6 +1011,11 @@ trait HandlesBc20WizardTrait
                 'kode_jenis_prosedur' => (string) ($payload['kodeJenisProsedur'] ?? '1'),
                 'kode_jenis_impor' => (string) ($payload['kodeJenisImpor'] ?? '1'),
                 'kode_cara_bayar' => (string) ($payload['kodeCaraBayar'] ?? '1'),
+                'kode_tutup_pu' => (string) ($payload['kodeTutupPu'] ?? '11'),
+                'kode_jenis_nilai' => (string) ($payload['kodeJenisNilai'] ?? 'NTR'),
+                'flag_vd' => (string) ($payload['flagVd'] ?? 'T'),
+                'detected_schema_label' => (string) ($payload['detectedSchemaLabel'] ?? ''),
+                'detected_schema_badges' => is_array($payload['detectedSchemaBadges'] ?? null) ? $payload['detectedSchemaBadges'] : [],
             ],
             'entitas' => [
                 'importir_jenis_identitas' => (string) ($eImp['kodeJenisIdentitas'] ?? '6'),
@@ -1145,7 +1187,7 @@ trait HandlesBc20WizardTrait
             'invoice_no' => $invDoc['nomorDokumen'] ?? ('INV/' . date('Ymd')),
             'invoice_date' => $invDoc['tanggalDokumen'] ?? date('Y-m-d'),
 
-            'kode_tutup_pu' => $p['kode_tutup_pu'] ?? '11',
+            'kode_tutup_pu' => $p['kode_tutup_pu'] ?? ($h['kode_tutup_pu'] ?? '11'),
             'nomor_bc11' => $p['nomor_bc11'] ?? null,
             'tanggal_bc11' => $p['tanggal_bc11'] ?? null,
             'pos_bc11' => $p['pos_bc11'] ?? null,
@@ -1164,7 +1206,7 @@ trait HandlesBc20WizardTrait
 
             'kode_valuta' => $t['kode_valuta'] ?? $bc20->kode_valuta,
             'ndbm_kurs' => (float) ($t['ndbm_kurs'] ?? $bc20->ndbm_kurs),
-            'kode_jenis_nilai' => $t['kode_jenis_nilai'] ?? 'KMD',
+            'kode_jenis_nilai' => $t['kode_jenis_nilai'] ?? ($h['kode_jenis_nilai'] ?? 'NTR'),
             'kode_incoterm' => $t['kode_incoterm'] ?? 'FOB',
             'fob' => (float) ($t['fob'] ?? 0),
             'biaya_tambahan' => (float) ($t['biaya_tambahan'] ?? 0),
@@ -1172,6 +1214,7 @@ trait HandlesBc20WizardTrait
             'freight' => (float) ($t['freight'] ?? 0),
             'kode_asuransi' => $t['kode_asuransi'] ?? 'LN',
             'asuransi' => (float) ($t['asuransi'] ?? 0),
+            'flag_vd' => $h['flag_vd'] ?? ($t['flag_vd'] ?? null),
             'vd' => (float) ($t['vd'] ?? 0),
             'bruto' => (float) ($t['bruto'] ?? 0),
             'netto' => (float) ($t['netto'] ?? 0),

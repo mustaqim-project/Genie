@@ -89,6 +89,18 @@
             font-size: 6.8pt;
             padding: 2.5px 3.5px;
         }
+        .check-box {
+            display: inline-block;
+            width: 11px;
+            height: 11px;
+            border: 1px solid #000;
+            text-align: center;
+            line-height: 10px;
+            font-size: 7.5pt;
+            font-weight: bold;
+            margin-right: 3px;
+            vertical-align: middle;
+        }
         .text-right { text-align: right; }
         .text-center { text-align: center; }
         .font-bold { font-weight: bold; }
@@ -148,9 +160,11 @@
         return $ts ? date('d-m-Y', $ts) : $str;
     };
 
+    $payloadDocsBySeri = $payloadDocsRaw->keyBy(fn ($d) => (int) ($d['seriDokumen'] ?? 0));
+
     // Build unified render items (primary: raw_payload['barang'], fallback: shipment_items)
     $defaultOriginCountry = 'ID';
-    $buildExportRow = static function (int $idx, ?array $pbRow, ?\App\Models\ShipmentItem $si) use ($defaultOriginCountry): array {
+    $buildExportRow = static function (int $idx, ?array $pbRow, ?\App\Models\ShipmentItem $si) use ($defaultOriginCountry, $payloadDocsBySeri): array {
         $seri = (int) ($pbRow['seriBarang'] ?? ($si?->nomor_urut ?? ($idx + 1)));
         $satUnit = strtoupper(trim((string) ($pbRow['kodeSatuanBarang'] ?? ($si?->satuan_barang ?? ($si?->jenis_kemasan ?: 'KGM')))));
         $satQty = (float) ($pbRow['jumlahSatuan'] ?? ($si?->jumlah_satuan ?? ($si?->jumlah_kemasan ?? 1)));
@@ -183,6 +197,32 @@
         $kodeHsRaw = (string) ($pbRow['posTarif'] ?? ($si?->kode_hs ?? ''));
         $kodeHs = str_replace('.', '', trim($kodeHsRaw)) ?: '-';
 
+        // Gabungkan dokumen terkait item dari payload barangDokumen & relasi DB customsDocuments
+        $mergedItemDocs = [];
+        $seenDocKeys = [];
+        foreach (($pbRow['barangDokumen'] ?? []) as $bd) {
+            $sDoc = is_array($bd) ? (int) ($bd['seriDokumen'] ?? 0) : (int) $bd;
+            $docEntry = $sDoc > 0 ? $payloadDocsBySeri->get($sDoc) : null;
+            $kD = trim((string) ($docEntry['kodeDokumen'] ?? ($bd['kodeDokumen'] ?? '')));
+            $nD = trim((string) ($docEntry['nomorDokumen'] ?? ($bd['nomorDokumen'] ?? '')));
+            if ($kD !== '' || $nD !== '') {
+                $key = $kD . '|' . $nD;
+                if (!isset($seenDocKeys[$key])) {
+                    $mergedItemDocs[] = ['kode' => $kD ?: '-', 'nomor' => $nD ?: 'Proses', 'seri' => $sDoc];
+                    $seenDocKeys[$key] = true;
+                }
+            }
+        }
+        foreach (($si?->customsDocuments ?? collect()) as $idoc) {
+            $kD = trim((string) $idoc->kode_dokumen);
+            $nD = trim((string) ($idoc->nomor_dokumen ?: 'Proses'));
+            $key = $kD . '|' . $nD;
+            if (!isset($seenDocKeys[$key])) {
+                $mergedItemDocs[] = ['kode' => $kD, 'nomor' => $nD, 'seri' => null];
+                $seenDocKeys[$key] = true;
+            }
+        }
+
         return [
             'seri' => $seri,
             'kode_hs' => $kodeHs,
@@ -203,7 +243,9 @@
             'km_unit' => $kmUnit,
             'fob' => (float) ($pbRow['fob'] ?? ($pbRow['nilaiBarang'] ?? ($si?->nilai_fob ?? 0))),
             'tarif_bk' => $tarifBk,
-            'lartas_docs' => $si?->customsDocuments ?? collect(),
+            'nilai_sawit' => (float) ($pbRow['nilaiDanaSawit'] ?? 0),
+            'pernyataan_lartas' => strtoupper((string) ($pbRow['pernyataanLartas'] ?? (!empty($si?->has_lartas) ? 'Y' : 'T'))),
+            'linked_docs' => $mergedItemDocs,
         ];
     };
 
@@ -234,20 +276,50 @@
     $kantorPabean = $ceisa?->nama_kantor_pendek ?? ($ceisa?->nama_kantor ?: (config('ceisa.kantor_pabean.' . $kodeKantor) ?? '-'));
     $kodeKantorEkspor = $rawPayload['kodeKantorEkspor'] ?? ($headerPayload['kodeKantorEkspor'] ?? $kodeKantor);
 
-    $jenisEksporMap = ['1' => '1 - Ekspor Biasa', '2' => '2 - Ekspor KITE', '3' => '3 - Ekspor Barang Kiriman', '4' => '4 - Ekspor Khusus'];
-    $kategoriEksporMap = ['1' => '1 - Umum', '2' => '2 - NPE Berkala', '3' => '3 - Konsolidasi'];
-    $caraDagangMap = ['1' => '1 - Biasa / Outright', '2' => '2 - Imbal Dagang', '3' => '3 - Konsinyasi', '9' => '9 - Lainnya'];
-    $caraBayarMap = ['1' => '1 - Advance Payment / Tunai', '2' => '2 - L/C (Letter of Credit)', '3' => '3 - Open Account / Kredit', '9' => '9 - Lainnya'];
+    $jenisEksporMap = [
+        '1' => '1 - Ekspor Biasa',
+        '2' => '2 - Ekspor Terikat Fasilitas (KITE/KB)',
+        '3' => '3 - Ekspor Kembali (Re-Ekspor)',
+        '4' => '4 - Ekspor Komoditas Khusus',
+    ];
+    $kategoriEksporMap = [
+        '1' => '1 - Umum (General Cargo)',
+        '2' => '2 - Barang Curah / Bea Keluar',
+        '3' => '3 - Minyak & Gas (Migas)',
+        '4' => '4 - Perikanan & Pertanian',
+    ];
+    $caraDagangMap = [
+        '1' => '1 - Biasa / Normal',
+        '2' => '2 - Imbal Dagang (Barter)',
+        '3' => '3 - Konsinyasi',
+        '4' => '4 - Maklon / Subkontrak',
+        '9' => '9 - Lainnya',
+    ];
+    $caraBayarMap = [
+        '1' => '1 - Open Account / Biasa',
+        '2' => '2 - Letter of Credit (L/C)',
+        '3' => '3 - Advance Payment (T/T)',
+        '4' => '4 - Collection (D/P - D/A)',
+        '9' => '9 - Lainnya',
+    ];
 
     $jenisEksporCode = (string) ($rawPayload['kodeJenisEkspor'] ?? ($headerPayload['kodeJenisEkspor'] ?? '1'));
     $kategoriEksporCode = (string) ($rawPayload['kodeKategoriEkspor'] ?? ($headerPayload['kodeKategoriEkspor'] ?? '1'));
     $caraDagangCode = (string) ($rawPayload['kodeCaraDagang'] ?? ($headerPayload['kodeCaraDagang'] ?? '1'));
     $caraBayarCode = (string) ($rawPayload['kodeCaraBayar'] ?? ($headerPayload['kodeCaraBayar'] ?? '1'));
 
+    $flagCurahCode = (string) ($rawPayload['flagCurah'] ?? '2');
+    $flagMigasCode = (string) ($rawPayload['flagMigas'] ?? '2');
+    $flagBarkirCode = strtoupper((string) ($rawPayload['flagBarkir'] ?? 'T'));
+    $flagCurahLabel = $flagCurahCode === '1' ? '1 - Ya (Curah)' : '2 - Tidak (Non-Curah)';
+    $flagMigasLabel = $flagMigasCode === '1' ? '1 - Ya (Migas)' : '2 - Tidak (Non-Migas)';
+    $flagBarkirLabel = $flagBarkirCode === 'Y' ? 'Y - Ya (Barang Kiriman)' : 'T - Tidak';
+
     $jenisEksporLabel = $jenisEksporMap[$jenisEksporCode] ?? $jenisEksporCode;
     $kategoriEksporLabel = $kategoriEksporMap[$kategoriEksporCode] ?? $kategoriEksporCode;
     $caraDagangLabel = $caraDagangMap[$caraDagangCode] ?? $caraDagangCode;
     $caraBayarLabel = $caraBayarMap[$caraBayarCode] ?? $caraBayarCode;
+    $eksportirStatus = strtoupper(trim((string) ($eksportirEntitas['kodeStatus'] ?? 'LAINNYA'))) ?: 'LAINNYA';
 
     // Entitas dinamis
     $eksportirNama = $eksportirEntitas['namaEntitas'] ?? ($ceisa?->nama_perusahaan_lokal ?: ($client?->name ?? config('ceisa.company.name', '-')));
@@ -345,14 +417,22 @@
         }
     }
 
+    $kontainerRowsPre = collect($rawPayload['kontainer'] ?? []);
+    $kontainerListArr = $kontainerRowsPre->values()->all();
+    $hasContainerSheet = count($kontainerListArr) > 2;
+    $containerChunks = $hasContainerSheet ? array_chunk($kontainerListArr, 30) : [];
+    $totalContainerPages = count($containerChunks);
+
     $hasAttachmentSheet = count($attachmentRows) > 6;
     $attachmentChunks = $hasAttachmentSheet ? array_chunk($attachmentRows, 24) : [];
-    $totalPages = 1 + $totalItemSheets + count($attachmentChunks);
+    $totalPages = 1 + $totalItemSheets + $totalContainerPages + count($attachmentChunks);
 
     // Transaksi, Valuta, Bank Devisa DHE & Berat Header
     $valuta = strtoupper(trim((string) ($rawPayload['kodeValuta'] ?? ($ceisa?->kode_valuta ?: ($shipment->kode_valuta ?: 'USD')))));
     $kursNdbm = (float) ($rawPayload['ndpbm'] ?? ($ceisa?->ndbm_kurs ?: ($shipment->ndbm_kurs ?? 0)));
     $incoterm = strtoupper(trim((string) ($rawPayload['kodeIncoterm'] ?? ($headerPayload['kodeIncoterm'] ?? 'FOB'))));
+    $kodeAsuransiPeb = strtoupper(trim((string) ($rawPayload['kodeAsuransi'] ?? 'LN'))) ?: 'LN';
+    $nilaiMaklonValuta = (float) ($rawPayload['nilaiMaklon'] ?? ($headerPayload['nilaiMaklon'] ?? 0));
 
     $itemsSumFob = (float) $renderItems->sum('fob');
     $fobValuta = isset($rawPayload['fob']) && is_numeric($rawPayload['fob']) && (float) $rawPayload['fob'] > 0
@@ -463,17 +543,17 @@
             </tr>
         </table>
 
-        <!-- Kotak Header Kantor, Pengajuan & Jenis Ekspor -->
+        <!-- Kotak Header Kantor, Pengajuan & Skema Ekspor Resmi BC 3.0 -->
         <table class="border-all" style="margin-bottom: 3px;">
             <tr>
-                <td style="width: 18%; white-space: nowrap;" class="font-bold">Kantor Pabean Pemuatan</td>
+                <td style="width: 20%; white-space: nowrap;" class="font-bold">A. KANTOR PABEAN MUAT</td>
                 <td style="width: 2%; text-align: center;">:</td>
-                <td style="width: 38%;">{{ $kantorPabean }} ({{ $kodeKantor }})</td>
-                <td style="width: 18%;" class="border-l font-bold">Kantor Ekspor</td>
+                <td style="width: 36%;">{{ $kantorPabean }} ({{ $kodeKantor }})</td>
+                <td style="width: 18%;" class="border-l font-bold">Kantor Pabean Ekspor</td>
                 <td style="width: 24%; text-align: right;">: {{ $kodeKantorEkspor }} &nbsp;|&nbsp; Hal. 1 dari {{ $totalPages }}</td>
             </tr>
             <tr class="border-t">
-                <td class="font-bold">Nomor Pengajuan</td>
+                <td class="font-bold">Nomor Pengajuan (Aju)</td>
                 <td class="text-center">:</td>
                 <td class="font-bold mono">{{ $nomorAju }}</td>
                 <td class="border-l font-bold">Tanggal Pengajuan</td>
@@ -490,12 +570,32 @@
                 <td colspan="5" style="padding: 0;">
                     <table>
                         <tr>
-                            <td style="width: 25%;" class="border-r"><strong>Jenis Ekspor:</strong><br>{{ $jenisEksporLabel }}</td>
-                            <td style="width: 25%;" class="border-r"><strong>Kategori Ekspor:</strong><br>{{ $kategoriEksporLabel }}</td>
-                            <td style="width: 25%;" class="border-r"><strong>Cara Dagang:</strong><br>{{ $caraDagangLabel }}</td>
-                            <td style="width: 25%;"><strong>Cara Pembayaran:</strong><br>{{ $caraBayarLabel }}</td>
+                            <td style="width: 25%;" class="border-r">
+                                <span class="check-box">{{ $jenisEksporCode }}</span><strong>B. JENIS EKSPOR:</strong><br>
+                                <span style="font-size: 6.4pt;">{{ $jenisEksporLabel }}</span>
+                            </td>
+                            <td style="width: 25%;" class="border-r">
+                                <span class="check-box">{{ $kategoriEksporCode }}</span><strong>C. KATEGORI EKSPOR:</strong><br>
+                                <span style="font-size: 6.4pt;">{{ $kategoriEksporLabel }}</span>
+                            </td>
+                            <td style="width: 25%;" class="border-r">
+                                <span class="check-box">{{ $caraDagangCode }}</span><strong>D. CARA PERDAGANGAN:</strong><br>
+                                <span style="font-size: 6.4pt;">{{ $caraDagangLabel }}</span>
+                            </td>
+                            <td style="width: 25%;">
+                                <span class="check-box">{{ $caraBayarCode }}</span><strong>E. CARA PEMBAYARAN:</strong><br>
+                                <span style="font-size: 6.4pt;">{{ $caraBayarLabel }}</span>
+                            </td>
                         </tr>
                     </table>
+                </td>
+            </tr>
+            <tr class="border-t" style="background: #f9fafb;">
+                <td colspan="5" style="font-size: 6.5pt; padding: 2px 4px;">
+                    <strong>Flag Skema CEISA 4.0:</strong> &nbsp;
+                    Curah: <strong>{{ $flagCurahLabel }}</strong> &nbsp;|&nbsp;
+                    Migas: <strong>{{ $flagMigasLabel }}</strong> &nbsp;|&nbsp;
+                    Barang Kiriman: <strong>{{ $flagBarkirLabel }}</strong>
                 </td>
             </tr>
         </table>
@@ -503,32 +603,32 @@
         <!-- A. ENTITAS EKSPOR -->
         <table class="border-all" style="margin-bottom: 3px;">
             <tr>
-                <td colspan="2" class="section-band">A. DATA ENTITAS KEPABEANAN</td>
+                <td colspan="2" class="section-band">H. DATA PEMBERITAHUAN — ENTITAS KEPABEANAN (1–11)</td>
             </tr>
             <tr>
                 <td style="width: 50%;" class="border-r">
-                    <strong>1. EKSPORTIR :</strong><br>
-                    <strong>NPWP / Identitas :</strong> <span class="mono">{{ $eksportirNpwp }}</span> &nbsp;|&nbsp; <strong>NIB :</strong> <span class="mono">{{ $eksportirNib }}</span><br>
-                    <strong>Nama :</strong> {{ $eksportirNama }}<br>
+                    <strong>1. EKSPORTIR (Identitas / Nama / Alamat / Status) :</strong><br>
+                    <strong>2. NPWP / NITKU :</strong> <span class="mono">{{ $eksportirNpwp }}</span> &nbsp;|&nbsp; <strong>3. NIB :</strong> <span class="mono">{{ $eksportirNib }}</span><br>
+                    <strong>4. Nama &amp; Status :</strong> {{ $eksportirNama }} <span style="font-size: 6.4pt;">({{ $eksportirStatus }})</span><br>
                     <strong>Alamat :</strong> {{ $eksportirAlamat }}
                 </td>
                 <td style="width: 50%;">
-                    <strong>2. PEMBELI (BUYER) / PENERIMA (CONSIGNEE) LUAR NEGERI :</strong><br>
-                    <strong>Buyer :</strong> {{ $buyerNama }} ({{ $buyerNegara }})<br>
-                    <strong>Alamat :</strong> {{ $buyerAlamat }}<br>
+                    <strong>5. PENERIMA (CONSIGNEE) &amp; 7. PEMBELI (BUYER) LUAR NEGERI :</strong><br>
+                    <strong>Pembeli (Buyer) :</strong> {{ $buyerNama }} ({{ $buyerNegara }})<br>
+                    <strong>6/8. Alamat :</strong> {{ $buyerAlamat }}<br>
                     @if($consigneeNama !== $buyerNama && $consigneeNama !== '-')
-                        <strong>Consignee :</strong> {{ $consigneeNama }} ({{ $consigneeNegara }})
+                        <strong>Penerima (Consignee) :</strong> {{ $consigneeNama }} ({{ $consigneeNegara }})
                     @endif
                 </td>
             </tr>
             <tr class="border-t">
                 <td class="border-r">
-                    <strong>3. PEMILIK BARANG :</strong><br>
+                    <strong>9. PEMILIK BARANG :</strong><br>
                     <strong>NPWP :</strong> <span class="mono">{{ $pemilikNpwp }}</span> &nbsp;|&nbsp; <strong>Nama :</strong> {{ $pemilikNama }}<br>
                     <strong>Alamat :</strong> {{ $pemilikAlamat }}
                 </td>
                 <td>
-                    <strong>4. PPJK (KUASA PENGURUSAN PABEAN) :</strong><br>
+                    <strong>10–11. PPJK (KUASA PENGURUSAN PABEAN) :</strong><br>
                     <strong>NPWP :</strong> <span class="mono">{{ $ppjkNpwp }}</span> &nbsp;|&nbsp; <strong>Nama :</strong> {{ $ppjkNama }}<br>
                     <strong>Alamat :</strong> {{ $ppjkAlamat }}
                 </td>
@@ -538,25 +638,25 @@
         <!-- B. PENGANGKUTAN, PELABUHAN & KESIAPAN BARANG (PKB) -->
         <table class="border-all" style="margin-bottom: 3px;">
             <tr>
-                <td colspan="4" class="section-band">B. DATA PENGANGKUTAN, PELABUHAN &amp; KESIAPAN PEMERIKSAAN BARANG (PKB)</td>
+                <td colspan="4" class="section-band">DATA PENGANGKUTAN, PELABUHAN &amp; KESIAPAN PEMERIKSAAN BARANG (12–24)</td>
             </tr>
             <tr>
-                <td style="width: 24%;" class="border-r"><strong>Cara Pengangkutan:</strong><br>{{ $caraAngkutLabel }}</td>
-                <td style="width: 34%;" class="border-r"><strong>Nama Sarana Pengangkut:</strong><br>{{ $vesselName }}</td>
-                <td style="width: 22%;" class="border-r"><strong>No. Voyage / Flight:</strong><br><span class="mono">{{ $voyageNo }}</span></td>
-                <td style="width: 20%;"><strong>Bendera &amp; ETD:</strong><br>{{ $vesselFlag }} &nbsp;|&nbsp; {{ $etdDate }}</td>
+                <td style="width: 24%;" class="border-r"><strong>12. Cara Pengangkutan:</strong><br>{{ $caraAngkutLabel }}</td>
+                <td style="width: 34%;" class="border-r"><strong>13. Nama Sarana Pengangkut:</strong><br>{{ $vesselName }}</td>
+                <td style="width: 22%;" class="border-r"><strong>14. No. Voyage / Flight:</strong><br><span class="mono">{{ $voyageNo }}</span></td>
+                <td style="width: 20%;"><strong>15. Bendera &amp; Tgl Ekspor:</strong><br>{{ $vesselFlag }} &nbsp;|&nbsp; {{ $etdDate }}</td>
             </tr>
             <tr class="border-t">
-                <td class="border-r"><strong>Pelabuhan Muat Asal:</strong><br>{{ $pelMuat }}</td>
-                <td class="border-r"><strong>Pelabuhan Ekspor:</strong><br>{{ $pelEkspor }}</td>
-                <td class="border-r"><strong>Pelabuhan Bongkar:</strong><br>{{ $pelBongkar }}</td>
-                <td><strong>Tujuan &amp; Negara:</strong><br>{{ $pelTujuan }} ({{ $buyerNegara }})</td>
+                <td class="border-r"><strong>16. Pelabuhan Muat Asal:</strong><br>{{ $pelMuat }}</td>
+                <td class="border-r"><strong>17. Pelabuhan Muat Ekspor:</strong><br>{{ $pelEkspor }}</td>
+                <td class="border-r"><strong>18. Pelabuhan Bongkar:</strong><br>{{ $pelBongkar }}</td>
+                <td><strong>19. Pelabuhan &amp; Negara Tujuan:</strong><br>{{ $pelTujuan }} ({{ $buyerNegara }})</td>
             </tr>
             <tr class="border-t">
-                <td class="border-r"><strong>Kode TPS / CY:</strong><br>{{ $kodeTps }}</td>
-                <td class="border-r"><strong>Lokasi Siap Periksa (PKB):</strong><br>{{ $lokasiPkb }}</td>
-                <td class="border-r"><strong>Tanggal Periksa (PKB):</strong><br>{{ $tglPkb }}</td>
-                <td><strong>PIC / Telp PKB:</strong><br>{{ $picPkb }} ({{ $telpPkb }})</td>
+                <td class="border-r"><strong>20. Tempat Penimbunan (TPS):</strong><br>{{ $kodeTps }}</td>
+                <td class="border-r"><strong>21. Lokasi Siap Periksa (PKB):</strong><br>{{ $lokasiPkb }}</td>
+                <td class="border-r"><strong>22. Tanggal Periksa (PKB):</strong><br>{{ $tglPkb }}</td>
+                <td><strong>23–24. PIC / Telp PKB:</strong><br>{{ $picPkb }} ({{ $telpPkb }})</td>
             </tr>
         </table>
 
@@ -566,7 +666,7 @@
                 <td style="width: 52%; padding: 0;" class="border-r">
                     <table>
                         <tr>
-                            <td colspan="3" class="section-band" style="border-top: none;">C. DOKUMEN PELENGKAP PABEAN</td>
+                            <td colspan="3" class="section-band" style="border-top: none;">DOKUMEN PELENGKAP PABEAN (25–27)</td>
                         </tr>
                         <tr style="background: #f9fafb; font-size: 6.5pt;">
                             <th style="width: 14%; text-align: center;" class="border-r border-b">Kode</th>
@@ -596,23 +696,28 @@
                 <td style="width: 48%; padding: 0;">
                     <table>
                         <tr>
-                            <td colspan="2" class="section-band" style="border-top: none;">D. TRANSAKSI EKSPOR &amp; BANK DEVISA (DHE)</td>
+                            <td colspan="2" class="section-band" style="border-top: none;">TRANSAKSI EKSPOR &amp; BANK DEVISA / DHE (28–34)</td>
                         </tr>
                         <tr class="border-b">
-                            <td style="width: 50%;" class="border-r"><strong>Valuta / Incoterm:</strong><br>{{ $valuta }} / {{ $incoterm }}</td>
-                            <td style="width: 50%;" class="text-right"><strong>Kurs NDPBM:</strong><br>Rp {{ number_format($kursNdbm, 2) }}</td>
+                            <td style="width: 50%;" class="border-r"><strong>28. Valuta / Incoterm:</strong><br>{{ $valuta }} / {{ $incoterm }}</td>
+                            <td style="width: 50%;" class="text-right"><strong>29. Kurs NDPBM:</strong><br>Rp {{ number_format($kursNdbm, 2) }}</td>
                         </tr>
                         <tr class="border-b">
-                            <td class="border-r"><strong>Nilai FOB ({{ $valuta }}):</strong><br><span class="font-bold">{{ number_format($fobValuta, 2) }}</span></td>
+                            <td class="border-r"><strong>30. Nilai FOB ({{ $valuta }}):</strong><br><span class="font-bold">{{ number_format($fobValuta, 2) }}</span></td>
                             <td class="text-right"><strong>Nilai FOB (IDR):</strong><br><span class="font-bold">Rp {{ number_format($fobRupiah, 0, ',', '.') }}</span></td>
                         </tr>
                         <tr class="border-b">
-                            <td class="border-r"><strong>Freight:</strong> {{ number_format($freightValuta, 2) }}</td>
-                            <td class="text-right"><strong>Asuransi:</strong> {{ number_format($asuransiValuta, 2) }}</td>
+                            <td class="border-r"><strong>31. Freight:</strong> {{ number_format($freightValuta, 2) }}</td>
+                            <td class="text-right"><strong>32. Asuransi ({{ $kodeAsuransiPeb }}):</strong> {{ number_format($asuransiValuta, 2) }}</td>
                         </tr>
+                        @if($nilaiMaklonValuta > 0)
+                            <tr class="border-b">
+                                <td colspan="2"><strong>33. Nilai Jasa Maklon ({{ $valuta }}):</strong> <span class="font-bold">{{ number_format($nilaiMaklonValuta, 2) }}</span></td>
+                            </tr>
+                        @endif
                         <tr>
                             <td colspan="2">
-                                <strong>Bank Devisa Hasil Ekspor (DHE):</strong><br>
+                                <strong>34. Bank Devisa Hasil Ekspor (DHE):</strong><br>
                                 {{ $bankKode }} - {{ $bankNama }}
                             </td>
                         </tr>
@@ -621,23 +726,27 @@
             </tr>
         </table>
 
-        <!-- PETI KEMAS, KEMASAN & BERAT HEADER -->
+        <!-- PETI KEMAS, KEMASAN & BERAT HEADER (35 - 38) -->
         <table class="border-all" style="margin-bottom: 3px;">
             <tr>
                 <td style="width: 34%;" class="border-r">
-                    <strong>Nomor, Ukuran &amp; Tipe Peti Kemas:</strong><br>
-                    <span class="font-bold">{{ $kontainerText }}</span>
+                    <strong>35. Nomor, Ukuran &amp; Tipe Peti Kemas:</strong><br>
+                    @if($hasContainerSheet)
+                        <span class="font-bold">{{ count($kontainerListArr) }} Peti Kemas — Lihat Lembar Lanjutan Peti Kemas</span>
+                    @else
+                        <span class="font-bold">{{ $kontainerText }}</span>
+                    @endif
                 </td>
                 <td style="width: 32%;" class="border-r">
-                    <strong>Jumlah, Jenis &amp; Merek Kemasan:</strong><br>
+                    <strong>36. Jumlah, Jenis &amp; Merek Kemasan:</strong><br>
                     <span class="font-bold">{{ $kemasanDisplay }}</span>
                 </td>
                 <td style="width: 17%;" class="border-r">
-                    <strong>Berat Kotor (Kg):</strong><br>
+                    <strong>37. Berat Kotor (Kg):</strong><br>
                     <span class="font-bold">{{ number_format($headerBruto, 4) }} Kg</span>
                 </td>
                 <td style="width: 17%;">
-                    <strong>Berat Bersih (Kg):</strong><br>
+                    <strong>38. Berat Bersih (Kg):</strong><br>
                     <span class="font-bold">{{ number_format($headerNetto, 4) }} Kg</span>
                 </td>
             </tr>
@@ -675,11 +784,11 @@
                             <span style="font-size: 6.3pt; color: #333;">
                                 Merk: {{ $r['merk'] }}, Tipe: {{ $r['tipe'] }}, Ukuran: {{ $r['ukuran'] }}, Spek: {{ $r['spesifikasi'] }}
                             </span>
-                            @if($r['lartas_docs']->isNotEmpty())
+                            @if(!empty($r['linked_docs']))
                                 <div style="font-size: 6.3pt; color: #1e3a8a; margin-top: 2px;">
-                                    <strong>Lampiran Izin:</strong>
-                                    @foreach($r['lartas_docs'] as $idoc)
-                                        [{{ $idoc->kode_dokumen }}] {{ $idoc->nomor_dokumen ?: 'Proses' }}@if(!$loop->last), @endif
+                                    <strong>Lampiran Izin / Dok. Barang:</strong>
+                                    @foreach($r['linked_docs'] as $idoc)
+                                        [{{ $idoc['kode'] }}] {{ $idoc['nomor'] }}@if(!$loop->last), @endif
                                     @endforeach
                                 </div>
                             @endif
@@ -734,20 +843,36 @@
             </tr>
         </table>
 
-        <!-- G. PERNYATAAN & PENGESAHAN -->
-        <table class="border-all">
+        <!-- G. PERNYATAAN EKSPORTIR & CATATAN BEA CUKAI -->
+        <table class="border-all" style="margin-bottom: 3px;">
             <tr>
-                <td colspan="2" class="section-band">G. PERNYATAAN &amp; PENGESAHAN EKSPORTIR / PPJK</td>
+                <td style="width: 56%;" class="section-band border-r">F. PERNYATAAN EKSPORTIR / PPJK</td>
+                <td style="width: 44%;" class="section-band">G. CATATAN PEJABAT BEA CUKAI / NPE</td>
             </tr>
             <tr>
-                <td style="width: 55%;" class="border-r">
-                    Dengan ini saya menyatakan bertanggung jawab atas kebenaran hal-hal yang diberitahukan dalam dokumen Pemberitahuan Ekspor Barang (PEB) ini sesuai ketentuan kepabeanan yang berlaku.
+                <td class="border-r">
+                    <div style="font-size: 6.6pt; line-height: 1.2;">
+                        Dengan ini saya menyatakan bertanggung jawab atas kebenaran hal-hal yang diberitahukan dalam dokumen Pemberitahuan Ekspor Barang (PEB) ini serta keabsahan dokumen pelengkap pabean sesuai ketentuan kepabeanan yang berlaku.
+                    </div>
+                    <div style="margin-top: 8px; text-align: center;">
+                        {{ $kotaTtd }}, {{ $tglTtd }}<br>
+                        <strong>{{ $jabatanTtd }}</strong><br><br><br>
+                        <strong>( {{ $namaTtd }} )</strong>
+                    </div>
                 </td>
-                <td style="width: 45%;" class="text-center">
-                    {{ $kotaTtd }}, {{ $tglTtd }}<br>
-                    <strong>{{ $jabatanTtd }}</strong><br><br><br>
-                    <strong>( {{ $namaTtd }} )</strong>
+                <td>
+                    Status Dokumen: <strong>{{ $ceisa?->status ?? 'DRAFT' }}</strong><br>
+                    No. Pendaftaran / NPE: <strong>{{ $nomorDaftar }}</strong><br>
+                    Tanggal NPE: <strong>{{ $tglDaftar }}</strong><br>
+                    <span style="font-size: 6.4pt; color: #444;">{{ $ceisa?->status_description ?: 'Dokumen pemberitahuan ekspor terintegrasi CEISA 4.0.' }}</span>
                 </td>
+            </tr>
+        </table>
+
+        <table class="inner-table" style="margin-top: 2px; font-size: 6.5pt; color: #444;">
+            <tr>
+                <td style="width: 70%;">Rangkap ke-1 / 2 / 3 : Eksportir / Kantor Pabean / BPS / BI</td>
+                <td style="width: 30%; text-align: right;">BC 3.0 - CEISA 4.0 DJBC</td>
             </tr>
         </table>
     </div>
@@ -810,11 +935,11 @@
                                     <span style="font-size: 6.3pt; color: #333;">
                                         Merk: {{ $r['merk'] }}, Tipe: {{ $r['tipe'] }}, Ukuran: {{ $r['ukuran'] }}, Spek: {{ $r['spesifikasi'] }}
                                     </span>
-                                    @if($r['lartas_docs']->isNotEmpty())
+                                    @if(!empty($r['linked_docs']))
                                         <div style="font-size: 6.3pt; color: #1e3a8a; margin-top: 2px;">
-                                            <strong>Lampiran Izin:</strong>
-                                            @foreach($r['lartas_docs'] as $idoc)
-                                                [{{ $idoc->kode_dokumen }}] {{ $idoc->nomor_dokumen ?: 'Proses' }}@if(!$loop->last), @endif
+                                            <strong>Lampiran Izin / Dok. Barang:</strong>
+                                            @foreach($r['linked_docs'] as $idoc)
+                                                [{{ $idoc['kode'] }}] {{ $idoc['nomor'] }}@if(!$loop->last), @endif
                                             @endforeach
                                         </div>
                                     @endif
@@ -852,11 +977,88 @@
     @endif
 
     <!-- ======================================================== -->
+    <!-- LEMBAR LANJUTAN PETI KEMAS (JIKA KONTAINER > 2)          -->
+    <!-- ======================================================== -->
+    @if($hasContainerSheet)
+        @foreach($containerChunks as $contIdx => $contChunk)
+            @php $contPageNumber = 1 + $totalItemSheets + 1 + $contIdx; @endphp
+            <div class="page page-break">
+                <table class="inner-table" style="margin-bottom: 2px;">
+                    <tr>
+                        <td style="width: 18%;"></td>
+                        <td style="width: 64%; text-align: center;">
+                            <div style="font-size: 7.5pt; font-weight: bold;">LEMBAR LANJUTAN PETI KEMAS</div>
+                            <div class="header-title" style="margin-bottom: 0;">PEMBERITAHUAN EKSPOR BARANG (PEB)</div>
+                        </td>
+                        <td style="width: 18%; text-align: right;">
+                            <span class="doc-type-badge">BC 3.0</span>
+                        </td>
+                    </tr>
+                </table>
+
+                <table class="border-all" style="margin-bottom: 4px;">
+                    <tr>
+                        <td style="width: 18%;" class="font-bold">Kantor Pabean</td>
+                        <td style="width: 2%;" class="text-center">:</td>
+                        <td style="width: 38%;">{{ $kantorPabean }} ({{ $kodeKantor }})</td>
+                        <td style="width: 17%;" class="border-l font-bold">Nomor Aju</td>
+                        <td style="width: 25%; text-align: right;" class="mono">{{ $nomorAju }}</td>
+                    </tr>
+                    <tr class="border-t">
+                        <td class="font-bold">No. Pendaftaran / NPE</td>
+                        <td class="text-center">:</td>
+                        <td>{{ $nomorDaftar }} ({{ $tglDaftar }})</td>
+                        <td class="border-l font-bold">Halaman</td>
+                        <td class="text-right">Halaman ke-{{ $contPageNumber }} dari {{ $totalPages }}</td>
+                    </tr>
+                </table>
+
+                <table class="table-items">
+                    <thead>
+                        <tr>
+                            <th style="width: 8%; text-align: center;">No.</th>
+                            <th style="width: 34%;">Nomor Peti Kemas</th>
+                            <th style="width: 18%; text-align: center;">Ukuran</th>
+                            <th style="width: 20%; text-align: center;">Jenis Muatan</th>
+                            <th style="width: 20%; text-align: center;">Tipe Kontainer</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach($contChunk as $cRow)
+                            @php
+                                $cNum = trim((string) ($cRow['nomorKontainer'] ?? ($cRow['nomor'] ?? '-')));
+                                $cUk = trim((string) ($cRow['kodeUkuranKontainer'] ?? ($cRow['ukuran'] ?? '40')));
+                                $cJn = strtoupper(trim((string) ($cRow['kodeJenisKontainer'] ?? ($cRow['jenis'] ?? '8'))));
+                                $cTp = trim((string) ($cRow['kodeTipeKontainer'] ?? ($cRow['tipe'] ?? '1')));
+                                $cJnText = match ($cJn) { '7', 'L', 'LCL' => '7 - LCL', '4', 'EMPTY' => '4 - EMPTY', default => '8 - FCL' };
+                                $cTpText = match ($cTp) { '2', '4', 'RF' => '2 - REEFER', '3', 'OT' => '3 - OPEN TOP', '4', 'FR' => '4 - FLAT RACK', '5', 'TK' => '5 - TANK', default => '1 - GENERAL / DRY' };
+                            @endphp
+                            <tr>
+                                <td class="text-center">{{ $cRow['seriKontainer'] ?? (($contIdx * 30) + $loop->iteration) }}</td>
+                                <td class="font-bold mono">{{ $cNum }}</td>
+                                <td class="text-center">{{ $cUk }} Feet</td>
+                                <td class="text-center">{{ $cJnText }}</td>
+                                <td class="text-center">{{ $cTpText }}</td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+
+                <div style="margin-top: 20px; text-align: right; font-size: 7pt; padding-right: 20px;">
+                    {{ $kotaTtd }}, {{ $tglTtd }}<br>
+                    {{ $jabatanTtd }}<br><br><br>
+                    <strong>{{ $namaTtd }}</strong>
+                </div>
+            </div>
+        @endforeach
+    @endif
+
+    <!-- ======================================================== -->
     <!-- LEMBAR LANJUTAN DOKUMEN PELENGKAP (JIKA > 6 DOKUMEN)     -->
     <!-- ======================================================== -->
     @if($hasAttachmentSheet)
         @foreach($attachmentChunks as $attPageIdx => $attChunk)
-            @php $attPageNumber = 1 + $totalItemSheets + 1 + $attPageIdx; @endphp
+            @php $attPageNumber = 1 + $totalItemSheets + $totalContainerPages + 1 + $attPageIdx; @endphp
             <div class="page page-break">
                 <table class="inner-table" style="margin-bottom: 2px;">
                     <tr>

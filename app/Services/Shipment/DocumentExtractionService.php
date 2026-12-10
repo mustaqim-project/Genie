@@ -741,6 +741,20 @@ class DocumentExtractionService
         $integratedFields['detected_ska_codes'] = array_values(array_unique($integratedFields['detected_ska_codes']));
         $integratedFields['item_spec_notes'] = Str::limit(implode('; ', array_values(array_unique($specNotes))), 240, '');
 
+        $detectedSchema = $classifier->detectDeclarationSchema($detectedSupportingDocs, $rawTextCombined, $isExport, [
+            'origin_country' => $exporterData['country'] ?? null,
+            'incoterm' => $commercialData['incoterm'] ?? null,
+            'jenis_kemasan' => $packageData['jenis_kemasan'] ?? null,
+            'cara_angkut' => $caraAngkut,
+            'items' => $cargoItems,
+            'existing_fields' => [
+                'kode_cara_bayar' => $integratedFields['kode_cara_bayar'] ?? null,
+                'kode_jenis_ekspor' => $integratedFields['kode_jenis_ekspor'] ?? null,
+                'flag_migas' => $integratedFields['flag_migas'] ?? null,
+                'kode_asuransi' => $integratedFields['kode_asuransi'] ?? null,
+            ],
+        ]);
+
         $extractionMode = $aiUsed ? 'AI_HYBRID' : 'RULE_ENGINE_NO_AI';
 
         $pelabuhanOptsAll = CeisaReference::options('pelabuhan');
@@ -840,9 +854,23 @@ class DocumentExtractionService
             'master_bl_number' => $integratedFields['master_bl_number'],
             'master_bl_date' => $integratedFields['master_bl_date'],
             'kode_asuransi' => $integratedFields['kode_asuransi'],
-            'kode_cara_bayar' => $integratedFields['kode_cara_bayar'],
-            'kode_jenis_ekspor' => $integratedFields['kode_jenis_ekspor'],
-            'flag_migas' => $integratedFields['flag_migas'],
+            'kode_cara_bayar' => $detectedSchema['kode_cara_bayar'] ?? $integratedFields['kode_cara_bayar'],
+            'kode_jenis_prosedur' => !$isExport ? ($detectedSchema['kode_jenis_prosedur'] ?? '1') : null,
+            'kode_jenis_impor' => !$isExport ? ($detectedSchema['kode_jenis_impor'] ?? '1') : null,
+            'kode_tutup_pu' => !$isExport ? ($detectedSchema['kode_tutup_pu'] ?? '11') : null,
+            'kode_jenis_nilai' => !$isExport ? ($detectedSchema['kode_jenis_nilai'] ?? 'NTR') : null,
+            'flag_vd' => !$isExport ? ($detectedSchema['flag_vd'] ?? 'T') : null,
+            'tariff_scheme' => !$isExport ? ($detectedSchema['tariff_scheme'] ?? 'MFN_UMUM') : null,
+            'recommended_fasilitas_bm' => !$isExport ? ($detectedSchema['recommended_fasilitas_bm'] ?? '1') : null,
+            'kode_jenis_ekspor' => $isExport ? ($detectedSchema['kode_jenis_ekspor'] ?? ($integratedFields['kode_jenis_ekspor'] ?? '1')) : null,
+            'kode_kategori_ekspor' => $isExport ? ($detectedSchema['kode_kategori_ekspor'] ?? '1') : null,
+            'kode_cara_dagang' => $isExport ? ($detectedSchema['kode_cara_dagang'] ?? '1') : null,
+            'flag_curah' => $isExport ? ($detectedSchema['flag_curah'] ?? '2') : null,
+            'flag_migas' => $isExport ? ($detectedSchema['flag_migas'] ?? ($integratedFields['flag_migas'] ?? '2')) : null,
+            'flag_barkir' => $isExport ? ($detectedSchema['flag_barkir'] ?? 'T') : null,
+            'detected_schema_label' => $detectedSchema['schema_label'] ?? '',
+            'detected_schema_badges' => $detectedSchema['schema_badges'] ?? [],
+            'detected_schema' => $detectedSchema,
             'bank_kode' => $integratedFields['bank_kode'],
             'bank_nama' => $integratedFields['bank_nama'],
             'detected_nib' => $integratedFields['detected_nib'],

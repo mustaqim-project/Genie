@@ -184,13 +184,14 @@ class CustomsDocumentClassifierService
         if (isset($scores['706']) && preg_match('/\b(SEA\s+WAYBILL|NON[\-\s]*NEGOTIABLE\s+(?:BILL|B\/L)|SEAWAY\s*BILL|SWB)\b/i', $allCombined)) {
             $scores['706'] += 75;
         }
-        if (isset($scores['714']) && preg_match('/\b(HOUSE\s+MANIFEST|POS\s+BC\s*1\.?1)\b/i', $allCombined)) {
-            $scores['714'] += 65;
+        $isHouseManifest = (bool) preg_match('/\b(HOUSE\s+MANIFEST|CONSOLIDATION\s+MANIFEST|BREAKBULK\s+MANIFEST|POS\s+MASTER\s+BC\s*1\.?1|POS[\s_]*BC[\s\._]*1\.?1)\b/i', $allCombined);
+        if (isset($scores['714']) && $isHouseManifest) {
+            $scores['714'] += 120;
         }
         if (isset($scores['785']) && preg_match('/\b(CARGO\s+MANIFEST|DAFTAR\s+MUATAN\s+KAPAL)\b/i', $allCombined) && !preg_match('/\b(BC\s*1\.?1|INWARD\s+MANIFEST|OUTWARD\s+MANIFEST)\b/i', $allCombined)) {
             $scores['785'] += 45;
         }
-        if (isset($scores['707']) && preg_match('/\b(INWARD\s+MANIFEST|OUTWARD\s+MANIFEST|BC\s*1\.?1|BC11)\b/i', $allCombined)) {
+        if (isset($scores['707']) && !$isHouseManifest && preg_match('/\b(INWARD\s+MANIFEST|OUTWARD\s+MANIFEST|BC\s*1\.?1|BC11)\b/i', $allCombined)) {
             $scores['707'] += 70;
         }
 
@@ -436,7 +437,7 @@ class CustomsDocumentClassifierService
             if (preg_match('/\b(?:CAS\s*(?:NO\.?|NUMBER)?|FORMULA)[:\s#\-]*([0-9]{2,7}\-[0-9]{2}\-[0-9])/i', $text, $m)) {
                 $specParts[] = 'CAS ' . trim($m[1]);
             }
-            if (preg_match('/\b(?:GRADE|STANDARD|SPECIFICATION|PURITY|COMPOSITION|MODEL)[:\s\-]+([^\r\n]{3,60})/i', $text, $m)) {
+            if (preg_match('/\b(?:GRADE|STANDARD|SPECIFICATION|PURITY|COMPOSITION|MODEL)[ \t]*[:\-][ \t]*([^\r\n]{3,60})/i', $text, $m)) {
                 $val = trim((string) preg_replace('/\s+/', ' ', $m[1]));
                 if ($val !== '') {
                     $specParts[] = $val;
@@ -565,7 +566,7 @@ class CustomsDocumentClassifierService
             in_array($kode, ['707', '714', '785'], true) => '/\b(?:NO\.?\s*BC[\s\.]*1\.?1|BC[\s\.]*1\.?1\s*(?:NO\.?|NOMOR)|MANIFEST\s*(?:NO\.?|NUMBER))[:\s#\-]*([A-Z0-9\-\/]{4,30})/i',
             in_array($kode, ['640', '750'], true) => '/\b(?:D\/O\s*NO\.?|DO\s*NO\.?|NOA\s*NO\.?|ARRIVAL\s+NOTICE\s*NO\.?|B\/?L\s*NO\.?)[:\s#\-]*([A-Z0-9\-\/]{4,30})/i',
             in_array($kode, ['800', '801', '803', '805', '806', '807', '808', '809', '815'], true) => '/\b(?:COA\s*NO\.?|REPORT\s*NO\.?|SPEC(?:IFICATION)?\s*NO\.?|MSDS\s*NO\.?|SDS\s*NO\.?|MTC\s*NO\.?|CERTIFICATE\s*NO\.?|CERT\.?\s*NO\.?|BATCH\s*NO\.?|DOC(?:UMENT)?\s*NO\.?|NO\.?\s*SURAT)[:\s#\-]*([A-Z0-9\-\/]{4,32})/i',
-            in_array($kode, self::LARTAS_CODES, true) || in_array($kode, self::FACILITY_CODES, true) => '/\b(?:NOMOR\s*(?:IZIN|PERSETUJUAN|SKEP|KEPUTUSAN|LS|PI|PE|SERTIFIKAT|SURAT)?|NO\.?\s*(?:LS|PI|PE|SKEP|SKI|SPPT|V[\-\s]*LEGAL|REG(?:ISTRASI)?)|PERMIT\s*NO\.?|CERTIFICATE\s*NO\.?)[:\s#\-]*([A-Z0-9\-\/\.]{4,36})/i',
+            in_array($kode, self::LARTAS_CODES, true) || in_array($kode, self::FACILITY_CODES, true) => '/\b(?:NOMOR\s*(?:IZIN|PERSETUJUAN|SKEP|KEPUTUSAN|LS|PI|PE|V[\-\s]*LEGAL|SERTIFIKAT|SURAT)?|NO\.?\s*(?:LS|PI|PE|SKEP|SKI|SPPT|V[\-\s]*LEGAL|REG(?:ISTRASI)?)|PERMIT\s*NO\.?|CERTIFICATE\s*NO\.?)\s*[:#\-]+\s*([A-Z0-9\-\/\.]{4,36})/i',
             $kode === '920' => '/\b(?:NIB|API[\-\s]*[UP]\s*(?:NO\.?)?)[:\s#\-]*([A-Z0-9\-\/]{6,25})/i',
             $kode === '465' => '/\b(?:L\/C\s*NO\.?|LC\s*NO\.?|DOCUMENTARY\s+CREDIT\s*NO\.?|CREDIT\s*NO\.?)[:\s#\-]*([A-Z0-9\-\/]{4,30})/i',
             $kode === '430' => '/\b(?:POLICY\s*NO\.?|POLIS\s*NO\.?|CERTIFICATE\s*NO\.?|INSURANCE\s*NO\.?)[:\s#\-]*([A-Z0-9\-\/]{4,30})/i',
@@ -696,7 +697,7 @@ class CustomsDocumentClassifierService
                 'text_phrases' => [['/\b(HOUSE\s+MANIFEST|CONSOLIDATION\s+MANIFEST|POS\s+MASTER\s+BC\s*1\.?1|BREAKBULK\s+MANIFEST)\b/i', 95]],
             ],
             '785' => [
-                'file_phrases' => [['/\b(CARGO[_\s-]*MANIFEST|MUATAN)\b/i', 95]],
+                'file_phrases' => [['/\b(CARGO[_\s-]*MANIFEST|DAFTAR[_\s-]*MUATAN)\b/i', 95]],
                 'text_phrases' => [['/\b(CARGO\s+MANIFEST|DAFTAR\s+MUATAN\s+KAPAL|VESSEL\s+CARGO\s+LIST)\b/i', 95]],
             ],
             '750' => [
@@ -786,7 +787,7 @@ class CustomsDocumentClassifierService
                 'text_phrases' => [['/\b(MARINE\s+CARGO\s+INSURANCE|INSURANCE\s+POLICY|INSURANCE\s+CERTIFICATE|POLIS\s+ASURANSI|INSTITUTE\s+CARGO\s+CLAUSES)\b/i', 95]],
             ],
             '217' => [
-                'file_phrases' => [['/\b(PL|PKL|PACKING|PACKING[_\s-]*LIST)\b/i', 85]],
+                'file_phrases' => [['/\b(PL|PKL|PACKING[_\s-]*LIST)\b/i', 85], ['/\bPACKING\b/i', 65]],
                 'text_phrases' => [['/\b(PACKING\s+LIST|PACKING\s*&\s*WEIGHT\s*LIST|装箱单|装货单|포장명세서|パッキングリスト)\b/i', 85]],
             ],
             '380' => [
@@ -1099,6 +1100,358 @@ class CustomsDocumentClassifierService
             'is_facility' => $isFacility,
             'is_ska' => $isSka,
             'badge_color' => $badgeColor,
+        ];
+    }
+
+    /**
+     * Auto-deteksi komprehensif seluruh skema PIB (BC 2.0) dan PEB (BC 3.0) dari teks OCR,
+     * daftar dokumen terklasifikasi (72 kode CEISA 4.0), dan konteks shipment/barang.
+     * Semua nilai hasil deteksi bersifat rekomendasi otomatis yang tetap dapat diedit staff.
+     *
+     * @param  array<int, array<string, mixed>>  $detectedDocs
+     * @param  array<string, mixed>  $context
+     * @return array<string, mixed>
+     */
+    public function detectDeclarationSchema(
+        array $detectedDocs,
+        string $combinedText,
+        bool $isExport,
+        array $context = []
+    ): array {
+        $upper = strtoupper($combinedText);
+        $docCodes = [];
+        $docHints = [];
+        foreach ($detectedDocs as $d) {
+            if (!is_array($d)) {
+                continue;
+            }
+            $k = trim((string) ($d['kode_dokumen'] ?? ($d['kodeDokumen'] ?? '')));
+            if ($k !== '') {
+                $docCodes[] = $k;
+            }
+            $docHints[] = strtoupper(trim(
+                (string) ($d['nomor_dokumen'] ?? ($d['nomorDokumen'] ?? '')) . ' ' .
+                (string) ($d['nama_dokumen'] ?? ($d['namaDokumen'] ?? '')) . ' ' .
+                (string) ($d['filename'] ?? '')
+            ));
+        }
+        $docCodes = array_values(array_unique($docCodes));
+        $docHintText = implode(' ', $docHints);
+        $fullHint = trim($upper . ' ' . $docHintText);
+
+        $existing = is_array($context['existing_fields'] ?? null) ? $context['existing_fields'] : [];
+        $items = is_array($context['items'] ?? null) ? $context['items'] : [];
+        $caraAngkut = (string) ($context['cara_angkut'] ?? '1');
+        $jenisKemasan = strtoupper(trim((string) ($context['jenis_kemasan'] ?? '')));
+        $originCountry = strtoupper(trim((string) ($context['origin_country'] ?? '')));
+
+        $hsList = [];
+        foreach ($items as $it) {
+            $hs = preg_replace('/[^0-9]/', '', (string) ($it['kode_hs'] ?? ($it['pos_tarif'] ?? ($it['hs_code'] ?? ''))));
+            if ($hs !== '') {
+                $hsList[] = $hs;
+            }
+        }
+
+        if ($isExport) {
+            // === SKEMA PEB (BC 3.0) ===
+            $kodeJenisEkspor = (string) ($existing['kode_jenis_ekspor'] ?? '');
+            if ($kodeJenisEkspor === '') {
+                if (preg_match('/\b(RE[\-\s]?EKSPOR|RE[\-\s]?EXPORT|REEXPORT|RETURN\s+TO\s+SHIPPER|EX[\-\s]?IMPORT|KEMBALI\s+KE\s+LUAR\s+NEGERI)\b/i', $fullHint)) {
+                    $kodeJenisEkspor = '3';
+                } elseif (!empty(array_intersect($docCodes, ['912', '913', '914']))
+                    || preg_match('/\b(KITE\s+PEMBEBASAN|KITE\s+PENGEMBALIAN|KAWASAN\s+BERIKAT|BONDED\s+ZONE|TPB|BC\s*2\.3|IMPOR\s+FASILITAS|EKSPOR\s+TERIKAT)\b/i', $fullHint)) {
+                    $kodeJenisEkspor = '2';
+                } elseif (!empty(array_intersect($docCodes, ['872', '943']))
+                    || preg_match('/\b(EKSPOR\s+KHUSUS|BEA\s+KELUAR|MINERAL\s+MENTAH|KONCENTRAT|BATUBARA|COAL\s+EXPORT|CRUDE\s+PALM\s+OIL|CPO\s+EXPORT|MIGAS)\b/i', $fullHint)) {
+                    $kodeJenisEkspor = '4';
+                } else {
+                    $kodeJenisEkspor = '1';
+                }
+            }
+
+            $isMigasHs = collect($hsList)->contains(fn (string $hs) => str_starts_with($hs, '2709') || str_starts_with($hs, '2710') || str_starts_with($hs, '2711'));
+            $isAgriFishHs = collect($hsList)->contains(function (string $hs): bool {
+                $ch = (int) substr($hs, 0, 2);
+                return $ch >= 1 && $ch <= 24;
+            });
+
+            $kodeKategoriEkspor = '1';
+            if (in_array('872', $docCodes, true) || $isMigasHs
+                || preg_match('/\b(MIGAS|CRUDE\s+OIL|LIQUEFIED\s+NATURAL\s+GAS|LNG|LPG|CONDENSATE|MINYAK\s+BUMI|GAS\s+ALAM|PETROLEUM)\b/i', $fullHint)) {
+                $kodeKategoriEkspor = '3';
+            } elseif (in_array($jenisKemasan, ['VG', 'VL', 'VQ', 'VR', 'VY', 'VO'], true)
+                || preg_match('/\b(BULK\s+CARGO|IN\s+BULK|CURAH|BARGE|TONGKANG|MOTHER\s+VESSEL|DANA\s+SAWIT|BPDPKS|BEA\s+KELUAR|CPO)\b/i', $fullHint)) {
+                $kodeKategoriEkspor = '2';
+            } elseif (!empty(array_intersect($docCodes, ['853', '854', '856', '857', '858'])) || $isAgriFishHs
+                || preg_match('/\b(PHYTOSANITARY|HEALTH\s+CERTIFICATE|PERIKANAN|PERTANIAN|FISHERY|KKP|KARANTINA\s+IKAN|KARANTINA\s+TUMBUHAN)\b/i', $fullHint)) {
+                $kodeKategoriEkspor = '4';
+            }
+
+            $kodeCaraDagang = '1';
+            if (preg_match('/\b(BARTER|IMBAL\s+DAGANG|COUNTER\s+TRADE)\b/i', $fullHint)) {
+                $kodeCaraDagang = '2';
+            } elseif (preg_match('/\b(CONSIGNMENT|KONSINYASI)\b/i', $fullHint)) {
+                $kodeCaraDagang = '3';
+            } elseif (preg_match('/\b(MAKLON|TOLL\s+MANUFACTURING|SUBCONTRACT|CUT[\s\-]?MAKE[\s\-]?TRIM|CMT\s+FEE)\b/i', $fullHint)) {
+                $kodeCaraDagang = '4';
+            }
+
+            $kodeCaraBayar = (string) ($existing['kode_cara_bayar'] ?? '');
+            if ($kodeCaraBayar === '') {
+                if (in_array('465', $docCodes, true) || preg_match('/\b(LETTER\s+OF\s+CREDIT|IRREVOCABLE\s+L\/C|L\/C\s*NO|DOCUMENTARY\s+CREDIT)\b/i', $fullHint)) {
+                    $kodeCaraBayar = '2';
+                } elseif (in_array('454', $docCodes, true) || preg_match('/\b(ADVANCE\s+PAYMENT|TELEGRAPHIC\s+TRANSFER|T\/T\s+IN\s+ADVANCE|PREPAID|UANG\s+MUKA)\b/i', $fullHint)) {
+                    $kodeCaraBayar = '3';
+                } elseif (preg_match('/\b(DOCUMENTARY\s+COLLECTION|CASH\s+AGAINST\s+DOCUMENTS|\bCAD\b|\bD\/P\b|\bD\/A\b)\b/i', $fullHint)) {
+                    $kodeCaraBayar = '4';
+                } elseif (preg_match('/\b(FREE\s+OF\s+CHARGE|NO\s+COMMERCIAL\s+VALUE|SAMPLE\s+ONLY|FOC)\b/i', $fullHint)) {
+                    $kodeCaraBayar = '9';
+                } else {
+                    $kodeCaraBayar = '1';
+                }
+            }
+
+            $flagCurah = (
+                $kodeKategoriEkspor === '2'
+                || in_array($jenisKemasan, ['VG', 'VL', 'VQ', 'VR', 'VY', 'VO'], true)
+                || preg_match('/\b(BULK\s+CARGO|IN\s+BULK|CARGO\s+CURAH|BARGE|DRY\s+BULK|LIQUID\s+BULK)\b/i', $fullHint)
+            ) ? '1' : '2';
+
+            $flagMigas = (string) ($existing['flag_migas'] ?? '');
+            if ($flagMigas === '') {
+                $flagMigas = ($kodeKategoriEkspor === '3' || in_array('872', $docCodes, true) || $isMigasHs) ? '1' : '2';
+            }
+
+            $flagBarkir = (
+                preg_match('/\b(BARANG\s+KIRIMAN|COURIER|EXPRESS\s+PARCEL|DHL\s+EXPRESS|FEDEX|UPS\s+EXPRESS|TNT\s+EXPRESS|EMS\s+POST)\b/i', $fullHint)
+                || ($caraAngkut === '4' && preg_match('/\b(AWB|AIR\s+WAYBILL)\b/i', $fullHint) && preg_match('/\b(DHL|FEDEX|UPS|TNT)\b/i', $fullHint))
+            ) ? 'Y' : 'T';
+
+            $jenisLabels = [
+                '1' => 'Ekspor Biasa',
+                '2' => 'Ekspor Terikat (KITE/KB)',
+                '3' => 'Re-Ekspor (Ekspor Kembali)',
+                '4' => 'Ekspor Komoditas Khusus',
+            ];
+            $kategoriLabels = [
+                '1' => 'Umum',
+                '2' => 'Curah / Bea Keluar',
+                '3' => 'Minyak & Gas',
+                '4' => 'Perikanan & Pertanian',
+            ];
+            $dagangLabels = [
+                '1' => 'Biasa',
+                '2' => 'Barter / Imbal Dagang',
+                '3' => 'Konsinyasi',
+                '4' => 'Maklon / Subkontrak',
+                '9' => 'Lainnya',
+            ];
+            $bayarLabels = [
+                '1' => 'Open Account',
+                '2' => 'L/C',
+                '3' => 'Advance Payment (T/T)',
+                '4' => 'Collection (D/P - D/A)',
+                '9' => 'Lainnya',
+            ];
+
+            $badges = [
+                'BC 3.0 PEB',
+                $jenisLabels[$kodeJenisEkspor] ?? 'Ekspor Biasa',
+                'Kategori: ' . ($kategoriLabels[$kodeKategoriEkspor] ?? 'Umum'),
+                'Dagang: ' . ($dagangLabels[$kodeCaraDagang] ?? 'Biasa'),
+                'Bayar: ' . ($bayarLabels[$kodeCaraBayar] ?? 'Open Account'),
+            ];
+            if ($flagCurah === '1') {
+                $badges[] = 'Curah (Ya)';
+            }
+            if ($flagMigas === '1') {
+                $badges[] = 'Migas (Ya)';
+            }
+            if ($flagBarkir === 'Y') {
+                $badges[] = 'Barang Kiriman (Ya)';
+            }
+
+            return [
+                'type' => 'PEB_BC30',
+                'kode_jenis_ekspor' => $kodeJenisEkspor,
+                'kode_kategori_ekspor' => $kodeKategoriEkspor,
+                'kode_cara_dagang' => $kodeCaraDagang,
+                'kode_cara_bayar' => $kodeCaraBayar,
+                'flag_curah' => $flagCurah,
+                'flag_migas' => $flagMigas,
+                'flag_barkir' => $flagBarkir,
+                'schema_label' => implode(' • ', $badges),
+                'schema_badges' => $badges,
+            ];
+        }
+
+        // === SKEMA PIB (BC 2.0) ===
+        $kodeJenisProsedur = preg_match('/\b(PIB\s+BERKALA|IMPOR\s+BERKALA|PERIODIC\s+DECLARATION)\b/i', $fullHint) ? '2' : '1';
+
+        $kodeJenisImpor = '1';
+        if (preg_match('/\b(IMPOR\s+SEMENTARA|TEMPORARY\s+IMPORT|ATA\s+CARNET|CPD\s+CARNET|EXHIBITION\s+GOODS|RE[\-\s]?EXPORT\s+AFTER)\b/i', $fullHint)) {
+            $kodeJenisImpor = '2';
+        } elseif (preg_match('/\b(PELAYANAN\s+SEGERA|RUSH\s+HANDLING|PERISHABLE\s+CARGO|LIVE\s+ANIMAL|JENAZAH|ORGAN\s+MANUSIA)\b/i', $fullHint)) {
+            $kodeJenisImpor = '5';
+        } elseif (preg_match('/\b(VOORUITSLAG|PENGELUARAN\s+DENGAN\s+JAMINAN\s+SEBELUM)\b/i', $fullHint)) {
+            $kodeJenisImpor = '6';
+        } elseif (preg_match('/\b(PIB\s+GABUNGAN|CONSOLIDATED\s+PIB)\b/i', $fullHint)) {
+            $kodeJenisImpor = '9';
+        }
+
+        $kodeCaraBayar = '1';
+        if ($kodeJenisProsedur === '2' || preg_match('/\b(PEMBAYARAN\s+BERKALA|BILLING\s+BERKALA)\b/i', $fullHint)) {
+            $kodeCaraBayar = '2';
+        } elseif (in_array($kodeJenisImpor, ['2', '6'], true)
+            || preg_match('/\b(BANK\s+GARANSI|CUSTOMS\s+BOND|JAMINAN\s+TERTULIS|JAMINAN\s+TUNAI|SURETY\s+BOND|DENGAN\s+JAMINAN)\b/i', $fullHint)) {
+            $kodeCaraBayar = '3';
+        }
+
+        $kodeTutupPu = '11';
+        if (preg_match('/\bBC[\s\.\-]*1\.2\b/i', $fullHint)) {
+            $kodeTutupPu = '12';
+        } elseif (preg_match('/\bBC[\s\.\-]*1\.4\b/i', $fullHint)) {
+            $kodeTutupPu = '14';
+        }
+
+        $kodeJenisNilai = 'NTR';
+        if (preg_match('/\b(BARTER|IMBAL\s+DAGANG|COUNTER\s+TRADE)\b/i', $fullHint)) {
+            $kodeJenisNilai = 'BTR';
+        } elseif (preg_match('/\b(CONSIGNMENT|KONSINYASI)\b/i', $fullHint)) {
+            $kodeJenisNilai = 'KNS';
+        } elseif (preg_match('/\b(MAKLON|TOLL\s+MANUFACTURING|SUBCONTRACT|FREE\s+OF\s+CHARGE|NO\s+COMMERCIAL\s+VALUE)\b/i', $fullHint)) {
+            $kodeJenisNilai = 'MKL';
+        } elseif (preg_match('/\b(OPEN\s+ACCOUNT|NET\s*(?:30|45|60|90|120)\b|DEFERRED\s+PAYMENT|USANCE|PEMBAYARAN\s+KEMUDIAN)\b/i', $fullHint)) {
+            $kodeJenisNilai = 'KMD';
+        }
+
+        $flagVd = preg_match('/\b(VOLUNTARY\s+DECLARATION|ROYALTY|ROYALTI|LICENSE\s+FEE|ASSIST\s+COST|SUBSEQUENT\s+PROCEEDS)\b/i', $fullHint) ? 'Y' : 'T';
+
+        // Skema Tarif & Fasilitas Impor (Kolom 33 & Pungutan)
+        $tariffScheme = 'MFN_UMUM';
+        $recommendedFasBm = '1';
+        $hasSkaDoc = !empty(array_intersect($docCodes, self::SKA_CODES));
+
+        if (preg_match('/\b(BMDTP|BEA\s+MASUK\s+DITANGGUNG\s+PEMERINTAH)\b/i', $fullHint)) {
+            $tariffScheme = 'BMDTP';
+            $recommendedFasBm = '2';
+        } elseif (in_array('913', $docCodes, true) || preg_match('/\b(KITE\s+PEMBEBASAN|KITE\s+PENGEMBALIAN|NIPER)\b/i', $fullHint)) {
+            $tariffScheme = 'KITE';
+            $recommendedFasBm = '6';
+        } elseif (in_array('912', $docCodes, true) || preg_match('/\b(MASTERLIST|BKPM|OSS\s+FASILITAS\s+MESIN)\b/i', $fullHint)) {
+            $tariffScheme = 'MASTERLIST';
+            $recommendedFasBm = '6';
+        } elseif (in_array('914', $docCodes, true) || preg_match('/\b(KAWASAN\s+BERIKAT|BONDED\s+ZONE|KEK|TPB|KAWASAN\s+EKONOMI\s+KHUSUS)\b/i', $fullHint)) {
+            $tariffScheme = 'TPB_KB';
+            $recommendedFasBm = '5';
+        } elseif (in_array('915', $docCodes, true) || preg_match('/\b(SKB\s+PPN|SKB\s+PPH|SURAT\s+KETERANGAN\s+BEBAS)\b/i', $fullHint)) {
+            $tariffScheme = 'SKB_PAJAK';
+            $recommendedFasBm = '1';
+        } elseif (in_array('911', $docCodes, true)) {
+            $tariffScheme = 'SK_911';
+            $recommendedFasBm = '6';
+        } elseif (in_array('916', $docCodes, true)) {
+            $tariffScheme = 'PKSI';
+            $recommendedFasBm = '1';
+        } elseif ($kodeJenisImpor === '2') {
+            $tariffScheme = 'IMPOR_SEMENTARA';
+            $recommendedFasBm = '6';
+        } elseif (preg_match('/\b(RE[\-\s]?IMPOR|REIMPOR|RE[\-\s]?IMPORT|BARANG\s+DIIMPOR\s+KEMBALI)\b/i', $fullHint)) {
+            $tariffScheme = 'RE_IMPOR';
+            $recommendedFasBm = '6';
+        } elseif ($hasSkaDoc || preg_match('/\b(FORM\s+E\b|FORM\s+D\b|FORM\s+AK\b|ACFTA|ATIGA|AKFTA|IJEPA|AJCEP|AANZFTA|AIFTA|RCEP|IA[\-\s]?CEPA|IK[\-\s]?CEPA|IE[\-\s]?CEPA|IUAE[\-\s]?CEPA|IP[\-\s]?PTA|IC[\-\s]?CEPA|D[\-\s]?8\s+PTA)\b/i', $fullHint)) {
+            $recommendedFasBm = '4';
+            if (preg_match('/\b(IA[\-\s]?CEPA|IACEPA)\b/i', $fullHint)) {
+                $tariffScheme = 'IACEPA';
+            } elseif (preg_match('/\b(IK[\-\s]?CEPA|IKCEPA)\b/i', $fullHint)) {
+                $tariffScheme = 'IKCEPA';
+            } elseif (preg_match('/\b(IE[\-\s]?CEPA|IECEPA|EFTA\s+CEPA)\b/i', $fullHint)) {
+                $tariffScheme = 'IECEPA';
+            } elseif (preg_match('/\b(IUAE[\-\s]?CEPA|IUAECEPA)\b/i', $fullHint)) {
+                $tariffScheme = 'IUAECEPA';
+            } elseif (preg_match('/\b(IP[\-\s]?PTA|IPPTA)\b/i', $fullHint)) {
+                $tariffScheme = 'IPPTA';
+            } elseif (preg_match('/\b(IC[\-\s]?CEPA|ICCEPA)\b/i', $fullHint)) {
+                $tariffScheme = 'ICCEPA';
+            } elseif (preg_match('/\b(D[\-\s]?8\s*PTA|D8PTA)\b/i', $fullHint)) {
+                $tariffScheme = 'D8PTA';
+            } elseif (str_contains($fullHint, 'RCEP')) {
+                $tariffScheme = 'RCEP';
+            } elseif (str_contains($fullHint, 'FORM D') || str_contains($fullHint, 'ATIGA')) {
+                $tariffScheme = 'ATIGA';
+            } elseif (str_contains($fullHint, 'FORM E') || str_contains($fullHint, 'ACFTA')) {
+                $tariffScheme = 'ACFTA';
+            } elseif (str_contains($fullHint, 'FORM AK') || str_contains($fullHint, 'AKFTA')) {
+                $tariffScheme = 'AKFTA';
+            } elseif (str_contains($fullHint, 'IJEPA') || str_contains($fullHint, 'JIEPA')) {
+                $tariffScheme = 'IJEPA';
+            } elseif (str_contains($fullHint, 'AJCEP') || str_contains($fullHint, 'FORM AJ')) {
+                $tariffScheme = 'AJCEP';
+            } elseif (str_contains($fullHint, 'AANZ')) {
+                $tariffScheme = 'AANZFTA';
+            } elseif (str_contains($fullHint, 'AIFTA') || str_contains($fullHint, 'FORM AI')) {
+                $tariffScheme = 'AIFTA';
+            } elseif ($originCountry === 'CN') {
+                $tariffScheme = 'ACFTA';
+            } elseif ($originCountry === 'KR') {
+                $tariffScheme = 'AKFTA';
+            } elseif ($originCountry === 'JP') {
+                $tariffScheme = 'IJEPA';
+            } elseif (in_array($originCountry, ['AU', 'NZ'], true)) {
+                $tariffScheme = 'AANZFTA';
+            } elseif ($originCountry === 'IN') {
+                $tariffScheme = 'AIFTA';
+            } elseif (in_array($originCountry, ['SG', 'MY', 'TH', 'VN', 'PH', 'BN', 'LA', 'KH', 'MM'], true)) {
+                $tariffScheme = 'ATIGA';
+            } else {
+                $tariffScheme = 'SKA_UMUM';
+            }
+        }
+
+        $prosedurLabels = ['1' => 'PIB Biasa', '2' => 'PIB Berkala'];
+        $imporLabels = [
+            '1' => 'Untuk Dipakai',
+            '2' => 'Impor Sementara',
+            '5' => 'Pelayanan Segera',
+            '6' => 'Vooruitslag',
+            '9' => 'PIB Gabungan',
+        ];
+        $bayarPibLabels = [
+            '1' => 'Tunai/Biasa',
+            '2' => 'Berkala',
+            '3' => 'Dengan Jaminan',
+            '9' => 'Lainnya',
+        ];
+        $tutupLabels = ['11' => 'BC 1.1', '12' => 'BC 1.2', '14' => 'BC 1.4'];
+
+        $badges = [
+            $prosedurLabels[$kodeJenisProsedur] ?? 'PIB Biasa',
+            $imporLabels[$kodeJenisImpor] ?? 'Untuk Dipakai',
+            'Bayar: ' . ($bayarPibLabels[$kodeCaraBayar] ?? 'Tunai'),
+            $tutupLabels[$kodeTutupPu] ?? 'BC 1.1',
+            'Nilai: ' . $kodeJenisNilai,
+            'Tarif/Fasilitas: ' . $tariffScheme,
+        ];
+        if ($flagVd === 'Y') {
+            $badges[] = 'Voluntary Declaration (Ya)';
+        }
+        if (!empty(array_intersect($docCodes, self::LARTAS_CODES))) {
+            $badges[] = 'Wajib Lartas';
+        }
+
+        return [
+            'type' => 'PIB_BC20',
+            'kode_jenis_prosedur' => $kodeJenisProsedur,
+            'kode_jenis_impor' => $kodeJenisImpor,
+            'kode_cara_bayar' => $kodeCaraBayar,
+            'kode_tutup_pu' => $kodeTutupPu,
+            'kode_jenis_nilai' => $kodeJenisNilai,
+            'flag_vd' => $flagVd,
+            'tariff_scheme' => $tariffScheme,
+            'recommended_fasilitas_bm' => $recommendedFasBm,
+            'schema_label' => implode(' • ', $badges),
+            'schema_badges' => $badges,
         ];
     }
 

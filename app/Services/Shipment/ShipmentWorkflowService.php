@@ -603,7 +603,7 @@ class ShipmentWorkflowService
     /**
      * 2. Upload Berkas Dokumen ke Project
      */
-    public function uploadDocument(Shipment $shipment, string $jenisDokumen, $file, ?string $catatan = null): ShipmentDocument
+    public function uploadDocument(Shipment $shipment, string $jenisDokumen, $file, ?string $catatan = null, bool $replaceSlot = true): ShipmentDocument
     {
         $hasUploadedFile = ShipmentDocument::where('shipment_id', $shipment->id)
             ->where('jenis_dokumen', $jenisDokumen)
@@ -613,12 +613,15 @@ class ShipmentWorkflowService
             ->where('jenis_dokumen', $jenisDokumen)
             ->max('version') ?? 0);
 
-        // Nonaktifkan seluruh entri aktif sebelumnya di slot yang sama (termasuk placeholder MISSING)
-        // agar re-upload / resync hanya membaca berkas versi terbaru.
-        ShipmentDocument::where('shipment_id', $shipment->id)
+        // Nonaktifkan seluruh entri aktif sebelumnya di slot yang sama jika $replaceSlot = true (re-upload revisi),
+        // atau hanya placeholder tanpa berkas agar multi-dokumen berbeda dalam 1 slot (mis. COA + Spec / berbagai Lartas) tetap aktif.
+        $deactivateQuery = ShipmentDocument::where('shipment_id', $shipment->id)
             ->where('jenis_dokumen', $jenisDokumen)
-            ->where('is_current', true)
-            ->update(['is_current' => false]);
+            ->where('is_current', true);
+        if (!$replaceSlot) {
+            $deactivateQuery->whereNull('file_path');
+        }
+        $deactivateQuery->update(['is_current' => false]);
 
         $newVersion = $hasUploadedFile ? max(2, $latestVersion + 1) : 1;
 

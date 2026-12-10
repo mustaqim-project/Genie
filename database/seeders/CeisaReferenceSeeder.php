@@ -317,6 +317,8 @@ class CeisaReferenceSeeder extends Seeder
                 '1' => 'Biasa / Normal',
                 '2' => 'Imbal Dagang (Barter/Counter Trade)',
                 '3' => 'Konsinyasi (Consignment)',
+                '4' => 'Maklon / Subkontrak (Toll Manufacturing)',
+                '9' => 'Lainnya',
             ],
             'ukuran_kontainer' => [
                 '20' => '20 Feet Standard',
@@ -337,8 +339,11 @@ class CeisaReferenceSeeder extends Seeder
                 '5' => 'TANK',
             ],
             'jenis_transaksi' => [
-                'KMD' => 'Pembayaran Kemudian',
                 'NTR' => 'Transaksi Jual Beli Normal',
+                'KMD' => 'Pembayaran Kemudian (Open Account)',
+                'BTR' => 'Barter / Imbal Dagang',
+                'KNS' => 'Konsinyasi (Consignment)',
+                'MKL' => 'Maklon / Subkontrak / FOC',
                 'FOB' => 'Transaksi Free On Board',
                 'LAI' => 'Transaksi Lainnya',
             ],

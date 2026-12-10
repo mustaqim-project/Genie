@@ -858,11 +858,14 @@ class BC30Controller extends Controller implements HasMiddleware
             default => "Lampiran CEISA 3.0 Kode {$kodeDok}",
         };
 
+        $replaceSlot = $request->has('doc_index')
+            || !in_array($slot, ['ETC', 'PERIJINAN_LARTAS'], true);
         $doc = $this->workflowService->uploadDocument(
             $shipment,
             $slot,
             $file,
-            "{$notePrefix}: " . ($nomorDokInput ?: $file->getClientOriginalName())
+            "{$notePrefix}: " . ($nomorDokInput ?: $file->getClientOriginalName()),
+            $replaceSlot
         );
 
         $previewEntry = $this->formatPreviewFileEntry($shipment, $doc);
@@ -1007,6 +1010,7 @@ class BC30Controller extends Controller implements HasMiddleware
         $matchedRows = 0;
         $addedRows = 0;
         $detectedFilesMeta = [];
+        $replacedSlotsInBundle = [];
 
         foreach ($filesToProcess as $file) {
             $origName = $file->getClientOriginalName();
@@ -1030,11 +1034,16 @@ class BC30Controller extends Controller implements HasMiddleware
                 'placement' => $classification['placement'] ?? \App\Services\Ceisa\CustomsDocumentClassifierService::placementFor($kodeDok),
             ];
 
+            $shouldReplaceSlot = !in_array($slot, ['ETC', 'PERIJINAN_LARTAS'], true)
+                && empty($replacedSlotsInBundle[$slot]);
+            $replacedSlotsInBundle[$slot] = true;
+
             $doc = $this->workflowService->uploadDocument(
                 $shipment,
                 $slot,
                 $file,
-                "{$label}: {$nomorDok}"
+                "{$label}: {$nomorDok}",
+                $shouldReplaceSlot
             );
 
             $matchedIdx = -1;

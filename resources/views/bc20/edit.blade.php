@@ -291,9 +291,23 @@ window.bc20WizardManager = function bc20WizardManager() {
             { key: 'AANZFTA', label: 'AANZFTA - Form AANZ (AU/NZ)' },
             { key: 'AIFTA', label: 'AIFTA - Form AI (India)' },
             { key: 'RCEP', label: 'RCEP - SKA RCEP' },
+            { key: 'IACEPA', label: 'IA-CEPA (Indonesia-Australia)' },
+            { key: 'IKCEPA', label: 'IK-CEPA (Indonesia-Korea)' },
+            { key: 'IECEPA', label: 'IE-CEPA (Indonesia-EFTA)' },
+            { key: 'IUAECEPA', label: 'IUAE-CEPA (Indonesia-UAE)' },
+            { key: 'IPPTA', label: 'IP-PTA (Indonesia-Pakistan)' },
+            { key: 'ICCEPA', label: 'IC-CEPA (Indonesia-Chile)' },
+            { key: 'D8PTA', label: 'D-8 PTA (Negara D-8)' },
             { key: 'SKA_UMUM', label: 'COO / SKA Umum (861/860)' },
-            { key: 'KITE', label: 'KITE Pembebasan' },
+            { key: 'BMDTP', label: 'BMDTP (Ditanggung Pemerintah)' },
+            { key: 'KITE', label: 'KITE Pembebasan (913)' },
+            { key: 'MASTERLIST', label: 'Masterlist BKPM (912)' },
+            { key: 'TPB_KB', label: 'Kawasan Berikat / KEK / TPB (914)' },
+            { key: 'SKB_PAJAK', label: 'SKB PPN / PPh (915)' },
+            { key: 'PKSI', label: 'Penetapan Klasifikasi / PKSI (916)' },
             { key: 'SK_911', label: 'SK Pembebasan / Keringanan (911)' },
+            { key: 'IMPOR_SEMENTARA', label: 'Impor Sementara / ATA Carnet' },
+            { key: 'RE_IMPOR', label: 'Re-Impor Barang Kembali' },
             { key: 'LARTAS', label: 'Wajib Pemenuhan Lartas' },
             { key: 'NONE', label: 'Tanpa Fasilitas (-)' },
             { key: 'CUSTOM', label: 'Custom / Edit Manual' },
@@ -382,6 +396,14 @@ window.bc20WizardManager = function bc20WizardManager() {
                 if (this.lartasDocCodes.includes(kode)) return 'LARTAS';
 
                 const hint = `${doc.nomorDokumen || ''} ${doc.namaDokumen || ''}`.toUpperCase();
+                if (hint.includes('IA-CEPA') || hint.includes('IACEPA')) return 'IACEPA';
+                if (hint.includes('IK-CEPA') || hint.includes('IKCEPA')) return 'IKCEPA';
+                if (hint.includes('IE-CEPA') || hint.includes('IECEPA') || hint.includes('EFTA')) return 'IECEPA';
+                if (hint.includes('IUAE-CEPA') || hint.includes('IUAECEPA')) return 'IUAECEPA';
+                if (hint.includes('IP-PTA') || hint.includes('IPPTA')) return 'IPPTA';
+                if (hint.includes('IC-CEPA') || hint.includes('ICCEPA')) return 'ICCEPA';
+                if (hint.includes('D-8') || hint.includes('D8 PTA') || hint.includes('D8PTA')) return 'D8PTA';
+                if (hint.includes('BMDTP')) return 'BMDTP';
                 if (hint.includes('FORM D') || hint.includes('ATIGA')) return 'ATIGA';
                 if (hint.includes('FORM E') || hint.includes('ACFTA') || /\bE[A-Z0-9-]*\d{5,}/.test(hint)) return 'ACFTA';
                 if (hint.includes('FORM AK') || hint.includes('AKFTA') || /\bAK\d{4,}/.test(hint)) return 'AKFTA';
@@ -400,8 +422,20 @@ window.bc20WizardManager = function bc20WizardManager() {
             if (['JP', 'JPN'].includes(origin)) return 'IJEPA';
             if (['AU', 'AUS', 'NZ', 'NZL'].includes(origin)) return 'AANZFTA';
             if (['IN', 'IND'].includes(origin)) return 'AIFTA';
+            if (['CH', 'CHE', 'NO', 'NOR', 'IS', 'ISL', 'LI', 'LIE'].includes(origin)) return 'IECEPA';
+            if (['AE', 'ARE'].includes(origin)) return 'IUAECEPA';
+            if (['PK', 'PAK'].includes(origin)) return 'IPPTA';
+            if (['CL', 'CHL'].includes(origin)) return 'ICCEPA';
 
             const hsBasis = String(item?.hs_info || item?.hs_legal_basis || '').toLowerCase();
+            if (hsBasis.includes('ia-cepa') || hsBasis.includes('iacepa')) return 'IACEPA';
+            if (hsBasis.includes('ik-cepa') || hsBasis.includes('ikcepa')) return 'IKCEPA';
+            if (hsBasis.includes('ie-cepa') || hsBasis.includes('iecepa') || hsBasis.includes('efta')) return 'IECEPA';
+            if (hsBasis.includes('iuae-cepa') || hsBasis.includes('iuaecepa')) return 'IUAECEPA';
+            if (hsBasis.includes('ip-pta') || hsBasis.includes('ippta')) return 'IPPTA';
+            if (hsBasis.includes('ic-cepa') || hsBasis.includes('iccepa')) return 'ICCEPA';
+            if (hsBasis.includes('d-8') || hsBasis.includes('d8pta')) return 'D8PTA';
+            if (hsBasis.includes('bmdtp')) return 'BMDTP';
             if (hsBasis.includes('atiga') || hsBasis.includes('form d')) return 'ATIGA';
             if (hsBasis.includes('akfta') || hsBasis.includes('form ak')) return 'AKFTA';
             if (hsBasis.includes('ijepa')) return 'IJEPA';
@@ -460,6 +494,62 @@ window.bc20WizardManager = function bc20WizardManager() {
                     return docRef
                         ? `- PREFERENSI TARIF IMPORTASI RCEP - SKA ${docRef}`
                         : '- PREFERENSI TARIF IMPORTASI RCEP';
+                case 'IACEPA':
+                    return docRef
+                        ? `- PREFERENSI TARIF IMPORTASI INDONESIA-AUSTRALIA (IA-CEPA) - SKA ${docRef}`
+                        : '- PREFERENSI TARIF IMPORTASI INDONESIA-AUSTRALIA (IA-CEPA)';
+                case 'IKCEPA':
+                    return docRef
+                        ? `- PREFERENSI TARIF IMPORTASI INDONESIA-KOREA (IK-CEPA) - SKA ${docRef}`
+                        : '- PREFERENSI TARIF IMPORTASI INDONESIA-KOREA (IK-CEPA)';
+                case 'IECEPA':
+                    return docRef
+                        ? `- PREFERENSI TARIF IMPORTASI INDONESIA-EFTA (IE-CEPA) - SKA ${docRef}`
+                        : '- PREFERENSI TARIF IMPORTASI INDONESIA-EFTA (IE-CEPA)';
+                case 'IUAECEPA':
+                    return docRef
+                        ? `- PREFERENSI TARIF IMPORTASI INDONESIA-UAE (IUAE-CEPA) - SKA ${docRef}`
+                        : '- PREFERENSI TARIF IMPORTASI INDONESIA-UAE (IUAE-CEPA)';
+                case 'IPPTA':
+                    return docRef
+                        ? `- PREFERENSI TARIF IMPORTASI INDONESIA-PAKISTAN (IP-PTA) - SKA ${docRef}`
+                        : '- PREFERENSI TARIF IMPORTASI INDONESIA-PAKISTAN (IP-PTA)';
+                case 'ICCEPA':
+                    return docRef
+                        ? `- PREFERENSI TARIF IMPORTASI INDONESIA-CHILE (IC-CEPA) - SKA ${docRef}`
+                        : '- PREFERENSI TARIF IMPORTASI INDONESIA-CHILE (IC-CEPA)';
+                case 'D8PTA':
+                    return docRef
+                        ? `- PREFERENSI TARIF IMPORTASI D-8 PTA - SKA ${docRef}`
+                        : '- PREFERENSI TARIF IMPORTASI D-8 PTA';
+                case 'BMDTP':
+                    return docRef
+                        ? `- BEA MASUK DITANGGUNG PEMERINTAH (BMDTP) ${docRef}`
+                        : '- BEA MASUK DITANGGUNG PEMERINTAH (BMDTP)';
+                case 'IMPOR_SEMENTARA':
+                    return docRef
+                        ? `- FASILITAS IMPOR SEMENTARA / ATA CARNET ${docRef}`
+                        : '- FASILITAS IMPOR SEMENTARA / ATA CARNET';
+                case 'RE_IMPOR':
+                    return docRef
+                        ? `- FASILITAS RE-IMPOR BARANG EKSPOR KEMBALI ${docRef}`
+                        : '- FASILITAS RE-IMPOR BARANG EKSPOR KEMBALI';
+                case 'MASTERLIST':
+                    return docRef
+                        ? `- FASILITAS MASTERLIST BKPM / INVESTASI ${docRef}`
+                        : '- FASILITAS MASTERLIST BKPM / INVESTASI (912)';
+                case 'TPB_KB':
+                    return docRef
+                        ? `- FASILITAS KAWASAN BERIKAT / KEK / TPB ${docRef}`
+                        : '- FASILITAS KAWASAN BERIKAT / KEK / TPB (914)';
+                case 'SKB_PAJAK':
+                    return docRef
+                        ? `- BEBAS PPN / PPH PASAL 22 (SKB DJP) ${docRef}`
+                        : '- BEBAS PPN / PPH PASAL 22 (915)';
+                case 'PKSI':
+                    return docRef
+                        ? `- KEPUTUSAN PENETAPAN KLASIFIKASI / TARIF (PKSI) ${docRef}`
+                        : '- KEPUTUSAN PENETAPAN KLASIFIKASI / TARIF (916)';
                 case 'SKA_UMUM':
                     return docRef
                         ? `- PREFERENSI TARIF IMPORTASI (COO / SKA) ${docRef}`
@@ -493,16 +583,17 @@ window.bc20WizardManager = function bc20WizardManager() {
             if (schemeOverride && schemeOverride !== 'AUTO') {
                 const upper = String(schemeOverride).toUpperCase();
                 if (upper === 'NONE') return '-';
-                if (upper === 'SK_911') {
-                    return this.formatKolom33ByScheme('SK_911', this.findDocForKolom33(linkedDocs, ['911'], true));
+                if (upper === 'SK_911') return this.formatKolom33ByScheme('SK_911', this.findDocForKolom33(linkedDocs, ['911'], true));
+                if (upper === 'MASTERLIST') return this.formatKolom33ByScheme('MASTERLIST', this.findDocForKolom33(linkedDocs, ['912'], true));
+                if (upper === 'KITE') return this.formatKolom33ByScheme('KITE', this.findDocForKolom33(linkedDocs, ['913', '911', '861', '860'], true));
+                if (upper === 'TPB_KB') return this.formatKolom33ByScheme('TPB_KB', this.findDocForKolom33(linkedDocs, ['914'], true));
+                if (upper === 'SKB_PAJAK') return this.formatKolom33ByScheme('SKB_PAJAK', this.findDocForKolom33(linkedDocs, ['915'], true));
+                if (upper === 'PKSI') return this.formatKolom33ByScheme('PKSI', this.findDocForKolom33(linkedDocs, ['916'], true));
+                if (upper === 'LARTAS') return this.formatKolom33ByScheme('LARTAS', this.findDocForKolom33(linkedDocs, this.lartasDocCodes, true));
+                if (['BMDTP', 'IMPOR_SEMENTARA', 'RE_IMPOR'].includes(upper)) {
+                    return this.formatKolom33ByScheme(upper, this.findDocForKolom33(linkedDocs, ['911', '913', '861', '860'], true));
                 }
-                if (upper === 'LARTAS') {
-                    return this.formatKolom33ByScheme('LARTAS', this.findDocForKolom33(linkedDocs, this.lartasDocCodes, true));
-                }
-                if (['KITE'].includes(upper)) {
-                    return this.formatKolom33ByScheme('KITE', this.findDocForKolom33(linkedDocs, ['911', '861', '860'], true));
-                }
-                const skaDoc = this.findDocForKolom33(linkedDocs, ['861', '860'], true);
+                const skaDoc = this.findDocForKolom33(linkedDocs, this.skaDocCodes, true);
                 return this.formatKolom33ByScheme(upper, skaDoc);
             }
 
@@ -514,27 +605,27 @@ window.bc20WizardManager = function bc20WizardManager() {
 
             let facilityLine = '';
             if (linkedSeris.length > 0) {
-                const linkedSka = this.findDocForKolom33(linkedDocs, ['861', '860'], false);
+                const linkedSka = this.findDocForKolom33(linkedDocs, this.skaDocCodes, false);
                 if (linkedSka) {
                     facilityLine = this.formatKolom33ByScheme(this.detectKolom33Scheme(linkedSka, origin, item), linkedSka);
                 } else {
-                    const linked911 = this.findDocForKolom33(linkedDocs, ['911'], false);
-                    if (linked911) {
-                        facilityLine = this.formatKolom33ByScheme('SK_911', linked911);
+                    const linkedFac = this.findDocForKolom33(linkedDocs, this.facilityDocCodes, false);
+                    if (linkedFac) {
+                        facilityLine = this.formatKolom33ByScheme(this.detectKolom33Scheme(linkedFac, origin, item), linkedFac);
                     }
                 }
             } else {
-                const headerSka = this.findDocForKolom33(linkedDocs, ['861', '860'], true);
+                const headerSka = this.findDocForKolom33(linkedDocs, this.skaDocCodes, true);
                 if (headerSka) {
                     facilityLine = this.formatKolom33ByScheme(this.detectKolom33Scheme(headerSka, origin, item), headerSka);
                 } else {
-                    const header911 = this.findDocForKolom33([], ['911'], true);
-                    if (header911) {
-                        facilityLine = this.formatKolom33ByScheme('SK_911', header911);
+                    const headerFac = this.findDocForKolom33([], this.facilityDocCodes, true);
+                    if (headerFac) {
+                        facilityLine = this.formatKolom33ByScheme(this.detectKolom33Scheme(headerFac, origin, item), headerFac);
                     }
                 }
             }
-            if (!facilityLine && String(item?.kode_fasilitas_bm || '1') === '4') {
+            if (!facilityLine && ['2', '4'].includes(String(item?.kode_fasilitas_bm || '1'))) {
                 facilityLine = this.formatKolom33ByScheme(this.detectKolom33Scheme(null, origin, item), null);
             }
 
@@ -582,6 +673,20 @@ window.bc20WizardManager = function bc20WizardManager() {
             if (upper.startsWith('- PREFERENSI TARIF IMPORTASI ASEAN-AUSTRALIA-NZ (AANZFTA)')) return 'AANZFTA';
             if (upper.startsWith('- PREFERENSI TARIF IMPORTASI ASEAN-INDIA (AIFTA)')) return 'AIFTA';
             if (upper.startsWith('- PREFERENSI TARIF IMPORTASI RCEP')) return 'RCEP';
+            if (upper.startsWith('- PREFERENSI TARIF IMPORTASI INDONESIA-AUSTRALIA')) return 'IACEPA';
+            if (upper.startsWith('- PREFERENSI TARIF IMPORTASI INDONESIA-KOREA')) return 'IKCEPA';
+            if (upper.startsWith('- PREFERENSI TARIF IMPORTASI INDONESIA-EFTA')) return 'IECEPA';
+            if (upper.startsWith('- PREFERENSI TARIF IMPORTASI INDONESIA-UAE')) return 'IUAECEPA';
+            if (upper.startsWith('- PREFERENSI TARIF IMPORTASI INDONESIA-PAKISTAN')) return 'IPPTA';
+            if (upper.startsWith('- PREFERENSI TARIF IMPORTASI INDONESIA-CHILE')) return 'ICCEPA';
+            if (upper.startsWith('- PREFERENSI TARIF IMPORTASI D-8 PTA')) return 'D8PTA';
+            if (upper.startsWith('- BEA MASUK DITANGGUNG PEMERINTAH')) return 'BMDTP';
+            if (upper.startsWith('- FASILITAS IMPOR SEMENTARA')) return 'IMPOR_SEMENTARA';
+            if (upper.startsWith('- FASILITAS RE-IMPOR')) return 'RE_IMPOR';
+            if (upper.startsWith('- FASILITAS MASTERLIST')) return 'MASTERLIST';
+            if (upper.startsWith('- FASILITAS KAWASAN BERIKAT')) return 'TPB_KB';
+            if (upper.startsWith('- BEBAS PPN / PPH')) return 'SKB_PAJAK';
+            if (upper.startsWith('- KEPUTUSAN PENETAPAN KLASIFIKASI')) return 'PKSI';
             if (upper.startsWith('- PREFERENSI TARIF IMPORTASI (COO / SKA)')) return 'SKA_UMUM';
             if (upper.startsWith('- FASILITAS KITE PEMBEBASAN')) return 'KITE';
             if (upper.startsWith('- FASILITAS PEMBEBASAN / KERINGANAN')) return 'SK_911';
@@ -973,10 +1078,24 @@ window.bc20WizardManager = function bc20WizardManager() {
                 this.mergeRefUpdates(s.ref_updates);
             }
 
-            // 0. Sinkron Header Kantor & Pelabuhan
+            // 0. Sinkron Header Kantor, Pelabuhan & Skema PIB (Auto-Deteksi OCR)
             if (s.header) {
                 if (s.header.kode_kantor && !this.w.header.kode_kantor) this.w.header.kode_kantor = s.header.kode_kantor;
                 if (s.header.pelabuhan_bongkar) this.w.header.pelabuhan_bongkar = s.header.pelabuhan_bongkar;
+                if (s.header.kode_jenis_prosedur) this.w.header.kode_jenis_prosedur = String(s.header.kode_jenis_prosedur);
+                if (s.header.kode_jenis_impor) this.w.header.kode_jenis_impor = String(s.header.kode_jenis_impor);
+                if (s.header.kode_cara_bayar) this.w.header.kode_cara_bayar = String(s.header.kode_cara_bayar);
+                if (s.header.kode_tutup_pu) {
+                    this.w.header.kode_tutup_pu = String(s.header.kode_tutup_pu);
+                    this.w.pengangkut.kode_tutup_pu = String(s.header.kode_tutup_pu);
+                }
+                if (s.header.kode_jenis_nilai) {
+                    this.w.header.kode_jenis_nilai = String(s.header.kode_jenis_nilai);
+                    this.w.transaksi.kode_jenis_nilai = String(s.header.kode_jenis_nilai);
+                }
+                if (s.header.flag_vd) this.w.header.flag_vd = String(s.header.flag_vd);
+                if (s.header.detected_schema_label) this.w.header.detected_schema_label = s.header.detected_schema_label;
+                if (Array.isArray(s.header.detected_schema_badges)) this.w.header.detected_schema_badges = s.header.detected_schema_badges;
             }
 
             // 1. Sinkron Entitas

@@ -118,6 +118,7 @@ class DocumentBC20Service
             'PPH' => $emptyBuckets,
             'PPN' => $emptyBuckets,
             'BM' => $emptyBuckets,
+            'BM_KITE' => $emptyBuckets,
             'TOTAL' => $emptyBuckets,
         ];
         $fasilitasKeyMap = [
@@ -231,6 +232,10 @@ class DocumentBC20Service
 
             // Jika Kolom 33 / fasilitas merujuk ke SKA/COO FTA (Form E/D/AK/IJEPA/RCEP) dan dokumen 861/860 tersedia, pastikan seri tertaut di barangDokumen
             $upperKet33 = strtoupper($rawKeterangan33);
+            $hasKiteDoc = collect($data['dokumen'] ?? [])->contains(fn ($dd) => trim((string) ($dd['kodeDokumen'] ?? '')) === '913');
+            if ($fasBm !== '1' && (str_contains($upperKet33, 'KITE') || $hasKiteDoc)) {
+                $pungutanMatrix['BM_KITE'][$bucketBm] += $nilaiBm;
+            }
             $mentionsFtaDoc = $fasBm === '4'
                 || str_contains($upperKet33, 'FORM E')
                 || str_contains($upperKet33, 'FORM D')
@@ -243,6 +248,8 @@ class DocumentBC20Service
                 || str_contains($upperKet33, 'AANZFTA')
                 || str_contains($upperKet33, 'AIFTA')
                 || str_contains($upperKet33, 'RCEP')
+                || str_contains($upperKet33, 'CEPA')
+                || str_contains($upperKet33, 'PTA')
                 || str_contains($upperKet33, 'COO / SKA');
 
             if ($formEDoc !== null && $mentionsFtaDoc) {
@@ -511,7 +518,9 @@ class DocumentBC20Service
             'nilaiMaklon' => 0.0,
             'seri' => 1,
             'totalDanaSawit' => 0.0,
-            'flagVd' => $vdAmount > 0 ? 'Y' : 'T',
+            'flagVd' => !empty($data['flag_vd']) && in_array(strtoupper((string) $data['flag_vd']), ['Y', 'T'], true)
+                ? strtoupper((string) $data['flag_vd'])
+                : ($vdAmount > 0 ? 'Y' : 'T'),
             'vd' => $vdAmount,
             'noaDocumentId' => $data['noa_document_id'] ?? null,
             'freightDocumentId' => $data['freight_document_id'] ?? null,
@@ -992,6 +1001,36 @@ class DocumentBC20Service
             }
 
             $hint = strtoupper(trim((string) ($doc['nomorDokumen'] ?? '') . ' ' . (string) ($doc['namaDokumen'] ?? '')));
+            if (str_contains($hint, 'IA-CEPA') || str_contains($hint, 'IACEPA')) {
+                return 'IACEPA';
+            }
+            if (str_contains($hint, 'IK-CEPA') || str_contains($hint, 'IKCEPA')) {
+                return 'IKCEPA';
+            }
+            if (str_contains($hint, 'IE-CEPA') || str_contains($hint, 'IECEPA') || str_contains($hint, 'EFTA')) {
+                return 'IECEPA';
+            }
+            if (str_contains($hint, 'IUAE-CEPA') || str_contains($hint, 'IUAECEPA')) {
+                return 'IUAECEPA';
+            }
+            if (str_contains($hint, 'IP-PTA') || str_contains($hint, 'IPPTA')) {
+                return 'IPPTA';
+            }
+            if (str_contains($hint, 'IC-CEPA') || str_contains($hint, 'ICCEPA')) {
+                return 'ICCEPA';
+            }
+            if (str_contains($hint, 'D-8') || str_contains($hint, 'D8 PTA') || str_contains($hint, 'D8PTA')) {
+                return 'D8PTA';
+            }
+            if (str_contains($hint, 'BMDTP')) {
+                return 'BMDTP';
+            }
+            if (str_contains($hint, 'IMPOR SEMENTARA') || str_contains($hint, 'ATA CARNET')) {
+                return 'IMPOR_SEMENTARA';
+            }
+            if (str_contains($hint, 'RE-IMPOR') || str_contains($hint, 'REIMPOR')) {
+                return 'RE_IMPOR';
+            }
             if (str_contains($hint, 'FORM D') || str_contains($hint, 'ATIGA')) {
                 return 'ATIGA';
             }
@@ -1040,8 +1079,44 @@ class DocumentBC20Service
         if (in_array($origin, ['IN', 'IND'], true)) {
             return 'AIFTA';
         }
+        if (in_array($origin, ['CH', 'CHE', 'NO', 'NOR', 'IS', 'ISL', 'LI', 'LIE'], true)) {
+            return 'IECEPA';
+        }
+        if (in_array($origin, ['AE', 'ARE'], true)) {
+            return 'IUAECEPA';
+        }
+        if (in_array($origin, ['PK', 'PAK'], true)) {
+            return 'IPPTA';
+        }
+        if (in_array($origin, ['CL', 'CHL'], true)) {
+            return 'ICCEPA';
+        }
 
         $hsBasis = strtolower((string) ($item['hs_legal_basis'] ?? ($item['hs_info'] ?? '')));
+        if (str_contains($hsBasis, 'ia-cepa') || str_contains($hsBasis, 'iacepa')) {
+            return 'IACEPA';
+        }
+        if (str_contains($hsBasis, 'ik-cepa') || str_contains($hsBasis, 'ikcepa')) {
+            return 'IKCEPA';
+        }
+        if (str_contains($hsBasis, 'ie-cepa') || str_contains($hsBasis, 'iecepa') || str_contains($hsBasis, 'efta')) {
+            return 'IECEPA';
+        }
+        if (str_contains($hsBasis, 'iuae-cepa') || str_contains($hsBasis, 'iuaecepa')) {
+            return 'IUAECEPA';
+        }
+        if (str_contains($hsBasis, 'ip-pta') || str_contains($hsBasis, 'ippta')) {
+            return 'IPPTA';
+        }
+        if (str_contains($hsBasis, 'ic-cepa') || str_contains($hsBasis, 'iccepa')) {
+            return 'ICCEPA';
+        }
+        if (str_contains($hsBasis, 'd-8') || str_contains($hsBasis, 'd8pta')) {
+            return 'D8PTA';
+        }
+        if (str_contains($hsBasis, 'bmdtp')) {
+            return 'BMDTP';
+        }
         if (str_contains($hsBasis, 'atiga') || str_contains($hsBasis, 'form d')) {
             return 'ATIGA';
         }
@@ -1116,6 +1191,36 @@ class DocumentBC20Service
             'RCEP' => $docRef !== ''
                 ? "- PREFERENSI TARIF IMPORTASI RCEP - SKA {$docRef}"
                 : '- PREFERENSI TARIF IMPORTASI RCEP',
+            'IACEPA' => $docRef !== ''
+                ? "- PREFERENSI TARIF IMPORTASI INDONESIA-AUSTRALIA (IA-CEPA) - SKA {$docRef}"
+                : '- PREFERENSI TARIF IMPORTASI INDONESIA-AUSTRALIA (IA-CEPA)',
+            'IKCEPA' => $docRef !== ''
+                ? "- PREFERENSI TARIF IMPORTASI INDONESIA-KOREA (IK-CEPA) - SKA {$docRef}"
+                : '- PREFERENSI TARIF IMPORTASI INDONESIA-KOREA (IK-CEPA)',
+            'IECEPA' => $docRef !== ''
+                ? "- PREFERENSI TARIF IMPORTASI INDONESIA-EFTA (IE-CEPA) - SKA {$docRef}"
+                : '- PREFERENSI TARIF IMPORTASI INDONESIA-EFTA (IE-CEPA)',
+            'IUAECEPA' => $docRef !== ''
+                ? "- PREFERENSI TARIF IMPORTASI INDONESIA-UAE (IUAE-CEPA) - SKA {$docRef}"
+                : '- PREFERENSI TARIF IMPORTASI INDONESIA-UAE (IUAE-CEPA)',
+            'IPPTA' => $docRef !== ''
+                ? "- PREFERENSI TARIF IMPORTASI INDONESIA-PAKISTAN (IP-PTA) - SKA {$docRef}"
+                : '- PREFERENSI TARIF IMPORTASI INDONESIA-PAKISTAN (IP-PTA)',
+            'ICCEPA' => $docRef !== ''
+                ? "- PREFERENSI TARIF IMPORTASI INDONESIA-CHILE (IC-CEPA) - SKA {$docRef}"
+                : '- PREFERENSI TARIF IMPORTASI INDONESIA-CHILE (IC-CEPA)',
+            'D8PTA' => $docRef !== ''
+                ? "- PREFERENSI TARIF IMPORTASI D-8 PTA - SKA {$docRef}"
+                : '- PREFERENSI TARIF IMPORTASI D-8 PTA',
+            'BMDTP' => $docRef !== ''
+                ? "- BEA MASUK DITANGGUNG PEMERINTAH (BMDTP) {$docRef}"
+                : '- BEA MASUK DITANGGUNG PEMERINTAH (BMDTP)',
+            'IMPOR_SEMENTARA' => $docRef !== ''
+                ? "- FASILITAS IMPOR SEMENTARA / ATA CARNET {$docRef}"
+                : '- FASILITAS IMPOR SEMENTARA / ATA CARNET',
+            'RE_IMPOR' => $docRef !== ''
+                ? "- FASILITAS RE-IMPOR BARANG EKSPOR KEMBALI {$docRef}"
+                : '- FASILITAS RE-IMPOR BARANG EKSPOR KEMBALI',
             'SKA_UMUM' => $docRef !== ''
                 ? "- PREFERENSI TARIF IMPORTASI (COO / SKA) {$docRef}"
                 : '- PREFERENSI TARIF IMPORTASI (COO / SKA)',
@@ -1159,7 +1264,7 @@ class DocumentBC20Service
     public static function resolveDefaultColumn33(array $item, array $dokumenList): string
     {
         $explicit = trim((string) ($item['keteranganFasilitas'] ?? ($item['keterangan_fasilitas'] ?? '')));
-        if ($explicit !== '') {
+        if ($explicit !== '' && $explicit !== '-') {
             return $explicit;
         }
 
@@ -1212,7 +1317,7 @@ class DocumentBC20Service
             $tarifs = collect($item['barangTarif'] ?? [])->keyBy('kodeJenisPungutan');
             $bmFas = (string) ($item['kodeFasilitasBm'] ?? ($item['kode_fasilitas_bm'] ?? ($tarifs->get('BM')['kodeFasilitasTarif'] ?? '1')));
             $hsBasis = strtolower((string) ($item['hs_legal_basis'] ?? ($item['hs_info'] ?? '')));
-            if ($bmFas === '4' || str_contains($hsBasis, 'acfta') || str_contains($hsBasis, 'atiga') || str_contains($hsBasis, 'akfta') || str_contains($hsBasis, 'ijepa') || str_contains($hsBasis, 'rcep') || str_contains($hsBasis, 'kite')) {
+            if ($bmFas === '4' || $bmFas === '2' || str_contains($hsBasis, 'acfta') || str_contains($hsBasis, 'atiga') || str_contains($hsBasis, 'akfta') || str_contains($hsBasis, 'ijepa') || str_contains($hsBasis, 'rcep') || str_contains($hsBasis, 'cepa') || str_contains($hsBasis, 'pta') || str_contains($hsBasis, 'bmdtp') || str_contains($hsBasis, 'kite')) {
                 $scheme = self::detectColumn33Scheme(null, $originCountry, $item);
                 $facilityLine = self::formatColumn33ByScheme($scheme, null);
             }

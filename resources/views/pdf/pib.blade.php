@@ -479,12 +479,19 @@
         }
     }
 
+    $hasAttachmentSheet = true;
     $attachmentChunks = array_chunk($attachmentRows, 24);
     if (empty($attachmentChunks)) {
         $attachmentChunks = [[]];
     }
     $totalAttachmentPages = count($attachmentChunks);
-    $totalPages = 1 + $totalItemSheets + $totalAttachmentPages;
+
+    $kontainerListArr = $kontainerRows->values()->all();
+    $hasContainerSheet = count($kontainerListArr) > 2;
+    $containerChunks = $hasContainerSheet ? array_chunk($kontainerListArr, 30) : [];
+    $totalContainerPages = count($containerChunks);
+
+    $totalPages = 1 + $totalItemSheets + $totalContainerPages + $totalAttachmentPages;
 
     $extraFacilityDoc = collect($attachmentRows)->first(
         fn ($r) => !in_array((string) $r['kode'], ['380', '217', '704', '705', '740', '741'], true)
@@ -495,13 +502,108 @@
 
     $signName = $rawPayload['namaTtd'] ?? ($rawPayload['pernyataan']['namaTtd'] ?? (auth()->user()?->name ?? config('ceisa.company.name', '-')));
     $signTitle = $rawPayload['jabatanTtd'] ?? ($rawPayload['pernyataan']['jabatanTtd'] ?? 'Importir/PPJK');
+    $signCity = strtoupper(trim((string) ($rawPayload['kotaTtd'] ?? ($rawPayload['pernyataan']['kotaTtd'] ?? 'JAKARTA')))) ?: 'JAKARTA';
+
+    $importirStatus = strtoupper(trim((string) ($importirEntitas['kodeStatus'] ?? 'LAINNYA'))) ?: 'LAINNYA';
+    $importirApiLabel = ((string) ($importirEntitas['kodeJenisApi'] ?? '01') === '02') ? 'API-P' : 'API-U';
+
+    $tutupPuKode = (string) ($rawPayload['kodeTutupPu'] ?? '11');
+    $tutupPuLabel = match ($tutupPuKode) {
+        '12' => 'BC 1.2',
+        '14' => 'BC 1.4',
+        default => 'BC 1.1',
+    };
+    $bc11Nomor = $ceisa?->nomor_bc11 ?: ($rawPayload['nomorBc11'] ?? '-');
+    $bc11Tanggal = $formatDateId($ceisa?->tanggal_bc11 ?? ($rawPayload['tanggalBc11'] ?? null));
+    $bc11Pos = $ceisa?->pos_bc11 ?: ($rawPayload['posBc11'] ?? '-');
+    $bc11Subpos = $ceisa?->subpos_bc11 ?: ($rawPayload['subposBc11'] ?? '-');
+
+    $kodeAsuransiLabel = strtoupper(trim((string) ($rawPayload['kodeAsuransi'] ?? 'LN'))) ?: 'LN';
+    $kodeJenisNilaiDisplay = strtoupper(trim((string) ($rawPayload['kodeJenisNilai'] ?? 'NTR'))) ?: 'NTR';
+    $vdTotalDisplay = (float) ($rawPayload['vd'] ?? 0);
 
     $tax = $shipment->estimated_taxes ?? [];
     $pungutanPayload = is_array($rawPayload['pungutan'] ?? null) ? $rawPayload['pungutan'] : [];
-    $bmBayar = (float) ($pungutanPayload['BM']['dibayar'] ?? ($tax['bea_masuk'] ?? 0));
-    $ppnBayar = (float) ($pungutanPayload['PPN']['dibayar'] ?? ($tax['ppn'] ?? 0));
-    $pphBayar = (float) ($pungutanPayload['PPH']['dibayar'] ?? ($tax['pph'] ?? 0));
-    $totalBayar = $bmBayar + $ppnBayar + $pphBayar;
+    $bucketNames = ['dibayar', 'ditanggung_pemerintah', 'ditunda', 'tidak_dipungut', 'dibebaskan', 'sudah_dilunasi'];
+    $fasToBucket = [
+        '1' => 'dibayar',
+        '2' => 'ditanggung_pemerintah',
+        '4' => 'ditunda',
+        '5' => 'tidak_dipungut',
+        '6' => 'dibebaskan',
+        '7' => 'sudah_dilunasi',
+    ];
+    $computedMatrix = [
+        'BM' => array_fill_keys($bucketNames, 0.0),
+        'BM_KITE' => array_fill_keys($bucketNames, 0.0),
+        'PPN' => array_fill_keys($bucketNames, 0.0),
+        'PPH' => array_fill_keys($bucketNames, 0.0),
+    ];
+    $hasKiteHeader = collect($attachmentRows)->contains(fn ($r) => (string) ($r['kode'] ?? '') === '913');
+    foreach ($payloadBarangList as $pbRow) {
+        $ketStr = strtoupper((string) ($pbRow['keteranganFasilitas'] ?? ''));
+        $itemCifRp = (float) ($pbRow['cifRupiah'] ?? (round((float) ($pbRow['cif'] ?? 0) * ($kursNdbm ?: 1))));
+        $bmAmtItem = 0.0;
+        foreach (($pbRow['barangTarif'] ?? []) as $tRow) {
+            $kJ = strtoupper(trim((string) ($tRow['kodeJenisPungutan'] ?? '')));
+            if (!isset($computedMatrix[$kJ])) {
+                continue;
+            }
+            $kF = (string) ($tRow['kodeFasilitasTarif'] ?? '1');
+            $bkt = $fasToBucket[$kF] ?? 'dibayar';
+            $rate = (float) ($tRow['tarif'] ?? 0);
+            $valFromRow = ($kF === '1') ? (float) ($tRow['nilaiBayar'] ?? 0) : (float) ($tRow['nilaiFasilitas'] ?? 0);
+            if ($valFromRow <= 0 && $rate > 0 && $itemCifRp > 0) {
+                $base = ($kJ === 'BM') ? $itemCifRp : ($itemCifRp + $bmAmtItem);
+                $valFromRow = round(($rate / 100) * $base);
+            }
+            if ($kJ === 'BM') {
+                $bmAmtItem = $valFromRow;
+                if ($kF !== '1' && ($hasKiteHeader || str_contains($ketStr, 'KITE'))) {
+                    $computedMatrix['BM_KITE'][$bkt] += $valFromRow;
+                    continue;
+                }
+            }
+            $computedMatrix[$kJ][$bkt] += $valFromRow;
+        }
+    }
+
+    $resolveMatrixRow = static function (string $key) use ($pungutanPayload, $computedMatrix, $bucketNames, $tax): array {
+        $row = [];
+        $hasPayloadRow = is_array($pungutanPayload[$key] ?? null);
+        foreach ($bucketNames as $bkt) {
+            if ($hasPayloadRow && isset($pungutanPayload[$key][$bkt])) {
+                $row[$bkt] = (float) $pungutanPayload[$key][$bkt];
+            } else {
+                $row[$bkt] = (float) ($computedMatrix[$key][$bkt] ?? 0.0);
+            }
+        }
+        $sumRow = array_sum($row);
+        if ($sumRow <= 0 && !$hasPayloadRow) {
+            if ($key === 'BM') {
+                $row['dibayar'] = (float) ($tax['bea_masuk'] ?? 0);
+            } elseif ($key === 'PPN') {
+                $row['dibayar'] = (float) ($tax['ppn'] ?? 0);
+            } elseif ($key === 'PPH') {
+                $row['dibayar'] = (float) ($tax['pph'] ?? 0);
+            }
+        }
+        return $row;
+    };
+
+    $bmKiteRow = $resolveMatrixRow('BM_KITE');
+    $bmTotalRow = $resolveMatrixRow('BM');
+    $bmRegulerRow = [];
+    foreach ($bucketNames as $bkt) {
+        // Jika payload lama memasukkan KITE di BM total, pisahkan agar Baris 37 + 38 = Total BM
+        $bmRegulerRow[$bkt] = max(0.0, $bmTotalRow[$bkt] - ($pungutanPayload ? $bmKiteRow[$bkt] : 0.0));
+    }
+    $ppnRow = $resolveMatrixRow('PPN');
+    $pphRow = $resolveMatrixRow('PPH');
+    $totalRow = [];
+    foreach ($bucketNames as $bkt) {
+        $totalRow[$bkt] = $bmRegulerRow[$bkt] + $bmKiteRow[$bkt] + $ppnRow[$bkt] + $pphRow[$bkt];
+    }
 @endphp
 
 @if(empty($isPdf))
@@ -576,7 +678,7 @@
                         <tr>
                             <td style="width: 34%; white-space: nowrap;"><strong>B. JENIS IMPOR</strong></td>
                             <td style="width: 8%;"><span class="check-box">{{ $jenisImpor }}</span></td>
-                            <td style="font-size: 6.8pt;">1. Untuk Dipakai; 2. Sementara;<br>5. Pelayanan Segera; 9. Gabungan 1 &amp; 2.</td>
+                            <td style="font-size: 6.8pt;">1. Untuk Dipakai; 2. Sementara; 5. Pelayanan Segera;<br>6. Vooruitslag; 9. Gabungan.</td>
                         </tr>
                     </table>
                 </td>
@@ -629,8 +731,8 @@
                                 <span style="font-size: 6.6pt; color: #333;">{{ $importirAddr }}</span>
                                 <table class="inner-table" style="margin-top: 2px;">
                                     <tr>
-                                        <td style="width: 50%;"><strong>4. Status :</strong> LAINNYA</td>
-                                        <td style="width: 50%;"><strong>5. NIB :</strong> {{ $importirNib }}</td>
+                                        <td style="width: 48%;"><strong>4. Status :</strong> {{ $importirStatus }}</td>
+                                        <td style="width: 52%;"><strong>5. {{ $importirApiLabel }} / NIB :</strong> {{ $importirNib }}</td>
                                     </tr>
                                 </table>
                             </td>
@@ -690,7 +792,7 @@
                         </tr>
                         <tr class="border-t">
                             <td colspan="2">
-                                <strong>11. Perkiraan Tanggal Tiba :</strong> {{ $formatDateId($shipment->eta_date) }}
+                                <strong>11. Perkiraan Tanggal Tiba :</strong> {{ $formatDateId($shipment->eta_date ?? ($ceisa?->tanggal_tiba ?? ($rawPayload['tanggalTiba'] ?? null))) }}
                             </td>
                         </tr>
                         <tr class="border-t">
@@ -731,9 +833,9 @@
                                     </tr>
                                     <tr>
                                         <td colspan="2">
-                                            <strong>18. BC 1.1/1.2 :</strong> No. {{ $ceisa?->nomor_bc11 ?? '-' }}
-                                            &nbsp;|&nbsp; Tgl. {{ $formatDateId($ceisa?->tanggal_bc11) }}
-                                            &nbsp;|&nbsp; Pos {{ $ceisa?->pos_bc11 ?? '-' }} / {{ $ceisa?->subpos_bc11 ?? '-' }}
+                                            <strong>18. {{ $tutupPuLabel }} :</strong> No. {{ $bc11Nomor }}
+                                            &nbsp;|&nbsp; Tgl. {{ $bc11Tanggal }}
+                                            &nbsp;|&nbsp; Pos {{ $bc11Pos }} / {{ $bc11Subpos }}
                                         </td>
                                     </tr>
                                 </table>
@@ -782,7 +884,7 @@
                                     </tr>
                                     <tr>
                                         <td>
-                                            <strong>24. Asuransi/LDN :</strong> {{ number_format($asuransiValuta, 2) }}<br>
+                                            <strong>24. Asuransi ({{ $kodeAsuransiLabel }}) :</strong> {{ number_format($asuransiValuta, 2) }}<br>
                                             <strong>25. Freight :</strong> {{ number_format($freightValuta, 2) }}
                                         </td>
                                     </tr>
@@ -800,7 +902,11 @@
                         <tr>
                             <td style="width: 34%;" class="border-r">
                                 <strong>27. Nomor, Ukuran, dan Tipe Peti Kemas</strong><br>
-                                <span class="font-bold" style="font-size: 7.3pt;">{{ $kontainerText }}</span>
+                                @if($hasContainerSheet)
+                                    <span class="font-bold" style="font-size: 7.2pt;">{{ count($kontainerListArr) }} Peti Kemas — Lihat Lembar Lanjutan Peti Kemas</span>
+                                @else
+                                    <span class="font-bold" style="font-size: 7.3pt;">{{ $kontainerText }}</span>
+                                @endif
                             </td>
                             <td style="width: 32%;" class="border-r">
                                 <strong>28. Jumlah, Jenis, dan Merek Kemas :</strong><br>
@@ -882,8 +988,8 @@
                                     </td>
                                     <td>
                                         - {{ number_format($r['cif'], 2) }}<br>
-                                        - NTR<br>
-                                        - 0
+                                        - {{ $kodeJenisNilaiDisplay }}<br>
+                                        - {{ $vdTotalDisplay > 0 ? number_format($vdTotalDisplay, 2) : '0' }}
                                     </td>
                                 </tr>
                             @else
@@ -916,16 +1022,21 @@
                         <tbody>
                             <tr>
                                 <td>37. BM</td>
-                                <td class="text-right">{{ number_format($bmBayar, 2) }}</td>
-                                <td class="text-right">0.00</td>
-                                <td class="text-right">0.00</td>
-                                <td class="text-right">0.00</td>
-                                <td class="text-right">0.00</td>
-                                <td class="text-right">0.00</td>
+                                <td class="text-right">{{ number_format($bmRegulerRow['dibayar'], 2) }}</td>
+                                <td class="text-right">{{ number_format($bmRegulerRow['ditanggung_pemerintah'], 2) }}</td>
+                                <td class="text-right">{{ number_format($bmRegulerRow['ditunda'], 2) }}</td>
+                                <td class="text-right">{{ number_format($bmRegulerRow['tidak_dipungut'], 2) }}</td>
+                                <td class="text-right">{{ number_format($bmRegulerRow['dibebaskan'], 2) }}</td>
+                                <td class="text-right">{{ number_format($bmRegulerRow['sudah_dilunasi'], 2) }}</td>
                             </tr>
                             <tr>
                                 <td>38. BM KITE</td>
-                                <td class="text-right">0.00</td><td class="text-right">0.00</td><td class="text-right">0.00</td><td class="text-right">0.00</td><td class="text-right">0.00</td><td class="text-right">0.00</td>
+                                <td class="text-right">{{ number_format($bmKiteRow['dibayar'], 2) }}</td>
+                                <td class="text-right">{{ number_format($bmKiteRow['ditanggung_pemerintah'], 2) }}</td>
+                                <td class="text-right">{{ number_format($bmKiteRow['ditunda'], 2) }}</td>
+                                <td class="text-right">{{ number_format($bmKiteRow['tidak_dipungut'], 2) }}</td>
+                                <td class="text-right">{{ number_format($bmKiteRow['dibebaskan'], 2) }}</td>
+                                <td class="text-right">{{ number_format($bmKiteRow['sudah_dilunasi'], 2) }}</td>
                             </tr>
                             <tr>
                                 <td>39. BMT</td>
@@ -937,8 +1048,12 @@
                             </tr>
                             <tr>
                                 <td>41. PPN</td>
-                                <td class="text-right">{{ number_format($ppnBayar, 2) }}</td>
-                                <td class="text-right">0.00</td><td class="text-right">0.00</td><td class="text-right">0.00</td><td class="text-right">0.00</td><td class="text-right">0.00</td>
+                                <td class="text-right">{{ number_format($ppnRow['dibayar'], 2) }}</td>
+                                <td class="text-right">{{ number_format($ppnRow['ditanggung_pemerintah'], 2) }}</td>
+                                <td class="text-right">{{ number_format($ppnRow['ditunda'], 2) }}</td>
+                                <td class="text-right">{{ number_format($ppnRow['tidak_dipungut'], 2) }}</td>
+                                <td class="text-right">{{ number_format($ppnRow['dibebaskan'], 2) }}</td>
+                                <td class="text-right">{{ number_format($ppnRow['sudah_dilunasi'], 2) }}</td>
                             </tr>
                             <tr>
                                 <td>42. PPnBM</td>
@@ -946,13 +1061,21 @@
                             </tr>
                             <tr>
                                 <td>43. PPh</td>
-                                <td class="text-right">{{ number_format($pphBayar, 2) }}</td>
-                                <td class="text-right">0.00</td><td class="text-right">0.00</td><td class="text-right">0.00</td><td class="text-right">0.00</td><td class="text-right">0.00</td>
+                                <td class="text-right">{{ number_format($pphRow['dibayar'], 2) }}</td>
+                                <td class="text-right">{{ number_format($pphRow['ditanggung_pemerintah'], 2) }}</td>
+                                <td class="text-right">{{ number_format($pphRow['ditunda'], 2) }}</td>
+                                <td class="text-right">{{ number_format($pphRow['tidak_dipungut'], 2) }}</td>
+                                <td class="text-right">{{ number_format($pphRow['dibebaskan'], 2) }}</td>
+                                <td class="text-right">{{ number_format($pphRow['sudah_dilunasi'], 2) }}</td>
                             </tr>
                             <tr class="font-bold" style="background: #f3f4f6;">
                                 <td>44. TOTAL</td>
-                                <td class="text-right">{{ number_format($totalBayar, 2) }}</td>
-                                <td class="text-right">0.00</td><td class="text-right">0.00</td><td class="text-right">0.00</td><td class="text-right">0.00</td><td class="text-right">0.00</td>
+                                <td class="text-right">{{ number_format($totalRow['dibayar'], 2) }}</td>
+                                <td class="text-right">{{ number_format($totalRow['ditanggung_pemerintah'], 2) }}</td>
+                                <td class="text-right">{{ number_format($totalRow['ditunda'], 2) }}</td>
+                                <td class="text-right">{{ number_format($totalRow['tidak_dipungut'], 2) }}</td>
+                                <td class="text-right">{{ number_format($totalRow['dibebaskan'], 2) }}</td>
+                                <td class="text-right">{{ number_format($totalRow['sudah_dilunasi'], 2) }}</td>
                             </tr>
                         </tbody>
                     </table>
@@ -968,7 +1091,7 @@
                         b. Sanggup menyiapkan dan menyerahkan barang impor untuk diperiksa, serta menyaksikan pemeriksaan fisik. Dalam hal saya tidak memenuhi ketentuan ini dalam jangka waktu yang ditetapkan maka saya menguasakannya kepada pengusaha Tempat Penimbunan Sementara tempat pemeriksaan atas risiko dan biaya saya.
                     </div>
                     <div style="margin-top: 8px; text-align: center; font-size: 7.2pt;">
-                        JAKARTA, {{ $tglAju }}<br>
+                        {{ $signCity }}, {{ $tglAju }}<br>
                         Importir/PPJK<br><br><br>
                         <strong>{{ $signName }}</strong><br>
                         <span style="font-size: 6.7pt;">{{ $signTitle }}</span>
@@ -996,13 +1119,13 @@
                         </tr>
                         <tr class="border-b">
                             <td style="text-align: center;">a.</td>
-                            <td style="height: 15px;"></td>
-                            <td></td>
+                            <td style="height: 15px; font-family: monospace;">{{ $ceisa?->kode_billing ?: '-' }}</td>
+                            <td style="text-align: center;">{{ $formatDateId($ceisa?->billing_expired_at ?? ($ceisa?->tanggal_billing ?? null)) }}</td>
                         </tr>
                         <tr>
                             <td style="text-align: center;">b.</td>
-                            <td style="height: 15px;"></td>
-                            <td></td>
+                            <td style="height: 15px; font-family: monospace;">{{ $ceisa?->ntpn ?: ($nomorDaftar !== '-' ? 'Nopen: ' . $nomorDaftar : '-') }}</td>
+                            <td style="text-align: center;">{{ $ceisa?->ntpn ? $formatDateId($ceisa?->tanggal_bayar ?? $ceisa?->tanggal_daftar) : ($tglDaftar !== '-' ? $tglDaftar : '-') }}</td>
                         </tr>
                     </table>
                 </td>
@@ -1121,8 +1244,8 @@
                                 </td>
                                 <td>
                                     - {{ number_format($r['cif'], 2) }}<br>
-                                    - NTR<br>
-                                    - 0
+                                    - {{ $kodeJenisNilaiDisplay }}<br>
+                                    - {{ $vdTotalDisplay > 0 ? number_format($vdTotalDisplay, 2) : '0' }}
                                 </td>
                             </tr>
                         @endforeach
@@ -1130,7 +1253,86 @@
                 </table>
 
                 <div style="margin-top: 14px; text-align: right; font-size: 7.2pt; padding-right: 25px;">
-                    JAKARTA, {{ $tglAju }}<br>
+                    {{ $signCity }}, {{ $tglAju }}<br>
+                    Importir/PPJK<br><br><br>
+                    <strong>{{ $signName }}</strong>
+                </div>
+            </div>
+        @endforeach
+    @endif
+
+    <!-- ======================================================== -->
+    <!-- LEMBAR LANJUTAN PETI KEMAS (JIKA KONTAINER > 2)          -->
+    <!-- ======================================================== -->
+    @if($hasContainerSheet)
+        @foreach($containerChunks as $contIdx => $contChunk)
+            @php
+                $contPageNumber = 1 + $totalItemSheets + 1 + $contIdx;
+            @endphp
+            <div class="page page-break">
+                <table class="inner-table" style="margin-bottom: 2px;">
+                    <tr>
+                        <td style="width: 15%;"></td>
+                        <td style="width: 70%; text-align: center;">
+                            <div style="font-size: 7.5pt; font-weight: bold;">LEMBAR LANJUTAN PETI KEMAS</div>
+                            <div class="header-title" style="margin-bottom: 0;">PEMBERITAHUAN IMPOR BARANG (PIB)</div>
+                        </td>
+                        <td style="width: 15%; text-align: right;">
+                            <span class="doc-type-badge">BC 2.0</span>
+                        </td>
+                    </tr>
+                </table>
+
+                <table class="border-all" style="margin-bottom: 4px;">
+                    <tr>
+                        <td style="width: 17%; white-space: nowrap;" class="font-bold">Kantor Pabean</td>
+                        <td style="width: 2%; text-align: center;">:</td>
+                        <td style="width: 37%;">{{ $kantorPabean }}</td>
+                        <td style="width: 19%; text-align: center;" class="border-l border-r font-bold">{{ $kodeKantor }}</td>
+                        <td style="width: 25%; text-align: right;">Halaman ke-{{ $contPageNumber }} dari {{ $totalPages }}</td>
+                    </tr>
+                    <tr class="border-t">
+                        <td class="font-bold" style="white-space: nowrap;">Nomor Pengajuan</td>
+                        <td style="text-align: center;">:</td>
+                        <td class="font-bold" style="font-family: monospace;">{{ $nomorAju }}</td>
+                        <td class="border-l font-bold" style="white-space: nowrap;">Tanggal Pengajuan</td>
+                        <td style="text-align: right; white-space: nowrap;">: {{ $tglAju }}</td>
+                    </tr>
+                </table>
+
+                <table class="border-all" style="width: 100%; border: 1px solid #000; margin-top: 4px;">
+                    <thead>
+                        <tr style="background: #f3f4f6; font-size: 7.1pt;">
+                            <th style="width: 8%; text-align: center;" class="border-r border-b">No.</th>
+                            <th style="width: 34%;" class="border-r border-b">Nomor Peti Kemas</th>
+                            <th style="width: 18%; text-align: center;" class="border-r border-b">Ukuran</th>
+                            <th style="width: 20%; text-align: center;" class="border-r border-b">Jenis Muatan</th>
+                            <th style="width: 20%; text-align: center;" class="border-b">Tipe Kontainer</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach($contChunk as $cRow)
+                            @php
+                                $cNum = trim((string) ($cRow['nomorKontainer'] ?? ($cRow['nomor'] ?? '-')));
+                                $cUk = trim((string) ($cRow['kodeUkuranKontainer'] ?? ($cRow['ukuran'] ?? '40')));
+                                $cJn = strtoupper(trim((string) ($cRow['kodeJenisKontainer'] ?? ($cRow['jenis'] ?? '8'))));
+                                $cTp = trim((string) ($cRow['kodeTipeKontainer'] ?? ($cRow['tipe'] ?? '1')));
+                                $cJnText = match ($cJn) { '7', 'L', 'LCL' => '7 - LCL', '4', 'EMPTY' => '4 - EMPTY', default => '8 - FCL' };
+                                $cTpText = match ($cTp) { '2', '4', 'RF' => '2 - REEFER', '3', 'OT' => '3 - OPEN TOP', '4', 'FR' => '4 - FLAT RACK', '5', 'TK' => '5 - TANK', default => '1 - GENERAL / DRY' };
+                            @endphp
+                            <tr class="border-b">
+                                <td class="text-center border-r">{{ $cRow['seriKontainer'] ?? (($contIdx * 30) + $loop->iteration) }}</td>
+                                <td class="font-bold border-r" style="font-family: monospace;">{{ $cNum }}</td>
+                                <td class="text-center border-r">{{ $cUk }} Feet</td>
+                                <td class="text-center border-r">{{ $cJnText }}</td>
+                                <td class="text-center">{{ $cTpText }}</td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+
+                <div style="margin-top: 24px; text-align: right; font-size: 7.2pt; padding-right: 30px;">
+                    {{ $signCity }}, {{ $tglAju }}<br>
                     Importir/PPJK<br><br><br>
                     <strong>{{ $signName }}</strong>
                 </div>
@@ -1143,7 +1345,7 @@
     <!-- ======================================================== -->
     @foreach($attachmentChunks as $attPageIdx => $attChunk)
         @php
-            $attPageNumber = 1 + $totalItemSheets + 1 + $attPageIdx;
+            $attPageNumber = 1 + $totalItemSheets + $totalContainerPages + 1 + $attPageIdx;
         @endphp
         <div class="page page-break">
             <table class="inner-table" style="margin-bottom: 2px;">
@@ -1214,7 +1416,7 @@
             </table>
 
             <div style="margin-top: 28px; text-align: right; font-size: 7.2pt; padding-right: 30px;">
-                JAKARTA, {{ $tglAju }}<br>
+                {{ $signCity }}, {{ $tglAju }}<br>
                 Importir/PPJK<br><br><br><br>
                 <strong>{{ $signName }}</strong>
             </div>

@@ -26,9 +26,15 @@ trait HandlesBc30WizardTrait
                 'pelabuhan_muat' => $pol,
                 'pelabuhan_ekspor' => $pol,
                 'pelabuhan_bongkar' => $pod,
-                'kode_cara_bayar' => $extracted['kode_cara_bayar'] ?? null,
-                'kode_jenis_ekspor' => $extracted['kode_jenis_ekspor'] ?? null,
-                'flag_migas' => $extracted['flag_migas'] ?? null,
+                'kode_cara_bayar' => $extracted['kode_cara_bayar'] ?? '1',
+                'kode_jenis_ekspor' => $extracted['kode_jenis_ekspor'] ?? '1',
+                'kode_kategori_ekspor' => $extracted['kode_kategori_ekspor'] ?? '1',
+                'kode_cara_dagang' => $extracted['kode_cara_dagang'] ?? '1',
+                'flag_curah' => $extracted['flag_curah'] ?? '2',
+                'flag_migas' => $extracted['flag_migas'] ?? '2',
+                'flag_barkir' => $extracted['flag_barkir'] ?? 'T',
+                'detected_schema_label' => $extracted['detected_schema_label'] ?? '',
+                'detected_schema_badges' => $extracted['detected_schema_badges'] ?? [],
             ],
             'entitas' => [
                 'buyer_nama' => $extracted['buyer_nama'] ?? ($extracted['exporter_name'] ?? null),
@@ -229,8 +235,26 @@ trait HandlesBc30WizardTrait
         if (!empty($hSync['kode_jenis_ekspor'])) {
             $payload['kodeJenisEkspor'] = (string) $hSync['kode_jenis_ekspor'];
         }
+        if (!empty($hSync['kode_kategori_ekspor'])) {
+            $payload['kodeKategoriEkspor'] = (string) $hSync['kode_kategori_ekspor'];
+        }
+        if (!empty($hSync['kode_cara_dagang'])) {
+            $payload['kodeCaraDagang'] = (string) $hSync['kode_cara_dagang'];
+        }
+        if (!empty($hSync['flag_curah'])) {
+            $payload['flagCurah'] = (string) $hSync['flag_curah'];
+        }
         if (!empty($hSync['flag_migas'])) {
             $payload['flagMigas'] = (string) $hSync['flag_migas'];
+        }
+        if (!empty($hSync['flag_barkir'])) {
+            $payload['flagBarkir'] = (string) $hSync['flag_barkir'];
+        }
+        if (!empty($hSync['detected_schema_label'])) {
+            $payload['detectedSchemaLabel'] = (string) $hSync['detected_schema_label'];
+        }
+        if (!empty($hSync['detected_schema_badges']) && is_array($hSync['detected_schema_badges'])) {
+            $payload['detectedSchemaBadges'] = array_values($hSync['detected_schema_badges']);
         }
         $pol = trim((string) ($hSync['pelabuhan_muat'] ?? ($pSync['pelabuhan_muat'] ?? '')));
         if ($pol !== '') {
@@ -720,12 +744,15 @@ trait HandlesBc30WizardTrait
                 '1' => '1 - Biasa / Normal',
                 '2' => '2 - Imbal Dagang (Barter/Counter Trade)',
                 '3' => '3 - Konsinyasi (Consignment)',
+                '4' => '4 - Maklon / Subkontrak (Toll Manufacturing)',
+                '9' => '9 - Lainnya',
             ]),
             'cara_bayar' => \App\Models\CeisaReference::labeledOptions('cara_bayar', [
                 '1' => '1 - Pembayaran Kemudian (Open Account)',
                 '2' => '2 - Letter of Credit (L/C)',
                 '3' => '3 - Pembayaran Dimuka (Advance Payment)',
                 '4' => '4 - Collection / Dokumen Penagihan',
+                '9' => '9 - Lainnya',
             ]),
             'cara_angkut' => \App\Models\CeisaReference::labeledOptions('cara_angkut', [
                 '1' => '1 - LAUT',
@@ -843,6 +870,7 @@ trait HandlesBc30WizardTrait
                 'merk' => (string) ($b['merk'] ?? '-'),
                 'tipe' => (string) ($b['tipe'] ?? '-'),
                 'ukuran' => (string) ($b['ukuran'] ?? '-'),
+                'spesifikasi' => (string) ($b['spesifikasiLain'] ?? ($b['spesifikasi'] ?? '-')),
                 'jumlah' => (float) ($b['jumlahSatuan'] ?? ($b['jumlah'] ?? 1)),
                 'satuan' => (string) ($b['kodeSatuanBarang'] ?? ($b['satuan'] ?? 'KGM')),
                 'satuan_cipl' => (string) ($b['satuanCipl'] ?? ($b['satuan_cipl'] ?? '')),
@@ -911,6 +939,8 @@ trait HandlesBc30WizardTrait
                 'flag_curah' => (string) ($payload['flagCurah'] ?? '2'),
                 'flag_migas' => (string) ($payload['flagMigas'] ?? '2'),
                 'flag_barkir' => (string) ($payload['flagBarkir'] ?? 'T'),
+                'detected_schema_label' => (string) ($payload['detectedSchemaLabel'] ?? ''),
+                'detected_schema_badges' => is_array($payload['detectedSchemaBadges'] ?? null) ? $payload['detectedSchemaBadges'] : [],
             ],
             'entitas' => [
                 'eksportir_jenis_identitas' => (string) ($eEksp['kodeJenisIdentitas'] ?? '6'),

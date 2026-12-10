@@ -41,7 +41,7 @@ class CustomsDocumentClassifierServiceTest extends TestCase
             ['384', 'Credit_Note_CN34.txt', "CREDIT NOTE\nDocument No: CN-2026-34", false],
             ['388', 'Faktur_Pajak_010.txt', "FAKTUR PAJAK\nE-FAKTUR\nNSFP: 010.000-26.00000012", false],
             ['410', 'Promissory_Note_PN1.txt', "PROMISSORY NOTE\nSurat Sanggup Bayar No: PN-001", false],
-            ['430', 'Bukti_Transfer_TT_MT103.txt' === 'x' ? 'x' : 'Polis_Asuransi_Marine.txt', "MARINE CARGO INSURANCE POLICY\nPolicy No: POL-889900\nPremium: USD 245.50", false],
+            ['430', 'Polis_Asuransi_Marine.txt', "MARINE CARGO INSURANCE POLICY\nPolicy No: POL-889900\nPremium: USD 245.50", false],
             ['454', 'Bukti_Transfer_TT_MT103.txt', "SWIFT MT103 TELEGRAPHIC TRANSFER REMITTANCE\nRef: TT-2026-55", true],
             ['465', 'LC_DocCredit_700.txt', "IRREVOCABLE DOCUMENTARY CREDIT\nL/C No: LC-2026-7788\nMT700", true],
             ['111', 'DHE_Bank_Mandiri.txt', "LAPORAN DEVISA HASIL EKSPOR (DHE)\nBank Devisa: PT Bank Mandiri\nRef DHE: DHE-9901", true],
@@ -115,7 +115,7 @@ class CustomsDocumentClassifierServiceTest extends TestCase
             ['921', 'Surat_Kuasa_PPJK.txt', "SURAT KUASA KEPABEANAN PPJK\nNomor: SK-PPJK-2026-921", false],
             ['922', 'Surat_Pernyataan_Importir.txt', "SURAT PERNYATAAN IMPORTIR\nNomor: SP-2026-922", false],
             ['923', 'Surat_Tugas_Lapangan.txt', "SURAT TUGAS PENGAMBILAN DO\nNomor: ST-2026-923", false],
-            ['999', 'Lampiran_Foto_Packing.txt', "FOTO KONDISI BARANG DI GUDANG\nNomor: IMG-999", false],
+            ['999', 'Lampiran_Foto_Kondisi_Muatan.txt', "FOTO KONDISI KONTAINER DI GUDANG\nNomor: IMG-999", false],
         ];
 
         $coveredCodes = [];

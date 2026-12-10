@@ -1190,15 +1190,21 @@ function bc30WizardManager() {
                 this.mergeRefUpdates(sd.ref_updates);
             }
 
-            // 1. Header Kantor, Pelabuhan Ekspor/Bongkar & Atribut dari Dokumen
+            // 1. Header Kantor, Pelabuhan Ekspor/Bongkar & Skema PEB (Auto-Deteksi OCR)
             if (sd.header) {
                 if (sd.header.kode_kantor && !this.w.header.kode_kantor) this.w.header.kode_kantor = sd.header.kode_kantor;
                 if (sd.header.pelabuhan_muat) this.w.header.pelabuhan_muat = sd.header.pelabuhan_muat;
                 if (sd.header.pelabuhan_ekspor) this.w.header.pelabuhan_ekspor = sd.header.pelabuhan_ekspor;
                 if (sd.header.pelabuhan_bongkar) this.w.header.pelabuhan_bongkar = sd.header.pelabuhan_bongkar;
-                if (sd.header.kode_cara_bayar) this.w.header.kode_cara_bayar = sd.header.kode_cara_bayar;
-                if (sd.header.kode_jenis_ekspor) this.w.header.kode_jenis_ekspor = sd.header.kode_jenis_ekspor;
-                if (sd.header.flag_migas) this.w.header.flag_migas = sd.header.flag_migas;
+                if (sd.header.kode_cara_bayar) this.w.header.kode_cara_bayar = String(sd.header.kode_cara_bayar);
+                if (sd.header.kode_jenis_ekspor) this.w.header.kode_jenis_ekspor = String(sd.header.kode_jenis_ekspor);
+                if (sd.header.kode_kategori_ekspor) this.w.header.kode_kategori_ekspor = String(sd.header.kode_kategori_ekspor);
+                if (sd.header.kode_cara_dagang) this.w.header.kode_cara_dagang = String(sd.header.kode_cara_dagang);
+                if (sd.header.flag_curah) this.w.header.flag_curah = String(sd.header.flag_curah);
+                if (sd.header.flag_migas) this.w.header.flag_migas = String(sd.header.flag_migas);
+                if (sd.header.flag_barkir) this.w.header.flag_barkir = String(sd.header.flag_barkir);
+                if (sd.header.detected_schema_label) this.w.header.detected_schema_label = sd.header.detected_schema_label;
+                if (Array.isArray(sd.header.detected_schema_badges)) this.w.header.detected_schema_badges = sd.header.detected_schema_badges;
             }
 
             // 2. Entitas Eksportir & Buyer
@@ -1338,6 +1344,7 @@ function bc30WizardManager() {
                         merk: it.merk || 'TANPA MEREK',
                         tipe: it.tipe || 'TANPA TIPE',
                         ukuran: it.ukuran || '-',
+                        spesifikasi: it.spesifikasi || '-',
                         jumlah: Number(it.jumlah_satuan ?? it.jumlah_kemasan ?? 1),
                         satuan: it.satuan_barang || it.kode_satuan || 'PCE',
                         satuan_cipl: it.satuan_cipl || '',
