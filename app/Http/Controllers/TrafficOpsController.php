@@ -89,10 +89,14 @@ class TrafficOpsController extends Controller implements HasMiddleware
 
     public function printSuratTugas(string $suratId, Request $request)
     {
-        $surat = SuratTugasPengeluaran::with('shipment.client')->findOrFail($suratId);
+        $surat = SuratTugasPengeluaran::with(['shipment.client', 'shipment.shippingVendor'])->findOrFail($suratId);
         if ($request->boolean('download')) {
-            $pdf = Pdf::loadView('pdf.surat_tugas_pengeluaran', compact('surat'))->setPaper('a4');
-            return $pdf->download("SURAT-TUGAS-PENGELUARAN-{$surat->surat_no}.pdf");
+            $pdf = Pdf::loadView('pdf.surat_tugas_pengeluaran', [
+                'surat' => $surat,
+                'isPdf' => true,
+            ])->setPaper('a4', 'portrait');
+            $safeNo = trim((string) preg_replace('/[^A-Za-z0-9\-_]+/', '-', (string) ($surat->surat_no ?: $surat->id)), '-') ?: 'ST';
+            return $pdf->download("SURAT-TUGAS-PENGELUARAN-{$safeNo}.pdf");
         }
         return view('pdf.surat_tugas_pengeluaran', compact('surat'));
     }

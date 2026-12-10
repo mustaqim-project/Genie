@@ -17,9 +17,10 @@
     </style>
 </head>
 <body>
+    @php($company = \App\Support\CompanyProfile::get())
     <div class="cover">
         <h1>BUNDEL LENGKAP DOKUMEN DELIVERY ORDER (DO)</h1>
-        <p>PT Agung Trans Solusindo • Dicetak pada {{ now()->format('d M Y H:i') }} WIB</p>
+        <p>{{ $company['name'] }} &bull; Dicetak pada {{ now()->format('d M Y H:i') }} WIB</p>
     </div>
 
     <table>

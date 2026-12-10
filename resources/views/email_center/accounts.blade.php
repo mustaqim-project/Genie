@@ -75,6 +75,21 @@
                     @csrf
                     @method('PUT')
 
+                    <!-- 1-Click Gmail / Webmail Provider Presets -->
+                    <div class="rounded-xl bg-sky-50/70 dark:bg-sky-950/20 border border-sky-200/80 dark:border-sky-800/40 p-2.5 space-y-1.5">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <span class="text-[11px] font-bold text-sky-900 dark:text-sky-200">Preset Cepat SMTP &amp; IMAP:</span>
+                            <div class="flex flex-wrap items-center gap-1">
+                                <button type="button" @click="applyProviderPreset('gmail')" class="px-2 py-0.5 rounded-md bg-white dark:bg-white/10 border border-sky-200/80 dark:border-white/15 text-[11px] font-semibold text-slate-700 dark:text-slate-200 hover:bg-sky-100 cursor-pointer">Gmail / Workspace</button>
+                                <button type="button" @click="applyProviderPreset('hostinger')" class="px-2 py-0.5 rounded-md bg-white dark:bg-white/10 border border-sky-200/80 dark:border-white/15 text-[11px] font-semibold text-slate-700 dark:text-slate-200 hover:bg-sky-100 cursor-pointer">Hostinger Webmail</button>
+                                <button type="button" @click="applyProviderPreset('cpanel')" class="px-2 py-0.5 rounded-md bg-white dark:bg-white/10 border border-sky-200/80 dark:border-white/15 text-[11px] font-semibold text-slate-700 dark:text-slate-200 hover:bg-sky-100 cursor-pointer">cPanel / Roundcube</button>
+                                <button type="button" @click="applyProviderPreset('outlook')" class="px-2 py-0.5 rounded-md bg-white dark:bg-white/10 border border-sky-200/80 dark:border-white/15 text-[11px] font-semibold text-slate-700 dark:text-slate-200 hover:bg-sky-100 cursor-pointer">Outlook / M365</button>
+                                <button type="button" @click="applyProviderPreset('zoho')" class="px-2 py-0.5 rounded-md bg-white dark:bg-white/10 border border-sky-200/80 dark:border-white/15 text-[11px] font-semibold text-slate-700 dark:text-slate-200 hover:bg-sky-100 cursor-pointer">Zoho Mail</button>
+                            </div>
+                        </div>
+                        <p x-show="presetTip" x-cloak x-text="presetTip" class="text-[11px] text-sky-800 dark:text-sky-300 font-medium"></p>
+                    </div>
+
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
                             <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Alamat Email Pengirim</label>
@@ -149,11 +164,12 @@
                                 </select>
                             </div>
                         </div>
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
                             <input type="text" name="imap_username" value="{{ $account->imap_username }}" placeholder="Username IMAP" class="input-apple !h-8 !text-xs">
                             <input type="password" name="imap_password" value="" autocomplete="new-password"
                                    placeholder="{{ $account->imap_password ? 'Tersimpan (kosongkan jika tidak diubah)' : 'Password / App Password IMAP' }}"
                                    class="input-apple !h-8 !text-xs">
+                            <input type="text" name="imap_inbox_folder" value="{{ $account->imap_inbox_folder ?: 'INBOX' }}" placeholder="Folder Inbox (INBOX)" class="input-apple !h-8 !text-xs font-mono">
                         </div>
                     </div>
 
@@ -228,6 +244,59 @@ function accountTestPanel(accountId) {
     return {
         testMessage: '',
         testOk: false,
+        presetTip: '',
+        applyProviderPreset(provider) {
+            const form = this.$refs.form;
+            if (!form) return;
+            const emailVal = (form.querySelector('[name="email_address"]')?.value || '').trim();
+            const domain = emailVal.includes('@') ? emailVal.split('@')[1] : 'domainanda.co.id';
+            const presets = {
+                gmail: {
+                    smtp_host: 'smtp.gmail.com', smtp_port: 587, smtp_encryption: 'tls',
+                    imap_host: 'imap.gmail.com', imap_port: 993, imap_encryption: 'ssl',
+                    tip: 'Gmail: Aktifkan 2FA lalu buat App Password 16 karakter di Google Account -> Security -> App Passwords untuk password SMTP & IMAP.'
+                },
+                hostinger: {
+                    smtp_host: 'smtp.hostinger.com', smtp_port: 465, smtp_encryption: 'ssl',
+                    imap_host: 'imap.hostinger.com', imap_port: 993, imap_encryption: 'ssl',
+                    tip: 'Hostinger Webmail: Gunakan alamat email lengkap sebagai username dan password akun email Hostinger Anda.'
+                },
+                cpanel: {
+                    smtp_host: 'mail.' + domain, smtp_port: 465, smtp_encryption: 'ssl',
+                    imap_host: 'mail.' + domain, imap_port: 993, imap_encryption: 'ssl',
+                    tip: 'cPanel / Roundcube: Pastikan host mail.' + domain + ' aktif dengan SSL valid, atau sesuaikan hostname server cPanel Anda.'
+                },
+                outlook: {
+                    smtp_host: 'smtp.office365.com', smtp_port: 587, smtp_encryption: 'tls',
+                    imap_host: 'outlook.office365.com', imap_port: 993, imap_encryption: 'ssl',
+                    tip: 'Microsoft 365 / Outlook: Pastikan Authenticated SMTP & IMAP diaktifkan pada Microsoft 365 Admin Center.'
+                },
+                zoho: {
+                    smtp_host: 'smtp.zoho.com', smtp_port: 465, smtp_encryption: 'ssl',
+                    imap_host: 'imap.zoho.com', imap_port: 993, imap_encryption: 'ssl',
+                    tip: 'Zoho Mail: Aktifkan akses IMAP di Zoho Mail Settings -> Mail Accounts -> IMAP Access.'
+                },
+            };
+            const p = presets[provider];
+            if (!p) return;
+            const setVal = (name, val) => { const el = form.querySelector(`[name="${name}"]`); if (el) el.value = val; };
+            const setCheck = (name, checked) => { const el = form.querySelector(`[name="${name}"]`); if (el) el.checked = checked; };
+            setCheck('is_custom_smtp', true);
+            setCheck('is_imap_enabled', true);
+            setVal('smtp_host', p.smtp_host);
+            setVal('smtp_port', p.smtp_port);
+            setVal('smtp_encryption', p.smtp_encryption);
+            setVal('imap_host', p.imap_host);
+            setVal('imap_port', p.imap_port);
+            setVal('imap_encryption', p.imap_encryption);
+            if (emailVal) {
+                const smtpUser = form.querySelector('[name="smtp_username"]');
+                const imapUser = form.querySelector('[name="imap_username"]');
+                if (smtpUser && !smtpUser.value) smtpUser.value = emailVal;
+                if (imapUser && !imapUser.value) imapUser.value = emailVal;
+            }
+            this.presetTip = p.tip + ' Klik Simpan Akun lalu Test SMTP/IMAP.';
+        },
         async runTest(url, label) {
             this.testMessage = 'Menguji koneksi ' + label + '...';
             this.testOk = true;

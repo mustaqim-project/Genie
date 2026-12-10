@@ -57,10 +57,11 @@ class CeisaPayloadSerializer
 
         $kontainer = self::normalizeKontainer($p['kontainer'] ?? []);
         $kemasan = self::normalizeKemasan($p['kemasan'] ?? []);
-        $dokumen = self::normalizeDokumenBc20($p['dokumen'] ?? []);
+        $dokumenSeriMap = [];
+        $dokumen = self::normalizeDokumenBc20($p['dokumen'] ?? [], $dokumenSeriMap);
         $entitas = self::normalizeEntitasBc20($p['entitas'] ?? []);
         $pengangkut = self::normalizePengangkut($p['pengangkut'] ?? []);
-        $barang = self::normalizeBarangBc20($p['barang'] ?? [], $kurs);
+        $barang = self::normalizeBarangBc20($p['barang'] ?? [], $kurs, $dokumenSeriMap);
 
         $out = [
             'asalData' => in_array((string) ($p['asalData'] ?? 'S'), ['S', 'SQ'], true) ? (string) ($p['asalData'] ?? 'S') : 'S',
@@ -158,11 +159,12 @@ class CeisaPayloadSerializer
 
         $kontainer = self::normalizeKontainer($p['kontainer'] ?? []);
         $kemasan = self::normalizeKemasan($p['kemasan'] ?? []);
-        $dokumen = self::normalizeDokumenBc30($p['dokumen'] ?? []);
+        $dokumenSeriMap = [];
+        $dokumen = self::normalizeDokumenBc30($p['dokumen'] ?? [], $dokumenSeriMap);
         $entitas = self::normalizeEntitasBc30($p['entitas'] ?? []);
         $pengangkut = self::normalizePengangkut($p['pengangkut'] ?? []);
         $kodeJenisEkspor = (string) ($p['kodeJenisEkspor'] ?? '1');
-        $barang = self::normalizeBarangBc30($p['barang'] ?? [], $kurs, $kodeJenisEkspor);
+        $barang = self::normalizeBarangBc30($p['barang'] ?? [], $kurs, $kodeJenisEkspor, $dokumenSeriMap);
         $bankDevisa = self::normalizeBankDevisa($p['bankDevisa'] ?? []);
         $kesiapanBarang = self::normalizeKesiapanBarang($p['kesiapanBarang'] ?? [], $entitas, $kontainer, $p);
 
@@ -392,7 +394,7 @@ class CeisaPayloadSerializer
                 'nibEntitas' => preg_replace('/[^0-9]/', '', (string) ($e1['nibEntitas'] ?? config('ceisa.company.nib', ''))),
                 'namaEntitas' => $nama1,
                 'alamatEntitas' => $alamat1,
-                'kodeJenisApi' => in_array((string) ($e1['kodeJenisApi'] ?? '01'), ['01', '02'], true) ? (string) ($e1['kodeJenisApi'] ?? '01') : '01',
+                'kodeJenisApi' => in_array((string) ($e1['kodeJenisApi'] ?? '01'), ['00', '01', '02'], true) ? (string) ($e1['kodeJenisApi'] ?? '01') : '01',
                 'kodeStatus' => (string) ($e1['kodeStatus'] ?? 'LAINNYA'),
             ],
             [
@@ -564,15 +566,18 @@ class CeisaPayloadSerializer
         return $out;
     }
 
-    protected static function normalizeDokumenBc20(array $rows): array
+    protected static function normalizeDokumenBc20(array $rows, array &$seriMap = []): array
     {
         $invoice = [];
         $transport = [];
         $others = [];
+        $seriMap = [];
 
-        foreach ($rows as $d) {
+        foreach (array_values($rows) as $originalIdx => $d) {
             $kode = (string) ($d['kodeDokumen'] ?? '999');
+            $origSeri = (int) ($d['seriDokumen'] ?? ($originalIdx + 1));
             $clean = [
+                '_origSeri' => $origSeri,
                 'kodeDokumen' => $kode,
                 'nomorDokumen' => (string) ($d['nomorDokumen'] ?? ''),
                 'tanggalDokumen' => self::normalizeDate($d['tanggalDokumen'] ?? null),
@@ -598,21 +603,29 @@ class CeisaPayloadSerializer
 
         $ordered = array_merge($invoice, $transport, $others);
         foreach ($ordered as $i => &$doc) {
-            $doc['seriDokumen'] = $i + 1;
+            $newSeri = $i + 1;
+            $origSeri = (int) ($doc['_origSeri'] ?? $newSeri);
+            unset($doc['_origSeri']);
+            $seriMap[$origSeri] = $newSeri;
+            $doc['seriDokumen'] = $newSeri;
         }
+        unset($doc);
 
         return $ordered;
     }
 
-    protected static function normalizeDokumenBc30(array $rows): array
+    protected static function normalizeDokumenBc30(array $rows, array &$seriMap = []): array
     {
         $invoice = [];
         $packingList = [];
         $others = [];
+        $seriMap = [];
 
-        foreach ($rows as $d) {
+        foreach (array_values($rows) as $originalIdx => $d) {
             $kode = (string) ($d['kodeDokumen'] ?? '999');
+            $origSeri = (int) ($d['seriDokumen'] ?? ($originalIdx + 1));
             $clean = [
+                '_origSeri' => $origSeri,
                 'kodeDokumen' => $kode,
                 'nomorDokumen' => (string) ($d['nomorDokumen'] ?? ''),
                 'tanggalDokumen' => self::normalizeDate($d['tanggalDokumen'] ?? null),
@@ -638,13 +651,18 @@ class CeisaPayloadSerializer
 
         $ordered = array_merge($invoice, $packingList, $others);
         foreach ($ordered as $i => &$doc) {
-            $doc['seriDokumen'] = $i + 1;
+            $newSeri = $i + 1;
+            $origSeri = (int) ($doc['_origSeri'] ?? $newSeri);
+            unset($doc['_origSeri']);
+            $seriMap[$origSeri] = $newSeri;
+            $doc['seriDokumen'] = $newSeri;
         }
+        unset($doc);
 
         return $ordered;
     }
 
-    protected static function normalizeBarangBc20(array $rows, float $kurs): array
+    protected static function normalizeBarangBc20(array $rows, float $kurs, array $dokumenSeriMap = []): array
     {
         $out = [];
         foreach (array_values($rows) as $idx => $b) {
@@ -680,12 +698,16 @@ class CeisaPayloadSerializer
                 'seriBarang' => $seri,
             ], $tarifs));
 
-            $cleanDocs = array_values(array_map(function ($bd) {
-                if (is_array($bd)) {
-                    return ['seriDokumen' => (string) ($bd['seriDokumen'] ?? '1')];
+            $cleanDocs = [];
+            $seenDocSeri = [];
+            foreach (($b['barangDokumen'] ?? []) as $bd) {
+                $rawSeri = is_array($bd) ? (int) ($bd['seriDokumen'] ?? 1) : (int) $bd;
+                $mappedSeri = $dokumenSeriMap[$rawSeri] ?? $rawSeri;
+                if ($mappedSeri > 0 && !isset($seenDocSeri[$mappedSeri])) {
+                    $seenDocSeri[$mappedSeri] = true;
+                    $cleanDocs[] = ['seriDokumen' => (string) $mappedSeri];
                 }
-                return ['seriDokumen' => (string) $bd];
-            }, $b['barangDokumen'] ?? []));
+            }
 
             $barangVd = !empty($b['barangVd']) && is_array($b['barangVd'])
                 ? array_values($b['barangVd'])
@@ -741,7 +763,7 @@ class CeisaPayloadSerializer
         return $out;
     }
 
-    protected static function normalizeBarangBc30(array $rows, float $kurs, string $kodeJenisEkspor): array
+    protected static function normalizeBarangBc30(array $rows, float $kurs, string $kodeJenisEkspor, array $dokumenSeriMap = []): array
     {
         $out = [];
         foreach (array_values($rows) as $idx => $b) {
@@ -770,15 +792,20 @@ class CeisaPayloadSerializer
                 'seriBarang' => $seri,
             ], $b['barangTarif'] ?? []));
 
-            $cleanDocs = array_values(array_map(function ($bd) {
-                if (is_array($bd)) {
-                    return [
-                        'seriDokumen' => (int) ($bd['seriDokumen'] ?? 1),
-                        'seriIjin' => (int) ($bd['seriIjin'] ?? 0),
+            $cleanDocs = [];
+            $seenDocSeri = [];
+            foreach (($b['barangDokumen'] ?? []) as $bd) {
+                $rawSeri = is_array($bd) ? (int) ($bd['seriDokumen'] ?? 1) : (int) $bd;
+                $mappedSeri = $dokumenSeriMap[$rawSeri] ?? $rawSeri;
+                $seriIjin = is_array($bd) ? (int) ($bd['seriIjin'] ?? 0) : 0;
+                if ($mappedSeri > 0 && !isset($seenDocSeri[$mappedSeri])) {
+                    $seenDocSeri[$mappedSeri] = true;
+                    $cleanDocs[] = [
+                        'seriDokumen' => $mappedSeri,
+                        'seriIjin' => $seriIjin,
                     ];
                 }
-                return ['seriDokumen' => (int) $bd, 'seriIjin' => 0];
-            }, $b['barangDokumen'] ?? []));
+            }
 
             $out[] = [
                 'seriBarang' => $seri,
@@ -791,7 +818,7 @@ class CeisaPayloadSerializer
                 'tipe' => $tipe,
                 'ukuran' => (string) ($b['ukuran'] ?? '-'),
                 'spesifikasiLain' => (string) ($b['spesifikasiLain'] ?? '-'),
-                'kodeNegaraAsal' => 'ID',
+                'kodeNegaraAsal' => strtoupper(trim((string) ($b['kodeNegaraAsal'] ?? ($b['negaraAsal'] ?? 'ID')))) ?: 'ID',
                 'kodeDaerahAsal' => substr((string) ($b['kodeDaerahAsal'] ?? '3171'), 0, 4),
                 'kodeSatuanBarang' => strtoupper(trim((string) ($b['kodeSatuanBarang'] ?? 'KGM'))),
                 'jumlahSatuan' => round($qty, 4),

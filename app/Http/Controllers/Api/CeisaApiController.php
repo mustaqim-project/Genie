@@ -74,7 +74,8 @@ class CeisaApiController extends Controller
             'nomor_aju' => $nomorAju,
             'jenis_dokumen' => '20',
             'kode_kantor' => $payload['header']['kodeKantor'],
-            'nama_kantor' => config('ceisa.kantor_pabean.' . $payload['header']['kodeKantor'], 'Kantor Bea Cukai'),
+            'nama_kantor' => (\App\Models\CeisaReference::options('kantor_pabean')[$payload['header']['kodeKantor']] ?? null)
+                ?? config('ceisa.kantor_pabean.' . $payload['header']['kodeKantor'], 'Kantor Bea Cukai'),
             'status' => 'DRAFT',
             'status_description' => 'Disiapkan via REST API H2H',
             'kode_valuta' => $payload['header']['kodeValuta'],
@@ -175,7 +176,8 @@ class CeisaApiController extends Controller
             'nomor_aju' => $nomorAju,
             'jenis_dokumen' => '30',
             'kode_kantor' => $payload['header']['kodeKantor'],
-            'nama_kantor' => config('ceisa.kantor_pabean.' . $payload['header']['kodeKantor'], 'Kantor Bea Cukai'),
+            'nama_kantor' => (\App\Models\CeisaReference::options('kantor_pabean')[$payload['header']['kodeKantor']] ?? null)
+                ?? config('ceisa.kantor_pabean.' . $payload['header']['kodeKantor'], 'Kantor Bea Cukai'),
             'status' => 'DRAFT',
             'status_description' => 'Disiapkan via REST API H2H',
             'kode_valuta' => $payload['header']['kodeValuta'],

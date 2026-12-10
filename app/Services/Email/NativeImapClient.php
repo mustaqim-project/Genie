@@ -333,7 +333,10 @@ class NativeImapClient
                 $partEnc = strtolower(trim($partHeaders['content-transfer-encoding'] ?? '7bit'));
                 $partDisp = $partHeaders['content-disposition'] ?? null;
                 $partCid = trim((string) ($partHeaders['content-id'] ?? ''), '<>');
-                $this->extractMimeParts($partCt, $partEnc, rtrim($partBody, "\n"), $out, $partDisp ? ($partDisp . ($partCid ? "; cid={$partCid}" : '')) : null);
+                $partDisposition = $partDisp
+                    ? ($partDisp . ($partCid ? "; cid={$partCid}" : ''))
+                    : ($partCid ? "inline; cid={$partCid}" : null);
+                $this->extractMimeParts($partCt, $partEnc, rtrim($partBody, "\n"), $out, $partDisposition);
             }
 
             return;
@@ -430,7 +433,8 @@ class NativeImapClient
         }
 
         $items = [];
-        foreach (explode(',', $raw) as $part) {
+        $parts = preg_split('/,(?=(?:[^"]*"[^"]*")*[^"]*$)/', $raw) ?: [];
+        foreach ($parts as $part) {
             $part = trim($part);
             if ($part === '') {
                 continue;

@@ -738,7 +738,10 @@ class CustomsDocumentClassifierService
             ],
             '705' => [
                 'file_phrases' => [['/\b(BL|HBL|B_L|KONOSEMEN)\b/i', 85]],
-                'text_phrases' => [['/\b(BILL\s+OF\s+LADING|OCEAN\s+BILL\s+OF\s+LADING|HOUSE\s+BILL\s+OF\s+LADING|B\/L\s+NO|PORT\s+OF\s+LOADING|LADEN\s+ON\s+BOARD|KONOSEMEN)\b/i', 85]],
+                'text_phrases' => [
+                    ['/\b(BILL\s+OF\s+LADING|OCEAN\s+BILL\s+OF\s+LADING|HOUSE\s+BILL\s+OF\s+LADING|B\/L\s+NO|LADEN\s+ON\s+BOARD|KONOSEMEN)\b/i', 85],
+                    ['/\b(PORT\s+OF\s+LOADING)\b/i', 35],
+                ],
             ],
 
             // === Dokumen Utama & Komersial ===
@@ -792,7 +795,10 @@ class CustomsDocumentClassifierService
             ],
             '380' => [
                 'file_phrases' => [['/\b(INV|INVOICE|EXP_INV|FAKTUR)\b/i', 80]],
-                'text_phrases' => [['/\b(COMMERCIAL\s+INVOICE|TAX\s+INVOICE|INVOICE\s+NO|商业发票|发票)\b/i', 80]],
+                'text_phrases' => [
+                    ['/\b(COMMERCIAL\s+INVOICE|商业发票)\b/i', 90],
+                    ['/\b(TAX\s+INVOICE|INVOICE\s+NO|发票)\b/i', 80],
+                ],
             ],
 
             // === SKA / COO & Preferensi Tarif ===

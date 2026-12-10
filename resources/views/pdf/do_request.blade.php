@@ -212,7 +212,10 @@
                 Master Parameter
             </a>
 
-            <!-- Tombol Cetak / PDF -->
+            <!-- Tombol Download & Cetak / PDF -->
+            <a href="{{ route('pdf.do-request', $shipment->id) }}?download=1" style="background: #10b981; color: white; text-decoration: none; padding: 7px 14px; border-radius: 6px; font-size: 11px; font-weight: 700; display: flex; align-items: center; gap: 6px;">
+                Download PDF
+            </a>
             <button onclick="window.print()" style="background: #0284c7; color: white; border: none; padding: 7px 18px; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px; box-shadow: 0 2px 4px rgba(2, 132, 199, 0.4);">
                 Cetak / Simpan PDF
             </button>
@@ -327,7 +330,7 @@
             <tr>
                 <td width="50%" style="vertical-align: top;">
                     Mengetahui Pemilik Barang (Consignee),<br>
-                    <strong>{{ $shipment->client->name ?? 'PT MITRA MAKMUR SENTOSA' }}</strong><br><br><br><br>
+                    <strong>{{ $shipment->client->name ?? '-' }}</strong><br><br><br><br>
                     ( ___________________________ )<br>
                     <small style="color: #64748b;">Import Manager / Authorized Signatory</small>
                 </td>

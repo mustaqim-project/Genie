@@ -332,9 +332,13 @@ Route::middleware('auth')->group(function () {
         Route::post('/drafts/{id}/send', [\App\Http\Controllers\EmailCenterController::class, 'sendDraft'])->name('drafts.send');
         Route::delete('/drafts/{id}', [\App\Http\Controllers\EmailCenterController::class, 'deleteDraft'])->name('drafts.destroy');
         Route::post('/messages/{id}/reply', [\App\Http\Controllers\EmailCenterController::class, 'reply'])->name('messages.reply');
+        Route::post('/messages/bulk-action', [\App\Http\Controllers\EmailCenterController::class, 'bulkAction'])->name('messages.bulk-action');
         Route::post('/messages/{id}/action', [\App\Http\Controllers\EmailCenterController::class, 'messageAction'])->name('messages.action');
         Route::get('/attachments/{id}/download', [\App\Http\Controllers\EmailCenterController::class, 'downloadAttachment'])->name('attachments.download');
+        Route::get('/attachments/{id}/inline', [\App\Http\Controllers\EmailCenterController::class, 'inlineAttachment'])->name('attachments.inline');
         Route::post('/accounts/{code}/sync', [\App\Http\Controllers\EmailCenterController::class, 'syncAccount'])->name('accounts.sync');
+        Route::post('/accounts/{code}/mark-all-read', [\App\Http\Controllers\EmailCenterController::class, 'markAllRead'])->name('accounts.mark-all-read');
+        Route::get('/poll', [\App\Http\Controllers\EmailCenterController::class, 'poll'])->name('poll');
         Route::get('/thread-history', [\App\Http\Controllers\EmailCenterController::class, 'threadHistory'])->name('thread-history');
 
         Route::get('/accounts', [\App\Http\Controllers\EmailCenterController::class, 'accounts'])->name('accounts');

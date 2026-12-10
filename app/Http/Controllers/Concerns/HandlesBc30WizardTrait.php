@@ -845,9 +845,13 @@ trait HandlesBc30WizardTrait
 
         $formattedBarang = array_values(array_map(function ($b, $idx) {
             $tarifBk = 0.0;
+            $fasilitasTarif = (string) ($b['kodeFasilitasTarif'] ?? ($b['kode_fasilitas_tarif'] ?? '1'));
             foreach (($b['barangTarif'] ?? []) as $bt) {
                 if (strtoupper((string) ($bt['kodeJenisPungutan'] ?? '')) === 'BK') {
                     $tarifBk = (float) ($bt['tarif'] ?? 0.0);
+                    if (!empty($bt['kodeFasilitasTarif'])) {
+                        $fasilitasTarif = (string) $bt['kodeFasilitasTarif'];
+                    }
                     break;
                 }
             }
@@ -879,8 +883,10 @@ trait HandlesBc30WizardTrait
                 'netto' => (float) ($b['netto'] ?? 0),
                 'fob' => (float) ($b['fob'] ?? ($b['cif'] ?? 0)),
                 'tarif_bk' => $tarifBk,
+                'kode_fasilitas_tarif' => $fasilitasTarif,
                 'nilai_dana_sawit' => (float) ($b['nilaiDanaSawit'] ?? ($b['nilai_dana_sawit'] ?? 0.0)),
                 'daerah_asal' => (string) ($b['kodeDaerahAsal'] ?? '3171'),
+                'kode_negara_asal' => (string) ($b['kodeNegaraAsal'] ?? 'ID'),
                 'pernyataan_lartas' => (string) ($b['pernyataanLartas'] ?? 'T'),
                 'has_lartas' => (($b['pernyataanLartas'] ?? 'T') === 'Y'),
                 'barang_dokumen' => $linkedDocs,
@@ -936,6 +942,7 @@ trait HandlesBc30WizardTrait
                 'kode_kategori_ekspor' => (string) ($payload['kodeKategoriEkspor'] ?? '1'),
                 'kode_cara_dagang' => (string) ($payload['kodeCaraDagang'] ?? '1'),
                 'kode_cara_bayar' => (string) ($payload['kodeCaraBayar'] ?? '1'),
+                'kode_pembayar' => (string) ($payload['kodePembayar'] ?? '1'),
                 'flag_curah' => (string) ($payload['flagCurah'] ?? '2'),
                 'flag_migas' => (string) ($payload['flagMigas'] ?? '2'),
                 'flag_barkir' => (string) ($payload['flagBarkir'] ?? 'T'),
@@ -996,6 +1003,7 @@ trait HandlesBc30WizardTrait
                 'kode_valuta' => (string) ($bc30->kode_valuta ?? ($header['kodeValuta'] ?? 'USD')),
                 'ndbm_kurs' => $kursVal,
                 'kode_incoterm' => (string) ($payload['kodeIncoterm'] ?? ($header['kodeIncoterm'] ?? 'FOB')),
+                'kode_asuransi' => (string) ($payload['kodeAsuransi'] ?? 'DN'),
                 'fob' => $fobVal,
                 'freight' => (float) ($payload['freight'] ?? ($header['freight'] ?? 0)),
                 'asuransi' => (float) ($payload['asuransi'] ?? ($header['asuransi'] ?? 0)),
@@ -1053,6 +1061,8 @@ trait HandlesBc30WizardTrait
             'kode_kategori_ekspor' => (string) ($h['kode_kategori_ekspor'] ?? '1'),
             'kode_cara_dagang' => (string) ($h['kode_cara_dagang'] ?? '1'),
             'kode_cara_bayar' => (string) ($h['kode_cara_bayar'] ?? '1'),
+            'kode_pembayar' => (string) ($h['kode_pembayar'] ?? ($t['kode_pembayar'] ?? '1')),
+            'kode_asuransi' => (string) ($t['kode_asuransi'] ?? 'DN'),
             'flag_curah' => (string) ($h['flag_curah'] ?? '2'),
             'flag_migas' => (string) ($h['flag_migas'] ?? '2'),
             'flag_barkir' => (string) ($h['flag_barkir'] ?? 'T'),
@@ -1144,6 +1154,7 @@ trait HandlesBc30WizardTrait
                     'bruto' => isset($b['bruto']) && $b['bruto'] !== '' ? (float) $b['bruto'] : (float) ($b['netto'] ?? 0),
                     'fob' => (float) ($b['fob'] ?? 0),
                     'tarifBk' => (float) ($b['tarif_bk'] ?? 0.0),
+                    'kodeFasilitasTarif' => (string) ($b['kode_fasilitas_tarif'] ?? ($b['kodeFasilitasTarif'] ?? '1')),
                     'nilaiDanaSawit' => (float) ($b['nilai_dana_sawit'] ?? 0.0),
                     'kodeDaerahAsal' => (string) ($b['kode_daerah_asal'] ?? ($b['daerah_asal'] ?? '3171')),
                     'kodeNegaraAsal' => (string) ($b['kode_negara_asal'] ?? ($b['negara_asal'] ?? 'ID')),

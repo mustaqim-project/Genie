@@ -23,7 +23,7 @@ class EmailCenterController extends Controller implements HasMiddleware
         return [
             new Middleware(
                 'permission:finance.view|document.view|traffic.view|hrm.view|do.view|crm.view|setting.manage',
-                only: ['index', 'send', 'updateDraft', 'sendDraft', 'deleteDraft', 'reply', 'messageAction', 'downloadAttachment', 'syncAccount', 'threadHistory']
+                only: ['index', 'send', 'updateDraft', 'sendDraft', 'deleteDraft', 'reply', 'messageAction', 'bulkAction', 'downloadAttachment', 'inlineAttachment', 'syncAccount', 'markAllRead', 'poll', 'threadHistory']
             ),
             new Middleware(
                 'permission:setting.manage',
@@ -67,6 +67,11 @@ class EmailCenterController extends Controller implements HasMiddleware
         }
 
         $search = trim((string) $request->query('search', ''));
+        $filter = strtolower(trim((string) $request->query('filter', '')));
+        if (!in_array($filter, ['unread', 'attachments', 'starred'], true)) {
+            $filter = '';
+        }
+
         $msgQuery = EmailMessage::with('attachments')
             ->where('email_account_id', $activeAccount->id);
 
@@ -80,11 +85,22 @@ class EmailCenterController extends Controller implements HasMiddleware
             $msgQuery->where('folder', $folder);
         }
 
+        if ($filter === 'unread') {
+            $msgQuery->where('is_read', false);
+        } elseif ($filter === 'attachments') {
+            $msgQuery->where('has_attachments', true);
+        } elseif ($filter === 'starred') {
+            $msgQuery->where('is_starred', true);
+        }
+
         if ($search !== '') {
             $msgQuery->where(function ($q) use ($search): void {
                 $q->where('subject', 'like', "%{$search}%")
                     ->orWhere('from_address', 'like', "%{$search}%")
-                    ->orWhere('snippet', 'like', "%{$search}%");
+                    ->orWhere('from_name', 'like', "%{$search}%")
+                    ->orWhere('body_text', 'like', "%{$search}%")
+                    ->orWhere('snippet', 'like', "%{$search}%")
+                    ->orWhere('to_addresses', 'like', "%{$search}%");
             });
         }
 
@@ -113,18 +129,15 @@ class EmailCenterController extends Controller implements HasMiddleware
                 ->get();
         }
 
-        $baseCount = EmailMessage::where('email_account_id', $activeAccount->id);
-        $folderCounts = [
-            'inbox' => (clone $baseCount)->where('folder', 'inbox')->count(),
-            'unread' => (clone $baseCount)->where('folder', 'inbox')->where('is_read', false)->count(),
-            'sent' => (clone $baseCount)->where('folder', 'sent')->count(),
-            'drafts' => (clone $baseCount)->where('folder', 'drafts')->count(),
-            'starred' => (clone $baseCount)->where('is_starred', true)->where('folder', '!=', 'trash')->count(),
-            'flagged' => (clone $baseCount)->where('is_flagged', true)->where('folder', '!=', 'trash')->count(),
-            'archive' => (clone $baseCount)->where('folder', 'archive')->count(),
-            'trash' => (clone $baseCount)->where('folder', 'trash')->count(),
-            'spam' => (clone $baseCount)->where('folder', 'spam')->count(),
-        ];
+        $folderCounts = $this->buildFolderCounts($activeAccount->id);
+        $accountUnreadCounts = EmailMessage::selectRaw('email_account_id, COUNT(*) as unread_count')
+            ->whereIn('email_account_id', $accounts->pluck('id'))
+            ->where('folder', 'inbox')
+            ->where('is_read', false)
+            ->groupBy('email_account_id')
+            ->pluck('unread_count', 'email_account_id')
+            ->map(fn ($c) => (int) $c)
+            ->all();
 
         $templates = DocumentTemplate::whereIn('category', ['EMAIL', 'REPLY', 'NOTIFICATION', 'APPROVAL'])
             ->where('is_active', true)
@@ -153,11 +166,13 @@ class EmailCenterController extends Controller implements HasMiddleware
             'accounts',
             'activeAccount',
             'folder',
+            'filter',
             'search',
             'messages',
             'selectedMessage',
             'threadMessages',
             'folderCounts',
+            'accountUnreadCounts',
             'templates',
             'prefillCompose',
             'pendingApprovalCount'
@@ -297,6 +312,7 @@ class EmailCenterController extends Controller implements HasMiddleware
             'mode' => 'required|string|in:reply,reply_all,forward',
             'to' => 'nullable|string',
             'cc' => 'nullable|string',
+            'bcc' => 'nullable|string',
             'subject' => 'nullable|string|max:500',
             'body_html' => 'required|string',
             'forward_attachments' => 'nullable|boolean',
@@ -307,6 +323,7 @@ class EmailCenterController extends Controller implements HasMiddleware
             $sent = $this->centerService->replyOrForward($request->user(), $original, $validated['mode'], [
                 'to' => $validated['to'] ?? '',
                 'cc' => $validated['cc'] ?? '',
+                'bcc' => $validated['bcc'] ?? '',
                 'subject' => $validated['subject'] ?? '',
                 'body_html' => $validated['body_html'],
                 'forward_attachments' => $request->boolean('forward_attachments', false),
@@ -363,6 +380,145 @@ class EmailCenterController extends Controller implements HasMiddleware
         return back()->with('success', 'Status email berhasil diperbarui.');
     }
 
+    public function bulkAction(Request $request)
+    {
+        $validated = $request->validate([
+            'message_ids' => 'required|array|min:1',
+            'message_ids.*' => 'uuid',
+            'action' => 'required|string|in:mark_read,mark_unread,star,unstar,archive,trash,restore,delete_permanent',
+        ]);
+
+        $messages = EmailMessage::with('account')
+            ->whereIn('id', $validated['message_ids'])
+            ->get();
+
+        foreach ($messages as $msg) {
+            $this->accountService->authorizeAccount($request->user(), $msg->account);
+        }
+
+        $action = $validated['action'];
+        $affected = 0;
+        foreach ($messages as $msg) {
+            switch ($action) {
+                case 'mark_read':
+                    $msg->update(['is_read' => true]);
+                    break;
+                case 'mark_unread':
+                    $msg->update(['is_read' => false]);
+                    break;
+                case 'star':
+                    $msg->update(['is_starred' => true]);
+                    break;
+                case 'unstar':
+                    $msg->update(['is_starred' => false]);
+                    break;
+                case 'archive':
+                    $msg->update(['folder' => 'archive']);
+                    break;
+                case 'trash':
+                    $msg->update(['folder' => 'trash']);
+                    break;
+                case 'restore':
+                    $msg->update(['folder' => $msg->direction === 'INBOUND' ? 'inbox' : 'sent']);
+                    break;
+                case 'delete_permanent':
+                    $msg->delete();
+                    break;
+            }
+            $affected++;
+        }
+
+        if ($request->wantsJson()) {
+            return response()->json(['success' => true, 'affected' => $affected, 'action' => $action]);
+        }
+
+        return back()->with('success', "{$affected} email berhasil diperbarui.");
+    }
+
+    public function poll(Request $request)
+    {
+        $user = $request->user();
+        $accounts = $this->accountService->accessibleAccounts($user);
+        if ($accounts->isEmpty()) {
+            abort(403, 'Anda tidak memiliki izin mengakses akun email divisi mana pun.');
+        }
+
+        $requestedCode = strtolower(trim((string) $request->query('account', '')));
+        if ($requestedCode !== '') {
+            $account = $this->accountService->findByCodeOrFail($requestedCode);
+            $this->accountService->authorizeAccount($user, $account);
+        } else {
+            $account = $accounts->first();
+        }
+
+        $syncedCount = 0;
+        $syncMessage = null;
+        if ($request->boolean('sync') && $account->is_imap_enabled) {
+            if (!$account->last_synced_at || $account->last_synced_at->lt(now()->subSeconds(45))) {
+                $syncResult = $this->centerService->syncImapInbox($account, 25);
+                $syncedCount = (int) ($syncResult['synced'] ?? 0);
+                $syncMessage = $syncResult['message'] ?? null;
+                $account->refresh();
+            }
+        }
+
+        $folder = strtolower((string) $request->query('folder', 'inbox'));
+        $allowedFolders = ['inbox', 'sent', 'drafts', 'archive', 'trash', 'spam', 'unread', 'starred', 'flagged'];
+        if (!in_array($folder, $allowedFolders, true)) {
+            $folder = 'inbox';
+        }
+
+        $latestQuery = EmailMessage::where('email_account_id', $account->id);
+        if ($folder === 'unread') {
+            $latestQuery->where('folder', 'inbox')->where('is_read', false);
+        } elseif ($folder === 'starred') {
+            $latestQuery->where('is_starred', true)->where('folder', '!=', 'trash');
+        } elseif ($folder === 'flagged') {
+            $latestQuery->where('is_flagged', true)->where('folder', '!=', 'trash');
+        } else {
+            $latestQuery->where('folder', $folder);
+        }
+
+        $folderCounts = $this->buildFolderCounts($account->id);
+        $accountUnreadCounts = EmailMessage::selectRaw('email_account_id, COUNT(*) as unread_count')
+            ->whereIn('email_account_id', $accounts->pluck('id'))
+            ->where('folder', 'inbox')
+            ->where('is_read', false)
+            ->groupBy('email_account_id')
+            ->pluck('unread_count', 'email_account_id')
+            ->map(fn ($c) => (int) $c)
+            ->all();
+
+        return response()->json([
+            'success' => true,
+            'account_code' => $account->code,
+            'synced_count' => $syncedCount,
+            'sync_message' => $syncMessage,
+            'last_synced_human' => $account->last_synced_at ? $account->last_synced_at->diffForHumans() : 'Belum',
+            'folder_counts' => $folderCounts,
+            'account_unread_counts' => $accountUnreadCounts,
+            'latest_message_id' => $latestQuery->latest()->value('id'),
+            'unread_inbox_count' => (int) ($folderCounts['unread'] ?? 0),
+        ]);
+    }
+
+    private function buildFolderCounts(string $accountId): array
+    {
+        $baseCount = EmailMessage::where('email_account_id', $accountId);
+
+        return [
+            'inbox' => (clone $baseCount)->where('folder', 'inbox')->count(),
+            'unread' => (clone $baseCount)->where('folder', 'inbox')->where('is_read', false)->count(),
+            'sent' => (clone $baseCount)->where('folder', 'sent')->count(),
+            'drafts' => (clone $baseCount)->where('folder', 'drafts')->count(),
+            'starred' => (clone $baseCount)->where('is_starred', true)->where('folder', '!=', 'trash')->count(),
+            'flagged' => (clone $baseCount)->where('is_flagged', true)->where('folder', '!=', 'trash')->count(),
+            'archive' => (clone $baseCount)->where('folder', 'archive')->count(),
+            'trash' => (clone $baseCount)->where('folder', 'trash')->count(),
+            'spam' => (clone $baseCount)->where('folder', 'spam')->count(),
+        ];
+    }
+
     public function downloadAttachment(Request $request, string $id)
     {
         $att = EmailAttachment::with('message.account')->findOrFail($id);
@@ -373,6 +529,56 @@ class EmailCenterController extends Controller implements HasMiddleware
         }
 
         return Storage::disk($att->storage_disk)->download($att->storage_path, $att->filename);
+    }
+
+    public function inlineAttachment(Request $request, string $id)
+    {
+        $att = EmailAttachment::with('message.account')->findOrFail($id);
+        $this->accountService->authorizeAccount($request->user(), $att->message->account);
+
+        if (!Storage::disk($att->storage_disk)->exists($att->storage_path)) {
+            abort(404, 'Berkas lampiran tidak ditemukan.');
+        }
+
+        $safeInlineMimes = [
+            'image/png',
+            'image/jpeg',
+            'image/jpg',
+            'image/gif',
+            'image/webp',
+            'application/pdf',
+        ];
+        $mime = strtolower(trim((string) $att->mime_type));
+        if (!in_array($mime, $safeInlineMimes, true)) {
+            return Storage::disk($att->storage_disk)->download($att->storage_path, $att->filename);
+        }
+
+        $fullPath = Storage::disk($att->storage_disk)->path($att->storage_path);
+        $safeFilename = addslashes(basename((string) ($att->filename ?: 'attachment')));
+
+        return response()->file($fullPath, [
+            'Content-Type' => $mime,
+            'Content-Disposition' => 'inline; filename="' . $safeFilename . '"',
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'private, max-age=300',
+        ]);
+    }
+
+    public function markAllRead(Request $request, string $code)
+    {
+        $account = $this->accountService->findByCodeOrFail($code);
+        $this->accountService->authorizeAccount($request->user(), $account);
+
+        $updated = EmailMessage::where('email_account_id', $account->id)
+            ->where('folder', 'inbox')
+            ->where('is_read', false)
+            ->update(['is_read' => true]);
+
+        if ($request->wantsJson()) {
+            return response()->json(['success' => true, 'updated' => $updated]);
+        }
+
+        return back()->with('success', "{$updated} email masuk pada akun [{$account->name}] ditandai sudah dibaca.");
     }
 
     public function syncAccount(Request $request, string $code)

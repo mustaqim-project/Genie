@@ -50,7 +50,8 @@ class PdfController extends Controller implements HasMiddleware
         if ($request->has('download')) {
             $pdf = Pdf::loadView('pdf.pib', ['shipment' => $shipment, 'isPdf' => true])
                 ->setPaper('a4', 'portrait');
-            return $pdf->download("PIB-BC20-{$shipment->shipment_number}.pdf");
+            $safeRef = trim((string) preg_replace('/[^A-Za-z0-9\-_]+/', '-', (string) ($shipment->shipment_number ?: $shipment->project_no ?: $shipment->id)), '-') ?: 'DOC';
+            return $pdf->download("PIB-BC20-{$safeRef}.pdf");
         }
 
         return view('pdf.pib', compact('shipment'));
@@ -79,7 +80,8 @@ class PdfController extends Controller implements HasMiddleware
         if ($request->has('download')) {
             $pdf = Pdf::loadView('pdf.peb', ['shipment' => $shipment, 'isPdf' => true])
                 ->setPaper('a4', 'portrait');
-            return $pdf->download("PEB-BC30-{$shipment->shipment_number}.pdf");
+            $safeRef = trim((string) preg_replace('/[^A-Za-z0-9\-_]+/', '-', (string) ($shipment->shipment_number ?: $shipment->project_no ?: $shipment->id)), '-') ?: 'DOC';
+            return $pdf->download("PEB-BC30-{$safeRef}.pdf");
         }
 
         return view('pdf.peb', compact('shipment'));
@@ -142,6 +144,11 @@ class PdfController extends Controller implements HasMiddleware
         return view('pdf.quotation', compact('quotation'));
     }
 
+    private function sanitizeFilename(string $raw, string $fallback = 'DOC'): string
+    {
+        return trim((string) preg_replace('/[^A-Za-z0-9\-_]+/', '-', $raw), '-') ?: $fallback;
+    }
+
     /**
      * Cetak / Download Surat Permohonan Rilis DO (Hak Akses: do.view)
      */
@@ -152,8 +159,9 @@ class PdfController extends Controller implements HasMiddleware
         $shipment = Shipment::with(['client', 'shippingVendor'])->findOrFail($id);
 
         if ($request->has('download')) {
-            $pdf = Pdf::loadView('pdf.do_request', ['shipment' => $shipment, 'isPdf' => true]);
-            return $pdf->download("DO-REQUEST-{$shipment->shipment_number}.pdf");
+            $pdf = Pdf::loadView('pdf.do_request', ['shipment' => $shipment, 'isPdf' => true])->setPaper('a4', 'portrait');
+            $safeRef = $this->sanitizeFilename((string) ($shipment->shipment_number ?: $shipment->project_no ?: $shipment->id));
+            return $pdf->download("DO-REQUEST-{$safeRef}.pdf");
         }
 
         return view('pdf.do_request', compact('shipment'));
@@ -169,8 +177,13 @@ class PdfController extends Controller implements HasMiddleware
         $assigneeName = $request->query('assignee');
 
         if ($request->has('download')) {
-            $pdf = Pdf::loadView('pdf.surat_tugas_do', compact('shipment', 'assigneeName'));
-            return $pdf->download("SURAT-TUGAS-DO-{$shipment->project_no}.pdf");
+            $pdf = Pdf::loadView('pdf.surat_tugas_do', [
+                'shipment' => $shipment,
+                'assigneeName' => $assigneeName,
+                'isPdf' => true,
+            ])->setPaper('a4', 'portrait');
+            $safeRef = $this->sanitizeFilename((string) ($shipment->project_no ?: $shipment->id));
+            return $pdf->download("SURAT-TUGAS-DO-{$safeRef}.pdf");
         }
 
         return view('pdf.surat_tugas_do', compact('shipment', 'assigneeName'));
@@ -189,8 +202,13 @@ class PdfController extends Controller implements HasMiddleware
         $assigneeName = $request->query('assignee');
 
         if ($request->has('download')) {
-            $pdf = Pdf::loadView('pdf.surat_tugas_spjm', compact('shipment', 'assigneeName'));
-            return $pdf->download("SURAT-TUGAS-SPJM-{$shipment->project_no}.pdf");
+            $pdf = Pdf::loadView('pdf.surat_tugas_spjm', [
+                'shipment' => $shipment,
+                'assigneeName' => $assigneeName,
+                'isPdf' => true,
+            ])->setPaper('a4', 'portrait');
+            $safeRef = $this->sanitizeFilename((string) ($shipment->project_no ?: $shipment->id));
+            return $pdf->download("SURAT-TUGAS-SPJM-{$safeRef}.pdf");
         }
 
         return view('pdf.surat_tugas_spjm', compact('shipment', 'assigneeName'));
@@ -270,13 +288,20 @@ class PdfController extends Controller implements HasMiddleware
         ];
 
         $viewName = $viewMap[$template] ?? 'pdf.surat_jalan_fcl';
-        $docNumber = $shipment->surat_jalan_number ?: $shipment->project_no;
+        $docNumber = $this->sanitizeFilename((string) ($shipment->surat_jalan_number ?: $shipment->project_no ?: $shipment->id), 'SJ');
 
         if ($request->has('download')) {
-            $pdf = Pdf::loadView($viewName, compact('shipment'));
+            $pdf = Pdf::loadView($viewName, [
+                'shipment' => $shipment,
+                'template' => $template,
+                'isPdf' => true,
+            ])->setPaper('a4', 'portrait');
             return $pdf->download("SURAT-JALAN-{$docNumber}.pdf");
         }
 
-        return view($viewName, compact('shipment'));
+        return view($viewName, [
+            'shipment' => $shipment,
+            'template' => $template,
+        ]);
     }
 }

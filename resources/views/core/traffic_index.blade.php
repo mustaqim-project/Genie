@@ -52,6 +52,7 @@
                 <span>Sinkronkan Antrean</span>
             </button>
 
+            <x-contextual-email-trigger account-code="traffic" linked-module="traffic" linkable-type="App\Models\Shipment" label="Webmail Traffic" />
             <a href="{{ route('core.document.index') }}" class="btn-apple-gray !h-9 !px-3.5 !text-xs">
                 <i data-lucide="arrow-left" class="w-3.5 h-3.5 shrink-0"></i>
                 <span>Dokumen</span>
@@ -94,66 +95,163 @@
         'etaAlertShipments' => $etaAlertShipments ?? collect(),
     ])
 
-    <!-- 2. 4 CUSTOMS CHANNEL FILTER PILLS (Horizontal Snap Slider Mobile + Grid Desktop) -->
+    <!-- 2. ENTERPRISE KPI SUMMARY STRIP & 4 CUSTOMS CHANNEL FILTER CARDS -->
+    @php
+        $tsTotal = (int) ($trafficSummary['total'] ?? $shipments->total());
+        $tsReady = (int) ($trafficSummary['ready_gate_out'] ?? 0);
+        $tsGateOut = (int) ($trafficSummary['gate_out'] ?? 0);
+        $tsDelivered = (int) ($trafficSummary['delivered'] ?? 0);
+        $tsHijau = (int) ($trafficSummary['hijau'] ?? 0);
+        $tsKuning = (int) ($trafficSummary['kuning'] ?? 0);
+        $tsMerah = (int) ($trafficSummary['merah'] ?? 0);
+        $tsHold = (int) ($trafficSummary['hold'] ?? 0);
+        $activeChannel = strtoupper((string) request('channel', ''));
+        $activeStage = strtoupper((string) request('stage', ''));
+        $hasTrafficFilters = request()->filled('channel') || request()->filled('stage') || request()->filled('search') || request()->filled('q') || request()->filled('eta_alert');
+    @endphp
+
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 text-[12px]">
+        <a href="{{ route('core.traffic.index', request()->except('stage', 'page')) }}"
+           class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.08] dark:border-white/[0.1] p-4 shadow-2xs hover:border-[#0284c7]/40 transition-colors">
+            <div class="flex items-center justify-between text-slate-500 dark:text-slate-400 font-medium">
+                <span>Total Antrian Aktif</span>
+                <i data-lucide="layers" class="w-4 h-4 text-[#0284c7]"></i>
+            </div>
+            <div class="mt-1.5 text-2xl font-bold text-slate-900 dark:text-white font-mono tabular-nums">{{ number_format($tsTotal) }}</div>
+            <div class="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">Semua kargo operasional traffic</div>
+        </a>
+        <a href="{{ route('core.traffic.index', array_merge(request()->except('stage', 'page'), ['stage' => 'READY'])) }}"
+           class="rounded-2xl bg-white dark:bg-[#1C1C1E] border {{ $activeStage === 'READY' ? 'border-amber-500 ring-1 ring-amber-500/30' : 'border-black/[0.08] dark:border-white/[0.1]' }} p-4 shadow-2xs hover:border-amber-400 transition-colors">
+            <div class="flex items-center justify-between text-slate-500 dark:text-slate-400 font-medium">
+                <span>Persiapan &amp; Siap Gate Out</span>
+                <i data-lucide="clock" class="w-4 h-4 text-amber-500"></i>
+            </div>
+            <div class="mt-1.5 text-2xl font-bold text-slate-900 dark:text-white font-mono tabular-nums">{{ number_format($tsReady) }}</div>
+            <div class="mt-0.5 text-[11px] text-amber-700 dark:text-amber-300 font-medium">Menunggu penugasan truk / SPPB</div>
+        </a>
+        <a href="{{ route('core.traffic.index', array_merge(request()->except('stage', 'page'), ['stage' => 'GATE_OUT'])) }}"
+           class="rounded-2xl bg-white dark:bg-[#1C1C1E] border {{ $activeStage === 'GATE_OUT' ? 'border-[#0284c7] ring-1 ring-[#0284c7]/30' : 'border-black/[0.08] dark:border-white/[0.1]' }} p-4 shadow-2xs hover:border-[#0284c7]/60 transition-colors">
+            <div class="flex items-center justify-between text-slate-500 dark:text-slate-400 font-medium">
+                <span>Sedang Jalan (Gate Out)</span>
+                <i data-lucide="truck" class="w-4 h-4 text-[#0284c7]"></i>
+            </div>
+            <div class="mt-1.5 text-2xl font-bold text-[#0284c7] dark:text-[#38bdf8] font-mono tabular-nums">{{ number_format($tsGateOut) }}</div>
+            <div class="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">Menunggu serah terima POD</div>
+        </a>
+        <a href="{{ route('core.traffic.index', array_merge(request()->except('stage', 'page'), ['stage' => 'DELIVERED'])) }}"
+           class="rounded-2xl bg-white dark:bg-[#1C1C1E] border {{ $activeStage === 'DELIVERED' ? 'border-emerald-500 ring-1 ring-emerald-500/30' : 'border-black/[0.08] dark:border-white/[0.1]' }} p-4 shadow-2xs hover:border-emerald-400 transition-colors">
+            <div class="flex items-center justify-between text-slate-500 dark:text-slate-400 font-medium">
+                <span>Selesai Kirim (POD)</span>
+                <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-500"></i>
+            </div>
+            <div class="mt-1.5 text-2xl font-bold text-emerald-600 dark:text-emerald-400 font-mono tabular-nums">{{ number_format($tsDelivered) }}</div>
+            <div class="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">Terkonfirmasi gudang penerima</div>
+        </a>
+    </div>
+
     <div class="flex gap-3 overflow-x-auto snap-x snap-mandatory no-scrollbar -mx-4 px-4 pb-1 sm:grid sm:grid-cols-2 lg:grid-cols-4 sm:overflow-visible sm:mx-0 sm:px-0 sm:pb-0 text-[12px] font-semibold">
-        <a href="{{ route('core.traffic.index', ['channel' => 'HIJAU']) }}" 
-           class="snap-start shrink-0 w-[220px] sm:w-auto p-3.5 rounded-[14px] border {{ request('channel') === 'HIJAU' ? 'bg-[#34C759]/15 border-[#34C759]/30 text-[#248A3D] dark:text-[#30D158] shadow-xs' : 'bg-white dark:bg-[#1C1C1E] border-black/[0.06] dark:border-white/[0.08] text-black/75 dark:text-white/75 hover:bg-black/[0.02] dark:hover:bg-white/[0.02]' }} flex items-center justify-between transition-colors active:scale-[0.99]">
+        <a href="{{ route('core.traffic.index', array_merge(request()->except('channel', 'page'), ['channel' => $activeChannel === 'HIJAU' ? null : 'HIJAU'])) }}"
+           class="snap-start shrink-0 w-[230px] sm:w-auto p-3.5 rounded-2xl border {{ $activeChannel === 'HIJAU' ? 'bg-[#34C759]/15 border-[#34C759]/40 ring-1 ring-[#34C759]/30 text-[#248A3D] dark:text-[#30D158] shadow-xs' : 'bg-white dark:bg-[#1C1C1E] border-black/[0.08] dark:border-white/[0.1] text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/[0.03]' }} flex items-center justify-between transition-colors active:scale-[0.99]">
             <span class="inline-flex items-center gap-2">
                 <span class="w-2.5 h-2.5 rounded-full bg-[#34C759]"></span>
                 <span>Jalur Hijau (SPPB)</span>
             </span>
-            <span class="text-[11px] px-2 py-0.5 rounded-full bg-[#34C759]/20 text-[#248A3D] dark:text-[#30D158] font-semibold">Siap Gate Out</span>
+            <span class="inline-flex items-center gap-1.5">
+                <span class="font-mono font-bold tabular-nums">{{ $tsHijau }}</span>
+                <span class="text-[10.5px] px-2 py-0.5 rounded-full bg-[#34C759]/20 text-[#248A3D] dark:text-[#30D158] font-semibold">Siap Gate Out</span>
+            </span>
         </a>
-        <a href="{{ route('core.traffic.index', ['channel' => 'KUNING']) }}" 
-           class="snap-start shrink-0 w-[220px] sm:w-auto p-3.5 rounded-[14px] border {{ request('channel') === 'KUNING' ? 'bg-[#FF9500]/15 border-[#FF9500]/30 text-[#B25E00] dark:text-[#FF9F0A] shadow-xs' : 'bg-white dark:bg-[#1C1C1E] border-black/[0.06] dark:border-white/[0.08] text-black/75 dark:text-white/75 hover:bg-black/[0.02] dark:hover:bg-white/[0.02]' }} flex items-center justify-between transition-colors active:scale-[0.99]">
+        <a href="{{ route('core.traffic.index', array_merge(request()->except('channel', 'page'), ['channel' => $activeChannel === 'KUNING' ? null : 'KUNING'])) }}"
+           class="snap-start shrink-0 w-[230px] sm:w-auto p-3.5 rounded-2xl border {{ $activeChannel === 'KUNING' ? 'bg-[#FF9500]/15 border-[#FF9500]/40 ring-1 ring-[#FF9500]/30 text-[#B25E00] dark:text-[#FF9F0A] shadow-xs' : 'bg-white dark:bg-[#1C1C1E] border-black/[0.08] dark:border-white/[0.1] text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/[0.03]' }} flex items-center justify-between transition-colors active:scale-[0.99]">
             <span class="inline-flex items-center gap-2">
                 <span class="w-2.5 h-2.5 rounded-full bg-[#FF9500]"></span>
                 <span>Jalur Kuning (SPJK)</span>
             </span>
-            <span class="text-[11px] px-2 py-0.5 rounded-full bg-[#FF9500]/20 text-[#B25E00] dark:text-[#FF9F0A] font-semibold">Periksa Dok</span>
+            <span class="inline-flex items-center gap-1.5">
+                <span class="font-mono font-bold tabular-nums">{{ $tsKuning }}</span>
+                <span class="text-[10.5px] px-2 py-0.5 rounded-full bg-[#FF9500]/20 text-[#B25E00] dark:text-[#FF9F0A] font-semibold">Periksa Dok</span>
+            </span>
         </a>
-        <a href="{{ route('core.traffic.index', ['channel' => 'MERAH']) }}" 
-           class="snap-start shrink-0 w-[220px] sm:w-auto p-3.5 rounded-[14px] border {{ request('channel') === 'MERAH' ? 'bg-[#FF3B30]/15 border-[#FF3B30]/30 text-[#C41E17] dark:text-[#FF453A] shadow-xs' : 'bg-white dark:bg-[#1C1C1E] border-black/[0.06] dark:border-white/[0.08] text-black/75 dark:text-white/75 hover:bg-black/[0.02] dark:hover:bg-white/[0.02]' }} flex items-center justify-between transition-colors active:scale-[0.99]">
+        <a href="{{ route('core.traffic.index', array_merge(request()->except('channel', 'page'), ['channel' => $activeChannel === 'MERAH' ? null : 'MERAH'])) }}"
+           class="snap-start shrink-0 w-[230px] sm:w-auto p-3.5 rounded-2xl border {{ $activeChannel === 'MERAH' ? 'bg-[#FF3B30]/15 border-[#FF3B30]/40 ring-1 ring-[#FF3B30]/30 text-[#C41E17] dark:text-[#FF453A] shadow-xs' : 'bg-white dark:bg-[#1C1C1E] border-black/[0.08] dark:border-white/[0.1] text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/[0.03]' }} flex items-center justify-between transition-colors active:scale-[0.99]">
             <span class="inline-flex items-center gap-2">
                 <span class="w-2.5 h-2.5 rounded-full bg-[#FF3B30]"></span>
                 <span>Jalur Merah (SPJM)</span>
             </span>
-            <span class="text-[11px] px-2 py-0.5 rounded-full bg-[#FF3B30]/20 text-[#C41E17] dark:text-[#FF453A] font-semibold">Behandle Fisik</span>
+            <span class="inline-flex items-center gap-1.5">
+                <span class="font-mono font-bold tabular-nums">{{ $tsMerah }}</span>
+                <span class="text-[10.5px] px-2 py-0.5 rounded-full bg-[#FF3B30]/20 text-[#C41E17] dark:text-[#FF453A] font-semibold">Behandle Fisik</span>
+            </span>
         </a>
-        <a href="{{ route('core.traffic.index', ['channel' => 'HOLD']) }}" 
-           class="snap-start shrink-0 w-[220px] sm:w-auto p-3.5 rounded-[14px] border {{ request('channel') === 'HOLD' ? 'bg-[#AF52DE]/15 border-[#AF52DE]/30 text-[#8E44AD] dark:text-[#BF5AF2] shadow-xs' : 'bg-white dark:bg-[#1C1C1E] border-black/[0.06] dark:border-white/[0.08] text-black/75 dark:text-white/75 hover:bg-black/[0.02] dark:hover:bg-white/[0.02]' }} flex items-center justify-between transition-colors active:scale-[0.99]">
+        <a href="{{ route('core.traffic.index', array_merge(request()->except('channel', 'page'), ['channel' => $activeChannel === 'HOLD' ? null : 'HOLD'])) }}"
+           class="snap-start shrink-0 w-[230px] sm:w-auto p-3.5 rounded-2xl border {{ $activeChannel === 'HOLD' ? 'bg-[#AF52DE]/15 border-[#AF52DE]/40 ring-1 ring-[#AF52DE]/30 text-[#8E44AD] dark:text-[#BF5AF2] shadow-xs' : 'bg-white dark:bg-[#1C1C1E] border-black/[0.08] dark:border-white/[0.1] text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/[0.03]' }} flex items-center justify-between transition-colors active:scale-[0.99]">
             <span class="inline-flex items-center gap-2">
                 <span class="w-2.5 h-2.5 rounded-full bg-[#AF52DE]"></span>
                 <span>Sengketa / Notul</span>
             </span>
-            <span class="text-[11px] px-2 py-0.5 rounded-full bg-[#AF52DE]/20 text-[#8E44AD] dark:text-[#BF5AF2] font-semibold">SPTNP / NPD</span>
+            <span class="inline-flex items-center gap-1.5">
+                <span class="font-mono font-bold tabular-nums">{{ $tsHold }}</span>
+                <span class="text-[10.5px] px-2 py-0.5 rounded-full bg-[#AF52DE]/20 text-[#8E44AD] dark:text-[#BF5AF2] font-semibold">SPTNP / NPD</span>
+            </span>
         </a>
     </div>
 
     <!-- 3. TABLE TRAFFIC WORKFLOW -->
-    <div class="rounded-[16px] bg-white dark:bg-[#1C1C1E] border border-black/5 dark:border-white/10 shadow-sm overflow-hidden flex flex-col">
-        <div class="p-4 sm:p-5 border-b border-black/5 dark:border-white/5 flex items-center justify-between">
-            <div class="font-semibold text-[13px] text-black dark:text-white flex items-center space-x-2">
-                <span>Antrian Pergerakan Kargo & Armada Truk</span>
-                <span class="px-2 py-0.5 rounded-full text-[11px] bg-black/[0.05] dark:bg-white/[0.08] text-black/70 dark:text-white/70 font-mono">{{ $shipments->total() }} Kargo</span>
+    <div class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.08] dark:border-white/[0.1] shadow-2xs overflow-hidden flex flex-col">
+        <div class="p-4 sm:p-5 border-b border-black/[0.06] dark:border-white/[0.08] flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <span class="font-semibold text-[14px] text-slate-900 dark:text-white truncate">Antrian Pergerakan Kargo &amp; Armada Truk</span>
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] bg-slate-100 dark:bg-white/[0.08] text-slate-700 dark:text-slate-200 font-mono font-medium tabular-nums shrink-0">{{ $shipments->total() }} Kargo</span>
             </div>
-            <span class="text-[12px] text-black/45 dark:text-white/45 hidden sm:block">Pergerakan fisik TPS menuju pabrik klien</span>
+            <form method="GET" action="{{ route('core.traffic.index') }}" class="flex flex-wrap items-center gap-2 text-[12px]">
+                @if(request()->filled('channel'))
+                    <input type="hidden" name="channel" value="{{ request('channel') }}">
+                @endif
+                @if(request()->filled('eta_alert'))
+                    <input type="hidden" name="eta_alert" value="{{ request('eta_alert') }}">
+                @endif
+                <div class="relative min-w-[220px] sm:w-[270px]">
+                    <i data-lucide="search" aria-hidden="true" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                    <input type="text"
+                           name="search"
+                           value="{{ request('search', request('q')) }}"
+                           placeholder="Cari Proyek, B/L, Nopol, Supir, No. HP..."
+                           class="w-full min-h-[38px] pl-8 pr-3 py-1.5 rounded-xl bg-slate-50 dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[12px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
+                </div>
+                <select name="stage" aria-label="Filter Tahap Traffic" onchange="this.form.submit()" class="min-h-[38px] px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[12px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
+                    <option value="">Semua Tahap</option>
+                    <option value="READY" {{ $activeStage === 'READY' ? 'selected' : '' }}>Siap / Proses Gate Out</option>
+                    <option value="GATE_OUT" {{ $activeStage === 'GATE_OUT' ? 'selected' : '' }}>Sudah Gate Out (Jalan)</option>
+                    <option value="DELIVERED" {{ $activeStage === 'DELIVERED' ? 'selected' : '' }}>Selesai POD (Terkirim)</option>
+                    <option value="SPJM" {{ $activeStage === 'SPJM' ? 'selected' : '' }}>SPJM / Jalur Merah</option>
+                </select>
+                <button type="submit" class="btn-apple-tinted !min-h-[38px] !px-3 !text-[12px] cursor-pointer">
+                    <i data-lucide="search" class="w-3.5 h-3.5"></i>
+                    <span>Cari</span>
+                </button>
+                @if($hasTrafficFilters)
+                    <a href="{{ route('core.traffic.index') }}" class="inline-flex items-center gap-1 min-h-[38px] px-2.5 rounded-xl text-[12px] font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/[0.08] transition-colors whitespace-nowrap">
+                        <i data-lucide="rotate-ccw" aria-hidden="true" class="w-3.5 h-3.5 shrink-0"></i>
+                        <span>Reset</span>
+                    </a>
+                @endif
+            </form>
         </div>
 
         <div class="table-responsive overflow-x-auto flex-1">
             <table class="w-full text-left text-[13px]">
-                <thead class="text-[11px] font-semibold text-black/50 dark:text-white/50 tracking-normal bg-black/[0.02] dark:bg-white/[0.02] border-b border-black/5 dark:border-white/10">
+                <thead class="text-[11px] font-semibold text-slate-600 dark:text-slate-300 bg-slate-50/80 dark:bg-white/[0.03] border-b border-black/[0.06] dark:border-white/[0.08]">
                     <tr>
-                        <th class="py-3 px-4">No. Shipment &amp; B/L</th>
-                        <th class="py-3 px-4">Importir</th>
-                        <th class="py-3 px-4">Kapal / Maskapai &amp; ETA</th>
-                        <th class="py-3 px-4">Jalur Pabean</th>
-                        <th class="py-3 px-4">Status Rilis DO</th>
-                        <th class="py-3 px-4">Status Pengiriman</th>
-                        <th class="py-3 px-4 text-right">Aksi Lapangan &amp; Trucking</th>
+                        <th class="py-3 px-4 whitespace-nowrap">No. Shipment &amp; B/L</th>
+                        <th class="py-3 px-4 whitespace-nowrap">Importir &amp; Armada / Supir</th>
+                        <th class="py-3 px-4 whitespace-nowrap">Kapal / Maskapai &amp; ETA</th>
+                        <th class="py-3 px-4 whitespace-nowrap">Jalur Pabean</th>
+                        <th class="py-3 px-4 whitespace-nowrap">Status Rilis DO</th>
+                        <th class="py-3 px-4 whitespace-nowrap">Status Pengiriman</th>
+                        <th class="py-3 px-4 text-right whitespace-nowrap">Aksi Lapangan &amp; Trucking</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-black/5 dark:divide-white/5">
+                <tbody class="divide-y divide-black/[0.06] dark:divide-white/[0.06]">
                     @forelse($shipments as $shp)
                         @php
                             $trafficExpensesSummary = ($shp->expenseRequests ?? collect())->sortByDesc('created_at')->map(fn ($er) => [
@@ -180,13 +278,55 @@
                             $trafficExpensePayloadJson = htmlspecialchars(json_encode($trafficExpensePayload, JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8');
                         @endphp
                         <tr class="hover:bg-black/[0.02] dark:hover:bg-white/[0.02] transition-colors">
-                            <td class="py-3 px-4 font-mono">
-                                <span class="font-bold text-black dark:text-white">{{ $shp->shipment_number ?? $shp->project_no }}</span>
-                                <div class="text-[11px] text-black/45 dark:text-white/45 font-sans mt-0.5">BL/AWB: {{ $shp->bl_number ?? '-' }}</div>
+                            @php
+                                $rawDriverPhone = trim((string) ($shp->driver_phone ?? ''));
+                                $waDigits = preg_replace('/\D+/', '', $rawDriverPhone);
+                                if ($waDigits !== '' && str_starts_with($waDigits, '0')) {
+                                    $waDigits = '62' . substr($waDigits, 1);
+                                }
+                            @endphp
+                            <td class="py-3.5 px-4 font-mono align-top">
+                                <a href="{{ route('core.document.show', $shp->id) }}" class="font-bold text-[#0284c7] dark:text-[#38bdf8] hover:underline">{{ $shp->shipment_number ?? $shp->project_no }}</a>
+                                <div class="text-[11px] text-slate-500 dark:text-slate-400 font-sans mt-0.5">BL/AWB: {{ $shp->bl_number ?? '-' }}</div>
+                                @if($shp->nomor_kontainer)
+                                    <div class="text-[11px] text-slate-600 dark:text-slate-300 mt-0.5">Kontainer: {{ $shp->nomor_kontainer }}</div>
+                                @endif
                             </td>
-                            <td class="py-3 px-4">
-                                <div class="font-semibold text-black dark:text-white">{{ $shp->client->name ?? '-' }}</div>
-                                <div class="text-[11px] text-black/45 dark:text-white/45">Tujuan: Gudang Pabrik</div>
+                            <td class="py-3.5 px-4 align-top min-w-[210px]">
+                                <div class="font-semibold text-slate-900 dark:text-white">{{ $shp->client->name ?? '-' }}</div>
+                                <div class="text-[11px] text-slate-500 dark:text-slate-400 truncate max-w-[230px]">{{ $shp->client?->address ?? 'Tujuan: Gudang Pabrik' }}</div>
+                                @if($shp->truck_plate_number || $shp->driver_name || $rawDriverPhone !== '')
+                                    <div class="mt-1.5 p-2 rounded-xl bg-slate-50 dark:bg-white/[0.04] border border-black/[0.06] dark:border-white/[0.08] space-y-1 text-[11px]">
+                                        <div class="flex flex-wrap items-center gap-1.5">
+                                            <i data-lucide="truck" class="w-3 h-3 text-[#0284c7] shrink-0"></i>
+                                            <span class="font-mono font-bold text-slate-900 dark:text-white">{{ $shp->truck_plate_number ?: '-' }}</span>
+                                            @if($shp->trucking_vendor_name)
+                                                <span class="text-slate-500 dark:text-slate-400 truncate max-w-[140px]">&bull; {{ $shp->trucking_vendor_name }}</span>
+                                            @endif
+                                        </div>
+                                        <div class="flex flex-wrap items-center gap-2 text-slate-700 dark:text-slate-300">
+                                            <span class="inline-flex items-center gap-1 font-medium">
+                                                <i data-lucide="user" class="w-3 h-3 text-slate-400 shrink-0"></i>
+                                                <span>{{ $shp->driver_name ?: 'Supir belum diset' }}</span>
+                                            </span>
+                                            @if($rawDriverPhone !== '')
+                                                <span class="inline-flex items-center gap-1 font-mono">
+                                                    <a href="tel:{{ $rawDriverPhone }}" class="inline-flex items-center gap-1 text-[#0284c7] dark:text-[#38bdf8] hover:underline font-semibold">
+                                                        <i data-lucide="phone" class="w-3 h-3 shrink-0"></i>
+                                                        <span>{{ $rawDriverPhone }}</span>
+                                                    </a>
+                                                    @if($waDigits !== '')
+                                                        <a href="https://wa.me/{{ $waDigits }}" target="_blank" rel="noopener noreferrer"
+                                                           title="Hubungi Supir via WhatsApp"
+                                                           class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-800/60 font-sans text-[10px] font-bold hover:bg-emerald-100">
+                                                            WA
+                                                        </a>
+                                                    @endif
+                                                </span>
+                                            @endif
+                                        </div>
+                                    </div>
+                                @endif
                             </td>
                             <!-- Kapal / Maskapai & ETA (Monitoring Kedatangan Pos 5) -->
                             <td class="py-3 px-4">
@@ -300,11 +440,18 @@
                                     </span>
                                 @endif
                             </td>
+                            @php
+                                $isDeliveredState = in_array($shp->status, ['DELIVERED', 'DELIVERED_POD'], true);
+                                $isGateOutState = in_array($shp->status, ['GATE_OUT', 'TRAFFIC_GATE_OUT'], true);
+                            @endphp
                             <td class="py-3 px-4 space-y-1">
                                 <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold font-mono
-                                    {{ $shp->status === 'DELIVERED' ? 'bg-[#34C759]/15 text-[#248A3D] dark:text-[#30D158]' : ($shp->status === 'GATE_OUT' ? 'bg-[#0284c7]/15 text-[#0284c7]' : 'bg-black/[0.06] dark:bg-white/[0.08] text-black/70 dark:text-white/70') }}">
+                                    {{ $isDeliveredState ? 'bg-[#34C759]/15 text-[#248A3D] dark:text-[#30D158]' : ($isGateOutState ? 'bg-[#0284c7]/15 text-[#0284c7] dark:text-[#38bdf8]' : 'bg-black/[0.06] dark:bg-white/[0.08] text-black/70 dark:text-white/70') }}">
                                     {{ $shp->status }}
                                 </span>
+                                @if($shp->surat_jalan_number)
+                                    <div class="text-[11px] font-mono text-slate-600 dark:text-slate-300">SJ: {{ $shp->surat_jalan_number }}</div>
+                                @endif
                                 @foreach(($shp->expenseRequests ?? collect())->sortByDesc('created_at')->take(3) as $er)
                                     @php
                                         $erCls = match (strtoupper((string) $er->status)) {
@@ -321,21 +468,26 @@
                             </td>
                             <td class="py-3 px-4 text-right whitespace-nowrap">
                                 <div class="inline-flex items-center justify-end gap-1.5">
-                                    @if($shp->status === 'GATE_OUT')
+                                    @if($isGateOutState)
                                         <button type="button"
                                                 data-shipment-id="{{ $shp->id }}"
                                                 data-shipment-number="{{ $shp->shipment_number ?? $shp->project_no }}"
                                                 onclick="openPodModal(this.dataset.shipmentId, this.dataset.shipmentNumber)"
-                                                class="btn-apple-filled !bg-[#34C759] hover:!bg-[#248A3D] !h-8 !px-3 !text-[11px]">
+                                                class="btn-apple-filled !bg-[#34C759] hover:!bg-[#248A3D] !h-8 !px-3 !text-[11px] cursor-pointer">
                                             <i data-lucide="check" class="w-3.5 h-3.5"></i>
                                             <span>Konfirmasi POD</span>
                                         </button>
-                                    @elseif($shp->status !== 'DELIVERED')
+                                    @elseif(!$isDeliveredState)
                                         <button type="button"
                                                 data-shipment-id="{{ $shp->id }}"
                                                 data-shipment-number="{{ $shp->shipment_number ?? $shp->project_no }}"
                                                 data-client="{{ $shp->client->name ?? '' }}"
+                                                data-destination="{{ $shp->client?->address ?? '' }}"
                                                 data-vendor="{{ $shp->trucking_vendor_name ?? '' }}"
+                                                data-plate="{{ $shp->truck_plate_number ?? '' }}"
+                                                data-driver-name="{{ $shp->driver_name ?? '' }}"
+                                                data-driver-phone="{{ $shp->driver_phone ?? '' }}"
+                                                data-surat-jalan="{{ $shp->surat_jalan_number ?? '' }}"
                                                 onclick="openGateOutModalFromBtn(this)"
                                                 class="btn-apple-filled !h-8 !px-3 !text-[11px] cursor-pointer">
                                             <i data-lucide="truck" class="w-3.5 h-3.5"></i>
@@ -357,6 +509,24 @@
                                     </button>
 
                                     <x-action-menu :width="256" title="Opsi Traffic & Surat Jalan">
+                                        @if($isGateOutState)
+                                            <button type="button"
+                                                    data-shipment-id="{{ $shp->id }}"
+                                                    data-shipment-number="{{ $shp->shipment_number ?? $shp->project_no }}"
+                                                    data-client="{{ $shp->client->name ?? '' }}"
+                                                    data-destination="{{ $shp->client?->address ?? '' }}"
+                                                    data-vendor="{{ $shp->trucking_vendor_name ?? '' }}"
+                                                    data-plate="{{ $shp->truck_plate_number ?? '' }}"
+                                                    data-driver-name="{{ $shp->driver_name ?? '' }}"
+                                                    data-driver-phone="{{ $shp->driver_phone ?? '' }}"
+                                                    data-surat-jalan="{{ $shp->surat_jalan_number ?? '' }}"
+                                                    onclick="openGateOutModalFromBtn(this)"
+                                                    @click="open = false"
+                                                    class="action-menu-item">
+                                                <i data-lucide="truck" class="w-3.5 h-3.5 text-[#0284c7] shrink-0"></i>
+                                                <span>Update Armada &amp; No. HP Supir</span>
+                                            </button>
+                                        @endif
                                         <button type="button"
                                                 data-traffic-expense="{!! $trafficExpensePayloadJson !!}"
                                                 onclick="openTrafficExpenseModalFromBtn(this)"
@@ -720,38 +890,45 @@
                 <input type="text" id="gateout_destination" name="destination_address" required placeholder="Contoh: Gudang MM2100 Blok C-4 Cikarang Barat" class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] text-black dark:text-white text-[13px] focus:outline-none focus:border-[#0284c7]">
             </div>
 
-            <div class="grid grid-cols-2 gap-3">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <!-- 3. No Polisi Truk -->
                 <div>
-                    <label class="block font-semibold text-black dark:text-white mb-1 text-[12px]">No. Polisi Truk Trailer <span class="text-[#FF3B30]">*</span></label>
-                    <input type="text" name="truck_plate_number" required placeholder="Contoh: B 9281 UEM" class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] text-black dark:text-white font-mono uppercase text-[13px] focus:outline-none focus:border-[#0284c7]">
+                    <label for="gateout_truck_plate" class="block font-semibold text-black dark:text-white mb-1 text-[12px]">No. Polisi Truk Trailer <span class="text-[#FF3B30]">*</span></label>
+                    <input type="text" id="gateout_truck_plate" name="truck_plate_number" required placeholder="Contoh: B 9281 UEM" class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] text-black dark:text-white font-mono uppercase text-[13px] focus:outline-none focus:border-[#0284c7]">
                 </div>
 
                 <!-- 4. Nama Supir -->
                 <div>
-                    <label class="block font-semibold text-black dark:text-white mb-1 text-[12px]">Nama Pengemudi / Supir <span class="text-[#FF3B30]">*</span></label>
-                    <input type="text" name="driver_name" required placeholder="Contoh: Joko Susilo" class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] text-black dark:text-white text-[13px] focus:outline-none focus:border-[#0284c7]">
+                    <label for="gateout_driver_name" class="block font-semibold text-black dark:text-white mb-1 text-[12px]">Nama Pengemudi / Supir <span class="text-[#FF3B30]">*</span></label>
+                    <input type="text" id="gateout_driver_name" name="driver_name" required placeholder="Contoh: Joko Susilo" class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] text-black dark:text-white text-[13px] focus:outline-none focus:border-[#0284c7]">
+                </div>
+
+                <!-- 5. Nomor HP Supir -->
+                <div>
+                    <label for="gateout_driver_phone" class="block font-semibold text-black dark:text-white mb-1 text-[12px]">Nomor HP / WA Supir <span class="text-[#FF3B30]">*</span></label>
+                    <input type="tel" id="gateout_driver_phone" name="driver_phone" required placeholder="Contoh: 0812-3456-7890" class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] text-black dark:text-white font-mono text-[13px] focus:outline-none focus:border-[#0284c7]">
+                    <span class="text-[11px] text-black/40 dark:text-white/40">Tercetak di Surat Jalan &amp; link WA</span>
                 </div>
             </div>
 
-            <div class="grid grid-cols-2 gap-3">
-                <!-- 5. No Surat Jalan -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <!-- 6. No Surat Jalan -->
                 <div>
-                    <label class="block font-semibold text-black dark:text-white mb-1 text-[12px]">No. Surat Jalan Ekspedisi <span class="text-[#FF3B30]">*</span></label>
-                    <input type="text" name="surat_jalan_number" required placeholder="Contoh: SJ-ATS-202611-0081" class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] text-black dark:text-white font-mono text-[13px] focus:outline-none focus:border-[#0284c7]">
+                    <label for="gateout_surat_jalan" class="block font-semibold text-black dark:text-white mb-1 text-[12px]">No. Surat Jalan Ekspedisi <span class="text-[#FF3B30]">*</span></label>
+                    <input type="text" id="gateout_surat_jalan" name="surat_jalan_number" required placeholder="Contoh: SJ-ATS-202611-0081" class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] text-black dark:text-white font-mono text-[13px] focus:outline-none focus:border-[#0284c7]">
                 </div>
 
-                <!-- 6. Ongkos Angkut / Biaya Trucking (Otomatis masuk Rekap Biaya) -->
+                <!-- 7. Ongkos Angkut / Biaya Trucking (Otomatis masuk Rekap Biaya) -->
                 <div>
-                    <label class="block font-semibold text-black dark:text-white mb-1 text-[12px]">Biaya Trucking (IDR)</label>
-                    <input type="number" step="1000" name="trucking_cost" placeholder="Contoh: 3500000" class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] text-black dark:text-white font-mono text-[13px] focus:outline-none focus:border-[#0284c7]">
+                    <label for="gateout_trucking_cost" class="block font-semibold text-black dark:text-white mb-1 text-[12px]">Biaya Trucking (IDR)</label>
+                    <input type="number" step="1000" id="gateout_trucking_cost" name="trucking_cost" placeholder="Contoh: 3500000" class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] text-black dark:text-white font-mono text-[13px] focus:outline-none focus:border-[#0284c7]">
                     <span class="text-[11px] text-black/40 dark:text-white/40">Otomatis dicatat ke rekapan biaya</span>
                 </div>
             </div>
 
             <div>
-                <label class="block font-semibold text-black dark:text-white mb-1 text-[12px]">Waktu Gate Out Aktual (Opsional)</label>
-                <input type="datetime-local" name="gate_out_at" class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] text-black dark:text-white font-mono text-[13px] focus:outline-none focus:border-[#0284c7]">
+                <label for="gateout_gate_out_at" class="block font-semibold text-black dark:text-white mb-1 text-[12px]">Waktu Gate Out Aktual (Opsional)</label>
+                <input type="datetime-local" id="gateout_gate_out_at" name="gate_out_at" class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] text-black dark:text-white font-mono text-[13px] focus:outline-none focus:border-[#0284c7]">
                 <span class="text-[11px] text-black/40 dark:text-white/40">Kosongkan untuk menggunakan stempel waktu TPS Online / saat ini</span>
             </div>
 
@@ -1252,20 +1429,40 @@ function setArrivalNow() {
     document.getElementById('trk_input_ata').value = now.toISOString().slice(0, 16);
 }
 
-function openGateOutModal(shipmentId, shipmentNumber, clientName = '', existingVendor = '') {
+function openGateOutModal(shipmentId, shipmentNumber, clientName = '', existingVendor = '', existingData = {}) {
     const modal = document.getElementById('modal-gate-out');
     const form = document.getElementById('form-gate-out');
     form.action = `/core/traffic/${shipmentId}/gate-out`;
-    
+
     const destInput = document.getElementById('gateout_destination');
-    if (destInput && !destInput.value) {
-        destInput.value = clientName ? `Gudang Pabrik ${clientName}` : '';
+    if (destInput) {
+        destInput.value = existingData.destination || (clientName ? `Gudang Pabrik ${clientName}` : '');
     }
     const vendorInput = document.getElementById('gateout_trucking_vendor');
     if (vendorInput) {
         vendorInput.value = existingVendor || '';
     }
-    
+    const plateInput = document.getElementById('gateout_truck_plate');
+    if (plateInput) {
+        plateInput.value = existingData.plate || '';
+    }
+    const driverNameInput = document.getElementById('gateout_driver_name');
+    if (driverNameInput) {
+        driverNameInput.value = existingData.driverName || '';
+    }
+    const driverPhoneInput = document.getElementById('gateout_driver_phone');
+    if (driverPhoneInput) {
+        driverPhoneInput.value = existingData.driverPhone || '';
+    }
+    const sjInput = document.getElementById('gateout_surat_jalan');
+    if (sjInput) {
+        sjInput.value = existingData.suratJalan || '';
+    }
+    const costInput = document.getElementById('gateout_trucking_cost');
+    if (costInput) costInput.value = '';
+    const gateOutAtInput = document.getElementById('gateout_gate_out_at');
+    if (gateOutAtInput) gateOutAtInput.value = '';
+
     modal.classList.remove('hidden');
     if (window.lucide) window.lucide.createIcons();
 }
@@ -1285,7 +1482,13 @@ function openPhotoInspectionModalFromBtn(btn) {
 }
 
 function openGateOutModalFromBtn(btn) {
-    openGateOutModal(btn.dataset.shipmentId, btn.dataset.shipmentNumber, btn.dataset.client || '', btn.dataset.vendor || '');
+    openGateOutModal(btn.dataset.shipmentId, btn.dataset.shipmentNumber, btn.dataset.client || '', btn.dataset.vendor || '', {
+        plate: btn.dataset.plate || '',
+        driverName: btn.dataset.driverName || '',
+        driverPhone: btn.dataset.driverPhone || '',
+        suratJalan: btn.dataset.suratJalan || '',
+        destination: btn.dataset.destination || '',
+    });
 }
 
 function openCostRecapModal(shipmentId, shipmentNumber, costs = [], vendorName = '') {

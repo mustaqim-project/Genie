@@ -558,7 +558,8 @@ class DocumentExtractionService
 
         if (empty($cargoItems) && $hasStructuredItemSource) {
             $cargoItems = $this->detectCargoItems($pibItemsSource, $jenisLayanan, $packageData, $commercialData, $aiModel, false);
-        } elseif (empty($cargoItems)) {
+        }
+        if (empty($cargoItems)) {
             $cargoItems = $this->detectCargoItems($rawTextCombined, $jenisLayanan, $packageData, $commercialData, $aiModel, false);
         }
 

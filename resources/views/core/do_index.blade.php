@@ -34,6 +34,56 @@
         </x-slot>
     </x-module-header>
 
+    {{-- Enterprise KPI Summary Strip DO --}}
+    @php
+        $doKpiTotal = (int) ($doSummary['total_active'] ?? $shipments->total());
+        $doKpiPending = (int) ($doSummary['pending_count'] ?? 0);
+        $doKpiReleased = (int) ($doSummary['released_count'] ?? 0);
+        $doKpiSpjm = (int) ($doSummary['spjm_count'] ?? 0);
+        $doKpiAlert = (int) ($doSummary['alert_count'] ?? 0);
+    @endphp
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 text-[12px]">
+        <a href="{{ route('core.do.index') }}"
+           class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.08] dark:border-white/[0.1] p-4 shadow-2xs hover:border-[#0284c7]/40 transition-colors">
+            <div class="flex items-center justify-between text-slate-500 dark:text-slate-400 font-medium">
+                <span>Total Antrian DO Aktif</span>
+                <i data-lucide="layers" class="w-4 h-4 text-[#0284c7]"></i>
+            </div>
+            <div class="mt-1.5 text-2xl font-bold text-slate-900 dark:text-white font-mono tabular-nums">{{ number_format($doKpiTotal) }}</div>
+            <div class="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">Semua proyek PIB &amp; PEB berjalan</div>
+        </a>
+        <a href="{{ route('core.do.index', array_merge(request()->except('status_do', 'page'), ['status_do' => 'REQUESTED'])) }}"
+           class="rounded-2xl bg-white dark:bg-[#1C1C1E] border {{ request('status_do') === 'REQUESTED' ? 'border-amber-500 ring-1 ring-amber-500/30' : 'border-black/[0.08] dark:border-white/[0.1]' }} p-4 shadow-2xs hover:border-amber-400 transition-colors">
+            <div class="flex items-center justify-between text-slate-500 dark:text-slate-400 font-medium">
+                <span>Dalam Proses Penebusan</span>
+                <i data-lucide="clock" class="w-4 h-4 text-amber-500"></i>
+            </div>
+            <div class="mt-1.5 text-2xl font-bold text-amber-600 dark:text-amber-400 font-mono tabular-nums">{{ number_format($doKpiPending) }}</div>
+            <div class="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">Menunggu email / pembayaran / rilis DO</div>
+        </a>
+        <a href="{{ route('core.do.index', array_merge(request()->except('status_do', 'page'), ['status_do' => 'RELEASED'])) }}"
+           class="rounded-2xl bg-white dark:bg-[#1C1C1E] border {{ request('status_do') === 'RELEASED' ? 'border-emerald-500 ring-1 ring-emerald-500/30' : 'border-black/[0.08] dark:border-white/[0.1]' }} p-4 shadow-2xs hover:border-emerald-400 transition-colors">
+            <div class="flex items-center justify-between text-slate-500 dark:text-slate-400 font-medium">
+                <span>DO Released (Valid)</span>
+                <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-500"></i>
+            </div>
+            <div class="mt-1.5 text-2xl font-bold text-emerald-600 dark:text-emerald-400 font-mono tabular-nums">{{ number_format($doKpiReleased) }}</div>
+            <div class="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">DO resmi terbit &amp; siap pengeluaran</div>
+        </a>
+        <a href="{{ route('core.do.index', array_merge(request()->except('status_do', 'page'), ['status_do' => 'SPJM'])) }}"
+           class="rounded-2xl bg-white dark:bg-[#1C1C1E] border {{ request('status_do') === 'SPJM' ? 'border-rose-500 ring-1 ring-rose-500/30' : 'border-black/[0.08] dark:border-white/[0.1]' }} p-4 shadow-2xs hover:border-rose-400 transition-colors">
+            <div class="flex items-center justify-between text-slate-500 dark:text-slate-400 font-medium">
+                <span>Valid Alert &amp; SPJM</span>
+                <i data-lucide="shield-alert" class="w-4 h-4 text-rose-500"></i>
+            </div>
+            <div class="mt-1.5 flex items-baseline gap-2">
+                <span class="text-2xl font-bold text-rose-600 dark:text-rose-400 font-mono tabular-nums">{{ number_format($doKpiAlert) }}</span>
+                <span class="px-2 py-0.5 rounded-full text-[10.5px] font-semibold bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300 font-mono">SPJM: {{ $doKpiSpjm }}</span>
+            </div>
+            <div class="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">Expired/Alert &le;3h &amp; Jalur Merah</div>
+        </a>
+    </div>
+
     {{-- Peringatan Operasional Free Time & SPJM (Tenang & Terintegrasi) --}}
     <div class="rounded-xl bg-amber-50/70 dark:bg-amber-950/20 border border-amber-200/80 dark:border-amber-800/40 px-4 py-3 text-[13px] text-amber-900 dark:text-amber-200 flex items-start gap-3">
         <i data-lucide="alert-triangle" aria-hidden="true" class="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5"></i>
@@ -165,10 +215,25 @@
                 <span class="px-2.5 py-0.5 rounded-full text-[11px] bg-slate-100 dark:bg-white/[0.08] text-slate-700 dark:text-slate-200 font-mono font-medium tabular-nums shrink-0">{{ $shipments->total() }} Data</span>
             </div>
             <form method="GET" action="{{ route('core.do.index') }}" class="flex flex-wrap items-center gap-2 text-[12px]">
+                <div class="relative min-w-[210px] sm:w-[250px]">
+                    <i data-lucide="search" aria-hidden="true" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                    <input type="text"
+                           name="search"
+                           value="{{ request('search', request('q')) }}"
+                           placeholder="Cari Proyek, B/L, No. DO, Klien..."
+                           class="w-full min-h-[44px] sm:min-h-[38px] pl-8 pr-3 py-1.5 rounded-xl bg-slate-50 dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[12px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
+                </div>
                 <select name="jenis" aria-label="Filter Jenis Layanan" onchange="this.form.submit()" class="min-h-[44px] sm:min-h-[38px] px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[12px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
                     <option value="">Semua Jenis (PIB &amp; PEB)</option>
                     <option value="IMPORT" {{ request('jenis') === 'IMPORT' ? 'selected' : '' }}>PIB Impor (BC 2.0)</option>
                     <option value="EXPORT" {{ request('jenis') === 'EXPORT' ? 'selected' : '' }}>PEB Ekspor (BC 3.0)</option>
+                </select>
+                <select name="status_do" aria-label="Filter Status DO" onchange="this.form.submit()" class="min-h-[44px] sm:min-h-[38px] px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[12px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
+                    <option value="">Semua Status DO</option>
+                    <option value="PENDING" {{ request('status_do') === 'PENDING' ? 'selected' : '' }}>Menunggu Request DO</option>
+                    <option value="REQUESTED" {{ request('status_do') === 'REQUESTED' ? 'selected' : '' }}>DO Processing / Email Terkirim</option>
+                    <option value="RELEASED" {{ request('status_do') === 'RELEASED' ? 'selected' : '' }}>DO Released</option>
+                    <option value="SPJM" {{ request('status_do') === 'SPJM' ? 'selected' : '' }}>Wajib SPJM / Jalur Merah</option>
                 </select>
                 <select name="vendor_id" aria-label="Filter Maskapai Pelayaran" onchange="this.form.submit()" class="min-h-[44px] sm:min-h-[38px] px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[12px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
                     <option value="">Semua Pelayaran</option>
@@ -182,7 +247,11 @@
                     <option value="expired" {{ request('valid_do_status') === 'expired' ? 'selected' : '' }}>DO Sudah Expired</option>
                     <option value="missing_date" {{ request('valid_do_status') === 'missing_date' ? 'selected' : '' }}>DO Rilis Tanpa Tgl Valid</option>
                 </select>
-                @if(request()->filled('jenis') || request()->filled('vendor_id') || request()->filled('valid_do_status'))
+                <button type="submit" class="btn-apple-tinted !min-h-[38px] !px-3 !text-[12px] cursor-pointer">
+                    <i data-lucide="search" class="w-3.5 h-3.5"></i>
+                    <span>Cari</span>
+                </button>
+                @if(request()->filled('search') || request()->filled('q') || request()->filled('jenis') || request()->filled('status_do') || request()->filled('vendor_id') || request()->filled('valid_do_status'))
                     <a href="{{ route('core.do.index') }}" class="inline-flex items-center gap-1 min-h-[38px] px-2.5 rounded-xl text-[12px] font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/[0.08] transition-colors whitespace-nowrap">
                         <i data-lucide="rotate-ccw" aria-hidden="true" class="w-3.5 h-3.5 shrink-0"></i>
                         <span>Reset</span>
@@ -693,14 +762,46 @@
                     </div>
 
                     <div>
-                        <div class="flex items-center justify-between mb-1.5">
-                            <label for="do_email_body" class="font-semibold text-[12px] text-slate-800 dark:text-slate-200">Body / Isi Email *</label>
-                            <button type="button" onclick="resetDoEmailTemplate()" class="text-[11px] font-semibold text-[#0284c7] dark:text-[#38bdf8] hover:underline cursor-pointer">
-                                Reset ke Template Default
-                            </button>
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                            <label for="do_email_body" class="font-semibold text-[12px] text-slate-800 dark:text-slate-200">Body / Isi Email (Rich Text Editor) *</label>
+                            <div class="flex items-center gap-3">
+                                <button type="button" id="do_wysiwyg_source_btn" onclick="toggleDoWysiwygSource()" class="text-[11px] font-semibold text-slate-600 dark:text-slate-300 hover:text-[#0284c7] cursor-pointer">
+                                    Edit HTML
+                                </button>
+                                <button type="button" onclick="resetDoEmailTemplate()" class="text-[11px] font-semibold text-[#0284c7] dark:text-[#38bdf8] hover:underline cursor-pointer">
+                                    Reset ke Template Default
+                                </button>
+                            </div>
                         </div>
-                        <textarea id="do_email_body" name="email_body" rows="9" required oninput="refreshDoEmailPreview()"
-                                  class="w-full px-3 py-2.5 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-[12px] leading-relaxed font-sans focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]"></textarea>
+                        <div class="rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] overflow-hidden focus-within:ring-2 focus-within:ring-[#0284c7]">
+                            <div class="flex flex-wrap items-center gap-1 p-1.5 border-b border-black/[0.06] dark:border-white/[0.08] bg-slate-50 dark:bg-white/[0.03] text-xs">
+                                @foreach([
+                                    ['cmd' => 'bold', 'label' => 'B', 'title' => 'Tebal', 'cls' => 'font-bold'],
+                                    ['cmd' => 'italic', 'label' => 'I', 'title' => 'Miring', 'cls' => 'italic'],
+                                    ['cmd' => 'underline', 'label' => 'U', 'title' => 'Garis Bawah', 'cls' => 'underline'],
+                                    ['cmd' => 'insertUnorderedList', 'label' => '• List', 'title' => 'Bullet List', 'cls' => ''],
+                                    ['cmd' => 'insertOrderedList', 'label' => '1. List', 'title' => 'Numbered List', 'cls' => ''],
+                                    ['cmd' => 'createLink', 'label' => 'Link', 'title' => 'Sisipkan Tautan', 'cls' => 'text-[#0284c7]'],
+                                    ['cmd' => 'removeFormat', 'label' => 'Clear', 'title' => 'Hapus Format', 'cls' => 'text-slate-500'],
+                                ] as $tb)
+                                    <button type="button"
+                                            data-do-wysiwyg-cmd="{{ $tb['cmd'] }}"
+                                            onclick="execDoWysiwyg('{{ $tb['cmd'] }}')"
+                                            title="{{ $tb['title'] }}"
+                                            class="px-2 py-1 rounded hover:bg-black/[0.06] dark:hover:bg-white/10 text-slate-700 dark:text-slate-200 cursor-pointer {{ $tb['cls'] }}">
+                                        {{ $tb['label'] }}
+                                    </button>
+                                @endforeach
+                            </div>
+                            <div id="do_email_wysiwyg"
+                                 contenteditable="true"
+                                 oninput="syncDoWysiwygToTextarea()"
+                                 onblur="syncDoWysiwygToTextarea()"
+                                 class="min-h-[200px] max-h-[340px] overflow-y-auto px-3 py-2.5 text-[12px] leading-relaxed text-slate-900 dark:text-white focus:outline-none"></div>
+                            <textarea id="do_email_body" name="email_body" rows="9" oninput="syncDoTextareaToWysiwyg(); refreshDoEmailPreview()"
+                                      class="hidden w-full px-3 py-2.5 bg-transparent text-slate-900 dark:text-white text-[12px] leading-relaxed font-mono focus:outline-none"></textarea>
+                        </div>
+                        <p id="do_body_error" class="hidden text-[11px] text-rose-600 dark:text-rose-400 mt-1 font-medium"></p>
                     </div>
 
                     <div>
@@ -753,11 +854,7 @@
                             <div class="flex gap-2"><span class="w-16 text-slate-500 shrink-0">Lampiran:</span><span id="do_prev_attachments" class="font-mono text-emerald-700 dark:text-emerald-300 break-words">-</span></div>
                         </div>
                         <div class="p-4">
-                            <div class="rounded-xl bg-white dark:bg-[#1C1C1E] border border-black/[0.08] dark:border-white/[0.1] overflow-hidden text-xs">
-                                <div id="do_prev_header" class="border-b-2 border-[#0284c7] bg-slate-50 dark:bg-white/[0.04] px-4 py-3 font-semibold text-slate-800 dark:text-slate-100 whitespace-pre-line"></div>
-                                <div id="do_prev_body" class="p-4 text-slate-700 dark:text-slate-200 leading-relaxed whitespace-pre-line"></div>
-                                <div id="do_prev_footer" class="border-t border-black/[0.08] dark:border-white/[0.08] bg-slate-50/70 dark:bg-white/[0.02] px-4 py-3 text-[11px] text-slate-600 dark:text-slate-400 whitespace-pre-line"></div>
-                            </div>
+                            <iframe id="do_prev_iframe" sandbox="" title="Pratinjau Rich HTML Email DO" class="w-full h-[340px] rounded-xl bg-white border border-black/[0.08] dark:border-white/[0.1]"></iframe>
                         </div>
                     </div>
                 </div>
@@ -1347,11 +1444,70 @@ function addDoCcFromInput() {
     return ok;
 }
 
+let doWysiwygSourceMode = false;
+
+function toggleDoWysiwygSource() {
+    const ed = document.getElementById('do_email_wysiwyg');
+    const ta = document.getElementById('do_email_body');
+    const btn = document.getElementById('do_wysiwyg_source_btn');
+    if (!ed || !ta) return;
+
+    if (!doWysiwygSourceMode) {
+        syncDoWysiwygToTextarea();
+        doWysiwygSourceMode = true;
+        ed.classList.add('hidden');
+        ta.classList.remove('hidden');
+        if (btn) btn.textContent = 'Mode Visual';
+    } else {
+        doWysiwygSourceMode = false;
+        syncDoTextareaToWysiwyg();
+        ta.classList.add('hidden');
+        ed.classList.remove('hidden');
+        if (btn) btn.textContent = 'Edit HTML';
+    }
+}
+
+function execDoWysiwyg(cmd) {
+    const ed = document.getElementById('do_email_wysiwyg');
+    if (!ed) return;
+    if (doWysiwygSourceMode) toggleDoWysiwygSource();
+    ed.focus();
+    if (cmd === 'createLink') {
+        const url = prompt('Masukkan URL tautan (contoh: https://agungtranssolusindo.co.id):', 'https://');
+        if (url && /^https?:\/\//i.test(url.trim())) {
+            document.execCommand('createLink', false, url.trim());
+        }
+    } else {
+        document.execCommand(cmd, false, null);
+    }
+    syncDoWysiwygToTextarea();
+}
+
+function syncDoWysiwygToTextarea() {
+    const ed = document.getElementById('do_email_wysiwyg');
+    const ta = document.getElementById('do_email_body');
+    if (!ed || !ta || doWysiwygSourceMode) return;
+    const html = ed.innerHTML.trim();
+    const isEmpty = html === '' || html === '<br>' || html === '<p><br></p>';
+    ta.value = isEmpty ? '' : html;
+    refreshDoEmailPreview();
+}
+
+function syncDoTextareaToWysiwyg() {
+    const ed = document.getElementById('do_email_wysiwyg');
+    const ta = document.getElementById('do_email_body');
+    if (!ed || !ta) return;
+    const raw = (ta.value || '').replace(/<\s*script[\s\S]*?<\/\s*script\s*>/gi, '');
+    const hasTag = /<[a-z][\s\S]*>/i.test(raw);
+    ed.innerHTML = hasTag ? raw : raw.replace(/\n/g, '<br>');
+}
+
 function resetDoEmailTemplate() {
     if (!currentDoEmailPayload) return;
     const built = buildDefaultDoEmail(currentDoEmailPayload);
     document.getElementById('do_email_subject').value = built.subject;
     document.getElementById('do_email_body').value = built.body;
+    syncDoTextareaToWysiwyg();
     refreshDoEmailPreview();
 }
 
@@ -1399,9 +1555,7 @@ function refreshDoEmailPreview() {
     const prevCc = document.getElementById('do_prev_cc');
     const prevSubj = document.getElementById('do_prev_subject');
     const prevAtt = document.getElementById('do_prev_attachments');
-    const prevHdr = document.getElementById('do_prev_header');
-    const prevBody = document.getElementById('do_prev_body');
-    const prevFtr = document.getElementById('do_prev_footer');
+    const prevIframe = document.getElementById('do_prev_iframe');
 
     if (prevTo) prevTo.textContent = toVal || '-';
     if (prevCc) prevCc.textContent = doCcEmails.length > 0 ? doCcEmails.join(', ') : '-';
@@ -1412,14 +1566,21 @@ function refreshDoEmailPreview() {
     files.forEach(f => attNames.push(f.name));
     if (prevAtt) prevAtt.textContent = attNames.length > 0 ? attNames.join(', ') : 'Tidak ada lampiran';
 
-    if (prevHdr) {
-        prevHdr.textContent = hdrVal.trim();
-        prevHdr.classList.toggle('hidden', hdrVal.trim() === '');
-    }
-    if (prevBody) prevBody.textContent = bodyVal;
-    if (prevFtr) {
-        prevFtr.textContent = ftrVal.trim();
-        prevFtr.classList.toggle('hidden', ftrVal.trim() === '');
+    if (prevIframe) {
+        const esc = (v) => String(v || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m]));
+        const stripDanger = (html) => String(html || '')
+            .replace(/<\s*(script|iframe|object|embed|style)\b[\s\S]*?<\/\s*\1\s*>/gi, '')
+            .replace(/\son\w+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '');
+        const hdrHtml = hdrVal.trim() !== ''
+            ? `<div style="border-bottom:2px solid #0284c7;background:#f8fafc;padding:10px 14px;font-weight:600;color:#0f172a;white-space:pre-line;">${esc(hdrVal.trim())}</div>`
+            : '';
+        const bodyHtml = /<[a-z][\s\S]*>/i.test(bodyVal)
+            ? stripDanger(bodyVal)
+            : (bodyVal ? esc(bodyVal).replace(/\n/g, '<br>') : '<span style="color:#94a3b8;">(Isi email DO...)</span>');
+        const ftrHtml = ftrVal.trim() !== ''
+            ? `<div style="border-top:1px solid #e2e8f0;background:#f8fafc;padding:10px 14px;font-size:11px;color:#64748b;white-space:pre-line;">${esc(ftrVal.trim())}</div>`
+            : '';
+        prevIframe.srcdoc = `<!DOCTYPE html><html><head><meta charset="UTF-8"><style>body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;font-size:12.5px;line-height:1.55;color:#1e293b;background:#fff;}</style></head><body>${hdrHtml}<div style="padding:14px;">${bodyHtml}</div>${ftrHtml}</body></html>`;
     }
 }
 
@@ -1501,10 +1662,24 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (emailForm) {
         emailForm.addEventListener('submit', (e) => {
+            syncDoWysiwygToTextarea();
             const ok = addDoCcFromInput();
             if (!ok) {
                 e.preventDefault();
                 if (ccInput) ccInput.focus();
+                return;
+            }
+            const bodyEl = document.getElementById('do_email_body');
+            const errEl = document.getElementById('do_body_error');
+            if (bodyEl && !bodyEl.value.trim()) {
+                e.preventDefault();
+                if (errEl) {
+                    errEl.textContent = 'Isi email DO wajib diisi.';
+                    errEl.classList.remove('hidden');
+                }
+                document.getElementById('do_email_wysiwyg')?.focus();
+            } else if (errEl) {
+                errEl.classList.add('hidden');
             }
         });
     }

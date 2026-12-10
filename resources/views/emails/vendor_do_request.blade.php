@@ -34,7 +34,11 @@
 
     @if(!empty($customBody))
     <div style="font-size: 14px; line-height: 1.65; color: #1c1c1e;">
-        {!! nl2br(e($customBody)) !!}
+        @if(strip_tags((string) $customBody) !== (string) $customBody)
+            {!! app(\App\Services\Email\HtmlSanitizerService::class)->sanitize((string) $customBody) !!}
+        @else
+            {!! nl2br(e($customBody)) !!}
+        @endif
     </div>
     @else
     <p>Kepada Yth.<br><strong>Tim Finance & Rilis DO {{ $shipment->vendor?->name ?? 'Pelayaran' }}</strong></p>

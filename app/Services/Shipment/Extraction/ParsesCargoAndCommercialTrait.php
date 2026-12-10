@@ -329,7 +329,7 @@ trait ParsesCargoAndCommercialTrait
 
         $lineCount = count($lines);
         foreach ($lines as $lineIdx => $line) {
-            $trimmed = trim($line);
+            $trimmed = trim((string) preg_replace('/\s*\|\s*/', ' ', trim($line)));
             if ($trimmed === '') {
                 continue;
             }
@@ -452,6 +452,35 @@ trait ParsesCargoAndCommercialTrait
                             ];
                         }
                     }
+                } elseif (
+                    $hasInvoicePriceHeader
+                    && preg_match('/^(\d{1,3})[\.\)]?\s+([\p{L}\p{N}].*?)\s+([0-9][0-9\.,]*)\s+(PCS|PC|SET|SETS|UNIT|UNITS|KG|KGS|MT|TON|CTN|CTNS|BOX|PKG|PKGS|BAG|BAGS|DRUM|ROLL|MTR|LTR|PAIR|DOZ|EA|PCE|C62|KGM|NMB)\s+(?:(?:' . $currToken . ')\s*)?([0-9][0-9\.,]*)$/iu', $trimmed, $qtyAmtM)
+                ) {
+                    $no = (int) $qtyAmtM[1];
+                    if ($no >= 1 && $no <= 300) {
+                        $desc = trim($qtyAmtM[2]);
+                        $qty = max(1.0, $this->parseLocalizedNumber($qtyAmtM[3]));
+                        $unit = strtoupper(trim($qtyAmtM[4]));
+                        $totalPrice = $this->parseLocalizedNumber($qtyAmtM[5]);
+                        $explicitHs = null;
+
+                        if (preg_match('/(?:\bHS\s*(?:CODE)?\s*[:\.\-#]*\s*)?([0-9]{4}\.[0-9]{2}\.[0-9]{2}|[0-9]{8})\b/i', $desc, $hsM)) {
+                            $explicitHs = $hsM[1];
+                            $desc = trim(str_replace($hsM[0], ' ', $desc));
+                        }
+                        $desc = trim((string) preg_replace('/\s+/', ' ', $desc));
+
+                        $invoiceItems[$no] = [
+                            'no' => $no,
+                            'desc' => $desc,
+                            'pkg' => 0,
+                            'qty' => $qty,
+                            'unit' => $unit,
+                            'unit_price' => $qty > 0 ? round($totalPrice / $qty, 4) : $totalPrice,
+                            'fob_total' => $totalPrice,
+                            'explicit_hs' => $explicitHs,
+                        ];
+                    }
                 }
             }
         }
@@ -464,7 +493,7 @@ trait ParsesCargoAndCommercialTrait
         // 2. Ekstraksi Item dari Tabel Packing List (Mendapatkan Netto & Bruto per baris jika tersedia)
         $inPackingTotalFooter = false;
         foreach ($lines as $line) {
-            $trimmed = trim($line);
+            $trimmed = trim((string) preg_replace('/\s*\|\s*/', ' ', trim($line)));
             if (empty($trimmed)) continue;
 
             if (preg_match('/^(?:TOTAL\s+(?:PACKAGES|CARTONS|WEIGHT|GROSS|NET|\d)|GRAND\s+TOTAL)\b/i', $trimmed)) {

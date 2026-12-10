@@ -1316,13 +1316,19 @@ class ShipmentWorkflowService
         } elseif ($actionType === 'GATE_OUT') {
             $updateData['status_tahap'] = 'GATE_OUT';
             if (!empty($extra['truck_plate_number'])) {
-                $updateData['truck_plate_number'] = $extra['truck_plate_number'];
+                $updateData['truck_plate_number'] = strtoupper(trim((string) $extra['truck_plate_number']));
             }
             if (!empty($extra['driver_name'])) {
-                $updateData['driver_name'] = $extra['driver_name'];
+                $updateData['driver_name'] = trim((string) $extra['driver_name']);
+            }
+            if (array_key_exists('driver_phone', $extra) && filled($extra['driver_phone'])) {
+                $updateData['driver_phone'] = trim((string) $extra['driver_phone']);
+            }
+            if (!empty($extra['trucking_vendor_name'])) {
+                $updateData['trucking_vendor_name'] = trim((string) $extra['trucking_vendor_name']);
             }
             if (!empty($extra['surat_jalan_number'])) {
-                $updateData['surat_jalan_number'] = $extra['surat_jalan_number'];
+                $updateData['surat_jalan_number'] = trim((string) $extra['surat_jalan_number']);
             }
             if (!empty($extra['gate_out_at'])) {
                 $updateData['gate_out_at'] = $extra['gate_out_at'] instanceof \Carbon\CarbonInterface
@@ -1684,6 +1690,19 @@ class ShipmentWorkflowService
         }
         if (!$client) {
             $client = Client::first();
+        }
+        if (!$client) {
+            $fallbackName = trim((string) ($doc->nama_perusahaan_lokal ?: config('ceisa.company.name', 'Klien Umum PPJK'))) ?: 'Klien Umum PPJK';
+            $fallbackCode = 'CLI-' . strtoupper(substr(md5($fallbackName), 0, 8));
+            $client = Client::firstOrCreate(
+                ['code' => $fallbackCode],
+                [
+                    'name' => $fallbackName,
+                    'npwp' => $doc->npwp_perusahaan_lokal ?: config('ceisa.company.npwp', '0000000000000000'),
+                    'client_type' => $isExport ? 'EKSPORTIR' : 'IMPORTIR_UMUM',
+                    'is_active' => true,
+                ]
+            );
         }
         $vendor = ShippingVendor::first();
 

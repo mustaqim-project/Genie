@@ -87,11 +87,15 @@ class CeisaDocumentSyncService
             $tglBillingExpired = $parsed['tgl_jatuh_tempo_billing'];
             $statusBilling = $parsed['status_billing'];
 
+            $kodeKantorSync = $ceisaData['kodeKantor'] ?? config('ceisa.company.default_kode_kantor', '040300');
+            $namaKantorSync = (\App\Models\CeisaReference::options('kantor_pabean')[$kodeKantorSync] ?? null)
+                ?? config('ceisa.kantor_pabean.' . $kodeKantorSync, 'Kantor Pelayanan Bea Cukai');
+
             $documentAttributes = [
                 'nomor_aju' => $nomorAju,
                 'jenis_dokumen' => $jenisDokumen,
-                'kode_kantor' => $ceisaData['kodeKantor'] ?? config('ceisa.company.default_kode_kantor', '040300'),
-                'nama_kantor' => config('ceisa.kantor_pabean.' . ($ceisaData['kodeKantor'] ?? '040300'), 'Kantor Pelayanan Bea Cukai'),
+                'kode_kantor' => $kodeKantorSync,
+                'nama_kantor' => $namaKantorSync,
                 'status' => $status,
                 'status_description' => $keterangan,
                 'nomor_daftar' => $nomorDaftar,
@@ -111,6 +115,7 @@ class CeisaDocumentSyncService
             } else {
                 $documentAttributes['nama_perusahaan_lokal'] = $ceisaData['namaImportir'] ?? ($ceisaData['namaEksportir'] ?? config('ceisa.company.name'));
                 $documentAttributes['npwp_perusahaan_lokal'] = $ceisaData['npwpImportir'] ?? ($ceisaData['npwpEksportir'] ?? config('ceisa.company.npwp'));
+                $documentAttributes['raw_payload'] = ['_source' => 'CEISA_PULL'];
                 $doc = CeisaDocument::create($documentAttributes);
             }
 

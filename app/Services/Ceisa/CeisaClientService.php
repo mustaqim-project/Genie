@@ -298,10 +298,19 @@ class CeisaClientService
             $headers = array_merge($baseHeaders, ['Authorization' => 'Bearer ' . $token]);
             $paramString = json_encode($paramJson, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
 
-            $uploadCall = fn (array $reqHeaders) => Http::withHeaders($reqHeaders)
-                ->timeout((int) config('ceisa.api.timeout', 30))
-                ->attach('file', fopen($filePath, 'r'), basename($filePath))
-                ->post($url, ['param' => $paramString]);
+            $uploadCall = static function (array $reqHeaders) use ($url, $filePath, $paramString) {
+                $stream = fopen($filePath, 'r');
+                try {
+                    return Http::withHeaders($reqHeaders)
+                        ->timeout((int) config('ceisa.api.timeout', 30))
+                        ->attach('file', $stream, basename($filePath))
+                        ->post($url, ['param' => $paramString]);
+                } finally {
+                    if (is_resource($stream)) {
+                        @fclose($stream);
+                    }
+                }
+            };
 
             $response = $uploadCall($headers);
             if ($response->status() === 401) {

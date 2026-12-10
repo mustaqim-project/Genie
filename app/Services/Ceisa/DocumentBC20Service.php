@@ -214,7 +214,10 @@ class DocumentBC20Service
             $rawUraian = (string) ($item['uraian'] ?? ($item['uraian_barang'] ?? 'Barang Impor'));
             $sanitizedUraian = CustomsItemSanitizer::sanitizeUraianAndUnit($rawUraian, (string) $satuan);
 
-            $barangDocs = array_values((array) ($item['barangDokumen'] ?? ($item['barang_dokumen'] ?? [])));
+            $barangDocs = array_values(array_map(
+                static fn ($bd): array => is_array($bd) ? $bd : ['seriDokumen' => (int) $bd],
+                (array) ($item['barangDokumen'] ?? ($item['barang_dokumen'] ?? []))
+            ));
             $itemOrigin = strtoupper(trim((string) ($item['negara_asal'] ?? ($item['kodeNegaraAsal'] ?? $supplierNegara))));
             $rawKeterangan33 = trim((string) ($item['keterangan_fasilitas'] ?? ($item['keteranganFasilitas'] ?? '')));
             $formEDoc = self::findFormEDocument($data['dokumen'] ?? [], $barangDocs);
@@ -269,30 +272,47 @@ class DocumentBC20Service
                 }
             }
 
+            $normalizedHeaderDocs = self::normalizeDocumentsForColumn33($data['dokumen'] ?? []);
             if ($lartasFlag === 'Y') {
-                $normalizedHeaderDocs = self::normalizeDocumentsForColumn33($data['dokumen'] ?? []);
-                $alreadyHasLartasLink = collect($barangDocs)->contains(function ($bd) use ($normalizedHeaderDocs) {
-                    $kode = trim((string) ($bd['kodeDokumen'] ?? ''));
-                    if ($kode === '') {
-                        $seriDoc = (int) ($bd['seriDokumen'] ?? 0);
-                        $matchedDoc = collect($normalizedHeaderDocs)->firstWhere('seriDokumen', $seriDoc);
-                        $kode = $matchedDoc['kodeDokumen'] ?? '';
+                foreach ($normalizedHeaderDocs as $nd) {
+                    if (!in_array($nd['kodeDokumen'], self::LARTAS_DOC_CODES, true)) {
+                        continue;
                     }
-                    return in_array($kode, self::LARTAS_DOC_CODES, true);
-                });
-                if (!$alreadyHasLartasLink) {
-                    foreach ($normalizedHeaderDocs as $nd) {
-                        if (in_array($nd['kodeDokumen'], self::LARTAS_DOC_CODES, true)) {
-                            $barangDocs[] = [
-                                'seriDokumen' => (int) $nd['seriDokumen'],
-                                'seriIzin' => count($barangDocs) + 1,
-                                'seriBarang' => $seri,
-                                'kodeDokumen' => $nd['kodeDokumen'],
-                                'nomorDokumen' => $nd['nomorDokumen'],
-                                'tanggalDokumen' => $nd['tanggalDokumen'],
-                            ];
-                            break;
-                        }
+                    $targetSeri = (string) $nd['seriDokumen'];
+                    $alreadyLinkedSeri = collect($barangDocs)->contains(
+                        fn ($bd) => (string) ($bd['seriDokumen'] ?? '') === $targetSeri
+                    );
+                    if (!$alreadyLinkedSeri) {
+                        $barangDocs[] = [
+                            'seriDokumen' => (int) $nd['seriDokumen'],
+                            'seriIzin' => count($barangDocs) + 1,
+                            'seriBarang' => $seri,
+                            'kodeDokumen' => $nd['kodeDokumen'],
+                            'nomorDokumen' => $nd['nomorDokumen'],
+                            'tanggalDokumen' => $nd['tanggalDokumen'],
+                        ];
+                    }
+                }
+            }
+
+            if ($fasBm !== '1' || $fasPpn !== '1' || $fasPph !== '1') {
+                foreach ($normalizedHeaderDocs as $nd) {
+                    if (!in_array($nd['kodeDokumen'], self::FACILITY_DOC_CODES, true)) {
+                        continue;
+                    }
+                    $targetSeri = (string) $nd['seriDokumen'];
+                    $alreadyLinkedFac = collect($barangDocs)->contains(
+                        fn ($bd) => (string) ($bd['seriDokumen'] ?? '') === $targetSeri
+                    );
+                    if (!$alreadyLinkedFac) {
+                        $barangDocs[] = [
+                            'seriDokumen' => (int) $nd['seriDokumen'],
+                            'seriIzin' => count($barangDocs) + 1,
+                            'seriBarang' => $seri,
+                            'kodeDokumen' => $nd['kodeDokumen'],
+                            'nomorDokumen' => $nd['nomorDokumen'],
+                            'tanggalDokumen' => $nd['tanggalDokumen'],
+                        ];
                     }
                 }
             }

@@ -113,11 +113,47 @@ class DoWorkflowController extends Controller implements HasMiddleware
             }
         }
 
+        $search = trim((string) ($request->input('search') ?: $request->input('q', '')));
+        if ($search !== '') {
+            $like = '%' . $search . '%';
+            $query->where(function ($q) use ($like) {
+                $q->where('project_no', 'like', $like)
+                    ->orWhere('nomor_bl_awb', 'like', $like)
+                    ->orWhere('nomor_do', 'like', $like)
+                    ->orWhere('nomor_kontainer', 'like', $like)
+                    ->orWhere('nama_kapal', 'like', $like)
+                    ->orWhereHas('client', fn ($c) => $c->where('name', 'like', $like));
+            });
+        }
+
+        if ($request->filled('status_do')) {
+            $statusFilter = strtoupper(trim((string) $request->status_do));
+            if ($statusFilter === 'RELEASED') {
+                $query->where($applyDoReleasedScope);
+            } elseif ($statusFilter === 'REQUESTED') {
+                $query->where(function ($q) {
+                    $q->whereIn('status_do', ['DO_REQUESTED', 'EMAIL_SENT', 'WAITING_INVOICE', 'WAITING_PAYMENT'])
+                        ->orWhereNotNull('do_email_sent_at');
+                })->where(function ($q) {
+                    $q->whereNull('status_do')->orWhere('status_do', '!=', 'DO_RELEASED');
+                });
+            } elseif ($statusFilter === 'PENDING') {
+                $query->where(function ($q) {
+                    $q->whereNull('status_do')
+                        ->orWhereIn('status_do', ['PENDING_REQUEST', 'DRAFT']);
+                })->whereNull('do_email_sent_at');
+            } elseif ($statusFilter === 'SPJM') {
+                $query->where(function ($q) {
+                    $q->where('spjm_received', true)->orWhere('customs_channel', 'MERAH');
+                });
+            }
+        }
+
         if ($request->filled('eta_alert')) {
             Shipment::applyEtaAlertFilter($query, $request->query('eta_alert'));
         }
 
-        $shipments = $query->latest()->paginate(10);
+        $shipments = $query->latest()->paginate(10)->withQueryString();
         $vendors = ShippingVendor::where('is_active', true)
             ->orderByRaw("CASE WHEN vendor_type = 'SHIPPING_LINE' THEN 0 ELSE 1 END")
             ->orderBy('name')
@@ -168,12 +204,26 @@ class DoWorkflowController extends Controller implements HasMiddleware
             : ("Hormat kami,\nTim Delivery Order (DO) - " . ($companyProfile['name'] ?? 'PT AGUNG TRANS SOLUSINDO')
                 . "\nHotline: " . ($companyProfile['phone'] ?? '-') . ' | Email: ' . ($doAccount?->email_address ?? ($companyProfile['email'] ?? '-')));
 
+        $doBaseQuery = Shipment::whereIn('status_tahap', $activeStatuses);
+        $doSummary = [
+            'total_active' => (clone $doBaseQuery)->count(),
+            'released_count' => (clone $doBaseQuery)->where($applyDoReleasedScope)->count(),
+            'pending_count' => (clone $doBaseQuery)->where(function ($q) {
+                $q->whereNull('status_do')->orWhere('status_do', '!=', 'DO_RELEASED');
+            })->where('status_tahap', '!=', 'DO_RELEASED')->count(),
+            'spjm_count' => (clone $doBaseQuery)->where(function ($q) {
+                $q->where('spjm_received', true)->orWhere('customs_channel', 'MERAH');
+            })->count(),
+            'alert_count' => (int) ($validDoSummary['expired_count'] + $validDoSummary['critical_count'] + $validDoSummary['warning_count']),
+        ];
+
         return view('core.do_index', compact(
             'shipments',
             'vendors',
             'financeEmail',
             'expiringDoAlerts',
             'validDoSummary',
+            'doSummary',
             'etaAlertSummary',
             'etaAlertShipments',
             'doAccount',
@@ -274,8 +324,12 @@ class DoWorkflowController extends Controller implements HasMiddleware
         }
 
         $customBody = trim((string) ($validated['email_body'] ?? ''));
+        $sanitizer = app(\App\Services\Email\HtmlSanitizerService::class);
         if ($customBody !== '') {
-            $bodyHtml = '<div style="line-height:1.65;">' . nl2br(e($customBody)) . '</div>';
+            $bodyContent = strip_tags($customBody) !== $customBody
+                ? $sanitizer->sanitize($customBody)
+                : nl2br(e($customBody));
+            $bodyHtml = '<div style="line-height:1.65;">' . $bodyContent . '</div>';
         } else {
             $bodyHtml = '<p>Yth. ' . e($shipment->shippingVendor?->name ?? 'Agen Pelayaran') . ',</p>'
                 . '<p>Mohon bantuannya untuk mengirimkan <strong>Invoice tagihan Delivery Order (DO)</strong> serta <strong>konfirmasi update ETA (Estimasi Waktu Tiba / Sandar) terbaru</strong> untuk pengapalan berikut:</p>'
@@ -308,7 +362,7 @@ class DoWorkflowController extends Controller implements HasMiddleware
                     'subject' => $subject,
                     'email_header' => $customHeader,
                     'body_html' => $bodyHtml,
-                    'body_text' => $customBody !== '' ? $customBody : null,
+                    'body_text' => $customBody !== '' ? $sanitizer->toPlainText($bodyHtml) : null,
                     'email_footer' => $customFooter,
                     'shipment_id' => $shipment->id,
                     'append_signature' => $customFooter === '',

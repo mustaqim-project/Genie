@@ -281,12 +281,16 @@
         '2' => '2 - Ekspor Terikat Fasilitas (KITE/KB)',
         '3' => '3 - Ekspor Kembali (Re-Ekspor)',
         '4' => '4 - Ekspor Komoditas Khusus',
+        '5' => '5 - Ekspor Sementara (Re-Impor)',
     ];
     $kategoriEksporMap = [
         '1' => '1 - Umum (General Cargo)',
         '2' => '2 - Barang Curah / Bea Keluar',
         '3' => '3 - Minyak & Gas (Migas)',
         '4' => '4 - Perikanan & Pertanian',
+        '21' => '21 - Ekspor Barang Kena Bea Keluar',
+        '31' => '31 - Ekspor dengan Fasilitas KITE',
+        '32' => '32 - Ekspor dari Kawasan Berikat / TPB',
     ];
     $caraDagangMap = [
         '1' => '1 - Biasa / Normal',
@@ -494,6 +498,8 @@
     // Pungutan Ekspor dinamis
     $pungutanColl = collect($rawPayload['pungutan'] ?? [])->keyBy('kodeJenisPungutan');
     $beaKeluarIdr = (float) ($pungutanColl->get('BK')['dibayar'] ?? ($headerPayload['totalBeaKeluar'] ?? ($headerPayload['totalBkIdr'] ?? 0)));
+    $beaKeluarDibebaskanIdr = (float) ($pungutanColl->get('BK')['dibebaskan'] ?? 0);
+    $beaKeluarDitangguhkanIdr = (float) ($pungutanColl->get('BK')['ditangguhkan'] ?? 0);
     $danaSawitIdr = (float) ($pungutanColl->get('DANA_SAWIT')['dibayar'] ?? ($rawPayload['totalDanaSawit'] ?? ($headerPayload['totalDanaSawitIdr'] ?? 0)));
     $totalPungutanIdr = (float) ($pungutanColl->get('TOTAL')['dibayar'] ?? ($headerPayload['totalPungutanIdr'] ?? ($beaKeluarIdr + $danaSawitIdr)));
 
@@ -831,6 +837,12 @@
                 <td style="width: 50%;" class="border-r">
                     <strong>PUNGUTAN EKSPOR (IDR):</strong><br>
                     - Bea Keluar (BK): <strong>Rp {{ number_format($beaKeluarIdr, 0, ',', '.') }}</strong><br>
+                    @if($beaKeluarDibebaskanIdr > 0)
+                        - Bea Keluar Dibebaskan: <strong>Rp {{ number_format($beaKeluarDibebaskanIdr, 0, ',', '.') }}</strong><br>
+                    @endif
+                    @if($beaKeluarDitangguhkanIdr > 0)
+                        - Bea Keluar Ditangguhkan: <strong>Rp {{ number_format($beaKeluarDitangguhkanIdr, 0, ',', '.') }}</strong><br>
+                    @endif
                     - Pungutan Sawit / BPDPKS: <strong>Rp {{ number_format($danaSawitIdr, 0, ',', '.') }}</strong><br>
                     - Total Kewajiban Pungutan Ekspor: <strong>Rp {{ number_format($totalPungutanIdr, 0, ',', '.') }}</strong>
                 </td>
@@ -843,11 +855,11 @@
             </tr>
         </table>
 
-        <!-- G. PERNYATAAN EKSPORTIR & CATATAN BEA CUKAI -->
+        <!-- G. PERNYATAAN EKSPORTIR & H. CATATAN BEA CUKAI -->
         <table class="border-all" style="margin-bottom: 3px;">
             <tr>
-                <td style="width: 56%;" class="section-band border-r">F. PERNYATAAN EKSPORTIR / PPJK</td>
-                <td style="width: 44%;" class="section-band">G. CATATAN PEJABAT BEA CUKAI / NPE</td>
+                <td style="width: 56%;" class="section-band border-r">G. PERNYATAAN EKSPORTIR / PPJK</td>
+                <td style="width: 44%;" class="section-band">H. CATATAN PEJABAT BEA CUKAI / NPE</td>
             </tr>
             <tr>
                 <td class="border-r">

@@ -12,6 +12,7 @@
 
 @php
     $moduleCode = $linkedModule ?: $accountCode;
+    $inboxUrl = route('email-center.index', ['account' => $accountCode, 'folder' => 'inbox']);
     $composeUrl = route('email-center.index', array_filter([
         'account' => $accountCode,
         'compose' => 1,
@@ -22,6 +23,18 @@
         'subject' => $subject,
         'body' => $body,
     ], fn ($v) => $v !== null && $v !== ''));
+    $unreadInboxCount = 0;
+    try {
+        $accId = \App\Models\EmailAccount::where('code', strtolower((string) $accountCode))->value('id');
+        if ($accId) {
+            $unreadInboxCount = \App\Models\EmailMessage::where('email_account_id', $accId)
+                ->where('folder', 'inbox')
+                ->where('is_read', false)
+                ->count();
+        }
+    } catch (\Throwable) {
+        $unreadInboxCount = 0;
+    }
 @endphp
 
 <div x-data="{
@@ -54,11 +67,21 @@
     data-linked-module="{{ $moduleCode }}"
     data-linkable-id="{{ $linkableId }}"
     class="inline-flex items-center gap-1.5">
-    <a href="{{ $composeUrl }}"
+    <a href="{{ $inboxUrl }}"
        class="{{ $compact ? 'btn-apple-gray !h-7 !px-2.5 !text-[11px]' : 'btn-apple-gray !h-9 !px-3.5 !text-xs' }}"
-       title="Buka Composer Email Center dengan konteks {{ strtoupper($accountCode) }}">
-        <i data-lucide="mail" class="w-3.5 h-3.5 text-sky-600 dark:text-sky-400"></i>
+       title="Buka Kotak Masuk Webmail {{ strtoupper($accountCode) }}">
+        <i data-lucide="inbox" class="w-3.5 h-3.5 text-sky-600 dark:text-sky-400"></i>
         <span>{{ $label }}</span>
+        @if($unreadInboxCount > 0)
+            <span class="ml-0.5 px-1.5 py-0.5 rounded-full bg-rose-500 text-white text-[10px] font-mono font-bold leading-none">{{ $unreadInboxCount }}</span>
+        @endif
+    </a>
+
+    <a href="{{ $composeUrl }}"
+       class="{{ $compact ? 'btn-apple-gray !h-7 !px-2 !text-[11px]' : 'btn-apple-gray !h-9 !px-2.5 !text-xs' }}"
+       title="Tulis Email Baru via Webmail {{ strtoupper($accountCode) }}">
+        <i data-lucide="pen-square" class="w-3.5 h-3.5 text-sky-600 dark:text-sky-400"></i>
+        <span class="hidden sm:inline">Tulis</span>
     </a>
 
     <button type="button" @click="loadHistory()"

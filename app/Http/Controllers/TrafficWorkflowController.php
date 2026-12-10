@@ -80,19 +80,70 @@ class TrafficWorkflowController extends Controller implements HasMiddleware
             'P08_TRAFFIC_DELIVERY',
         ];
 
+        $baseTrafficQuery = Shipment::whereNull('closed_at')
+            ->whereIn('status_tahap', $activeStatuses);
+
+        $gateOutStages = ['GATE_OUT', 'TRAFFIC_GATE_OUT'];
+        $deliveredStages = ['DELIVERED_POD', 'DELIVERED'];
+
+        $trafficSummary = [
+            'total' => (clone $baseTrafficQuery)->count(),
+            'hijau' => (clone $baseTrafficQuery)->where(fn ($q) => $q->where('customs_channel', 'HIJAU')->orWhereNull('customs_channel'))->count(),
+            'kuning' => (clone $baseTrafficQuery)->where('customs_channel', 'KUNING')->count(),
+            'merah' => (clone $baseTrafficQuery)->where('customs_channel', 'MERAH')->count(),
+            'hold' => (clone $baseTrafficQuery)->where('customs_channel', 'HOLD')->count(),
+            'ready_gate_out' => (clone $baseTrafficQuery)->whereNotIn('status_tahap', array_merge($gateOutStages, $deliveredStages))->count(),
+            'gate_out' => (clone $baseTrafficQuery)->whereIn('status_tahap', $gateOutStages)->count(),
+            'delivered' => (clone $baseTrafficQuery)->whereIn('status_tahap', $deliveredStages)->count(),
+        ];
+
         $query = Shipment::with(['client', 'ceisaDocument', 'shippingVendor', 'inspectionPhotos', 'operationCosts', 'expenseRequests'])
             ->whereNull('closed_at')
             ->whereIn('status_tahap', $activeStatuses);
 
         if ($request->filled('channel')) {
-            $query->where('customs_channel', $request->channel);
+            $channel = strtoupper(trim((string) $request->channel));
+            if ($channel === 'HIJAU') {
+                $query->where(fn ($q) => $q->where('customs_channel', 'HIJAU')->orWhereNull('customs_channel'));
+            } else {
+                $query->where('customs_channel', $channel);
+            }
+        }
+
+        if ($request->filled('stage')) {
+            $stage = strtoupper(trim((string) $request->stage));
+            if ($stage === 'READY') {
+                $query->whereNotIn('status_tahap', array_merge($gateOutStages, $deliveredStages));
+            } elseif ($stage === 'GATE_OUT') {
+                $query->whereIn('status_tahap', $gateOutStages);
+            } elseif ($stage === 'DELIVERED') {
+                $query->whereIn('status_tahap', $deliveredStages);
+            } elseif ($stage === 'SPJM') {
+                $query->where(fn ($q) => $q->where('spjm_received', true)->orWhere('customs_channel', 'MERAH'));
+            }
+        }
+
+        $search = trim((string) ($request->input('search') ?: $request->input('q', '')));
+        if ($search !== '') {
+            $like = '%' . $search . '%';
+            $query->where(function ($q) use ($like) {
+                $q->where('project_no', 'like', $like)
+                    ->orWhere('nomor_bl_awb', 'like', $like)
+                    ->orWhere('nomor_kontainer', 'like', $like)
+                    ->orWhere('nama_kapal', 'like', $like)
+                    ->orWhere('truck_plate_number', 'like', $like)
+                    ->orWhere('driver_name', 'like', $like)
+                    ->orWhere('driver_phone', 'like', $like)
+                    ->orWhere('surat_jalan_number', 'like', $like)
+                    ->orWhereHas('client', fn ($c) => $c->where('name', 'like', $like));
+            });
         }
 
         if ($request->filled('eta_alert')) {
             Shipment::applyEtaAlertFilter($query, $request->query('eta_alert'));
         }
 
-        $shipments = $query->latest()->paginate(10);
+        $shipments = $query->latest()->paginate(10)->withQueryString();
         $etaMonitoring = Shipment::buildEtaAlertMonitoringData($activeStatuses, 8, function ($q) use ($request): void {
             if ($request->filled('channel')) {
                 $q->where('customs_channel', $request->channel);
@@ -112,7 +163,7 @@ class TrafficWorkflowController extends Controller implements HasMiddleware
 
         $financeEmail = EmailAccount::where('code', 'finance')->where('is_active', true)->value('email_address');
 
-        return view('core.traffic_index', compact('shipments', 'shippingVendors', 'truckingVendors', 'financeEmail', 'etaAlertSummary', 'etaAlertShipments'));
+        return view('core.traffic_index', compact('shipments', 'shippingVendors', 'truckingVendors', 'financeEmail', 'etaAlertSummary', 'etaAlertShipments', 'trafficSummary'));
     }
 
     /**
@@ -153,6 +204,7 @@ class TrafficWorkflowController extends Controller implements HasMiddleware
         $validated = $request->validate([
             'truck_plate_number' => 'required|string|max:50',
             'driver_name' => 'required|string|max:120',
+            'driver_phone' => 'nullable|string|max:40',
             'surat_jalan_number' => 'required|string|max:100',
             'gate_out_at' => 'nullable|date',
             'trucking_vendor_name' => 'nullable|string|max:150',
@@ -166,10 +218,15 @@ class TrafficWorkflowController extends Controller implements HasMiddleware
             ? \Carbon\Carbon::parse($validated['gate_out_at'])
             : null;
 
+        $plateNumber = strtoupper(trim((string) $validated['truck_plate_number']));
+        $driverName = trim((string) $validated['driver_name']);
+        $driverPhone = filled($validated['driver_phone'] ?? null) ? trim((string) $validated['driver_phone']) : null;
+
         $extraData = [
-            'truck_plate_number' => $validated['truck_plate_number'],
-            'driver_name' => $validated['driver_name'],
-            'surat_jalan_number' => $validated['surat_jalan_number'],
+            'truck_plate_number' => $plateNumber,
+            'driver_name' => $driverName,
+            'driver_phone' => $driverPhone,
+            'surat_jalan_number' => trim((string) $validated['surat_jalan_number']),
             'trucking_vendor_name' => $validated['trucking_vendor_name'] ?? null,
             'traffic_notes' => 'Tujuan: ' . ($validated['destination_address'] ?? 'Gudang Klien'),
             'gate_out_at' => $explicitGateOutAt ?? now(),
@@ -209,7 +266,9 @@ class TrafficWorkflowController extends Controller implements HasMiddleware
             ]);
         }
 
-        return back()->with('success', "Kontainer berhasil Gate Out menuju gudang tujuan dengan armada [{$validated['truck_plate_number']}] supir [{$validated['driver_name']}].");
+        $driverLabel = $driverPhone ? "{$driverName} / {$driverPhone}" : $driverName;
+
+        return back()->with('success', "Kontainer berhasil Gate Out menuju gudang tujuan dengan armada [{$plateNumber}] supir [{$driverLabel}].");
     }
 
     /**

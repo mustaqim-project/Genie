@@ -162,7 +162,9 @@ class DocumentBC30Service
         // 2. Array Barang, Bea Keluar & Dana Sawit
         $rawBarang = $data['barang'] ?? [];
         $formattedBarang = [];
-        $totalBeaKeluar = 0.0;
+        $totalBkDibayar = 0.0;
+        $totalBkDitangguhkan = 0.0;
+        $totalBkDibebaskan = 0.0;
         $totalDanaSawit = 0.0;
         $totalItemKemasan = 0;
 
@@ -178,10 +180,26 @@ class DocumentBC30Service
             $totalItemKemasan += max(0, $itemKemasanCount);
             $jenisKemasan = strtoupper(trim((string) ($item['jenis_kemasan'] ?? ($item['kemasan'] ?? ($item['kode_jenis_kemasan'] ?? ($item['kodeJenisKemasan'] ?? ($data['kode_kemasan'] ?? 'PK')))))));
 
+            $kodeFasilitas = (string) ($item['kode_fasilitas_tarif'] ?? ($item['kodeFasilitasTarif'] ?? '1'));
+            if ($kodeFasilitas === '1' && !empty($item['barangTarif'][0]['kodeFasilitasTarif'])) {
+                $kodeFasilitas = (string) $item['barangTarif'][0]['kodeFasilitasTarif'];
+            }
+
             // Tarif Bea Keluar & Dana Sawit
             $tarifBk = (float) ($item['tarif_bk'] ?? ($item['tarifBk'] ?? ($item['bk'] ?? 0)));
             $nilaiBk = round(($tarifBk / 100) * $itemFobRupiah);
-            $totalBeaKeluar += $nilaiBk;
+            $nilaiBkBayar = 0.0;
+            $nilaiBkFasilitas = 0.0;
+            if ($kodeFasilitas === '1') {
+                $nilaiBkBayar = $nilaiBk;
+                $totalBkDibayar += $nilaiBk;
+            } elseif (in_array($kodeFasilitas, ['3', '4'], true)) {
+                $nilaiBkFasilitas = $nilaiBk;
+                $totalBkDitangguhkan += $nilaiBk;
+            } else {
+                $nilaiBkFasilitas = $nilaiBk;
+                $totalBkDibebaskan += $nilaiBk;
+            }
 
             $nilaiSawit = (float) ($item['nilai_dana_sawit'] ?? ($item['nilaiDanaSawit'] ?? 0));
             $totalDanaSawit += $nilaiSawit;
@@ -191,7 +209,6 @@ class DocumentBC30Service
             $ukuran = trim((string) ($item['ukuran'] ?? ''));
 
             $posTarif = preg_replace('/[^0-9]/', '', (string) ($item['hs_code'] ?? ($item['pos_tarif'] ?? ($item['posTarif'] ?? ($item['kode_hs'] ?? '')))));
-            $kodeFasilitas = (string) ($item['kode_fasilitas_tarif'] ?? ($item['kodeFasilitasTarif'] ?? '1'));
             $pernyataanLartas = strtoupper((string) ($item['pernyataan_lartas'] ?? ($item['pernyataanLartas'] ?? 'T')));
             $pernyataanLartas = in_array($pernyataanLartas, ['Y', 'T'], true) ? $pernyataanLartas : 'T';
 
@@ -250,7 +267,8 @@ class DocumentBC30Service
                         'kodeJenisTarif' => '1',
                         'kodeFasilitasTarif' => $kodeFasilitas,
                         'tarif' => $tarifBk,
-                        'nilaiBayar' => $nilaiBk,
+                        'nilaiBayar' => $nilaiBkBayar,
+                        'nilaiFasilitas' => $nilaiBkFasilitas,
                         'tarifFasilitas' => $kodeFasilitas === '1' ? 0.0 : 100.0,
                         'jumlahSatuan' => $itemJumlah,
                         'kodeSatuanBarang' => $satuan !== '' ? $satuan : 'KGM',
@@ -386,6 +404,33 @@ class DocumentBC30Service
             }
         }
 
+        // Auto-tautkan dokumen Lartas Ekspor (852/854/856/857/858/862/880) & Fasilitas KITE/TPB (913/914/911) ke barangDokumen
+        $exportLartasCodes = ['810', '852', '854', '856', '857', '858', '862', '880'];
+        $exportFacilityCodes = ['913', '914', '911'];
+        $isKiteExport = ((string) ($data['kode_jenis_ekspor'] ?? '1') === '2');
+        foreach ($formattedBarang as &$fb) {
+            $existingSeris = array_map(
+                static fn ($bd) => (int) (is_array($bd) ? ($bd['seriDokumen'] ?? 0) : $bd),
+                $fb['barangDokumen'] ?? []
+            );
+            $needLartas = ($fb['pernyataanLartas'] ?? 'T') === 'Y';
+            $needFacility = $isKiteExport || ((string) ($fb['kodeFasilitasTarif'] ?? '1') !== '1');
+
+            foreach ($dokumenRows as $dr) {
+                $dKode = (string) ($dr['kodeDokumen'] ?? '');
+                $dSeri = (int) ($dr['seriDokumen'] ?? 0);
+                if ($dSeri <= 0 || in_array($dSeri, $existingSeris, true)) {
+                    continue;
+                }
+                if (($needLartas && in_array($dKode, $exportLartasCodes, true))
+                    || ($needFacility && in_array($dKode, $exportFacilityCodes, true))) {
+                    $fb['barangDokumen'][] = ['seriDokumen' => $dSeri];
+                    $existingSeris[] = $dSeri;
+                }
+            }
+        }
+        unset($fb);
+
         // 7. Data Kesiapan Barang (PKB), Bank DHE & Penandatangan
         $picPembuat = trim((string) ($data['pic_pembuat'] ?? ($data['pic_kesiapan'] ?? ''))) ?: (auth()->user()?->name ?? $eksportirNama);
         $teleponPembuat = trim((string) ($data['telepon_pembuat'] ?? ($data['telp_pic'] ?? '')));
@@ -403,6 +448,7 @@ class DocumentBC30Service
         $kotaTtd = trim((string) ($data['kota_ttd'] ?? '')) ?: 'JAKARTA';
         $tanggalTtd = (string) ($data['tanggal_ttd'] ?? date('Y-m-d'));
 
+        $totalBeaKeluar = $totalBkDibayar;
         $totalPungutanIdr = $totalBeaKeluar + $totalDanaSawit;
 
         // 8. Matriks Pungutan Ekspor
@@ -410,9 +456,9 @@ class DocumentBC30Service
             [
                 'kodeJenisPungutan' => 'BK',
                 'keterangan' => 'Bea Keluar',
-                'dibayar' => round($totalBeaKeluar),
-                'ditangguhkan' => 0,
-                'dibebaskan' => 0,
+                'dibayar' => round($totalBkDibayar),
+                'ditangguhkan' => round($totalBkDitangguhkan),
+                'dibebaskan' => round($totalBkDibebaskan),
             ],
             [
                 'kodeJenisPungutan' => 'DANA_SAWIT',
@@ -425,8 +471,8 @@ class DocumentBC30Service
                 'kodeJenisPungutan' => 'TOTAL',
                 'keterangan' => 'Total Kewajiban Pungutan Ekspor',
                 'dibayar' => round($totalPungutanIdr),
-                'ditangguhkan' => 0,
-                'dibebaskan' => 0,
+                'ditangguhkan' => round($totalBkDitangguhkan),
+                'dibebaskan' => round($totalBkDibebaskan),
             ],
         ];
 

@@ -7,10 +7,22 @@ use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\Cache;
 
 class CeisaDocument extends Model
 {
     use HasFactory, HasUuids, SoftDeletes, Auditable;
+
+    protected static function booted(): void
+    {
+        $flushKpiCache = static function (): void {
+            Cache::forget('ceisa_lartas_kpi_20');
+            Cache::forget('ceisa_lartas_kpi_30');
+        };
+
+        static::saved($flushKpiCache);
+        static::deleted($flushKpiCache);
+    }
 
     protected $table = 'ceisa_documents';
     protected $keyType = 'string';
@@ -330,6 +342,21 @@ class CeisaDocument extends Model
      */
     public function isFromCeisaPull(): bool
     {
+        // 0. Penanda eksplisit dokumen hasil tarik data CEISA (tetap akurat meski staf melengkapi raw_payload)
+        if (is_array($this->raw_payload) && (($this->raw_payload['_source'] ?? null) === 'CEISA_PULL')) {
+            return true;
+        }
+
+        // 0b. Dokumen yang disusun dan disubmit dari GENIE tidak boleh pernah melewati kunci fiskal Billing/SPPB/NPE
+        if (!empty($this->submitted_at) || !empty($this->submitted_by)) {
+            return false;
+        }
+
+        // 0c. Dokumen dengan daftar barang lengkap buatan form GENIE (bukan stub tarik CEISA)
+        if (is_array($this->raw_payload) && !empty($this->raw_payload['barang'])) {
+            return false;
+        }
+
         // 1. Memiliki last_response dari CEISA namun raw_payload kosong atau minimal
         if (!empty($this->last_response)) {
             if (empty($this->raw_payload)) {

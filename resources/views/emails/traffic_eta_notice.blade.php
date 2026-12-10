@@ -83,6 +83,17 @@
                             {{ $jalurLabel }}
                         </td>
                     </tr>
+                    @if($shipment->truck_plate_number || $shipment->driver_name || $shipment->driver_phone)
+                    <tr>
+                        <td style="padding: 6px 0; color: #64748b;">Armada &amp; Supir</td>
+                        <td style="padding: 6px 0; text-align: right; font-weight: 600;">
+                            {{ $shipment->truck_plate_number ?: '-' }} &bull; {{ $shipment->driver_name ?: '-' }}
+                            @if($shipment->driver_phone)
+                                ({{ $shipment->driver_phone }})
+                            @endif
+                        </td>
+                    </tr>
+                    @endif
                 </table>
             </div>
 

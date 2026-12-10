@@ -2,14 +2,156 @@
 
 namespace App\Http\Controllers\Concerns;
 
+use App\Models\CeisaDocument;
 use App\Models\Shipment;
 use App\Services\Tracking\LiveRadarTrackingService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 
 trait HandlesCustomsWizardSharedTrait
 {
+    /**
+     * Hitung KPI Lartas secara hemat memori (chunked + cached 30 detik, auto-invalidated saat CeisaDocument saved/deleted).
+     *
+     * @return array{lartasDocsCount:int, lartasProductsCount:int, nonLartasDocsCount:int}
+     */
+    protected function getCachedLartasKpiStats(string $jenisDokumen): array
+    {
+        return Cache::remember("ceisa_lartas_kpi_{$jenisDokumen}", 30, function () use ($jenisDokumen) {
+            $lartasDocsCount = 0;
+            $lartasProductsCount = 0;
+            $nonLartasDocsCount = 0;
+
+            CeisaDocument::where('jenis_dokumen', $jenisDokumen)
+                ->select(['id', 'raw_payload'])
+                ->chunkById(200, function ($chunk) use (&$lartasDocsCount, &$lartasProductsCount, &$nonLartasDocsCount) {
+                    CeisaDocument::preloadLartasCache($chunk);
+                    foreach ($chunk as $statDoc) {
+                        $info = $statDoc->lartas_info;
+                        if ($info['has_lartas']) {
+                            $lartasDocsCount++;
+                            $lartasProductsCount += $info['lartas_count'];
+                        } else {
+                            $nonLartasDocsCount++;
+                        }
+                    }
+                });
+
+            return [
+                'lartasDocsCount' => $lartasDocsCount,
+                'lartasProductsCount' => $lartasProductsCount,
+                'nonLartasDocsCount' => $nonLartasDocsCount,
+            ];
+        });
+    }
+
+    /**
+     * Paginasi index BC 2.0 / BC 3.0 dengan filter Lartas hemat memori (chunkById + 10-row hydration).
+     */
+    protected function paginateCeisaDocumentsWithLartasFilter(
+        \Illuminate\Database\Eloquent\Builder $query,
+        Request $request,
+        int $perPage = 10
+    ): \Illuminate\Pagination\LengthAwarePaginator {
+        $filterLartas = $request->lartas;
+        if ($filterLartas === 'yes' || $filterLartas === '1' || $filterLartas === 'no' || $filterLartas === '0') {
+            $wantLartas = ($filterLartas === 'yes' || $filterLartas === '1');
+            $matchedPairs = [];
+
+            (clone $query)
+                ->select(['id', 'raw_payload', 'created_at'])
+                ->chunkById(200, function ($chunk) use ($wantLartas, &$matchedPairs) {
+                    CeisaDocument::preloadLartasCache($chunk);
+                    foreach ($chunk as $doc) {
+                        $isLartas = (bool) ($doc->lartas_info['has_lartas'] ?? false);
+                        if ($wantLartas ? $isLartas : !$isLartas) {
+                            $matchedPairs[] = [
+                                'id' => $doc->id,
+                                'ts' => $doc->created_at ? $doc->created_at->getTimestamp() : 0,
+                            ];
+                        }
+                    }
+                });
+
+            usort($matchedPairs, static fn (array $a, array $b) => $b['ts'] <=> $a['ts']);
+            $total = count($matchedPairs);
+            $page = \Illuminate\Pagination\Paginator::resolveCurrentPage() ?: 1;
+            $pageIds = array_column(array_slice($matchedPairs, ($page - 1) * $perPage, $perPage), 'id');
+
+            $items = collect();
+            if (!empty($pageIds)) {
+                $hydrated = CeisaDocument::with(['shipment', 'shipment.client'])
+                    ->whereIn('id', $pageIds)
+                    ->get()
+                    ->keyBy('id');
+                $items = collect($pageIds)->map(fn ($id) => $hydrated->get($id))->filter()->values();
+                CeisaDocument::preloadLartasCache($items);
+            }
+
+            return new \Illuminate\Pagination\LengthAwarePaginator(
+                $items,
+                $total,
+                $perPage,
+                $page,
+                ['path' => \Illuminate\Pagination\Paginator::resolveCurrentPath(), 'query' => $request->query()]
+            );
+        }
+
+        $documents = $query->with([
+            'shipment',
+            'shipment.client',
+        ])
+            ->latest()
+            ->paginate($perPage)
+            ->withQueryString();
+        CeisaDocument::preloadLartasCache($documents->getCollection());
+
+        return $documents;
+    }
+
+    /**
+     * Validasi kunci fiskal (Billing/SPPB/NPE) dan izin RBAC (`document.edit_after_ceisa` untuk non-DRAFT)
+     * sebelum mutasi data/lampiran/resync dokumen BC 2.0 & BC 3.0.
+     */
+    protected function guardCustomsDocumentMutation(
+        CeisaDocument $doc,
+        Request $request,
+        bool $forceJson = false,
+        ?string $showRouteName = null
+    ): ?\Symfony\Component\HttpFoundation\Response {
+        $wantsJson = $forceJson || $request->wantsJson() || $request->ajax();
+
+        if (!$doc->canEditData()) {
+            $docLabel = ((string) $doc->jenis_dokumen === '30') ? 'BC 3.0' : 'BC 2.0';
+            $msg = "Dokumen {$docLabel} (Nomor Aju: {$doc->nomor_aju}) telah berstatus Billing / Respon Resmi dan terkunci permanen untuk menjaga integritas data pabean.";
+            if ($wantsJson) {
+                return response()->json(['success' => false, 'message' => $msg], 403);
+            }
+            if ($showRouteName) {
+                return redirect()->route($showRouteName, $doc->id)->with('error', $msg);
+            }
+            abort(403, $msg);
+        }
+
+        $isDraft = (strtoupper((string) $doc->status) === 'DRAFT');
+        $user = auth()->user();
+
+        if (!$isDraft && !$doc->isFromCeisaPull()) {
+            $hasPostSubmitPerm = $user && ($user->isSuperAdmin() || $user->hasPermission('document.edit_after_ceisa'));
+            if (!$hasPostSubmitPerm) {
+                $msg = 'Dokumen telah diajukan ke CEISA 4.0. Anda memerlukan hak akses izin "document.edit_after_ceisa" untuk mengubah data atau lampiran dokumen pasca-submit.';
+                if ($wantsJson) {
+                    return response()->json(['success' => false, 'message' => $msg], 403);
+                }
+                abort(403, $msg);
+            }
+        }
+
+        return null;
+    }
+
     protected function classifyFileForCustoms(string $originalName, string $sampleText = '', bool $isExport = false): array
     {
         if ($isExport) {

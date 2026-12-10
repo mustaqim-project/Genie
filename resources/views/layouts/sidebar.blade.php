@@ -180,12 +180,39 @@
             @endif
 
             @if($canEmailCenter)
+            @php
+                $sidebarUnreadEmails = 0;
+                try {
+                    $accessibleEmailAccountIds = app(\App\Services\Email\EmailAccountService::class)
+                        ->accessibleAccounts($u)
+                        ->pluck('id');
+                    if ($accessibleEmailAccountIds->isNotEmpty()) {
+                        $sidebarUnreadEmails = \App\Models\EmailMessage::whereIn('email_account_id', $accessibleEmailAccountIds)
+                            ->where('folder', 'inbox')
+                            ->where('is_read', false)
+                            ->count();
+                    }
+                } catch (\Throwable) {
+                    $sidebarUnreadEmails = 0;
+                }
+            @endphp
             <a href="{{ route('email-center.index') }}"
-               :class="sidebarCollapsed ? 'lg:w-10 lg:h-10 lg:mx-auto lg:px-0 lg:justify-center' : 'w-full px-2.5 py-2'"
+               :class="sidebarCollapsed ? 'lg:w-10 lg:h-10 lg:mx-auto lg:px-0 lg:justify-center' : 'w-full px-2.5 py-2 justify-between'"
                class="{{ $navLinkBase }} {{ request()->routeIs('email-center.index', 'email-center.thread*', 'email-center.automations*') ? $navLinkActive : $navLinkIdle }}"
                title="Pusat Email Terpadu Divisi (IMAP/SMTP)">
-                <i data-lucide="mail" class="w-4 h-4 flex-shrink-0 {{ request()->routeIs('email-center.index', 'email-center.thread*', 'email-center.automations*') ? 'text-white' : 'text-slate-400 dark:text-slate-500 group-hover:text-slate-900 dark:group-hover:text-white' }}"></i>
-                <span x-show="!sidebarCollapsed" class="truncate">Email Center</span>
+                <span class="flex items-center gap-2.5 min-w-0 relative">
+                    <i data-lucide="mail" class="w-4 h-4 flex-shrink-0 {{ request()->routeIs('email-center.index', 'email-center.thread*', 'email-center.automations*') ? 'text-white' : 'text-slate-400 dark:text-slate-500 group-hover:text-slate-900 dark:group-hover:text-white' }}"></i>
+                    @if($sidebarUnreadEmails > 0)
+                        <span x-show="sidebarCollapsed" class="w-2 h-2 rounded-full bg-rose-500 absolute -top-0.5 -right-0.5"></span>
+                    @endif
+                    <span x-show="!sidebarCollapsed" class="truncate">Email Center</span>
+                </span>
+                @if($sidebarUnreadEmails > 0)
+                    <span x-show="!sidebarCollapsed"
+                          class="px-1.5 py-0.5 rounded-full text-[10px] font-mono font-bold leading-none {{ request()->routeIs('email-center.index', 'email-center.thread*', 'email-center.automations*') ? 'bg-white text-[#0284c7]' : 'bg-rose-500 text-white' }}">
+                        {{ $sidebarUnreadEmails > 99 ? '99+' : $sidebarUnreadEmails }}
+                    </span>
+                @endif
             </a>
             @endif
 

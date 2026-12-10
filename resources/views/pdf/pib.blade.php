@@ -149,10 +149,10 @@
     $fasilitasLabelMap = [
         '1' => 'BYR',
         '2' => 'DTP',
-        '3' => 'TND',
-        '4' => 'TDK',
-        '5' => 'BBS',
-        '6' => 'LNS',
+        '4' => 'TND',
+        '5' => 'TDK',
+        '6' => 'BBS',
+        '7' => 'LNS',
     ];
 
     $pdfDokumenForCol33 = $payloadDocsRaw->isNotEmpty()
@@ -319,6 +319,12 @@
         'EUR' => 'EURO',
         'JPY' => 'JAPANESE YEN',
         'SGD' => 'SINGAPORE DOLLAR',
+        'GBP' => 'BRITISH POUND',
+        'AUD' => 'AUSTRALIAN DOLLAR',
+        'MYR' => 'MALAYSIAN RINGGIT',
+        'KRW' => 'SOUTH KOREAN WON',
+        'THB' => 'THAI BAHT',
+        'CHF' => 'SWISS FRANC',
         'IDR' => 'RUPIAH',
     ];
     $valutaLabel = $valutaNames[$valuta] ?? $valuta;
@@ -505,7 +511,12 @@
     $signCity = strtoupper(trim((string) ($rawPayload['kotaTtd'] ?? ($rawPayload['pernyataan']['kotaTtd'] ?? 'JAKARTA')))) ?: 'JAKARTA';
 
     $importirStatus = strtoupper(trim((string) ($importirEntitas['kodeStatus'] ?? 'LAINNYA'))) ?: 'LAINNYA';
-    $importirApiLabel = ((string) ($importirEntitas['kodeJenisApi'] ?? '01') === '02') ? 'API-P' : 'API-U';
+    $apiCode = strtoupper(trim((string) ($importirEntitas['kodeJenisApi'] ?? '01')));
+    $importirApiLabel = match ($apiCode) {
+        '02' => 'API-P',
+        '00', '0', 'NON', '' => 'NON-API',
+        default => 'API-U',
+    };
 
     $tutupPuKode = (string) ($rawPayload['kodeTutupPu'] ?? '11');
     $tutupPuLabel = match ($tutupPuKode) {

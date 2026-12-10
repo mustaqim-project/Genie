@@ -53,7 +53,10 @@ class EmailCenterService
         }
 
         $subject = trim((string) ($payload['subject'] ?? '(Tanpa Subjek)'));
-        $rawHtml = (string) ($payload['body_html'] ?? '');
+        $rawHtml = $this->normalizeBodyHtml(
+            (string) ($payload['body_html'] ?? ''),
+            trim((string) ($payload['body_text'] ?? ''))
+        );
         $plainText = trim((string) ($payload['body_text'] ?? ''));
 
         $templateId = !empty($payload['template_id']) ? (string) $payload['template_id'] : null;
@@ -68,10 +71,6 @@ class EmailCenterService
                     $rawHtml = nl2br(e($rendered['body']));
                 }
             }
-        }
-
-        if (trim($rawHtml) === '' && $plainText !== '') {
-            $rawHtml = nl2br(e($plainText));
         }
 
         $customHeader = trim((string) ($payload['email_header'] ?? ''));
@@ -215,7 +214,10 @@ class EmailCenterService
             ? "<br><br><blockquote style=\"border-left:2px solid #cbd5e1;padding-left:12px;color:#64748b;\">Pada {$quotedDate}, " . e($original->from_address) . " menulis:<br>" . ($original->body_html ?: nl2br(e((string) $original->body_text))) . "</blockquote>"
             : "<br><br><hr><div><strong>---------- Pesan Diteruskan ----------</strong><br>Dari: " . e($original->from_address) . "<br>Subjek: " . e($origSubj) . "<br><br>" . ($original->body_html ?: nl2br(e((string) $original->body_text))) . "</div>";
 
-        $bodyHtml = (string) ($payload['body_html'] ?? nl2br(e((string) ($payload['body_text'] ?? ''))));
+        $bodyHtml = $this->normalizeBodyHtml(
+            (string) ($payload['body_html'] ?? ''),
+            (string) ($payload['body_text'] ?? '')
+        );
         if (!empty($account->signature_html) && ($payload['append_signature'] ?? true)) {
             $bodyHtml .= '<hr style="border:none;border-top:1px solid #e2e8f0;margin:16px 0;">' . $account->signature_html;
         }
@@ -227,9 +229,12 @@ class EmailCenterService
             ? trim($existingRefs . ' ' . $origMsgId)
             : '';
 
+        $bccList = $this->normalizeEmailList($payload['bcc'] ?? []);
+
         $composePayload = array_merge($payload, [
             'to' => $toList,
             'cc' => $ccList,
+            'bcc' => $bccList,
             'subject' => $subject,
             'body_html' => $bodyHtml,
             'body_text' => '',
@@ -270,7 +275,11 @@ class EmailCenterService
             throw new \RuntimeException('Hanya pesan berstatus DRAFT yang dapat disunting.');
         }
 
-        $safeHtml = $this->sanitizer->sanitize((string) ($payload['body_html'] ?? $draft->body_html));
+        $normalizedHtml = $this->normalizeBodyHtml(
+            (string) ($payload['body_html'] ?? $draft->body_html),
+            (string) ($payload['body_text'] ?? '')
+        );
+        $safeHtml = $this->sanitizer->sanitize($normalizedHtml);
         $plainText = trim((string) ($payload['body_text'] ?? '')) ?: $this->sanitizer->toPlainText($safeHtml);
 
         $draft->update([
@@ -290,6 +299,18 @@ class EmailCenterService
         }
 
         return $draft->fresh('attachments');
+    }
+
+    protected function normalizeBodyHtml(string $rawHtml, string $plainText = ''): string
+    {
+        if (trim($rawHtml) !== '') {
+            return strip_tags($rawHtml) === $rawHtml ? nl2br(e($rawHtml)) : $rawHtml;
+        }
+        if (trim($plainText) !== '') {
+            return nl2br(e($plainText));
+        }
+
+        return '';
     }
 
     public function sendDraft(User $user, EmailMessage $draft): EmailMessage
@@ -706,6 +727,44 @@ class EmailCenterService
                 'storage_path' => $destPath,
             ]);
         }
+    }
+
+    public function renderMessageHtmlForViewer(EmailMessage $message): string
+    {
+        $raw = (string) ($message->body_html ?? '');
+        if (trim($raw) === '') {
+            return '';
+        }
+
+        $attachments = $message->relationLoaded('attachments')
+            ? $message->attachments
+            : $message->attachments()->get();
+
+        if ($attachments->isNotEmpty()) {
+            $cidMap = [];
+            foreach ($attachments as $att) {
+                $cid = strtolower(trim((string) ($att->content_id ?? ''), "<> \t\r\n"));
+                if ($cid !== '') {
+                    $cidMap[$cid] = route('email-center.attachments.inline', $att->id);
+                }
+            }
+
+            if ($cidMap !== []) {
+                $raw = preg_replace_callback(
+                    '/src\s*=\s*(["\'])\s*cid:([^"\'\s>]+)\s*\1/i',
+                    static function (array $matches) use ($cidMap): string {
+                        $cidKey = strtolower(trim($matches[2], "<> \t\r\n"));
+                        if (!isset($cidMap[$cidKey])) {
+                            return $matches[0];
+                        }
+                        return 'src="' . e($cidMap[$cidKey]) . '"';
+                    },
+                    $raw
+                ) ?? $raw;
+            }
+        }
+
+        return $this->sanitizer->sanitize($raw);
     }
 
     /**

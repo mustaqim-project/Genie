@@ -36,7 +36,7 @@ return [
         'whatsapp_no' => env('CEISA_WHATSAPP_NO', ''),
         'webhook_secret' => env('CEISA_WEBHOOK_SECRET', ''),
         'webhook_allow_query_token' => env('CEISA_WEBHOOK_ALLOW_QUERY_TOKEN', env('APP_ENV', 'local') !== 'production'),
-        'mock_mode' => env('CEISA_MOCK_MODE', true),
+        'mock_mode' => env('CEISA_MOCK_MODE', env('APP_ENV', 'local') !== 'production'),
         'read_only' => env('CEISA_READ_ONLY', true),
         'timeout' => 30, // detik
         'token_cache_ttl' => 240, // 4 menit (token berlaku ~5 menit)
@@ -79,7 +79,8 @@ return [
         '040300' => 'KPU Bea dan Cukai Tipe A Tanjung Priok',
         '050100' => 'KPU Bea dan Cukai Tipe A Tanjung Perak',
         '010700' => 'KPU Bea dan Cukai Tipe C Soekarno-Hatta',
-        '020400' => 'KPPBC TMP Belawan',
+        '020100' => 'KPPBC TMP Belawan',
+        '020400' => 'KPU Bea dan Cukai Tipe B Batam',
         '060100' => 'KPPBC TMP Tanjung Emas Semarang',
         '070100' => 'KPPBC TMP Ngurah Rai Bali',
         '100100' => 'KPPBC TMP B Makassar',

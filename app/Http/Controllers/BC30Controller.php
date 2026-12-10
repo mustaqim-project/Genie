@@ -132,56 +132,14 @@ class BC30Controller extends Controller implements HasMiddleware
             $query->whereIn('status', ['SUBMISSION_PENDING_RETRY', 'REJECT']);
         }
 
-        // Hitung statistik Lartas produk & dokumen dalam 1 batch lookup (hindari N+1)
-        $statsRows = CeisaDocument::where('jenis_dokumen', '30')->get(['id', 'raw_payload']);
-        CeisaDocument::preloadLartasCache($statsRows);
-
-        $lartasDocsCount = 0;
-        $lartasProductsCount = 0;
-        $nonLartasDocsCount = 0;
-
-        foreach ($statsRows as $statDoc) {
-            $info = $statDoc->lartas_info;
-            if ($info['has_lartas']) {
-                $lartasDocsCount++;
-                $lartasProductsCount += $info['lartas_count'];
-            } else {
-                $nonLartasDocsCount++;
-            }
-        }
+        // Hitung statistik Lartas produk & dokumen secara hemat memori (chunked + cached)
+        $lartasKpi = $this->getCachedLartasKpiStats('30');
+        $lartasDocsCount = $lartasKpi['lartasDocsCount'];
+        $lartasProductsCount = $lartasKpi['lartasProductsCount'];
+        $nonLartasDocsCount = $lartasKpi['nonLartasDocsCount'];
 
         $filterLartas = $request->lartas;
-        if ($filterLartas === 'yes' || $filterLartas === '1' || $filterLartas === 'no' || $filterLartas === '0') {
-            $wantLartas = ($filterLartas === 'yes' || $filterLartas === '1');
-            $filtered = $query->with([
-                'shipment',
-                'shipment.client',
-            ])
-                ->latest()
-                ->get();
-            CeisaDocument::preloadLartasCache($filtered);
-            $filtered = $filtered->filter(fn ($d) => $wantLartas ? $d->lartas_info['has_lartas'] : !$d->lartas_info['has_lartas'])->values();
-
-            $page = \Illuminate\Pagination\Paginator::resolveCurrentPage() ?: 1;
-            $perPage = 10;
-            $currentPageItems = $filtered->slice(($page - 1) * $perPage, $perPage)->values();
-            $documents = new \Illuminate\Pagination\LengthAwarePaginator(
-                $currentPageItems,
-                $filtered->count(),
-                $perPage,
-                $page,
-                ['path' => \Illuminate\Pagination\Paginator::resolveCurrentPath(), 'query' => $request->query()]
-            );
-        } else {
-            $documents = $query->with([
-                'shipment',
-                'shipment.client',
-            ])
-                ->latest()
-                ->paginate(10)
-                ->withQueryString();
-            CeisaDocument::preloadLartasCache($documents->getCollection());
-        }
+        $documents = $this->paginateCeisaDocumentsWithLartasFilter($query, $request, 10);
 
         // Konsolidasi statistik status & monitoring CEISA 4.0 dalam 1 query agregasi SQL
         $kpiRow = CeisaDocument::where('jenis_dokumen', '30')
@@ -313,30 +271,58 @@ class BC30Controller extends Controller implements HasMiddleware
         $validated = $request->validate([
             'shipment_id' => 'nullable|uuid|exists:shipments,id',
             'kode_kantor' => 'required|string|max:10',
+            'kode_jenis_ekspor' => 'nullable|string|max:5',
+            'kode_kategori_ekspor' => 'nullable|string|max:5',
+            'kode_cara_dagang' => 'nullable|string|max:5',
+            'kode_cara_bayar' => 'nullable|string|max:5',
+            'kode_pembayar' => 'nullable|string|max:10',
+            'flag_curah' => 'nullable|string|max:5',
+            'flag_migas' => 'nullable|string|max:5',
+            'flag_barkir' => 'nullable|string|max:5',
             'ndbm_kurs' => 'required|numeric|gt:0',
             'kode_valuta' => 'required|string|max:5',
+            'kode_incoterm' => 'nullable|string|max:10',
+            'kode_asuransi' => 'nullable|string|max:5',
             'fob' => 'required|numeric|min:0.01',
             'freight' => 'nullable|numeric|min:0',
             'asuransi' => 'nullable|numeric|min:0',
             'bruto' => 'required|numeric|min:0.01',
             'netto' => 'required|numeric|min:0.01|lte:bruto',
+            'eksportir_nama' => 'nullable|string|max:255',
+            'eksportir_npwp' => 'nullable|string|max:30',
+            'eksportir_nib' => 'nullable|string|max:30',
+            'eksportir_alamat' => 'nullable|string|max:500',
+            'eksportir_status' => 'nullable|string|max:30',
             'buyer_nama' => 'required|string|max:255',
             'buyer_negara' => 'required|string|max:5',
             'buyer_alamat' => 'nullable|string|max:500',
-            'invoice_no' => 'required|string|max:100',
-            'invoice_date' => 'required|date',
+            'invoice_no' => 'required_without:dokumen|nullable|string|max:100',
+            'invoice_date' => 'required_without:dokumen|nullable|date',
             'nama_sarana_pengangkut' => 'required|string|max:255',
             'nomor_voyage' => 'nullable|string|max:50',
+            'cara_angkut' => 'nullable|string|max:5',
+            'bendera_kapal' => 'nullable|string|max:5',
             'pelabuhan_muat' => 'required|string|max:10',
             'pelabuhan_bongkar' => 'required|string|max:10',
+            'kode_tps' => 'nullable|string|max:20',
+            'tanggal_ekspor' => 'nullable|date',
             'nomor_kontainer' => 'nullable|string|max:30',
             'ukuran_kontainer' => 'nullable|string|max:10',
+            'jumlah_kemasan' => 'nullable|integer|min:1',
+            'kode_kemasan' => 'nullable|string|max:10',
             'pic_pembuat' => 'nullable|string|max:120',
             'telepon_pembuat' => 'nullable|string|max:50',
             'lokasi_siap_periksa' => 'nullable|string|max:255',
             'tanggal_periksa' => 'nullable|date',
             'bank_kode' => 'nullable|string|max:20',
             'bank_nama' => 'nullable|string|max:255',
+            'dokumen' => 'nullable|array',
+            'kemasan' => 'nullable|array',
+            'kontainer' => 'nullable|array',
+            'nama_ttd' => 'nullable|string|max:120',
+            'jabatan_ttd' => 'nullable|string|max:120',
+            'kota_ttd' => 'nullable|string|max:100',
+            'tanggal_ttd' => 'nullable|date',
             'barang' => 'required|array|min:1',
         ]);
 
@@ -371,8 +357,8 @@ class BC30Controller extends Controller implements HasMiddleware
             'total_kontainer' => $totalKontainer,
             'total_barang' => count($validated['barang']),
             'total_billing' => $totalBilling,
-            'nama_perusahaan_lokal' => config('ceisa.company.name'),
-            'npwp_perusahaan_lokal' => config('ceisa.company.npwp'),
+            'nama_perusahaan_lokal' => $payload['entitas'][0]['namaEntitas'] ?? config('ceisa.company.name'),
+            'npwp_perusahaan_lokal' => $payload['entitas'][0]['nomorIdentitas'] ?? config('ceisa.company.npwp'),
             'nama_mitra_luar_negeri' => $validated['buyer_nama'],
             'negara_mitra_luar_negeri' => strtoupper(substr($validated['buyer_negara'], 0, 2)),
             'pic_pembuat' => $payload['kesiapanBarang'][0]['namaPic'] ?? ($validated['pic_pembuat'] ?? null),
@@ -692,16 +678,12 @@ class BC30Controller extends Controller implements HasMiddleware
     {
         $this->ensureBc30($bc30);
 
-        if (!$bc30->canEditData()) {
-            $msg = "Dokumen BC 3.0 (Nomor Aju: {$bc30->nomor_aju}) telah berstatus Billing / Respon Resmi dan terkunci permanen untuk menjaga integritas data pabean.";
-            if ($request->wantsJson()) {
-                return response()->json(['success' => false, 'message' => $msg], 403);
-            }
-            return redirect()->route('bc30.show', $bc30->id)->with('error', $msg);
+        if ($guardResponse = $this->guardCustomsDocumentMutation($bc30, $request, false, 'bc30.show')) {
+            return $guardResponse;
         }
 
         $user = auth()->user();
-        $isDraft = ($bc30->status === 'DRAFT');
+        $isDraft = (strtoupper((string) $bc30->status) === 'DRAFT');
 
         $wizardInput = $request->input('wizard_payload');
         if (is_string($wizardInput)) {
@@ -808,6 +790,17 @@ class BC30Controller extends Controller implements HasMiddleware
 
         $this->recordWizardDraftKpi($bc30->fresh(), $request, true);
 
+        if (!$isDraft) {
+            $this->documentService->recordVersionSnapshot(
+                $bc30->fresh(),
+                'POST_CEISA_EDIT',
+                'Revisi data pabean BC 3.0 pasca-kirim CEISA oleh ' . ($user->name ?? 'System'),
+                $bc30->status,
+                $bc30->status,
+                $payload
+            );
+        }
+
         if ($request->wantsJson()) {
             return response()->json([
                 'success' => true,
@@ -828,6 +821,10 @@ class BC30Controller extends Controller implements HasMiddleware
     public function uploadWizardDocument(Request $request, CeisaDocument $bc30, \App\Services\Shipment\DocumentExtractionService $extractionService)
     {
         $this->ensureBc30($bc30);
+
+        if ($guardResponse = $this->guardCustomsDocumentMutation($bc30, $request, true)) {
+            return $guardResponse;
+        }
 
         $validated = $request->validate([
             'file' => 'required|file|mimes:pdf,jpg,jpeg,png,webp,txt,csv|max:10240',
@@ -954,6 +951,10 @@ class BC30Controller extends Controller implements HasMiddleware
     public function uploadWizardBundle(Request $request, CeisaDocument $bc30)
     {
         $this->ensureBc30($bc30);
+
+        if ($guardResponse = $this->guardCustomsDocumentMutation($bc30, $request, true)) {
+            return $guardResponse;
+        }
 
         $request->validate([
             'bundle_files' => 'nullable|array',
@@ -1174,8 +1175,8 @@ class BC30Controller extends Controller implements HasMiddleware
     {
         $this->ensureBc30($bc30);
 
-        if (!$bc30->canEditData()) {
-            return response()->json(['success' => false, 'message' => 'Dokumen telah terbit Billing / NPE resmi di CEISA dan terkunci permanen.'], 403);
+        if ($guardResponse = $this->guardCustomsDocumentMutation($bc30, $request, true)) {
+            return $guardResponse;
         }
 
         $request->validate([

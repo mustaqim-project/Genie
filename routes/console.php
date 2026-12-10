@@ -39,7 +39,7 @@ Schedule::command('ops:health-check --alert')->hourly()->withoutOverlapping()->t
 Schedule::command('hrm:check-pkwt-reminders')->dailyAt('08:00')->withoutOverlapping()->timezone(config('app.timezone', 'Asia/Jakarta'));
 
 // Jadwal Rutin: Sinkronisasi IMAP & pengiriman email terjadwal Enterprise Email Center
-Schedule::command('email:sync-imap')->everyFifteenMinutes()->withoutOverlapping()->timezone(config('app.timezone', 'Asia/Jakarta'));
+Schedule::command('email:sync-imap')->everyTwoMinutes()->withoutOverlapping()->timezone(config('app.timezone', 'Asia/Jakarta'));
 Schedule::command('email:dispatch-scheduled')->everyFiveMinutes()->withoutOverlapping()->timezone(config('app.timezone', 'Asia/Jakarta'));
 
 // Jadwal Rutin: Auto-sync status & penjaluran dokumen CEISA aktif (read-only GET /status) setiap jam

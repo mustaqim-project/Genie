@@ -127,54 +127,14 @@ class BC20Controller extends Controller implements HasMiddleware
             $query->where('jalur', strtoupper((string) $request->jalur));
         }
 
-        // Hitung statistik Lartas produk & dokumen dengan 1 batch lookup (hindari N+1 query)
-        $statsRows = CeisaDocument::where('jenis_dokumen', '20')->get(['id', 'raw_payload']);
-        CeisaDocument::preloadLartasCache($statsRows);
-
-        $lartasDocsCount = 0;
-        $lartasProductsCount = 0;
-        $nonLartasDocsCount = 0;
-
-        foreach ($statsRows as $statDoc) {
-            $info = $statDoc->lartas_info;
-            if ($info['has_lartas']) {
-                $lartasDocsCount++;
-                $lartasProductsCount += $info['lartas_count'];
-            } else {
-                $nonLartasDocsCount++;
-            }
-        }
+        // Hitung statistik Lartas produk & dokumen secara hemat memori (chunked + cached)
+        $lartasKpi = $this->getCachedLartasKpiStats('20');
+        $lartasDocsCount = $lartasKpi['lartasDocsCount'];
+        $lartasProductsCount = $lartasKpi['lartasProductsCount'];
+        $nonLartasDocsCount = $lartasKpi['nonLartasDocsCount'];
 
         $filterLartas = $request->lartas;
-        if ($filterLartas === 'yes' || $filterLartas === '1' || $filterLartas === 'no' || $filterLartas === '0') {
-            $wantLartas = ($filterLartas === 'yes' || $filterLartas === '1');
-            $filtered = $query->with([
-                'shipment',
-                'shipment.client',
-            ])->latest()->get();
-            CeisaDocument::preloadLartasCache($filtered);
-            $filtered = $filtered->filter(fn ($d) => $wantLartas ? $d->lartas_info['has_lartas'] : !$d->lartas_info['has_lartas'])->values();
-
-            $page = \Illuminate\Pagination\Paginator::resolveCurrentPage() ?: 1;
-            $perPage = 10;
-            $currentPageItems = $filtered->slice(($page - 1) * $perPage, $perPage)->values();
-            $documents = new \Illuminate\Pagination\LengthAwarePaginator(
-                $currentPageItems,
-                $filtered->count(),
-                $perPage,
-                $page,
-                ['path' => \Illuminate\Pagination\Paginator::resolveCurrentPath(), 'query' => $request->query()]
-            );
-        } else {
-            $documents = $query->with([
-                'shipment',
-                'shipment.client',
-            ])
-                ->latest()
-                ->paginate(10)
-                ->withQueryString();
-            CeisaDocument::preloadLartasCache($documents->getCollection());
-        }
+        $documents = $this->paginateCeisaDocumentsWithLartasFilter($query, $request, 10);
 
         // Konsolidasi 4 statistik status dalam 1 query agregasi SQL
         $kpiRow = CeisaDocument::where('jenis_dokumen', '20')
@@ -233,6 +193,13 @@ class BC20Controller extends Controller implements HasMiddleware
         $validated = $request->validate([
             'shipment_id' => 'nullable|uuid|exists:shipments,id',
             'kode_kantor' => 'required|string|max:10',
+            'kode_jenis_impor' => 'nullable|string|max:5',
+            'kode_jenis_prosedur' => 'nullable|string|max:5',
+            'kode_cara_bayar' => 'nullable|string|max:5',
+            'kode_tutup_pu' => 'nullable|string|max:5',
+            'kode_incoterm' => 'nullable|string|max:10',
+            'kode_asuransi' => 'nullable|string|max:5',
+            'kode_jenis_nilai' => 'nullable|string|max:10',
             'ndbm_kurs' => 'required|numeric|gt:0',
             'kode_valuta' => 'required|string|max:5',
             'fob' => 'required|numeric|min:0',
@@ -245,13 +212,20 @@ class BC20Controller extends Controller implements HasMiddleware
             'supplier_alamat' => 'nullable|string|max:500',
             'importir_nama' => 'nullable|string|max:255',
             'importir_npwp' => 'nullable|string|max:30',
-            'invoice_no' => 'required|string|max:100',
-            'invoice_date' => 'required|date',
+            'importir_api' => 'nullable|string|max:5',
+            'importir_jenis_identitas' => 'nullable|string|max:5',
+            'importir_status' => 'nullable|string|max:30',
+            'importir_nib' => 'nullable|string|max:30',
+            'importir_alamat' => 'nullable|string|max:500',
+            'invoice_no' => 'required_without:dokumen|nullable|string|max:100',
+            'invoice_date' => 'required_without:dokumen|nullable|date',
             'bl_no' => 'nullable|string|max:100',
             'bl_date' => 'nullable|date',
             'pl_no' => 'nullable|string|max:100',
             'pl_date' => 'nullable|date',
             'nama_sarana_pengangkut' => 'required|string|max:255',
+            'nomor_voyage' => 'nullable|string|max:50',
+            'bendera_kapal' => 'nullable|string|max:5',
             'cara_angkut' => 'nullable|string|max:5',
             'pelabuhan_muat' => 'required|string|max:10',
             'pelabuhan_bongkar' => 'required|string|max:10',
@@ -265,6 +239,13 @@ class BC20Controller extends Controller implements HasMiddleware
             'subpos_bc11' => 'nullable|string|max:20',
             'kode_tps' => 'nullable|string|max:20',
             'tanggal_tiba' => 'nullable|date',
+            'dokumen' => 'nullable|array',
+            'kemasan' => 'nullable|array',
+            'kontainer' => 'nullable|array',
+            'nama_ttd' => 'nullable|string|max:120',
+            'jabatan_ttd' => 'nullable|string|max:120',
+            'kota_ttd' => 'nullable|string|max:100',
+            'tanggal_ttd' => 'nullable|date',
             'barang' => 'required|array|min:1',
         ]);
 
@@ -609,16 +590,12 @@ class BC20Controller extends Controller implements HasMiddleware
     public function update(Request $request, CeisaDocument $bc20)
     {
         $this->ensureBc20($bc20);
-        if (!$bc20->canEditData()) {
-            $msg = "Dokumen BC 2.0 (Nomor Aju: {$bc20->nomor_aju}) telah berstatus Billing / Respon Resmi dan terkunci permanen untuk menjaga integritas data pabean.";
-            if ($request->wantsJson()) {
-                return response()->json(['success' => false, 'message' => $msg], 403);
-            }
-            return redirect()->route('bc20.show', $bc20->id)->with('error', $msg);
+        if ($guardResponse = $this->guardCustomsDocumentMutation($bc20, $request, false, 'bc20.show')) {
+            return $guardResponse;
         }
 
         $user = auth()->user();
-        $isDraft = ($bc20->status === 'DRAFT');
+        $isDraft = (strtoupper((string) $bc20->status) === 'DRAFT');
 
         $wizardInput = $request->input('wizard_payload');
         if (is_string($wizardInput)) {
@@ -750,6 +727,17 @@ class BC20Controller extends Controller implements HasMiddleware
 
         $this->recordWizardDraftKpi($bc20->fresh(), $request, true);
 
+        if (!$isDraft) {
+            $this->documentService->recordVersionSnapshot(
+                $bc20->fresh(),
+                'POST_CEISA_EDIT',
+                'Revisi data pabean BC 2.0 pasca-kirim CEISA oleh ' . ($user->name ?? 'System'),
+                $bc20->status,
+                $bc20->status,
+                $payload
+            );
+        }
+
         if ($request->wantsJson() || $request->ajax()) {
             return response()->json([
                 'success' => true,
@@ -770,6 +758,9 @@ class BC20Controller extends Controller implements HasMiddleware
     public function uploadWizardDocument(Request $request, CeisaDocument $bc20, \App\Services\Shipment\DocumentExtractionService $extractionService)
     {
         $this->ensureBc20($bc20);
+        if ($guardResponse = $this->guardCustomsDocumentMutation($bc20, $request, true)) {
+            return $guardResponse;
+        }
         $validated = $request->validate([
             'file' => 'required|file|mimes:pdf,jpg,jpeg,png,webp,txt,csv|max:10240',
             'kode_dokumen' => 'nullable|string|max:10',
@@ -894,6 +885,9 @@ class BC20Controller extends Controller implements HasMiddleware
     public function uploadWizardBundle(Request $request, CeisaDocument $bc20)
     {
         $this->ensureBc20($bc20);
+        if ($guardResponse = $this->guardCustomsDocumentMutation($bc20, $request, true)) {
+            return $guardResponse;
+        }
         $validated = $request->validate([
             'bundle_files' => 'nullable|array',
             'bundle_files.*' => 'nullable|file|mimes:pdf,jpg,jpeg,png,webp,zip,xlsx,xls,csv,txt|max:51200',
@@ -1123,8 +1117,8 @@ class BC20Controller extends Controller implements HasMiddleware
     public function resyncExtraction(CeisaDocument $bc20, Request $request, \App\Services\Shipment\DocumentExtractionService $extractionService)
     {
         $this->ensureBc20($bc20);
-        if (!$bc20->canEditData()) {
-            return response()->json(['success' => false, 'message' => 'Dokumen telah terbit Billing/SPPB resmi di CEISA dan terkunci permanen.'], 403);
+        if ($guardResponse = $this->guardCustomsDocumentMutation($bc20, $request, true)) {
+            return $guardResponse;
         }
 
         $request->validate([
