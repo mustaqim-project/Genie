@@ -228,6 +228,13 @@ class StaffPortalController extends Controller implements HasMiddleware
         $diff = $startDate->diff(now());
         $tenureText = ($diff->y > 0 ? "{$diff->y} thn " : '') . "{$diff->m} bln";
 
+        $hasFaceRegistered = $employee->hasFaceRegistered();
+        $hasValidBiometricConsent = $employee->hasValidBiometricConsent();
+        $needsBiometricUpgrade = $hasFaceRegistered && (
+            empty($employee->face_data) ||
+            (is_string($employee->face_data) && str_starts_with($employee->face_data, 'BIO_V2_'))
+        );
+
         return view('hrm.portal.index', compact(
             'user',
             'employee',
@@ -245,7 +252,10 @@ class StaffPortalController extends Controller implements HasMiddleware
             'leaveBalance',
             'myLeaveRequests',
             'myCashAdvances',
-            'tenureText'
+            'tenureText',
+            'hasFaceRegistered',
+            'hasValidBiometricConsent',
+            'needsBiometricUpgrade'
         ));
     }
 
@@ -291,6 +301,7 @@ class StaffPortalController extends Controller implements HasMiddleware
             'lng' => 'required|numeric|between:-180,180',
             'location_id' => 'nullable|exists:work_locations,id',
             'face_photo' => 'nullable|string',
+            'face_descriptor' => 'nullable',
             'notes' => 'nullable|string|max:255',
             'accuracy_m' => 'nullable|integer|min:0|max:10000',
             'is_mock_location' => 'nullable|boolean',
@@ -419,6 +430,14 @@ class StaffPortalController extends Controller implements HasMiddleware
             $statusMsg = "Presensi Masuk Tercatat! PERINGATAN: Di luar radius geofence (" . round($minDistance) . "m).";
         }
 
+        if ($faceScore !== null) {
+            $statusMsg .= " (Skor Wajah: " . number_format($faceScore * 100, 1) . "%)";
+        }
+        if (!$faceVerified) {
+            $thresholdPct = (int) round(\App\Services\Hrm\FaceVerificationService::DEFAULT_MATCH_THRESHOLD * 100);
+            $statusMsg .= " — Verifikasi wajah di bawah ambang batas {$thresholdPct}%.";
+        }
+
         if ($request->wantsJson()) {
             return response()->json([
                 'success' => true,
@@ -426,12 +445,15 @@ class StaffPortalController extends Controller implements HasMiddleware
                 'is_geofenced' => $isGeofenced,
                 'attendance_mode' => $modeInfo['mode'],
                 'distance_m' => round($minDistance),
+                'face_match' => $faceScore,
+                'face_verified' => $faceVerified,
+                'face_match_percent' => $faceScore !== null ? round($faceScore * 100, 1) : null,
                 'log' => $log,
             ]);
         }
 
         return redirect()->route('hrm.portal', ['tab' => 'attendance'])
-            ->with(($isGeofenced || $isFieldWorker) && !$isMock ? 'success' : 'warning', $statusMsg);
+            ->with(($isGeofenced || $isFieldWorker) && $faceVerified && !$isMock ? 'success' : 'warning', $statusMsg);
     }
 
     /**
@@ -461,6 +483,7 @@ class StaffPortalController extends Controller implements HasMiddleware
             'lng' => 'required|numeric|between:-180,180',
             'location_id' => 'nullable|exists:work_locations,id',
             'face_photo' => 'nullable|string',
+            'face_descriptor' => 'nullable',
             'notes' => 'nullable|string|max:255',
             'accuracy_m' => 'nullable|integer|min:0|max:10000',
             'is_mock_location' => 'nullable|boolean',
@@ -557,16 +580,27 @@ class StaffPortalController extends Controller implements HasMiddleware
         );
 
         $msg = "Presensi Pulang Berhasil Dicatat pada " . now()->format('H:i') . " WIB. Terima kasih atas kerja keras Anda hari ini!";
+        if ($faceScore !== null) {
+            $msg .= " (Skor Wajah: " . number_format($faceScore * 100, 1) . "%)";
+        }
+        if (!$faceVerified) {
+            $thresholdPct = (int) round(\App\Services\Hrm\FaceVerificationService::DEFAULT_MATCH_THRESHOLD * 100);
+            $msg .= " — Verifikasi wajah di bawah ambang batas {$thresholdPct}%.";
+        }
 
         if ($request->wantsJson()) {
             return response()->json([
                 'success' => true,
                 'message' => $msg,
+                'face_match' => $faceScore,
+                'face_verified' => $faceVerified,
+                'face_match_percent' => $faceScore !== null ? round($faceScore * 100, 1) : null,
                 'log' => $log,
             ]);
         }
 
-        return redirect()->route('hrm.portal', ['tab' => 'attendance'])->with('success', $msg);
+        return redirect()->route('hrm.portal', ['tab' => 'attendance'])
+            ->with(($isGeofenced || $isFieldWorker) && $faceVerified && !$isMock ? 'success' : 'warning', $msg);
     }
 
     /**
@@ -654,7 +688,9 @@ class StaffPortalController extends Controller implements HasMiddleware
 
         $validated = $request->validate([
             'face_photo' => 'required|string',
+            'face_descriptor' => 'nullable',
             'consent_agreed' => 'required|accepted',
+            'return_tab' => 'nullable|in:attendance,profile',
         ]);
 
         $photoPath = null;
@@ -672,8 +708,11 @@ class StaffPortalController extends Controller implements HasMiddleware
             }
         }
 
-        $faceData = $request->filled('face_descriptor')
-            ? (is_array($request->input('face_descriptor')) ? json_encode($request->input('face_descriptor')) : $request->input('face_descriptor'))
+        $faceService = app(\App\Services\Hrm\FaceVerificationService::class);
+        $parsedVector = $faceService->parseVector($request->input('face_descriptor'));
+        $hasValidDescriptor = $faceService->isValidDescriptorVector($parsedVector);
+        $faceData = $hasValidDescriptor
+            ? json_encode($parsedVector)
             : 'BIO_V2_' . sha1($validated['face_photo']);
 
         $employee->update([
@@ -694,11 +733,14 @@ class StaffPortalController extends Controller implements HasMiddleware
         if ($request->wantsJson()) {
             return response()->json([
                 'success' => true,
+                'has_descriptor' => $hasValidDescriptor,
                 'message' => 'Biometrik wajah dan persetujuan UU PDP No. 27/2022 berhasil didaftarkan.',
             ]);
         }
 
-        return redirect()->route('hrm.portal', ['tab' => 'profile'])
+        $returnTab = $validated['return_tab'] ?? 'profile';
+
+        return redirect()->route('hrm.portal', ['tab' => $returnTab])
             ->with('success', 'Biometrik wajah Anda berhasil didaftarkan dan terverifikasi.');
     }
 
@@ -728,8 +770,12 @@ class StaffPortalController extends Controller implements HasMiddleware
         return response()->json([
             'success' => $verification['verified'],
             'score' => $verification['score'],
+            'score_percent' => round($verification['score'] * 100, 1),
             'distance' => $verification['distance'],
             'threshold' => $verification['threshold'],
+            'threshold_percent' => round($verification['threshold'] * 100, 1),
+            'method' => $verification['method'] ?? 'vector_cosine',
+            'needs_upgrade' => is_string($employee->face_data) && str_starts_with($employee->face_data, 'BIO_V2_'),
             'verified' => $verification['verified'],
             'message' => $verification['message'],
         ]);

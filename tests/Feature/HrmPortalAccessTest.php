@@ -115,4 +115,68 @@ class HrmPortalAccessTest extends TestCase
         $portalResA = $this->actingAs($userA)->get(route('hrm.portal'));
         $portalResA->assertDontSee('Mayang Staff Finance');
     }
+
+    public function test_hrm_portal_face_register_verify_and_clock_in_flow_with_128d_descriptor(): void
+    {
+        $trfRole = Role::where('code', 'R-TRF')->firstOrFail();
+        $user = User::create([
+            'name' => 'Face Portal Tester',
+            'email' => 'face.portal.tester@agungtrans.co.id',
+            'password' => Hash::make('atrans2018'),
+            'is_active' => true,
+        ]);
+        $user->roles()->sync([$trfRole->id]);
+
+        // Render portal page and verify mirrored camera viewport & AI script
+        $page = $this->actingAs($user)->get(route('hrm.portal'));
+        $page->assertStatus(200);
+        $page->assertSee('camera-mirror', false);
+        $page->assertSee('camera-viewport', false);
+        $page->assertSee('@vladmandic/face-api@1.7.14', false);
+        $page->assertSee('Skor Wajah', false);
+
+        $descriptor = array_map(fn (int $i): float => round(sin($i + 1) * 0.1, 6), range(0, 127));
+        $fakePhoto = 'data:image/jpeg;base64,' . base64_encode(str_repeat('FACEJPEGDATA', 16));
+
+        // Register face with 128-D descriptor
+        $regResp = $this->actingAs($user)->postJson(route('hrm.portal.face-register'), [
+            'face_photo' => $fakePhoto,
+            'face_descriptor' => json_encode($descriptor),
+            'consent_agreed' => '1',
+        ]);
+        $regResp->assertStatus(200)
+            ->assertJson([
+                'success' => true,
+                'has_descriptor' => true,
+            ]);
+
+        // Real-time face verification returns high score & verified=true
+        $verifyResp = $this->actingAs($user)->postJson(route('hrm.portal.face-verify'), [
+            'face_photo' => $fakePhoto,
+            'face_descriptor' => json_encode($descriptor),
+        ]);
+        $verifyResp->assertStatus(200)
+            ->assertJson([
+                'success' => true,
+                'verified' => true,
+                'needs_upgrade' => false,
+                'threshold_percent' => 65,
+            ]);
+        $this->assertGreaterThanOrEqual(65.0, (float) $verifyResp->json('score_percent'));
+
+        // Clock-in with 128-D descriptor records face_match >= 0.65 & valid=true
+        $clockInResp = $this->actingAs($user)->postJson(route('hrm.portal.clock-in'), [
+            'lat' => -6.2297,
+            'lng' => 106.8294,
+            'face_photo' => $fakePhoto,
+            'face_descriptor' => json_encode($descriptor),
+        ]);
+        $clockInResp->assertStatus(200)
+            ->assertJson([
+                'success' => true,
+                'face_verified' => true,
+            ]);
+        $this->assertGreaterThanOrEqual(0.65, (float) $clockInResp->json('face_match'));
+        $this->assertTrue((bool) $clockInResp->json('log.valid'));
+    }
 }

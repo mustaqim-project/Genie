@@ -40,6 +40,20 @@
             border: 3px solid white;
             box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
         }
+        .camera-mirror {
+            transform: scaleX(-1);
+            -webkit-transform: scaleX(-1);
+        }
+        .camera-viewport {
+            aspect-ratio: 4 / 3;
+        }
+        @keyframes faceScanPulse {
+            0%, 100% { opacity: 0.65; transform: scale(1); }
+            50% { opacity: 1; transform: scale(1.015); }
+        }
+        .face-guide-pulse {
+            animation: faceScanPulse 2.2s ease-in-out infinite;
+        }
     </style>
 @endpush
 
@@ -51,6 +65,11 @@ window.staffPortalManager = function staffPortalManager(config) {
         clockInRoute: config.clockInRoute,
         clockOutRoute: config.clockOutRoute,
         faceRegisterRoute: config.faceRegisterRoute,
+        faceVerifyRoute: config.faceVerifyRoute,
+        csrfToken: config.csrfToken,
+        hasFaceRegistered: Boolean(config.hasFaceRegistered),
+        hasValidConsent: Boolean(config.hasValidConsent),
+        needsBiometricUpgrade: Boolean(config.needsBiometricUpgrade),
         currentTime: '',
         currentDate: '',
         userLat: config.userLat,
@@ -68,12 +87,37 @@ window.staffPortalManager = function staffPortalManager(config) {
         userMarker: null,
         circleMarker: null,
 
-        // Live Camera & Liveness
+        // Live Camera, Mirroring & AI Face Liveness/Verification
         cameraActive: false,
+        cameraMode: null, // 'attendance' | 'register' | null
         cameraStream: null,
-        capturedPhoto: null,
-        isPoseVerified: false,
-        livenessStatusText: 'Arahkan wajah tegak lurus ke kamera',
+        detectionTimer: null,
+        isDetecting: false,
+        aiModelState: 'loading', // 'loading' | 'ready' | 'fallback'
+        aiModelPromise: null,
+        faceDetected: false,
+        faceAligned: false,
+        faceConfidence: 0,
+        livenessFrames: 0,
+        lastFrameSignature: null,
+        livenessPassed: false,
+        livenessStatusText: 'Buka kamera dan arahkan wajah ke dalam bingkai',
+        attendanceNotice: '',
+
+        // Attendance Capture & Server Verification State
+        attendancePhoto: null,
+        attendanceDescriptor: '',
+        attendanceScore: null,
+        attendanceVerified: false,
+        attendanceVerifying: false,
+        attendanceVerifyMessage: '',
+
+        // Biometric Registration State
+        registerPhoto: null,
+        registerDescriptor: '',
+        registerQualityScore: null,
+        registerFaceReady: false,
+        registerExtracting: false,
 
         // Modals
         showCorrectionModal: false,
@@ -84,10 +128,88 @@ window.staffPortalManager = function staffPortalManager(config) {
         init() {
             this.updateClock();
             setInterval(() => this.updateClock(), 1000);
+            this.loadFaceModels();
+            this.$watch('activeTab', (val) => {
+                if (val !== 'attendance' && this.cameraMode === 'attendance') {
+                    this.stopCamera();
+                }
+            });
             this.$nextTick(() => {
                 this.initMap();
                 this.trackLocation();
             });
+        },
+
+        loadFaceModels() {
+            if (this.aiModelPromise) {
+                return this.aiModelPromise;
+            }
+
+            const modelBaseUrl = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.14/model';
+            this.aiModelState = 'loading';
+
+            this.aiModelPromise = (async () => {
+                try {
+                    const waitForScript = async () => {
+                        for (let i = 0; i < 60; i++) {
+                            if (window.faceapi && window.faceapi.nets) {
+                                return true;
+                            }
+                            await new Promise(r => setTimeout(r, 150));
+                        }
+                        return false;
+                    };
+
+                    const loaded = await waitForScript();
+                    if (!loaded) {
+                        this.aiModelState = 'fallback';
+                        return false;
+                    }
+
+                    const loadWithTimeout = Promise.all([
+                        window.faceapi.nets.tinyFaceDetector.loadFromUri(modelBaseUrl),
+                        window.faceapi.nets.faceLandmark68TinyNet.loadFromUri(modelBaseUrl),
+                        window.faceapi.nets.faceRecognitionNet.loadFromUri(modelBaseUrl),
+                    ]);
+
+                    const timeoutPromise = new Promise((_, reject) =>
+                        setTimeout(() => reject(new Error('Model load timeout')), 15000)
+                    );
+
+                    await Promise.race([loadWithTimeout, timeoutPromise]);
+                    this.aiModelState = 'ready';
+                    return true;
+                } catch (err) {
+                    this.aiModelState = 'fallback';
+                    return false;
+                }
+            })();
+
+            return this.aiModelPromise;
+        },
+
+        normalizeDescriptor(rawDesc) {
+            if (!rawDesc || !rawDesc.length) return null;
+            const arr = Array.from(rawDesc, v => Number(v) || 0);
+            let sumSq = 0;
+            for (let i = 0; i < arr.length; i++) {
+                sumSq += arr[i] * arr[i];
+            }
+            const norm = Math.sqrt(sumSq);
+            if (norm <= 1e-6) return null;
+            return arr.map(v => Number((v / norm).toFixed(6)));
+        },
+
+        averageDescriptors(descriptors) {
+            if (!descriptors || !descriptors.length) return null;
+            const len = descriptors[0].length;
+            const avg = new Array(len).fill(0);
+            for (let d = 0; d < descriptors.length; d++) {
+                for (let i = 0; i < len; i++) {
+                    avg[i] += descriptors[d][i] / descriptors.length;
+                }
+            }
+            return this.normalizeDescriptor(avg);
         },
 
         updateClock() {
@@ -210,54 +332,424 @@ window.staffPortalManager = function staffPortalManager(config) {
             this.updateUserMarker();
         },
 
-        startCamera(isRegister = false) {
+        async startCamera(isRegister = false) {
+            this.stopCamera();
+            this.cameraMode = isRegister ? 'register' : 'attendance';
             this.cameraActive = true;
-            this.capturedPhoto = null;
-            this.isPoseVerified = false;
-            this.livenessStatusText = 'Mendeteksi kontur wajah & anti-spoofing...';
+            this.attendanceNotice = '';
+            this.faceDetected = false;
+            this.faceAligned = false;
+            this.faceConfidence = 0;
+            this.livenessFrames = 0;
+            this.lastFrameSignature = null;
+            this.livenessPassed = false;
+            this.livenessStatusText = 'Menghubungkan kamera depan...';
 
-            navigator.mediaDevices.getUserMedia({
-                video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: 'user' }
-            })
-            .then(stream => {
+            if (isRegister) {
+                this.registerPhoto = null;
+                this.registerDescriptor = '';
+                this.registerQualityScore = null;
+                this.registerFaceReady = false;
+                this.registerExtracting = false;
+            } else {
+                this.attendancePhoto = null;
+                this.attendanceDescriptor = '';
+                this.attendanceScore = null;
+                this.attendanceVerified = false;
+                this.attendanceVerifying = false;
+                this.attendanceVerifyMessage = '';
+            }
+
+            this.loadFaceModels();
+
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                this.livenessStatusText = 'Browser tidak mendukung akses kamera langsung.';
+                this.cameraActive = false;
+                this.cameraMode = null;
+                return;
+            }
+
+            try {
+                let stream;
+                try {
+                    stream = await navigator.mediaDevices.getUserMedia({
+                        video: {
+                            width: { ideal: 960, min: 480 },
+                            height: { ideal: 720, min: 360 },
+                            aspectRatio: { ideal: 4 / 3 },
+                            facingMode: 'user'
+                        },
+                        audio: false
+                    });
+                } catch (constraintErr) {
+                    stream = await navigator.mediaDevices.getUserMedia({
+                        video: { facingMode: 'user' },
+                        audio: false
+                    });
+                }
+
                 this.cameraStream = stream;
-                setTimeout(() => {
+                this.$nextTick(async () => {
                     const videoId = isRegister ? 'portalVideoReg' : 'portalVideo';
-                    const video = document.getElementById(videoId) || document.getElementById('portalVideo');
-                    if (video) {
-                        video.srcObject = stream;
-                        video.play();
-                    }
-                }, 100);
+                    const video = document.getElementById(videoId);
+                    if (!video) return;
 
-                setTimeout(() => {
-                    this.isPoseVerified = true;
-                    this.livenessStatusText = 'Wajah Sah Terverifikasi (Skor: 94%)';
-                }, 1200);
-            })
-            .catch(err => {
-                this.livenessStatusText = 'Kamera tidak dapat diakses: ' + err.message;
-            });
+                    video.srcObject = stream;
+                    await new Promise((resolve) => {
+                        if (video.readyState >= 1) {
+                            resolve();
+                        } else {
+                            video.onloadedmetadata = () => resolve();
+                        }
+                    });
+                    await video.play().catch(() => {});
+                    this.livenessStatusText = 'Arahkan wajah Anda ke dalam bingkai oval';
+                    this.runLiveDetectionLoop(videoId);
+                });
+            } catch (err) {
+                this.cameraActive = false;
+                this.cameraMode = null;
+                this.livenessStatusText = 'Kamera tidak dapat diakses: ' + (err?.message || 'Izin ditolak');
+            }
         },
 
         stopCamera() {
+            if (this.detectionTimer) {
+                clearTimeout(this.detectionTimer);
+                this.detectionTimer = null;
+            }
+            this.isDetecting = false;
             if (this.cameraStream) {
                 this.cameraStream.getTracks().forEach(t => t.stop());
                 this.cameraStream = null;
             }
             this.cameraActive = false;
+            this.cameraMode = null;
         },
 
-        snapPhoto() {
-            const video = document.getElementById('portalVideo') || document.getElementById('portalVideoReg');
-            const canvas = document.getElementById('portalCanvas') || document.getElementById('portalCanvasReg');
-            if (video && canvas) {
-                canvas.width = video.videoWidth || 640;
-                canvas.height = video.videoHeight || 480;
-                const ctx = canvas.getContext('2d');
-                ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-                this.capturedPhoto = canvas.toDataURL('image/jpeg', 0.85);
+        computeFrameMetrics(video) {
+            if (!video || !video.videoWidth || !video.videoHeight) return null;
+            if (!this._probeCanvas) {
+                this._probeCanvas = document.createElement('canvas');
+                this._probeCanvas.width = 32;
+                this._probeCanvas.height = 24;
+            }
+            const ctx = this._probeCanvas.getContext('2d', { willReadFrequently: true });
+            ctx.drawImage(video, 0, 0, 32, 24);
+            const data = ctx.getImageData(0, 0, 32, 24).data;
+
+            let sumLum = 0;
+            const sig = [];
+            for (let i = 0; i < data.length; i += 4) {
+                const lum = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+                sumLum += lum;
+                if ((i / 4) % 8 === 0) sig.push(lum);
+            }
+            const avgLum = sumLum / (32 * 24);
+
+            let motionDelta = 0;
+            if (this.lastFrameSignature && this.lastFrameSignature.length === sig.length) {
+                for (let i = 0; i < sig.length; i++) {
+                    motionDelta += Math.abs(sig[i] - this.lastFrameSignature[i]);
+                }
+                motionDelta /= sig.length;
+            }
+            this.lastFrameSignature = sig;
+
+            return { avgLum, motionDelta };
+        },
+
+        async runLiveDetectionLoop(videoId) {
+            if (!this.cameraActive) return;
+
+            const video = document.getElementById(videoId);
+            if (!video || video.readyState < 2 || !video.videoWidth) {
+                this.detectionTimer = setTimeout(() => this.runLiveDetectionLoop(videoId), 200);
+                return;
+            }
+
+            if (!this.isDetecting) {
+                this.isDetecting = true;
+                try {
+                    const metrics = this.computeFrameMetrics(video);
+                    const tooDark = metrics && metrics.avgLum < 35;
+
+                    if (this.aiModelState === 'ready' && window.faceapi) {
+                        const detection = await window.faceapi
+                            .detectSingleFace(video, new window.faceapi.TinyFaceDetectorOptions({ inputSize: 224, scoreThreshold: 0.45 }))
+                            .withFaceLandmarks(true);
+
+                        if (!this.cameraActive) return;
+
+                        if (detection && detection.detection) {
+                            const box = detection.detection.box;
+                            const vw = video.videoWidth;
+                            const vh = video.videoHeight;
+                            const widthRatio = box.width / vw;
+                            const centerX = (box.x + box.width / 2) / vw;
+                            const centerY = (box.y + box.height / 2) / vh;
+
+                            this.faceDetected = true;
+                            this.faceConfidence = Math.round(detection.detection.score * 100);
+
+                            const sizeOk = widthRatio >= 0.18 && widthRatio <= 0.82;
+                            const centerOk = Math.abs(centerX - 0.5) <= 0.24 && Math.abs(centerY - 0.48) <= 0.26;
+                            this.faceAligned = sizeOk && centerOk && !tooDark;
+
+                            if (tooDark) {
+                                this.livenessStatusText = 'Pencahayaan terlalu gelap — cari tempat lebih terang';
+                            } else if (widthRatio < 0.18) {
+                                this.livenessStatusText = 'Dekatkan wajah sedikit ke kamera';
+                            } else if (widthRatio > 0.82) {
+                                this.livenessStatusText = 'Jauhkan wajah sedikit dari kamera';
+                            } else if (!centerOk) {
+                                this.livenessStatusText = 'Posisikan wajah tepat di tengah bingkai oval';
+                            } else {
+                                if (!metrics || metrics.motionDelta > 0.25 || this.livenessFrames === 0) {
+                                    this.livenessFrames += 1;
+                                }
+                                if (this.livenessFrames >= 2) {
+                                    this.livenessPassed = true;
+                                    this.livenessStatusText = `Wajah Terdeteksi (${this.faceConfidence}%) — Siap Ambil Foto`;
+                                } else {
+                                    this.livenessStatusText = `Memvalidasi keaslian wajah (${this.faceConfidence}%)...`;
+                                }
+                            }
+                        } else {
+                            this.faceDetected = false;
+                            this.faceAligned = false;
+                            this.faceConfidence = 0;
+                            this.livenessStatusText = tooDark
+                                ? 'Pencahayaan terlalu gelap — nyalakan lampu'
+                                : 'Wajah belum terdeteksi — hadapkan wajah ke kamera';
+                        }
+                    } else if (this.aiModelState === 'loading') {
+                        this.faceDetected = false;
+                        this.faceAligned = !tooDark;
+                        this.livenessFrames += 1;
+                        if (this.livenessFrames >= 4 && !tooDark) {
+                            this.livenessPassed = true;
+                        }
+                        this.livenessStatusText = tooDark
+                            ? 'Pencahayaan terlalu gelap — cari area terang'
+                            : 'Memuat model AI wajah... Anda tetap dapat mengambil foto';
+                    } else {
+                        this.faceDetected = !tooDark;
+                        this.faceAligned = !tooDark;
+                        if (!tooDark && (!metrics || metrics.motionDelta > 0.2 || this.livenessFrames < 3)) {
+                            this.livenessFrames += 1;
+                        }
+                        if (this.livenessFrames >= 3 && !tooDark) {
+                            this.livenessPassed = true;
+                            this.livenessStatusText = 'Kamera aktif & pencahayaan cukup — Siap ambil foto';
+                        } else {
+                            this.livenessStatusText = tooDark
+                                ? 'Pencahayaan terlalu gelap — cari area lebih terang'
+                                : 'Menyiapkan verifikasi kamera...';
+                        }
+                    }
+                } catch (e) {
+                    // Biarkan loop tetap berjalan
+                } finally {
+                    this.isDetecting = false;
+                }
+            }
+
+            if (this.cameraActive) {
+                this.detectionTimer = setTimeout(() => this.runLiveDetectionLoop(videoId), 260);
+            }
+        },
+
+        captureMirroredFrame(video, canvas) {
+            const vw = video.videoWidth || 640;
+            const vh = video.videoHeight || 480;
+            const targetAspect = 4 / 3;
+            let sx = 0, sy = 0, sw = vw, sh = vh;
+
+            if (vw / vh > targetAspect) {
+                sw = Math.round(vh * targetAspect);
+                sx = Math.round((vw - sw) / 2);
+            } else {
+                sh = Math.round(vw / targetAspect);
+                sy = Math.round((vh - sh) / 2);
+            }
+
+            const outW = Math.min(640, sw);
+            const outH = Math.round(outW / targetAspect);
+            canvas.width = outW;
+            canvas.height = outH;
+
+            const ctx = canvas.getContext('2d');
+            ctx.save();
+            ctx.translate(outW, 0);
+            ctx.scale(-1, 1);
+            ctx.drawImage(video, sx, sy, sw, sh, 0, 0, outW, outH);
+            ctx.restore();
+
+            return canvas.toDataURL('image/jpeg', 0.85);
+        },
+
+        async extractDescriptorFromCanvas(canvas) {
+            if (this.aiModelState !== 'ready' || !window.faceapi) {
+                return { descriptor: null, confidence: 0 };
+            }
+
+            const res = await window.faceapi
+                .detectSingleFace(canvas, new window.faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.35 }))
+                .withFaceLandmarks(true)
+                .withFaceDescriptor();
+
+            if (!res || !res.descriptor) {
+                return { descriptor: null, confidence: 0 };
+            }
+
+            return {
+                descriptor: this.normalizeDescriptor(res.descriptor),
+                confidence: Math.round((res.detection?.score || 0) * 100),
+            };
+        },
+
+        async snapAttendancePhoto() {
+            const video = document.getElementById('portalVideo');
+            const canvas = document.getElementById('portalCanvas');
+            if (!video || !canvas || video.readyState < 2) return;
+
+            this.attendanceVerifying = true;
+            this.attendanceNotice = '';
+            this.livenessStatusText = 'Mengekstrak fitur biometrik wajah...';
+
+            const dataUrl = this.captureMirroredFrame(video, canvas);
+            let extracted = { descriptor: null, confidence: 0 };
+            if (this.aiModelState === 'ready') {
+                extracted = await this.extractDescriptorFromCanvas(canvas);
+                if (!extracted.descriptor) {
+                    this.attendanceVerifying = false;
+                    this.livenessStatusText = 'Wajah tidak terdeteksi jelas — posisikan di tengah oval lalu foto ulang';
+                    this.attendanceNotice = 'Wajah tidak terlihat jelas di foto. Pastikan pencahayaan cukup dan wajah menghadap kamera.';
+                    return;
+                }
+            }
+
+            this.attendancePhoto = dataUrl;
+            this.attendanceDescriptor = extracted.descriptor ? JSON.stringify(extracted.descriptor) : '';
+            this.stopCamera();
+
+            await this.verifyAttendanceFace();
+        },
+
+        async verifyAttendanceFace() {
+            if (!this.attendancePhoto) return;
+
+            if (!this.hasFaceRegistered) {
+                this.attendanceVerifying = false;
+                this.attendanceVerified = false;
+                this.attendanceScore = null;
+                this.attendanceVerifyMessage = 'Wajah biometrik belum terdaftar. Daftarkan wajah terlebih dahulu untuk verifikasi skor.';
+                this.livenessStatusText = 'Foto diambil (Belum ada template biometrik terdaftar)';
+                return;
+            }
+
+            this.attendanceVerifying = true;
+            this.livenessStatusText = 'Memverifikasi kecocokan wajah ke server...';
+
+            try {
+                const resp = await fetch(this.faceVerifyRoute, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': this.csrfToken,
+                    },
+                    body: JSON.stringify({
+                        face_photo: this.attendancePhoto,
+                        face_descriptor: this.attendanceDescriptor || null,
+                    }),
+                });
+
+                const data = await resp.json();
+                const pct = typeof data.score_percent === 'number'
+                    ? data.score_percent
+                    : Math.round((Number(data.score || 0)) * 1000) / 10;
+
+                this.attendanceScore = pct;
+                this.attendanceVerified = Boolean(data.verified);
+                this.attendanceVerifyMessage = data.message || '';
+                this.needsBiometricUpgrade = Boolean(data.needs_upgrade);
+                this.livenessStatusText = this.attendanceVerified
+                    ? `Wajah Terverifikasi (Skor: ${pct}%)`
+                    : `Skor Kecocokan Rendah (${pct}% — min ${data.threshold_percent ?? 65}%)`;
+            } catch (err) {
+                this.attendanceVerified = false;
+                this.attendanceVerifyMessage = 'Gagal menghubungi server verifikasi wajah.';
+                this.livenessStatusText = 'Gagal verifikasi server — silakan coba foto ulang';
+            } finally {
+                this.attendanceVerifying = false;
+            }
+        },
+
+        async snapRegisterPhoto() {
+            const video = document.getElementById('portalVideoReg');
+            const canvas = document.getElementById('portalCanvasReg');
+            if (!video || !canvas || video.readyState < 2) return;
+
+            this.registerExtracting = true;
+            this.livenessStatusText = 'Mengambil sampel biometrik wajah 128-D...';
+
+            try {
+                const frame1 = this.captureMirroredFrame(video, canvas);
+                let res1 = { descriptor: null, confidence: 0 };
+                let res2 = { descriptor: null, confidence: 0 };
+
+                if (this.aiModelState === 'ready') {
+                    res1 = await this.extractDescriptorFromCanvas(canvas);
+                    await new Promise(r => setTimeout(r, 150));
+                    if (video.readyState >= 2) {
+                        this.captureMirroredFrame(video, canvas);
+                        res2 = await this.extractDescriptorFromCanvas(canvas);
+                    }
+
+                    const samples = [res1.descriptor, res2.descriptor].filter(Boolean);
+                    if (!samples.length) {
+                        this.registerExtracting = false;
+                        this.registerFaceReady = false;
+                        this.livenessStatusText = 'Wajah tidak terdeteksi — posisikan di dalam oval lalu coba lagi';
+                        return;
+                    }
+
+                    const averaged = this.averageDescriptors(samples);
+                    this.registerDescriptor = averaged ? JSON.stringify(averaged) : '';
+                    this.registerQualityScore = Math.max(res1.confidence, res2.confidence);
+                    this.registerFaceReady = Boolean(averaged);
+                } else {
+                    this.registerDescriptor = '';
+                    this.registerQualityScore = null;
+                    this.registerFaceReady = true;
+                }
+
+                this.registerPhoto = frame1;
                 this.stopCamera();
+                this.livenessStatusText = this.registerQualityScore
+                    ? `Sampel Wajah Siap Disimpan (Kualitas: ${this.registerQualityScore}%)`
+                    : 'Foto wajah siap disimpan';
+            } finally {
+                this.registerExtracting = false;
+            }
+        },
+
+        handleAttendanceSubmit(event) {
+            if (this.attendanceVerifying) {
+                event.preventDefault();
+                return;
+            }
+
+            if (this.hasFaceRegistered && !this.attendancePhoto) {
+                event.preventDefault();
+                if (this.cameraActive && this.cameraMode === 'attendance') {
+                    this.attendanceNotice = 'Klik tombol "Ambil & Verifikasi Wajah" terlebih dahulu sebelum Clock In/Out.';
+                } else {
+                    this.attendanceNotice = 'Silakan buka kamera dan ambil foto wajah terlebih dahulu.';
+                    this.startCamera(false);
+                }
             }
         }
     };
@@ -279,6 +771,11 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
         clockInRoute: '{{ route('hrm.portal.clock-in') }}',
         clockOutRoute: '{{ route('hrm.portal.clock-out') }}',
         faceRegisterRoute: '{{ route('hrm.portal.face-register') }}',
+        faceVerifyRoute: '{{ route('hrm.portal.face-verify') }}',
+        csrfToken: '{{ csrf_token() }}',
+        hasFaceRegistered: {{ $hasFaceRegistered ? 'true' : 'false' }},
+        hasValidConsent: {{ $hasValidBiometricConsent ? 'true' : 'false' }},
+        needsBiometricUpgrade: {{ $needsBiometricUpgrade ? 'true' : 'false' }},
         userLat: {{ (float) $defaultLat }},
         userLng: {{ (float) $defaultLng }},
         selectedLocationId: '{{ $primaryLocation?->id }}',
@@ -352,14 +849,27 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
 
         <!-- Biometric Status & Quick Clock Capsule -->
         <div class="flex items-center gap-3 flex-wrap sm:flex-nowrap">
-            @if($employee->hasFaceRegistered())
-                <div class="px-3.5 py-2 rounded-2xl bg-emerald-50 border border-emerald-200/80 flex items-center space-x-2.5">
-                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
-                    <div>
-                        <span class="text-[11px] font-bold text-emerald-700 block tracking-normal">Biometrik Wajah</span>
-                        <span class="text-xs font-bold text-emerald-800">Terdaftar & Aktif</span>
-                    </div>
-                </div>
+            @if($hasFaceRegistered)
+                @if($needsBiometricUpgrade)
+                    <button type="button" @click="showFaceRegisterModal = true; startCamera(true)"
+                            class="px-3.5 py-2 rounded-2xl bg-amber-50 hover:bg-amber-100 border border-amber-200/80 flex items-center space-x-2.5 transition active:scale-[0.98] cursor-pointer">
+                        <span class="w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse"></span>
+                        <div class="text-left">
+                            <span class="text-[11px] font-bold text-amber-700 block tracking-normal">Biometrik Wajah (Legacy)</span>
+                            <span class="text-xs font-bold text-amber-800">Upgrade Wajah AI &rarr;</span>
+                        </div>
+                    </button>
+                @else
+                    <button type="button" @click="showFaceRegisterModal = true; startCamera(true)"
+                            title="Klik untuk perbarui foto biometrik"
+                            class="px-3.5 py-2 rounded-2xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200/80 flex items-center space-x-2.5 transition cursor-pointer">
+                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                        <div class="text-left">
+                            <span class="text-[11px] font-bold text-emerald-700 block tracking-normal">Biometrik Wajah</span>
+                            <span class="text-xs font-bold text-emerald-800">Terdaftar &amp; Aktif</span>
+                        </div>
+                    </button>
+                @endif
             @else
                 <button type="button" @click="showFaceRegisterModal = true; startCamera(true)"
                         class="px-3.5 py-2 rounded-2xl bg-amber-50 hover:bg-amber-100 border border-amber-200/80 flex items-center space-x-2.5 transition active:scale-[0.98] cursor-pointer">
@@ -486,7 +996,14 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                                 {{ $todayClockIn ? $todayClockIn->at->format('H:i') . ' WIB' : '--:--' }}
                             </div>
                             <div class="text-[11px] mt-0.5 font-normal">
-                                {{ $todayClockIn ? 'Valid ' . ($todayClockIn->distance_m ?? 0) . 'm' : 'Belum Absen Masuk' }}
+                                @if($todayClockIn)
+                                    Valid {{ $todayClockIn->distance_m ?? 0 }}m
+                                    @if(!is_null($todayClockIn->face_match))
+                                        &middot; Skor {{ $todayClockIn->face_match_percentage }}
+                                    @endif
+                                @else
+                                    Belum Absen Masuk
+                                @endif
                             </div>
                         </div>
 
@@ -496,87 +1013,157 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                                 {{ $todayClockOut ? $todayClockOut->at->format('H:i') . ' WIB' : '--:--' }}
                             </div>
                             <div class="text-[11px] mt-0.5 font-normal">
-                                {{ $todayClockOut ? 'Selesai ' . ($todayClockOut->distance_m ?? 0) . 'm' : 'Belum Absen Pulang' }}
+                                @if($todayClockOut)
+                                    Selesai {{ $todayClockOut->distance_m ?? 0 }}m
+                                    @if(!is_null($todayClockOut->face_match))
+                                        &middot; Skor {{ $todayClockOut->face_match_percentage }}
+                                    @endif
+                                @else
+                                    Belum Absen Pulang
+                                @endif
                             </div>
                         </div>
                     </div>
 
                     <!-- Live Kamera Selfie & Face Liveness Box -->
                     <div class="rounded-2xl border border-slate-200 bg-slate-900/95 text-white p-3.5 space-y-3 relative overflow-hidden">
-                        <div class="flex items-center justify-between text-xs">
-                            <span class="font-bold flex items-center space-x-1.5 text-slate-300">
-                                <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/></svg>
+                        <div class="flex items-center justify-between text-xs gap-2">
+                            <span class="font-bold flex items-center space-x-1.5 text-slate-200">
+                                <svg class="w-4 h-4 text-sky-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/></svg>
                                 <span>Verifikasi Wajah Liveness</span>
                             </span>
-                            <span class="text-[11px] px-2 py-0.5 rounded-full font-bold font-mono"
-                                  :class="isPoseVerified ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30' : 'bg-slate-800 text-slate-400'">
-                                <span x-text="isPoseVerified ? 'Anti-Spoofing PASS' : 'STANDBY'"></span>
+                            <span class="text-[11px] px-2.5 py-0.5 rounded-full font-bold font-mono shrink-0"
+                                  :class="attendancePhoto
+                                    ? (attendanceVerified ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' : (hasFaceRegistered ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40' : 'bg-sky-500/20 text-sky-300 border border-sky-500/40'))
+                                    : (cameraActive && cameraMode === 'attendance' && faceAligned && livenessPassed ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' : 'bg-slate-800 text-slate-300')">
+                                <span x-text="attendancePhoto
+                                    ? (attendanceVerifying ? 'MEMVERIFIKASI...' : (attendanceScore !== null ? 'SKOR: ' + attendanceScore + '%' : 'FOTO SIAP'))
+                                    : (cameraActive && cameraMode === 'attendance' ? (faceAligned && livenessPassed ? 'LIVENESS PASS' : 'SCANNING') : 'STANDBY')"></span>
                             </span>
                         </div>
 
-                        <div class="relative w-full h-44 bg-slate-950 rounded-xl overflow-hidden flex items-center justify-center">
-                            <template x-if="cameraActive">
-                                <video id="portalVideo" class="w-full h-full object-cover mirror" playsinline autoplay muted></video>
+                        <template x-if="needsBiometricUpgrade">
+                            <div class="px-3 py-2 rounded-xl bg-amber-500/15 border border-amber-400/30 flex items-center justify-between gap-2 text-[11px] text-amber-200">
+                                <span>Template wajah masih versi lama. Upgrade ke biometrik AI 128-D agar skor lebih akurat.</span>
+                                <button type="button" @click="showFaceRegisterModal = true; startCamera(true)"
+                                        class="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold shrink-0 cursor-pointer">
+                                    Upgrade
+                                </button>
+                            </div>
+                        </template>
+
+                        <div class="relative w-full camera-viewport min-h-[280px] sm:min-h-[340px] max-h-[420px] bg-slate-950 rounded-2xl overflow-hidden flex items-center justify-center border border-slate-800">
+                            <template x-if="cameraActive && cameraMode === 'attendance'">
+                                <video id="portalVideo" class="w-full h-full object-cover camera-mirror" playsinline autoplay muted></video>
                             </template>
 
-                            <template x-if="capturedPhoto">
-                                <img :src="capturedPhoto" class="w-full h-full object-cover rounded-xl" alt="Captured Selfie" />
+                            <template x-if="attendancePhoto">
+                                <img :src="attendancePhoto" class="w-full h-full object-cover rounded-2xl" alt="Captured Selfie" />
                             </template>
 
-                            <template x-if="!cameraActive && !capturedPhoto">
-                                <div class="text-center p-4">
-                                    <svg class="w-10 h-10 text-slate-600 mx-auto mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M5.121 17.804A13.937 13.937 0 0112 16c2.5 0 4.847.655 6.879 1.804M15 10a3 3 0 11-6 0 3 3 0 016 0zm6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                            <template x-if="!(cameraActive && cameraMode === 'attendance') && !attendancePhoto">
+                                <div class="text-center p-6 space-y-3">
+                                    <div class="w-16 h-16 rounded-full bg-slate-900 border border-slate-700 flex items-center justify-center mx-auto">
+                                        <svg class="w-9 h-9 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M5.121 17.804A13.937 13.937 0 0112 16c2.5 0 4.847.655 6.879 1.804M15 10a3 3 0 11-6 0 3 3 0 016 0zm6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                                    </div>
+                                    <p class="text-xs text-slate-400 max-w-xs mx-auto">Kamera otomatis mirror seperti cermin. Pastikan wajah berada di dalam bingkai oval.</p>
                                     <button type="button" @click="startCamera(false)"
-                                            class="px-3.5 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold transition shadow-sm cursor-pointer">
+                                            class="px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold transition shadow-sm cursor-pointer">
                                         Buka Kamera Selfie
                                     </button>
+                                </div>
+                            </template>
+
+                            <!-- Oval Face Guide Overlay -->
+                            <template x-if="cameraActive && cameraMode === 'attendance'">
+                                <div class="pointer-events-none absolute inset-0 flex items-center justify-center">
+                                    <svg viewBox="0 0 240 180" class="w-full h-full face-guide-pulse" preserveAspectRatio="xMidYMid meet">
+                                        <ellipse cx="120" cy="88" rx="54" ry="70" fill="none"
+                                                 :stroke="faceAligned && livenessPassed ? '#34d399' : (faceDetected ? '#38bdf8' : '#fbbf24')"
+                                                 stroke-width="2.5" stroke-dasharray="6 4" />
+                                    </svg>
+                                </div>
+                            </template>
+
+                            <!-- Top-Left AI Mode Chip -->
+                            <template x-if="cameraActive && cameraMode === 'attendance'">
+                                <div class="pointer-events-none absolute top-2.5 left-2.5 px-2.5 py-1 rounded-full text-[10px] font-bold backdrop-blur-md bg-slate-900/75 border border-white/10 text-slate-200 flex items-center gap-1.5">
+                                    <span class="w-1.5 h-1.5 rounded-full"
+                                          :class="aiModelState === 'ready' ? 'bg-emerald-400' : (aiModelState === 'loading' ? 'bg-sky-400 animate-pulse' : 'bg-amber-400')"></span>
+                                    <span x-text="aiModelState === 'ready' ? 'AI Wajah Aktif (Mirror)' : (aiModelState === 'loading' ? 'Memuat AI...' : 'Mode Kamera Standar')"></span>
+                                </div>
+                            </template>
+
+                            <!-- Bottom Score Pill on Captured Photo -->
+                            <template x-if="attendancePhoto && attendanceScore !== null">
+                                <div class="absolute bottom-2.5 inset-x-2.5 px-3 py-1.5 rounded-xl backdrop-blur-md text-[11px] font-bold flex items-center justify-between"
+                                     :class="attendanceVerified ? 'bg-emerald-950/85 border border-emerald-400/40 text-emerald-200' : 'bg-rose-950/85 border border-rose-400/40 text-rose-200'">
+                                    <span x-text="attendanceVerified ? 'Verifikasi Wajah Lolos' : 'Kecocokan Belum Memenuhi'"></span>
+                                    <span class="font-mono" x-text="'Skor: ' + attendanceScore + '%'"></span>
                                 </div>
                             </template>
 
                             <canvas id="portalCanvas" class="hidden"></canvas>
                         </div>
 
-                        <!-- Liveness Guide Feedback -->
-                        <div class="flex items-center justify-between text-[11px] text-slate-400">
-                            <span x-text="livenessStatusText">Arahkan kamera ke wajah</span>
-                            <template x-if="cameraActive">
-                                <button type="button" @click="snapPhoto()" class="text-sky-400 font-bold hover:underline cursor-pointer">
-                                    Ambil Foto (Snap)
-                                </button>
-                            </template>
-                            <template x-if="capturedPhoto">
-                                <button type="button" @click="startCamera(false)" class="text-slate-400 font-semibold hover:text-white cursor-pointer">
-                                    Foto Ulang
-                                </button>
-                            </template>
+                        <template x-if="attendanceNotice">
+                            <div class="px-3 py-2 rounded-xl bg-rose-500/20 border border-rose-400/40 text-[11px] text-rose-200 font-medium" x-text="attendanceNotice"></div>
+                        </template>
+
+                        <template x-if="attendancePhoto && attendanceVerifyMessage">
+                            <div class="px-3 py-2 rounded-xl text-[11px] font-medium border"
+                                 :class="attendanceVerified ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-200' : 'bg-amber-500/15 border-amber-500/30 text-amber-200'"
+                                 x-text="attendanceVerifyMessage"></div>
+                        </template>
+
+                        <!-- Liveness Guide Feedback & Capture Controls -->
+                        <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-300">
+                            <span class="flex-1 min-w-[180px]" x-text="livenessStatusText">Arahkan kamera ke wajah</span>
+                            <div class="flex items-center gap-2">
+                                <template x-if="cameraActive && cameraMode === 'attendance'">
+                                    <button type="button" @click="snapAttendancePhoto()"
+                                            :disabled="attendanceVerifying"
+                                            class="px-3.5 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 disabled:opacity-50 text-slate-950 font-bold transition shadow-sm cursor-pointer">
+                                        <span x-text="attendanceVerifying ? 'Memproses...' : 'Ambil & Verifikasi Wajah'"></span>
+                                    </button>
+                                </template>
+                                <template x-if="attendancePhoto">
+                                    <button type="button" @click="startCamera(false)"
+                                            class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold transition cursor-pointer">
+                                        Foto Ulang
+                                    </button>
+                                </template>
+                            </div>
                         </div>
                     </div>
                 </div>
 
                 <!-- Tombol Eksekusi Clock In & Clock Out -->
                 <div class="space-y-2.5 pt-2">
-                    <form method="POST" :action="clockInRoute" class="w-full">
+                    <form method="POST" :action="clockInRoute" @submit="handleAttendanceSubmit($event)" class="w-full">
                         @csrf
                         <input type="hidden" name="lat" :value="userLat">
                         <input type="hidden" name="lng" :value="userLng">
                         <input type="hidden" name="location_id" :value="selectedLocationId">
-                        <input type="hidden" name="face_photo" :value="capturedPhoto">
+                        <input type="hidden" name="face_photo" :value="attendancePhoto">
+                        <input type="hidden" name="face_descriptor" :value="attendanceDescriptor">
                         <button type="submit"
-                                :disabled="{{ $todayClockIn ? 'true' : 'false' }}"
+                                :disabled="{{ $todayClockIn ? 'true' : 'false' }} || attendanceVerifying"
                                 class="w-full min-h-[46px] rounded-2xl font-bold text-xs sm:text-sm flex items-center justify-center space-x-2 transition shadow-sm {{ $todayClockIn ? 'bg-slate-100 text-slate-400 cursor-not-allowed' : 'bg-emerald-600 hover:bg-emerald-700 text-white active:scale-[0.98] cursor-pointer' }}">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1"/></svg>
                             <span>{{ $todayClockIn ? 'Sudah Presensi Masuk' : 'CLOCK IN (MASUK KERJA)' }}</span>
                         </button>
                     </form>
 
-                    <form method="POST" :action="clockOutRoute" class="w-full">
+                    <form method="POST" :action="clockOutRoute" @submit="handleAttendanceSubmit($event)" class="w-full">
                         @csrf
                         <input type="hidden" name="lat" :value="userLat">
                         <input type="hidden" name="lng" :value="userLng">
                         <input type="hidden" name="location_id" :value="selectedLocationId">
-                        <input type="hidden" name="face_photo" :value="capturedPhoto">
+                        <input type="hidden" name="face_photo" :value="attendancePhoto">
+                        <input type="hidden" name="face_descriptor" :value="attendanceDescriptor">
                         <button type="submit"
-                                :disabled="{{ (!$todayClockIn || $todayClockOut) ? 'true' : 'false' }}"
+                                :disabled="{{ (!$todayClockIn || $todayClockOut) ? 'true' : 'false' }} || attendanceVerifying"
                                 class="w-full min-h-[46px] rounded-2xl font-bold text-xs sm:text-sm flex items-center justify-center space-x-2 transition shadow-sm {{ (!$todayClockIn || $todayClockOut) ? 'bg-slate-100 text-slate-400 cursor-not-allowed' : 'bg-sky-600 hover:bg-sky-700 text-white active:scale-[0.98] cursor-pointer' }}">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
                             <span>{{ $todayClockOut ? 'Sudah Presensi Pulang' : 'CLOCK OUT (PULANG KERJA)' }}</span>
@@ -845,6 +1432,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                                 <th class="px-4 py-3">Tipe</th>
                                 <th class="px-4 py-3">Lokasi Titik Geofence</th>
                                 <th class="px-4 py-3">Jarak</th>
+                                <th class="px-4 py-3">Skor Wajah</th>
                                 <th class="px-4 py-3">Status Radius</th>
                             </tr>
                         </thead>
@@ -867,6 +1455,15 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                                     <td class="px-4 py-3 font-mono">
                                         {{ $log->distance_m ?? 0 }} m
                                     </td>
+                                    <td class="px-4 py-3 font-mono font-bold">
+                                        @if(is_null($log->face_match))
+                                            <span class="px-2 py-0.5 rounded text-[11px] bg-slate-100 text-slate-500">N/A</span>
+                                        @elseif($log->face_match >= \App\Services\Hrm\FaceVerificationService::DEFAULT_MATCH_THRESHOLD)
+                                            <span class="px-2 py-0.5 rounded text-[11px] bg-emerald-100 text-emerald-700">{{ $log->face_match_percentage }}</span>
+                                        @else
+                                            <span class="px-2 py-0.5 rounded text-[11px] bg-rose-100 text-rose-700">{{ $log->face_match_percentage }}</span>
+                                        @endif
+                                    </td>
                                     <td class="px-4 py-3 font-bold">
                                         @if($log->is_geofenced)
                                             <span class="text-emerald-600 flex items-center space-x-1">
@@ -883,7 +1480,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="5" class="px-4 py-8 text-center text-slate-400">
+                                    <td colspan="6" class="px-4 py-8 text-center text-slate-400">
                                         Belum ada catatan presensi dalam 30 hari terakhir.
                                     </td>
                                 </tr>
@@ -1062,7 +1659,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
     <div x-show="showFaceRegisterModal" x-cloak
          class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6">
         <div @click="showFaceRegisterModal = false; stopCamera()" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
-        <div class="relative z-10 bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-[24px] sm:max-w-[94vw] lg:max-w-3xl w-full p-5 sm:p-6 pb-24 sm:pb-6 shadow-2xl border border-slate-200 dark:border-zinc-800 space-y-4 max-h-[96vh] sm:max-h-[90vh] overflow-y-auto">
+        <div class="relative z-10 bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-[24px] sm:max-w-[94vw] md:max-w-xl w-full p-5 sm:p-6 pb-24 sm:pb-6 shadow-2xl border border-slate-200 dark:border-zinc-800 space-y-4 max-h-[96vh] sm:max-h-[92vh] overflow-y-auto">
             <div class="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-zinc-800">
                 <h3 class="text-base font-bold text-slate-900 dark:text-white">Registrasi Biometrik Wajah UU PDP</h3>
                 <button type="button" @click="showFaceRegisterModal = false; stopCamera()" aria-label="Tutup modal registrasi wajah" class="text-slate-400 hover:text-slate-600 dark:hover:text-zinc-300 p-1 cursor-pointer">
@@ -1076,37 +1673,83 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
 
             <form method="POST" action="{{ route('hrm.portal.face-register') }}" class="space-y-4 text-xs">
                 @csrf
-                <input type="hidden" name="face_photo" :value="capturedPhoto">
+                <input type="hidden" name="face_photo" :value="registerPhoto">
+                <input type="hidden" name="face_descriptor" :value="registerDescriptor">
+                <input type="hidden" name="return_tab" value="attendance">
 
-                <div class="rounded-2xl border border-slate-200 bg-slate-900 text-white p-3 space-y-2">
-                    <div class="relative w-full h-48 bg-slate-950 rounded-xl overflow-hidden flex items-center justify-center">
-                        <template x-if="cameraActive">
-                            <video id="portalVideoReg" class="w-full h-full object-cover mirror" playsinline autoplay muted></video>
+                <div class="rounded-2xl border border-slate-200 bg-slate-900 text-white p-3.5 space-y-3">
+                    <div class="relative w-full camera-viewport min-h-[300px] sm:min-h-[360px] max-h-[440px] bg-slate-950 rounded-2xl overflow-hidden flex items-center justify-center border border-slate-800">
+                        <template x-if="cameraActive && cameraMode === 'register'">
+                            <video id="portalVideoReg" class="w-full h-full object-cover camera-mirror" playsinline autoplay muted></video>
                         </template>
-                        <template x-if="capturedPhoto">
-                            <img :src="capturedPhoto" class="w-full h-full object-cover" alt="Captured Face" />
+                        <template x-if="registerPhoto">
+                            <img :src="registerPhoto" class="w-full h-full object-cover rounded-2xl" alt="Captured Face" />
+                        </template>
+                        <template x-if="!(cameraActive && cameraMode === 'register') && !registerPhoto">
+                            <div class="text-center p-6 space-y-3">
+                                <p class="text-xs text-slate-400">Kamera mirror siap memindai wajah Anda.</p>
+                                <button type="button" @click="startCamera(true)"
+                                        class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold cursor-pointer">
+                                    Aktifkan Kamera
+                                </button>
+                            </div>
+                        </template>
+
+                        <!-- Oval Face Guide Overlay -->
+                        <template x-if="cameraActive && cameraMode === 'register'">
+                            <div class="pointer-events-none absolute inset-0 flex items-center justify-center">
+                                <svg viewBox="0 0 240 180" class="w-full h-full face-guide-pulse" preserveAspectRatio="xMidYMid meet">
+                                    <ellipse cx="120" cy="88" rx="54" ry="70" fill="none"
+                                             :stroke="faceAligned && livenessPassed ? '#34d399' : (faceDetected ? '#38bdf8' : '#fbbf24')"
+                                             stroke-width="2.5" stroke-dasharray="6 4" />
+                                </svg>
+                            </div>
+                        </template>
+
+                        <!-- Top-Left AI Mode Chip -->
+                        <template x-if="cameraActive && cameraMode === 'register'">
+                            <div class="pointer-events-none absolute top-2.5 left-2.5 px-2.5 py-1 rounded-full text-[10px] font-bold backdrop-blur-md bg-slate-900/75 border border-white/10 text-slate-200 flex items-center gap-1.5">
+                                <span class="w-1.5 h-1.5 rounded-full"
+                                      :class="aiModelState === 'ready' ? 'bg-emerald-400' : (aiModelState === 'loading' ? 'bg-sky-400 animate-pulse' : 'bg-amber-400')"></span>
+                                <span x-text="aiModelState === 'ready' ? 'AI 128-D Aktif (Mirror)' : (aiModelState === 'loading' ? 'Memuat AI...' : 'Mode Kamera Standar')"></span>
+                            </div>
+                        </template>
+
+                        <!-- Quality Badge on Captured Face -->
+                        <template x-if="registerPhoto && registerFaceReady">
+                            <div class="absolute bottom-2.5 inset-x-2.5 px-3 py-1.5 rounded-xl backdrop-blur-md bg-emerald-950/85 border border-emerald-400/40 text-emerald-200 text-[11px] font-bold flex items-center justify-between">
+                                <span>Template Biometrik Siap Disimpan</span>
+                                <span class="font-mono" x-text="registerQualityScore ? 'Kualitas: ' + registerQualityScore + '%' : 'OK'"></span>
+                            </div>
                         </template>
                     </div>
 
-                    <div class="flex justify-between items-center text-xs">
-                        <span x-text="livenessStatusText">Arahkan wajah tegak lurus</span>
-                        <template x-if="cameraActive">
-                            <button type="button" @click="snapPhoto()" class="text-sky-400 font-bold hover:underline cursor-pointer">
-                                Ambil Foto Wajah
-                            </button>
-                        </template>
-                        <template x-if="capturedPhoto">
-                            <button type="button" @click="startCamera(true)" class="text-slate-400 font-semibold hover:text-white cursor-pointer">
-                                Foto Ulang
-                            </button>
-                        </template>
+                    <div class="flex flex-wrap justify-between items-center gap-2 text-xs">
+                        <span class="text-slate-300 flex-1 min-w-[180px]" x-text="livenessStatusText">Arahkan wajah tegak lurus</span>
+                        <div class="flex items-center gap-2">
+                            <template x-if="cameraActive && cameraMode === 'register'">
+                                <button type="button" @click="snapRegisterPhoto()"
+                                        :disabled="registerExtracting"
+                                        class="px-3.5 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 disabled:opacity-50 text-slate-950 font-bold transition cursor-pointer">
+                                    <span x-text="registerExtracting ? 'Memindai...' : 'Ambil Foto Wajah'"></span>
+                                </button>
+                            </template>
+                            <template x-if="registerPhoto">
+                                <button type="button" @click="startCamera(true)"
+                                        class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold cursor-pointer">
+                                    Foto Ulang
+                                </button>
+                            </template>
+                        </div>
                     </div>
 
                     <canvas id="portalCanvasReg" class="hidden"></canvas>
                 </div>
 
                 <div class="flex items-start space-x-2.5">
-                    <input type="checkbox" id="consent_agreed" name="consent_agreed" value="1" required class="mt-0.5 rounded border-slate-300 text-sky-600 focus:ring-sky-500">
+                    <input type="checkbox" id="consent_agreed" name="consent_agreed" value="1" required
+                           :checked="hasValidConsent"
+                           class="mt-0.5 rounded border-slate-300 text-sky-600 focus:ring-sky-500">
                     <label for="consent_agreed" class="text-[11px] text-slate-600 leading-relaxed">
                         Saya secara sadar menyetujui pemrosesan data biometrik wajah saya untuk keperluan verifikasi kehadiran di lingkungan kerja GENIE ERP.
                     </label>
@@ -1116,7 +1759,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                     <button type="button" @click="showFaceRegisterModal = false; stopCamera()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold cursor-pointer">
                         Batal
                     </button>
-                    <button type="submit" :disabled="!capturedPhoto"
+                    <button type="submit" :disabled="!registerPhoto || registerExtracting || (aiModelState === 'ready' && !registerFaceReady)"
                             class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow-sm disabled:opacity-50 cursor-pointer">
                         Simpan Biometrik
                     </button>
@@ -1130,4 +1773,5 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
 
 @push('scripts')
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script defer src="https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.14/dist/face-api.min.js" crossorigin="anonymous"></script>
 @endpush
