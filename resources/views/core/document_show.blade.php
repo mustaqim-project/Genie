@@ -102,48 +102,60 @@
     </div>
     @endif
 
-    <!-- 3. TABS NAVIGASI WORKSPACE UTAMA -->
+    <!-- 3. TABS NAVIGASI WORKSPACE UTAMA (Khusus Operasional Proyek — Pabean dikelola di BC 2.0 / BC 3.0) -->
+    @php
+        $wsIsExport = ($shipment->type === 'EXPORT' || $shipment->ceisaDocument?->jenis_dokumen === '30');
+        $wsBcLabel = $wsIsExport ? 'BC 3.0 (PEB)' : 'BC 2.0 (PIB)';
+        $wsBcEditUrl = $shipment->ceisaDocument
+            ? ($wsIsExport ? route('bc30.edit', $shipment->ceisaDocument->id) : route('bc20.edit', $shipment->ceisaDocument->id))
+            : ($wsIsExport ? route('bc30.create', ['shipment_id' => $shipment->id]) : route('bc20.create', ['shipment_id' => $shipment->id]));
+        $wsBcShowUrl = $shipment->ceisaDocument
+            ? ($wsIsExport ? route('bc30.show', $shipment->ceisaDocument->id) : route('bc20.show', $shipment->ceisaDocument->id))
+            : $wsBcEditUrl;
+    @endphp
     <div id="workspace-tabs" 
          x-data="{ activeTab: 'docs' }"
          x-on:switch-workspace-tab.window="activeTab = $event.detail"
          class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] shadow-xs overflow-hidden scroll-mt-6">
         
-        <div class="border-b border-black/[0.06] dark:border-white/[0.06] bg-black/[0.02] dark:bg-white/[0.02] p-2 flex items-center gap-1.5 overflow-x-auto text-xs font-semibold">
-            <button type="button" @click="activeTab = 'docs'"
-                    :class="activeTab === 'docs' ? 'bg-white dark:bg-[#2C2C2E] text-[#0284c7] shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'"
-                    class="py-2 px-3.5 rounded-xl transition-colors whitespace-nowrap flex items-center gap-2 cursor-pointer">
-                <i data-lucide="files" class="w-3.5 h-3.5"></i>
-                <span>Berkas Lampiran &amp; Lartas</span>
-                <span class="px-1.5 py-0.2 rounded-md text-[11px] bg-black/5 dark:bg-white/10 font-mono">{{ $shipment->documents->count() }}</span>
-            </button>
+        <div class="border-b border-black/[0.06] dark:border-white/[0.06] bg-black/[0.02] dark:bg-white/[0.02] p-2 flex flex-wrap items-center justify-between gap-2 text-xs font-semibold">
+            <div class="flex items-center gap-1.5 overflow-x-auto">
+                <button type="button" @click="activeTab = 'docs'"
+                        :class="activeTab === 'docs' ? 'bg-white dark:bg-[#2C2C2E] text-[#0284c7] shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'"
+                        class="py-2 px-3.5 rounded-xl transition-colors whitespace-nowrap flex items-center gap-2 cursor-pointer">
+                    <i data-lucide="files" class="w-3.5 h-3.5"></i>
+                    <span>Berkas Proyek &amp; Lampiran</span>
+                    <span class="px-1.5 py-0.2 rounded-md text-[11px] bg-black/5 dark:bg-white/10 font-mono">{{ $shipment->documents->count() }}</span>
+                </button>
 
-            <button type="button" @click="activeTab = 'items'"
-                    :class="activeTab === 'items' ? 'bg-white dark:bg-[#2C2C2E] text-[#0284c7] shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'"
-                    class="py-2 px-3.5 rounded-xl transition-colors whitespace-nowrap flex items-center gap-2 cursor-pointer">
-                <i data-lucide="package" class="w-3.5 h-3.5"></i>
-                <span>Item Barang &amp; Pos Tarif (HS)</span>
-                <span class="px-1.5 py-0.2 rounded-md text-[11px] bg-black/5 dark:bg-white/10 font-mono">{{ $shipment->items->count() }}</span>
-            </button>
+                <button type="button" @click="activeTab = 'ops'"
+                        :class="activeTab === 'ops' ? 'bg-white dark:bg-[#2C2C2E] text-[#0284c7] shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'"
+                        class="py-2 px-3.5 rounded-xl transition-colors whitespace-nowrap flex items-center gap-2 cursor-pointer">
+                    <i data-lucide="truck" class="w-3.5 h-3.5"></i>
+                    <span>DO Pelayaran &amp; Lapangan</span>
+                </button>
+            </div>
 
-            <button type="button" @click="activeTab = 'ops'"
-                    :class="activeTab === 'ops' ? 'bg-white dark:bg-[#2C2C2E] text-[#0284c7] shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'"
-                    class="py-2 px-3.5 rounded-xl transition-colors whitespace-nowrap flex items-center gap-2 cursor-pointer">
-                <i data-lucide="truck" class="w-3.5 h-3.5"></i>
-                <span>DO Pelayaran &amp; Lapangan</span>
-            </button>
+            <div class="flex items-center gap-1.5 overflow-x-auto">
+                <a href="{{ $wsBcEditUrl }}"
+                   class="py-1.5 px-3 rounded-xl border border-[#0284c7]/25 bg-[#0284c7]/5 hover:bg-[#0284c7]/10 text-[#0284c7] transition-colors whitespace-nowrap inline-flex items-center gap-1.5 text-[11px] font-semibold">
+                    <i data-lucide="package" class="w-3.5 h-3.5"></i>
+                    <span>Barang, HS &amp; Dokumen ({{ $wsBcLabel }})</span>
+                    <span class="px-1.5 py-0.2 rounded-md bg-[#0284c7]/15 font-mono">{{ $shipment->items->count() }}</span>
+                    <i data-lucide="arrow-up-right" class="w-3 h-3"></i>
+                </a>
 
-            <button type="button" @click="activeTab = 'ceisa'"
-                    :class="activeTab === 'ceisa' ? 'bg-white dark:bg-[#2C2C2E] text-[#0284c7] shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'"
-                    class="py-2 px-3.5 rounded-xl transition-colors whitespace-nowrap flex items-center gap-2 cursor-pointer">
-                <i data-lucide="landmark" class="w-3.5 h-3.5"></i>
-                <span>Draf Pabean &amp; Log CEISA</span>
-            </button>
+                <a href="{{ $wsBcShowUrl }}"
+                   class="py-1.5 px-3 rounded-xl border border-purple-300/70 dark:border-purple-800/60 bg-purple-50/70 dark:bg-purple-950/30 hover:bg-purple-100/70 text-purple-700 dark:text-purple-300 transition-colors whitespace-nowrap inline-flex items-center gap-1.5 text-[11px] font-semibold">
+                    <i data-lucide="landmark" class="w-3.5 h-3.5"></i>
+                    <span>Approval &amp; CEISA ({{ $wsBcLabel }})</span>
+                    <i data-lucide="arrow-up-right" class="w-3 h-3"></i>
+                </a>
+            </div>
         </div>
 
         @include('core.partials.show._tab_docs')
-        @include('core.partials.show._tab_items')
         @include('core.partials.show._tab_ops')
-        @include('core.partials.show._tab_ceisa')
     </div>
 </div>
 

@@ -5,16 +5,30 @@
     $canRollback = auth()->user()->isSuperAdmin() || auth()->user()->hasPermission('workflow.rollback_stage');
     $isBillingLocked = $shipment->isBillingLocked();
     $taxes = $shipment->estimated_taxes ?? [];
+    $stepperIsExport = ($shipment->type === 'EXPORT' || $shipment->ceisaDocument?->jenis_dokumen === '30');
+    $stepperBcLabel = $stepperIsExport ? 'BC 3.0 (PEB)' : 'BC 2.0 (PIB)';
+    $stepperBcEditUrl = $shipment->ceisaDocument
+        ? ($stepperIsExport ? route('bc30.edit', $shipment->ceisaDocument->id) : route('bc20.edit', $shipment->ceisaDocument->id))
+        : ($stepperIsExport ? route('bc30.create', ['shipment_id' => $shipment->id]) : route('bc20.create', ['shipment_id' => $shipment->id]));
+    $stepperBcShowUrl = $shipment->ceisaDocument
+        ? ($stepperIsExport ? route('bc30.show', $shipment->ceisaDocument->id) : route('bc20.show', $shipment->ceisaDocument->id))
+        : $stepperBcEditUrl;
+    $stepperAttachedDocs = $shipment->documents->filter(fn($d) => !empty($d->file_path) || in_array($d->status, ['UPLOADED', 'VERIFIED'], true))->count();
 @endphp
 
 <!-- Global Helper Functions for Stepper & Workspace Interaction -->
 <script>
 window.navigateToWorkflowStage = function(posIndex) {
-    let tab = 'docs';
-    if (posIndex === 0) tab = 'docs';
-    else if (posIndex === 1) tab = 'items';
-    else if (posIndex === 2 || posIndex === 3) tab = 'ceisa';
-    else tab = 'ops';
+    if (posIndex === 1) {
+        window.location.href = @json($stepperBcEditUrl);
+        return;
+    }
+    if (posIndex === 2 || posIndex === 3) {
+        window.location.href = @json($stepperBcShowUrl);
+        return;
+    }
+
+    const tab = posIndex === 0 ? 'docs' : 'ops';
 
     // Dispatch global custom event for reactive Alpine listeners
     window.dispatchEvent(new CustomEvent('switch-workspace-tab', { detail: tab }));
@@ -169,7 +183,7 @@ window.openRollbackModalForStage = function(stageCode) {
             <!-- Tombol Preview & Review PIB/PEB -->
             <a href="{{ route('core.document.review', $shipment->id) }}"
                class="h-9 px-3 rounded-xl border border-indigo-300 dark:border-indigo-700 bg-indigo-50/80 dark:bg-indigo-950/40 hover:bg-indigo-100 text-indigo-700 dark:text-indigo-300 inline-flex items-center gap-1.5 text-xs font-bold transition-colors shadow-2xs"
-               title="Preview & Review Draft PIB/PEB & Approval Customer/SPV">
+               title="Preview & Review Draft PIB/PEB bersama Customer">
                 <i data-lucide="columns-2" class="w-3.5 h-3.5"></i>
                 <span>Review {{ ($shipment->type === 'EXPORT' ? 'PEB' : 'PIB') }}</span>
             </a>
@@ -445,13 +459,13 @@ window.openRollbackModalForStage = function(stageCode) {
                 <div class="space-y-1">
                     <div class="flex items-center gap-2">
                         <span class="w-5 h-5 rounded-full bg-emerald-500 text-white font-bold text-[11px] flex items-center justify-center">1</span>
-                        <strong class="text-slate-900 dark:text-white text-xs">Pos 1: Pengumpulan & Verifikasi Berkas</strong>
+                        <strong class="text-slate-900 dark:text-white text-xs">Pos 1: Pengumpulan &amp; Arsip Berkas</strong>
                     </div>
                     <p class="text-slate-500 dark:text-slate-400 text-[11px]">
                         BL {{ $shipment->bl_number ?? '-' }} <span class="text-black/20 dark:text-white/20 mx-1">/</span> Inv: {{ $shipment->invoice_number ?? '-' }} <span class="text-black/20 dark:text-white/20 mx-1">/</span> Vendor: {{ $shipment->shippingVendor?->name ?? '-' }}
                     </p>
                     <div class="text-[11px] font-mono text-emerald-600 dark:text-emerald-400">
-                        {{ $shipment->documents->where('status', 'VERIFIED')->count() }} / {{ $shipment->documents->count() }} Berkas Terverifikasi Sah
+                        {{ $stepperAttachedDocs }} / {{ $shipment->documents->count() }} Berkas Terlampir
                     </div>
                 </div>
                 <button type="button" onclick="selectTabAndCloseModal('docs')" 
@@ -475,11 +489,11 @@ window.openRollbackModalForStage = function(stageCode) {
                         {{ $shipment->lartas_info['has_lartas'] ? $shipment->lartas_info['lartas_count'] . ' Produk Wajib Lartas (Izin Terlampir)' : 'Seluruh Barang Bebas Lartas' }}
                     </div>
                 </div>
-                <button type="button" onclick="selectTabAndCloseModal('items')" 
-                        class="btn-apple-tinted text-xs px-3 py-1.5 shrink-0 flex items-center gap-1.5 self-start sm:self-auto cursor-pointer">
+                <a href="{{ $stepperBcEditUrl }}"
+                   class="btn-apple-tinted text-xs px-3 py-1.5 shrink-0 flex items-center gap-1.5 self-start sm:self-auto">
                     <i data-lucide="package" class="w-3.5 h-3.5"></i>
-                    <span>Lihat Tab HS Code</span>
-                </button>
+                    <span>Kelola di {{ $stepperBcLabel }}</span>
+                </a>
             </div>
 
             <!-- Pos 3: Draf Dokumen Pabean & CEISA -->
@@ -487,7 +501,7 @@ window.openRollbackModalForStage = function(stageCode) {
                 <div class="space-y-1">
                     <div class="flex items-center gap-2">
                         <span class="w-5 h-5 rounded-full {{ $currentIdx >= 2 ? 'bg-emerald-500 text-white' : 'bg-slate-300 text-slate-700' }} font-bold text-[11px] flex items-center justify-center">3</span>
-                        <strong class="text-slate-900 dark:text-white text-xs">Pos 3: Draf Pabean & Gateway CEISA 4.0</strong>
+                        <strong class="text-slate-900 dark:text-white text-xs">Pos 3: Draf Pabean, Approval &amp; CEISA 4.0</strong>
                     </div>
                     <p class="text-slate-500 dark:text-slate-400 text-[11px] font-mono">
                         No Aju: {{ $shipment->ceisaDocument?->nomor_aju ?? 'Belum ada draf' }}
@@ -501,18 +515,12 @@ window.openRollbackModalForStage = function(stageCode) {
                     </div>
                 </div>
                 <div class="flex items-center gap-2 shrink-0 self-start sm:self-auto">
-                    <button type="button" onclick="selectTabAndCloseModal('ceisa')" 
-                            class="btn-apple-tinted text-xs px-3 py-1.5 flex items-center gap-1.5 cursor-pointer">
+                    <a href="{{ $stepperBcShowUrl }}"
+                       class="btn-apple-tinted text-xs px-3 py-1.5 flex items-center gap-1.5"
+                       title="Buka Detail, Approval &amp; CEISA {{ $stepperBcLabel }}">
                         <i data-lucide="landmark" class="w-3.5 h-3.5"></i>
-                        <span>Lihat Tab CEISA</span>
-                    </button>
-                    @if($shipment->ceisaDocument)
-                        <a href="{{ $shipment->ceisaDocument->jenis_dokumen === '20' ? route('bc20.show', $shipment->ceisaDocument->id) : route('bc30.show', $shipment->ceisaDocument->id) }}" 
-                           class="btn-apple-gray text-xs px-3 py-1.5 flex items-center gap-1.5"
-                           title="Buka Lembar Draf Resmi BC {{ $shipment->ceisaDocument->jenis_dokumen }}">
-                            <span>Draf Resmi BC</span>
-                        </a>
-                    @endif
+                        <span>Buka {{ $stepperBcLabel }}</span>
+                    </a>
                 </div>
             </div>
 
@@ -529,10 +537,10 @@ window.openRollbackModalForStage = function(stageCode) {
                         </p>
                         <p class="text-[11px] text-slate-500 dark:text-slate-400">
                             Total Bayar: <strong class="text-slate-900 dark:text-white">Rp {{ number_format($shipment->ceisaDocument?->total_billing ?? $taxes['total_billing'] ?? 0, 0, ',', '.') }}</strong>
-                            <span class="text-black/20 dark:text-white/20 mx-1">/</span> Jatuh Tempo: {{ $shipment->ceisaDocument?->tgl_jatuh_tempo_billing?->format('d/m/Y') ?? '3 Hari Kerja' }}
+                            <span class="text-black/20 dark:text-white/20 mx-1">/</span> Jatuh Tempo: {{ $shipment->ceisaDocument?->tgl_jatuh_tempo_billing?->format('d/m/Y') ?? 'Sesuai Masa Berlaku SIMPONI' }}
                         </p>
                     @else
-                        <p class="text-slate-400 text-[11px] italic">Kode billing akan diterbitkan otomatis setelah dokumen dikirim ke CEISA 4.0.</p>
+                        <p class="text-slate-400 text-[11px] italic">Kode billing akan diterbitkan otomatis setelah dokumen dikirim ke CEISA 4.0 melalui {{ $stepperBcLabel }}.</p>
                     @endif
                 </div>
                 @if($shipment->ceisaDocument?->kode_billing || $shipment->billing_code)

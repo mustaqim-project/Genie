@@ -99,6 +99,22 @@
         </div>
     @endif
 
+    @php
+        $isExportFlow = ($shipment->type === 'EXPORT' || $shipment->ceisaDocument?->jenis_dokumen === '30');
+        $bcLabel = $isExportFlow ? 'BC 3.0 (PEB)' : 'BC 2.0 (PIB)';
+        $bcEditUrl = $shipment->ceisaDocument
+            ? ($isExportFlow ? route('bc30.edit', $shipment->ceisaDocument->id) : route('bc20.edit', $shipment->ceisaDocument->id))
+            : ($isExportFlow ? route('bc30.create', ['shipment_id' => $shipment->id]) : route('bc20.create', ['shipment_id' => $shipment->id]));
+        $bcShowUrl = $shipment->ceisaDocument
+            ? ($isExportFlow ? route('bc30.show', $shipment->ceisaDocument->id) : route('bc20.show', $shipment->ceisaDocument->id))
+            : $bcEditUrl;
+        $hasInvoiceDoc = $shipment->documents->where('jenis_dokumen', 'INVOICE')->filter(fn($d) => !empty($d->file_path) || in_array($d->status, ['UPLOADED', 'VERIFIED'], true))->isNotEmpty();
+        $hasPlDoc = $shipment->documents->where('jenis_dokumen', 'PACKING_LIST')->filter(fn($d) => !empty($d->file_path) || in_array($d->status, ['UPLOADED', 'VERIFIED'], true))->isNotEmpty();
+        $hasBlDoc = $shipment->documents->where('jenis_dokumen', 'BL_AWB')->filter(fn($d) => !empty($d->file_path) || in_array($d->status, ['UPLOADED', 'VERIFIED'], true))->isNotEmpty();
+        $coreAttachedCount = ($hasInvoiceDoc ? 1 : 0) + ($hasPlDoc ? 1 : 0) + ($hasBlDoc ? 1 : 0);
+        $coreAttachedPct = (int) round(($coreAttachedCount / 3) * 100);
+    @endphp
+
     <!-- 2. Ringkasan Proyek 3 Kolom Bento -->
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-5 text-xs">
 
@@ -117,7 +133,7 @@
                 <div class="grid grid-cols-2 gap-3 pt-3 text-[11px]">
                     <div>
                         <span class="text-slate-400 dark:text-slate-500 block text-[11px]">Vendor Pelayaran:</span>
-                        <div class="font-semibold text-slate-800 dark:text-slate-200 truncate">{{ $shipment->shippingVendor?->name ?? 'MAERSK LINE INDONESIA' }}</div>
+                        <div class="font-semibold text-slate-800 dark:text-slate-200 truncate">{{ $shipment->shippingVendor?->name ?? '-' }}</div>
                     </div>
                     <div>
                         <span class="text-slate-400 dark:text-slate-500 block text-[11px]">Sarana Pengangkut:</span>
@@ -133,7 +149,7 @@
                     </div>
                     <div>
                         <span class="text-slate-400 dark:text-slate-500 block text-[11px]">Kontainer:</span>
-                        <div class="font-semibold font-mono text-slate-800 dark:text-slate-200">{{ $shipment->nomor_kontainer ?? '1x40HC' }}</div>
+                        <div class="font-semibold font-mono text-slate-800 dark:text-slate-200">{{ $shipment->nomor_kontainer ?: '-' }}</div>
                     </div>
                     <div>
                         <span class="text-slate-400 dark:text-slate-500 block text-[11px]">Kemasan &amp; Paket:</span>
@@ -150,44 +166,44 @@
                 </div>
             </div>
             <div class="mt-3 pt-3 border-t border-black/[0.06] dark:border-white/[0.06] flex items-center justify-between text-[11px] text-slate-400 dark:text-slate-500">
-                <span>Free Time: <strong class="text-slate-700 dark:text-slate-300">{{ $shipment->free_time_days ?? 7 }} Hari</strong></span>
+                <span>Free Time: <strong class="text-slate-700 dark:text-slate-300">{{ $shipment->free_time_days !== null ? ($shipment->free_time_days . ' Hari') : '-' }}</strong></span>
                 <span>ETA: <strong class="text-slate-700 dark:text-slate-300">{{ $shipment->eta ? $shipment->eta->format('d/m/Y') : '-' }}</strong></span>
             </div>
         </div>
 
-        <!-- Card 2: Audit Berkas & Kepatuhan Tiga Dokumen -->
+        <!-- Card 2: Kelengkapan Arsip Tiga Berkas Pengapalan -->
         <div class="p-5 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] shadow-xs flex flex-col justify-between">
             <div>
                 <div class="font-bold text-slate-900 dark:text-white border-b border-black/[0.06] dark:border-white/[0.06] pb-3 flex items-center justify-between">
                     <span class="flex items-center gap-2">
-                        <i data-lucide="file-check-2" class="w-4 h-4 text-emerald-600"></i>
-                        <span>Verifikasi Tiga Berkas Utama</span>
+                        <i data-lucide="folder-check" class="w-4 h-4 text-[#0284c7]"></i>
+                        <span>Kelengkapan Berkas Pengapalan</span>
                     </span>
-                    <span class="font-mono font-bold text-emerald-600 dark:text-emerald-400 text-xs tabular-nums">{{ $completionRate }}% Lengkap</span>
+                    <span class="font-mono font-bold text-[#0284c7] text-xs tabular-nums">{{ $coreAttachedPct }}% Terlampir</span>
                 </div>
                 <div class="mt-3">
                     <div class="w-full bg-slate-100 dark:bg-white/10 rounded-full h-2 overflow-hidden">
-                        <div class="h-2 rounded-full transition-colors duration-500 {{ $completionRate >= 100 ? 'bg-emerald-500' : ($completionRate >= 50 ? 'bg-[#0284c7]' : 'bg-amber-500') }}" 
-                             style="width: {{ $completionRate }}%"></div>
+                        <div class="h-2 rounded-full transition-colors duration-500 {{ $coreAttachedPct >= 100 ? 'bg-emerald-500' : ($coreAttachedPct >= 50 ? 'bg-[#0284c7]' : 'bg-amber-500') }}" 
+                             style="width: {{ $coreAttachedPct }}%"></div>
                     </div>
                 </div>
                 <div class="mt-3.5 space-y-2 text-[11px] text-slate-500 dark:text-slate-400">
                     <div class="flex items-center justify-between">
                         <span>Commercial Invoice:</span>
-                        <span class="font-semibold {{ $shipment->documents->where('jenis_dokumen', 'INVOICE')->where('status', 'VERIFIED')->isNotEmpty() ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400' }}">
-                            {{ $shipment->documents->where('jenis_dokumen', 'INVOICE')->where('status', 'VERIFIED')->isNotEmpty() ? 'VERIFIED' : 'Belum Diverifikasi' }}
+                        <span class="font-semibold {{ $hasInvoiceDoc ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400' }}">
+                            {{ $hasInvoiceDoc ? 'Tersedia' : 'Belum Diunggah' }}
                         </span>
                     </div>
                     <div class="flex items-center justify-between">
                         <span>Packing List:</span>
-                        <span class="font-semibold {{ $shipment->documents->where('jenis_dokumen', 'PACKING_LIST')->where('status', 'VERIFIED')->isNotEmpty() ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400' }}">
-                            {{ $shipment->documents->where('jenis_dokumen', 'PACKING_LIST')->where('status', 'VERIFIED')->isNotEmpty() ? 'VERIFIED' : 'Belum Diverifikasi' }}
+                        <span class="font-semibold {{ $hasPlDoc ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400' }}">
+                            {{ $hasPlDoc ? 'Tersedia' : 'Belum Diunggah' }}
                         </span>
                     </div>
                     <div class="flex items-center justify-between">
                         <span>Bill of Lading (B/L):</span>
-                        <span class="font-semibold {{ $shipment->documents->where('jenis_dokumen', 'BL_AWB')->where('status', 'VERIFIED')->isNotEmpty() ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400' }}">
-                            {{ $shipment->documents->where('jenis_dokumen', 'BL_AWB')->where('status', 'VERIFIED')->isNotEmpty() ? 'VERIFIED' : 'Belum Diverifikasi' }}
+                        <span class="font-semibold {{ $hasBlDoc ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400' }}">
+                            {{ $hasBlDoc ? 'Tersedia' : 'Belum Diunggah' }}
                         </span>
                     </div>
                     <div class="pt-2 border-t border-black/[0.06] dark:border-white/[0.06] flex items-center justify-between text-[11px]">
@@ -199,37 +215,28 @@
                 </div>
             </div>
 
-            <div class="mt-4 pt-3 border-t border-black/[0.06] dark:border-white/[0.06]">
-                @can('document.verify')
-                    @if($completionRate < 100)
-                    <form action="{{ route('core.document.verify-all', $shipment->id) }}" method="POST">
-                        @csrf
-                        <button type="submit" 
-                                class="w-full py-2 px-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:hover:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 font-semibold text-xs border border-emerald-200/80 dark:border-emerald-800/40 transition-colors flex items-center justify-center gap-1.5">
-                            <i data-lucide="check-check" class="w-3.5 h-3.5 text-emerald-600"></i>
-                            <span>Setujui Semua Berkas Sekaligus</span>
-                        </button>
-                    </form>
-                    @else
-                    <div class="p-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 text-[11px] font-semibold text-center border border-emerald-200/80 dark:border-emerald-800/40 flex items-center justify-center gap-1.5">
-                        <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i>
-                        <span>Seluruh berkas wajib telah diverifikasi sah</span>
-                    </div>
-                    @endif
-                @endcan
+            <div class="mt-4 pt-3 border-t border-black/[0.06] dark:border-white/[0.06] space-y-2">
+                <div class="p-2.5 rounded-xl bg-sky-50/70 dark:bg-sky-950/30 text-slate-600 dark:text-slate-300 text-[11px] border border-sky-200/70 dark:border-sky-800/40 leading-relaxed">
+                    Verifikasi, approval, dan pengiriman dokumen pabean dikelola terpusat di modul <strong class="text-slate-900 dark:text-white">{{ $bcLabel }}</strong>.
+                </div>
+                <a href="{{ $bcShowUrl }}"
+                   class="btn-apple-tinted w-full py-2 px-3 font-semibold text-xs flex items-center justify-center gap-1.5">
+                    <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+                    <span>Buka Modul {{ $bcLabel }}</span>
+                </a>
             </div>
         </div>
 
-        <!-- Card 3: Gateway Pabean CEISA 4.0 & Billing MPN G3 -->
+        <!-- Card 3: Integrasi Dokumen Pabean (BC 2.0 / BC 3.0) & Billing MPN G3 -->
         <div class="p-5 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] shadow-xs flex flex-col justify-between">
             <div>
                 <div class="font-bold text-slate-900 dark:text-white border-b border-black/[0.06] dark:border-white/[0.06] pb-3 flex items-center justify-between">
                     <span class="flex items-center gap-2">
                         <i data-lucide="landmark" class="w-4 h-4 text-purple-600"></i>
-                        <span>Gateway Pabean CEISA 4.0</span>
+                        <span>Integrasi Pabean ({{ $bcLabel }})</span>
                     </span>
                     <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold font-mono
-                        @if($shipment->ceisaDocument?->status === 'SPPB') bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-200/80
+                        @if($shipment->ceisaDocument?->status === 'SPPB' || $shipment->ceisaDocument?->status === 'NPE') bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-200/80
                         @elseif($shipment->ceisaDocument?->status === 'SUBMITTED' || $shipment->ceisaDocument?->status === 'BILLING') bg-[#0284c7]/10 text-[#0284c7] border border-[#0284c7]/20
                         @else bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-white/10 @endif">
                         {{ $shipment->ceisaDocument?->status ?? 'DRAFT' }}
@@ -250,27 +257,34 @@
                             </div>
                             <div class="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">
                                 Total: <strong class="text-slate-800 dark:text-white tabular-nums">Rp {{ number_format($shipment->ceisaDocument?->total_billing ?? $taxes['total_billing'], 0, ',', '.') }}</strong>
-                                <span class="text-black/20 dark:text-white/20 mx-1">/</span> Jatuh Tempo: {{ $shipment->ceisaDocument?->tgl_jatuh_tempo_billing?->format('d/m/Y') ?? '3 Hari Kerja' }}
+                                <span class="text-black/20 dark:text-white/20 mx-1">/</span> Jatuh Tempo: {{ $shipment->ceisaDocument?->tgl_jatuh_tempo_billing?->format('d/m/Y') ?? 'Sesuai Masa Berlaku SIMPONI' }}
                             </div>
                         @else
-                            <div class="text-slate-400 dark:text-slate-500 text-xs italic mt-0.5">Diterbitkan otomatis saat dokumen disubmit ke CEISA.</div>
+                            <div class="text-slate-400 dark:text-slate-500 text-xs italic mt-0.5">Diterbitkan otomatis saat dokumen disubmit dari modul {{ $bcLabel }}.</div>
                         @endif
                     </div>
                 </div>
             </div>
 
             <div class="mt-4 pt-3 border-t border-black/[0.06] dark:border-white/[0.06] space-y-2">
-                @if($shipment->ceisaDocument && $shipment->ceisaDocument->jenis_dokumen === '20' && !$shipment->ceisaDocument->isBillingLocked())
-                    <a href="{{ route('bc20.edit', $shipment->ceisaDocument->id) }}"
-                       class="btn-apple-filled w-full py-2.5 px-4 font-semibold text-xs flex items-center justify-center gap-2">
-                        <i data-lucide="layout-list" class="w-3.5 h-3.5"></i>
-                        <span>Buka Wizard PIB 9 Tahap &amp; Preview</span>
-                    </a>
-                @elseif($shipment->ceisaDocument && $shipment->ceisaDocument->status !== 'DRAFT')
-                    <a href="{{ $shipment->ceisaDocument->jenis_dokumen === '20' ? route('bc20.show', $shipment->ceisaDocument->id) : route('bc30.show', $shipment->ceisaDocument->id) }}"
-                       class="btn-apple-tinted w-full py-2.5 px-4 font-semibold text-xs flex items-center justify-center gap-2">
-                        <span>Buka Draf Resmi BC {{ $shipment->ceisaDocument->jenis_dokumen }}</span>
+                @if($shipment->ceisaDocument)
+                    @if(!$shipment->ceisaDocument->isBillingLocked())
+                        <a href="{{ $bcEditUrl }}"
+                           class="btn-apple-filled w-full py-2.5 px-4 font-semibold text-xs flex items-center justify-center gap-2">
+                            <i data-lucide="layout-list" class="w-3.5 h-3.5"></i>
+                            <span>Buka Wizard {{ $bcLabel }} &amp; Edit Pabean</span>
+                        </a>
+                    @endif
+                    <a href="{{ $bcShowUrl }}"
+                       class="btn-apple-tinted w-full py-2 px-4 font-semibold text-xs flex items-center justify-center gap-2">
+                        <span>Detail, Approval &amp; Log CEISA {{ $bcLabel }}</span>
                         <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+                    </a>
+                @else
+                    <a href="{{ $bcEditUrl }}"
+                       class="btn-apple-filled w-full py-2.5 px-4 font-semibold text-xs flex items-center justify-center gap-2">
+                        <i data-lucide="file-plus-2" class="w-3.5 h-3.5"></i>
+                        <span>Buat Dokumen {{ $bcLabel }}</span>
                     </a>
                 @endif
 
@@ -291,26 +305,13 @@
                         <i data-lucide="lock" class="w-3.5 h-3.5 shrink-0"></i>
                         <span>Mode Tarik Data Saja (Read-Only) aktif - Upload ke CEISA dinonaktifkan</span>
                     </div>
-                @elseif(!$shipment->ceisaDocument || $shipment->ceisaDocument->status === 'DRAFT')
-                    @can('document.submit')
-                    <button type="button"
-                            onclick="openLazyShowModal('submit-ceisa', 'modal-submit-ceisa')"
-                            {{ !$shipment->is_all_mandatory_documents_verified ? 'disabled' : '' }}
-                            class="w-full py-2.5 px-4 rounded-xl font-semibold text-xs transition-colors flex items-center justify-center gap-2
-                                {{ $shipment->is_all_mandatory_documents_verified 
-                                    ? 'btn-apple-filled' 
-                                    : 'bg-black/5 dark:bg-white/5 text-slate-400 dark:text-slate-600 cursor-not-allowed' }}">
-                        <span>Kirim Dokumen ke CEISA 4.0</span>
-                        <i data-lucide="send" class="w-3.5 h-3.5"></i>
-                    </button>
-                    @endcan
                 @endif
 
-                {{-- Link Review & Approval Draft PIB/PEB (Step 3-4) --}}
+                {{-- Link Preview & Review Draft PIB/PEB ke Customer (Step 3-4) --}}
                 <a href="{{ route('core.document.review', $shipment->id) }}"
                    class="btn-apple-gray w-full py-2 px-3 font-semibold text-xs flex items-center justify-center gap-1.5">
-                    <i data-lucide="check-circle" class="w-3.5 h-3.5 text-[#0284c7]"></i>
-                    <span>Review &amp; Approval Draft ke Customer (Step 3–4)</span>
+                    <i data-lucide="eye" class="w-3.5 h-3.5 text-[#0284c7]"></i>
+                    <span>Preview &amp; Review Draft ke Customer (Step 3–4)</span>
                 </a>
 
                 {{-- Step 8: Info Billing MPN G3 & Upload BPN Customer --}}

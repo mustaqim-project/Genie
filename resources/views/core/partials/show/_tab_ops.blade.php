@@ -18,7 +18,7 @@
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs mb-4">
                     <div class="p-3.5 rounded-xl bg-black/[0.02] dark:bg-white/[0.03] border border-black/[0.06] dark:border-white/[0.06]">
                         <span class="text-slate-400 dark:text-slate-500 text-[11px] block">Pelayaran Vendor:</span>
-                        <strong class="text-slate-800 dark:text-white text-xs font-semibold">{{ $shipment->shippingVendor?->name ?? 'MAERSK LINE INDONESIA' }}</strong>
+                        <strong class="text-slate-800 dark:text-white text-xs font-semibold">{{ $shipment->shippingVendor?->name ?? '-' }}</strong>
                     </div>
                     <div class="p-3.5 rounded-xl bg-black/[0.02] dark:bg-white/[0.03] border border-black/[0.06] dark:border-white/[0.06]">
                         <span class="text-slate-400 dark:text-slate-500 text-[11px] block">Nomor B/L:</span>

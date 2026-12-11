@@ -168,9 +168,9 @@
 
                                 @if($shp)
                                     @php
-                                        $verifiedCount = $shp->documents->where('status', 'VERIFIED')->count();
-                                        $uploadedCount = $shp->documents->where('status', 'UPLOADED')->count();
-                                        $percent = $shp->document_completion_rate;
+                                        $attachedDocCount = $shp->documents->filter(fn($d) => !empty($d->file_path) || in_array($d->status, ['UPLOADED', 'VERIFIED'], true))->count();
+                                        $totalDocCount = $shp->documents->count();
+                                        $percent = $totalDocCount > 0 ? (int) round(($attachedDocCount / $totalDocCount) * 100) : 0;
                                     @endphp
                                     <div class="mt-2 pt-1.5 border-t border-black/5 dark:border-white/5">
                                         <div class="flex items-center space-x-2">
@@ -180,7 +180,7 @@
                                             </div>
                                             <span class="font-mono font-bold text-[11px] tabular-nums {{ $percent >= 100 ? 'text-[#248A3D] dark:text-[#30D158]' : 'text-black/70 dark:text-white/70' }}">{{ $percent }}%</span>
                                         </div>
-                                        <div class="text-[11px] text-black/45 dark:text-white/45">{{ $verifiedCount }} verified &bull; {{ $uploadedCount }} baru</div>
+                                        <div class="text-[11px] text-black/45 dark:text-white/45">{{ $attachedDocCount }} / {{ $totalDocCount }} berkas terlampir</div>
                                     </div>
                                 @endif
                             </td>

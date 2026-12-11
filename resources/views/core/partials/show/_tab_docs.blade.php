@@ -1,24 +1,35 @@
         <!-- ============================================== -->
-        <!-- TAB 1: BERKAS LAMPIRAN & PERIZINAN LARTAS      -->
+        <!-- TAB 1: ARSIP BERKAS PROYEK & LAMPIRAN          -->
         <!-- ============================================== -->
+        @php
+            $tabIsExport = ($shipment->type === 'EXPORT' || $shipment->ceisaDocument?->jenis_dokumen === '30');
+            $tabBcLabel = $tabIsExport ? 'BC 3.0 (PEB)' : 'BC 2.0 (PIB)';
+            $tabBcEditUrl = $shipment->ceisaDocument
+                ? ($tabIsExport ? route('bc30.edit', $shipment->ceisaDocument->id) : route('bc20.edit', $shipment->ceisaDocument->id))
+                : ($tabIsExport ? route('bc30.create', ['shipment_id' => $shipment->id]) : route('bc20.create', ['shipment_id' => $shipment->id]));
+            $attachedDocsCount = $shipment->documents->filter(fn($d) => !empty($d->file_path) || in_array($d->status, ['UPLOADED', 'VERIFIED'], true))->count();
+        @endphp
         <div x-show="activeTab === 'docs'" class="p-5 sm:p-6 space-y-6">
             <div>
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-black/[0.06] dark:border-white/[0.06] pb-3 mb-4">
                     <div>
-                        <h3 class="font-bold text-sm text-slate-900 dark:text-white">Checklist Berkas Pengapalan</h3>
-                        <p class="text-slate-500 dark:text-slate-400 text-xs mt-0.5">Unggah berkas Invoice, Packing List, dan Bill of Lading asli klien untuk validasi pabean.</p>
+                        <h3 class="font-bold text-sm text-slate-900 dark:text-white">Arsip Berkas Pengapalan</h3>
+                        <p class="text-slate-500 dark:text-slate-400 text-xs mt-0.5">Unggah berkas Invoice, Packing List, dan Bill of Lading klien sebagai arsip proyek. Approval &amp; pengajuan pabean dilakukan di modul {{ $tabBcLabel }}.</p>
                     </div>
-                    <span class="text-xs font-mono font-semibold text-slate-500 dark:text-slate-400 tabular-nums">
-                        {{ $shipment->documents->where('status', 'VERIFIED')->count() }} / {{ $shipment->documents->count() }} Lolos Verifikasi
+                    <span class="text-xs font-mono font-semibold text-slate-500 dark:text-slate-400 tabular-nums shrink-0">
+                        {{ $attachedDocsCount }} / {{ $shipment->documents->count() }} Berkas Terlampir
                     </span>
                 </div>
 
                 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                     @foreach($shipment->documents as $doc)
+                        @php
+                            $docHasFile = !empty($doc->file_path) || in_array($doc->status, ['UPLOADED', 'VERIFIED'], true);
+                            $docStatusLabel = $doc->status === 'REJECTED' ? 'PERLU REVISI' : ($docHasFile ? 'TERLAMPIR' : 'BELUM DIUNGGAH');
+                        @endphp
                         <div class="p-4 rounded-2xl border transition-colors flex flex-col justify-between
-                            @if($doc->status === 'VERIFIED') bg-emerald-50/40 dark:bg-emerald-950/20 border-emerald-200/80 dark:border-emerald-800/40
-                            @elseif($doc->status === 'UPLOADED') bg-[#0284c7]/5 dark:bg-[#0284c7]/10 border-[#0284c7]/20
-                            @elseif($doc->status === 'REJECTED') bg-rose-50/40 dark:bg-rose-950/20 border-rose-200/80 dark:border-rose-900/40
+                            @if($doc->status === 'REJECTED') bg-rose-50/40 dark:bg-rose-950/20 border-rose-200/80 dark:border-rose-900/40
+                            @elseif($docHasFile) bg-emerald-50/35 dark:bg-emerald-950/15 border-emerald-200/80 dark:border-emerald-800/40
                             @else bg-black/[0.02] dark:bg-white/[0.03] border-black/[0.06] dark:border-white/[0.06] @endif">
                             
                             <div>
@@ -27,11 +38,10 @@
                                         {{ $doc->jenis_dokumen }}
                                     </span>
                                     <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold font-mono
-                                        @if($doc->status === 'VERIFIED') bg-emerald-100 dark:bg-emerald-900/40 text-emerald-800 dark:text-emerald-300 border border-emerald-300/60
-                                        @elseif($doc->status === 'UPLOADED') bg-[#0284c7]/15 text-[#0284c7] border border-[#0284c7]/30
-                                        @elseif($doc->status === 'REJECTED') bg-rose-100 dark:bg-rose-900/40 text-rose-800 dark:text-rose-300 border border-rose-300/60
+                                        @if($doc->status === 'REJECTED') bg-rose-100 dark:bg-rose-900/40 text-rose-800 dark:text-rose-300 border border-rose-300/60
+                                        @elseif($docHasFile) bg-emerald-100 dark:bg-emerald-900/40 text-emerald-800 dark:text-emerald-300 border border-emerald-300/60
                                         @else bg-slate-200/80 dark:bg-white/10 text-slate-700 dark:text-slate-400 @endif">
-                                        {{ $doc->status }}
+                                        {{ $docStatusLabel }}
                                     </span>
                                 </div>
 
@@ -82,20 +92,8 @@
                                             </a>
                                         </div>
                                     @else
-                                        <span></span>
+                                        <span class="text-[11px] text-slate-400">Belum diunggah</span>
                                     @endif
-
-                                    @can('document.verify')
-                                        @if($doc->status === 'UPLOADED')
-                                        <form action="{{ route('core.document.verify-document', [$shipment->id, $doc->id]) }}" method="POST">
-                                            @csrf
-                                            <button type="submit" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-[11px] transition-colors flex items-center gap-1 shadow-2xs">
-                                                <i data-lucide="check" class="w-3 h-3"></i>
-                                                <span>Setujui</span>
-                                            </button>
-                                        </form>
-                                        @endif
-                                    @endcan
                                 </div>
                             </div>
                         </div>
@@ -108,15 +106,22 @@
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
                     <div>
                         <h3 class="font-bold text-sm text-slate-900 dark:text-white">Dokumen Perizinan Khusus &amp; Lartas (Bila Ada)</h3>
-                        <p class="text-slate-500 dark:text-slate-400 text-xs mt-0.5">Surat Persetujuan Impor (PI Kemendag), Laporan Surveyor (LS), Sertifikat SNI, atau dokumen karantina.</p>
+                        <p class="text-slate-500 dark:text-slate-400 text-xs mt-0.5">Surat Persetujuan Impor (PI Kemendag), Laporan Surveyor (LS), Sertifikat SNI, atau dokumen karantina. Pengelolaan lengkap per seri barang tersedia di {{ $tabBcLabel }}.</p>
                     </div>
-                    @can('document.create')
-                    <button type="button" onclick="openLazyShowModal('add-item-customs-doc', 'modal-add-item-customs-doc')"
-                            class="btn-apple-filled px-3 py-1.5 text-xs inline-flex items-center gap-1.5">
-                        <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-                        <span>Tambah Dokumen Lartas</span>
-                    </button>
-                    @endcan
+                    <div class="flex items-center gap-2 shrink-0">
+                        <a href="{{ $tabBcEditUrl }}"
+                           class="btn-apple-tinted px-3 py-1.5 text-xs inline-flex items-center gap-1.5">
+                            <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+                            <span>Kelola di {{ $tabBcLabel }}</span>
+                        </a>
+                        @can('document.create')
+                        <button type="button" onclick="openLazyShowModal('add-item-customs-doc', 'modal-add-item-customs-doc')"
+                                class="btn-apple-filled px-3 py-1.5 text-xs inline-flex items-center gap-1.5">
+                            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                            <span>Tambah Dokumen Lartas</span>
+                        </button>
+                        @endcan
+                    </div>
                 </div>
 
                 @if($shipment->itemCustomsDocuments->isNotEmpty())
