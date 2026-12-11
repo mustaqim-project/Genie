@@ -155,7 +155,10 @@ class FinanceController extends Controller implements HasMiddleware
     public function index()
     {
         $invoices = ClientInvoice::with(['client', 'shipment'])->latest()->paginate(10);
-        $totalAr = (float) ClientInvoice::whereNotIn('status', ['PAID', 'VOID', 'CANCELLED'])->sum('total_tagihan_idr');
+        $totalAr = (float) ClientInvoice::whereNotIn('status', ['PAID', 'VOID', 'CANCELLED'])
+            ->where(fn ($q) => $q->whereNull('note_type')->orWhere('note_type', '!=', 'CREDIT_NOTE'))
+            ->selectRaw('COALESCE(SUM(CASE WHEN COALESCE(sisa_tagihan_idr, 0) > 0 THEN sisa_tagihan_idr WHEN COALESCE(paid_amount_idr, 0) <= 0 THEN total_tagihan_idr ELSE 0 END), 0) as total')
+            ->value('total');
         $totalBilling = (float) CeisaDocument::whereNotNull('kode_billing')->sum('total_billing');
         $totalCashBank = (float) \App\Models\CashBankTransaction::sum('amount');
 
@@ -218,10 +221,19 @@ class FinanceController extends Controller implements HasMiddleware
         (clone $query)->orderBy('id')->chunk(250, function ($chunk) use (&$totalRevenue, &$totalRembes, &$totalHpp, &$totalCost) {
             foreach ($chunk as $shipment) {
                 $activeInvs = $shipment->invoices->whereNotIn('status', ['VOID', 'CANCELLED']);
-                // Total Omzet = total tagihan invoice (termasuk Jasa, Trucking, Pelayaran, PPN & Rembes/Talangan)
-                $revenueTotal = (float) $activeInvs->sum('total_tagihan_idr');
-                $rembes = (float) $activeInvs->sum('talangan_pabean_idr');
-                $hpp = (float) $activeInvs->sum('hpp_idr');
+                // Total Omzet = total tagihan invoice (CREDIT_NOTE bersifat pengurang omzet)
+                $revenueTotal = (float) $activeInvs->sum(function ($inv) {
+                    $sign = strtoupper((string) ($inv->note_type ?? 'INVOICE')) === 'CREDIT_NOTE' ? -1 : 1;
+                    return $sign * (float) $inv->total_tagihan_idr;
+                });
+                $rembes = (float) $activeInvs->sum(function ($inv) {
+                    $sign = strtoupper((string) ($inv->note_type ?? 'INVOICE')) === 'CREDIT_NOTE' ? -1 : 1;
+                    return $sign * (float) $inv->talangan_pabean_idr;
+                });
+                $hpp = (float) $activeInvs->sum(function ($inv) {
+                    $sign = strtoupper((string) ($inv->note_type ?? 'INVOICE')) === 'CREDIT_NOTE' ? -1 : 1;
+                    return $sign * (float) $inv->hpp_idr;
+                });
 
                 $paidExpNos = $shipment->expenseRequests->where('status', 'PAID')->pluck('request_no')->filter()->all();
                 $costDo = (float) $shipment->doPaymentRequests
@@ -320,9 +332,18 @@ class FinanceController extends Controller implements HasMiddleware
             $query->orderBy('id')->chunk(250, function ($shipments) use ($handle) {
                 foreach ($shipments as $s) {
                     $activeInvs = $s->invoices->whereNotIn('status', ['VOID', 'CANCELLED']);
-                    $revenue = (float) $activeInvs->sum('total_tagihan_idr');
-                    $rembes = (float) $activeInvs->sum('talangan_pabean_idr');
-                    $hpp = (float) $activeInvs->sum('hpp_idr');
+                    $revenue = (float) $activeInvs->sum(function ($inv) {
+                        $sign = strtoupper((string) ($inv->note_type ?? 'INVOICE')) === 'CREDIT_NOTE' ? -1 : 1;
+                        return $sign * (float) $inv->total_tagihan_idr;
+                    });
+                    $rembes = (float) $activeInvs->sum(function ($inv) {
+                        $sign = strtoupper((string) ($inv->note_type ?? 'INVOICE')) === 'CREDIT_NOTE' ? -1 : 1;
+                        return $sign * (float) $inv->talangan_pabean_idr;
+                    });
+                    $hpp = (float) $activeInvs->sum(function ($inv) {
+                        $sign = strtoupper((string) ($inv->note_type ?? 'INVOICE')) === 'CREDIT_NOTE' ? -1 : 1;
+                        return $sign * (float) $inv->hpp_idr;
+                    });
                     $paidExpNos = $s->expenseRequests->where('status', 'PAID')->pluck('request_no')->filter()->all();
                     $costDo = (float) $s->doPaymentRequests
                         ->where('status', 'PAID')

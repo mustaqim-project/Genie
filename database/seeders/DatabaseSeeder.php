@@ -780,6 +780,8 @@ class DatabaseSeeder extends Seeder
                 'subtotal_idr' => 26350000.00,
                 'ppn_jasa_idr' => 165000.00,
                 'total_tagihan_idr' => 26515000.00,
+                'paid_amount_idr' => 0.00,
+                'sisa_tagihan_idr' => 26515000.00,
                 'status' => 'UNPAID',
                 'catatan_pembayaran' => 'Pembayaran ditransfer ke rekening Mandiri PT Agung Trans Solusindo: 120-00-1122334-5.',
             ]

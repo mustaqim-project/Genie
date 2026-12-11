@@ -28,12 +28,10 @@ class EnterpriseFinanceService
             ->groupBy('journal_lines.account_id');
 
         if ($beforeDate !== null) {
-            $query->where('journal_entries.entry_date', '<', $beforeDate->toDateString());
+            $query->whereDate('journal_entries.entry_date', '<', $beforeDate->toDateString());
         } elseif ($dateFrom !== null && $dateTo !== null) {
-            $query->whereBetween('journal_entries.entry_date', [
-                $dateFrom->toDateString(),
-                $dateTo->toDateString(),
-            ]);
+            $query->whereDate('journal_entries.entry_date', '>=', $dateFrom->toDateString())
+                ->whereDate('journal_entries.entry_date', '<=', $dateTo->toDateString());
         }
 
         return $query->get()->keyBy('account_id');
@@ -117,6 +115,7 @@ class EnterpriseFinanceService
 
         $invoices = ClientInvoice::with('client')
             ->whereNotIn('status', ['PAID', 'VOID', 'CANCELLED'])
+            ->where(fn ($q) => $q->whereNull('note_type')->orWhere('note_type', '!=', 'CREDIT_NOTE'))
             ->get();
 
         $buckets = [
@@ -131,7 +130,9 @@ class EnterpriseFinanceService
         $byClient = [];
 
         foreach ($invoices as $inv) {
-            $amount = max(0.0, (float) ($inv->sisa_tagihan_idr ?? $inv->total_tagihan_idr));
+            $sisa = (float) ($inv->sisa_tagihan_idr ?? 0);
+            $paid = (float) ($inv->paid_amount_idr ?? 0);
+            $amount = $sisa > 0 ? $sisa : ($paid <= 0 ? max(0.0, (float) ($inv->total_tagihan_idr ?? 0)) : 0.0);
             if ($amount <= 0) {
                 continue;
             }
@@ -178,7 +179,7 @@ class EnterpriseFinanceService
         $asOf = ($asOfDate ?? now())->copy()->startOfDay();
 
         $bills = VendorBill::withSum('payments', 'amount')
-            ->whereNotIn('status', ['PAID', 'VOID', 'CANCELLED'])
+            ->whereNotIn('status', ['PAID', 'VOID', 'CANCELLED', 'REJECTED'])
             ->get();
 
         $buckets = [

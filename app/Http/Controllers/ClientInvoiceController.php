@@ -64,13 +64,22 @@ class ClientInvoiceController extends Controller implements HasMiddleware
 
         $invoices = $query->latest()->paginate(10)->withQueryString();
 
+        $activeQuery = fn () => ClientInvoice::whereNotIn('status', ['VOID', 'CANCELLED']);
+        $sumSigned = static function ($items, string $col): float {
+            return (float) $items->sum(function ($inv) use ($col) {
+                $sign = strtoupper((string) ($inv->note_type ?? 'INVOICE')) === 'CREDIT_NOTE' ? -1 : 1;
+                return $sign * (float) ($inv->{$col} ?? 0);
+            });
+        };
+        $activeInvoicesAll = $activeQuery()->get(['status', 'invoice_type', 'note_type', 'total_tagihan_idr']);
+
         $stats = [
             'total' => ClientInvoice::count(),
             'paid' => ClientInvoice::where('status', 'PAID')->count(),
-            'unpaid' => ClientInvoice::where('status', 'UNPAID')->count(),
-            'total_amount' => ClientInvoice::sum('total_tagihan_idr'),
-            'jasa_amount' => ClientInvoice::where('invoice_type', '!=', 'REMBES')->sum('total_tagihan_idr'),
-            'rembes_amount' => ClientInvoice::where('invoice_type', 'REMBES')->sum('total_tagihan_idr'),
+            'unpaid' => ClientInvoice::whereIn('status', ['UNPAID', 'PARTIALLY_PAID'])->count(),
+            'total_amount' => $sumSigned($activeInvoicesAll, 'total_tagihan_idr'),
+            'jasa_amount' => $sumSigned($activeInvoicesAll->where('invoice_type', '!=', 'REMBES'), 'total_tagihan_idr'),
+            'rembes_amount' => $sumSigned($activeInvoicesAll->where('invoice_type', 'REMBES'), 'total_tagihan_idr'),
         ];
 
         return view('finance.invoices_index', compact('invoices', 'stats'));
@@ -418,6 +427,13 @@ class ClientInvoiceController extends Controller implements HasMiddleware
 
         $invoice = ClientInvoice::with(['client', 'shipment'])->findOrFail($id);
 
+        if (in_array($invoice->status, ['VOID', 'CANCELLED'], true)) {
+            $msg = "Invoice {$invoice->invoice_no} berstatus {$invoice->status} dan tidak dapat dibayar.";
+            return $request->expectsJson()
+                ? response()->json(['message' => $msg], 422)
+                : back()->with('error', $msg);
+        }
+
         if ($invoice->status === 'PAID') {
             $msg = "Invoice {$invoice->invoice_no} sudah berstatus LUNAS sebelumnya.";
             return $request->expectsJson()
@@ -464,6 +480,9 @@ class ClientInvoiceController extends Controller implements HasMiddleware
             $alreadyPaid = false;
             DB::transaction(function () use ($id, $account, $request, $keterangan, &$alreadyPaid) {
                 $invoice = ClientInvoice::with(['client', 'shipment'])->lockForUpdate()->findOrFail($id);
+                if (in_array($invoice->status, ['VOID', 'CANCELLED'], true)) {
+                    throw new \DomainException("Invoice {$invoice->invoice_no} berstatus {$invoice->status} dan tidak dapat dibayar.");
+                }
                 if ($invoice->status === 'PAID') {
                     $alreadyPaid = true;
                     return;
@@ -471,10 +490,11 @@ class ClientInvoiceController extends Controller implements HasMiddleware
 
                 $amount = max(0.0, (float) ($invoice->sisa_tagihan_idr > 0
                     ? $invoice->sisa_tagihan_idr
-                    : ((float) $invoice->total_tagihan_idr - (float) $invoice->deposit_deducted_idr)));
+                    : ((float) $invoice->total_tagihan_idr - (float) $invoice->deposit_deducted_idr - (float) ($invoice->paid_amount_idr ?? 0))));
 
                 $invoice->update([
                     'status' => 'PAID',
+                    'paid_amount_idr' => (float) ($invoice->paid_amount_idr ?? 0) + $amount,
                     'sisa_tagihan_idr' => 0,
                     'paid_at' => $request->payment_date,
                     'catatan_pembayaran' => $invoice->catatan_pembayaran ? ($invoice->catatan_pembayaran . ' | ' . $keterangan) : $keterangan,
@@ -829,10 +849,16 @@ class ClientInvoiceController extends Controller implements HasMiddleware
         }
 
         $invoice = ClientInvoice::with(['client', 'shipment'])->findOrFail($id);
-        $remaining = (float) ($invoice->sisa_tagihan_idr ?? $invoice->total_tagihan_idr);
-        $payAmt = min((float) $validated['amount'], max(0.0, $remaining));
-        if ($payAmt <= 0) {
-            return back()->with('info', "Invoice {$invoice->invoice_no} tidak memiliki sisa tagihan.");
+        if (in_array($invoice->status, ['VOID', 'CANCELLED'], true)) {
+            $msg = "Invoice {$invoice->invoice_no} berstatus {$invoice->status} dan tidak dapat menerima pembayaran.";
+            return $request->expectsJson()
+                ? response()->json(['message' => $msg], 422)
+                : back()->with('error', $msg);
+        }
+        if ($invoice->status === 'PAID' || max(0.0, (float) ($invoice->sisa_tagihan_idr ?? $invoice->total_tagihan_idr)) <= 0.0) {
+            return $request->expectsJson()
+                ? response()->json(['message' => "Invoice {$invoice->invoice_no} tidak memiliki sisa tagihan."], 422)
+                : back()->with('info', "Invoice {$invoice->invoice_no} tidak memiliki sisa tagihan.");
         }
 
         $account = !empty($validated['account_id'])
@@ -843,54 +869,70 @@ class ClientInvoiceController extends Controller implements HasMiddleware
             ? $request->file('payment_proof')->store('invoices/payments', 'private')
             : $invoice->proof_file_path;
 
-        DB::transaction(function () use ($invoice, $payAmt, $account, $validated, $proofPath) {
-            $locked = ClientInvoice::lockForUpdate()->findOrFail($invoice->id);
-            $newRemaining = max(0.0, (float) $locked->sisa_tagihan_idr - $payAmt);
-            $newPaid = (float) ($locked->paid_amount_idr ?? 0) + $payAmt;
-            $newStatus = $newRemaining <= 0.01 ? 'PAID' : 'PARTIALLY_PAID';
+        $payAmt = 0.0;
+        try {
+            DB::transaction(function () use ($invoice, $account, $validated, $proofPath, &$payAmt) {
+                $locked = ClientInvoice::lockForUpdate()->findOrFail($invoice->id);
+                if (in_array($locked->status, ['VOID', 'CANCELLED', 'PAID'], true)) {
+                    throw new \DomainException("Invoice {$locked->invoice_no} berstatus {$locked->status} dan tidak dapat menerima pembayaran.");
+                }
+                $remainingLocked = max(0.0, (float) ($locked->sisa_tagihan_idr ?? 0));
+                $payAmt = min((float) $validated['amount'], $remainingLocked);
+                if ($payAmt <= 0.0) {
+                    throw new \DomainException("Invoice {$locked->invoice_no} tidak memiliki sisa tagihan.");
+                }
 
-            $noteLine = 'Bayar Rp ' . number_format($payAmt, 0, ',', '.') . ' tgl ' . $validated['payment_date']
-                . (!empty($validated['notes']) ? " ({$validated['notes']})" : '');
+                $newRemaining = max(0.0, $remainingLocked - $payAmt);
+                $newPaid = (float) ($locked->paid_amount_idr ?? 0) + $payAmt;
+                $newStatus = $newRemaining <= 0.01 ? 'PAID' : 'PARTIALLY_PAID';
 
-            $locked->update([
-                'paid_amount_idr' => $newPaid,
-                'sisa_tagihan_idr' => $newRemaining <= 0.01 ? 0 : $newRemaining,
-                'status' => $newStatus,
-                'paid_at' => $newStatus === 'PAID' ? $validated['payment_date'] : $locked->paid_at,
-                'proof_file_path' => $proofPath,
-                'catatan_pembayaran' => $locked->catatan_pembayaran ? ($locked->catatan_pembayaran . ' | ' . $noteLine) : $noteLine,
-            ]);
+                $noteLine = 'Bayar Rp ' . number_format($payAmt, 0, ',', '.') . ' tgl ' . $validated['payment_date']
+                    . (!empty($validated['notes']) ? " ({$validated['notes']})" : '');
 
-            $cashTrx = null;
-            if ($account) {
-                $cashTrx = CashBankTransaction::create([
-                    'account_id' => $account->id,
-                    'trx_date' => $validated['payment_date'],
-                    'amount' => abs($payAmt),
-                    'description' => "Pembayaran {$newStatus} Invoice {$locked->invoice_no} a/n " . ($locked->client?->name ?? 'Klien'),
-                    'reconciled' => false,
-                    'ref_type' => 'CLIENT_INVOICE_PAYMENT',
-                    'ref_id' => $locked->id,
+                $locked->update([
+                    'paid_amount_idr' => $newPaid,
+                    'sisa_tagihan_idr' => $newRemaining <= 0.01 ? 0 : $newRemaining,
+                    'status' => $newStatus,
+                    'paid_at' => $newStatus === 'PAID' ? $validated['payment_date'] : $locked->paid_at,
+                    'proof_file_path' => $proofPath,
+                    'catatan_pembayaran' => $locked->catatan_pembayaran ? ($locked->catatan_pembayaran . ' | ' . $noteLine) : $noteLine,
                 ]);
-            }
 
-            if ($newStatus === 'PAID' && $locked->shipment) {
-                $locked->shipment->update(['closed_at' => now()]);
-            }
+                $cashTrx = null;
+                if ($account) {
+                    $cashTrx = CashBankTransaction::create([
+                        'account_id' => $account->id,
+                        'trx_date' => $validated['payment_date'],
+                        'amount' => abs($payAmt),
+                        'description' => "Pembayaran {$newStatus} Invoice {$locked->invoice_no} a/n " . ($locked->client?->name ?? 'Klien'),
+                        'reconciled' => false,
+                        'ref_type' => 'CLIENT_INVOICE_PAYMENT',
+                        'ref_id' => $locked->id,
+                    ]);
+                }
 
-            $accSvc = app(AccountingService::class);
-            if ((float) $locked->total_tagihan_idr > 0) {
-                $accSvc->recordClientInvoiceIssued($locked, auth()->id());
-            }
-            $accSvc->recordClientInvoicePayment(
-                $locked,
-                $payAmt,
-                $account,
-                $validated['payment_date'],
-                auth()->id(),
-                $cashTrx?->id ?? ('INV_PAY_' . $locked->id . '_' . uniqid())
-            );
-        });
+                if ($newStatus === 'PAID' && $locked->shipment) {
+                    $locked->shipment->update(['closed_at' => now()]);
+                }
+
+                $accSvc = app(AccountingService::class);
+                if ((float) $locked->total_tagihan_idr > 0) {
+                    $accSvc->recordClientInvoiceIssued($locked, auth()->id());
+                }
+                $accSvc->recordClientInvoicePayment(
+                    $locked,
+                    $payAmt,
+                    $account,
+                    $validated['payment_date'],
+                    auth()->id(),
+                    $cashTrx?->id ?? ('INV_PAY_' . $locked->id . '_' . uniqid())
+                );
+            });
+        } catch (\DomainException $e) {
+            return $request->expectsJson()
+                ? response()->json(['message' => $e->getMessage()], 422)
+                : back()->with('error', $e->getMessage());
+        }
 
         return back()->with('success', 'Pembayaran sebesar Rp ' . number_format($payAmt, 0, ',', '.') . ' berhasil dicatat.');
     }

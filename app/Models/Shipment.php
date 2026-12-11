@@ -57,11 +57,16 @@ class Shipment extends Model
         static::addGlobalScope('client_access', function (\Illuminate\Database\Eloquent\Builder $builder) {
             if (auth()->check()) {
                 $user = auth()->user();
-                // Eksekutif, SuperAdmin, Manager, Tim Operasional Dokumen/DO/Traffic, atau pemilik izin dokumen/rollback bebas melihat semua shipment
+                // Eksekutif, SuperAdmin, Manager, Tim Operasional (Dokumen/DO/Traffic/Finance/Accounting) bebas melihat semua shipment
                 if (
                     $user->isSuperAdmin()
-                    || $user->hasRole(['R-ADM', 'R-OWN', 'R-MGR', 'R-DOC', 'R-DOC-SPV', 'R-DO', 'R-TRF', 'R-SYS'])
-                    || $user->hasAnyPermission(['document.view', 'document.edit', 'document.edit_after_ceisa', 'workflow.rollback_stage'])
+                    || $user->hasRole(['R-ADM', 'R-OWN', 'R-MGR', 'R-DOC', 'R-DOC-SPV', 'R-DO', 'R-TRF', 'R-FIN', 'R-SYS'])
+                    || $user->hasAnyPermission([
+                        'document.view', 'document.edit', 'document.edit_after_ceisa', 'workflow.rollback_stage',
+                        'do.view', 'traffic.view',
+                        'finance.view', 'finance.invoice', 'finance.bill', 'finance.pay', 'finance.manage',
+                        'accounting.view', 'accounting.manage',
+                    ])
                 ) {
                     return;
                 }

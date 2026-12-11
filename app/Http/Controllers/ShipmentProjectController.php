@@ -1429,6 +1429,7 @@ class ShipmentProjectController extends Controller implements HasMiddleware
         $validated = $request->validate([
             'target_stage' => 'required|string',
             'alasan' => 'nullable|string|max:500',
+            'reason' => 'nullable|string|max:500',
             'reopen_ceisa_draft' => 'nullable|boolean',
         ]);
 
@@ -1464,8 +1465,9 @@ class ShipmentProjectController extends Controller implements HasMiddleware
             return back()->with('error', "Pembukaan alur ke tahap sebelum billing ditolak: Proyek telah menerbitkan Billing Kepabeanan (Kode Billing: {$billingCode}). Dokumen pabean terkunci dan tidak dapat diedit atau dikembalikan ke DRAFT. Namun Anda tetap dapat melihat seluruh data proses sebelumnya.");
         }
 
+        $alasan = trim((string) ($validated['alasan'] ?? $validated['reason'] ?? ''));
         $catatanTambahan = "[Buka Proses Sebelumnya: {$allowedStages[$targetStage]}] " 
-            . ($validated['alasan'] ? $validated['alasan'] . " " : "")
+            . ($alasan !== '' ? $alasan . " " : "")
             . "(Oleh: {$user->name} pada " . now()->format('d/m/Y H:i') . ")\n";
 
         // Update tahap shipment

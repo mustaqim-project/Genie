@@ -450,12 +450,38 @@ class VendorBillController extends Controller implements HasMiddleware
             'reason' => 'required|string|max:500',
         ]);
 
+        $today = now()->toDateString();
+        if (\App\Models\AccountingPeriod::isDateLocked($today)) {
+            $msg = "Penolakan tagihan vendor ditolak: Tanggal [{$today}] berada pada periode akuntansi yang telah DIKUNCI.";
+            return $request->expectsJson()
+                ? response()->json(['message' => $msg], 422)
+                : back()->with('error', $msg);
+        }
+
         try {
-            DB::transaction(function () use ($id, $validated) {
+            DB::transaction(function () use ($id, $validated, $today) {
                 $bill = VendorBill::lockForUpdate()->findOrFail($id);
                 Gate::authorize('approve', $bill);
-                if (!in_array($bill->status, ['PENDING', 'APPROVED'], true) || (float) $bill->paid_amount > 0) {
+                $paidTotal = (float) ($bill->paid_amount_idr ?? $bill->paid_amount ?? 0) + (float) $bill->payments()->sum('amount');
+                if (!in_array($bill->status, ['PENDING', 'APPROVED'], true) || $paidTotal > 0.01) {
                     throw new \DomainException("Tagihan vendor berstatus {$bill->status} tidak dapat ditolak.");
+                }
+
+                $entry = \App\Models\JournalEntry::where('source_type', 'VENDOR_BILL')
+                    ->where('source_id', $bill->id)
+                    ->first();
+                if ($entry) {
+                    $alreadyReversed = \App\Models\JournalEntry::where('source_type', 'REVERSAL')
+                        ->where('source_id', $entry->id)
+                        ->exists();
+                    if (!$alreadyReversed) {
+                        app(\App\Services\Accounting\AccountingService::class)->reverseEntry(
+                            $entry,
+                            'Penolakan Tagihan Vendor: ' . $validated['reason'],
+                            $today,
+                            auth()->id()
+                        );
+                    }
                 }
 
                 $bill->update([

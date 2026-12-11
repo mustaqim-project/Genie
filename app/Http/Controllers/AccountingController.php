@@ -147,7 +147,8 @@ class AccountingController extends Controller implements HasMiddleware
         // 3. BUKU BESAR / JURNAL UMUM (GENERAL LEDGER)
         // =========================================================================
         $glQuery = JournalEntry::with(['lines.account', 'postedBy'])
-            ->whereBetween('entry_date', [$dateFrom, $dateTo]);
+            ->whereDate('entry_date', '>=', $dateFrom->toDateString())
+            ->whereDate('entry_date', '<=', $dateTo->toDateString());
 
         if ($request->filled('account_id')) {
             $glQuery->whereHas('lines', fn($q) => $q->where('account_id', $request->account_id));
@@ -174,19 +175,26 @@ class AccountingController extends Controller implements HasMiddleware
         $projectTaxData = \App\Http\Controllers\TaxController::buildProjectTaxReportingData($dateFrom, $dateTo);
         $taxByShipment = $projectTaxData['projectTaxStatusMap'] ?? collect();
 
-        $shipments = Shipment::with(['client', 'ceisaDocument', 'invoices', 'vendorBills'])
+        $shipments = Shipment::with(['client', 'ceisaDocument', 'invoices', 'vendorBills', 'doPaymentRequests', 'expenseRequests'])
             ->latest()
             ->take(20)
             ->get()
             ->map(function ($shipment) use ($taxByShipment) {
-                $inv = $shipment->invoices->first();
-                // Pendapatan Resmi Forwarding (DPP Jasa + Trucking + Handling Pelayaran)
-                $revForwarding = $inv 
-                    ? (float) ($inv->jasa_ppjk_idr + $inv->biaya_trucking_idr + $inv->biaya_pelayaran_idr)
-                    : 0.0;
+                $activeInvs = $shipment->invoices->whereNotIn('status', ['VOID', 'CANCELLED']);
+                // Pendapatan Resmi Forwarding (DPP Jasa + Trucking + Handling Pelayaran; Credit Note mengurangi)
+                $revForwarding = (float) $activeInvs->sum(function ($inv) {
+                    $sign = strtoupper((string) ($inv->note_type ?? 'INVOICE')) === 'CREDIT_NOTE' ? -1 : 1;
+                    return $sign * ((float) $inv->jasa_ppjk_idr + (float) $inv->biaya_trucking_idr + (float) $inv->biaya_pelayaran_idr);
+                });
 
-                // Beban Pokok Langsung (Seluruh tagihan vendor AP)
-                $costDirect = (float) $shipment->vendorBills->sum('amount');
+                // Beban Pokok Langsung (Vendor Bill aktif + DO Payment Finance + Expense dibayar)
+                $costVendor = (float) $shipment->vendorBills->whereIn('status', ['APPROVED', 'PARTIAL', 'PAID'])->sum('amount');
+                $costDo = (float) $shipment->doPaymentRequests
+                    ->where('status', 'PAID')
+                    ->where('payment_option', \App\Models\DoPaymentRequest::OPTION_FINANCE_PAY)
+                    ->sum('amount_idr');
+                $costExpense = (float) $shipment->expenseRequests->where('status', 'PAID')->sum('amount_idr');
+                $costDirect = $costVendor + $costDo + $costExpense;
 
                 $marginIdr = $revForwarding - $costDirect;
                 $marginPct = $revForwarding > 0 ? round(($marginIdr / $revForwarding) * 100, 1) : 0;
@@ -284,7 +292,8 @@ class AccountingController extends Controller implements HasMiddleware
             ]);
 
             JournalEntry::with(['lines.account'])
-                ->whereBetween('entry_date', [$dateFrom, $dateTo])
+                ->whereDate('entry_date', '>=', $dateFrom->toDateString())
+                ->whereDate('entry_date', '<=', $dateTo->toDateString())
                 ->orderBy('entry_date', 'asc')
                 ->orderBy('id', 'asc')
                 ->chunk(500, function ($entries) use ($file) {
@@ -494,11 +503,11 @@ class AccountingController extends Controller implements HasMiddleware
 
             // Hitung akumulasi pendapatan dan beban
             $revenueLines = JournalLine::whereHas('account', fn($q) => $q->where('type', 'REVENUE'))
-                ->whereHas('entry', fn($q) => $q->whereBetween('entry_date', [$startDate, $endDate])->where('source_type', '!=', 'CLOSING_PERIOD'))
+                ->whereHas('entry', fn($q) => $q->whereDate('entry_date', '>=', $startDate->toDateString())->whereDate('entry_date', '<=', $endDate->toDateString())->where('source_type', '!=', 'CLOSING_PERIOD'))
                 ->get();
 
             $expenseLines = JournalLine::whereHas('account', fn($q) => $q->where('type', 'EXPENSE'))
-                ->whereHas('entry', fn($q) => $q->whereBetween('entry_date', [$startDate, $endDate])->where('source_type', '!=', 'CLOSING_PERIOD'))
+                ->whereHas('entry', fn($q) => $q->whereDate('entry_date', '>=', $startDate->toDateString())->whereDate('entry_date', '<=', $endDate->toDateString())->where('source_type', '!=', 'CLOSING_PERIOD'))
                 ->get();
 
             $closingId = (string) \Illuminate\Support\Str::uuid();
