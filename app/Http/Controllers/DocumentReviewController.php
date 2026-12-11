@@ -46,9 +46,10 @@ class DocumentReviewController extends Controller implements HasMiddleware
         $ceisa = $shipment->ceisaDocument;
         $raw = is_array($ceisa?->raw_payload) ? $ceisa->raw_payload : [];
         $taxes = $shipment->estimated_taxes ?? ['kurs' => 15850, 'cif_idr' => 0, 'bea_masuk' => 0, 'ppn' => 0, 'pph' => 0, 'total_billing' => 0];
-        $jlUpper = strtoupper((string) $shipment->jenis_layanan);
-        $isExport = strtoupper((string) $shipment->type) === 'EXPORT' || str_contains($jlUpper, 'EXPORT') || str_contains($jlUpper, 'EKSPORT');
+        $isExport = $shipment->is_export;
         $docKind = $isExport ? 'PEB' : 'PIB';
+
+        $previewData = self::buildWizardAlignedPreviewData($shipment, $ceisa, $raw, $taxes, $isExport);
 
         $sections = [
             [
@@ -57,14 +58,14 @@ class DocumentReviewController extends Controller implements HasMiddleware
                 'title' => "1. Header Pemberitahuan ({$docKind})",
                 'left_title' => 'Identitas Pengajuan',
                 'left_fields' => [
-                    ['label' => 'Nomor Pengajuan (AJU)', 'value' => $ceisa?->nomor_aju ?? $raw['nomorAju'] ?? 'DRAFT-' . $shipment->project_no],
+                    ['label' => 'Nomor Pengajuan (AJU)', 'value' => $previewData['nomor_aju']],
                     ['label' => 'Nomor Proyek GENIE', 'value' => $shipment->project_no ?? '-'],
-                    ['label' => 'Kantor Pabean', 'value' => trim(($ceisa?->kode_kantor ?? '040300') . ' - ' . ($ceisa?->nama_kantor ?? 'KPU Bea dan Cukai Priok'))],
+                    ['label' => 'Kantor Pabean', 'value' => $previewData['header']['kantor_label']],
                     ['label' => 'Jenis Dokumen', 'value' => $isExport ? 'BC 3.0 - Pemberitahuan Ekspor Barang (PEB)' : 'BC 2.0 - Pemberitahuan Impor Barang (PIB)'],
                 ],
                 'right_title' => 'Status & Prosedur',
                 'right_fields' => [
-                    ['label' => 'No. Pendaftaran / Nopen', 'value' => $ceisa?->nomor_daftar ?? ($raw['nomorDaftar'] ?? 'Belum Terdaftar')],
+                    ['label' => 'No. Pendaftaran / Nopen', 'value' => $previewData['nomor_daftar'] !== '-' ? $previewData['nomor_daftar'] : 'Belum Terdaftar'],
                     ['label' => 'Revisi Draft ke', 'value' => 'Rev-' . (int) ($shipment->doc_review_revision ?? 1)],
                     ['label' => 'Status Review', 'value' => $shipment->doc_review_status ?? 'PENDING'],
                     ['label' => 'Status CEISA', 'value' => $ceisa?->status ?? $shipment->status_tahap ?? 'DRAFT'],
@@ -76,14 +77,14 @@ class DocumentReviewController extends Controller implements HasMiddleware
                 'title' => '2. Para Pihak (Importir/Eksportir, Pemasok, PPJK)',
                 'left_title' => ($isExport ? 'Eksportir / Pemilik Barang' : 'Importir / Pemilik Barang'),
                 'left_fields' => [
-                    ['label' => 'Nama Perusahaan', 'value' => $shipment->client?->nama_perusahaan ?? $shipment->client?->name ?? '-'],
-                    ['label' => 'NPWP', 'value' => $shipment->client?->npwp ?? ($raw['entitas'][0]['nomorIdentitas'] ?? '-')],
-                    ['label' => 'Alamat', 'value' => $shipment->client?->alamat ?? ($raw['entitas'][0]['alamatEntitas'] ?? '-')],
+                    ['label' => 'Nama Perusahaan', 'value' => $isExport ? $previewData['entitas']['eksportir_nama'] : $previewData['entitas']['importir_nama']],
+                    ['label' => 'NPWP', 'value' => $isExport ? $previewData['entitas']['eksportir_npwp'] : $previewData['entitas']['importir_npwp']],
+                    ['label' => 'Alamat', 'value' => $isExport ? $previewData['entitas']['eksportir_alamat'] : $previewData['entitas']['importir_alamat']],
                 ],
                 'right_title' => 'Pemasok / Pembeli & PPJK',
                 'right_fields' => [
-                    ['label' => $isExport ? 'Pembeli (Buyer)' : 'Pengirim / Pemasok (Shipper)', 'value' => $raw['supplier_nama'] ?? $raw['buyer_nama'] ?? ($shipment->shippingVendor?->nama_vendor ?? 'Sesuai Commercial Invoice')],
-                    ['label' => 'PPJK Pelaksana', 'value' => 'PT Agung Trans Solusindo'],
+                    ['label' => $isExport ? 'Pembeli (Buyer)' : 'Pengirim / Pemasok (Shipper)', 'value' => $isExport ? $previewData['entitas']['buyer_nama'] : $previewData['entitas']['supplier_nama']],
+                    ['label' => 'PPJK Pelaksana', 'value' => $previewData['entitas']['ppjk_nama'] ?: 'PT AGUNG TRANS SOLUSINDO'],
                     ['label' => 'PIC Klien / Email', 'value' => trim(($shipment->client?->pic_name ?? '-') . ' (' . ($shipment->client?->email ?? '-') . ')')],
                 ],
             ],
@@ -93,34 +94,34 @@ class DocumentReviewController extends Controller implements HasMiddleware
                 'title' => '3. Sarana Pengangkut, Manifest & Kemasan',
                 'left_title' => 'Kapal, Voyage & Dokumen Angkut',
                 'left_fields' => [
-                    ['label' => 'Nama Kapal / Pesawat', 'value' => $shipment->nama_kapal ?? '-'],
-                    ['label' => 'Voyage / Flight No', 'value' => $shipment->voyage_no ?? '-'],
+                    ['label' => 'Nama Kapal / Pesawat', 'value' => $previewData['pengangkut']['nama_sarana_pengangkut'] ?: '-'],
+                    ['label' => 'Voyage / Flight No', 'value' => $previewData['pengangkut']['nomor_voyage'] ?: '-'],
                     ['label' => 'No. B/L atau AWB', 'value' => $shipment->nomor_bl_awb ?? '-'],
-                    ['label' => 'Tanggal B/L / ETA', 'value' => ($shipment->tgl_bl_awb?->format('d/m/Y') ?? '-') . ' / ETA: ' . ($shipment->eta_date?->format('d/m/Y') ?? '-')],
+                    ['label' => 'Tanggal B/L / ETA', 'value' => ($shipment->tgl_bl_awb?->format('d/m/Y') ?? '-') . ' / ' . ($isExport ? 'ETD: ' . ($previewData['pengangkut']['tanggal_ekspor'] ?: '-') : 'ETA: ' . ($previewData['pengangkut']['tanggal_tiba'] ?: '-'))],
                 ],
                 'right_title' => 'Pelabuhan, Kontainer & Manifest',
                 'right_fields' => [
-                    ['label' => 'Pelabuhan Muat -> Bongkar', 'value' => ($shipment->pelabuhan_muat ?? '-') . ' -> ' . ($shipment->pelabuhan_bongkar ?? '-')],
-                    ['label' => 'No. Kontainer', 'value' => $shipment->nomor_kontainer ?? ($shipment->total_kontainer ? $shipment->total_kontainer . ' Kontainer' : '-')],
-                    ['label' => 'Total Kemasan', 'value' => number_format((int) ($shipment->total_kemasan ?? 0)) . ' ' . ($shipment->jenis_kemasan ?? 'PKG')],
-                    ['label' => 'TPS / Gudang Timbun', 'value' => $shipment->tps_location ?? '-'],
+                    ['label' => 'Pelabuhan Muat -> Tujuan', 'value' => ($previewData['pengangkut']['pelabuhan_muat'] ?: '-') . ' -> ' . ($previewData['pengangkut']['pelabuhan_bongkar'] ?: '-')],
+                    ['label' => 'Kontainer', 'value' => count($previewData['kontainer']) > 0 ? count($previewData['kontainer']) . ' Kontainer' : '-'],
+                    ['label' => 'Total Kemasan', 'value' => number_format((int) collect($previewData['kemasan'])->sum('jumlah')) . ' ' . ($previewData['kemasan'][0]['jenis'] ?? 'PKG')],
+                    ['label' => 'TPS / Gudang Timbun', 'value' => $previewData['pengangkut']['kode_tps'] ?: '-'],
                 ],
             ],
             [
                 'key' => 'valuation',
                 'order' => 4,
                 'title' => '4. Nilai Pabean, Kurs & Berat Total',
-                'left_title' => 'Valuta, Kurs NDBM & Nilai FOB',
+                'left_title' => 'Valuta, Kurs NDPBM & Nilai FOB',
                 'left_fields' => [
-                    ['label' => 'Kode Valuta', 'value' => $shipment->kode_valuta ?? $ceisa?->kode_valuta ?? 'USD'],
-                    ['label' => 'Kurs NDBM', 'value' => 'Rp ' . number_format((float) ($shipment->ndbm_kurs ?? $taxes['kurs'] ?? 15850), 2, ',', '.')],
-                    ['label' => 'Total Nilai Valuta', 'value' => number_format((float) ($shipment->total_nilai_valuta ?? $ceisa?->total_nilai ?? 0), 2, ',', '.')],
+                    ['label' => 'Kode Valuta', 'value' => $previewData['transaksi']['kode_valuta']],
+                    ['label' => 'Kurs NDPBM', 'value' => 'Rp ' . number_format((float) $previewData['transaksi']['ndbm_kurs'], 2, ',', '.')],
+                    ['label' => 'Total Nilai FOB', 'value' => number_format((float) $previewData['transaksi']['fob'], 2, ',', '.')],
                 ],
-                'right_title' => 'CIF Rupiah, Bruto & Netto',
+                'right_title' => 'Nilai Rupiah, Bruto & Netto',
                 'right_fields' => [
-                    ['label' => 'Nilai CIF (IDR)', 'value' => 'Rp ' . number_format((float) ($taxes['cif_idr'] ?? $shipment->total_nilai_idr ?? 0), 0, ',', '.')],
-                    ['label' => 'Berat Kotor (Bruto)', 'value' => number_format((float) ($shipment->total_bruto ?? 0), 2, ',', '.') . ' Kg'],
-                    ['label' => 'Berat Bersih (Netto)', 'value' => number_format((float) ($shipment->total_netto ?? 0), 2, ',', '.') . ' Kg'],
+                    ['label' => $isExport ? 'Total FOB (IDR)' : 'Nilai Pabean CIF (IDR)', 'value' => 'Rp ' . number_format((float) ($isExport ? $previewData['transaksi']['fob_idr'] : $previewData['transaksi']['cif_idr']), 0, ',', '.')],
+                    ['label' => 'Berat Kotor (Bruto)', 'value' => number_format((float) $previewData['transaksi']['bruto'], 2, ',', '.') . ' Kg'],
+                    ['label' => 'Berat Bersih (Netto)', 'value' => number_format((float) $previewData['transaksi']['netto'], 2, ',', '.') . ' Kg'],
                 ],
             ],
         ];
@@ -133,39 +134,36 @@ class DocumentReviewController extends Controller implements HasMiddleware
 
         $mainChecklistItems = $isExport
             ? [
-                ['key' => 'kantor_jenis', 'label' => 'Kantor pabean & nomor aju PEB', 'section' => 'header', 'side' => 'right', 'item_id' => '', 'margin' => 'right'],
-                ['key' => 'eksportir', 'label' => 'Eksportir (1)', 'section' => 'parties', 'side' => 'left', 'item_id' => '', 'margin' => 'left'],
-                ['key' => 'ppjk', 'label' => 'PPJK ekspor (2)', 'section' => 'parties', 'side' => 'left', 'item_id' => '', 'margin' => 'left'],
-                ['key' => 'pembeli', 'label' => 'Pembeli luar negeri (3)', 'section' => 'parties', 'side' => 'right', 'item_id' => '', 'margin' => 'right'],
-                ['key' => 'pengangkutan', 'label' => 'Sarana pengangkut & pelabuhan (4–5)', 'section' => 'transport', 'side' => 'right', 'item_id' => '', 'margin' => 'right'],
-                ['key' => 'nilai', 'label' => 'Valuta, kurs & nilai FOB (D)', 'section' => 'valuation', 'side' => 'right', 'item_id' => '', 'margin' => 'right'],
-                ['key' => 'pungutan', 'label' => 'Pungutan & pernyataan (F)', 'section' => 'summary', 'side' => 'left', 'item_id' => '', 'margin' => 'left'],
+                ['key' => 'kantor_jenis', 'label' => 'Header, Skema & Jenis Ekspor', 'section' => 'header', 'side' => 'right', 'item_id' => '', 'margin' => 'right'],
+                ['key' => 'eksportir', 'label' => '1. Eksportir & 3. Pemilik', 'section' => 'parties', 'side' => 'left', 'item_id' => '', 'margin' => 'left'],
+                ['key' => 'pembeli', 'label' => '2. Penerima / Buyer & 4. PPJK', 'section' => 'parties', 'side' => 'right', 'item_id' => '', 'margin' => 'right'],
+                ['key' => 'pengangkutan', 'label' => 'B. Pengangkutan, Pelabuhan & PKB', 'section' => 'transport', 'side' => 'right', 'item_id' => '', 'margin' => 'right'],
+                ['key' => 'dokumen_pelengkap', 'label' => 'C. Dokumen Pelengkap Ekspor', 'section' => 'transport', 'side' => 'left', 'item_id' => '', 'margin' => 'left'],
+                ['key' => 'nilai', 'label' => 'D. Transaksi Ekspor & Bank DHE', 'section' => 'valuation', 'side' => 'right', 'item_id' => '', 'margin' => 'right'],
+                ['key' => 'kemasan_berat', 'label' => 'Kemasan & Peti Kemas', 'section' => 'transport', 'side' => 'left', 'item_id' => '', 'margin' => 'left'],
+                ['key' => 'pungutan', 'label' => 'F. Pernyataan & Bea Keluar', 'section' => 'summary', 'side' => 'left', 'item_id' => '', 'margin' => 'left'],
             ]
             : [
-                ['key' => 'kantor_jenis', 'label' => 'Kantor pabean & jenis PIB', 'section' => 'header', 'side' => 'right', 'item_id' => '', 'margin' => 'right'],
-                ['key' => 'pengirim', 'label' => 'Pengirim (1)', 'section' => 'parties', 'side' => 'left', 'item_id' => '', 'margin' => 'left'],
-                ['key' => 'penjual', 'label' => 'Penjual (1a)', 'section' => 'parties', 'side' => 'left', 'item_id' => '', 'margin' => 'left'],
-                ['key' => 'importir', 'label' => 'Importir (2–4)', 'section' => 'parties', 'side' => 'left', 'item_id' => '', 'margin' => 'left'],
-                ['key' => 'pemilik', 'label' => 'Pemilik barang (2a–4a)', 'section' => 'parties', 'side' => 'left', 'item_id' => '', 'margin' => 'left'],
-                ['key' => 'ppjk', 'label' => 'PPJK (6–8)', 'section' => 'parties', 'side' => 'left', 'item_id' => '', 'margin' => 'left'],
-                ['key' => 'pengangkutan', 'label' => 'Pengangkutan & pelabuhan (9–14)', 'section' => 'transport', 'side' => 'right', 'item_id' => '', 'margin' => 'right'],
-                ['key' => 'dokumen_pelengkap', 'label' => 'Invoice, B/L, BC 1.1 (15–18)', 'section' => 'transport', 'side' => 'right', 'item_id' => '', 'margin' => 'right'],
-                ['key' => 'fasilitas', 'label' => 'Fasilitas & persyaratan (19)', 'section' => 'transport', 'side' => 'right', 'item_id' => '', 'margin' => 'right'],
-                ['key' => 'tps', 'label' => 'Tempat penimbunan (20)', 'section' => 'transport', 'side' => 'right', 'item_id' => '', 'margin' => 'right'],
-                ['key' => 'nilai', 'label' => 'Valuta, NDPBM & nilai (21–26)', 'section' => 'valuation', 'side' => 'right', 'item_id' => '', 'margin' => 'right'],
-                ['key' => 'kemasan_berat', 'label' => 'Peti kemas, kemasan & berat (27–30)', 'section' => 'transport', 'side' => 'left', 'item_id' => '', 'margin' => 'left'],
-                ['key' => 'pungutan', 'label' => 'Pungutan (37–44)', 'section' => 'summary', 'side' => 'left', 'item_id' => '', 'margin' => 'left'],
+                ['key' => 'kantor_jenis', 'label' => 'Header, Skema & Kantor Pabean', 'section' => 'header', 'side' => 'right', 'item_id' => '', 'margin' => 'right'],
+                ['key' => 'pengirim', 'label' => '1. Pengirim & 2. Penjual', 'section' => 'parties', 'side' => 'left', 'item_id' => '', 'margin' => 'left'],
+                ['key' => 'importir', 'label' => '3. Importir, 4. Pemilik & 5. PPJK', 'section' => 'parties', 'side' => 'left', 'item_id' => '', 'margin' => 'left'],
+                ['key' => 'pengangkutan', 'label' => 'Pengangkutan, BC 1.1 & Pelabuhan', 'section' => 'transport', 'side' => 'right', 'item_id' => '', 'margin' => 'right'],
+                ['key' => 'dokumen_pelengkap', 'label' => 'Dokumen Pelengkap Pabean', 'section' => 'transport', 'side' => 'left', 'item_id' => '', 'margin' => 'left'],
+                ['key' => 'nilai', 'label' => 'Nilai Pabean, Valuta & Berat', 'section' => 'valuation', 'side' => 'right', 'item_id' => '', 'margin' => 'right'],
+                ['key' => 'kemasan_berat', 'label' => 'Kemasan & Peti Kemas', 'section' => 'transport', 'side' => 'left', 'item_id' => '', 'margin' => 'left'],
+                ['key' => 'pungutan', 'label' => 'Data Pungutan (BM & PDRI)', 'section' => 'summary', 'side' => 'left', 'item_id' => '', 'margin' => 'left'],
+                ['key' => 'pernyataan', 'label' => 'E. Pernyataan & Pengesahan', 'section' => 'summary', 'side' => 'right', 'item_id' => '', 'margin' => 'right'],
             ];
 
         $itemChecklist = [];
-        foreach ($shipment->items as $idx => $item) {
-            $itemTitle = Str::limit(trim((string) ($item->uraian_barang ?: $item->kode_hs)), 24);
+        foreach ($previewData['barang'] as $idx => $bRow) {
+            $itemTitle = Str::limit(trim((string) ($bRow['uraian'] ?: $bRow['hs_code'])), 24);
             $itemChecklist[] = [
-                'key' => 'item_' . $item->id,
+                'key' => $bRow['checklist_key'],
                 'label' => 'Barang ' . ($idx + 1) . ($itemTitle !== '' ? ' - ' . $itemTitle : ''),
                 'section' => 'items',
                 'side' => 'right',
-                'item_id' => (string) $item->id,
+                'item_id' => (string) ($bRow['shipment_item_id'] ?? ''),
                 'margin' => 'right',
             ];
         }
@@ -183,7 +181,7 @@ class DocumentReviewController extends Controller implements HasMiddleware
 
         $checklistGroups = [
             ['group' => 'HALAMAN 1 - DATA UTAMA', 'items' => $mainChecklistItems],
-            ['group' => 'BARANG (' . $shipment->items->count() . ' POS)', 'items' => $itemChecklist],
+            ['group' => 'BARANG (' . count($previewData['barang']) . ' POS)', 'items' => $itemChecklist],
             ['group' => 'LAMPIRAN', 'items' => $attachmentChecklist],
         ];
 
@@ -195,6 +193,631 @@ class DocumentReviewController extends Controller implements HasMiddleware
             'commentsBySlot' => $commentsBySlot,
             'checklistGroups' => $checklistGroups,
             'checklistState' => is_array($shipment->doc_review_checklist) ? $shipment->doc_review_checklist : [],
+            'previewData' => $previewData,
+        ];
+    }
+
+    /**
+     * Normalisasi data PIB (BC 2.0) / PEB (BC 3.0) agar 100% selaras dengan
+     * tampilan & state wizard pada /bc-20/{id}/edit dan /bc-30/{id}/edit.
+     */
+    protected static function buildWizardAlignedPreviewData(
+        Shipment $shipment,
+        ?\App\Models\CeisaDocument $ceisa,
+        array $raw,
+        array $taxes,
+        bool $isExport
+    ): array {
+        $header = is_array($raw['header'] ?? null) ? $raw['header'] : [];
+        $entitasByKode = collect($raw['entitas'] ?? [])->keyBy('kodeEntitas');
+        $angkut = is_array($raw['pengangkut'][0] ?? null) ? $raw['pengangkut'][0] : [];
+        $kesiapan = is_array($raw['kesiapanBarang'][0] ?? null) ? $raw['kesiapanBarang'][0] : [];
+        $bankDevisa = is_array($raw['bankDevisa'][0] ?? null) ? $raw['bankDevisa'][0] : [];
+        $client = $shipment->client;
+        $company = \App\Support\CompanyProfile::get();
+
+        // Reference lookup maps matching BC20Controller & BC30Controller
+        $kantorList = \App\Models\CeisaReference::options('kantor_pabean') ?: config('ceisa.kantor_pabean', []);
+        $pelabuhanLabels = \App\Models\CeisaReference::labeledOptions('pelabuhan', [
+            'IDTPP' => 'IDTPP - Tanjung Priok, Jakarta (Sea)',
+            'IDJKT' => 'IDJKT - Jakarta, Indonesia',
+            'IDSUB' => 'IDSUB - Tanjung Perak, Surabaya',
+            'IDSRG' => 'IDSRG - Tanjung Emas, Semarang',
+            'IDBLW' => 'IDBLW - Belawan, Medan',
+            'IDCGK' => 'IDCGK - Bandara Soekarno-Hatta',
+            'CNSHA' => 'CNSHA - Shanghai, China',
+            'CNNGB' => 'CNNGB - Ningbo, China',
+            'CNYTN' => 'CNYTN - Yantian (Shenzhen), China',
+            'CNCAN' => 'CNCAN - Guangzhou, China',
+            'SGSIN' => 'SGSIN - Singapore',
+            'MYPKG' => 'MYPKG - Port Klang, Malaysia',
+            'HKHKG' => 'HKHKG - Hong Kong',
+        ]);
+        $pibJenisLabels = \App\Models\CeisaReference::labeledOptions('pib_jenis', ['1' => '1 - BIASA', '2' => '2 - BERKALA']);
+        $jenisImporLabels = \App\Models\CeisaReference::labeledOptions('jenis_impor', [
+            '1' => '1 - UNTUK DIPAKAI',
+            '2' => '2 - SEMENTARA',
+            '5' => '5 - PELAYANAN SEGERA',
+            '6' => '6 - VOORUITSLAG',
+            '9' => '9 - GABUNGAN',
+        ]);
+        $caraBayarImpLabels = \App\Models\CeisaReference::labeledOptions('cara_bayar', [
+            '1' => '1 - BIASA/TUNAI',
+            '2' => '2 - BERKALA',
+            '3' => '3 - DENGAN JAMINAN',
+            '9' => '9 - LAINNYA',
+        ]);
+        $jenisEksporLabels = \App\Models\CeisaReference::labeledOptions('jenis_ekspor', [
+            '1' => '1 - Ekspor Biasa',
+            '2' => '2 - Ekspor Terikat Fasilitas (KITE/KB)',
+            '3' => '3 - Ekspor Kembali (Re-Ekspor)',
+            '4' => '4 - Ekspor Komoditas Khusus',
+        ]);
+        $kategoriEksporLabels = \App\Models\CeisaReference::labeledOptions('kategori_ekspor', [
+            '1' => '1 - Umum (General Cargo)',
+            '2' => '2 - Barang Curah (Bulk Cargo)',
+            '3' => '3 - Minyak & Gas (Oil & Gas)',
+            '4' => '4 - Hasil Perikanan & Pertanian',
+        ]);
+        $caraDagangLabels = \App\Models\CeisaReference::labeledOptions('cara_dagang', [
+            '1' => '1 - Biasa / Normal',
+            '2' => '2 - Imbal Dagang (Barter/Counter Trade)',
+            '3' => '3 - Konsinyasi (Consignment)',
+            '4' => '4 - Maklon / Subkontrak (Toll Manufacturing)',
+            '9' => '9 - Lainnya',
+        ]);
+        $caraBayarExpLabels = [
+            '1' => '1 - Pembayaran Kemudian (Open Account)',
+            '2' => '2 - Letter of Credit (L/C)',
+            '3' => '3 - Pembayaran Dimuka (Advance Payment)',
+            '4' => '4 - Collection / Dokumen Penagihan',
+            '9' => '9 - Lainnya',
+        ];
+        $caraAngkutLabels = \App\Models\CeisaReference::labeledOptions('cara_angkut', [
+            '1' => '1 - LAUT',
+            '2' => '2 - KERETA API',
+            '3' => '3 - DARAT',
+            '4' => '4 - UDARA',
+            '5' => '5 - POS',
+            '6' => '6 - MULTIMODA',
+            '7' => '7 - INSTALASI / PIPA',
+            '8' => '8 - PERAIRAN',
+            '9' => '9 - LAINNYA',
+        ]);
+        $fasilitasTarifLabels = \App\Models\CeisaReference::options('fasilitas_tarif') ?: [
+            '1' => 'Dibayar',
+            '2' => 'Ditanggung Pem.',
+            '4' => 'Ditunda',
+            '5' => 'Tidak Dipungut',
+            '6' => 'Dibebaskan',
+            '7' => 'Sudah Dilunasi',
+        ];
+        $docNameMap = array_map('strtoupper', \App\Models\CeisaReference::dokumenNameMap());
+
+        $nomorAju = $ceisa?->nomor_aju ?: ($raw['nomorAju'] ?? 'DRAFT-' . $shipment->project_no);
+        $nomorDaftar = $ceisa?->nomor_daftar ?: ($raw['nomorDaftar'] ?? '-');
+        $tanggalDaftar = $ceisa?->tanggal_daftar
+            ? $ceisa->tanggal_daftar->format('d-m-Y')
+            : (!empty($raw['tanggalDaftar']) && strtotime((string) $raw['tanggalDaftar']) ? date('d-m-Y', strtotime((string) $raw['tanggalDaftar'])) : '-');
+
+        $kodeKantor = (string) ($ceisa?->kode_kantor ?: ($raw['kodeKantor'] ?? '040300'));
+        $namaKantor = (string) ($kantorList[$kodeKantor] ?? ($ceisa?->nama_kantor ?: 'KPU BEA DAN CUKAI TIPE A TANJUNG PRIOK'));
+        $kantorLabel = $kodeKantor . ' - ' . strtoupper($namaKantor);
+
+        // Header & Skema Aktif (identik dengan bc20 & bc30 _pdf_editable_preview)
+        $kodeJenisProsedur = (string) ($raw['kodeJenisProsedur'] ?? '1');
+        $kodeJenisImpor = (string) ($raw['kodeJenisImpor'] ?? '1');
+        $kodeCaraBayar = (string) ($raw['kodeCaraBayar'] ?? '1');
+        $kodeTutupPu = (string) ($raw['kodeTutupPu'] ?? '11');
+        $kodeJenisNilai = (string) ($raw['kodeJenisNilai'] ?? ($isExport ? '' : 'NTR'));
+        $flagVd = (string) ($raw['flagVd'] ?? 'T');
+
+        $kodeJenisEkspor = (string) ($raw['kodeJenisEkspor'] ?? '1');
+        $kodeKategoriEkspor = (string) ($raw['kodeKategoriEkspor'] ?? '1');
+        $kodeCaraDagang = (string) ($raw['kodeCaraDagang'] ?? '1');
+        $flagCurah = (string) ($raw['flagCurah'] ?? '2');
+        $flagMigas = (string) ($raw['flagMigas'] ?? '2');
+        $flagBarkir = (string) ($raw['flagBarkir'] ?? 'T');
+        $detectedSchemaLabel = trim((string) ($raw['detectedSchemaLabel'] ?? ''));
+
+        if ($isExport) {
+            $skemaSummary = (['1' => 'Ekspor Biasa', '2' => 'Terikat (KITE/KB)', '3' => 'Re-Ekspor', '4' => 'Komoditas Khusus'][$kodeJenisEkspor] ?? 'Ekspor Biasa')
+                . ' • Kategori: ' . (['1' => 'Umum', '2' => 'Curah/BK', '3' => 'Migas', '4' => 'Perikanan/Pertanian'][$kodeKategoriEkspor] ?? 'Umum')
+                . ($flagCurah === '1' ? ' • Curah' : '')
+                . ($flagMigas === '1' ? ' • Migas' : '')
+                . ($flagBarkir === 'Y' ? ' • Barang Kiriman' : '');
+        } else {
+            $skemaSummary = (['1' => 'Biasa', '2' => 'Berkala'][$kodeJenisProsedur] ?? 'Biasa')
+                . ' • ' . (['1' => 'Untuk Dipakai', '2' => 'Impor Sementara', '5' => 'Pelayanan Segera', '6' => 'Vooruitslag', '9' => 'Gabungan'][$kodeJenisImpor] ?? 'Untuk Dipakai')
+                . ' • ' . (['11' => 'BC 1.1', '12' => 'BC 1.2', '14' => 'BC 1.4'][$kodeTutupPu] ?? 'BC 1.1')
+                . ' • Nilai ' . ($kodeJenisNilai ?: 'NTR');
+        }
+
+        // Entitas
+        $eImp = $entitasByKode->get('1', []);
+        $eEksp = $entitasByKode->get('2', []);
+        $ePpjk = $entitasByKode->get('4', []);
+        $eBuyer = $entitasByKode->get('6', $entitasByKode->get('8', []));
+        $ePemilik = $entitasByKode->get('7', []);
+        $ePengirim = $entitasByKode->get('9', []);
+        $ePenjual = $entitasByKode->get('10', []);
+
+        $localNama = (string) ($client?->nama_perusahaan ?? $client?->name ?? ($ceisa?->nama_perusahaan_lokal ?: '-'));
+        $localNpwp = (string) ($client?->npwp ?? ($ceisa?->npwp_perusahaan_lokal ?: '-'));
+        $localNib = (string) ($client?->nib ?? '-');
+        $localAlamat = (string) ($client?->alamat ?? $client?->address ?? '-');
+
+        $entitas = [
+            'supplier_nama' => (string) ($ePengirim['namaEntitas'] ?? ($ceisa?->nama_mitra_luar_negeri ?: ($shipment->shippingVendor?->name ?? '-'))),
+            'supplier_negara' => strtoupper((string) ($ePengirim['kodeNegara'] ?? ($ceisa?->negara_mitra_luar_negeri ?: '-'))),
+            'supplier_alamat' => (string) ($ePengirim['alamatEntitas'] ?? '-'),
+            'seller_nama' => (string) ($ePenjual['namaEntitas'] ?? ($ePengirim['namaEntitas'] ?? ($ceisa?->nama_mitra_luar_negeri ?: '-'))),
+            'seller_negara' => strtoupper((string) ($ePenjual['kodeNegara'] ?? ($ePengirim['kodeNegara'] ?? ($ceisa?->negara_mitra_luar_negeri ?: '-')))),
+            'seller_alamat' => (string) ($ePenjual['alamatEntitas'] ?? ($ePengirim['alamatEntitas'] ?? '-')),
+            'importir_npwp' => (string) ($eImp['nomorIdentitas'] ?? $localNpwp),
+            'importir_nib' => (string) ($eImp['nibEntitas'] ?? $localNib),
+            'importir_nama' => (string) ($eImp['namaEntitas'] ?? $localNama),
+            'importir_alamat' => (string) ($eImp['alamatEntitas'] ?? $localAlamat),
+            'eksportir_npwp' => (string) ($eEksp['nomorIdentitas'] ?? $localNpwp),
+            'eksportir_nib' => (string) ($eEksp['nibEntitas'] ?? $localNib),
+            'eksportir_nama' => (string) ($eEksp['namaEntitas'] ?? $localNama),
+            'eksportir_alamat' => (string) ($eEksp['alamatEntitas'] ?? $localAlamat),
+            'buyer_nama' => (string) ($eBuyer['namaEntitas'] ?? ($raw['buyer_nama'] ?? ($ceisa?->nama_mitra_luar_negeri ?: '-'))),
+            'buyer_negara' => strtoupper((string) ($eBuyer['kodeNegara'] ?? ($raw['kodeNegaraTujuan'] ?? ($ceisa?->negara_mitra_luar_negeri ?: '-')))),
+            'buyer_alamat' => (string) ($eBuyer['alamatEntitas'] ?? ($raw['buyer_alamat'] ?? '-')),
+            'pemilik_npwp' => (string) ($ePemilik['nomorIdentitas'] ?? ($isExport ? ($eEksp['nomorIdentitas'] ?? $localNpwp) : ($eImp['nomorIdentitas'] ?? $localNpwp))),
+            'pemilik_nama' => (string) ($ePemilik['namaEntitas'] ?? ($isExport ? ($eEksp['namaEntitas'] ?? $localNama) : ($eImp['namaEntitas'] ?? $localNama))),
+            'pemilik_alamat' => (string) ($ePemilik['alamatEntitas'] ?? ($isExport ? ($eEksp['alamatEntitas'] ?? $localAlamat) : ($eImp['alamatEntitas'] ?? $localAlamat))),
+            'ppjk_npwp' => (string) ($ePpjk['nomorIdentitas'] ?? ($company['npwp'] ?? config('ceisa.company.npwp', '-'))),
+            'ppjk_nama' => (string) ($ePpjk['namaEntitas'] ?? ($company['name'] ?? config('ceisa.company.name', 'PT AGUNG TRANS SOLUSINDO'))),
+            'ppjk_alamat' => (string) ($ePpjk['alamatEntitas'] ?? ($company['address'] ?? config('ceisa.company.address', '-'))),
+        ];
+
+        // Pengangkutan & PKB
+        $caraAngkutKode = (string) ($angkut['kodeCaraAngkut'] ?? ($raw['kodeJenisPengangkutan'] ?? ($shipment->is_air_freight ? '4' : '1')));
+        $polCode = strtoupper((string) ($raw['kodePelMuat'] ?? ($header['kodePelMuat'] ?? ($shipment->pelabuhan_muat ?: ''))));
+        $pelTransitCode = strtoupper((string) ($raw['kodePelTransit'] ?? ''));
+        $pelEksporCode = strtoupper((string) ($raw['kodePelEkspor'] ?? ($header['kodePelEkspor'] ?? $polCode)));
+        $podCode = strtoupper((string) ($raw['kodePelTujuan'] ?? ($raw['kodePelBongkar'] ?? ($header['kodePelBongkar'] ?? ($shipment->pelabuhan_bongkar ?: '')))));
+
+        $pengangkut = [
+            'cara_angkut' => $caraAngkutKode,
+            'cara_angkut_label' => $caraAngkutLabels[$caraAngkutKode] ?? ($caraAngkutKode . ' - LAUT'),
+            'nama_sarana_pengangkut' => (string) ($angkut['namaPengangkut'] ?? ($angkut['namaSaranaPengangkut'] ?? ($shipment->nama_kapal ?: '-'))),
+            'nomor_voyage' => (string) ($angkut['nomorPengangkut'] ?? ($angkut['nomorVoyageFlight'] ?? ($shipment->voyage_no ?: '-'))),
+            'bendera_kapal' => strtoupper((string) ($angkut['kodeBendera'] ?? '-')),
+            'tanggal_tiba' => $ceisa?->tanggal_tiba?->format('d/m/Y')
+                ?? (!empty($raw['tanggalTiba']) && strtotime((string) $raw['tanggalTiba']) ? date('d/m/Y', strtotime((string) $raw['tanggalTiba'])) : ($shipment->eta_date?->format('d/m/Y') ?? '-')),
+            'tanggal_ekspor' => !empty($raw['tanggalEkspor']) && strtotime((string) $raw['tanggalEkspor'])
+                ? date('d/m/Y', strtotime((string) $raw['tanggalEkspor']))
+                : ($shipment->etd_date?->format('d/m/Y') ?? '-'),
+            'pelabuhan_muat' => $polCode,
+            'pelabuhan_muat_label' => $polCode !== '' ? ($pelabuhanLabels[$polCode] ?? $polCode) : '-',
+            'pelabuhan_transit' => $pelTransitCode,
+            'pelabuhan_transit_label' => $pelTransitCode !== '' ? ($pelabuhanLabels[$pelTransitCode] ?? $pelTransitCode) : 'Tanpa Transit',
+            'pelabuhan_ekspor' => $pelEksporCode,
+            'pelabuhan_ekspor_label' => $pelEksporCode !== '' ? ($pelabuhanLabels[$pelEksporCode] ?? $pelEksporCode) : '-',
+            'pelabuhan_bongkar' => $podCode,
+            'pelabuhan_bongkar_label' => $podCode !== '' ? ($pelabuhanLabels[$podCode] ?? $podCode) : '-',
+            'kode_tutup_pu' => $kodeTutupPu,
+            'tutup_pu_label' => ['11' => 'BC 1.1', '12' => 'BC 1.2', '14' => 'BC 1.4'][$kodeTutupPu] ?? ('BC ' . $kodeTutupPu),
+            'nomor_bc11' => (string) ($ceisa?->nomor_bc11 ?: ($raw['nomorBc11'] ?? '-')),
+            'tanggal_bc11' => $ceisa?->tanggal_bc11?->format('d/m/Y')
+                ?? (!empty($raw['tanggalBc11']) && strtotime((string) $raw['tanggalBc11']) ? date('d/m/Y', strtotime((string) $raw['tanggalBc11'])) : '-'),
+            'pos_bc11' => (string) ($ceisa?->pos_bc11 ?: ($raw['posBc11'] ?? '-')),
+            'subpos_bc11' => (string) ($ceisa?->subpos_bc11 ?: ($raw['subposBc11'] ?? '-')),
+            'kode_tps' => strtoupper((string) ($ceisa?->kode_tps ?: ($raw['kodeTps'] ?? ($shipment->tps_location ?: '-')))),
+        ];
+
+        $kesiapanData = [
+            'lokasi_siap_periksa' => (string) ($kesiapan['lokasiSiapPeriksa'] ?? ($ceisa?->lokasi_siap_periksa ?: '-')),
+            'tanggal_periksa' => !empty($kesiapan['tanggalPkb']) && strtotime((string) $kesiapan['tanggalPkb'])
+                ? date('d/m/Y', strtotime((string) $kesiapan['tanggalPkb']))
+                : ($ceisa?->tanggal_periksa?->format('d/m/Y') ?? '-'),
+            'pic_pembuat' => (string) ($kesiapan['namaPic'] ?? ($ceisa?->pic_pembuat ?: '-')),
+            'telepon_pembuat' => (string) ($kesiapan['nomorTelpPic'] ?? ($ceisa?->telepon_pembuat ?: '-')),
+        ];
+
+        // Dokumen Pelengkap (identik dengan w.dokumen di wizard + fallback shipment docs)
+        $dokumenRows = [];
+        $rawDocs = is_array($raw['dokumen'] ?? null) ? $raw['dokumen'] : [];
+        if (!empty($rawDocs)) {
+            foreach (collect($rawDocs)->sortBy(fn ($d) => (int) ($d['seriDokumen'] ?? 999))->values() as $idx => $pd) {
+                if (!is_array($pd)) {
+                    continue;
+                }
+                $kDok = trim((string) ($pd['kodeDokumen'] ?? '-'));
+                $nDok = trim((string) ($pd['nomorDokumen'] ?? '-'));
+                $namaDok = trim((string) ($pd['namaDokumen'] ?? ''));
+                $tRaw = trim((string) ($pd['tanggalDokumen'] ?? ''));
+                $tFmt = ($tRaw !== '' && $tRaw !== '-' && strtotime($tRaw)) ? date('d/m/Y', strtotime($tRaw)) : ($tRaw ?: '-');
+                $dokumenRows[] = [
+                    'seri' => $idx + 1,
+                    'kode' => $kDok,
+                    'nama' => $namaDok !== '' ? strtoupper($namaDok) : ($docNameMap[$kDok] ?? 'DOKUMEN PELENGKAP PABEAN'),
+                    'nomor' => $nDok !== '' ? $nDok : '-',
+                    'tanggal' => $tFmt,
+                ];
+            }
+        } else {
+            if (!empty($shipment->nomor_bl_awb)) {
+                $dokumenRows[] = [
+                    'seri' => 1,
+                    'kode' => $shipment->is_air_freight ? '740' : '705',
+                    'nama' => $shipment->is_air_freight ? 'AWB' : 'B/L',
+                    'nomor' => $shipment->nomor_bl_awb,
+                    'tanggal' => $shipment->tgl_bl_awb?->format('d/m/Y') ?? '-',
+                ];
+            }
+            foreach (($shipment->documents ?? collect()) as $sd) {
+                $mappedCode = match (strtoupper((string) $sd->jenis_dokumen)) {
+                    'INVOICE', 'COMMERCIAL_INVOICE' => '380',
+                    'PACKING_LIST' => '217',
+                    'COO_FORME', 'CERTIFICATE_OF_ORIGIN' => '861',
+                    'INSURANCE' => '640',
+                    default => null,
+                };
+                if ($mappedCode !== null) {
+                    $dokumenRows[] = [
+                        'seri' => count($dokumenRows) + 1,
+                        'kode' => $mappedCode,
+                        'nama' => $docNameMap[$mappedCode] ?? strtoupper((string) $sd->jenis_dokumen),
+                        'nomor' => (string) ($sd->nama_file ?: '-'),
+                        'tanggal' => $sd->created_at?->format('d/m/Y') ?? '-',
+                    ];
+                }
+            }
+        }
+        $existingDocKeys = collect($dokumenRows)->map(fn ($r) => $r['kode'] . '|' . $r['nomor'])->all();
+        foreach (($shipment->itemCustomsDocuments ?? collect()) as $icd) {
+            $cKey = trim((string) $icd->kode_dokumen) . '|' . trim((string) ($icd->nomor_dokumen ?: ''));
+            if (!in_array($cKey, $existingDocKeys, true)) {
+                $dokumenRows[] = [
+                    'seri' => count($dokumenRows) + 1,
+                    'kode' => (string) $icd->kode_dokumen,
+                    'nama' => strtoupper((string) ($icd->nama_dokumen ?: ($docNameMap[$icd->kode_dokumen] ?? 'DOKUMEN LARTAS'))),
+                    'nomor' => (string) ($icd->nomor_dokumen ?: 'DALAM PROSES'),
+                    'tanggal' => $icd->tanggal_dokumen ? $icd->tanggal_dokumen->format('d/m/Y') : '-',
+                ];
+            }
+        }
+
+        // Kemasan & Kontainer (identik dengan tabel multi-baris di wizard)
+        $kemasanRows = [];
+        foreach (($raw['kemasan'] ?? []) as $idx => $kRow) {
+            if (!is_array($kRow)) {
+                continue;
+            }
+            $kemasanRows[] = [
+                'seri' => (int) ($kRow['seriKemasan'] ?? ($idx + 1)),
+                'jumlah' => (int) ($kRow['jumlahKemasan'] ?? 0),
+                'jenis' => strtoupper((string) ($kRow['kodeJenisKemasan'] ?? 'CT')),
+                'merk' => (string) ($kRow['merkKemasan'] ?? '-'),
+            ];
+        }
+        if (empty($kemasanRows)) {
+            $fallbackKem = (int) ($shipment->total_kemasan ?: ($ceisa?->total_kemasan ?: $shipment->items->sum('jumlah_kemasan')));
+            $fallbackJenis = strtoupper((string) ($shipment->jenis_kemasan ?: ($shipment->items->first()?->jenis_kemasan ?: ($isExport ? 'PK' : 'CT'))));
+            $kemasanRows[] = [
+                'seri' => 1,
+                'jumlah' => $fallbackKem,
+                'jenis' => $fallbackJenis,
+                'merk' => '-',
+            ];
+        }
+
+        $kontainerRows = [];
+        $rawKon = $raw['kontainer'] ?? ($raw['petiKemas'] ?? []);
+        foreach ($rawKon as $idx => $cRow) {
+            if (!is_array($cRow)) {
+                continue;
+            }
+            $no = strtoupper(trim((string) ($cRow['nomorKontainer'] ?? ($cRow['nomorPetiKemas'] ?? ''))));
+            if ($no === '') {
+                continue;
+            }
+            $kontainerRows[] = [
+                'seri' => (int) ($cRow['seriKontainer'] ?? ($idx + 1)),
+                'nomor' => $no,
+                'ukuran' => (string) ($cRow['kodeUkuranKontainer'] ?? ($cRow['kodeUkuranPetiKemas'] ?? '40')),
+                'jenis' => (string) ($cRow['kodeJenisKontainer'] ?? '8'),
+                'tipe' => (string) ($cRow['kodeTipeKontainer'] ?? ($cRow['kodeTipePetiKemas'] ?? '1')),
+            ];
+        }
+        if (empty($kontainerRows) && !empty($shipment->nomor_kontainer)) {
+            preg_match_all('/\b([A-Z]{4}\s*[0-9]{7})\b/i', (string) $shipment->nomor_kontainer, $cm);
+            $nums = !empty($cm[1])
+                ? array_values(array_unique(array_map(fn ($v) => strtoupper(preg_replace('/\s+/', '', $v)), $cm[1])))
+                : array_values(array_filter(array_map('trim', explode(',', (string) $shipment->nomor_kontainer))));
+            foreach ($nums as $idx => $num) {
+                $kontainerRows[] = ['seri' => $idx + 1, 'nomor' => $num, 'ukuran' => '40', 'jenis' => '8', 'tipe' => '1'];
+            }
+        }
+
+        // Barang: Utamakan raw_payload['barang'] (persis seperti /bc-20/{id}/edit & /bc-30/{id}/edit), fallback ke $shipment->items
+        $shipmentItems = ($shipment->items ?? collect())->values();
+        $rawBarang = is_array($raw['barang'] ?? null) ? array_values($raw['barang']) : [];
+        $defaultPpnRate = \App\Models\TaxRule::activeRate('PPN_UMUM', null, 11.0);
+        $fallbackNegaraAsal = strtoupper(trim((string) ($ePengirim['kodeNegara'] ?? '')));
+        $barangRows = [];
+
+        if (!empty($rawBarang)) {
+            foreach ($rawBarang as $idx => $b) {
+                if (!is_array($b)) {
+                    continue;
+                }
+                $matchedItem = $shipmentItems->get($idx);
+                $tarifs = collect($b['barangTarif'] ?? [])->keyBy(fn ($t) => strtoupper((string) ($t['kodeJenisPungutan'] ?? '')));
+                $bm = $tarifs->get('BM', []);
+                $ppn = $tarifs->get('PPN', []);
+                $pph = $tarifs->get('PPH', []);
+                $bk = $tarifs->get('BK', []);
+
+                $ket33 = trim((string) ($b['keteranganFasilitas'] ?? ($b['keterangan_fasilitas'] ?? '')));
+                if (!$isExport && $ket33 === '') {
+                    $ket33 = \App\Services\Ceisa\DocumentBC20Service::resolveDefaultColumn33(
+                        array_merge($b, ['kodeNegaraAsal' => (string) ($b['kodeNegaraAsal'] ?? $fallbackNegaraAsal)]),
+                        $rawDocs
+                    );
+                }
+
+                $fasBm = (string) ($bm['kodeFasilitasTarif'] ?? ($b['kodeFasilitasBm'] ?? '1'));
+                $fasPpn = (string) ($ppn['kodeFasilitasTarif'] ?? ($b['kodeFasilitasPpn'] ?? '1'));
+                $fasPph = (string) ($pph['kodeFasilitasTarif'] ?? ($b['kodeFasilitasPph'] ?? '1'));
+
+                $barangRows[] = [
+                    'seri' => (int) ($b['seriBarang'] ?? ($idx + 1)),
+                    'shipment_item_id' => $matchedItem?->id ? (string) $matchedItem->id : '',
+                    'checklist_key' => $matchedItem?->id ? ('item_' . $matchedItem->id) : ('item_seri_' . ($idx + 1)),
+                    'hs_code' => (string) ($b['posTarif'] ?? ($b['hs_code'] ?? ($b['kodeHs'] ?? '-'))),
+                    'uraian' => (string) ($b['uraian'] ?? ($b['uraianBarang'] ?? '-')),
+                    'merk' => (string) ($b['merk'] ?? '-'),
+                    'tipe' => (string) ($b['tipe'] ?? '-'),
+                    'spesifikasi' => (string) ($b['spesifikasiLain'] ?? ($b['spesifikasi'] ?? '-')),
+                    'keterangan_fasilitas' => $ket33,
+                    'negara_asal' => strtoupper((string) ($b['kodeNegaraAsal'] ?? ($isExport ? 'ID' : ($fallbackNegaraAsal ?: '-')))),
+                    'jumlah' => (float) ($b['jumlahSatuan'] ?? ($b['jumlah'] ?? 1)),
+                    'satuan' => strtoupper((string) ($b['kodeSatuanBarang'] ?? ($b['satuan'] ?? ($isExport ? 'KGM' : 'PCE')))),
+                    'netto' => (float) ($b['netto'] ?? 0),
+                    'fob' => (float) (!empty($b['fob']) ? $b['fob'] : ($b['cif'] ?? 0)),
+                    'cif' => (float) ($b['cif'] ?? ($b['fob'] ?? 0)),
+                    'tarif_bm' => (float) ($bm['tarif'] ?? ($b['tarifBm'] ?? ($b['tarif_bm'] ?? 0))),
+                    'tarif_ppn' => (float) ($ppn['tarif'] ?? ($b['tarifPpn'] ?? ($b['tarif_ppn'] ?? $defaultPpnRate))),
+                    'tarif_pph' => (float) ($pph['tarif'] ?? ($b['tarifPph'] ?? ($b['tarif_pph'] ?? 2.5))),
+                    'kode_fasilitas_bm' => $fasBm,
+                    'kode_fasilitas_ppn' => $fasPpn,
+                    'kode_fasilitas_pph' => $fasPph,
+                    'fasilitas_bm_label' => $fasilitasTarifLabels[$fasBm] ?? 'Dibayar',
+                    'fasilitas_ppn_label' => $fasilitasTarifLabels[$fasPpn] ?? 'Dibayar',
+                    'fasilitas_pph_label' => $fasilitasTarifLabels[$fasPph] ?? 'Dibayar',
+                    'tarif_bk' => (float) ($bk['tarif'] ?? ($b['tarifBk'] ?? ($b['tarif_bk'] ?? 0))),
+                    'nilai_dana_sawit' => (float) ($b['nilaiDanaSawit'] ?? ($b['nilai_dana_sawit'] ?? 0)),
+                    'pernyataan_lartas' => strtoupper((string) ($b['pernyataanLartas'] ?? 'T')) === 'Y' ? 'Y' : 'T',
+                ];
+            }
+        } else {
+            foreach ($shipmentItems as $idx => $it) {
+                $hasAcfta = !$isExport && ((float) ($it->tarif_bm_persen ?? 5) == 0.0 || str_contains(strtolower((string) ($it->hs_legal_basis ?? '')), 'acfta'));
+                $barangRows[] = [
+                    'seri' => $idx + 1,
+                    'shipment_item_id' => (string) $it->id,
+                    'checklist_key' => 'item_' . $it->id,
+                    'hs_code' => (string) ($it->kode_hs ?? '-'),
+                    'uraian' => (string) ($it->uraian_barang ?? '-'),
+                    'merk' => (string) ($it->merk ?? '-'),
+                    'tipe' => (string) ($it->tipe ?? '-'),
+                    'spesifikasi' => (string) ($it->spesifikasi_lain ?? '-'),
+                    'keterangan_fasilitas' => $hasAcfta ? '- PREFERENSI TARIF IMPORTASI ASEAN-CHINA (ACFTA)' : '',
+                    'negara_asal' => strtoupper((string) ($it->negara_asal ?: ($isExport ? 'ID' : ($fallbackNegaraAsal ?: '-')))),
+                    'jumlah' => (float) ($it->jumlah_satuan ?: ($it->jumlah_kemasan ?? 1)),
+                    'satuan' => strtoupper((string) ($it->satuan ?: ($it->jenis_kemasan ?: ($isExport ? 'KGM' : 'PCE')))),
+                    'netto' => (float) ($it->berat_netto ?? 0),
+                    'fob' => (float) ($it->nilai_fob ?? 0),
+                    'cif' => (float) ($it->nilai_fob ?? 0),
+                    'tarif_bm' => (float) ($it->tarif_bm_persen ?? 0),
+                    'tarif_ppn' => (float) ($it->tarif_ppn_persen ?? $defaultPpnRate),
+                    'tarif_pph' => (float) ($it->tarif_pph_persen ?? 2.5),
+                    'kode_fasilitas_bm' => '1',
+                    'kode_fasilitas_ppn' => '1',
+                    'kode_fasilitas_pph' => '1',
+                    'fasilitas_bm_label' => 'Dibayar',
+                    'fasilitas_ppn_label' => 'Dibayar',
+                    'fasilitas_pph_label' => 'Dibayar',
+                    'tarif_bk' => (float) ($it->tarif_bk ?? 0),
+                    'nilai_dana_sawit' => 0.0,
+                    'pernyataan_lartas' => !empty($it->is_lartas) ? 'Y' : 'T',
+                ];
+            }
+        }
+
+        // Transaksi & Valuta (identik dengan computedCifValuta/computedCifRupiah/computedFobRupiah di wizard)
+        $kodeValuta = strtoupper((string) ($ceisa?->kode_valuta ?: ($raw['kodeValuta'] ?? ($shipment->kode_valuta ?: 'USD'))));
+        $kurs = (float) ($ceisa?->ndbm_kurs ?: ($raw['ndpbm'] ?? ($shipment->ndbm_kurs ?: ($taxes['kurs'] ?? 15850))));
+        $fob = (float) ($header['fob'] ?? ($raw['fob'] ?? 0));
+        if ($fob <= 0 && !empty($barangRows)) {
+            $fob = (float) collect($barangRows)->sum('fob');
+        }
+        if ($fob <= 0) {
+            $fob = (float) ($ceisa?->total_nilai ?: ($shipment->total_nilai_valuta ?: 0));
+        }
+        $freight = (float) ($header['freight'] ?? ($raw['freight'] ?? 0));
+        $asuransi = (float) ($header['asuransi'] ?? ($raw['asuransi'] ?? 0));
+        $biayaTambahan = (float) ($raw['biayaTambahan'] ?? 0);
+        $biayaPengurang = (float) ($raw['biayaPengurang'] ?? 0);
+        $vd = (float) ($raw['vd'] ?? 0);
+        $nilaiMaklon = (float) ($raw['nilaiMaklon'] ?? ($header['nilaiMaklon'] ?? 0));
+
+        $cifValuta = (float) ($raw['cif'] ?? max(0, $fob + $freight + $asuransi + $biayaTambahan - $biayaPengurang));
+        if ($cifValuta <= 0) {
+            $cifValuta = (float) ($ceisa?->total_nilai ?: ($shipment->total_nilai_valuta ?: $fob));
+        }
+        $cifIdr = (float) ($raw['cifRupiah'] ?? ($ceisa?->total_nilai_idr ?: round($cifValuta * $kurs)));
+        $fobIdr = round($fob * $kurs);
+
+        $bruto = (float) ($ceisa?->total_bruto ?: ($raw['bruto'] ?? ($shipment->total_bruto ?: 0)));
+        if ($bruto <= 0 && $shipmentItems->isNotEmpty()) {
+            $bruto = (float) $shipmentItems->sum('berat_bruto');
+        }
+        $netto = (float) ($ceisa?->total_netto ?: ($raw['netto'] ?? ($shipment->total_netto ?: 0)));
+        if ($netto <= 0 && !empty($barangRows)) {
+            $netto = (float) collect($barangRows)->sum('netto');
+        }
+
+        // Matriks Pungutan 6 Bucket (Dibayar, Ditanggung Pem., Ditunda, Tidak Dipungut, Dibebaskan, Sudah Dilunasi)
+        $emptyBuckets = [
+            'dibayar' => 0.0,
+            'ditanggung_pemerintah' => 0.0,
+            'ditunda' => 0.0,
+            'tidak_dipungut' => 0.0,
+            'dibebaskan' => 0.0,
+            'sudah_dilunasi' => 0.0,
+        ];
+        $pungutanMatrix = [
+            'BM' => $emptyBuckets,
+            'PPN' => $emptyBuckets,
+            'PPH' => $emptyBuckets,
+            'TOTAL' => $emptyBuckets,
+        ];
+        $fasKeyMap = [
+            '1' => 'dibayar',
+            '2' => 'ditanggung_pemerintah',
+            '4' => 'ditunda',
+            '5' => 'tidak_dipungut',
+            '6' => 'dibebaskan',
+            '7' => 'sudah_dilunasi',
+        ];
+
+        $totalBk = 0.0;
+        $totalDanaSawit = 0.0;
+
+        if ($isExport) {
+            foreach ($barangRows as $bRow) {
+                $itemFobIdr = round(((float) $bRow['fob']) * $kurs);
+                $totalBk += round($itemFobIdr * (((float) $bRow['tarif_bk']) / 100));
+                $totalDanaSawit += (float) $bRow['nilai_dana_sawit'];
+            }
+            if ($totalBk <= 0 && (float) ($ceisa?->total_billing ?? 0) > 0) {
+                $totalBk = (float) $ceisa->total_billing;
+            }
+        } else {
+            $hasRawMatrix = is_array($raw['pungutan_matrix'] ?? null) && isset($raw['pungutan_matrix']['TOTAL']);
+            if ($hasRawMatrix) {
+                foreach (['BM', 'PPN', 'PPH', 'TOTAL'] as $k) {
+                    if (is_array($raw['pungutan_matrix'][$k] ?? null)) {
+                        foreach ($emptyBuckets as $bKey => $zero) {
+                            $pungutanMatrix[$k][$bKey] = (float) ($raw['pungutan_matrix'][$k][$bKey] ?? 0);
+                        }
+                    }
+                }
+            } elseif (!empty($barangRows)) {
+                $sumItemFob = (float) collect($barangRows)->sum('fob');
+                $proration = ($sumItemFob > 0 && $cifValuta > 0) ? ($cifValuta / $sumItemFob) : 1.0;
+                foreach ($barangRows as $bRow) {
+                    $itemCif = ((float) $bRow['cif'] > 0 && abs(((float) $bRow['cif']) - ((float) $bRow['fob'])) > 0.01)
+                        ? (float) $bRow['cif']
+                        : round(((float) $bRow['fob']) * $proration, 2);
+                    $itemCifIdr = round($itemCif * $kurs);
+
+                    $vBm = round($itemCifIdr * (((float) $bRow['tarif_bm']) / 100));
+                    $nilaiImpor = $itemCifIdr + $vBm;
+                    $vPpn = round($nilaiImpor * (((float) $bRow['tarif_ppn']) / 100));
+                    $vPph = round($nilaiImpor * (((float) $bRow['tarif_pph']) / 100));
+
+                    $bBm = $fasKeyMap[$bRow['kode_fasilitas_bm']] ?? 'dibayar';
+                    $bPpn = $fasKeyMap[$bRow['kode_fasilitas_ppn']] ?? 'dibayar';
+                    $bPph = $fasKeyMap[$bRow['kode_fasilitas_pph']] ?? 'dibayar';
+
+                    $pungutanMatrix['BM'][$bBm] += $vBm;
+                    $pungutanMatrix['PPN'][$bPpn] += $vPpn;
+                    $pungutanMatrix['PPH'][$bPph] += $vPph;
+                }
+                foreach (array_keys($emptyBuckets) as $bKey) {
+                    $pungutanMatrix['TOTAL'][$bKey] = $pungutanMatrix['BM'][$bKey] + $pungutanMatrix['PPN'][$bKey] + $pungutanMatrix['PPH'][$bKey];
+                }
+            } else {
+                $pungutanMatrix['BM']['dibayar'] = (float) ($taxes['bea_masuk'] ?? 0);
+                $pungutanMatrix['PPN']['dibayar'] = (float) ($taxes['ppn'] ?? 0);
+                $pungutanMatrix['PPH']['dibayar'] = (float) ($taxes['pph'] ?? 0);
+                $pungutanMatrix['TOTAL']['dibayar'] = $pungutanMatrix['BM']['dibayar'] + $pungutanMatrix['PPN']['dibayar'] + $pungutanMatrix['PPH']['dibayar'];
+            }
+        }
+
+        // Pernyataan (identik dengan w.pernyataan di wizard)
+        $rawTglTtd = (string) ($raw['tanggalTtd'] ?? ($header['tanggalTtd'] ?? ''));
+        $tglTtdFmt = ($rawTglTtd !== '' && strtotime($rawTglTtd))
+            ? date('d/m/Y', strtotime($rawTglTtd))
+            : ($ceisa?->created_at ? $ceisa->created_at->format('d/m/Y') : now()->format('d/m/Y'));
+
+        $pernyataan = [
+            'kota_ttd' => strtoupper((string) ($raw['kotaTtd'] ?? ($header['kotaTtd'] ?? 'JAKARTA'))),
+            'tanggal_ttd' => $tglTtdFmt,
+            'nama_ttd' => strtoupper(trim((string) ($raw['namaTtd'] ?? ($header['namaTtd'] ?? '')))) ?: strtoupper((string) ($ceisa?->pic_pembuat ?: 'JOHANA MEGAWATI')),
+            'jabatan_ttd' => strtoupper((string) ($raw['jabatanTtd'] ?? ($header['jabatanTtd'] ?? ($isExport ? 'KUASA EKSPORTIR / PPJK' : 'KUASA PENGUSAHA / PPJK')))),
+        ];
+
+        return [
+            'nomor_aju' => $nomorAju,
+            'nomor_daftar' => $nomorDaftar,
+            'tanggal_daftar' => $tanggalDaftar,
+            'skema_summary' => $skemaSummary,
+            'detected_schema_label' => $detectedSchemaLabel,
+            'header' => [
+                'kode_kantor' => $kodeKantor,
+                'kantor_label' => $kantorLabel,
+                'kode_jenis_prosedur' => $kodeJenisProsedur,
+                'jenis_pib_label' => $pibJenisLabels[$kodeJenisProsedur] ?? $kodeJenisProsedur,
+                'kode_jenis_impor' => $kodeJenisImpor,
+                'jenis_impor_label' => $jenisImporLabels[$kodeJenisImpor] ?? $kodeJenisImpor,
+                'kode_cara_bayar' => $kodeCaraBayar,
+                'cara_bayar_label' => $isExport
+                    ? ($caraBayarExpLabels[$kodeCaraBayar] ?? $kodeCaraBayar)
+                    : ($caraBayarImpLabels[$kodeCaraBayar] ?? $kodeCaraBayar),
+                'kode_jenis_ekspor' => $kodeJenisEkspor,
+                'jenis_ekspor_label' => $jenisEksporLabels[$kodeJenisEkspor] ?? $kodeJenisEkspor,
+                'kode_kategori_ekspor' => $kodeKategoriEkspor,
+                'kategori_ekspor_label' => $kategoriEksporLabels[$kodeKategoriEkspor] ?? $kodeKategoriEkspor,
+                'kode_cara_dagang' => $kodeCaraDagang,
+                'cara_dagang_label' => $caraDagangLabels[$kodeCaraDagang] ?? $kodeCaraDagang,
+                'flag_curah' => $flagCurah,
+                'flag_curah_label' => $flagCurah === '1' ? '1 - Ya (Curah / Bulk)' : '2 - Tidak (Non-Curah)',
+                'flag_migas' => $flagMigas,
+                'flag_migas_label' => $flagMigas === '1' ? '1 - Ya (Minyak & Gas)' : '2 - Tidak (Non-Migas)',
+                'flag_barkir' => $flagBarkir,
+                'flag_barkir_label' => $flagBarkir === 'Y' ? 'Y - Ya (Barang Kiriman)' : 'T - Tidak (Ekspor Reguler)',
+                'flag_vd' => $flagVd,
+            ],
+            'entitas' => $entitas,
+            'pengangkut' => $pengangkut,
+            'kesiapan' => $kesiapanData,
+            'dokumen' => $dokumenRows,
+            'kemasan' => $kemasanRows,
+            'kontainer' => $kontainerRows,
+            'transaksi' => [
+                'kode_valuta' => $kodeValuta,
+                'ndbm_kurs' => $kurs,
+                'kode_incoterm' => strtoupper((string) ($raw['kodeIncoterm'] ?? ($header['kodeIncoterm'] ?? 'FOB'))),
+                'kode_asuransi' => strtoupper((string) ($raw['kodeAsuransi'] ?? ($isExport ? 'DN' : 'LN'))),
+                'kode_jenis_nilai' => strtoupper($kodeJenisNilai ?: 'NTR'),
+                'fob' => $fob,
+                'freight' => $freight,
+                'asuransi' => $asuransi,
+                'biaya_tambahan' => $biayaTambahan,
+                'biaya_pengurang' => $biayaPengurang,
+                'vd' => $vd,
+                'nilai_maklon' => $nilaiMaklon,
+                'bruto' => $bruto,
+                'netto' => $netto,
+                'cif_valuta' => $cifValuta,
+                'cif_idr' => $cifIdr,
+                'fob_idr' => $fobIdr,
+                'bank_kode' => strtoupper((string) ($bankDevisa['kodeBank'] ?? ($ceisa?->bank_kode ?: '-'))),
+                'bank_nama' => (string) ($bankDevisa['namaBank'] ?? ($ceisa?->bank_nama ?: '-')),
+                'total_bk' => $totalBk,
+                'total_dana_sawit' => $totalDanaSawit,
+            ],
+            'barang' => $barangRows,
+            'pungutan' => $pungutanMatrix,
+            'pernyataan' => $pernyataan,
         ];
     }
 

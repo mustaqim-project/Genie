@@ -428,15 +428,13 @@ window.pibPebReviewWorkspace = function () {
             <!-- Center Toolbar -->
             <div class="px-3.5 py-2 bg-white dark:bg-[#1C1C1E] border-b border-slate-200 dark:border-white/10 flex flex-wrap items-center justify-between gap-2 shrink-0">
                 <div class="flex items-center gap-2 text-xs">
-                    <span class="font-bold text-slate-900 dark:text-white">Draft {{ $docKind }}</span>
+                    <span class="font-bold text-slate-900 dark:text-white">Preview Draft {{ $docKind }} ({{ $docKind === 'PEB' ? 'BC 3.0' : 'BC 2.0' }})</span>
                     <div class="hidden sm:flex items-center gap-1 ml-2">
-                        <a href="#pdf-page-1" class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-white/10 hover:bg-slate-200 dark:hover:bg-white/15 text-[11px] font-medium text-slate-700 dark:text-slate-200">Hal 1</a>
-                        @if($docKind !== 'PEB' && $shipment->items->count() > 1)
-                            <a href="#pdf-page-items-0" class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-white/10 hover:bg-slate-200 dark:hover:bg-white/15 text-[11px] font-medium text-slate-700 dark:text-slate-200">Barang ({{ $shipment->items->count() }})</a>
-                        @endif
-                        @if($docKind !== 'PEB')
-                            <a href="#pdf-sec-lampiran" class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-white/10 hover:bg-slate-200 dark:hover:bg-white/15 text-[11px] font-medium text-slate-700 dark:text-slate-200">Lampiran</a>
-                        @endif
+                        <a href="#pdf-page-1" class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-white/10 hover:bg-slate-200 dark:hover:bg-white/15 text-[11px] font-medium text-slate-700 dark:text-slate-200">Header</a>
+                        <a href="#pdf-sec-pengangkutan" class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-white/10 hover:bg-slate-200 dark:hover:bg-white/15 text-[11px] font-medium text-slate-700 dark:text-slate-200">Pengangkut</a>
+                        <a href="#pdf-sec-nilai" class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-white/10 hover:bg-slate-200 dark:hover:bg-white/15 text-[11px] font-medium text-slate-700 dark:text-slate-200">Nilai &amp; Dok</a>
+                        <a href="#pdf-page-items-0" class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-white/10 hover:bg-slate-200 dark:hover:bg-white/15 text-[11px] font-medium text-slate-700 dark:text-slate-200">Barang ({{ count($structuredDraft['previewData']['barang'] ?? $shipment->items) }})</a>
+                        <a href="#pdf-sec-pungutan" class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-white/10 hover:bg-slate-200 dark:hover:bg-white/15 text-[11px] font-medium text-slate-700 dark:text-slate-200">{{ $docKind === 'PEB' ? 'Pernyataan' : 'Pungutan' }}</a>
                     </div>
                 </div>
 
@@ -466,14 +464,15 @@ window.pibPebReviewWorkspace = function () {
 
             <!-- Scrollable PDF Canvas with Left & Right Margin Gutters for ✓ / × Pills -->
             <div class="flex-1 overflow-auto p-3 sm:p-5">
-                <div class="mx-auto px-[72px] w-fit min-w-[784px] max-w-full"
+                <div class="mx-auto px-[76px] w-fit min-w-[920px] max-w-full"
                      :style="'zoom: ' + (zoom / 100)">
-                    <div class="w-[640px] sm:w-[680px] mx-auto">
+                    <div class="w-[780px] sm:w-[860px] mx-auto">
                         @include('core.partials._pib_peb_pdf_sheet', [
                             'shipment' => $shipment,
                             'docKind' => $docKind,
                             'taxes' => $taxes,
                             'commentsBySlot' => $commentsBySlot,
+                            'previewData' => $structuredDraft['previewData'] ?? null,
                         ])
                     </div>
                 </div>

@@ -36,6 +36,11 @@
                     </button>
                 </form>
                 @if($shipment->ceisaDocument)
+                    <a href="{{ $docKind === 'PEB' ? route('bc30.edit', $shipment->ceisaDocument->id) : route('bc20.edit', $shipment->ceisaDocument->id) }}"
+                       class="action-menu-item">
+                        <i data-lucide="file-pen-line" class="w-3.5 h-3.5 text-emerald-600 shrink-0"></i>
+                        <span>Buka Wizard Edit {{ $docKind === 'PEB' ? 'BC 3.0' : 'BC 2.0' }}</span>
+                    </a>
                     <a href="{{ $docKind === 'PEB' ? route('pdf.peb', $shipment->ceisaDocument->id) : route('pdf.pib', $shipment->ceisaDocument->id) }}"
                        target="_blank" rel="noopener noreferrer"
                        class="action-menu-item">

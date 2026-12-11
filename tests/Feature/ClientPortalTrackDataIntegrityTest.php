@@ -360,4 +360,253 @@ class ClientPortalTrackDataIntegrityTest extends TestCase
             ->assertStatus(200)
             ->assertSee($shipment->project_no);
     }
+
+    public function test_review_and_portal_preview_match_bc20_and_bc30_edit_fields_and_layout(): void
+    {
+        $admin = User::where('email', 'admin@agungtrans.co.id')->firstOrFail();
+        $client = Client::firstOrFail();
+
+        // 1. BC 2.0 (PIB) dengan data lengkap dari Wizard /bc-20/{id}/edit (termasuk Kolom 33 Form E, Fasilitas BM Dibebaskan, Kemasan, Kontainer, Pernyataan)
+        $bc20 = CeisaDocument::create([
+            'nomor_aju' => '04030000012320261211200555',
+            'jenis_dokumen' => '20',
+            'kode_kantor' => '040300',
+            'nama_kantor' => 'KPU BEA DAN CUKAI TIPE A TANJUNG PRIOK',
+            'status' => 'DRAFT',
+            'kode_valuta' => 'USD',
+            'ndbm_kurs' => 16000,
+            'total_nilai' => 10000,
+            'total_nilai_idr' => 160000000,
+            'total_bruto' => 5200,
+            'total_netto' => 4800,
+            'total_kemasan' => 80,
+            'total_kontainer' => 1,
+            'kode_tps' => 'KOJA',
+            'nomor_bc11' => '001234',
+            'tanggal_bc11' => '2026-12-10',
+            'pos_bc11' => '0042',
+            'subpos_bc11' => '0000',
+            'raw_payload' => [
+                'kodeJenisProsedur' => '1',
+                'kodeJenisImpor' => '2',
+                'kodeCaraBayar' => '3',
+                'kodeTutupPu' => '11',
+                'kodeJenisNilai' => 'NTR',
+                'kodeIncoterm' => 'CIF',
+                'kodeAsuransi' => 'LN',
+                'flagVd' => 'Y',
+                'vd' => 250,
+                'fob' => 9500,
+                'freight' => 450,
+                'asuransi' => 50,
+                'cif' => 10000,
+                'kodePelMuat' => 'CNSHA',
+                'kodePelTransit' => 'SGSIN',
+                'kodePelTujuan' => 'IDTPP',
+                'detectedSchemaLabel' => 'PIB Impor Sementara (Jaminan)',
+                'entitas' => [
+                    ['kodeEntitas' => '1', 'nomorIdentitas' => '099887766554433', 'namaEntitas' => 'PT IMPORTIR SELARAS', 'alamatEntitas' => 'Jl. Industri Utama No. 88', 'nibEntitas' => '9120001122334'],
+                    ['kodeEntitas' => '7', 'nomorIdentitas' => '099887766554433', 'namaEntitas' => 'PT PEMILIK SELARAS', 'alamatEntitas' => 'Jl. Industri Utama No. 88'],
+                    ['kodeEntitas' => '9', 'namaEntitas' => 'SHANGHAI PRECISION CORP', 'kodeNegara' => 'CN', 'alamatEntitas' => 'Pudong District, Shanghai'],
+                    ['kodeEntitas' => '10', 'namaEntitas' => 'SHANGHAI TRADING LTD', 'kodeNegara' => 'CN', 'alamatEntitas' => 'Nanjing Road, Shanghai'],
+                    ['kodeEntitas' => '4', 'nomorIdentitas' => '0905566048034000', 'namaEntitas' => 'PT AGUNG TRANS SOLUSINDO', 'alamatEntitas' => 'Jakarta Utara'],
+                ],
+                'pengangkut' => [
+                    ['kodeCaraAngkut' => '1', 'namaPengangkut' => 'MV SINOTRANS PRIDE', 'nomorPengangkut' => 'V.2699', 'kodeBendera' => 'PA'],
+                ],
+                'dokumen' => [
+                    ['seriDokumen' => 1, 'kodeDokumen' => '380', 'nomorDokumen' => 'INV-SH-2026-99', 'tanggalDokumen' => '2026-12-01'],
+                    ['seriDokumen' => 2, 'kodeDokumen' => '861', 'nomorDokumen' => 'E26CN998877', 'tanggalDokumen' => '2026-12-02'],
+                ],
+                'kemasan' => [
+                    ['seriKemasan' => 1, 'jumlahKemasan' => 80, 'kodeJenisKemasan' => 'CT', 'merkKemasan' => 'SH-PRECISION'],
+                ],
+                'kontainer' => [
+                    ['seriKontainer' => 1, 'nomorKontainer' => 'CSNU4455667', 'kodeUkuranKontainer' => '40', 'kodeTipeKontainer' => '1'],
+                ],
+                'barang' => [
+                    [
+                        'seriBarang' => 1,
+                        'posTarif' => '8471.30.20',
+                        'uraian' => 'CNC Precision Controller',
+                        'merk' => 'FANUC',
+                        'tipe' => 'PRO-X9',
+                        'spesifikasiLain' => 'LOT-2026-A',
+                        'keteranganFasilitas' => '- FORM E NO. E26CN998877 (ACFTA 0%)',
+                        'kodeNegaraAsal' => 'CN',
+                        'jumlahSatuan' => 80,
+                        'kodeSatuanBarang' => 'PCE',
+                        'netto' => 4800,
+                        'fob' => 9500,
+                        'cif' => 10000,
+                        'barangTarif' => [
+                            ['kodeJenisPungutan' => 'BM', 'tarif' => 10, 'kodeFasilitasTarif' => '6'], // Dibebaskan!
+                            ['kodeJenisPungutan' => 'PPN', 'tarif' => 11, 'kodeFasilitasTarif' => '1'],
+                            ['kodeJenisPungutan' => 'PPH', 'tarif' => 2.5, 'kodeFasilitasTarif' => '1'],
+                        ],
+                    ],
+                ],
+                'kotaTtd' => 'SURABAYA',
+                'tanggalTtd' => '2026-12-11',
+                'namaTtd' => 'ANDI WIJAYA',
+                'jabatanTtd' => 'DIREKTUR OPERASIONAL',
+            ],
+        ]);
+
+        $shp20 = Shipment::create([
+            'project_no' => 'SHP-PARITY-BC20',
+            'client_id' => $client->id,
+            'jenis_layanan' => 'IMPORT_BC20',
+            'nomor_bl_awb' => 'BL-PARITY-20',
+            'ceisa_document_id' => $bc20->id,
+            'status_tahap' => 'DRAFT_REVIEW',
+        ]);
+        $tok20 = $shp20->generatePortalToken(7);
+
+        // Periksa kedua tampilan: /core/document/{id}/review DAN /portal/track/{token}
+        foreach ([
+            $this->actingAs($admin)->get(route('core.document.review', $shp20->id)),
+            $this->get(route('portal.track', $tok20)),
+        ] as $resp) {
+            $resp->assertStatus(200)
+                ->assertSee('PEMBERITAHUAN IMPOR BARANG (PIB)')
+                ->assertSee('Skema PIB Aktif:')
+                ->assertSee('PIB Impor Sementara (Jaminan)')
+                ->assertSee('D. DATA PEMBERITAHUAN - ENTITAS KEPABEANAN')
+                ->assertSee('SHANGHAI PRECISION CORP')
+                ->assertSee('SHANGHAI TRADING LTD')
+                ->assertSee('PT IMPORTIR SELARAS')
+                ->assertSee('PT PEMILIK SELARAS')
+                ->assertSee('PENGANGKUTAN, MANIFEST BC 1.1 &amp; PELABUHAN', false)
+                ->assertSee('MV SINOTRANS PRIDE')
+                ->assertSee('INV-SH-2026-99')
+                ->assertSee('E26CN998877')
+                ->assertSee('SH-PRECISION')
+                ->assertSee('CSNU4455667')
+                ->assertSee('CNC Precision Controller')
+                ->assertSee('FANUC')
+                ->assertSee('PRO-X9')
+                ->assertSee('- FORM E NO. E26CN998877 (ACFTA 0%)')
+                ->assertSee('Dibebaskan')
+                ->assertSee('16.000.000') // BM 10% x 160jt di kolom Dibebaskan!
+                ->assertSee('SURABAYA')
+                ->assertSee('ANDI WIJAYA')
+                ->assertSee('DIREKTUR OPERASIONAL');
+        }
+
+        // 2. BC 3.0 (PEB) dengan data lengkap dari Wizard /bc-30/{id}/edit (Flag Curah/Migas, PKB, Bank DHE, Maklon, Dana Sawit, Lartas)
+        $bc30 = CeisaDocument::create([
+            'nomor_aju' => '04030000012320261211300666',
+            'jenis_dokumen' => '30',
+            'kode_kantor' => '040300',
+            'nama_kantor' => 'KPU BEA DAN CUKAI TIPE A TANJUNG PRIOK',
+            'status' => 'DRAFT',
+            'kode_valuta' => 'USD',
+            'ndbm_kurs' => 16000,
+            'total_nilai' => 30000,
+            'total_nilai_idr' => 480000000,
+            'total_bruto' => 20500,
+            'total_netto' => 20000,
+            'total_kemasan' => 400,
+            'total_kontainer' => 1,
+            'kode_tps' => 'TPS-EXP',
+            'bank_kode' => 'BBCA',
+            'bank_nama' => 'PT BANK CENTRAL ASIA TBK',
+            'raw_payload' => [
+                'kodeJenisEkspor' => '2',
+                'kodeKategoriEkspor' => '2',
+                'kodeCaraDagang' => '4',
+                'kodeCaraBayar' => '2',
+                'flagCurah' => '1',
+                'flagMigas' => '2',
+                'flagBarkir' => 'T',
+                'detectedSchemaLabel' => 'PEB Fasilitas KITE / Curah',
+                'kodePelMuat' => 'IDTPP',
+                'kodePelEkspor' => 'IDTPP',
+                'kodePelTujuan' => 'SGSIN',
+                'kodeIncoterm' => 'FOB',
+                'fob' => 30000,
+                'nilaiMaklon' => 4500,
+                'entitas' => [
+                    ['kodeEntitas' => '2', 'nomorIdentitas' => '088776655443322', 'namaEntitas' => 'PT EKSPORTIR NUSANTARA', 'alamatEntitas' => 'Kawasan Berikat Cikarang', 'nibEntitas' => '9120009988776'],
+                    ['kodeEntitas' => '6', 'namaEntitas' => 'SINGAPORE GLOBAL BUYER PTE LTD', 'kodeNegara' => 'SG', 'alamatEntitas' => 'Marina Bay, Singapore'],
+                ],
+                'pengangkut' => [
+                    ['kodeCaraAngkut' => '1', 'namaPengangkut' => 'MV MERATUS EXPRESS', 'nomorPengangkut' => 'V.3088', 'kodeBendera' => 'ID'],
+                ],
+                'kesiapanBarang' => [
+                    ['lokasiSiapPeriksa' => 'Gudang Cikarang Blok C2', 'tanggalPkb' => '2026-12-12', 'namaPic' => 'Rudi Hartono', 'nomorTelpPic' => '081233445566'],
+                ],
+                'bankDevisa' => [
+                    ['kodeBank' => 'BBCA', 'namaBank' => 'PT BANK CENTRAL ASIA TBK'],
+                ],
+                'dokumen' => [
+                    ['seriDokumen' => 1, 'kodeDokumen' => '380', 'nomorDokumen' => 'INV-EXP-2026-77', 'tanggalDokumen' => '2026-12-10'],
+                ],
+                'kemasan' => [
+                    ['seriKemasan' => 1, 'jumlahKemasan' => 400, 'kodeJenisKemasan' => 'BG', 'merkKemasan' => 'NUSANTARA-GOLD'],
+                ],
+                'kontainer' => [
+                    ['seriKontainer' => 1, 'nomorKontainer' => 'TEMU7788990', 'kodeUkuranKontainer' => '40', 'kodeJenisKontainer' => '8'],
+                ],
+                'barang' => [
+                    [
+                        'seriBarang' => 1,
+                        'posTarif' => '1511.10.00',
+                        'uraian' => 'Crude Palm Oil Grade A',
+                        'merk' => 'NUSANTARA',
+                        'tipe' => 'BULK-CPO',
+                        'jumlahSatuan' => 20000,
+                        'kodeSatuanBarang' => 'KGM',
+                        'netto' => 20000,
+                        'fob' => 30000,
+                        'tarifBk' => 5,
+                        'nilaiDanaSawit' => 125.5,
+                        'pernyataanLartas' => 'Y',
+                    ],
+                ],
+                'kotaTtd' => 'BEKASI',
+                'tanggalTtd' => '2026-12-11',
+                'namaTtd' => 'SITI RAHMA',
+                'jabatanTtd' => 'EXPORT MANAGER',
+            ],
+        ]);
+
+        $shp30 = Shipment::create([
+            'project_no' => 'SHP-PARITY-BC30',
+            'client_id' => $client->id,
+            'jenis_layanan' => 'EKSPORT_BC30',
+            'nomor_bl_awb' => 'BL-PARITY-30',
+            'ceisa_document_id' => $bc30->id,
+            'status_tahap' => 'DRAFT_REVIEW',
+        ]);
+        $tok30 = $shp30->generatePortalToken(7);
+
+        foreach ([
+            $this->actingAs($admin)->get(route('core.document.review', $shp30->id)),
+            $this->get(route('portal.track', $tok30)),
+        ] as $resp) {
+            $resp->assertStatus(200)
+                ->assertSee('PEMBERITAHUAN EKSPOR BARANG (PEB) - BC 3.0')
+                ->assertSee('Skema PEB Aktif:')
+                ->assertSee('PEB Fasilitas KITE / Curah')
+                ->assertSee('1 - Ya (Curah / Bulk)')
+                ->assertSee('PT EKSPORTIR NUSANTARA')
+                ->assertSee('SINGAPORE GLOBAL BUYER PTE LTD')
+                ->assertSee('B. PENGANGKUTAN, PELABUHAN &amp; KESIAPAN BARANG (PKB)', false)
+                ->assertSee('Gudang Cikarang Blok C2')
+                ->assertSee('Rudi Hartono')
+                ->assertSee('PT BANK CENTRAL ASIA TBK')
+                ->assertSee('INV-EXP-2026-77')
+                ->assertSee('NUSANTARA-GOLD')
+                ->assertSee('TEMU7788990')
+                ->assertSee('Crude Palm Oil Grade A')
+                ->assertSee('Wajib Lartas')
+                ->assertSee('Sawit: 125,50')
+                ->assertSee('Bea Keluar (BK): Rp 24.000.000')
+                ->assertSee('BEKASI')
+                ->assertSee('SITI RAHMA')
+                ->assertSee('EXPORT MANAGER');
+        }
+    }
 }
