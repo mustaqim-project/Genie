@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Kotak Masuk Terpadu (Omnichannel Inbox) - PT Agung Trans Logistics')
+@section('title', 'Omnichannel Inbox')
 
 @section('content')
 <div class="w-full px-4 sm:px-6 lg:px-8 space-y-6 pt-4 pb-28 lg:pb-12" x-data="{
@@ -13,19 +13,19 @@
 
     <!-- 1. BENTO HEADER -->
     <x-module-header
-        title="Kotak Masuk Terpadu (Omnichannel Inbox)"
-        subtitle="Satu pintu respon komunikasi: chat pelanggan WhatsApp WABA dan pesan/komentar media sosial resmi."
+        title="Omnichannel Inbox"
+        subtitle="Satu pintu respon komunikasi pelanggan: chat WhatsApp Business (WABA) dan pesan/komentar media sosial resmi."
         badge="Live Omnichannel"
         badge-tone="emerald"
         :breadcrumbs="[
-            ['label' => 'Dashboard', 'url' => route('dashboard')],
-            ['label' => 'Kotak Masuk Terpadu'],
+            ['label' => 'Commercial & CRM', 'url' => route('crm.index')],
+            ['label' => 'Omnichannel Inbox'],
         ]"
     >
         <x-slot name="actions">
             <a href="{{ route('email-center.index') }}" class="btn-apple-gray">
                 <i data-lucide="mail" class="w-4 h-4 text-sky-600 dark:text-sky-400 shrink-0"></i>
-                <span>Buka Email Center</span>
+                <span>Email Center</span>
             </a>
             <a href="{{ route('whatsapp.index') }}" class="btn-apple-filled !bg-emerald-600 hover:!bg-emerald-700">
                 <i data-lucide="megaphone" class="w-4 h-4 shrink-0"></i>

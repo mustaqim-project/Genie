@@ -1,24 +1,23 @@
 @extends('layouts.app')
 
-@section('title', 'Recycle Bin & Restore Data')
+@section('title', 'Recycle Bin & Data Recovery')
 
 @section('content')
 <div class="w-full px-4 sm:px-6 lg:px-8 space-y-6 pt-4 pb-28 lg:pb-12">
     <x-module-header
-        title="Recycle Bin & Pemulihan Data (Soft Delete Restore)"
-        subtitle="Arsip data master & draf operasional yang dihapus lembut. Transaksi kepabeanan resmi dan jurnal akuntansi tetap dipertahankan secara forensik."
+        title="Recycle Bin & Data Recovery"
+        subtitle="Arsip data master & draf operasional yang dihapus lembut (soft delete). Transaksi kepabeanan resmi dan jurnal akuntansi tetap dipertahankan secara forensik."
         badge="Forensic Vault"
         badge-tone="amber"
         :breadcrumbs="[
-            ['label' => 'Dashboard', 'url' => route('dashboard')],
-            ['label' => 'Pengaturan', 'url' => route('setting.index')],
-            ['label' => 'Recycle Bin'],
+            ['label' => 'Administration', 'url' => route('setting.index')],
+            ['label' => 'Recycle Bin & Recovery'],
         ]"
     >
         <x-slot name="actions">
             <a href="{{ route('setting.index') }}" class="btn-apple-gray">
                 <i data-lucide="arrow-left" class="w-4 h-4"></i>
-                <span>Kembali ke Pengaturan</span>
+                <span>Back to System Settings</span>
             </a>
         </x-slot>
     </x-module-header>

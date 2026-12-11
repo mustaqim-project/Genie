@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Tracking Project & Workflow 11 Pos')
+@section('title', 'Shipment Tracking (11-Stage Workflow)')
 
 @push('styles')
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
@@ -32,11 +32,11 @@
 <div class="w-full px-4 sm:px-6 lg:px-8 space-y-6 pt-4 pb-28 lg:pb-12">
 
     <x-module-header
-        title="Tracking Project & Workflow 11 Pos"
-        subtitle="Monitoring visual 11 pos tahapan shipment (Dokumen hingga Invoice), status penjaluran kepabeanan, SLA waktu, dan matriks penugasan PIC staf operasional."
+        title="Shipment Tracking (11-Stage Workflow)"
+        subtitle="Monitoring visual 11 tahapan shipment (Customs Clearance hingga AR Invoice), status penjaluran, target SLA, dan penugasan PIC."
         badge="Real-Time Cockpit"
         badge-tone="emerald"
-        :breadcrumbs="[['label' => 'Tracking 11 Pos']]"
+        :breadcrumbs="[['label' => 'Shipment Tracking']]"
     >
         <x-slot name="actions">
             @if($kpis['incomplete_pic_count'] > 0)

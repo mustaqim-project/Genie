@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Salesman Tracking Enterprise')
+@section('title', 'Field Sales Tracking')
 
 @push('styles')
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
@@ -59,14 +59,13 @@
 
     <!-- Toolbar Header -->
     <x-module-header
-        title="Salesman Tracking Enterprise"
+        title="Field Sales Tracking"
         subtitle="Pelacakan lokasi salesman real-time, pemutaran rute harian, pemantauan target & pencapaian, serta laporan aktivitas tim lapangan."
         badge="Live GPS & Field"
         badge-tone="emerald"
         :breadcrumbs="[
-            ['label' => 'Dashboard', 'url' => route('dashboard')],
-            ['label' => 'CRM', 'url' => route('crm.index')],
-            ['label' => 'Sales Tracking'],
+            ['label' => 'Commercial & CRM', 'url' => route('crm.index')],
+            ['label' => 'Field Sales Tracking'],
         ]"
     >
         <x-slot name="actions">

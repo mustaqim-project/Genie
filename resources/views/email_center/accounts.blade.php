@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
-@section('title', 'Akun Email Divisi - GENIE ERP')
-@section('page_title', 'Akun Email Divisi')
+@section('title', 'Email Accounts (IMAP/SMTP)')
+@section('page_title', 'Email Accounts (IMAP/SMTP)')
 
 @php
     $initialAccountsMeta = $accounts->map(function ($acc) {
@@ -22,14 +22,14 @@
 
     <!-- Top Header -->
     <x-module-header
-        title="Akun Email Divisi"
-        subtitle="Kelola status aktif, SMTP pengiriman, dan IMAP penerimaan untuk tiap akun email."
+        title="Email Accounts (IMAP/SMTP)"
+        subtitle="Kelola konfigurasi aktif, server SMTP pengiriman, dan sinkronisasi IMAP penerimaan untuk tiap akun email divisi."
         badge="SMTP & IMAP"
         badge-tone="sky"
         :breadcrumbs="[
-            ['label' => 'Dashboard', 'url' => route('dashboard')],
+            ['label' => 'Administration', 'url' => route('setting.index')],
             ['label' => 'Email Center', 'url' => route('email-center.index')],
-            ['label' => 'Akun Email Divisi'],
+            ['label' => 'Email Accounts (IMAP/SMTP)'],
         ]"
     >
         <x-slot name="actions">

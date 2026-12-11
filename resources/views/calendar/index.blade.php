@@ -1,16 +1,16 @@
 @extends('layouts.app')
 
-@section('title', 'Kalender Kegiatan & Agenda (Google Calendar)')
+@section('title', 'Corporate Calendar & Schedule')
 
 @section('content')
 <div class="w-full px-4 sm:px-6 lg:px-8 space-y-6 pt-4 pb-28 lg:pb-12" x-data="{ showAddModal: false }">
 
     <x-module-header
-        title="Kalender Kegiatan & Agenda"
-        subtitle="Jadwal rapat, tenggat proyek & tugas, jadwal maintenance aset, dan sinkronisasi dua arah dengan Google Calendar."
+        title="Corporate Calendar & Schedule"
+        subtitle="Jadwal rapat, tenggat proyek & tugas, jadwal pemeliharaan aset, dan sinkronisasi dua arah dengan Google Calendar."
         :breadcrumbs="[
             ['label' => 'Dashboard', 'url' => route('dashboard')],
-            ['label' => 'Kalender Agenda']
+            ['label' => 'Corporate Calendar']
         ]"
     >
         <x-slot name="actions">

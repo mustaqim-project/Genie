@@ -1,16 +1,19 @@
 @extends('layouts.app')
 
-@section('title', 'AI Agent & MCP Customs Server (OpenAI BTKI Engine)')
+@section('title', 'AI Customs Assistant')
 
 @section('content')
 <div class="w-full px-4 sm:px-6 lg:px-8 space-y-6 pt-4 pb-28 lg:pb-12">
 
     <x-module-header
-        title="AI Customs Agent & MCP Gateway"
+        title="AI Customs Assistant"
         subtitle="Pemindaian cerdas Packing List, pencocokan otomatis pos tarif HS Code BTKI 2022, audit kepatuhan Lartas Bea Cukai, serta penyusunan deklarasi PIB (BC 2.0) dan PEB (BC 3.0)."
         :badge="strtoupper($aiProvider ?? 'OpenAI') . ' v3.0'"
         badge-tone="sky"
-        :breadcrumbs="[['label' => 'AI Agent & MCP']]"
+        :breadcrumbs="[
+            ['label' => 'Administration', 'url' => route('setting.index')],
+            ['label' => 'AI Customs Assistant'],
+        ]"
     >
         <x-slot name="actions">
             @php $aiIsReady = !empty($aiAvailability['available']); @endphp

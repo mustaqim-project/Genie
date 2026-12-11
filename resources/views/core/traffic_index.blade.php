@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Tim Traffic & Lapangan - Penjaluran, Gate Out & POD')
+@section('title', 'Port Clearance & Trucking (Traffic)')
 
 @push('styles')
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
@@ -33,13 +33,13 @@
 <div class="w-full px-4 sm:px-6 lg:px-8 space-y-6 pt-4 pb-28 lg:pb-12">
 
     <x-module-header
-        title="Traffic, Penjaluran & Lapangan Pelabuhan"
-        subtitle="Monitoring respon penjaluran CEISA (Hijau/Kuning/Merah), behandle, pengeluaran truk (Gate Out) dan POD serah terima."
+        title="Port Clearance & Trucking"
+        subtitle="Monitoring respon penjaluran CEISA (Hijau/Kuning/Merah), behandle, pengeluaran truk (Gate Out TPS), dan Proof of Delivery (POD)."
         badge="Gate Out & POD"
         badge-tone="emerald"
         :breadcrumbs="[
-            ['label' => 'Core Bisnis'],
-            ['label' => 'Tim Traffic'],
+            ['label' => 'Operations'],
+            ['label' => 'Traffic & Logistics'],
         ]"
     >
         <x-slot name="actions">

@@ -1,10 +1,13 @@
     <!-- 1. TOOLBAR / MODULE HEADER (Gabungan Tim Document + BC 2.0 PIB + BC 3.0 PEB) -->
     <x-module-header
-        title="Tim Document & Dokumen Pabean"
-        subtitle="Workspace terpadu gabungan Pengajuan Impor (BC 2.0 PIB), Pengajuan Ekspor (BC 3.0 PEB), proyek pengapalan, penjaluran CEISA 4.0, Billing/SPPB/NPE, dan audit Lartas."
+        title="Shipment Orders & Customs Clearance"
+        subtitle="Workspace terpadu Import Declaration (BC 2.0 PIB), Export Declaration (BC 3.0 PEB), proyek pengapalan, penjaluran CEISA 4.0, Billing/SPPB/NPE, dan audit Lartas."
         badge="BC 2.0 (PIB) + BC 3.0 (PEB)"
         badge-tone="sky"
-        :breadcrumbs="[['label' => 'Tim Document · Gabungan BC 2.0 & BC 3.0']]"
+        :breadcrumbs="[
+            ['label' => 'Customs & Clearance'],
+            ['label' => 'Shipment Orders'],
+        ]"
     >
         <x-slot name="actions">
             @can('document.create')

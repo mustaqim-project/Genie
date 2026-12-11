@@ -1,33 +1,35 @@
 @extends('layouts.app')
 
-@section('title', 'Finance - Invoicing Klien & Talangan Pabean')
+@section('title', 'Accounts Receivable (AR) - Client Invoicing')
 
 @section('content')
 <div class="w-full px-4 sm:px-6 lg:px-8 space-y-6 pt-4 pb-28 lg:pb-12" x-data="{ ...coocaTableSort(), showSendMailModal: false, mailTarget: { id: '', no: '', client: '', email: '', total: '', previewUrl: '', sendUrl: '' } }">
 
     <x-module-header
-        title="Invoice Penagihan Klien"
-        subtitle="Rekapitulasi talangan pabean (reimbursable), biaya pelayaran, jasa freight forwarder / PPJK, dan PPN 1.1%."
+        title="Accounts Receivable (AR)"
+        subtitle="Penagihan klien (Client Invoicing), talangan pabean (reimbursable), biaya pelayaran, jasa PPJK, dan PPN 1.1%."
+        badge="Receivables"
+        badge-tone="sky"
         :breadcrumbs="[
-            ['label' => 'Finance', 'url' => route('finance.index')],
-            ['label' => 'Invoice Klien'],
+            ['label' => 'Finance & Treasury', 'url' => route('finance.index')],
+            ['label' => 'Accounts Receivable (AR)'],
         ]"
     >
         <x-slot name="actions">
             <a href="{{ route('finance.deposits.index') }}" class="btn-apple-gray !h-9 !px-3.5 !text-xs">
                 <i data-lucide="wallet" class="w-3.5 h-3.5 text-emerald-600 shrink-0"></i>
-                <span>Deposit Klien</span>
+                <span>Customer Deposits</span>
             </a>
             @can('create', \App\Models\ClientInvoice::class)
             <a href="{{ route('finance.invoices.create') }}" class="btn-apple-filled !h-9 !px-4 !text-xs">
                 <i data-lucide="plus" class="w-4 h-4 shrink-0"></i>
-                <span>Terbitkan Invoice</span>
+                <span>Create Invoice</span>
             </a>
             @endcan
             <x-action-menu label="Lainnya" size="md" :width="215">
                 <a href="{{ route('finance.index') }}" class="action-menu-item">
                     <i data-lucide="arrow-left" class="w-3.5 h-3.5 text-slate-500 shrink-0"></i>
-                    <span>Pusat Keuangan</span>
+                    <span>Finance Overview</span>
                 </a>
                 <a href="{{ route('email-center.index', ['account' => 'finance', 'compose' => 1, 'linked_module' => 'finance']) }}" class="action-menu-item">
                     <i data-lucide="mail" class="w-3.5 h-3.5 text-sky-600 dark:text-sky-400 shrink-0"></i>

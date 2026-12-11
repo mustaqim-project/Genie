@@ -252,19 +252,19 @@
                         @if(auth()->user()->isSuperAdmin() || auth()->user()->hasAnyPermission(['hrm.portal', 'hrm.view', 'hrm.manage']))
                         <a href="{{ route('hrm.portal') }}" class="flex items-center space-x-2 px-3 py-1.5 text-black/70 dark:text-white/70 hover:bg-black/[0.04] dark:hover:bg-white/[0.04] font-medium transition-colors">
                             <i data-lucide="user-check" class="w-3.5 h-3.5 text-[#0284c7] dark:text-[#0A84FF]"></i>
-                            <span>Absen</span>
+                            <span>Employee Self-Service (ESS)</span>
                         </a>
                         @endif
                         <a href="{{ route('profile') }}" class="flex items-center space-x-2 px-3 py-1.5 text-black/70 dark:text-white/70 hover:bg-black/[0.04] dark:hover:bg-white/[0.04] font-medium transition-colors">
                             <i data-lucide="user" class="w-3.5 h-3.5 text-black/40 dark:text-white/40"></i>
-                            <span>Profil & Akun</span>
+                            <span>Profile &amp; Account</span>
                         </a>
                         <div class="my-0.5 border-t border-black/5 dark:border-white/5"></div>
                         <form action="{{ route('logout') }}" method="POST">
                             @csrf
                             <button type="submit" class="w-full text-left flex items-center space-x-2 px-3 py-1.5 text-[#FF3B30] hover:bg-[#FF3B30]/10 font-medium transition-colors cursor-pointer">
                                 <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
-                                <span>Keluar</span>
+                                <span>Sign Out</span>
                             </button>
                         </form>
                     </div>

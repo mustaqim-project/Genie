@@ -1,25 +1,25 @@
 @extends('layouts.app')
 
-@section('title', 'Laporan Operasional per Divisi - GENIE ERP')
+@section('title', 'Division Reports & Excel Export')
 
 @section('content')
 <div class="w-full px-4 sm:px-6 lg:px-8 space-y-6 pt-4 pb-28 lg:pb-12">
     <x-module-header
-        title="Pusat Laporan & Ekspor Data per Divisi"
-        subtitle="Ekspor operasional harian, performa layanan, utilisasi armada, dan laporan keuangan langsung ke format Excel (.xlsx)"
+        title="Division Reports & Export"
+        subtitle="Ekspor laporan operasional harian, performa layanan, utilisasi armada, dan keuangan langsung ke format Excel (.xlsx)."
         :breadcrumbs="[
             ['label' => 'Dashboard', 'url' => route('dashboard')],
-            ['label' => 'Reporting per Divisi']
+            ['label' => 'Division Reports']
         ]"
     >
         <x-slot name="actions">
             <a href="{{ route('reports.workflow-kpi.index') }}" class="btn-apple-filled w-full sm:w-auto">
                 <i data-lucide="activity" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
-                <span>KPI Per Step (Dok &amp; DO)</span>
+                <span>Operational KPI</span>
             </a>
             <a href="{{ route('finance.pnl') }}" class="btn-apple-gray w-full sm:w-auto">
                 <i data-lucide="coins" class="w-4 h-4 text-sky-600 dark:text-sky-400 shrink-0" aria-hidden="true"></i>
-                <span>Laporan PnL per Job</span>
+                <span>Job Profit &amp; Loss (P&amp;L)</span>
             </a>
         </x-slot>
     </x-module-header>

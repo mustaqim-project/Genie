@@ -1,30 +1,30 @@
 @extends('layouts.app')
 
-@section('title', 'Tim DO - Tracing & Delivery Order Pelayaran')
+@section('title', 'Delivery Order (DO) Management')
 
 @section('content')
 <div class="w-full px-4 sm:px-6 lg:px-8 space-y-6 pt-4 pb-28 lg:pb-12">
 
     <x-module-header
-        title="Manajemen Delivery Order & Pelayaran"
-        subtitle="Email DO dengan body & subjek editable + multi-CC bebas, edit ETA, upload fleksibel + bundel 1 PDF, Surat Tugas DO & SPJM, serta pengajuan pembayaran."
-        badge="Penebusan DO, ETA & Pembayaran"
+        title="Delivery Order (DO) Management"
+        subtitle="Email DO pelayaran dengan body & subjek editable + multi-CC, jadwal ETA, bundel dokumen PDF, Surat Tugas DO & SPJM, serta pengajuan pembayaran."
+        badge="DO Release & Free Time"
         badge-tone="amber"
         :breadcrumbs="[
-            ['label' => 'Core Bisnis'],
-            ['label' => 'Tim DO'],
+            ['label' => 'Operations'],
+            ['label' => 'Delivery Order (DO)'],
         ]"
     >
         <x-slot name="actions">
             <x-contextual-email-trigger account-code="do" linked-module="do" linkable-type="App\Models\Shipment" label="Email Center DO" />
             <a href="{{ route('core.document.index') }}" class="btn-apple-gray !h-9 !px-3.5 !text-xs">
                 <i data-lucide="arrow-left" class="w-3.5 h-3.5 shrink-0"></i>
-                <span>Kembali ke Dokumen</span>
+                <span>Shipment Orders</span>
             </a>
             <x-action-menu label="Lainnya" size="md" :width="235">
                 <a href="{{ route('reports.workflow-kpi.index') }}" class="action-menu-item">
                     <i data-lucide="bar-chart-3" class="w-4 h-4 text-[#0284c7] shrink-0"></i>
-                    <span>KPI Workflow Per Step</span>
+                    <span>Operational KPI &amp; SLA</span>
                 </a>
                 <a href="{{ route('crm.index') }}" class="action-menu-item">
                     <i data-lucide="building-2" class="w-4 h-4 text-emerald-500 shrink-0"></i>

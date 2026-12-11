@@ -1,15 +1,15 @@
 @extends('layouts.app')
 
-@section('title', 'Laporan PnL per Job Order - Finance & Akuntansi')
+@section('title', 'Job Profit & Loss (P&L)')
 
 @section('content')
 <div class="w-full px-4 sm:px-6 lg:px-8 space-y-6 pt-4 pb-28 lg:pb-12">
     <x-module-header
-        title="Laporan Profit & Loss (PnL) per Job Order"
-        subtitle="Analisis profitabilitas setiap shipment: Revenue Invoice dikurangi seluruh Beban DO, Storage, LOLO, Trucking & Behandle"
+        title="Job Profit & Loss (P&L)"
+        subtitle="Analisis profitabilitas setiap shipment: Revenue Invoice dikurangi seluruh Beban DO, Storage, LOLO, Trucking & Behandle."
         :breadcrumbs="[
-            ['label' => 'Finance', 'url' => route('finance.index')],
-            ['label' => 'Laporan PnL per Job'],
+            ['label' => 'Finance & Treasury', 'url' => route('finance.index')],
+            ['label' => 'Job Profit & Loss (P&L)'],
         ]"
     >
         <x-slot name="actions">
@@ -19,11 +19,11 @@
             </a>
             <a href="{{ route('finance.deposits.index') }}" class="btn-apple-gray !h-9 !px-3.5 !text-xs">
                 <i data-lucide="wallet" class="w-4 h-4 text-[#0284c7] shrink-0"></i>
-                <span>Deposit Klien</span>
+                <span>Customer Deposits</span>
             </a>
             <a href="{{ route('finance.invoices.index') }}" class="btn-apple-filled !h-9 !px-4 !text-xs">
                 <i data-lucide="receipt" class="w-4 h-4 shrink-0"></i>
-                <span>Kelola Invoice</span>
+                <span>Accounts Receivable (AR)</span>
             </a>
         </x-slot>
     </x-module-header>

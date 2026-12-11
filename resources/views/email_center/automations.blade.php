@@ -1,20 +1,20 @@
 @extends('layouts.app')
 
-@section('title', 'Email Automation Rules & Guardrails - GENIE ERP')
-@section('page_title', 'Otomasi Email Aman & Approval Gate')
+@section('title', 'Email Automation Rules & Guardrails')
+@section('page_title', 'Email Automation Rules')
 
 @section('content')
 <div x-data="{ showCreateModal: false, editRule: null }" class="w-full px-4 sm:px-6 lg:px-8 space-y-6 pt-4 pb-28 lg:pb-12">
     <!-- Top Header -->
     <x-module-header
-        title="Otomasi Email Multi-Modul"
+        title="Email Automation Rules"
         subtitle="Seluruh aturan baru dan rule bawaan dimulai dalam keadaan NONAKTIF agar tidak mengirim email ke eksternal secara tidak sengaja sebelum diuji (Rate-Limit, Idempotency & Approval Gate)."
         badge="Guardrails"
         badge-tone="purple"
         :breadcrumbs="[
-            ['label' => 'Dashboard', 'url' => route('dashboard')],
+            ['label' => 'Workspace', 'url' => route('dashboard')],
             ['label' => 'Email Center', 'url' => route('email-center.index')],
-            ['label' => 'Automation Rules'],
+            ['label' => 'Email Automation Rules'],
         ]"
     >
         <x-slot name="actions">

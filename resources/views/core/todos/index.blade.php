@@ -1,15 +1,15 @@
 @extends('layouts.app')
 
-@section('title', 'To-Do List & Papan Delegasi Tugas')
+@section('title', 'Task Management & To-Do')
 
 @section('content')
 <div class="w-full px-4 sm:px-6 lg:px-8 space-y-6 pt-4 pb-28 lg:pb-12">
     <x-module-header
-        title="To-Do List & Delegasi Tugas"
-        subtitle="Papan manajemen antrean tugas harian, delegasi antar staf, dan pemantauan progres pekerjaan lintas divisi."
-        badge="Manajemen Tugas"
+        title="Task Management & To-Do"
+        subtitle="Papan manajemen tugas harian, delegasi antar staf, dan pemantauan progres operasional lintas divisi."
+        badge="Task Board"
         badge-tone="sky"
-        :breadcrumbs="[['label' => 'To-Do List']]"
+        :breadcrumbs="[['label' => 'Task Management']]"
     >
         <x-slot name="actions">
             <div class="inline-flex rounded-xl bg-slate-100 dark:bg-white/[0.06] border border-black/5 dark:border-white/10 p-1">

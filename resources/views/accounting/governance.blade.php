@@ -1,32 +1,32 @@
 @extends('layouts.app')
 
-@section('title', 'Tata Kelola Aset, Akta & Annual Budget Independen')
+@section('title', 'Fixed Assets, Governance & Budget')
 
 @section('content')
 <div class="w-full px-4 sm:px-6 lg:px-8 space-y-6 pt-4 pb-28 lg:pb-12"
      x-data="{ tab: 'depreciation', editDeed: null, editSh: null, editBg: null }">
 
     <x-module-header
-        title="Accounting Governance - Depresiasi, Akta & Annual Budget"
-        subtitle="Penyusutan aset perusahaan berkala, histori Akta & Pemegang Saham, dan Manajemen Annual Budget terpisah."
+        title="Fixed Assets, Governance & Budget"
+        subtitle="Depresiasi & revaluasi aset tetap berkala, histori Akta & Pemegang Saham, serta manajemen Annual Budget (RKAP)."
         :breadcrumbs="[
             ['label' => 'Dashboard', 'url' => route('dashboard')],
-            ['label' => 'Akuntansi & GL', 'url' => route('accounting.index')],
-            ['label' => 'Governance']
+            ['label' => 'Accounting', 'url' => route('accounting.index')],
+            ['label' => 'Fixed Assets & Budget']
         ]"
     >
         <x-slot name="actions">
             <a href="{{ route('accounting.index') }}" class="btn-apple-gray w-full sm:w-auto">
                 <i data-lucide="arrow-left" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
-                <span>Kembali ke Buku Besar</span>
+                <span>Back to General Ledger</span>
             </a>
         </x-slot>
     </x-module-header>
 
     <div class="flex flex-wrap gap-2 text-xs font-semibold">
-        <button type="button" @click="tab = 'depreciation'" :class="tab === 'depreciation' ? 'bg-[#0284c7] text-white' : 'bg-white dark:bg-[#1C1C1E] text-slate-600 dark:text-slate-300 border border-black/10'" class="px-4 py-2 rounded-xl cursor-pointer">1. Depresiasi &amp; Revaluasi Aset</button>
-        <button type="button" @click="tab = 'deeds'" :class="tab === 'deeds' ? 'bg-[#0284c7] text-white' : 'bg-white dark:bg-[#1C1C1E] text-slate-600 dark:text-slate-300 border border-black/10'" class="px-4 py-2 rounded-xl cursor-pointer">2. Akta &amp; Pemegang Saham</button>
-        <button type="button" @click="tab = 'budget'" :class="tab === 'budget' ? 'bg-[#0284c7] text-white' : 'bg-white dark:bg-[#1C1C1E] text-slate-600 dark:text-slate-300 border border-black/10'" class="px-4 py-2 rounded-xl cursor-pointer">3. Annual Budget (Independen)</button>
+        <button type="button" @click="tab = 'depreciation'" :class="tab === 'depreciation' ? 'bg-[#0284c7] text-white' : 'bg-white dark:bg-[#1C1C1E] text-slate-600 dark:text-slate-300 border border-black/10'" class="px-4 py-2 rounded-xl cursor-pointer">1. Fixed Asset Depreciation &amp; Revaluation</button>
+        <button type="button" @click="tab = 'deeds'" :class="tab === 'deeds' ? 'bg-[#0284c7] text-white' : 'bg-white dark:bg-[#1C1C1E] text-slate-600 dark:text-slate-300 border border-black/10'" class="px-4 py-2 rounded-xl cursor-pointer">2. Corporate Deeds &amp; Shareholders</button>
+        <button type="button" @click="tab = 'budget'" :class="tab === 'budget' ? 'bg-[#0284c7] text-white' : 'bg-white dark:bg-[#1C1C1E] text-slate-600 dark:text-slate-300 border border-black/10'" class="px-4 py-2 rounded-xl cursor-pointer">3. Annual Budget (RKAP)</button>
     </div>
 
     <!-- TAB 1: Penyusutan Aset Berkala -->

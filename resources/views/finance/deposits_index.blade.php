@@ -1,15 +1,15 @@
 @extends('layouts.app')
 
-@section('title', 'Buku Kas Deposit Klien - Finance')
+@section('title', 'Customer Deposits & Escrow Ledger')
 
 @section('content')
 <div class="w-full px-4 sm:px-6 lg:px-8 space-y-6 pt-4 pb-28 lg:pb-12">
     <x-module-header
-        title="Buku Besar Deposit Klien"
-        subtitle="Pemantauan saldo titipan dana talangan pabean, jaminan kontainer, dan pembayaran uang muka klien (MoM Poin 10)"
+        title="Customer Deposits & Escrow"
+        subtitle="Pemantauan saldo titipan dana talangan pabean (escrow), jaminan kontainer, dan uang muka klien."
         :breadcrumbs="[
-            ['label' => 'Finance', 'url' => route('finance.index')],
-            ['label' => 'Deposit Klien'],
+            ['label' => 'Finance & Treasury', 'url' => route('finance.index')],
+            ['label' => 'Customer Deposits'],
         ]"
     >
         <x-slot name="actions">

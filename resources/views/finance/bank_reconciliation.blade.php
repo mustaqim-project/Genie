@@ -1,23 +1,23 @@
 @extends('layouts.app')
 
-@section('title', 'Rekonsiliasi Rekening BCA & Mandiri')
+@section('title', 'Bank Reconciliation (BCA & Mandiri)')
 
 @section('content')
 <div class="w-full px-4 sm:px-6 lg:px-8 space-y-6 pt-4 pb-28 lg:pb-12">
 
     <x-module-header
-        title="Rekonsiliasi Rekening Koran BCA & Mandiri"
-        subtitle="Upload mutasi rekening koran format CSV atau XLSX pada range tanggal tertentu dan cocokkan otomatis/manual terhadap transaksi GENIE ERP."
+        title="Bank Reconciliation"
+        subtitle="Import mutasi rekening koran (BCA / Mandiri) format CSV atau XLSX dan cocokkan otomatis/manual terhadap transaksi GENIE ERP."
         :breadcrumbs="[
-            ['label' => 'Finance', 'url' => route('finance.index')],
-            ['label' => 'Kas & Bank', 'url' => route('finance.cash-bank.index')],
-            ['label' => 'Rekonsiliasi Bank'],
+            ['label' => 'Finance & Treasury', 'url' => route('finance.index')],
+            ['label' => 'Cash & Bank', 'url' => route('finance.cash-bank.index')],
+            ['label' => 'Bank Reconciliation'],
         ]"
     >
         <x-slot name="actions">
             <a href="{{ route('finance.cash-bank.index') }}" class="btn-apple-gray !h-9 !px-3.5 !text-xs">
                 <i data-lucide="arrow-left" class="w-3.5 h-3.5 shrink-0"></i>
-                <span>Kembali ke Kas &amp; Bank</span>
+                <span>Back to Cash &amp; Bank</span>
             </a>
         </x-slot>
     </x-module-header>

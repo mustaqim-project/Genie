@@ -1,16 +1,16 @@
 @extends('layouts.app')
 
-@section('title', 'Pusat 9 Laporan Keuangan Terpadu')
+@section('title', 'Financial Reports Hub')
 
 @section('content')
 <div class="w-full px-4 sm:px-6 lg:px-8 space-y-6 pt-4 pb-28 lg:pb-12">
 
     <x-module-header
-        title="Pusat 9 Laporan Keuangan Finance"
-        subtitle="Cash Flow, AR + Aging, AP, Expense, Pembayaran Vendor, Pembayaran Customer, Invoice Belum Lunas, Rekonsiliasi Bank & Biaya per Project."
+        title="Financial Reports Hub"
+        subtitle="Cash Flow, AR Aging, Accounts Payable (AP), Expenses, Vendor Payments, Customer Receipts, Outstanding Invoices, Bank Reconciliation & Project Costing."
         :breadcrumbs="[
-            ['label' => 'Finance', 'url' => route('finance.index')],
-            ['label' => 'Pusat 9 Laporan'],
+            ['label' => 'Finance & Treasury', 'url' => route('finance.index')],
+            ['label' => 'Financial Reports'],
         ]"
     >
         <x-slot name="actions">

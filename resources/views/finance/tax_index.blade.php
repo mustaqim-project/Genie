@@ -1,18 +1,18 @@
 @extends('layouts.app')
 
-@section('title', 'Perpajakan Forwarding & PPJK - PPN 1.1% & PPh 23')
+@section('title', 'Tax Compliance & Exchange Rates (PPN & PPh 23)')
 
 @section('content')
 <div class="w-full px-4 sm:px-6 lg:px-8 space-y-6 pt-4 pb-28 lg:pb-12" x-data="{ activeTab: @js(request('tab', 'pelaporan_project')), editTaxRule: null, editExRate: null }">
 
     <x-module-header
-        title="Kepatuhan Pajak & Rekapitulasi PPN / PPh 23"
-        subtitle="Standar PMK No. 71/PMK.03/2022 (DPP Nilai Lain PPN Efektif 1.1%), Rekap Faktur Masukan, dan Estimasi PPh 23"
+        title="Tax Compliance & Exchange Rates"
+        subtitle="Standar PMK No. 71/PMK.03/2022 (DPP Nilai Lain PPN Efektif 1.1%), Rekap Faktur Masukan, PPh 23, dan Kurs Pajak CEISA."
         badge="PMK 71/2022"
         badge-tone="sky"
         :breadcrumbs="[
-            ['label' => 'Finance', 'url' => route('finance.index')],
-            ['label' => 'Perpajakan Forwarding & PPJK'],
+            ['label' => 'Master Data', 'url' => route('finance.index')],
+            ['label' => 'Tax & Exchange Rates'],
         ]"
     >
         <x-slot name="actions">

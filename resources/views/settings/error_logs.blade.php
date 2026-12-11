@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Log Error & Diagnostik Sistem')
+@section('title', 'System Logs & Diagnostics')
 
 @section('content')
 <div class="w-full px-4 sm:px-6 lg:px-8 space-y-6 pt-4 pb-28 lg:pb-12"

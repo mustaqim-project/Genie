@@ -1,35 +1,35 @@
 @extends('layouts.app')
 
-@section('title', 'Dashboard Operasional Kepabeanan & Logistik')
+@section('title', 'Executive Operations Dashboard')
 
 @section('content')
 <div class="w-full px-4 sm:px-6 lg:px-8 space-y-6 pt-4 pb-28 lg:pb-12" x-data="{ docFilter: 'ALL' }">
 
     <!-- 1. TOOLBAR / PAGE HEADER (Unified Module Header) -->
     <x-module-header
-        title="Sistem Operasional Kepabeanan & Logistik"
-        subtitle="Pusat kendali proyek pengapalan: penerimaan berkas, draf PIB/PEB, pengajuan CEISA 4.0, penebusan DO pelayaran, dan pengeluaran barang pelabuhan."
+        title="Executive Operations Dashboard"
+        subtitle="Pusat kendali operasional kepabeanan & logistik: Shipment Orders, Import/Export Declaration (PIB/PEB), Delivery Order (DO), dan Port Clearance."
         badge="CEISA 4.0 Live"
         badge-tone="emerald"
         :breadcrumbs="[
             ['label' => 'GENIE ERP', 'url' => route('dashboard')],
-            ['label' => 'Dashboard Operasional'],
+            ['label' => 'Dashboard'],
         ]"
     >
         <x-slot name="actions">
             <a href="{{ route('core.document.index') }}" class="btn-apple-filled">
                 <i data-lucide="plus" class="w-4 h-4 shrink-0"></i>
-                <span>Proyek Pengapalan</span>
+                <span>Shipment Orders</span>
             </a>
 
             <a href="{{ route('bc20.index') }}" class="btn-apple-gray">
                 <i data-lucide="file-down" class="w-4 h-4 text-black/60 dark:text-white/60 shrink-0"></i>
-                <span>BC 2.0 (PIB)</span>
+                <span>Import (PIB / BC 2.0)</span>
             </a>
 
             <a href="{{ route('bc30.index') }}" class="btn-apple-gray">
                 <i data-lucide="file-up" class="w-4 h-4 text-black/60 dark:text-white/60 shrink-0"></i>
-                <span>BC 3.0 (PEB)</span>
+                <span>Export (PEB / BC 3.0)</span>
             </a>
         </x-slot>
     </x-module-header>

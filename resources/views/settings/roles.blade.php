@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Manajemen Peran & Hak Akses (RBAC)')
+@section('title', 'Roles & Permissions (RBAC)')
 
 @section('content')
 <script>
@@ -96,14 +96,13 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
     <!-- 1. TOOLBAR / PAGE HEADER (macOS Sonoma Toolbar Style)  -->
     <!-- ===================================================== -->
     <x-module-header
-        title="Manajemen Peran & Hak Akses (RBAC)"
+        title="Roles & Permissions (RBAC)"
         subtitle="Kendalikan otoritas hak akses staf operasional dan klien AI pabean secara tersentralisasi dan granular."
         badge="Multi-Tenant"
         badge-tone="sky"
         :breadcrumbs="[
-            ['label' => 'Dashboard', 'url' => route('dashboard')],
-            ['label' => 'Pengaturan', 'url' => route('setting.index')],
-            ['label' => 'Peran & Hak Akses (RBAC)'],
+            ['label' => 'Administration', 'url' => route('setting.index')],
+            ['label' => 'Roles & Permissions (RBAC)'],
         ]"
     >
         <x-slot name="actions">

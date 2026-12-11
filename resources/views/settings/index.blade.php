@@ -1,24 +1,24 @@
 @extends('layouts.app')
 
-@section('title', 'Setting & Manajemen RBAC Pengguna')
+@section('title', 'System Settings & User Management')
 
 @section('content')
 <div class="w-full px-4 sm:px-6 lg:px-8 space-y-6 pt-4 pb-28 lg:pb-12" x-data="{ activeTab: '{{ request('tab', 'users') }}', showAddUserModal: false, showAddSocialModal: false, resetPasswordModal: false, selectedUserId: null, selectedUserName: '' }">
     <!-- Header -->
     <x-module-header
-        title="Pusat Kendali Pengguna & Hak Akses (RBAC)"
-        subtitle="Manajemen otorisasi 12 peran resmi, kendali akun, matriks perizinan, dan konfigurasi integrasi CEISA 4.0."
+        title="System Settings & User Management"
+        subtitle="Manajemen pengguna, matriks hak akses RBAC (12 peran resmi), konfigurasi modul, WABA, serta integrasi CEISA 4.0."
         badge="RBAC Core: ACTIVE"
         badge-tone="emerald"
         :breadcrumbs="[
-            ['label' => 'Dashboard', 'url' => route('dashboard')],
-            ['label' => 'Setting & Hak Akses'],
+            ['label' => 'Administration', 'url' => route('dashboard')],
+            ['label' => 'System Settings'],
         ]"
     >
         <x-slot name="actions">
             <a href="{{ route('settings.roles.index') }}" class="btn-apple-gray">
                 <i data-lucide="shield" class="w-4 h-4 text-[#0284c7] shrink-0"></i>
-                <span>Kelola Peran &amp; Izin</span>
+                <span>Roles &amp; Permissions (RBAC)</span>
             </a>
             <button type="button" @click="showAddUserModal = true" class="btn-apple-filled cursor-pointer">
                 <i data-lucide="user-plus" class="w-4 h-4 shrink-0"></i>

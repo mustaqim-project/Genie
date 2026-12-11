@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Dokumen BC 2.0 (Impor / PIB) - CEISA 4.0')
+@section('title', 'Import Declaration (PIB / BC 2.0) - CEISA 4.0')
 
 @section('content')
 <script>
@@ -84,11 +84,14 @@
 
     <!-- 1. ZONE 1: MODULE HEADER & EXECUTIVE KPI SNAPSHOT -->
     <x-module-header
-        title="Dokumen Pabean Impor (BC 2.0 PIB)"
-        subtitle="Manajemen pengajuan PIB CEISA 4.0 DJBC, status penjaluran (Merah/Kuning/Hijau), dan perizinan Lartas impor."
+        title="Import Declaration (PIB / BC 2.0)"
+        subtitle="Manajemen pengajuan PIB CEISA 4.0 DJBC, status penjaluran (Merah/Kuning/Hijau), dan kepatuhan Lartas impor."
         badge="CEISA 4.0 DJBC"
         badge-tone="sky"
-        :breadcrumbs="[['label' => 'Pemberitahuan Impor Barang (BC 2.0)']]"
+        :breadcrumbs="[
+            ['label' => 'Customs & Clearance', 'url' => route('core.document.index')],
+            ['label' => 'Import Declaration (PIB)'],
+        ]"
     >
         <x-slot name="actions">
             @can('setting.manage')

@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'WhatsApp Business (Meta WABA) - PT Agung Trans Logistics')
+@section('title', 'WhatsApp Business (WABA)')
 
 @section('content')
 <div class="w-full px-4 sm:px-6 lg:px-8 space-y-6 pt-4 pb-28 lg:pb-12" x-data="{
@@ -22,13 +22,13 @@
 
     <!-- 1. BENTO HEADER -->
     <x-module-header
-        title="WhatsApp WABA Official Gateway"
+        title="WhatsApp Business (WABA)"
         subtitle="Pusat siaran broadcast jadwal kapal, pengumuman regulasi pabean, dan template resmi Meta terverifikasi."
         badge="Meta WABA"
         badge-tone="emerald"
         :breadcrumbs="[
-            ['label' => 'Dashboard', 'url' => route('dashboard')],
-            ['label' => 'WhatsApp Business'],
+            ['label' => 'Commercial & CRM', 'url' => route('crm.index')],
+            ['label' => 'WhatsApp Business (WABA)'],
         ]"
     >
         <x-slot name="actions">

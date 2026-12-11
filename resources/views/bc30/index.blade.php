@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Dokumen BC 3.0 (Ekspor / PEB) - CEISA 4.0')
+@section('title', 'Export Declaration (PEB / BC 3.0) - CEISA 4.0')
 
 @section('content')
 @push('styles')
@@ -87,11 +87,14 @@
 
     <!-- 1. ZONE 1: MODULE HEADER & EXECUTIVE KPI SNAPSHOT -->
     <x-module-header
-        title="Dokumen Pabean Ekspor (BC 3.0 PEB)"
-        subtitle="Manajemen pengajuan PEB CEISA 4.0 DJBC, monitoring integrasi H2H, penjaluran ekspor, dan perizinan Lartas ekspor."
+        title="Export Declaration (PEB / BC 3.0)"
+        subtitle="Manajemen pengajuan PEB CEISA 4.0 DJBC, monitoring integrasi H2H, NPE ekspor, dan kepatuhan Lartas ekspor."
         badge="CEISA 4.0 DJBC"
         badge-tone="sky"
-        :breadcrumbs="[['label' => 'Pemberitahuan Ekspor Barang (BC 3.0)']]"
+        :breadcrumbs="[
+            ['label' => 'Customs & Clearance', 'url' => route('core.document.index')],
+            ['label' => 'Export Declaration (PEB)'],
+        ]"
     >
         <x-slot name="actions">
             <button type="button"

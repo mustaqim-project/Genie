@@ -1,19 +1,19 @@
 @extends('layouts.app')
 
-@section('title', 'CRM & Pipeline Penjualan Logistik - PT Agung Trans Logistics')
+@section('title', 'Customer Master & CRM')
 
 @section('content')
 <div class="w-full px-4 sm:px-6 lg:px-8 space-y-6 pt-4 pb-28 lg:pb-12" x-data="crmClientManager()">
 
     <!-- 1. BENTO HEADER & ACTIONS -->
     <x-module-header
-        title="Customer Relationship Management (CRM)"
-        subtitle="Sistem hubungan klien freight forwarding: pipeline penjualan, penawaran harga (quotation), dan direktori importir/eksportir resmi."
-        badge="Pipeline & Direktori"
+        title="Customer Master & CRM"
+        subtitle="Direktori resmi importir/eksportir, kontak PIC, gudang pengiriman, pipeline penjualan, dan manajemen relasi klien."
+        badge="Customer Directory"
         badge-tone="sky"
         :breadcrumbs="[
-            ['label' => 'Dashboard', 'url' => route('dashboard')],
-            ['label' => 'CRM & Manajemen Klien'],
+            ['label' => 'Master Data', 'url' => route('dashboard')],
+            ['label' => 'Customer Master'],
         ]"
     >
         <x-slot name="actions">

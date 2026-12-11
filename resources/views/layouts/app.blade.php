@@ -283,78 +283,78 @@
 
             <!-- Quick Action Shortcuts -->
             <div class="p-4 text-[13px] max-h-96 overflow-y-auto">
-                <div class="font-semibold text-[11px] text-black/50 dark:text-white/50 px-2 py-1">Pintasan Cepat Operasional (Spotlight)</div>
+                <div class="font-semibold text-[11px] text-black/50 dark:text-white/50 px-2 py-1">Quick Navigation (Spotlight)</div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-1.5">
                     @if(!auth()->check() || auth()->user()->hasPermission('document.view'))
                     <a href="{{ route('core.document.index') }}"
-                       x-show="!searchQuery || 'operasional pengiriman buat kelola berkas ops'.includes(searchQuery.toLowerCase())"
+                       x-show="!searchQuery || 'shipment orders operasional pengiriman buat kelola berkas ops customs'.includes(searchQuery.toLowerCase())"
                        class="p-2.5 rounded-[12px] hover:bg-black/[0.04] dark:hover:bg-white/[0.04] border border-transparent hover:border-black/5 dark:hover:border-white/5 flex items-center space-x-3 text-black/80 dark:text-white/80 font-medium transition-colors group">
                         <span class="w-8 h-8 rounded-[10px] bg-[#0284c7]/10 text-[#0284c7] flex items-center justify-center font-semibold text-xs flex-shrink-0">OPS</span>
                         <div class="truncate">
-                            <div class="text-[13px] font-semibold text-black dark:text-white truncate">Operasional Pengiriman</div>
-                            <div class="text-[11px] text-black/45 dark:text-white/45 truncate">Buat & kelola berkas pengiriman</div>
+                            <div class="text-[13px] font-semibold text-black dark:text-white truncate">Shipment Orders</div>
+                            <div class="text-[11px] text-black/45 dark:text-white/45 truncate">Kelola proyek pengapalan &amp; dokumen pabean</div>
                         </div>
                     </a>
                     @endif
                     @if(!auth()->check() || auth()->user()->hasPermission('document.create'))
                     <a href="{{ route('bc20.create') }}"
-                       x-show="!searchQuery || 'draft pib bc 2.0 impor ceisa'.includes(searchQuery.toLowerCase())"
+                       x-show="!searchQuery || 'import declaration draft pib bc 2.0 impor ceisa'.includes(searchQuery.toLowerCase())"
                        class="p-2.5 rounded-[12px] hover:bg-black/[0.04] dark:hover:bg-white/[0.04] border border-transparent hover:border-black/5 dark:hover:border-white/5 flex items-center space-x-3 text-black/80 dark:text-white/80 font-medium transition-colors group">
                         <span class="w-8 h-8 rounded-[10px] bg-[#0284c7]/10 text-[#0284c7] flex items-center justify-center font-semibold text-xs flex-shrink-0">PIB</span>
                         <div class="truncate">
-                            <div class="text-[13px] font-semibold text-black dark:text-white truncate">Draft PIB (BC 2.0 Impor)</div>
-                            <div class="text-[11px] text-black/45 dark:text-white/45 truncate">Integrasi CEISA 4.0 DJBC</div>
+                            <div class="text-[13px] font-semibold text-black dark:text-white truncate">Import Declaration (PIB / BC 2.0)</div>
+                            <div class="text-[11px] text-black/45 dark:text-white/45 truncate">Host-to-Host CEISA 4.0 DJBC</div>
                         </div>
                     </a>
                     @endif
                     @if(!auth()->check() || auth()->user()->hasPermission('finance.view'))
                     <a href="{{ route('finance.invoices.index') }}"
-                       x-show="!searchQuery || 'piutang invoice klien inv penagihan'.includes(searchQuery.toLowerCase())"
+                       x-show="!searchQuery || 'accounts receivable ar piutang invoice klien inv penagihan billing'.includes(searchQuery.toLowerCase())"
                        class="p-2.5 rounded-[12px] hover:bg-black/[0.04] dark:hover:bg-white/[0.04] border border-transparent hover:border-black/5 dark:hover:border-white/5 flex items-center space-x-3 text-black/80 dark:text-white/80 font-medium transition-colors group">
-                        <span class="w-8 h-8 rounded-[10px] bg-[#34C759]/10 text-[#248A3D] dark:text-[#30D158] flex items-center justify-center font-semibold text-xs flex-shrink-0">INV</span>
+                        <span class="w-8 h-8 rounded-[10px] bg-[#34C759]/10 text-[#248A3D] dark:text-[#30D158] flex items-center justify-center font-semibold text-xs flex-shrink-0">AR</span>
                         <div class="truncate">
-                            <div class="text-[13px] font-semibold text-black dark:text-white truncate">Piutang & Invoice Klien</div>
-                            <div class="text-[11px] text-black/45 dark:text-white/45 truncate">Penagihan jasa & reimburse outlay</div>
+                            <div class="text-[13px] font-semibold text-black dark:text-white truncate">Accounts Receivable (AR)</div>
+                            <div class="text-[11px] text-black/45 dark:text-white/45 truncate">Client invoicing, billing &amp; reimbursement</div>
                         </div>
                     </a>
                     <a href="{{ route('finance.bills.index') }}"
-                       x-show="!searchQuery || 'hutang vendor ap pelayaran trucking depo'.includes(searchQuery.toLowerCase())"
+                       x-show="!searchQuery || 'accounts payable ap hutang vendor pelayaran trucking depo'.includes(searchQuery.toLowerCase())"
                        class="p-2.5 rounded-[12px] hover:bg-black/[0.04] dark:hover:bg-white/[0.04] border border-transparent hover:border-black/5 dark:hover:border-white/5 flex items-center space-x-3 text-black/80 dark:text-white/80 font-medium transition-colors group">
                         <span class="w-8 h-8 rounded-[10px] bg-[#FF3B30]/10 text-[#FF3B30] flex items-center justify-center font-semibold text-xs flex-shrink-0">AP</span>
                         <div class="truncate">
-                            <div class="text-[13px] font-semibold text-black dark:text-white truncate">Hutang Vendor (AP)</div>
-                            <div class="text-[11px] text-black/45 dark:text-white/45 truncate">Pelayaran, Trucking, & Depo TPS</div>
+                            <div class="text-[13px] font-semibold text-black dark:text-white truncate">Accounts Payable (AP)</div>
+                            <div class="text-[11px] text-black/45 dark:text-white/45 truncate">Vendor bills: shipping line, trucking &amp; TPS</div>
                         </div>
                     </a>
                     <a href="{{ route('finance.cash-bank.index') }}"
-                       x-show="!searchQuery || 'buku kas rekening bank cb mutasi transfer'.includes(searchQuery.toLowerCase())"
+                       x-show="!searchQuery || 'cash bank treasury buku kas rekening cb mutasi transfer'.includes(searchQuery.toLowerCase())"
                        class="p-2.5 rounded-[12px] hover:bg-black/[0.04] dark:hover:bg-white/[0.04] border border-transparent hover:border-black/5 dark:hover:border-white/5 flex items-center space-x-3 text-black/80 dark:text-white/80 font-medium transition-colors group">
                         <span class="w-8 h-8 rounded-[10px] bg-[#0284c7]/10 text-[#0284c7] flex items-center justify-center font-semibold text-xs flex-shrink-0">CB</span>
                         <div class="truncate">
-                            <div class="text-[13px] font-semibold text-black dark:text-white truncate">Buku Kas & Rekening Bank</div>
-                            <div class="text-[11px] text-black/45 dark:text-white/45 truncate">Mutasi, transfer & rekonsiliasi</div>
+                            <div class="text-[13px] font-semibold text-black dark:text-white truncate">Cash &amp; Bank (Treasury)</div>
+                            <div class="text-[11px] text-black/45 dark:text-white/45 truncate">Cash ledger, transfers &amp; reconciliation</div>
                         </div>
                     </a>
                     @endif
                     @if(!auth()->check() || auth()->user()->hasPermission('accounting.view'))
                     <a href="{{ route('accounting.index') }}"
-                       x-show="!searchQuery || 'buku besar pnl neraca gl laporan keuangan'.includes(searchQuery.toLowerCase())"
+                       x-show="!searchQuery || 'general ledger gl buku besar pnl neraca balance sheet trial balance laporan keuangan'.includes(searchQuery.toLowerCase())"
                        class="p-2.5 rounded-[12px] hover:bg-black/[0.04] dark:hover:bg-white/[0.04] border border-transparent hover:border-black/5 dark:hover:border-white/5 flex items-center space-x-3 text-black/80 dark:text-white/80 font-medium transition-colors group">
                         <span class="w-8 h-8 rounded-[10px] bg-[#5856D6]/10 text-[#5856D6] flex items-center justify-center font-semibold text-xs flex-shrink-0">GL</span>
                         <div class="truncate">
-                            <div class="text-[13px] font-semibold text-black dark:text-white truncate">Buku Besar, P&L & Neraca</div>
-                            <div class="text-[11px] text-black/45 dark:text-white/45 truncate">Laporan keuangan & job costing</div>
+                            <div class="text-[13px] font-semibold text-black dark:text-white truncate">General Ledger (GL)</div>
+                            <div class="text-[11px] text-black/45 dark:text-white/45 truncate">P&amp;L, Balance Sheet, Trial Balance &amp; Job Costing</div>
                         </div>
                     </a>
                     @endif
                     @if(!auth()->check() || auth()->user()->isSuperAdmin() || auth()->user()->hasAnyPermission(['setting.view', 'setting.manage']))
                     <a href="{{ route('settings.error-logs.index') }}"
-                       x-show="!searchQuery || 'error log diagnostik stack trace laravel'.includes(searchQuery.toLowerCase())"
+                       x-show="!searchQuery || 'system logs error log diagnostik stack trace laravel'.includes(searchQuery.toLowerCase())"
                        class="p-2.5 rounded-[12px] hover:bg-black/[0.04] dark:hover:bg-white/[0.04] border border-transparent hover:border-black/5 dark:hover:border-white/5 flex items-center space-x-3 text-black/80 dark:text-white/80 font-medium transition-colors group">
-                        <span class="w-8 h-8 rounded-[10px] bg-[#FF3B30]/10 text-[#FF3B30] flex items-center justify-center font-semibold text-xs flex-shrink-0">ERR</span>
+                        <span class="w-8 h-8 rounded-[10px] bg-[#FF3B30]/10 text-[#FF3B30] flex items-center justify-center font-semibold text-xs flex-shrink-0">LOG</span>
                         <div class="truncate">
-                            <div class="text-[13px] font-semibold text-black dark:text-white truncate">Error Log &amp; Diagnostik</div>
-                            <div class="text-[11px] text-black/45 dark:text-white/45 truncate">Pantau exception &amp; stack trace sistem</div>
+                            <div class="text-[13px] font-semibold text-black dark:text-white truncate">System Logs &amp; Diagnostics</div>
+                            <div class="text-[11px] text-black/45 dark:text-white/45 truncate">Monitor exception &amp; system stack trace</div>
                         </div>
                     </a>
                     @endif

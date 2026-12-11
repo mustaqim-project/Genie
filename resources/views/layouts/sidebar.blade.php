@@ -94,18 +94,18 @@
         @endphp
 
         <!-- ============================================================== -->
-        <!-- GRUP 1: GENERAL                                                -->
+        <!-- GRUP 1: WORKSPACE                                              -->
         <!-- ============================================================== -->
         <div :class="sidebarCollapsed ? 'lg:space-y-1' : 'space-y-0.5'">
             <div x-show="!sidebarCollapsed" class="px-2.5 pt-2 mb-1.5 text-[11px] font-semibold text-black/45 dark:text-white/45">
-                General
+                Workspace
             </div>
 
             @if($isSuper || $u->hasPermission('dashboard.view'))
             <a href="{{ route('dashboard') }}"
                :class="sidebarCollapsed ? 'lg:w-10 lg:h-10 lg:mx-auto lg:px-0 lg:justify-center' : 'w-full px-2.5 py-2'"
                class="{{ $navLinkBase }} {{ request()->routeIs('dashboard') ? $navLinkActive : $navLinkIdle }}"
-               title="Dashboard & KPI Operasional">
+               title="Executive Operations Dashboard &amp; KPI">
                 <i data-lucide="layout-dashboard" class="w-4 h-4 flex-shrink-0 {{ request()->routeIs('dashboard') ? 'text-white' : 'text-slate-400 dark:text-slate-500 group-hover:text-slate-900 dark:group-hover:text-white' }}"></i>
                 <span x-show="!sidebarCollapsed" class="truncate">Dashboard</span>
             </a>
@@ -117,10 +117,10 @@
             <a href="{{ route('todos.index') }}"
                :class="sidebarCollapsed ? 'lg:w-10 lg:h-10 lg:mx-auto lg:px-0 lg:justify-center' : 'w-full px-2.5 py-2 justify-between'"
                class="{{ $navLinkBase }} {{ request()->routeIs('todos.*') ? $navLinkActive : $navLinkIdle }}"
-               title="To-Do List Harian Otomatis (07:00 WIB sesuai role) & Delegasi Tugas">
+               title="Task Management, Daily To-Do &amp; Delegasi Tugas">
                 <div :class="sidebarCollapsed ? 'lg:flex-none lg:justify-center' : 'min-w-0 flex-1 mr-1.5'" class="flex items-center gap-2.5">
                     <i data-lucide="check-square" class="w-4 h-4 flex-shrink-0 {{ request()->routeIs('todos.*') ? 'text-white' : 'text-slate-400 dark:text-slate-500 group-hover:text-slate-900 dark:group-hover:text-white' }}"></i>
-                    <span x-show="!sidebarCollapsed" class="truncate">To-Do List</span>
+                    <span x-show="!sidebarCollapsed" class="truncate">Task Management</span>
                 </div>
                 @if($myOpenTodosCount > 0)
                     <span x-show="!sidebarCollapsed" class="px-1.5 py-0.5 rounded-full text-[11px] font-semibold tabular-nums {{ request()->routeIs('todos.*') ? 'bg-white/20 text-white' : 'bg-[#0284c7]/10 text-[#0284c7] dark:bg-[#0A84FF]/20 dark:text-[#60A5FA]' }}">
@@ -136,7 +136,7 @@
             <a href="{{ route('approvals.index') }}"
                :class="sidebarCollapsed ? 'lg:w-10 lg:h-10 lg:mx-auto lg:px-0 lg:justify-center' : 'w-full px-2.5 py-2 justify-between'"
                class="{{ $navLinkBase }} {{ request()->routeIs('approvals.*') ? $navLinkActive : $navLinkIdle }}"
-               title="Pusat Persetujuan Terpadu (Unified Approval Center)">
+               title="Unified Approval Center (Otorisasi Lintas Divisi)">
                 <div :class="sidebarCollapsed ? 'lg:flex-none lg:justify-center' : 'min-w-0 flex-1 mr-1.5'" class="flex items-center gap-2.5">
                     <i data-lucide="shield-check" class="w-4 h-4 flex-shrink-0 {{ request()->routeIs('approvals.*') ? 'text-white' : 'text-slate-400 dark:text-slate-500 group-hover:text-slate-900 dark:group-hover:text-white' }}"></i>
                     <span x-show="!sidebarCollapsed" class="truncate">Approval Center</span>
@@ -153,9 +153,9 @@
             <a href="{{ route('core.tracking.index') }}"
                :class="sidebarCollapsed ? 'lg:w-10 lg:h-10 lg:mx-auto lg:px-0 lg:justify-center' : 'w-full px-2.5 py-2'"
                class="{{ $navLinkBase }} {{ request()->routeIs('core.tracking.*') && request('open') !== 'sla' ? $navLinkActive : $navLinkIdle }}"
-               title="Tracking Project & Workflow 11 Pos">
+               title="Shipment Tracking &amp; 11-Stage Operational Workflow">
                 <i data-lucide="milestone" class="w-4 h-4 flex-shrink-0 {{ request()->routeIs('core.tracking.*') && request('open') !== 'sla' ? 'text-white' : 'text-slate-400 dark:text-slate-500 group-hover:text-slate-900 dark:group-hover:text-white' }}"></i>
-                <span x-show="!sidebarCollapsed" class="truncate">Tracking 11 Pos</span>
+                <span x-show="!sidebarCollapsed" class="truncate">Shipment Tracking</span>
             </a>
             @endif
 
@@ -163,7 +163,7 @@
             <a href="{{ route('projects.index') }}"
                :class="sidebarCollapsed ? 'lg:w-10 lg:h-10 lg:mx-auto lg:px-0 lg:justify-center' : 'w-full px-2.5 py-2'"
                class="{{ $navLinkBase }} {{ request()->routeIs('projects.*') ? $navLinkActive : $navLinkIdle }}"
-               title="Project Management & Manajemen Tugas Lintas Divisi">
+               title="Enterprise Project Management &amp; Cross-Division Tasks">
                 <i data-lucide="folder-kanban" class="w-4 h-4 flex-shrink-0 {{ request()->routeIs('projects.*') ? 'text-white' : 'text-slate-400 dark:text-slate-500 group-hover:text-slate-900 dark:group-hover:text-white' }}"></i>
                 <span x-show="!sidebarCollapsed" class="truncate">Project Management</span>
             </a>
@@ -173,9 +173,9 @@
             <a href="{{ route('calendar.index') }}"
                :class="sidebarCollapsed ? 'lg:w-10 lg:h-10 lg:mx-auto lg:px-0 lg:justify-center' : 'w-full px-2.5 py-2'"
                class="{{ $navLinkBase }} {{ request()->routeIs('calendar.*') ? $navLinkActive : $navLinkIdle }}"
-               title="Kalender Kegiatan, Tenggat & Sinkronisasi Google Calendar">
+               title="Corporate Calendar, Deadlines &amp; Google Calendar Sync">
                 <i data-lucide="calendar-days" class="w-4 h-4 flex-shrink-0 {{ request()->routeIs('calendar.*') ? 'text-white' : 'text-slate-400 dark:text-slate-500 group-hover:text-slate-900 dark:group-hover:text-white' }}"></i>
-                <span x-show="!sidebarCollapsed" class="truncate">Kalender &amp; Agenda</span>
+                <span x-show="!sidebarCollapsed" class="truncate">Corporate Calendar</span>
             </a>
             @endif
 
@@ -199,7 +199,7 @@
             <a href="{{ route('email-center.index') }}"
                :class="sidebarCollapsed ? 'lg:w-10 lg:h-10 lg:mx-auto lg:px-0 lg:justify-center' : 'w-full px-2.5 py-2 justify-between'"
                class="{{ $navLinkBase }} {{ request()->routeIs('email-center.index', 'email-center.thread*', 'email-center.automations*') ? $navLinkActive : $navLinkIdle }}"
-               title="Pusat Email Terpadu Divisi (IMAP/SMTP)">
+               title="Enterprise Email Center (IMAP/SMTP Multi-Division)">
                 <span class="flex items-center gap-2.5 min-w-0 relative">
                     <i data-lucide="mail" class="w-4 h-4 flex-shrink-0 {{ request()->routeIs('email-center.index', 'email-center.thread*', 'email-center.automations*') ? 'text-white' : 'text-slate-400 dark:text-slate-500 group-hover:text-slate-900 dark:group-hover:text-white' }}"></i>
                     @if($sidebarUnreadEmails > 0)
@@ -220,9 +220,9 @@
             <a href="{{ route('reports.division.index') }}"
                :class="sidebarCollapsed ? 'lg:w-10 lg:h-10 lg:mx-auto lg:px-0 lg:justify-center' : 'w-full px-2.5 py-2'"
                class="{{ $navLinkBase }} {{ request()->routeIs('reports.division.*') ? $navLinkActive : $navLinkIdle }}"
-               title="Reporting 4 Divisi & Ekspor Spreadsheet Excel (.xlsx)">
+               title="Division Reports &amp; Excel Export (.xlsx)">
                 <i data-lucide="sheet" class="w-4 h-4 flex-shrink-0 {{ request()->routeIs('reports.division.*') ? 'text-white' : 'text-slate-400 dark:text-slate-500 group-hover:text-slate-900 dark:group-hover:text-white' }}"></i>
-                <span x-show="!sidebarCollapsed" class="truncate">Laporan 4 Divisi (.xlsx)</span>
+                <span x-show="!sidebarCollapsed" class="truncate">Division Reports</span>
             </a>
             @endif
 
@@ -230,22 +230,22 @@
             <a href="{{ route('reports.workflow-kpi.index') }}"
                :class="sidebarCollapsed ? 'lg:w-10 lg:h-10 lg:mx-auto lg:px-0 lg:justify-center' : 'w-full px-2.5 py-2'"
                class="{{ $navLinkBase }} {{ request()->routeIs('reports.workflow-kpi.*') ? $navLinkActive : $navLinkIdle }}"
-               title="Laporan KPI Per Step (Tim Dok Drafter & Tim DO)">
+               title="Operational KPI &amp; SLA Lead Time (Customs &amp; DO)">
                 <i data-lucide="activity" class="w-4 h-4 flex-shrink-0 {{ request()->routeIs('reports.workflow-kpi.*') ? 'text-white' : 'text-slate-400 dark:text-slate-500 group-hover:text-slate-900 dark:group-hover:text-white' }}"></i>
-                <span x-show="!sidebarCollapsed" class="truncate">KPI Per Step (Dok &amp; DO)</span>
+                <span x-show="!sidebarCollapsed" class="truncate">Operational KPI</span>
             </a>
             @endif
         </div>
 
         <!-- ============================================================== -->
-        <!-- GRUP 2: DOKUMEN                                                -->
+        <!-- GRUP 2: CUSTOMS & CLEARANCE                                    -->
         <!-- ============================================================== -->
         @if($isSuper || $u->hasPermission('document.view'))
         <div x-show="sidebarCollapsed" x-cloak class="hidden lg:block w-7 h-px mx-auto my-2 bg-black/[0.08] dark:bg-white/[0.1]"></div>
 
         <div :class="sidebarCollapsed ? 'lg:space-y-1' : 'space-y-0.5'">
             <div x-show="!sidebarCollapsed" class="px-2.5 pt-2 mb-1.5 text-[11px] font-semibold text-black/45 dark:text-white/45">
-                Dokumen
+                Customs &amp; Clearance
             </div>
             @php
                 $isBc20Active = request()->routeIs('bc20.*') || (request()->routeIs('core.document.show') && isset($shipment) && $shipment->type === 'IMPORT');
@@ -256,134 +256,134 @@
             <a href="{{ route('core.document.index') }}"
                :class="sidebarCollapsed ? 'lg:w-10 lg:h-10 lg:mx-auto lg:px-0 lg:justify-center' : 'w-full px-2.5 py-2'"
                class="{{ $navLinkBase }} {{ $isCoreIndexActive ? $navLinkActive : $navLinkIdle }}"
-               title="Semua Proyek Pengapalan & Dokumen Pabean">
+               title="Shipment Orders &amp; Customs Documentation">
                 <i data-lucide="files" class="w-4 h-4 flex-shrink-0 {{ $isCoreIndexActive ? 'text-white' : 'text-slate-400 dark:text-slate-500 group-hover:text-slate-900 dark:group-hover:text-white' }}"></i>
-                <span x-show="!sidebarCollapsed" class="truncate">Semua Proyek</span>
+                <span x-show="!sidebarCollapsed" class="truncate">Shipment Orders</span>
             </a>
             <a href="{{ route('bc20.index') }}"
                :class="sidebarCollapsed ? 'lg:w-10 lg:h-10 lg:mx-auto lg:px-0 lg:justify-center' : 'w-full px-2.5 py-2'"
                class="{{ $navLinkBase }} {{ $isBc20Active ? $navLinkActive : $navLinkIdle }}"
-               title="Dokumen Pemberitahuan Impor Barang (BC 2.0)">
+               title="Import Declaration — PIB (BC 2.0 CEISA 4.0)">
                 <i data-lucide="file-input" class="w-4 h-4 flex-shrink-0 {{ $isBc20Active ? 'text-white' : 'text-slate-400 dark:text-slate-500 group-hover:text-slate-900 dark:group-hover:text-white' }}"></i>
-                <span x-show="!sidebarCollapsed" class="truncate">BC 2.0 (PIB Impor)</span>
+                <span x-show="!sidebarCollapsed" class="truncate">Import Declaration (PIB)</span>
             </a>
             <a href="{{ route('bc30.index') }}"
                :class="sidebarCollapsed ? 'lg:w-10 lg:h-10 lg:mx-auto lg:px-0 lg:justify-center' : 'w-full px-2.5 py-2'"
                class="{{ $navLinkBase }} {{ $isBc30Active ? $navLinkActive : $navLinkIdle }}"
-               title="Dokumen Pemberitahuan Ekspor Barang (BC 3.0)">
+               title="Export Declaration — PEB (BC 3.0 CEISA 4.0)">
                 <i data-lucide="file-output" class="w-4 h-4 flex-shrink-0 {{ $isBc30Active ? 'text-white' : 'text-slate-400 dark:text-slate-500 group-hover:text-slate-900 dark:group-hover:text-white' }}"></i>
-                <span x-show="!sidebarCollapsed" class="truncate">BC 3.0 (PEB Ekspor)</span>
+                <span x-show="!sidebarCollapsed" class="truncate">Export Declaration (PEB)</span>
             </a>
             <a href="{{ route('config.index') }}"
                :class="sidebarCollapsed ? 'lg:w-10 lg:h-10 lg:mx-auto lg:px-0 lg:justify-center' : 'w-full px-2.5 py-2'"
                class="{{ $navLinkBase }} {{ request()->routeIs('config.*') ? $navLinkActive : $navLinkIdle }}"
-               title="Referensi CEISA 4.0, BTKI HS Code & Gateway DJBC">
+               title="CEISA 4.0 Gateway &amp; BTKI HS Tariff Reference">
                 <i data-lucide="sliders-horizontal" class="w-4 h-4 flex-shrink-0 {{ request()->routeIs('config.*') ? 'text-white' : 'text-slate-400 dark:text-slate-500 group-hover:text-slate-900 dark:group-hover:text-white' }}"></i>
-                <span x-show="!sidebarCollapsed" class="truncate">Referensi CEISA &amp; Gateway</span>
+                <span x-show="!sidebarCollapsed" class="truncate">CEISA 4.0 &amp; HS Tariff</span>
             </a>
             @if($isSuper || $u->hasAnyPermission(['setting.manage', 'document.edit']))
             <a href="{{ route('core.import.sources.index') }}"
                :class="sidebarCollapsed ? 'lg:w-10 lg:h-10 lg:mx-auto lg:px-0 lg:justify-center' : 'w-full px-2.5 py-2'"
                class="{{ $navLinkBase }} {{ request()->routeIs('core.import.sources.*') ? $navLinkActive : $navLinkIdle }}"
-               title="Mapping Sumber Batch Import Dokumen Kepabeanan">
+               title="Batch Document Import &amp; OCR Mapping">
                 <i data-lucide="upload-cloud" class="w-4 h-4 flex-shrink-0 {{ request()->routeIs('core.import.sources.*') ? 'text-white' : 'text-slate-400 dark:text-slate-500 group-hover:text-slate-900 dark:group-hover:text-white' }}"></i>
-                <span x-show="!sidebarCollapsed" class="truncate">Mapping Batch Import</span>
+                <span x-show="!sidebarCollapsed" class="truncate">Batch Document Import</span>
             </a>
             @endif
         </div>
         @endif
 
         <!-- ============================================================== -->
-        <!-- GRUP 3: DO                                                     -->
+        <!-- GRUP 3: DELIVERY ORDER (DO)                                    -->
         <!-- ============================================================== -->
         @if($isSuper || $u->hasPermission('do.view'))
         <div x-show="sidebarCollapsed" x-cloak class="hidden lg:block w-7 h-px mx-auto my-2 bg-black/[0.08] dark:bg-white/[0.1]"></div>
 
         <div :class="sidebarCollapsed ? 'lg:space-y-1' : 'space-y-0.5'">
             <div x-show="!sidebarCollapsed" class="px-2.5 pt-2 mb-1.5 text-[11px] font-semibold text-black/45 dark:text-white/45">
-                DO
+                Delivery Order
             </div>
             <a href="{{ route('core.do.index') }}"
                :class="sidebarCollapsed ? 'lg:w-10 lg:h-10 lg:mx-auto lg:px-0 lg:justify-center' : 'w-full px-2.5 py-2'"
                class="{{ $navLinkBase }} {{ request()->routeIs('core.do.*', 'do.*') ? $navLinkActive : $navLinkIdle }}"
-               title="Penebusan Delivery Order Pelayaran & Free Time">
+               title="Delivery Order (DO) Release, Shipping Line &amp; Free Time">
                 <i data-lucide="clipboard-check" class="w-4 h-4 flex-shrink-0 {{ request()->routeIs('core.do.*', 'do.*') ? 'text-white' : 'text-slate-400 dark:text-slate-500 group-hover:text-slate-900 dark:group-hover:text-white' }}"></i>
-                <span x-show="!sidebarCollapsed" class="truncate">DO Pelayaran</span>
+                <span x-show="!sidebarCollapsed" class="truncate">Delivery Order (DO)</span>
             </a>
         </div>
         @endif
 
         <!-- ============================================================== -->
-        <!-- GRUP 4: TRAFFIC                                                -->
+        <!-- GRUP 4: TRAFFIC & LOGISTICS                                    -->
         <!-- ============================================================== -->
         @if($isSuper || $u->hasPermission('traffic.view'))
         <div x-show="sidebarCollapsed" x-cloak class="hidden lg:block w-7 h-px mx-auto my-2 bg-black/[0.08] dark:bg-white/[0.1]"></div>
 
         <div :class="sidebarCollapsed ? 'lg:space-y-1' : 'space-y-0.5'">
             <div x-show="!sidebarCollapsed" class="px-2.5 pt-2 mb-1.5 text-[11px] font-semibold text-black/45 dark:text-white/45">
-                Traffic
+                Traffic &amp; Logistics
             </div>
             <a href="{{ route('core.traffic.index') }}"
                :class="sidebarCollapsed ? 'lg:w-10 lg:h-10 lg:mx-auto lg:px-0 lg:justify-center' : 'w-full px-2.5 py-2'"
                class="{{ $navLinkBase }} {{ request()->routeIs('core.traffic.*', 'traffic.*') ? $navLinkActive : $navLinkIdle }}"
-               title="Penjaluran SPPB, Gate Out TPS & Bukti Serah Terima (POD)">
+               title="Port Clearance (SPPB), Gate Out TPS, Trucking &amp; POD">
                 <i data-lucide="truck" class="w-4 h-4 flex-shrink-0 {{ request()->routeIs('core.traffic.*', 'traffic.*') ? 'text-white' : 'text-slate-400 dark:text-slate-500 group-hover:text-slate-900 dark:group-hover:text-white' }}"></i>
-                <span x-show="!sidebarCollapsed" class="truncate">Traffic &amp; Pelabuhan</span>
+                <span x-show="!sidebarCollapsed" class="truncate">Port Clearance &amp; Trucking</span>
             </a>
         </div>
         @endif
 
         <!-- ============================================================== -->
-        <!-- GRUP 5: FINANCE                                                -->
+        <!-- GRUP 5: FINANCE & TREASURY                                     -->
         <!-- ============================================================== -->
         @if($isSuper || $u->hasPermission('finance.view'))
         <div x-show="sidebarCollapsed" x-cloak class="hidden lg:block w-7 h-px mx-auto my-2 bg-black/[0.08] dark:bg-white/[0.1]"></div>
 
         <div :class="sidebarCollapsed ? 'lg:space-y-1' : 'space-y-0.5'">
             <div x-show="!sidebarCollapsed" class="px-2.5 pt-2 mb-1.5 text-[11px] font-semibold text-black/45 dark:text-white/45">
-                Finance
+                Finance &amp; Treasury
             </div>
             <a href="{{ route('finance.invoices.index') }}"
                :class="sidebarCollapsed ? 'lg:w-10 lg:h-10 lg:mx-auto lg:px-0 lg:justify-center' : 'w-full px-2.5 py-2'"
                class="{{ $navLinkBase }} {{ request()->routeIs('finance.invoices.*') ? $navLinkActive : $navLinkIdle }}"
-               title="Piutang & Invoice Klien">
+               title="Accounts Receivable (AR) — Client Invoicing &amp; Billing">
                 <i data-lucide="file-text" class="w-4 h-4 flex-shrink-0 {{ request()->routeIs('finance.invoices.*') ? 'text-white' : 'text-slate-400 dark:text-slate-500 group-hover:text-slate-900 dark:group-hover:text-white' }}"></i>
-                <span x-show="!sidebarCollapsed" class="truncate">Piutang &amp; Invoice Klien</span>
+                <span x-show="!sidebarCollapsed" class="truncate">Accounts Receivable (AR)</span>
             </a>
             <a href="{{ route('finance.deposits.index') }}"
                :class="sidebarCollapsed ? 'lg:w-10 lg:h-10 lg:mx-auto lg:px-0 lg:justify-center' : 'w-full px-2.5 py-2'"
                class="{{ $navLinkBase }} {{ request()->routeIs('finance.deposits.*') ? $navLinkActive : $navLinkIdle }}"
-               title="Pencatatan Deposit Klien & Pemotongan Piutang">
+               title="Customer Deposits &amp; Customs Escrow Ledger">
                 <i data-lucide="wallet" class="w-4 h-4 flex-shrink-0 {{ request()->routeIs('finance.deposits.*') ? 'text-white' : 'text-slate-400 dark:text-slate-500 group-hover:text-slate-900 dark:group-hover:text-white' }}"></i>
-                <span x-show="!sidebarCollapsed" class="truncate">Deposit Klien (Saldo)</span>
+                <span x-show="!sidebarCollapsed" class="truncate">Customer Deposits</span>
             </a>
             <a href="{{ route('finance.pnl') }}"
                :class="sidebarCollapsed ? 'lg:w-10 lg:h-10 lg:mx-auto lg:px-0 lg:justify-center' : 'w-full px-2.5 py-2'"
                class="{{ $navLinkBase }} {{ request()->routeIs('finance.pnl*') ? $navLinkActive : $navLinkIdle }}"
-               title="Laporan Profit & Loss (PnL) per Job Order & Margin">
+               title="Job Profit &amp; Loss (P&amp;L) &amp; Shipment Margin Analysis">
                 <i data-lucide="trending-up" class="w-4 h-4 flex-shrink-0 {{ request()->routeIs('finance.pnl*') ? 'text-white' : 'text-slate-400 dark:text-slate-500 group-hover:text-slate-900 dark:group-hover:text-white' }}"></i>
-                <span x-show="!sidebarCollapsed" class="truncate">Laporan PnL per Job</span>
+                <span x-show="!sidebarCollapsed" class="truncate">Job Profit &amp; Loss (P&amp;L)</span>
             </a>
             <a href="{{ route('finance.bills.index') }}"
                :class="sidebarCollapsed ? 'lg:w-10 lg:h-10 lg:mx-auto lg:px-0 lg:justify-center' : 'w-full px-2.5 py-2'"
                class="{{ $navLinkBase }} {{ request()->routeIs('finance.bills.*') ? $navLinkActive : $navLinkIdle }}"
-               title="Hutang Vendor Pelayaran & Trucking">
+               title="Accounts Payable (AP) — Vendor Bills &amp; Settlement">
                 <i data-lucide="receipt" class="w-4 h-4 flex-shrink-0 {{ request()->routeIs('finance.bills.*') ? 'text-white' : 'text-slate-400 dark:text-slate-500 group-hover:text-slate-900 dark:group-hover:text-white' }}"></i>
-                <span x-show="!sidebarCollapsed" class="truncate">Hutang Vendor Pelayaran</span>
+                <span x-show="!sidebarCollapsed" class="truncate">Accounts Payable (AP)</span>
             </a>
             <a href="{{ route('finance.approvals') }}"
                :class="sidebarCollapsed ? 'lg:w-10 lg:h-10 lg:mx-auto lg:px-0 lg:justify-center' : 'w-full px-2.5 py-2'"
                class="{{ $navLinkBase }} {{ request()->routeIs('finance.approvals*') ? $navLinkActive : $navLinkIdle }}"
-               title="Pengajuan Expense Umum / Non-Proyek, Pencairan Kas & Verifikasi Keuangan">
+               title="Expense Requests, Disbursement &amp; Finance Verification">
                 <i data-lucide="banknote" class="w-4 h-4 flex-shrink-0 {{ request()->routeIs('finance.approvals*') ? 'text-white' : 'text-slate-400 dark:text-slate-500 group-hover:text-slate-900 dark:group-hover:text-white' }}"></i>
-                <span x-show="!sidebarCollapsed" class="truncate">Expense &amp; Pencairan Kas</span>
+                <span x-show="!sidebarCollapsed" class="truncate">Expense &amp; Disbursement</span>
             </a>
             <a href="{{ route('finance.cash-bank.index') }}"
                :class="sidebarCollapsed ? 'lg:w-10 lg:h-10 lg:mx-auto lg:px-0 lg:justify-center' : 'w-full px-2.5 py-2'"
                class="{{ $navLinkBase }} {{ request()->routeIs('finance.cash-bank.*') ? $navLinkActive : $navLinkIdle }}"
-               title="Buku Kas & Rekening Bank, Mutasi Kas Kecil, Pindah Buku & Rekonsiliasi">
+               title="Cash &amp; Bank (Treasury), Transfers &amp; Bank Reconciliation">
                 <i data-lucide="landmark" class="w-4 h-4 flex-shrink-0 {{ request()->routeIs('finance.cash-bank.*') ? 'text-white' : 'text-slate-400 dark:text-slate-500 group-hover:text-slate-900 dark:group-hover:text-white' }}"></i>
-                <span x-show="!sidebarCollapsed" class="truncate">Kas &amp; Rekening Bank</span>
+                <span x-show="!sidebarCollapsed" class="truncate">Cash &amp; Bank</span>
             </a>
         </div>
         @endif
@@ -401,22 +401,22 @@
             <a href="{{ route('accounting.index') }}"
                :class="sidebarCollapsed ? 'lg:w-10 lg:h-10 lg:mx-auto lg:px-0 lg:justify-center' : 'w-full px-2.5 py-2'"
                class="{{ $navLinkBase }} {{ request()->routeIs('accounting.index', 'accounting.journals*') ? $navLinkActive : $navLinkIdle }}"
-               title="Buku Besar, Jurnal Umum, Laba Rugi & Neraca">
+               title="General Ledger (GL), P&amp;L, Balance Sheet, Trial Balance &amp; Aging">
                 <i data-lucide="book-open" class="w-4 h-4 flex-shrink-0 {{ request()->routeIs('accounting.index', 'accounting.journals*') ? 'text-white' : 'text-slate-400 dark:text-slate-500 group-hover:text-slate-900 dark:group-hover:text-white' }}"></i>
-                <span x-show="!sidebarCollapsed" class="truncate">Akuntansi &amp; Jurnal</span>
+                <span x-show="!sidebarCollapsed" class="truncate">General Ledger (GL)</span>
             </a>
             <a href="{{ route('accounting.governance.index') }}"
                :class="sidebarCollapsed ? 'lg:w-10 lg:h-10 lg:mx-auto lg:px-0 lg:justify-center' : 'w-full px-2.5 py-2'"
                class="{{ $navLinkBase }} {{ request()->routeIs('accounting.governance.*') ? $navLinkActive : $navLinkIdle }}"
-               title="Depresiasi & Revaluasi Aset, Akta Perusahaan, Pemegang Saham & RKAP">
+               title="Fixed Asset Depreciation, Corporate Legal Deeds &amp; Annual Budget">
                 <i data-lucide="calculator" class="w-4 h-4 flex-shrink-0 {{ request()->routeIs('accounting.governance.*') ? 'text-white' : 'text-slate-400 dark:text-slate-500 group-hover:text-slate-900 dark:group-hover:text-white' }}"></i>
-                <span x-show="!sidebarCollapsed" class="truncate">Depresiasi, Revaluasi &amp; RKAP</span>
+                <span x-show="!sidebarCollapsed" class="truncate">Fixed Assets &amp; Budget</span>
             </a>
         </div>
         @endif
 
         <!-- ============================================================== -->
-        <!-- GRUP 7: HRM                                                    -->
+        <!-- GRUP 7: HUMAN CAPITAL (HRM)                                    -->
         <!-- ============================================================== -->
         @php
             $canHrmGroup = $isSuper || $u->hasAnyPermission(['hrm.portal', 'hrm.view', 'hrm.manage']);
@@ -426,96 +426,96 @@
 
         <div :class="sidebarCollapsed ? 'lg:space-y-1' : 'space-y-0.5'">
             <div x-show="!sidebarCollapsed" class="px-2.5 pt-2 mb-1.5 text-[11px] font-semibold text-black/45 dark:text-white/45">
-                HRM
+                Human Capital (HRM)
             </div>
             @if($isSuper || $u->hasAnyPermission(['hrm.portal', 'hrm.view', 'hrm.manage']))
             <a href="{{ route('hrm.portal') }}"
                :class="sidebarCollapsed ? 'lg:w-10 lg:h-10 lg:mx-auto lg:px-0 lg:justify-center' : 'w-full px-2.5 py-2'"
                class="{{ $navLinkBase }} {{ request()->routeIs('hrm.portal*') ? $navLinkActive : $navLinkIdle }}"
-               title="Absen & Portal Mandiri Karyawan (Presensi, Slip Gaji, Cuti & Kasbon)">
+               title="Employee Self-Service (ESS) — Attendance, Payslips &amp; Leave">
                 <i data-lucide="user-check" class="w-4 h-4 flex-shrink-0 {{ request()->routeIs('hrm.portal*') ? 'text-white' : 'text-slate-400 dark:text-slate-500 group-hover:text-slate-900 dark:group-hover:text-white' }}"></i>
-                <span x-show="!sidebarCollapsed" class="truncate">Absen &amp; Portal (ESS)</span>
+                <span x-show="!sidebarCollapsed" class="truncate">Employee Self-Service (ESS)</span>
             </a>
             @endif
             @if($isSuper || $u->hasPermission('hrm.view'))
             <a href="{{ route('hrm.index') }}"
                :class="sidebarCollapsed ? 'lg:w-10 lg:h-10 lg:mx-auto lg:px-0 lg:justify-center' : 'w-full px-2.5 py-2'"
                class="{{ $navLinkBase }} {{ request()->routeIs('hrm.index', 'hrm.employees.*') ? $navLinkActive : $navLinkIdle }}"
-               title="Manajemen Karyawan, Rekap Absensi, Shift, Jadwal, Kasbon & Lokasi Geofence">
+               title="Personnel Directory, Attendance, Shifts &amp; Geofencing">
                 <i data-lucide="id-card" class="w-4 h-4 flex-shrink-0 {{ request()->routeIs('hrm.index', 'hrm.employees.*') ? 'text-white' : 'text-slate-400 dark:text-slate-500 group-hover:text-slate-900 dark:group-hover:text-white' }}"></i>
-                <span x-show="!sidebarCollapsed" class="truncate">Karyawan, Absensi &amp; Shift</span>
+                <span x-show="!sidebarCollapsed" class="truncate">Personnel &amp; Attendance</span>
             </a>
             <a href="{{ route('hrm.ops.index') }}"
                :class="sidebarCollapsed ? 'lg:w-10 lg:h-10 lg:mx-auto lg:px-0 lg:justify-center' : 'w-full px-2.5 py-2'"
                class="{{ $navLinkBase }} {{ request()->routeIs('hrm.ops.*') ? $navLinkActive : $navLinkIdle }}"
-               title="Kontrak PKWT/PKWTT, Cut-Off 25, Hari Libur, PTKP & Exit Clearance">
+               title="Employment Contracts (PKWT), Cut-Off, Holidays, PTKP &amp; Exit Clearance">
                 <i data-lucide="clipboard-list" class="w-4 h-4 flex-shrink-0 {{ request()->routeIs('hrm.ops.*') ? 'text-white' : 'text-slate-400 dark:text-slate-500 group-hover:text-slate-900 dark:group-hover:text-white' }}"></i>
-                <span x-show="!sidebarCollapsed" class="truncate">Kontrak, Libur, PTKP &amp; Exit</span>
+                <span x-show="!sidebarCollapsed" class="truncate">HR Compliance &amp; Contracts</span>
             </a>
             @endif
             @if($isSuper || $u->hasPermission('hrm.manage'))
             <a href="{{ route('hrm.payrolls.create') }}"
                :class="sidebarCollapsed ? 'lg:w-10 lg:h-10 lg:mx-auto lg:px-0 lg:justify-center' : 'w-full px-2.5 py-2'"
                class="{{ $navLinkBase }} {{ request()->routeIs('hrm.payrolls.*') || request()->routeIs('hrm.payroll.*') ? $navLinkActive : $navLinkIdle }}"
-               title="Proses Penggajian Bulanan, PPh 21 TER & BPJS">
+               title="Monthly Payroll Run, PPh 21 TER &amp; BPJS">
                 <i data-lucide="briefcase" class="w-4 h-4 flex-shrink-0 {{ request()->routeIs('hrm.payrolls.*') || request()->routeIs('hrm.payroll.*') ? 'text-white' : 'text-slate-400 dark:text-slate-500 group-hover:text-slate-900 dark:group-hover:text-white' }}"></i>
-                <span x-show="!sidebarCollapsed" class="truncate">Proses Payroll Bulanan</span>
+                <span x-show="!sidebarCollapsed" class="truncate">Payroll Management</span>
             </a>
             @endif
         </div>
         @endif
 
         <!-- ============================================================== -->
-        <!-- GRUP 8: CRM                                                    -->
+        <!-- GRUP 8: COMMERCIAL & CRM                                       -->
         <!-- ============================================================== -->
         @if($isSuper || $u->hasPermission('crm.view'))
         <div x-show="sidebarCollapsed" x-cloak class="hidden lg:block w-7 h-px mx-auto my-2 bg-black/[0.08] dark:bg-white/[0.1]"></div>
 
         <div :class="sidebarCollapsed ? 'lg:space-y-1' : 'space-y-0.5'">
             <div x-show="!sidebarCollapsed" class="px-2.5 pt-2 mb-1.5 text-[11px] font-semibold text-black/45 dark:text-white/45">
-                CRM
+                Commercial &amp; CRM
             </div>
             <a href="{{ route('crm.quotations.index') }}"
                :class="sidebarCollapsed ? 'lg:w-10 lg:h-10 lg:mx-auto lg:px-0 lg:justify-center' : 'w-full px-2.5 py-2'"
                class="{{ $navLinkBase }} {{ request()->routeIs('crm.quotations.*') ? $navLinkActive : $navLinkIdle }}"
-               title="Penawaran Quotation & Sales Order">
+               title="Commercial Quotations &amp; Sales Orders (SO)">
                 <i data-lucide="file-spreadsheet" class="w-4 h-4 flex-shrink-0 {{ request()->routeIs('crm.quotations.*') ? 'text-white' : 'text-slate-400 dark:text-slate-500 group-hover:text-slate-900 dark:group-hover:text-white' }}"></i>
-                <span x-show="!sidebarCollapsed" class="truncate">Penawaran (Quotation &amp; SO)</span>
+                <span x-show="!sidebarCollapsed" class="truncate">Quotations &amp; Sales Orders</span>
             </a>
             <a href="{{ route('crm.sales-visits.index') }}"
                :class="sidebarCollapsed ? 'lg:w-10 lg:h-10 lg:mx-auto lg:px-0 lg:justify-center' : 'w-full px-2.5 py-2'"
                class="{{ $navLinkBase }} {{ request()->routeIs('crm.sales-visits.*') ? $navLinkActive : $navLinkIdle }}"
-               title="Kunjungan Sales (GPS Log)">
+               title="Sales Field Visits &amp; GPS Verification">
                 <i data-lucide="map-pin" class="w-4 h-4 flex-shrink-0 {{ request()->routeIs('crm.sales-visits.*') ? 'text-white' : 'text-slate-400 dark:text-slate-500 group-hover:text-slate-900 dark:group-hover:text-white' }}"></i>
-                <span x-show="!sidebarCollapsed" class="truncate">Kunjungan Sales (GPS Log)</span>
+                <span x-show="!sidebarCollapsed" class="truncate">Sales Field Visits</span>
             </a>
             <a href="{{ route('crm.sales-tracking.index') }}"
                :class="sidebarCollapsed ? 'lg:w-10 lg:h-10 lg:mx-auto lg:px-0 lg:justify-center' : 'w-full px-2.5 py-2'"
                class="{{ $navLinkBase }} {{ request()->routeIs('crm.sales-tracking.*') ? $navLinkActive : $navLinkIdle }}"
-               title="Salesman Tracking Enterprise">
+               title="Field Sales Tracking &amp; Route Monitoring">
                 <i data-lucide="radar" class="w-4 h-4 flex-shrink-0 {{ request()->routeIs('crm.sales-tracking.*') ? 'text-white' : 'text-slate-400 dark:text-slate-500 group-hover:text-slate-900 dark:group-hover:text-white' }}"></i>
-                <span x-show="!sidebarCollapsed" class="truncate">Salesman Tracking (Enterprise)</span>
+                <span x-show="!sidebarCollapsed" class="truncate">Field Sales Tracking</span>
             </a>
             <a href="{{ route('inbox.index') }}"
                :class="sidebarCollapsed ? 'lg:w-10 lg:h-10 lg:mx-auto lg:px-0 lg:justify-center' : 'w-full px-2.5 py-2'"
                class="{{ $navLinkBase }} {{ request()->routeIs('inbox.*') ? $navLinkActive : $navLinkIdle }}"
-               title="Kotak Masuk Omnichannel Terpadu">
+               title="Unified Omnichannel Customer Inbox">
                 <i data-lucide="inbox" class="w-4 h-4 flex-shrink-0 {{ request()->routeIs('inbox.*') ? 'text-white' : 'text-slate-400 dark:text-slate-500 group-hover:text-slate-900 dark:group-hover:text-white' }}"></i>
-                <span x-show="!sidebarCollapsed" class="truncate">Kotak Masuk Terpadu</span>
+                <span x-show="!sidebarCollapsed" class="truncate">Omnichannel Inbox</span>
             </a>
             <a href="{{ route('whatsapp.index') }}"
                :class="sidebarCollapsed ? 'lg:w-10 lg:h-10 lg:mx-auto lg:px-0 lg:justify-center' : 'w-full px-2.5 py-2'"
                class="{{ $navLinkBase }} {{ request()->routeIs('whatsapp.*') ? $navLinkActive : $navLinkIdle }}"
-               title="WhatsApp WABA Cloud">
+               title="WhatsApp Business API (WABA)">
                 <i data-lucide="message-circle" class="w-4 h-4 flex-shrink-0 {{ request()->routeIs('whatsapp.*') ? 'text-white' : 'text-slate-400 dark:text-slate-500 group-hover:text-slate-900 dark:group-hover:text-white' }}"></i>
-                <span x-show="!sidebarCollapsed" class="truncate">WhatsApp WABA Cloud</span>
+                <span x-show="!sidebarCollapsed" class="truncate">WhatsApp Business (WABA)</span>
             </a>
             <a href="{{ route('social-media.index') }}"
                :class="sidebarCollapsed ? 'lg:w-10 lg:h-10 lg:mx-auto lg:px-0 lg:justify-center' : 'w-full px-2.5 py-2'"
                class="{{ $navLinkBase }} {{ request()->routeIs('social-media.*') ? $navLinkActive : $navLinkIdle }}"
-               title="Media Sosial Multi-Channel">
+               title="Multi-Channel Social Media Hub">
                 <i data-lucide="share-2" class="w-4 h-4 flex-shrink-0 {{ request()->routeIs('social-media.*') ? 'text-white' : 'text-slate-400 dark:text-slate-500 group-hover:text-slate-900 dark:group-hover:text-white' }}"></i>
-                <span x-show="!sidebarCollapsed" class="truncate">Media Sosial Multi-Channel</span>
+                <span x-show="!sidebarCollapsed" class="truncate">Social Media Hub</span>
             </a>
         </div>
         @endif
@@ -542,9 +542,9 @@
             <a href="{{ route('crm.index') }}"
                :class="sidebarCollapsed ? 'lg:w-10 lg:h-10 lg:mx-auto lg:px-0 lg:justify-center' : 'w-full px-2.5 py-2'"
                class="{{ $navLinkBase }} {{ request()->routeIs('crm.index', 'crm.clients.*') ? $navLinkActive : $navLinkIdle }}"
-               title="Master Klien, Kontak PIC & Gudang Klien">
+               title="Customer Master, PIC Contacts &amp; Warehouses">
                 <i data-lucide="building-2" class="w-4 h-4 flex-shrink-0 {{ request()->routeIs('crm.index', 'crm.clients.*') ? 'text-white' : 'text-slate-400 dark:text-slate-500 group-hover:text-slate-900 dark:group-hover:text-white' }}"></i>
-                <span x-show="!sidebarCollapsed" class="truncate">Master Klien, PIC &amp; Gudang</span>
+                <span x-show="!sidebarCollapsed" class="truncate">Customer Master</span>
             </a>
             @endif
 
@@ -552,9 +552,9 @@
             <a href="{{ route('vendors.index') }}"
                :class="sidebarCollapsed ? 'lg:w-10 lg:h-10 lg:mx-auto lg:px-0 lg:justify-center' : 'w-full px-2.5 py-2'"
                class="{{ $navLinkBase }} {{ request()->routeIs('vendors.*') ? $navLinkActive : $navLinkIdle }}"
-               title="Master Vendor Pelayaran, Trucking & Tarif">
+               title="Vendor Master — Shipping Lines, Trucking &amp; Tariffs">
                 <i data-lucide="container" class="w-4 h-4 flex-shrink-0 {{ request()->routeIs('vendors.*') ? 'text-white' : 'text-slate-400 dark:text-slate-500 group-hover:text-slate-900 dark:group-hover:text-white' }}"></i>
-                <span x-show="!sidebarCollapsed" class="truncate">Vendor Pelayaran &amp; Truk</span>
+                <span x-show="!sidebarCollapsed" class="truncate">Vendor Master</span>
             </a>
             @endif
 
@@ -562,9 +562,9 @@
             <a href="{{ route('core.client-hs-codes.index') }}"
                :class="sidebarCollapsed ? 'lg:w-10 lg:h-10 lg:mx-auto lg:px-0 lg:justify-center' : 'w-full px-2.5 py-2'"
                class="{{ $navLinkBase }} {{ request()->routeIs('core.client-hs-codes.*') ? $navLinkActive : $navLinkIdle }}"
-               title="Master Kamus HS Code & Produk Klien">
+               title="Client HS Code Directory &amp; Product Classification">
                 <i data-lucide="book-marked" class="w-4 h-4 flex-shrink-0 {{ request()->routeIs('core.client-hs-codes.*') ? 'text-white' : 'text-slate-400 dark:text-slate-500 group-hover:text-slate-900 dark:group-hover:text-white' }}"></i>
-                <span x-show="!sidebarCollapsed" class="truncate">Kamus HS Code Klien</span>
+                <span x-show="!sidebarCollapsed" class="truncate">HS Code Directory</span>
             </a>
             @endif
 
@@ -572,9 +572,9 @@
             <a href="{{ route('accounting.coa.index') }}"
                :class="sidebarCollapsed ? 'lg:w-10 lg:h-10 lg:mx-auto lg:px-0 lg:justify-center' : 'w-full px-2.5 py-2'"
                class="{{ $navLinkBase }} {{ request()->routeIs('accounting.coa.*') ? $navLinkActive : $navLinkIdle }}"
-               title="Master Bagan Akun (Chart of Accounts)">
+               title="Chart of Accounts (COA) Master">
                 <i data-lucide="list-tree" class="w-4 h-4 flex-shrink-0 {{ request()->routeIs('accounting.coa.*') ? 'text-white' : 'text-slate-400 dark:text-slate-500 group-hover:text-slate-900 dark:group-hover:text-white' }}"></i>
-                <span x-show="!sidebarCollapsed" class="truncate">Master Akun (COA)</span>
+                <span x-show="!sidebarCollapsed" class="truncate">Chart of Accounts (COA)</span>
             </a>
             @endif
 
@@ -582,9 +582,9 @@
             <a href="{{ route('finance.cost-items.index') }}"
                :class="sidebarCollapsed ? 'lg:w-10 lg:h-10 lg:mx-auto lg:px-0 lg:justify-center' : 'w-full px-2.5 py-2'"
                class="{{ $navLinkBase }} {{ request()->routeIs('finance.cost-items.*') ? $navLinkActive : $navLinkIdle }}"
-               title="Master Komponen Biaya Jasa & Mapping COA">
+               title="Cost &amp; Tariff Master &amp; COA Mapping">
                 <i data-lucide="tags" class="w-4 h-4 flex-shrink-0 {{ request()->routeIs('finance.cost-items.*') ? 'text-white' : 'text-slate-400 dark:text-slate-500 group-hover:text-slate-900 dark:group-hover:text-white' }}"></i>
-                <span x-show="!sidebarCollapsed" class="truncate">Master Komponen Biaya</span>
+                <span x-show="!sidebarCollapsed" class="truncate">Cost &amp; Tariff Master</span>
             </a>
             @endif
 
@@ -592,9 +592,9 @@
             <a href="{{ route('finance.tax.index') }}"
                :class="sidebarCollapsed ? 'lg:w-10 lg:h-10 lg:mx-auto lg:px-0 lg:justify-center' : 'w-full px-2.5 py-2'"
                class="{{ $navLinkBase }} {{ request()->routeIs('finance.tax.*') ? $navLinkActive : $navLinkIdle }}"
-               title="Master Tarif Pajak (PPN/PPh) & Kurs Pajak CEISA">
+               title="Tax Compliance (PPN/PPh) &amp; CEISA Exchange Rates">
                 <i data-lucide="percent" class="w-4 h-4 flex-shrink-0 {{ request()->routeIs('finance.tax.*') ? 'text-white' : 'text-slate-400 dark:text-slate-500 group-hover:text-slate-900 dark:group-hover:text-white' }}"></i>
-                <span x-show="!sidebarCollapsed" class="truncate">Aturan Pajak &amp; Kurs CEISA</span>
+                <span x-show="!sidebarCollapsed" class="truncate">Tax &amp; Exchange Rates</span>
             </a>
             @endif
 
@@ -602,23 +602,23 @@
             <a href="{{ route('assets.index') }}"
                :class="sidebarCollapsed ? 'lg:w-10 lg:h-10 lg:mx-auto lg:px-0 lg:justify-center' : 'w-full px-2.5 py-2'"
                class="{{ $navLinkBase }} {{ request()->routeIs('assets.*') ? $navLinkActive : $navLinkIdle }}"
-               title="Master Aset Perusahaan, Kategori & Inventaris Karyawan">
+               title="Fixed Asset Master, Categories &amp; Employee Custody">
                 <i data-lucide="package" class="w-4 h-4 flex-shrink-0 {{ request()->routeIs('assets.*') ? 'text-white' : 'text-slate-400 dark:text-slate-500 group-hover:text-slate-900 dark:group-hover:text-white' }}"></i>
-                <span x-show="!sidebarCollapsed" class="truncate">Master Aset &amp; Kategori</span>
+                <span x-show="!sidebarCollapsed" class="truncate">Fixed Asset Master</span>
             </a>
             @endif
         </div>
         @endif
 
         <!-- ============================================================== -->
-        <!-- GRUP 10: SETTING                                               -->
+        <!-- GRUP 10: ADMINISTRATION                                        -->
         <!-- ============================================================== -->
         @if($isSuper || $u->hasPermission('setting.view') || $u->hasPermission('setting.manage') || $u->hasPermission('ai.view'))
         <div x-show="sidebarCollapsed" x-cloak class="hidden lg:block w-7 h-px mx-auto my-2 bg-black/[0.08] dark:bg-white/[0.1]"></div>
 
         <div :class="sidebarCollapsed ? 'lg:space-y-1' : 'space-y-0.5'">
             <div x-show="!sidebarCollapsed" class="px-2.5 pt-2 mb-1.5 text-[11px] font-semibold text-black/45 dark:text-white/45">
-                Setting
+                Administration
             </div>
 
             <!-- MENU 1: PUSAT PENGATURAN TERPADU (ALL SETTINGS CENTRALIZED) -->
@@ -633,11 +633,11 @@
                         @click="if (sidebarCollapsed) { window.location.href = '{{ $settingCollapseHref }}'; } else { open = !open; }"
                         :class="sidebarCollapsed ? 'lg:w-10 lg:h-10 lg:mx-auto lg:px-0 lg:justify-center {{ $isSettingActive ? 'lg:bg-black/[0.08] dark:lg:bg-white/[0.12]' : '' }}' : 'w-full px-2.5 py-2 justify-between'"
                         class="{{ $navGroupBase }} {{ $isSettingActive ? $navGroupActive : $navGroupIdle }}"
-                        title="Pusat Pengaturan Seluruh Fitur, RBAC, Template, Email Divisi, Recycle Bin, AI & MCP">
+                        title="System Settings, RBAC, Templates, Email Accounts, Logs, AI &amp; MCP">
                     <div :class="sidebarCollapsed ? 'lg:flex-none lg:mr-0 lg:justify-center' : 'flex-1 mr-1.5'"
                          class="flex items-center gap-2.5 min-w-0">
                         <i data-lucide="settings" class="w-4 h-4 flex-shrink-0 {{ $isSettingActive ? 'text-slate-900 dark:text-white' : 'text-slate-400 dark:text-slate-500 group-hover:text-slate-900 dark:group-hover:text-white' }}"></i>
-                        <span x-show="!sidebarCollapsed" class="truncate">Pengaturan Sistem</span>
+                        <span x-show="!sidebarCollapsed" class="truncate">System Settings</span>
                     </div>
                     <i x-show="!sidebarCollapsed"
                        data-lucide="chevron-right"
@@ -653,12 +653,12 @@
                     <a href="{{ route('setting.index', ['tab' => 'feature_modules']) }}"
                        class="{{ $subLinkBase }} {{ request()->routeIs('setting.index') && request('tab') === 'feature_modules' ? $subLinkActive : $subLinkIdle }}">
                         <span class="w-1.5 h-1.5 rounded-full shrink-0 {{ request()->routeIs('setting.index') && request('tab') === 'feature_modules' ? 'bg-white' : 'bg-slate-300 dark:bg-slate-600' }}"></span>
-                        <span class="truncate">Pengaturan Modul &amp; Fitur</span>
+                        <span class="truncate">Module Configuration</span>
                     </a>
                     <a href="{{ route('setting.index') }}"
                        class="{{ $subLinkBase }} {{ request()->routeIs('setting.*') && request('tab') !== 'feature_modules' && !request()->routeIs('settings.roles*') && !request()->routeIs('settings.templates*') ? $subLinkActive : $subLinkIdle }}">
                         <span class="w-1.5 h-1.5 rounded-full shrink-0 {{ request()->routeIs('setting.*') && request('tab') !== 'feature_modules' && !request()->routeIs('settings.roles*') && !request()->routeIs('settings.templates*') ? 'bg-white' : 'bg-slate-300 dark:bg-slate-600' }}"></span>
-                        <span class="truncate">Pengguna, WABA &amp; Sistem</span>
+                        <span class="truncate">Users &amp; General Settings</span>
                     </a>
                     @endif
 
@@ -666,7 +666,7 @@
                     <a href="{{ route('settings.roles.index') }}"
                        class="{{ $subLinkBase }} {{ request()->routeIs('settings.roles*') ? $subLinkActive : $subLinkIdle }}">
                         <span class="w-1.5 h-1.5 rounded-full shrink-0 {{ request()->routeIs('settings.roles*') ? 'bg-white' : 'bg-slate-300 dark:bg-slate-600' }}"></span>
-                        <span class="truncate">Master Peran &amp; Akses (RBAC)</span>
+                        <span class="truncate">Roles &amp; Permissions (RBAC)</span>
                     </a>
                     @endif
 
@@ -674,7 +674,7 @@
                     <a href="{{ route('settings.templates.index') }}"
                        class="{{ $subLinkBase }} {{ request()->routeIs('settings.templates*') ? $subLinkActive : $subLinkIdle }}">
                         <span class="w-1.5 h-1.5 rounded-full shrink-0 {{ request()->routeIs('settings.templates*') ? 'bg-white' : 'bg-slate-300 dark:bg-slate-600' }}"></span>
-                        <span class="truncate">Template Surat &amp; Dokumen</span>
+                        <span class="truncate">Document Templates</span>
                     </a>
                     @endif
 
@@ -682,12 +682,12 @@
                     <a href="{{ route('email-center.accounts') }}"
                        class="{{ $subLinkBase }} {{ request()->routeIs('email-center.accounts*') ? $subLinkActive : $subLinkIdle }}">
                         <span class="w-1.5 h-1.5 rounded-full shrink-0 {{ request()->routeIs('email-center.accounts*') ? 'bg-white' : 'bg-slate-300 dark:bg-slate-600' }}"></span>
-                        <span class="truncate">Akun Email Divisi (IMAP/SMTP)</span>
+                        <span class="truncate">Email Accounts (IMAP/SMTP)</span>
                     </a>
                     <a href="{{ route('settings.recycle-bin.index') }}"
                        class="{{ $subLinkBase }} {{ request()->routeIs('settings.recycle-bin*') ? $subLinkActive : $subLinkIdle }}">
                         <span class="w-1.5 h-1.5 rounded-full shrink-0 {{ request()->routeIs('settings.recycle-bin*') ? 'bg-white' : 'bg-slate-300 dark:bg-slate-600' }}"></span>
-                        <span class="truncate">Recycle Bin &amp; Pemulihan</span>
+                        <span class="truncate">Recycle Bin &amp; Recovery</span>
                     </a>
                     @endif
 
@@ -695,7 +695,7 @@
                     <a href="{{ route('settings.error-logs.index') }}"
                        class="{{ $subLinkBase }} {{ request()->routeIs('settings.error-logs*') ? $subLinkActive : $subLinkIdle }}">
                         <span class="w-1.5 h-1.5 rounded-full shrink-0 {{ request()->routeIs('settings.error-logs*') ? 'bg-white' : 'bg-slate-300 dark:bg-slate-600' }}"></span>
-                        <span class="truncate">Error Log &amp; Diagnostik</span>
+                        <span class="truncate">System Logs &amp; Diagnostics</span>
                     </a>
                     @endif
 
@@ -703,7 +703,7 @@
                     <a href="{{ route('settings.mcp') }}"
                        class="{{ $subLinkBase }} {{ request()->routeIs('settings.mcp*') || request()->routeIs('mcp.*') ? $subLinkActive : $subLinkIdle }}">
                         <span class="w-1.5 h-1.5 rounded-full shrink-0 {{ request()->routeIs('settings.mcp*') || request()->routeIs('mcp.*') ? 'bg-white' : 'bg-slate-300 dark:bg-slate-600' }}"></span>
-                        <span class="truncate">MCP Server Protocol</span>
+                        <span class="truncate">MCP Integration Hub</span>
                     </a>
                     @endif
 
@@ -711,7 +711,7 @@
                     <a href="{{ route('ai.index') }}"
                        class="{{ $subLinkBase }} {{ request()->routeIs('ai.*') ? $subLinkActive : $subLinkIdle }}">
                         <span class="w-1.5 h-1.5 rounded-full shrink-0 {{ request()->routeIs('ai.*') ? 'bg-white' : 'bg-slate-300 dark:bg-slate-600' }}"></span>
-                        <span class="truncate">Asisten AI &amp; HS Code</span>
+                        <span class="truncate">AI Customs Assistant</span>
                     </a>
                     @endif
                 </div>

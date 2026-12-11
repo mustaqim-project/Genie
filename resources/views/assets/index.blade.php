@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Manajemen Aset Perusahaan & Karyawan')
+@section('title', 'Fixed Asset Master & Custody')
 
 @section('content')
 <div class="w-full px-4 sm:px-6 lg:px-8 space-y-6 pt-4 pb-28 lg:pb-12"
@@ -17,11 +17,11 @@
      }">
 
     <x-module-header
-        title="Manajemen Aset Perusahaan & Karyawan"
-        subtitle="Pendataan bangunan, tanah, kendaraan, mesin, peralatan IT, penyusutan nilai buku, dan serah terima aset karyawan."
+        title="Fixed Asset Master"
+        subtitle="Pendataan properti, kendaraan, mesin, peralatan IT, penyusutan nilai buku (depreciation), dan serah terima aset karyawan."
         :breadcrumbs="[
-            ['label' => 'Dashboard', 'url' => route('dashboard')],
-            ['label' => 'Manajemen Aset']
+            ['label' => 'Master Data', 'url' => route('dashboard')],
+            ['label' => 'Fixed Asset Master']
         ]"
     >
         <x-slot name="actions">

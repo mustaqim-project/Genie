@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Finance - Kas & Bank Operasional')
+@section('title', 'Cash & Bank (Treasury)')
 
 @section('content')
 <div class="w-full px-4 sm:px-6 lg:px-8 space-y-6 pt-4 pb-28 lg:pb-12"
@@ -14,19 +14,19 @@
      }">
 
     <x-module-header
-        title="Buku Kas & Bank Operasional"
-        subtitle="Saldo multi-rekening, mutasi kas real-time, pindah buku antar-bank, dan rekonsiliasi pembukuan"
-        badge="Liquidity"
+        title="Cash & Bank (Treasury)"
+        subtitle="Saldo multi-rekening, mutasi kas real-time, pindah buku antar-bank, dan rekonsiliasi rekening koran."
+        badge="Treasury"
         badge-tone="emerald"
         :breadcrumbs="[
-            ['label' => 'Finance', 'url' => route('finance.index')],
-            ['label' => 'Kas & Bank'],
+            ['label' => 'Finance & Treasury', 'url' => route('finance.index')],
+            ['label' => 'Cash & Bank'],
         ]"
     >
         <x-slot name="actions">
             <a href="{{ route('finance.cash-bank.recon.index') }}" class="btn-apple-gray !h-9 !px-3.5 !text-xs">
                 <i data-lucide="file-spreadsheet" class="w-4 h-4 text-[#0284c7] shrink-0"></i>
-                <span>Rekonsiliasi</span>
+                <span>Bank Reconciliation</span>
             </a>
             <x-action-menu label="Lainnya" size="md" :width="210">
                 <a href="{{ route('finance.approvals') }}" class="action-menu-item">

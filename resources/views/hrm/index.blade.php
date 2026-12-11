@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'SDM & Penggajian (HRM Hub) - GENIE ERP')
+@section('title', 'Human Capital (HRM) — Personnel & Attendance')
 
 @push('styles')
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
@@ -398,19 +398,19 @@
     <!-- 1. PAGE TITLE & EXECUTIVE ACTION CTA                           -->
     <!-- ============================================================== -->
     <x-module-header
-        title="Manajemen SDM & Penggajian"
-        subtitle="Kelola profil staf forwarder/PPJK, presensi geofencing pelabuhan & wajah, persetujuan koreksi, shift kerja, dan siklus penggajian otomatis."
-        badge="Genie Hub"
+        title="Personnel & Attendance (HRM)"
+        subtitle="Direktori karyawan, presensi geofencing pelabuhan & verifikasi wajah, manajemen shift, kasbon, dan siklus penggajian."
+        badge="Human Capital"
         badge-tone="sky"
         :breadcrumbs="[
             ['label' => 'Dashboard', 'url' => route('dashboard')],
-            ['label' => 'HRM & Kepegawaian'],
+            ['label' => 'Human Capital (HRM)'],
         ]"
     >
         <x-slot name="actions">
             <a href="{{ route('hrm.ops.index') }}" class="btn-apple-gray !h-9 !px-3.5 !text-xs">
                 <i data-lucide="calendar-clock" class="w-3.5 h-3.5 text-sky-600 shrink-0"></i>
-                <span>Operasional &amp; PKWT</span>
+                <span>HR Compliance &amp; Contracts</span>
             </a>
             <button type="button" @click="showCreateEmployeeModal = true" class="btn-apple-filled !h-9 !px-4 !text-xs cursor-pointer">
                 <i data-lucide="plus" class="w-3.5 h-3.5 shrink-0"></i>

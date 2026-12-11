@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Finance - Hutang Vendor (AP) & Pembayaran')
+@section('title', 'Accounts Payable (AP) - Vendor Bills')
 
 @section('content')
 <div class="w-full px-4 sm:px-6 lg:px-8 space-y-6 pt-4 pb-28 lg:pb-12" 
@@ -20,13 +20,13 @@
      }">
 
     <x-module-header
-        title="Hutang Vendor (AP) & Pembayaran"
-        subtitle="Tagihan pelayaran (THC/DO/Demurrage), subkon truk inland, depo, dan jadwal umur hutang vendor"
+        title="Accounts Payable (AP)"
+        subtitle="Tagihan vendor pelayaran (THC/DO/Demurrage), trucking inland, terminal TPS, dan jadwal umur hutang (AP Aging)."
         badge="Payables"
         badge-tone="rose"
         :breadcrumbs="[
-            ['label' => 'Finance', 'url' => route('finance.index')],
-            ['label' => 'Hutang Vendor (AP)'],
+            ['label' => 'Finance & Treasury', 'url' => route('finance.index')],
+            ['label' => 'Accounts Payable (AP)'],
         ]"
     >
         <x-slot name="actions">

@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Master Template & Dokumen Resmi (Email, Surat Jalan, Klausul)')
+@section('title', 'Document & Email Templates')
 
 @section('content')
 <div class="w-full px-4 sm:px-6 lg:px-8 space-y-6 pt-4 pb-28 lg:pb-12"
@@ -34,14 +34,13 @@
 
     <!-- 1. HEADER BAR (Unified Module Header) -->
     <x-module-header
-        title="Master Template & Dokumen Operasional"
-        subtitle="Kelola susunan teks template email 4 divisi, format 4 Surat Jalan resmi, klausul kontrak, dan syarat pembayaran secara terpusat tanpa menyentuh kode program."
-        badge="CRUD Engine"
+        title="Document & Email Templates"
+        subtitle="Kelola template email 4 divisi, format 4 Surat Jalan resmi, klausul kontrak, dan syarat pembayaran secara terpusat."
+        badge="Template Engine"
         badge-tone="emerald"
         :breadcrumbs="[
-            ['label' => 'Dashboard', 'url' => route('dashboard')],
-            ['label' => 'Pengaturan Sistem', 'url' => route('setting.index')],
-            ['label' => 'Master Template & Dokumen'],
+            ['label' => 'Administration', 'url' => route('setting.index')],
+            ['label' => 'Document Templates'],
         ]"
     >
         <x-slot name="actions">

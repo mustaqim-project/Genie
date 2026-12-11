@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
-@section('title', 'Email Center (5 Akun Terintegrasi) - GENIE ERP')
-@section('page_title', 'Enterprise Webmail & Email Center')
+@section('title', 'Email Center')
+@section('page_title', 'Email Center')
 
 @section('content')
 @php
@@ -24,13 +24,12 @@
 <div x-data="emailCenterApp()" x-init="init()" class="w-full px-4 sm:px-6 lg:px-8 space-y-5 pt-4 pb-28 lg:pb-12">
     <!-- Top Header & Sub-Navigation -->
     <x-module-header
-        title="Enterprise Webmail &amp; Email Center"
+        title="Email Center"
         :subtitle="$activeAccount->name . ' (' . $activeAccount->email_address . ')'"
-        badge="Gmail-Style Webmail"
+        badge="Enterprise Webmail"
         badge-tone="sky"
         :breadcrumbs="[
-            ['label' => 'Dashboard', 'url' => route('dashboard')],
-            ['label' => 'Komunikasi & Saluran'],
+            ['label' => 'Workspace', 'url' => route('dashboard')],
             ['label' => 'Email Center'],
         ]"
     >

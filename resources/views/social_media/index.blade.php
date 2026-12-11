@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Media Sosial Multi-Channel - ' . (\App\Models\SystemSetting::get('company_profile')['brand_name'] ?? 'GENIE ERP'))
+@section('title', 'Social Media Hub - ' . (\App\Models\SystemSetting::get('company_profile')['brand_name'] ?? 'GENIE ERP'))
 
 @section('content')
 <script>
@@ -114,19 +114,19 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
 
     <!-- 1. BENTO HEADER -->
     <x-module-header
-        title="Media Sosial Multi-Channel & Feed Komposer"
-        subtitle="Publikasi feed terpadu: LinkedIn B2B, Instagram Business, Facebook Page, dan TikTok resmi PT Agung Trans Logistics."
+        title="Social Media Hub"
+        subtitle="Publikasi konten korporat terpadu: LinkedIn B2B, Instagram Business, Facebook Page, dan TikTok resmi perusahaan."
         badge="Multi-Channel"
         badge-tone="indigo"
         :breadcrumbs="[
-            ['label' => 'Dashboard', 'url' => route('dashboard')],
-            ['label' => 'Media Sosial'],
+            ['label' => 'Commercial & CRM', 'url' => route('crm.index')],
+            ['label' => 'Social Media Hub'],
         ]"
     >
         <x-slot name="actions">
             <a href="{{ route('inbox.index') }}" class="btn-apple-gray">
                 <i data-lucide="message-circle" class="w-4 h-4 text-pink-600 shrink-0"></i>
-                <span>Kotak Masuk Medsos</span>
+                <span>Omnichannel Inbox</span>
             </a>
 
             <a href="{{ route('setting.index', ['tab' => 'social']) }}" class="btn-apple-gray">

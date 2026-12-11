@@ -1,15 +1,15 @@
 @extends('layouts.app')
 
-@section('title', 'Kamus HS Code per Klien - Dokumen Pabean')
+@section('title', 'HS Code Directory (Client Classification)')
 
 @section('content')
 <div class="w-full px-4 sm:px-6 lg:px-8 space-y-6 pt-4 pb-28 lg:pb-12" x-data="{ openAddModal: false }">
     <x-module-header
-        title="Kamus HS Code per Klien"
-        subtitle="Basis data preseden pos tarif khusus tiap importir/eksportir untuk mempercepat draft PIB/PEB saat repeat order"
+        title="HS Code Directory"
+        subtitle="Basis data preseden pos tarif HS Code khusus tiap importir/eksportir untuk mempercepat draft PIB/PEB saat repeat order."
         :breadcrumbs="[
-            ['label' => 'Core Dokumen', 'url' => route('core.tracking.index')],
-            ['label' => 'Kamus HS Code Klien'],
+            ['label' => 'Master Data', 'url' => route('core.tracking.index')],
+            ['label' => 'HS Code Directory'],
         ]"
     >
         <x-slot name="actions">

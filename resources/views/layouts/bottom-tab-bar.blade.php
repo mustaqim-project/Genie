@@ -14,7 +14,7 @@
             <span class="absolute -top-1 w-5 h-0.5 rounded-full bg-[#0284c7] dark:bg-[#0A84FF]"></span>
         @endif
         <i data-lucide="layout-grid" class="w-4 h-4 mb-0.5"></i>
-        <span class="text-[11px]">Beranda</span>
+        <span class="text-[11px]">Dashboard</span>
     </a>
     @endif
 
@@ -26,7 +26,7 @@
             <span class="absolute -top-1 w-5 h-0.5 rounded-full bg-[#0284c7] dark:bg-[#0A84FF]"></span>
         @endif
         <i data-lucide="file-text" class="w-4 h-4 mb-0.5"></i>
-        <span class="text-[11px]">Dokumen</span>
+        <span class="text-[11px]">Customs</span>
     </a>
     @endif
 
@@ -59,7 +59,7 @@
             @click="mobileMenuOpen = true"
             class="flex flex-col items-center justify-center flex-1 min-h-[44px] py-1 text-center text-black/50 dark:text-white/50 hover:text-black dark:hover:text-white transition-colors active:scale-95 cursor-pointer">
         <i data-lucide="grid" class="w-4 h-4 mb-0.5"></i>
-        <span class="text-[11px]">Modul</span>
+        <span class="text-[11px]">Modules</span>
     </button>
 </nav>
 
@@ -93,7 +93,7 @@
         <div class="w-10 h-1 bg-black/20 dark:bg-white/20 rounded-full mx-auto mb-2"></div>
 
         <div class="flex items-center justify-between pb-3 border-b border-black/5 dark:border-white/10">
-            <div class="text-sm font-bold text-black/90 dark:text-white/90">Direktori Modul Genie ERP</div>
+            <div class="text-sm font-bold text-black/90 dark:text-white/90">GENIE ERP Module Directory</div>
             <button @click="mobileMenuOpen = false" class="p-1 rounded-full text-black/40 hover:text-black/70">
                 <i data-lucide="x" class="w-4 h-4"></i>
             </button>
@@ -116,13 +116,13 @@
             @if(!auth()->check() || auth()->user()->hasAnyPermission(['crm.view', 'do.view', 'traffic.view', 'setting.view']))
             <a href="{{ route('vendors.index') }}" class="flex flex-col items-center gap-1.5 p-2.5 rounded-2xl bg-black/[0.04] dark:bg-white/[0.06] hover:bg-black/[0.08] dark:hover:bg-white/[0.1] transition-colors">
                 <i data-lucide="anchor" class="w-5 h-5 text-black/75 dark:text-white/80"></i>
-                <span class="text-[11px] font-medium">Vendor</span>
+                <span class="text-[11px] font-medium">Vendors</span>
             </a>
             @endif
             @if(!auth()->check() || auth()->user()->hasPermission('finance.view'))
             <a href="{{ route('finance.cash-bank.index') }}" class="flex flex-col items-center gap-1.5 p-2.5 rounded-2xl bg-black/[0.04] dark:bg-white/[0.06] hover:bg-black/[0.08] dark:hover:bg-white/[0.1] transition-colors">
                 <i data-lucide="landmark" class="w-5 h-5 text-black/75 dark:text-white/80"></i>
-                <span class="text-[11px] font-medium">Bank/Kas</span>
+                <span class="text-[11px] font-medium">Cash &amp; Bank</span>
             </a>
             @endif
             @if(!auth()->check() || auth()->user()->hasPermission('crm.view'))
@@ -132,17 +132,17 @@
             </a>
             <a href="{{ route('social-media.index') }}" class="flex flex-col items-center gap-1.5 p-2.5 rounded-2xl bg-black/[0.04] dark:bg-white/[0.06] hover:bg-black/[0.08] dark:hover:bg-white/[0.1] transition-colors">
                 <i data-lucide="share-2" class="w-5 h-5 text-black/75 dark:text-white/80"></i>
-                <span class="text-[11px] font-medium">Sosmed</span>
+                <span class="text-[11px] font-medium">Social</span>
             </a>
             @endif
             <a href="{{ route('todos.index') }}" class="flex flex-col items-center gap-1.5 p-2.5 rounded-2xl bg-black/[0.04] dark:bg-white/[0.06] hover:bg-black/[0.08] dark:hover:bg-white/[0.1] transition-colors">
                 <i data-lucide="check-square" class="w-5 h-5 text-black/75 dark:text-white/80"></i>
-                <span class="text-[11px] font-medium">To-Do List</span>
+                <span class="text-[11px] font-medium">Tasks</span>
             </a>
             @if(!auth()->check() || auth()->user()->hasPermission('setting.view') || auth()->user()->hasPermission('setting.manage'))
             <a href="{{ route('settings.roles.index') }}" class="flex flex-col items-center gap-1.5 p-2.5 rounded-2xl bg-black/[0.04] dark:bg-white/[0.06] hover:bg-black/[0.08] dark:hover:bg-white/[0.1] transition-colors">
                 <i data-lucide="shield" class="w-5 h-5 text-black/75 dark:text-white/80"></i>
-                <span class="text-[11px] font-medium">Akses</span>
+                <span class="text-[11px] font-medium">RBAC</span>
             </a>
             @endif
         </div>
@@ -153,12 +153,12 @@
                 @if(!auth()->check() || auth()->user()->hasAnyPermission(['hrm.portal', 'hrm.view', 'hrm.manage']))
                 <a href="{{ route('hrm.portal') }}" class="flex items-center gap-1.5 text-xs font-semibold text-sky-600 dark:text-sky-400">
                     <i data-lucide="user-check" class="w-4 h-4"></i>
-                    <span>Absen</span>
+                    <span>ESS / Attendance</span>
                 </a>
                 @endif
                 <a href="{{ route('profile') }}" class="flex items-center gap-1.5 text-xs font-semibold text-black/80 dark:text-white/80">
                     <i data-lucide="user" class="w-4 h-4 text-slate-500"></i>
-                    <span>Profil</span>
+                    <span>Profile</span>
                 </a>
             </div>
             <form action="{{ route('logout') }}" method="POST" class="inline">

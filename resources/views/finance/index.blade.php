@@ -1,36 +1,36 @@
 @extends('layouts.app')
 
-@section('title', 'Finance - Ikhtisar Keuangan & Tagihan')
+@section('title', 'Finance & Treasury Overview')
 
 @section('content')
 <div class="w-full px-4 sm:px-6 lg:px-8 space-y-6 pt-4 pb-28 lg:pb-12">
     <x-module-header
-        title="Pusat Keuangan & Penagihan Logistik"
-        subtitle="Penagihan invoice klien, hutang vendor operasional (AP), likuiditas kas & bank, serta perpajakan"
-        :breadcrumbs="[['label' => 'Finance & Tagihan']]"
+        title="Finance & Treasury Overview"
+        subtitle="Accounts Receivable (AR), Accounts Payable (AP), likuiditas Cash & Bank, serta kepatuhan pajak"
+        :breadcrumbs="[['label' => 'Finance & Treasury']]"
     >
         <x-slot name="actions">
             <a href="{{ route('finance.cash-bank.index') }}" class="btn-apple-gray !h-9 !px-3.5 !text-xs">
                 <i data-lucide="landmark" class="w-4 h-4 text-[#0284c7] shrink-0"></i>
-                <span>Kas &amp; Bank</span>
+                <span>Cash &amp; Bank</span>
             </a>
-            <x-action-menu label="Lainnya" size="md" :width="210">
+            <x-action-menu label="Lainnya" size="md" :width="220">
                 <a href="{{ route('finance.bills.index') }}" class="action-menu-item">
                     <i data-lucide="receipt" class="w-3.5 h-3.5 text-rose-500 shrink-0"></i>
-                    <span>Hutang Vendor AP</span>
+                    <span>Accounts Payable (AP)</span>
                 </a>
                 <a href="{{ route('finance.deposits.index') }}" class="action-menu-item">
                     <i data-lucide="wallet" class="w-3.5 h-3.5 text-emerald-600 shrink-0"></i>
-                    <span>Deposit Klien</span>
+                    <span>Customer Deposits</span>
                 </a>
                 <a href="{{ route('finance.pnl') }}" class="action-menu-item">
                     <i data-lucide="coins" class="w-3.5 h-3.5 text-purple-600 shrink-0"></i>
-                    <span>Laporan PnL</span>
+                    <span>Job Profit &amp; Loss (P&amp;L)</span>
                 </a>
             </x-action-menu>
             <a href="{{ route('finance.invoices.index') }}" class="btn-apple-filled !h-9 !px-4 !text-xs">
                 <i data-lucide="file-text" class="w-4 h-4 shrink-0"></i>
-                <span>Daftar Invoice</span>
+                <span>Accounts Receivable (AR)</span>
             </a>
         </x-slot>
     </x-module-header>

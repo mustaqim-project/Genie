@@ -1,19 +1,19 @@
 @extends('layouts.app')
 
-@section('title', 'Master Vendor Pelayaran & Pengiriman Truk - GENIE ERP')
-@section('page_title', 'Master Vendor Pelayaran & Truk')
+@section('title', 'Vendor Master (Shipping Lines & Trucking)')
+@section('page_title', 'Vendor Master')
 
 @section('content')
 <div x-data="vendorManagerApp()" class="w-full px-4 sm:px-6 lg:px-8 space-y-6 pt-4 pb-28 lg:pb-12">
     @php
         $vendorCrumb = auth()->user()?->hasPermission('crm.view')
-            ? ['label' => 'CRM & Relasi', 'url' => route('crm.index')]
-            : ['label' => 'Operasional', 'url' => route('dashboard')];
+            ? ['label' => 'Master Data', 'url' => route('crm.index')]
+            : ['label' => 'Master Data', 'url' => route('dashboard')];
     @endphp
     <x-module-header
-        title="Master Vendor Pelayaran & Pengiriman Truk"
-        subtitle="Direktori terpusat mitra Vendor Pelayaran (Shipping Line & DO) dan Vendor Pengiriman Truk (Ekspedisi / Trucking) lengkap dengan info armada, area layanan, rekening pembayaran, serta histori proyek."
-        :breadcrumbs="[$vendorCrumb, ['label' => 'Master Vendor']]"
+        title="Vendor Master"
+        subtitle="Direktori terpusat mitra Shipping Line (DO Pelayaran) dan Vendor Trucking (Ekspedisi / Inland) beserta armada, area layanan, rekening pembayaran, dan histori proyek."
+        :breadcrumbs="[$vendorCrumb, ['label' => 'Vendor Master']]"
     >
         <x-slot name="actions">
             <a href="{{ route('vendors.export', ['vendor_type' => $vendorType, 'search' => $search]) }}"

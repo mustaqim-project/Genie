@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Master Komponen Biaya (Cost Items) - GENIE')
+@section('title', 'Cost & Tariff Master')
 
 @section('content')
 <div class="w-full px-4 sm:px-6 lg:px-8 space-y-6 pt-4 pb-28 lg:pb-12"
@@ -11,20 +11,20 @@
      }">
 
     <x-module-header
-        title="Master Komponen Biaya Operasional & Tarif"
-        subtitle="Standarisasi item jasa PPJK, pelayaran, DO, trucking, dan talangan pabean beserta mapping akun COA otomatis"
+        title="Cost & Tariff Master"
+        subtitle="Standarisasi item jasa PPJK, pelayaran, DO, trucking, dan talangan pabean beserta mapping akun Chart of Accounts (COA) otomatis."
         badge="Cost Catalog"
         badge-tone="sky"
         :breadcrumbs="[
             ['label' => 'Dashboard', 'url' => route('dashboard')],
-            ['label' => 'Finance', 'url' => route('finance.index')],
-            ['label' => 'Master Komponen Biaya'],
+            ['label' => 'Master Data', 'url' => route('finance.index')],
+            ['label' => 'Cost & Tariff Master'],
         ]"
     >
         <x-slot name="actions">
             <a href="{{ route('accounting.coa.index') }}" class="btn-apple-gray !h-9 !px-3.5 !text-xs">
                 <i data-lucide="book-open" class="w-4 h-4 text-[#0284c7]"></i>
-                <span>Master COA</span>
+                <span>Chart of Accounts (COA)</span>
             </a>
             @canany(['finance.manage', 'accounting.manage'])
             <button type="button" @click="showAddModal = true" class="btn-apple-filled !h-9 !px-4 !text-xs">

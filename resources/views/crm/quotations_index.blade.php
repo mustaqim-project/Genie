@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'CRM - Surat Penawaran Harga (Quotation) Forwarder & PPJK')
+@section('title', 'Quotations & Sales Orders (CRM)')
 
 @section('content')
 <div class="w-full px-4 sm:px-6 lg:px-8 space-y-6 pt-4 pb-28 lg:pb-12" 
@@ -13,14 +13,13 @@
      }">
 
     <x-module-header
-        title="Surat Penawaran Harga (Quotation)"
-        subtitle="Penawaran tarif freight, handling customs clearance PPJK, trucking inland, dan validitas masa berlaku tarif kargo"
-        badge="Pra-Operasional"
+        title="Quotations & Sales Orders"
+        subtitle="Penawaran tarif freight, customs clearance PPJK, trucking inland, konversi Sales Order (SO), dan validitas tarif kargo."
+        badge="Commercial"
         badge-tone="sky"
         :breadcrumbs="[
-            ['label' => 'Dashboard', 'url' => route('dashboard')],
-            ['label' => 'CRM', 'url' => route('crm.index')],
-            ['label' => 'Surat Penawaran (Quotation)'],
+            ['label' => 'Commercial & CRM', 'url' => route('crm.index')],
+            ['label' => 'Quotations & Sales Orders'],
         ]"
     >
         <x-slot name="actions">

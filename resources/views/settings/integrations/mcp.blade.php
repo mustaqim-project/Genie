@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'MCP Server & Integrasi AI Kepabeanan')
+@section('title', 'MCP Integration Hub')
 
 @section('content')
 <script>
@@ -330,14 +330,13 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
 
     <!-- Header & Status Server Bar -->
     <x-module-header
-        title="MCP Server & Customs AI Agent Hub"
-        subtitle="Pusat integrasi Model Context Protocol (MCP) resmi via HTTP/SSE dan STDIO Lokal (php artisan mcp:serve) untuk mengelola penuh dokumen PIB (BC 2.0) & PEB (BC 3.0), ekstraksi Tanpa-AI / Auto-AI, pos tarif BTKI 2022, dan gateway CEISA 4.0."
+        title="MCP Integration Hub"
+        subtitle="Pusat integrasi Model Context Protocol (MCP) via HTTP/SSE dan STDIO Lokal untuk otomasi PIB (BC 2.0), PEB (BC 3.0), BTKI 2022, dan gateway CEISA 4.0."
         badge="v3.1.0 · Online"
         badge-tone="emerald"
         :breadcrumbs="[
-            ['label' => 'Dashboard', 'url' => route('dashboard')],
-            ['label' => 'Pengaturan Sistem', 'url' => route('setting.index')],
-            ['label' => 'Model Context Protocol (MCP)'],
+            ['label' => 'Administration', 'url' => route('setting.index')],
+            ['label' => 'MCP Integration Hub'],
         ]"
     >
         <x-slot name="actions">

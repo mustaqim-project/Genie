@@ -1,19 +1,18 @@
 @extends('layouts.app')
 
-@section('title', 'Kunjungan Sales Lapangan (Geofencing 200m)')
+@section('title', 'Sales Field Visits (GPS Verification)')
 
 @section('content')
 <div class="w-full px-4 sm:px-6 lg:px-8 space-y-6 pt-4 pb-28 lg:pb-12">
     <!-- Header Page -->
     <x-module-header
-        title="Kunjungan Sales Lapangan (Geofencing 200m)"
-        subtitle="Verifikasi lokasi nyata, foto bukti pertemuan, dan riwayat negosiasi klien importir/eksportir."
-        badge="CRM Lapangan"
+        title="Sales Field Visits"
+        subtitle="Verifikasi geofencing 200m kunjungan lapangan, bukti pertemuan, dan riwayat negosiasi klien importir/eksportir."
+        badge="Field Sales"
         badge-tone="emerald"
         :breadcrumbs="[
-            ['label' => 'Dashboard', 'url' => route('dashboard')],
-            ['label' => 'CRM', 'url' => route('crm.index')],
-            ['label' => 'Kunjungan Sales'],
+            ['label' => 'Commercial & CRM', 'url' => route('crm.index')],
+            ['label' => 'Sales Field Visits'],
         ]"
     >
         <x-slot name="actions">

@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Buat Draf Penggajian (Payroll Wizard) - GENIE ERP')
+@section('title', 'Payroll Management - New Run')
 
 @section('content')
 <div class="w-full px-4 sm:px-6 lg:px-8 space-y-6 pt-4 pb-28 lg:pb-12"
@@ -13,17 +13,17 @@
      }">
 
     <x-module-header
-        title="Kalkulasi Batch Penggajian Baru"
-        subtitle="Hitung gaji pokok, tunjangan operasional forwarder, insentif PPJK, potongan BPJS TK/Kes, dan cicilan kasbon."
+        title="Payroll Management — New Run"
+        subtitle="Kalkulasi gaji pokok, tunjangan operasional, insentif PPJK, potongan BPJS TK/Kes, PPh 21 TER, dan cicilan kasbon."
         :breadcrumbs="[
-            ['label' => 'HRM & Kepegawaian', 'url' => route('hrm.index')],
-            ['label' => 'Buat Draf Penggajian'],
+            ['label' => 'Human Capital (HRM)', 'url' => route('hrm.index')],
+            ['label' => 'Payroll Management'],
         ]"
     >
         <x-slot name="actions">
             <a href="{{ route('hrm.index', ['tab' => 'payroll']) }}" class="btn-apple-gray !h-9 !px-3.5 !text-xs">
                 <i data-lucide="arrow-left" class="w-3.5 h-3.5 shrink-0"></i>
-                <span>Kembali ke HRM Hub</span>
+                <span>Back to HRM</span>
             </a>
         </x-slot>
     </x-module-header>

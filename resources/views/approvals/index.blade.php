@@ -1,12 +1,12 @@
 @extends('layouts.app')
 
-@section('title', 'Pusat Approval Terpadu')
+@section('title', 'Approval Center')
 
 @section('content')
 <div class="w-full px-4 sm:px-6 lg:px-8 space-y-6 pt-4 pb-28 lg:pb-12">
     <x-module-header
-        title="Pusat Persetujuan Terpadu (Approval Center)"
-        subtitle="Agregasi seluruh otorisasi lintas modul (AP, Expense, Diskon Quotation, F16 Stage Jump, HRM, Payroll, Email Automation) dengan penegakan Segregation of Duties."
+        title="Approval Center"
+        subtitle="Pusat otorisasi terpadu lintas modul (AP, Expense, Diskon Quotation, Stage Jump, HRM, Payroll, Email Automation) dengan penegakan Segregation of Duties."
         :breadcrumbs="[
             ['label' => 'Dashboard', 'url' => route('dashboard')],
             ['label' => 'Approval Center']

@@ -1,17 +1,17 @@
 @extends('layouts.app')
 
-@section('title', 'Accounting & Laporan Keuangan - GENIE')
+@section('title', 'General Ledger (GL) & Financial Reporting')
 
 @section('content')
 <div class="w-full px-4 sm:px-6 lg:px-8 space-y-6 pt-4 pb-28 lg:pb-12" x-data="{ currentTab: '{{ $activeTab }}' }">
 
     <x-module-header
-        title="Akuntansi, Laba Rugi, Neraca & Job Costing"
-        subtitle="Buku Besar Double-Entry Otomatis, Laporan Laba Rugi Forwarding (PMK 71/2022), Neraca Seimbang, dan Analisis Margin per Pengiriman"
+        title="General Ledger (GL) & Financial Reporting"
+        subtitle="Double-Entry General Ledger, Profit & Loss (PMK 71/2022), Balance Sheet, Trial Balance, AR/AP Aging, dan Job Costing."
         :breadcrumbs="[
             ['label' => 'Dashboard', 'url' => route('dashboard')],
-            ['label' => 'Finance', 'url' => route('finance.index')],
-            ['label' => 'Buku Besar & Laporan Keuangan']
+            ['label' => 'Accounting', 'url' => route('accounting.index')],
+            ['label' => 'General Ledger (GL)']
         ]"
     >
         <x-slot name="actions">
@@ -29,18 +29,18 @@
                 <span>Export Jurnal CSV</span>
             </a>
 
-            <x-action-menu label="Lainnya" size="md" :width="216">
+            <x-action-menu label="Lainnya" size="md" :width="226">
                 <a href="{{ route('accounting.coa.index') }}" class="action-menu-item">
                     <i data-lucide="book-open" class="w-3.5 h-3.5 text-sky-600 dark:text-sky-400 shrink-0" aria-hidden="true"></i>
-                    <span>Bagan Akun (COA)</span>
+                    <span>Chart of Accounts (COA)</span>
                 </a>
                 <a href="{{ route('finance.cost-items.index') }}" class="action-menu-item">
                     <i data-lucide="layers" class="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400 shrink-0" aria-hidden="true"></i>
-                    <span>Komponen Biaya</span>
+                    <span>Cost &amp; Tariff Master</span>
                 </a>
                 <a href="{{ route('accounting.governance.index') }}" class="action-menu-item">
                     <i data-lucide="landmark" class="w-3.5 h-3.5 text-sky-600 dark:text-sky-400 shrink-0" aria-hidden="true"></i>
-                    <span>Depresiasi & Budget</span>
+                    <span>Fixed Assets &amp; Budget</span>
                 </a>
             </x-action-menu>
         </x-slot>
@@ -121,31 +121,31 @@
     <div class="flex flex-wrap items-center gap-4 border-b border-slate-200 mb-6 text-xs font-semibold">
         <button type="button" @click="currentTab = 'pnl'"
                 :class="currentTab === 'pnl' ? 'border-sky-600 text-sky-700 border-b-2 font-bold pb-2.5' : 'text-slate-500 hover:text-slate-800 pb-2.5'">
-            1. Laporan Laba Rugi (P&L)
+            1. Profit &amp; Loss (P&amp;L)
         </button>
         <button type="button" @click="currentTab = 'balance_sheet'"
                 :class="currentTab === 'balance_sheet' ? 'border-sky-600 text-sky-700 border-b-2 font-bold pb-2.5' : 'text-slate-500 hover:text-slate-800 pb-2.5'">
-            2. Neraca Keuangan (Balance Sheet)
+            2. Balance Sheet (Neraca)
         </button>
         <button type="button" @click="currentTab = 'gl'"
                 :class="currentTab === 'gl' ? 'border-sky-600 text-sky-700 border-b-2 font-bold pb-2.5' : 'text-slate-500 hover:text-slate-800 pb-2.5'">
-            3. Buku Besar & Jurnal Umum (GL)
+            3. General Ledger (GL)
         </button>
         <button type="button" @click="currentTab = 'job_costing'"
                 :class="currentTab === 'job_costing' ? 'border-sky-600 text-sky-700 border-b-2 font-bold pb-2.5' : 'text-slate-500 hover:text-slate-800 pb-2.5'">
-            4. Job Costing per Shipment (Margin)
+            4. Job Costing (Margin)
         </button>
         <button type="button" @click="currentTab = 'trial_balance'"
                 :class="currentTab === 'trial_balance' ? 'border-sky-600 text-sky-700 border-b-2 font-bold pb-2.5' : 'text-slate-500 hover:text-slate-800 pb-2.5'">
-            5. Neraca Saldo (Trial Balance)
+            5. Trial Balance (Neraca Saldo)
         </button>
         <button type="button" @click="currentTab = 'aging'"
                 :class="currentTab === 'aging' ? 'border-sky-600 text-sky-700 border-b-2 font-bold pb-2.5' : 'text-slate-500 hover:text-slate-800 pb-2.5'">
-            6. Aging Piutang & Hutang (AR/AP)
+            6. AR / AP Aging
         </button>
         <button type="button" @click="currentTab = 'faktur_pajak'"
                 :class="currentTab === 'faktur_pajak' ? 'border-sky-600 text-sky-700 border-b-2 font-bold pb-2.5' : 'text-slate-500 hover:text-slate-800 pb-2.5'">
-            7. Faktur Pajak Project &amp; Coretax ({{ ($projectTaxInvoices ?? collect())->count() }})
+            7. Tax Invoices &amp; Coretax ({{ ($projectTaxInvoices ?? collect())->count() }})
         </button>
     </div>
 

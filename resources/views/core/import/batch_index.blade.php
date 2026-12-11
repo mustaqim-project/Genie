@@ -1,24 +1,24 @@
 @extends('layouts.app')
 
-@section('title', 'Unggah Arsip Massal (ZIP & OCR) - GENIE ERP')
+@section('title', 'Batch Document Import & OCR Extraction')
 
 @section('content')
 <div class="w-full px-4 sm:px-6 lg:px-8 space-y-6 pt-4 pb-28 lg:pb-12">
 
     <x-module-header
-        title="Unggah Arsip Massal (ZIP) & Ekstraksi OCR"
-        subtitle="Khusus unggah puluhan berkas atau file ZIP sekaligus untuk dipindai OCR di antrean latar belakang, serta persetujuan lompat tahap proyek historis."
-        badge="Arsip Batch"
+        title="Batch Document Import & OCR"
+        subtitle="Unggah arsip dokumen massal (PDF/ZIP) untuk pemindaian OCR di latar belakang dan manajemen migrasi tahap proyek historis."
+        badge="Batch OCR"
         badge-tone="emerald"
         :breadcrumbs="[
-            ['label' => 'Tim Document', 'url' => route('core.document.index')],
-            ['label' => 'Unggah Arsip Massal'],
+            ['label' => 'Customs & Clearance', 'url' => route('core.document.index')],
+            ['label' => 'Batch Document Import'],
         ]"
     >
         <x-slot name="actions">
             <a href="{{ route('core.document.index') }}" class="btn-apple-gray !h-9 !px-3.5 !text-xs">
                 <i data-lucide="arrow-left" class="w-3.5 h-3.5 shrink-0"></i>
-                <span>Kembali ke Proyek</span>
+                <span>Back to Shipment Orders</span>
             </a>
         </x-slot>
     </x-module-header>

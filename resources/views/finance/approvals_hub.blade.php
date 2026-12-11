@@ -1,26 +1,26 @@
 @extends('layouts.app')
 
-@section('title', 'Finance - Pusat Approval & Pencairan Operasional')
+@section('title', 'Expense & Disbursement Approvals')
 
 @section('content')
 <div class="w-full px-4 sm:px-6 lg:px-8 space-y-6 pt-4 pb-28 lg:pb-12">
 
     <x-module-header
-        title="Pusat Approval Keuangan & Pencairan"
-        subtitle="Approval Pengajuan Expense (Traffic/DO/Dokumen), Pembayaran DO (Opsi 1 & 2), Verifikasi Transfer Klien, dan Rekap Gaji HRD."
+        title="Expense & Disbursement"
+        subtitle="Otorisasi & pencairan pengajuan Expense (Traffic/DO/Customs), pembayaran DO, verifikasi transfer klien, dan rekap payroll."
         :breadcrumbs="[
-            ['label' => 'Finance', 'url' => route('finance.index')],
-            ['label' => 'Pusat Approval Keuangan'],
+            ['label' => 'Finance & Treasury', 'url' => route('finance.index')],
+            ['label' => 'Expense & Disbursement'],
         ]"
     >
         <x-slot name="actions">
             <a href="{{ route('finance.reports') }}" class="btn-apple-gray !h-9 !px-3.5 !text-xs">
                 <i data-lucide="bar-chart-3" class="w-3.5 h-3.5 text-[#0284c7] shrink-0"></i>
-                <span>9 Laporan Finance</span>
+                <span>Financial Reports</span>
             </a>
             <a href="{{ route('finance.cash-bank.index') }}" class="btn-apple-gray !h-9 !px-3.5 !text-xs">
                 <i data-lucide="landmark" class="w-3.5 h-3.5 shrink-0"></i>
-                <span>Kas &amp; Bank</span>
+                <span>Cash &amp; Bank</span>
             </a>
         </x-slot>
     </x-module-header>

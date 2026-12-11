@@ -1,25 +1,25 @@
 @extends('layouts.app')
 
-@section('title', 'Traffic Ops - Surat Tugas, Vendor Portal & Messenger')
+@section('title', 'Field Traffic Operations - Dispatch & Vendor Portal')
 
 @section('content')
 <div class="w-full px-4 sm:px-6 lg:px-8 space-y-6 pt-4 pb-28 lg:pb-12"
      x-data="{ tab: 'surat' }">
 
     <x-module-header
-        title="Pusat Operasional Traffic Lapangan"
-        subtitle="Surat Tugas Pengeluaran Barang (Laut/Udara, Tonase FCL & Kubikasi LCL), Expense Traffic, Link Vendor Trucking & Tugas Messenger."
+        title="Field Traffic Operations"
+        subtitle="Surat Tugas Pengeluaran Barang (Laut/Udara, FCL & LCL), Expense Lapangan, Trucking Vendor Portal & Messenger Dispatch."
         badge="Traffic Command Center"
         badge-tone="emerald"
         :breadcrumbs="[
-            ['label' => 'Tim Traffic', 'url' => route('core.traffic.index')],
-            ['label' => 'Pusat Operasional Traffic'],
+            ['label' => 'Port Clearance & Trucking', 'url' => route('core.traffic.index')],
+            ['label' => 'Field Operations'],
         ]"
     >
         <x-slot name="actions">
             <a href="{{ route('core.traffic.index') }}" class="btn-apple-gray !h-9 !px-3.5 !text-xs">
                 <i data-lucide="arrow-left" class="w-3.5 h-3.5 shrink-0"></i>
-                <span>Kembali ke Traffic Radar</span>
+                <span>Back to Port Clearance</span>
             </a>
         </x-slot>
     </x-module-header>

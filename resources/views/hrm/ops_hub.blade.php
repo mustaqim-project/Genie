@@ -1,22 +1,22 @@
 @extends('layouts.app')
 
-@section('title', 'HRM Kebijakan, PKWT H-14, Exit Clearance & Pengajuan Gaji')
+@section('title', 'HR Compliance, Contracts & Exit Clearance')
 
 @section('content')
 <div class="w-full px-4 sm:px-6 lg:px-8 space-y-6 pt-4 pb-28 lg:pb-12">
 
     <x-module-header
-        title="Pusat Kebijakan HRM & Kepatuhan"
-        :subtitle="'Periode Cut-Off Tanggal ' . $cutOff['cutoff_day'] . ': ' . $cutOff['start']->format('d M Y') . ' – ' . $cutOff['end']->format('d M Y') . ' · Reminder PKWT H-14 · Exit Clearance · Pengajuan Gaji HRD → Finance.'"
+        title="HR Compliance & Contracts"
+        :subtitle="'Periode Cut-Off Tanggal ' . $cutOff['cutoff_day'] . ': ' . $cutOff['start']->format('d M Y') . ' – ' . $cutOff['end']->format('d M Y') . ' · Reminder PKWT H-14 · Exit Clearance · Pengajuan Payroll → Finance.'"
         :breadcrumbs="[
-            ['label' => 'HRM Hub', 'url' => route('hrm.index')],
-            ['label' => 'Kebijakan & Kepatuhan'],
+            ['label' => 'Human Capital (HRM)', 'url' => route('hrm.index')],
+            ['label' => 'HR Compliance & Contracts'],
         ]"
     >
         <x-slot name="actions">
             <a href="{{ route('hrm.index') }}" class="btn-apple-gray !h-9 !px-3.5 !text-xs">
                 <i data-lucide="arrow-left" class="w-4 h-4 shrink-0"></i>
-                <span>Kembali ke HRM Hub</span>
+                <span>Back to Personnel &amp; Attendance</span>
             </a>
         </x-slot>
     </x-module-header>

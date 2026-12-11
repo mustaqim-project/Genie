@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Master Bagan Akun (Chart of Accounts) - GENIE')
+@section('title', 'Chart of Accounts (COA)')
 
 @section('content')
 <div class="w-full px-4 sm:px-6 lg:px-8 space-y-6 pt-4 pb-28 lg:pb-12"
@@ -11,24 +11,24 @@
      }">
 
     <x-module-header
-        title="Master Bagan Akun (Chart of Accounts)"
-        subtitle="Kelola kode akun pembukuan Double-Entry, hierarki parent-child, dan pemetaan ke komponen biaya & kas/bank"
+        title="Chart of Accounts (COA)"
+        subtitle="Kelola kode akun pembukuan Double-Entry, hierarki parent-child, dan pemetaan ke Cost & Tariff Master serta Cash & Bank."
         badge="COA Ledger"
         badge-tone="sky"
         :breadcrumbs="[
             ['label' => 'Dashboard', 'url' => route('dashboard')],
-            ['label' => 'Akuntansi & GL', 'url' => route('accounting.index')],
-            ['label' => 'Master Bagan Akun (COA)'],
+            ['label' => 'Accounting', 'url' => route('accounting.index')],
+            ['label' => 'Chart of Accounts (COA)'],
         ]"
     >
         <x-slot name="actions">
             <a href="{{ route('finance.cost-items.index') }}" class="btn-apple-gray !h-9 !px-3.5 !text-xs">
                 <i data-lucide="layers" class="w-4 h-4 text-[#0284c7]"></i>
-                <span>Komponen Biaya</span>
+                <span>Cost &amp; Tariff Master</span>
             </a>
             <a href="{{ route('accounting.index') }}" class="btn-apple-gray !h-9 !px-3.5 !text-xs">
                 <i data-lucide="arrow-left" class="w-4 h-4"></i>
-                <span>Buku Besar</span>
+                <span>General Ledger (GL)</span>
             </a>
             @can('accounting.manage')
             <button type="button" @click="showAddModal = true" class="btn-apple-filled !h-9 !px-4 !text-xs">

@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'KPI Workflow Per Step - Tim Dok Drafter & Tim DO')
+@section('title', 'Operational KPI & SLA Performance')
 
 @section('content')
 @php
@@ -9,19 +9,19 @@
 <div class="w-full px-4 sm:px-6 lg:px-8 space-y-6 pt-4 pb-28 lg:pb-12">
 
     <x-module-header
-        title="KPI Operasional Per Step (Tim Dok Drafter & Tim DO)"
-        subtitle="Pantau kecepatan penyelesaian setiap langkah kerja (lead time), kepatuhan target SLA, dan jumlah revisi per tahap maupun per PIC."
-        badge="KPI Per Step"
+        title="Operational KPI & SLA Performance"
+        subtitle="Pantau lead time penyelesaian setiap langkah kerja, kepatuhan target SLA, dan rasio revisi per tahap maupun per PIC (Customs & DO)."
+        badge="SLA & KPI"
         badge-tone="sky"
         :breadcrumbs="$canDivisionReport
-            ? [['label' => 'Laporan Divisi', 'url' => route('reports.division.index')], ['label' => 'KPI Per Step']]
-            : [['label' => 'Core Bisnis'], ['label' => 'KPI Per Step']]"
+            ? [['label' => 'Division Reports', 'url' => route('reports.division.index')], ['label' => 'Operational KPI']]
+            : [['label' => 'Operations'], ['label' => 'Operational KPI']]"
     >
         <x-slot name="actions">
             @if(auth()->user()?->isSuperAdmin() || auth()->user()?->hasAnyPermission(['dashboard.financial', 'finance.view', 'accounting.view']))
             <a href="{{ route('reports.division.index') }}" class="btn-apple-gray !h-9 !px-3.5 !text-xs">
                 <i data-lucide="arrow-left" class="w-3.5 h-3.5 shrink-0"></i>
-                <span>Laporan Divisi</span>
+                <span>Division Reports</span>
             </a>
             @endif
             @if(!empty($selectedShipment))
