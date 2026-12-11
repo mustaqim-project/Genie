@@ -30,12 +30,12 @@ class TrafficWorkflowController extends Controller implements HasMiddleware
     {
         return [
             new Middleware('permission:traffic.view', only: ['index', 'show']),
-            new Middleware('permission:traffic.view|traffic.behandle|traffic.process|traffic.manage|document.view', only: ['showInspectionPhoto']),
+            new Middleware('permission:traffic.view|traffic.behandle|traffic.process|traffic.manage|document.view', only: ['showInspectionPhoto', 'showPodFile']),
             new Middleware('permission:traffic.behandle|traffic.process|traffic.manage', only: ['uploadInspectionPhotos']),
             new Middleware('permission:traffic.process|traffic.manage', only: ['updateCustomsStatus', 'updateCustomsResponses', 'updateTracking', 'detectLiveArrival', 'storeOperationCost', 'deliverPod', 'deleteInspectionPhoto']),
             new Middleware('permission:traffic.process|traffic.manage|traffic.gateout', only: ['storeExpenseRequest']),
             new Middleware('permission:traffic.gateout|traffic.manage', only: ['gateOut']),
-            new Middleware('permission:traffic.manage', except: ['index', 'show', 'showInspectionPhoto', 'uploadInspectionPhotos', 'updateCustomsStatus', 'updateCustomsResponses', 'updateTracking', 'detectLiveArrival', 'storeOperationCost', 'storeExpenseRequest', 'deliverPod', 'deleteInspectionPhoto', 'gateOut']),
+            new Middleware('permission:traffic.manage', except: ['index', 'show', 'showInspectionPhoto', 'showPodFile', 'uploadInspectionPhotos', 'updateCustomsStatus', 'updateCustomsResponses', 'updateTracking', 'detectLiveArrival', 'storeOperationCost', 'storeExpenseRequest', 'deliverPod', 'deleteInspectionPhoto', 'gateOut']),
         ];
     }
     protected ShipmentWorkflowService $workflowService;
@@ -110,7 +110,7 @@ class TrafficWorkflowController extends Controller implements HasMiddleware
             'selesai' => $trafficWorkStatusCounts['selesai'],
         ];
 
-        $query = Shipment::with(['client', 'ceisaDocument', 'shippingVendor', 'inspectionPhotos', 'operationCosts', 'expenseRequests']);
+        $query = Shipment::with(['client', 'ceisaDocument', 'shippingVendor', 'inspectionPhotos.uploader', 'documents', 'operationCosts', 'expenseRequests']);
 
         if ($request->filled('work_status')) {
             Shipment::applyTrafficWorkStatusFilter($query, $request->input('work_status'));
@@ -741,6 +741,39 @@ class TrafficWorkflowController extends Controller implements HasMiddleware
         return response()->file($fullPath, [
             'Content-Type' => $mime,
             'Content-Disposition' => 'inline; filename="' . addslashes($photo->file_name ?? basename($photo->file_path)) . '"',
+            'Cache-Control' => 'private, no-store, max-age=0',
+        ]);
+    }
+
+    /**
+     * Tampilkan file Bukti Serah Terima (POD) secara aman untuk modul Traffic.
+     */
+    public function showPodFile(string $id)
+    {
+        $shipment = Shipment::with('documents')->findOrFail($id);
+        $podDoc = $shipment->documents->firstWhere('jenis_dokumen', 'POD_SURAT_JALAN');
+        $path = $podDoc?->file_path ?: ($shipment->pod_file_path ?? null);
+
+        if (!$path) {
+            abort(404, 'Berkas foto/dokumen POD tidak ditemukan.');
+        }
+
+        $diskName = Storage::disk('private')->exists($path)
+            ? 'private'
+            : (Storage::disk('public')->exists($path) ? 'public' : null);
+
+        if (!$diskName) {
+            abort(404, 'Berkas POD tidak ditemukan di storage.');
+        }
+
+        $disk = Storage::disk($diskName);
+        $fullPath = $disk->path($path);
+        $mime = $disk->mimeType($path) ?: 'application/octet-stream';
+        $fileName = $podDoc?->nama_file ?: basename($path);
+
+        return response()->file($fullPath, [
+            'Content-Type' => $mime,
+            'Content-Disposition' => 'inline; filename="' . addslashes($fileName) . '"',
             'Cache-Control' => 'private, no-store, max-age=0',
         ]);
     }

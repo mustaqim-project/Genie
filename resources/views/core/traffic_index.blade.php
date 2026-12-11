@@ -419,6 +419,71 @@
                                 'expenses' => $trafficExpensesSummary,
                             ];
                             $trafficExpensePayloadJson = htmlspecialchars(json_encode($trafficExpensePayload, JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8');
+
+                            $canDeleteTrafficPhoto = auth()->user()?->isSuperAdmin() || auth()->user()?->hasAnyPermission(['traffic.process', 'traffic.manage']);
+                            $canUploadTrafficPhoto = auth()->user()?->isSuperAdmin() || auth()->user()?->hasAnyPermission(['traffic.behandle', 'traffic.process', 'traffic.manage']);
+
+                            $galleryItems = ($shp->inspectionPhotos ?? collect())
+                                ->sortBy(fn ($p) => ($p->taken_at ?? $p->created_at)?->timestamp ?? 0)
+                                ->values()
+                                ->map(function ($photo) use ($shp, $canDeleteTrafficPhoto) {
+                                    $fileName = (string) ($photo->file_name ?: basename((string) $photo->file_path));
+                                    $mime = strtolower((string) ($photo->mime_type ?? ''));
+                                    $isPdf = str_ends_with(strtolower($fileName), '.pdf') || str_contains($mime, 'pdf');
+
+                                    return [
+                                        'id' => (string) $photo->id,
+                                        'source' => 'INSPECTION',
+                                        'url' => route('core.traffic.inspection-photos.show', ['id' => $shp->id, 'photoId' => $photo->id]),
+                                        'stage' => (string) ($photo->stage ?? ''),
+                                        'stage_label' => (string) ($photo->stage_label ?? 'Dokumentasi Lapangan'),
+                                        'flow_type' => (string) ($photo->flow_type ?: ($shp->type === 'EXPORT' ? 'EXPORT' : 'IMPORT')),
+                                        'caption' => trim((string) ($photo->caption ?? '')),
+                                        'seal_number' => trim((string) ($photo->seal_number ?? '')),
+                                        'file_name' => $fileName,
+                                        'is_pdf' => $isPdf,
+                                        'taken_at' => ($photo->taken_at ?? $photo->created_at)?->format('d M Y, H:i') ?? '-',
+                                        'uploader' => (string) ($photo->uploader?->name ?? 'Tim Lapangan'),
+                                        'delete_url' => $canDeleteTrafficPhoto ? route('core.traffic.inspection-photos.destroy', ['id' => $shp->id, 'photoId' => $photo->id]) : '',
+                                    ];
+                                })
+                                ->all();
+
+                            $podDoc = ($shp->documents ?? collect())->firstWhere('jenis_dokumen', 'POD_SURAT_JALAN');
+                            $podFilePath = $podDoc?->file_path ?: ($shp->pod_file_path ?? null);
+                            if (!empty($podFilePath)) {
+                                $podFileName = (string) ($podDoc?->nama_file ?: basename((string) $podFilePath));
+                                $podExt = strtolower(pathinfo((string) $podFilePath, PATHINFO_EXTENSION));
+                                $podIsPdf = $podExt === 'pdf' || str_ends_with(strtolower($podFileName), '.pdf');
+                                $galleryItems[] = [
+                                    'id' => 'pod-' . $shp->id,
+                                    'source' => 'POD',
+                                    'url' => route('core.traffic.pod-file.show', $shp->id),
+                                    'stage' => 'POD',
+                                    'stage_label' => 'Bukti Serah Terima (POD)',
+                                    'flow_type' => $shp->type === 'EXPORT' ? 'EXPORT' : 'IMPORT',
+                                    'caption' => trim((string) ($podDoc?->catatan ?: ('Bukti serah terima barang (POD)' . ($shp->pod_signed_at ? ' — diterima ' . $shp->pod_signed_at->format('d M Y H:i') : '')))),
+                                    'seal_number' => trim((string) ($shp->new_seal_number ?? '')),
+                                    'file_name' => $podFileName,
+                                    'is_pdf' => $podIsPdf,
+                                    'taken_at' => ($shp->pod_signed_at ?? $podDoc?->verified_at ?? $podDoc?->updated_at)?->format('d M Y, H:i') ?? '-',
+                                    'uploader' => 'Konfirmasi POD',
+                                    'delete_url' => '',
+                                ];
+                            }
+
+                            $totalGalleryPhotos = count($galleryItems);
+                            $trafficPhotoGalleryPayload = [
+                                'shipment_id' => (string) $shp->id,
+                                'shipment_number' => (string) ($shp->shipment_number ?? $shp->project_no ?? '-'),
+                                'bl_number' => (string) ($shp->bl_number ?? $shp->nomor_bl_awb ?? '-'),
+                                'container_no' => (string) ($shp->nomor_kontainer ?? ''),
+                                'seal_no' => (string) ($shp->new_seal_number ?? ''),
+                                'client_name' => (string) ($shp->client->name ?? '-'),
+                                'can_upload' => (bool) $canUploadTrafficPhoto,
+                                'photos' => $galleryItems,
+                            ];
+                            $trafficPhotoGalleryJson = htmlspecialchars(json_encode($trafficPhotoGalleryPayload, JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8');
                         @endphp
                         @php $trafficWorkMeta = $shp->traffic_work_status_meta; @endphp
                         <tr class="hover:bg-black/[0.02] dark:hover:bg-white/[0.02] transition-colors">
@@ -569,8 +634,15 @@
                                         <span class="px-1.5 py-0.5 rounded text-[11px] font-bold bg-[#FF9500]/15 text-[#FF9500]">DNP</span>
                                     @endif
                                 </div>
-                                <div class="text-[11px] font-mono text-black/50 dark:text-white/50 mt-1 flex items-center gap-2">
-                                    <span>{{ $photoCnt }} Foto {{ $shp->new_seal_number ? '/ Segel: ' . $shp->new_seal_number : '' }}</span>
+                                <div class="text-[11px] font-mono text-black/50 dark:text-white/50 mt-1 flex flex-wrap items-center gap-2">
+                                    <button type="button"
+                                            data-traffic-photos="{!! $trafficPhotoGalleryJson !!}"
+                                            onclick="openTrafficPhotoGalleryFromBtn(this)"
+                                            class="inline-flex items-center gap-1 font-mono {{ $totalGalleryPhotos > 0 ? 'text-sky-600 dark:text-sky-400 font-semibold hover:underline' : 'text-black/50 dark:text-white/50 hover:text-sky-600' }} cursor-pointer"
+                                            title="Klik untuk melihat hasil foto dokumentasi">
+                                        <i data-lucide="images" class="w-3 h-3 shrink-0"></i>
+                                        <span>{{ $totalGalleryPhotos }} Foto{{ $shp->new_seal_number ? ' / Segel: ' . $shp->new_seal_number : '' }}</span>
+                                    </button>
                                     <button type="button"
                                             onclick="openCustomsStatusModal('{{ route('core.traffic.customs-status', $shp->id) }}', '{{ $shp->shipment_number ?? $shp->project_no }}', '{{ $channel }}')"
                                             class="text-[11px] font-sans font-semibold text-[#0284c7] hover:underline cursor-pointer">
@@ -650,6 +722,16 @@
                                             <span>Kargo Selesai (POD)</span>
                                         </span>
                                     @endif
+
+                                    <button type="button"
+                                            data-traffic-photos="{!! $trafficPhotoGalleryJson !!}"
+                                            onclick="openTrafficPhotoGalleryFromBtn(this)"
+                                            class="{{ $totalGalleryPhotos > 0 ? 'btn-apple-gray !border-sky-500/35 !text-sky-700 dark:!text-sky-300' : 'btn-apple-gray opacity-80' }} !h-8 !px-2.5 !text-[11px] cursor-pointer"
+                                            title="{{ $totalGalleryPhotos > 0 ? 'Lihat ' . $totalGalleryPhotos . ' hasil foto & keterangan' : 'Belum ada foto (klik untuk lihat / upload)' }}">
+                                        <i data-lucide="images" class="w-3.5 h-3.5 shrink-0"></i>
+                                        <span>Lihat Hasil Foto</span>
+                                        <span class="px-1.5 py-0.5 rounded-full text-[10px] font-mono font-bold leading-none {{ $totalGalleryPhotos > 0 ? 'bg-sky-600 text-white' : 'bg-slate-200 dark:bg-white/15 text-slate-600 dark:text-slate-300' }}">{{ $totalGalleryPhotos }}</span>
+                                    </button>
 
                                     <button type="button"
                                             data-traffic-expense="{!! $trafficExpensePayloadJson !!}"
@@ -1988,5 +2070,418 @@ function openCustomsStatusModal(actionUrl, projectNo, currentChannel) {
     modal.classList.remove('hidden');
     if (window.lucide) window.lucide.createIcons();
 }
+</script>
+
+<!-- Modal Pop-Up Galeri & Slide Hasil Foto Traffic (Dengan Keterangan & Geser/Swipe) -->
+<div id="modal-traffic-photo-gallery" class="hidden fixed inset-0 z-[210] flex items-end sm:items-center justify-center p-0 sm:p-6" role="dialog" aria-modal="true" aria-labelledby="tpg-title">
+    <div onclick="closeTrafficPhotoGallery()" class="fixed inset-0 bg-black/75 backdrop-blur-md"></div>
+    <div class="relative z-10 w-full sm:max-w-[94vw] lg:max-w-5xl max-h-[92vh] flex flex-col overflow-hidden rounded-t-[28px] sm:rounded-[24px] bg-white dark:bg-[#1C1C1E] border border-black/10 dark:border-white/15 shadow-2xl text-[13px]">
+        <!-- Header -->
+        <div class="flex items-center justify-between gap-3 px-5 py-4 border-b border-black/[0.06] dark:border-white/10 shrink-0">
+            <div class="min-w-0">
+                <div class="flex items-center gap-2">
+                    <h3 id="tpg-title" class="text-[16px] font-bold text-slate-900 dark:text-white truncate">Hasil Foto Dokumentasi Traffic</h3>
+                    <span id="tpg-counter-badge" class="hidden px-2 py-0.5 rounded-full text-[11px] font-mono font-bold bg-sky-100 text-sky-700 dark:bg-sky-950/60 dark:text-sky-300">1 / 1</span>
+                </div>
+                <p id="tpg-subtitle" class="text-[11.5px] font-mono text-slate-500 dark:text-slate-400 truncate mt-0.5">-</p>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+                <button type="button" id="tpg-btn-upload" onclick="triggerUploadFromPhotoGallery()" class="hidden btn-apple-tinted !h-8 !px-3 !text-[11px] cursor-pointer">
+                    <i data-lucide="camera" class="w-3.5 h-3.5"></i>
+                    <span>Upload Foto</span>
+                </button>
+                <button type="button" onclick="closeTrafficPhotoGallery()" class="p-1.5 rounded-[10px] text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer" aria-label="Tutup galeri foto">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Body -->
+        <div class="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4">
+            <!-- Empty State -->
+            <div id="tpg-empty-state" class="hidden py-14 px-6 text-center rounded-2xl border border-dashed border-black/15 dark:border-white/15 bg-slate-50/70 dark:bg-white/[0.02]">
+                <div class="w-12 h-12 rounded-2xl bg-sky-500/10 text-sky-600 dark:text-sky-400 flex items-center justify-center mx-auto mb-3">
+                    <i data-lucide="image-off" class="w-6 h-6"></i>
+                </div>
+                <div class="text-sm font-bold text-slate-900 dark:text-white">Belum Ada Hasil Foto Dokumentasi</div>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-md mx-auto">
+                    Belum ada foto pemeriksaan fisik (SPJM/Behandle), segel kontainer, maupun foto bukti serah terima (POD) untuk shipment ini.
+                </p>
+                <button type="button" id="tpg-empty-upload-btn" onclick="triggerUploadFromPhotoGallery()" class="mt-4 btn-apple-filled !h-9 !px-4 !text-xs cursor-pointer">
+                    <i data-lucide="camera" class="w-3.5 h-3.5"></i>
+                    <span>Upload Foto Sekarang</span>
+                </button>
+            </div>
+
+            <!-- Gallery Content -->
+            <div id="tpg-gallery-body" class="hidden space-y-4">
+                <!-- Main Slider Viewport (Supports Swipe & Drag) -->
+                <div id="tpg-stage" class="relative rounded-2xl bg-slate-950 border border-black/10 dark:border-white/10 overflow-hidden select-none touch-pan-y">
+                    <div id="tpg-media-wrap" class="min-h-[300px] sm:min-h-[400px] max-h-[56vh] flex items-center justify-center p-3 sm:p-4 cursor-grab active:cursor-grabbing">
+                        <img id="tpg-main-img" src="" alt="Hasil Foto Dokumentasi Traffic" draggable="false" class="hidden max-h-[52vh] max-w-full w-auto object-contain rounded-xl shadow-lg transition-opacity duration-200" />
+                        <div id="tpg-pdf-wrap" class="hidden w-full h-[50vh] flex flex-col items-center justify-center gap-3">
+                            <iframe id="tpg-pdf-frame" src="about:blank" class="w-full h-full rounded-xl bg-white border-0" title="Pratinjau Dokumen PDF"></iframe>
+                        </div>
+                    </div>
+
+                    <!-- Prev / Next Arrows (Visible when photos > 1) -->
+                    <button type="button" id="tpg-prev-btn" onclick="stepTrafficPhotoSlide(-1)"
+                            class="hidden absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/60 hover:bg-black/85 text-white border border-white/20 backdrop-blur-sm flex items-center justify-center shadow-lg transition-all cursor-pointer"
+                            aria-label="Foto sebelumnya" title="Geser ke kiri (←)">
+                        <i data-lucide="chevron-left" class="w-5 h-5"></i>
+                    </button>
+                    <button type="button" id="tpg-next-btn" onclick="stepTrafficPhotoSlide(1)"
+                            class="hidden absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/60 hover:bg-black/85 text-white border border-white/20 backdrop-blur-sm flex items-center justify-center shadow-lg transition-all cursor-pointer"
+                            aria-label="Foto berikutnya" title="Geser ke kanan (→)">
+                        <i data-lucide="chevron-right" class="w-5 h-5"></i>
+                    </button>
+
+                    <!-- Bottom Overlay Swipe Hint & Dots (Visible when photos > 1) -->
+                    <div id="tpg-slide-controls" class="hidden absolute bottom-3 inset-x-0 flex items-center justify-center gap-2 pointer-events-none">
+                        <div id="tpg-dots" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/65 backdrop-blur-sm border border-white/15 pointer-events-auto"></div>
+                    </div>
+                </div>
+
+                <!-- Thumbnail Strip (Visible when photos > 1) -->
+                <div id="tpg-thumbs" class="hidden flex items-center gap-2 overflow-x-auto pb-1"></div>
+
+                <!-- Caption & Metadata Details Panel -->
+                <div class="rounded-2xl bg-slate-50 dark:bg-white/[0.04] border border-black/[0.06] dark:border-white/10 p-4 space-y-3">
+                    <div class="flex flex-wrap items-start justify-between gap-3">
+                        <div class="space-y-1 min-w-0 flex-1">
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <span id="tpg-stage-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-sky-100 text-sky-800 dark:bg-sky-950/60 dark:text-sky-300">-</span>
+                                <span id="tpg-flow-badge" class="px-2 py-0.5 rounded-full text-[10.5px] font-mono font-bold bg-slate-200/80 text-slate-700 dark:bg-white/10 dark:text-slate-300">-</span>
+                                <span id="tpg-seal-badge" class="hidden px-2 py-0.5 rounded-full text-[10.5px] font-mono font-semibold bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300"></span>
+                            </div>
+                            <div class="pt-1">
+                                <div class="text-[11px] font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">Keterangan / Catatan Lapangan</div>
+                                <p id="tpg-caption" class="text-[13px] font-medium text-slate-900 dark:text-white mt-0.5 leading-relaxed">-</p>
+                            </div>
+                        </div>
+
+                        <!-- Actions for current slide -->
+                        <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+                            <a id="tpg-open-full" href="#" target="_blank" rel="noopener noreferrer" class="btn-apple-gray !h-8 !px-3 !text-[11px]">
+                                <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+                                <span>Buka Penuh</span>
+                            </a>
+                            <a id="tpg-download-link" href="#" download class="btn-apple-gray !h-8 !px-3 !text-[11px]">
+                                <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                                <span>Unduh</span>
+                            </a>
+                            <form id="tpg-delete-form" method="POST" action="" class="hidden inline" onsubmit="return confirm('Hapus foto dokumentasi ini secara permanen?');">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit" class="inline-flex items-center gap-1 h-8 px-3 rounded-[10px] bg-rose-50 hover:bg-rose-100 text-rose-600 dark:bg-rose-950/40 dark:hover:bg-rose-950/70 dark:text-rose-300 border border-rose-200/70 dark:border-rose-800/60 text-[11px] font-semibold cursor-pointer">
+                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                    <span>Hapus</span>
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-x-4 gap-y-1 pt-2.5 border-t border-black/[0.06] dark:border-white/10 text-[11px] text-slate-500 dark:text-slate-400">
+                        <span class="inline-flex items-center gap-1">
+                            <i data-lucide="clock" class="w-3.5 h-3.5 shrink-0"></i>
+                            <span>Waktu: <strong id="tpg-taken-at" class="font-mono text-slate-700 dark:text-slate-200">-</strong></span>
+                        </span>
+                        <span class="inline-flex items-center gap-1">
+                            <i data-lucide="user" class="w-3.5 h-3.5 shrink-0"></i>
+                            <span>Diunggah oleh: <strong id="tpg-uploader" class="text-slate-700 dark:text-slate-200">-</strong></span>
+                        </span>
+                        <span class="inline-flex items-center gap-1 min-w-0">
+                            <i data-lucide="file-image" class="w-3.5 h-3.5 shrink-0"></i>
+                            <span id="tpg-filename" class="font-mono truncate max-w-[260px]">-</span>
+                        </span>
+                        <span id="tpg-swipe-tip" class="hidden ml-auto text-[10.5px] text-sky-600 dark:text-sky-400 font-medium">
+                            Geser foto atau gunakan panah &larr; / &rarr;
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+const trafficPhotoGalleryState = {
+    payload: null,
+    index: 0,
+    dragStartX: null,
+    dragging: false,
+};
+
+function openTrafficPhotoGalleryFromBtn(btn) {
+    const raw = btn.getAttribute('data-traffic-photos');
+    if (!raw) return;
+    try {
+        openTrafficPhotoGallery(JSON.parse(raw), 0);
+    } catch (e) {
+        console.error('Gagal membaca data galeri foto traffic:', e);
+    }
+}
+
+function openTrafficPhotoGallery(payload, startIndex = 0) {
+    const modal = document.getElementById('modal-traffic-photo-gallery');
+    if (!modal || !payload) return;
+
+    trafficPhotoGalleryState.payload = payload;
+    const photos = Array.isArray(payload.photos) ? payload.photos : [];
+    trafficPhotoGalleryState.index = Math.max(0, Math.min(startIndex, Math.max(0, photos.length - 1)));
+
+    const sub = document.getElementById('tpg-subtitle');
+    if (sub) {
+        const parts = [
+            payload.shipment_number || '-',
+            payload.bl_number ? 'B/L: ' + payload.bl_number : null,
+            payload.container_no ? 'Kontainer: ' + payload.container_no : null,
+            payload.client_name || null,
+        ].filter(Boolean);
+        sub.textContent = parts.join(' • ');
+    }
+
+    const headerUploadBtn = document.getElementById('tpg-btn-upload');
+    const emptyUploadBtn = document.getElementById('tpg-empty-upload-btn');
+    if (headerUploadBtn) headerUploadBtn.classList.toggle('hidden', !payload.can_upload);
+    if (emptyUploadBtn) emptyUploadBtn.classList.toggle('hidden', !payload.can_upload);
+
+    const emptyState = document.getElementById('tpg-empty-state');
+    const bodyEl = document.getElementById('tpg-gallery-body');
+    const counterBadge = document.getElementById('tpg-counter-badge');
+
+    if (photos.length === 0) {
+        emptyState?.classList.remove('hidden');
+        bodyEl?.classList.add('hidden');
+        counterBadge?.classList.add('hidden');
+    } else {
+        emptyState?.classList.add('hidden');
+        bodyEl?.classList.remove('hidden');
+        counterBadge?.classList.remove('hidden');
+        renderTrafficPhotoSlide();
+    }
+
+    modal.classList.remove('hidden');
+    document.body.classList.add('overflow-hidden');
+    if (window.lucide) window.lucide.createIcons();
+}
+
+function closeTrafficPhotoGallery() {
+    const modal = document.getElementById('modal-traffic-photo-gallery');
+    if (!modal) return;
+    modal.classList.add('hidden');
+    document.body.classList.remove('overflow-hidden');
+    const pdfFrame = document.getElementById('tpg-pdf-frame');
+    if (pdfFrame) pdfFrame.src = 'about:blank';
+}
+
+function triggerUploadFromPhotoGallery() {
+    const p = trafficPhotoGalleryState.payload;
+    closeTrafficPhotoGallery();
+    if (!p) return;
+    openPhotoInspectionModal(p.shipment_id, p.shipment_number, p.container_no || '', p.seal_no || '');
+}
+
+function stepTrafficPhotoSlide(delta) {
+    const photos = trafficPhotoGalleryState.payload?.photos || [];
+    if (photos.length <= 1) return;
+    trafficPhotoGalleryState.index = (trafficPhotoGalleryState.index + delta + photos.length) % photos.length;
+    renderTrafficPhotoSlide();
+}
+
+function goToTrafficPhotoSlide(idx) {
+    const photos = trafficPhotoGalleryState.payload?.photos || [];
+    if (idx < 0 || idx >= photos.length) return;
+    trafficPhotoGalleryState.index = idx;
+    renderTrafficPhotoSlide();
+}
+
+function renderTrafficPhotoSlide() {
+    const photos = trafficPhotoGalleryState.payload?.photos || [];
+    if (!photos.length) return;
+
+    const idx = trafficPhotoGalleryState.index;
+    const item = photos[idx];
+    const hasMulti = photos.length > 1;
+
+    const counterBadge = document.getElementById('tpg-counter-badge');
+    if (counterBadge) counterBadge.textContent = `Foto ${idx + 1} / ${photos.length}`;
+
+    const imgEl = document.getElementById('tpg-main-img');
+    const pdfWrap = document.getElementById('tpg-pdf-wrap');
+    const pdfFrame = document.getElementById('tpg-pdf-frame');
+
+    if (item.is_pdf) {
+        imgEl?.classList.add('hidden');
+        pdfWrap?.classList.remove('hidden');
+        if (pdfFrame) pdfFrame.src = item.url;
+    } else {
+        pdfWrap?.classList.add('hidden');
+        if (pdfFrame) pdfFrame.src = 'about:blank';
+        if (imgEl) {
+            imgEl.src = item.url;
+            imgEl.alt = item.caption || item.stage_label || 'Foto Dokumentasi Traffic';
+            imgEl.classList.remove('hidden');
+        }
+    }
+
+    document.getElementById('tpg-prev-btn')?.classList.toggle('hidden', !hasMulti);
+    document.getElementById('tpg-next-btn')?.classList.toggle('hidden', !hasMulti);
+    document.getElementById('tpg-slide-controls')?.classList.toggle('hidden', !hasMulti);
+    document.getElementById('tpg-swipe-tip')?.classList.toggle('hidden', !hasMulti);
+
+    // Caption & Metadata
+    const stageBadge = document.getElementById('tpg-stage-badge');
+    if (stageBadge) stageBadge.textContent = item.stage_label || 'Dokumentasi Lapangan';
+
+    const flowBadge = document.getElementById('tpg-flow-badge');
+    if (flowBadge) flowBadge.textContent = item.source === 'POD' ? 'POD' : (item.flow_type || 'IMPORT');
+
+    const sealBadge = document.getElementById('tpg-seal-badge');
+    if (sealBadge) {
+        if (item.seal_number) {
+            sealBadge.textContent = 'Segel: ' + item.seal_number;
+            sealBadge.classList.remove('hidden');
+        } else {
+            sealBadge.classList.add('hidden');
+        }
+    }
+
+    const capEl = document.getElementById('tpg-caption');
+    if (capEl) {
+        capEl.textContent = item.caption ? item.caption : 'Tidak ada catatan keterangan tambahan untuk foto ini.';
+    }
+
+    const takenEl = document.getElementById('tpg-taken-at');
+    if (takenEl) takenEl.textContent = item.taken_at || '-';
+
+    const upEl = document.getElementById('tpg-uploader');
+    if (upEl) upEl.textContent = item.uploader || 'Tim Lapangan';
+
+    const fnEl = document.getElementById('tpg-filename');
+    if (fnEl) fnEl.textContent = item.file_name || '-';
+
+    const fullLink = document.getElementById('tpg-open-full');
+    if (fullLink) fullLink.href = item.url || '#';
+
+    const dlLink = document.getElementById('tpg-download-link');
+    if (dlLink) {
+        dlLink.href = item.url || '#';
+        dlLink.setAttribute('download', item.file_name || 'foto-traffic');
+    }
+
+    const delForm = document.getElementById('tpg-delete-form');
+    if (delForm) {
+        if (item.delete_url) {
+            delForm.action = item.delete_url;
+            delForm.classList.remove('hidden');
+        } else {
+            delForm.action = '';
+            delForm.classList.add('hidden');
+        }
+    }
+
+    // Slide Indicator Dots
+    const dotsEl = document.getElementById('tpg-dots');
+    if (dotsEl) {
+        dotsEl.innerHTML = '';
+        if (hasMulti) {
+            photos.forEach((_, i) => {
+                const dot = document.createElement('button');
+                dot.type = 'button';
+                dot.setAttribute('aria-label', `Foto ke-${i + 1}`);
+                dot.className = i === idx
+                    ? 'w-5 h-2 rounded-full bg-sky-400 transition-all cursor-pointer'
+                    : 'w-2 h-2 rounded-full bg-white/40 hover:bg-white/75 transition-all cursor-pointer';
+                dot.addEventListener('click', () => goToTrafficPhotoSlide(i));
+                dotsEl.appendChild(dot);
+            });
+        }
+    }
+
+    // Thumbnail Strip
+    const thumbsEl = document.getElementById('tpg-thumbs');
+    if (thumbsEl) {
+        thumbsEl.innerHTML = '';
+        thumbsEl.classList.toggle('hidden', !hasMulti);
+        if (hasMulti) {
+            photos.forEach((p, i) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'relative shrink-0 w-20 h-14 rounded-xl overflow-hidden border-2 transition-all cursor-pointer ' + (
+                    i === idx
+                        ? 'border-sky-500 ring-2 ring-sky-500/30 opacity-100 scale-[1.02]'
+                        : 'border-black/10 dark:border-white/10 opacity-65 hover:opacity-100'
+                );
+                btn.title = (p.stage_label || '') + (p.caption ? ' — ' + p.caption : '');
+                btn.addEventListener('click', () => goToTrafficPhotoSlide(i));
+
+                if (p.is_pdf) {
+                    const box = document.createElement('div');
+                    box.className = 'w-full h-full bg-slate-800 text-white flex flex-col items-center justify-center text-[10px] font-mono font-bold';
+                    box.textContent = 'PDF';
+                    btn.appendChild(box);
+                } else {
+                    const thumbImg = document.createElement('img');
+                    thumbImg.src = p.url;
+                    thumbImg.alt = p.stage_label || 'Thumb';
+                    thumbImg.className = 'w-full h-full object-cover';
+                    thumbImg.loading = 'lazy';
+                    btn.appendChild(thumbImg);
+                }
+
+                const num = document.createElement('span');
+                num.className = 'absolute bottom-1 right-1 px-1 py-0.2 rounded bg-black/70 text-white font-mono text-[9px] font-bold leading-tight';
+                num.textContent = String(i + 1);
+                btn.appendChild(num);
+
+                thumbsEl.appendChild(btn);
+            });
+        }
+    }
+
+    if (window.lucide) window.lucide.createIcons();
+}
+
+// Swipe (touch & pointer drag) + Keyboard navigation for Traffic Photo Gallery
+(function bindTrafficPhotoGalleryInteractions() {
+    const mediaWrap = document.getElementById('tpg-media-wrap');
+    if (mediaWrap) {
+        mediaWrap.addEventListener('pointerdown', (e) => {
+            if (e.button !== undefined && e.button !== 0) return;
+            trafficPhotoGalleryState.dragStartX = e.clientX;
+            trafficPhotoGalleryState.dragging = true;
+        });
+
+        mediaWrap.addEventListener('pointerup', (e) => {
+            if (!trafficPhotoGalleryState.dragging || trafficPhotoGalleryState.dragStartX === null) return;
+            const deltaX = e.clientX - trafficPhotoGalleryState.dragStartX;
+            trafficPhotoGalleryState.dragStartX = null;
+            trafficPhotoGalleryState.dragging = false;
+            if (Math.abs(deltaX) >= 40) {
+                stepTrafficPhotoSlide(deltaX < 0 ? 1 : -1);
+            }
+        });
+
+        mediaWrap.addEventListener('pointercancel', () => {
+            trafficPhotoGalleryState.dragStartX = null;
+            trafficPhotoGalleryState.dragging = false;
+        });
+    }
+
+    document.addEventListener('keydown', (e) => {
+        const modal = document.getElementById('modal-traffic-photo-gallery');
+        if (!modal || modal.classList.contains('hidden')) return;
+        if (e.key === 'Escape') {
+            closeTrafficPhotoGallery();
+        } else if (e.key === 'ArrowLeft') {
+            e.preventDefault();
+            stepTrafficPhotoSlide(-1);
+        } else if (e.key === 'ArrowRight') {
+            e.preventDefault();
+            stepTrafficPhotoSlide(1);
+        }
+    });
+})();
 </script>
 @endsection

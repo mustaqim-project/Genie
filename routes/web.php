@@ -652,6 +652,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/{id}/expense-request', [\App\Http\Controllers\TrafficWorkflowController::class, 'storeExpenseRequest'])->name('expense-request.store');
         Route::post('/{id}/gate-out', [\App\Http\Controllers\TrafficWorkflowController::class, 'gateOut'])->name('gate-out');
         Route::post('/{id}/deliver-pod', [\App\Http\Controllers\TrafficWorkflowController::class, 'deliverPod'])->name('deliver-pod');
+        Route::get('/{id}/pod-file', [\App\Http\Controllers\TrafficWorkflowController::class, 'showPodFile'])->name('pod-file.show');
     });
 
     // Finance Invoices (P19)

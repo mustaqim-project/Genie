@@ -457,4 +457,61 @@ class DoAndTrafficEnterpriseOptimizationTest extends TestCase
             $this->assertStringNotContainsString('do_is_released', $sql);
         }
     }
+
+    public function test_traffic_table_has_lihat_hasil_foto_button_slider_payload_and_serves_pod_and_inspection_photos(): void
+    {
+        \Illuminate\Support\Facades\Storage::fake('private');
+
+        $shipment = Shipment::create([
+            'project_no' => 'SHP-TRF-FOTO-01',
+            'client_id' => $this->client->id,
+            'shipping_vendor_id' => $this->vendor->id,
+            'jenis_layanan' => 'IMPORT_BC20',
+            'nomor_bl_awb' => 'BL-FOTO-2026-01',
+            'nomor_kontainer' => 'MSCU9988776',
+            'customs_channel' => 'MERAH',
+            'status_tahap' => 'TRAFFIC_SPPB',
+        ]);
+
+        // Upload 2 foto pemeriksaan fisik dengan keterangan berbeda
+        $this->actingAs($this->admin)->post(route('core.traffic.inspection-photos.store', $shipment->id), [
+            'stage' => 'BEFORE_UNLOAD',
+            'seal_number' => 'SEAL-BC-001',
+            'caption' => 'Segel awal kontainer utuh di TPS JICT',
+            'photos' => [
+                \Illuminate\Http\UploadedFile::fake()->image('segel_awal.jpg', 320, 240),
+                \Illuminate\Http\UploadedFile::fake()->image('kondisi_pintu.png', 320, 240),
+            ],
+        ])->assertRedirect()->assertSessionHas('success');
+
+        $photos = \App\Models\InspectionPhoto::where('shipment_id', $shipment->id)->get();
+        $this->assertCount(2, $photos);
+
+        // Simpan dokumen POD agar ikut tampil di slide galeri foto
+        $podPath = \Illuminate\Http\UploadedFile::fake()->image('pod_gudang.jpg', 320, 240)
+            ->store("shipments/{$shipment->project_no}/pod", 'private');
+        $shipment->update(['pod_file_path' => $podPath, 'pod_signed_at' => now()]);
+
+        // Verifikasi halaman /core/traffic menampilkan tombol Lihat Hasil Foto + payload galeri + modal slider
+        $res = $this->actingAs($this->admin)->get(route('core.traffic.index'));
+        $res->assertOk()
+            ->assertSee('Lihat Hasil Foto')
+            ->assertSee('modal-traffic-photo-gallery', false)
+            ->assertSee('tpg-prev-btn', false)
+            ->assertSee('tpg-next-btn', false)
+            ->assertSee('tpg-thumbs', false)
+            ->assertSee('Segel awal kontainer utuh di TPS JICT')
+            ->assertSee('SEAL-BC-001')
+            ->assertSee(route('core.traffic.inspection-photos.show', ['id' => $shipment->id, 'photoId' => $photos[0]->id]), false)
+            ->assertSee(route('core.traffic.pod-file.show', $shipment->id), false);
+
+        // Verifikasi endpoint foto pemeriksaan & POD dapat diakses langsung (200 OK)
+        $this->actingAs($this->admin)
+            ->get(route('core.traffic.inspection-photos.show', ['id' => $shipment->id, 'photoId' => $photos[0]->id]))
+            ->assertOk();
+
+        $this->actingAs($this->admin)
+            ->get(route('core.traffic.pod-file.show', $shipment->id))
+            ->assertOk();
+    }
 }
