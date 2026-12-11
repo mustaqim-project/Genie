@@ -44,8 +44,15 @@ Route::middleware('throttle:60,1')->group(function () {
     Route::post('/portal/track/{token}/review/checklist', [\App\Http\Controllers\ClientPortalController::class, 'toggleReviewChecklistByToken'])->name('portal.review.checklist');
     Route::post('/portal/track/{token}/review/approve', [\App\Http\Controllers\ClientPortalController::class, 'approveReviewByToken'])->name('portal.review.approve');
     Route::get('/portal/track/{token}/preview-doc/{docId}', [\App\Http\Controllers\ClientPortalController::class, 'previewDocumentByToken'])->name('portal.preview-doc');
+    Route::get('/portal/track/{token}/pdf/{type}', [\App\Http\Controllers\ClientPortalController::class, 'downloadPdfByToken'])
+        ->whereIn('type', ['pib', 'peb', 'billing', 'do-request', 'surat-jalan'])
+        ->name('portal.pdf');
+    Route::get('/portal/track/{token}/invoices/{invoiceId}/pdf', [\App\Http\Controllers\ClientPortalController::class, 'downloadInvoicePdfByToken'])->name('portal.invoice-pdf');
+    Route::get('/portal/track/{token}/do-doc/{docId}', [\App\Http\Controllers\ClientPortalController::class, 'downloadDoDocumentByToken'])->name('portal.do-doc');
+    Route::get('/portal/track/{token}/pod-file', [\App\Http\Controllers\ClientPortalController::class, 'showPodFileByToken'])->name('portal.pod-file');
+    Route::get('/portal/track/{token}/photos/{photoId}', [\App\Http\Controllers\ClientPortalController::class, 'showInspectionPhotoByToken'])->name('portal.photo');
     Route::post('/portal/track/{token}/do-payment/{reqId}/proof', [\App\Http\Controllers\ClientPortalController::class, 'uploadDoPaymentProof'])->name('portal.do-payment.proof');
-Route::post('/portal/track/{token}/bpn', [\App\Http\Controllers\ClientPortalController::class, 'uploadBpnByToken'])->name('portal.bpn.store');
+    Route::post('/portal/track/{token}/bpn', [\App\Http\Controllers\ClientPortalController::class, 'uploadBpnByToken'])->name('portal.bpn.store');
     Route::get('/portal/{token}', [\App\Http\Controllers\ClientPortalController::class, 'index']);
 });
 

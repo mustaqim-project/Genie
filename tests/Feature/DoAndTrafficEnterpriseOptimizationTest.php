@@ -465,7 +465,7 @@ class DoAndTrafficEnterpriseOptimizationTest extends TestCase
         $shipment = Shipment::create([
             'project_no' => 'SHP-TRF-FOTO-01',
             'client_id' => $this->client->id,
-            'shipping_vendor_id' => $this->vendor->id,
+            'shipping_vendor_id' => $this->shippingVendor->id,
             'jenis_layanan' => 'IMPORT_BC20',
             'nomor_bl_awb' => 'BL-FOTO-2026-01',
             'nomor_kontainer' => 'MSCU9988776',
@@ -487,10 +487,11 @@ class DoAndTrafficEnterpriseOptimizationTest extends TestCase
         $photos = \App\Models\InspectionPhoto::where('shipment_id', $shipment->id)->get();
         $this->assertCount(2, $photos);
 
-        // Simpan dokumen POD agar ikut tampil di slide galeri foto
-        $podPath = \Illuminate\Http\UploadedFile::fake()->image('pod_gudang.jpg', 320, 240)
-            ->store("shipments/{$shipment->project_no}/pod", 'private');
-        $shipment->update(['pod_file_path' => $podPath, 'pod_signed_at' => now()]);
+        // Unggah POD lewat endpoint nyata deliver-pod agar tersimpan sebagai foto POD di galeri
+        $this->actingAs($this->admin)->post(route('core.traffic.deliver-pod', $shipment->id), [
+            'receiver_name' => 'Kepala Gudang Bekasi',
+            'pod_file' => \Illuminate\Http\UploadedFile::fake()->image('pod_gudang.jpg', 320, 240),
+        ])->assertRedirect()->assertSessionHas('success');
 
         // Verifikasi halaman /core/traffic menampilkan tombol Lihat Hasil Foto + payload galeri + modal slider
         $res = $this->actingAs($this->admin)->get(route('core.traffic.index'));
@@ -502,6 +503,7 @@ class DoAndTrafficEnterpriseOptimizationTest extends TestCase
             ->assertSee('tpg-thumbs', false)
             ->assertSee('Segel awal kontainer utuh di TPS JICT')
             ->assertSee('SEAL-BC-001')
+            ->assertSee('POD fisik diterima dari Kepala Gudang Bekasi')
             ->assertSee(route('core.traffic.inspection-photos.show', ['id' => $shipment->id, 'photoId' => $photos[0]->id]), false)
             ->assertSee(route('core.traffic.pod-file.show', $shipment->id), false);
 

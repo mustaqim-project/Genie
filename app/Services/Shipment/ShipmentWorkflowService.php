@@ -1341,15 +1341,30 @@ class ShipmentWorkflowService
             $updateData['status_tahap'] = 'DELIVERED_POD';
             $updateData['pod_signed_at'] = now();
 
-            // Tandai dokumen POD sebagai VERIFIED
+            // Tandai atau buat dokumen POD sebagai VERIFIED agar foto/file POD selalu tersimpan
             $doc = $shipment->documents()->where('jenis_dokumen', 'POD_SURAT_JALAN')->first();
+            $podPath = $extra['pod_file_path'] ?? $doc?->file_path;
+            $podExt = $podPath ? strtolower(pathinfo((string) $podPath, PATHINFO_EXTENSION)) : '';
+            $podFileName = 'POD_' . ($shipment->project_no ?: $shipment->id) . '.' . ($podExt !== '' ? $podExt : 'pdf');
+            $podNote = 'POD fisik diterima dari ' . ($extra['receiver_name'] ?? 'Penerima Klien');
+
             if ($doc) {
                 $doc->update([
                     'status' => 'VERIFIED',
-                    'nama_file' => 'POD_' . $shipment->project_no . '.pdf',
-                    'file_path' => $extra['pod_file_path'] ?? $doc->file_path,
+                    'nama_file' => $podFileName,
+                    'file_path' => $podPath,
                     'verified_at' => now(),
-                    'catatan' => 'POD fisik diterima dari ' . ($extra['receiver_name'] ?? 'Penerima Klien'),
+                    'catatan' => $podNote,
+                ]);
+            } elseif (!empty($podPath)) {
+                $shipment->documents()->create([
+                    'jenis_dokumen' => 'POD_SURAT_JALAN',
+                    'status' => 'VERIFIED',
+                    'is_current' => true,
+                    'nama_file' => $podFileName,
+                    'file_path' => $podPath,
+                    'verified_at' => now(),
+                    'catatan' => $podNote,
                 ]);
             }
         }

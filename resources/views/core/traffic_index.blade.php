@@ -454,7 +454,7 @@
                             if (!empty($podFilePath)) {
                                 $podFileName = (string) ($podDoc?->nama_file ?: basename((string) $podFilePath));
                                 $podExt = strtolower(pathinfo((string) $podFilePath, PATHINFO_EXTENSION));
-                                $podIsPdf = $podExt === 'pdf' || str_ends_with(strtolower($podFileName), '.pdf');
+                                $podIsPdf = $podExt !== '' ? ($podExt === 'pdf') : str_ends_with(strtolower($podFileName), '.pdf');
                                 $galleryItems[] = [
                                     'id' => 'pod-' . $shp->id,
                                     'source' => 'POD',
@@ -483,7 +483,7 @@
                                 'can_upload' => (bool) $canUploadTrafficPhoto,
                                 'photos' => $galleryItems,
                             ];
-                            $trafficPhotoGalleryJson = htmlspecialchars(json_encode($trafficPhotoGalleryPayload, JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8');
+                            $trafficPhotoGalleryJson = htmlspecialchars(json_encode($trafficPhotoGalleryPayload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), ENT_QUOTES, 'UTF-8');
                         @endphp
                         @php $trafficWorkMeta = $shp->traffic_work_status_meta; @endphp
                         <tr class="hover:bg-black/[0.02] dark:hover:bg-white/[0.02] transition-colors">

@@ -88,7 +88,22 @@
     $bmBayar = (float) ($taxes['bea_masuk'] ?? 0);
     $ppnBayar = (float) ($taxes['ppn'] ?? 0);
     $pphBayar = (float) ($taxes['pph'] ?? 0);
-    $totalBayar = $bmBayar + $ppnBayar + $pphBayar;
+    $bkBayar = (float) ($taxes['bea_keluar'] ?? ($rawPayload['bea_keluar'] ?? ($docKind === 'PEB' ? ($ceisa?->total_billing ?? 0) : 0)));
+    $totalBayar = $docKind === 'PEB' ? $bkBayar : ($bmBayar + $ppnBayar + $pphBayar);
+
+    $caraAngkutKode = (string) ($angkutPayload['kodeCaraAngkut'] ?? ($rawPayload['kodeCaraAngkut'] ?? ($shipment->is_air_freight ? '4' : '1')));
+    $caraAngkutLabel = match ($caraAngkutKode) {
+        '4' => 'UDARA',
+        '3' => 'DARAT',
+        '2' => 'KERETA API',
+        default => 'LAUT',
+    };
+
+    $sheetTotalKemasan = (int) ($shipment->total_kemasan ?: ($ceisa?->total_kemasan ?: $items->sum('jumlah_kemasan')));
+    $sheetJenisKemasan = $shipment->jenis_kemasan ?: ($items->first()?->jenis_kemasan ?: 'PKG');
+    $sheetTotalBruto = (float) ($shipment->total_bruto ?: ($ceisa?->total_bruto ?: $items->sum('berat_bruto')));
+    $sheetTotalNetto = (float) ($shipment->total_netto ?: ($ceisa?->total_netto ?: $items->sum('berat_netto')));
+    $sheetTotalKontainer = (int) ($shipment->total_kontainer ?: ($ceisa?->total_kontainer ?: count($rawPayload['kontainer'] ?? [])));
 
     $sheetDocNameMap = array_map('strtoupper', \App\Models\CeisaReference::dokumenNameMap());
     $payloadDocsList = collect($rawPayload['dokumen'] ?? []);
@@ -395,8 +410,8 @@
                             <span class="font-bold">{{ $nomorDaftar }} &nbsp; {{ $tglDaftar }}</span>
                         </div>
                         <div class="flex justify-between px-1.5 py-0.5 border-b border-black">
-                            <span><strong>9. Cara Pengangkutan :</strong> LAUT</span>
-                            <span class="font-bold">1</span>
+                            <span><strong>9. Cara Pengangkutan :</strong> {{ $caraAngkutLabel }}</span>
+                            <span class="font-bold">{{ $caraAngkutKode }}</span>
                         </div>
                         <div class="px-1.5 py-0.5 border-b border-black">
                             <strong>10. Nama Sarana Pengangkutan &amp; No. Voy/Flight dan Bendera :</strong>
@@ -522,19 +537,19 @@
                     <tr>
                         <td style="width: 32%;" class="pib-border-r">
                             <strong>27. Nomor, Ukuran, dan Tipe Peti Kemas</strong><br>
-                            <span class="font-bold text-[11px]">{{ $shipment->nomor_kontainer ?: ($shipment->total_kontainer ? $shipment->total_kontainer . ' Kontainer' : '-') }}</span>
+                            <span class="font-bold text-[11px]">{{ $shipment->nomor_kontainer ?: ($sheetTotalKontainer ? $sheetTotalKontainer . ' Kontainer' : '-') }}</span>
                         </td>
                         <td style="width: 34%;" class="pib-border-r">
                             <strong>28. Jumlah, Jenis, dan Merek Kemas :</strong><br>
-                            <span class="font-bold">{{ $shipment->total_kemasan ?? 0 }} {{ $shipment->jenis_kemasan ?: 'PKG' }}</span>
+                            <span class="font-bold">{{ $sheetTotalKemasan }} {{ $sheetJenisKemasan }}</span>
                         </td>
                         <td style="width: 17%;" class="pib-border-r">
                             <strong>29. Berat Kotor (Kg)</strong><br>
-                            <span class="font-bold">{{ number_format((float) ($shipment->total_bruto ?? 0), 4) }}</span>
+                            <span class="font-bold">{{ number_format($sheetTotalBruto, 4) }}</span>
                         </td>
                         <td style="width: 17%;">
                             <strong>30. Berat Bersih</strong><br>
-                            <span class="font-bold">{{ number_format((float) ($shipment->total_netto ?? 0), 4) }}</span>
+                            <span class="font-bold">{{ number_format($sheetTotalNetto, 4) }}</span>
                         </td>
                     </tr>
                 </table>
@@ -1108,7 +1123,7 @@
                 <tr>
                     <td style="width: 50%;" class="pib-border-r">
                         <strong>F. PUNGUTAN EKSPOR &amp; PERNYATAAN:</strong><br>
-                        - Bea Keluar (BK): Rp {{ number_format($bmBayar, 0, ',', '.') }}<br>
+                        - Bea Keluar (BK): Rp {{ number_format($bkBayar, 0, ',', '.') }}<br>
                         - Total Pungutan: <strong>Rp {{ number_format($totalBayar, 0, ',', '.') }}</strong><br>
                         <p class="text-[11px] mt-2">Dengan ini menyatakan bahwa seluruh keterangan dalam PEB ini adalah benar dan sah.</p>
                     </td>

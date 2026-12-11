@@ -576,12 +576,15 @@ class Shipment extends Model
     }
 
     /**
-     * Hitung Estimasi Pungutan Impor (Nilai Pabean, BM, PPN, PPh)
+     * Hitung Estimasi Pungutan Kepabeanan (Nilai Pabean, BM, PPN, PPh untuk Impor; Bea Keluar untuk Ekspor)
      */
     public function getEstimatedTaxesAttribute(): array
     {
-        $valuta = $this->kode_valuta ?? 'USD';
-        $kurs = (float) ($this->ndbm_kurs ?? 0);
+        $ceisa = $this->relationLoaded('ceisaDocument') ? $this->ceisaDocument : $this->ceisaDocument()->first();
+        $raw = is_array($ceisa?->raw_payload) ? $ceisa->raw_payload : [];
+
+        $valuta = $this->kode_valuta ?: ($ceisa?->kode_valuta ?: ($raw['kodeValuta'] ?? 'USD'));
+        $kurs = (float) ($this->ndbm_kurs ?: ($ceisa?->ndbm_kurs ?: ($raw['ndpbm'] ?? 0)));
         if ($kurs <= 0) {
             $rates = [
                 'USD' => 15850.00,
@@ -596,14 +599,33 @@ class Shipment extends Model
             $kurs = $rates[$valuta] ?? 15850.00;
         }
 
-        $cifValuta = (float) ($this->total_nilai_valuta ?? 0);
-        $cifIdr = $cifValuta * $kurs;
+        $items = $this->relationLoaded('items') ? $this->items : $this->items()->get();
+        $cifValuta = (float) ($this->total_nilai_valuta ?: ($ceisa?->total_nilai ?: ($raw['cif'] ?? ($raw['fob'] ?? 0))));
+        if ($cifValuta <= 0 && $items->isNotEmpty()) {
+            $cifValuta = (float) $items->sum('nilai_fob');
+        }
+        $cifIdr = (float) ($this->total_nilai_idr ?: ($ceisa?->total_nilai_idr ?: ($cifValuta * $kurs)));
+
+        // Untuk Ekspor (BC 3.0 / PEB), tidak ada pungutan BM/PPN/PPh Impor; hanya Bea Keluar / PNBP jika tercatat
+        if ($this->is_export) {
+            $beaKeluar = (float) ($raw['bea_keluar'] ?? ($ceisa?->total_billing ?? 0));
+            return [
+                'kurs' => $kurs,
+                'cif_valuta' => $cifValuta,
+                'cif_idr' => round($cifIdr),
+                'bea_masuk' => 0,
+                'bea_keluar' => round($beaKeluar),
+                'nilai_impor' => round($cifIdr),
+                'ppn' => 0,
+                'pph' => 0,
+                'total_billing' => round($beaKeluar),
+            ];
+        }
 
         $totalBm = 0;
         $totalPpn = 0;
         $totalPph = 0;
 
-        $items = $this->items;
         if ($items->isNotEmpty()) {
             foreach ($items as $it) {
                 $itemCifIdr = (float) ($it->nilai_fob ?? 0) * $kurs;
@@ -616,8 +638,8 @@ class Shipment extends Model
                 $totalPpn += $ppn;
                 $totalPph += $pph;
             }
-        } else {
-            // Default rate bila belum ada item
+        } elseif ($cifIdr > 0) {
+            // Default rate estimasi bila belum ada rincian barang
             $totalBm = $cifIdr * 0.05;
             $nilaiImpor = $cifIdr + $totalBm;
             $totalPpn = $nilaiImpor * 0.11;
@@ -631,6 +653,7 @@ class Shipment extends Model
             'cif_valuta' => $cifValuta,
             'cif_idr' => round($cifIdr),
             'bea_masuk' => round($totalBm),
+            'bea_keluar' => 0,
             'nilai_impor' => round($cifIdr + $totalBm),
             'ppn' => round($totalPpn),
             'pph' => round($totalPph),

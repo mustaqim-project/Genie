@@ -3,9 +3,16 @@
 namespace App\Http\Controllers;
 
 use App\Models\Client;
+use App\Models\ClientInvoice;
+use App\Models\DoDocument;
+use App\Models\DoPaymentRequest;
+use App\Models\InspectionPhoto;
 use App\Models\Shipment;
 use App\Models\ShipmentDocument;
+use App\Models\SystemSetting;
 use App\Services\Shipment\ShipmentWorkflowService;
+use App\Support\CompanyProfile;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
@@ -35,12 +42,128 @@ class ClientPortalController extends Controller implements HasMiddleware
     }
 
     /**
+     * Cari shipment berdasarkan portal_token tanpa terblokir client_access GlobalScope
+     * (mis. staf internal yang sedang login namun membuka link portal klien).
+     */
+    protected function findShipmentByToken(string $token, array $with = []): ?Shipment
+    {
+        return Shipment::withoutGlobalScope('client_access')
+            ->where('portal_token', $token)
+            ->with($with)
+            ->first();
+    }
+
+    /**
+     * Pastikan token valid dan belum kedaluwarsa untuk endpoint download / preview berkas.
+     */
+    protected function resolveActiveShipmentOrAbort(string $token, array $with = []): Shipment
+    {
+        $shipment = $this->findShipmentByToken($token, $with);
+        if (!$shipment) {
+            abort(404, 'Tautan pelacakan tidak ditemukan.');
+        }
+
+        if ($shipment->portal_expires_at && $shipment->portal_expires_at->isPast()) {
+            abort(410, 'Tautan pelacakan telah kedaluwarsa.');
+        }
+
+        return $shipment;
+    }
+
+    /**
+     * Cek apakah berkas fisik tersedia di salah satu disk penyimpanan.
+     */
+    protected function resolveExistingDiskPath(?string $relPath): ?array
+    {
+        $path = trim((string) $relPath);
+        if ($path === '') {
+            return null;
+        }
+
+        foreach (['private', 'local', 'public'] as $disk) {
+            try {
+                if (Storage::disk($disk)->exists($path)) {
+                    return ['disk' => $disk, 'full_path' => Storage::disk($disk)->path($path)];
+                }
+            } catch (\Throwable) {
+            }
+        }
+
+        if (is_file($path)) {
+            return ['disk' => 'absolute', 'full_path' => $path];
+        }
+
+        return null;
+    }
+
+    /**
+     * Stream berkas inline aman (PDF/Image) atau download bila tipe lain.
+     */
+    protected function streamStoredFile(string $relPath, string $rawName)
+    {
+        $resolved = $this->resolveExistingDiskPath($relPath);
+        if (!$resolved) {
+            abort(404, 'Berkas dokumen tidak ditemukan di penyimpanan.');
+        }
+
+        $fullPath = $resolved['full_path'];
+        $ext = strtolower(pathinfo($rawName, PATHINFO_EXTENSION));
+        $safeInlineMimes = [
+            'pdf' => ['application/pdf'],
+            'jpg' => ['image/jpeg'],
+            'jpeg' => ['image/jpeg'],
+            'png' => ['image/png'],
+            'webp' => ['image/webp'],
+        ];
+
+        $detectedMime = '';
+        try {
+            if (class_exists(\finfo::class) && is_file($fullPath) && is_readable($fullPath)) {
+                $finfo = new \finfo(FILEINFO_MIME_TYPE);
+                $detectedMime = strtolower((string) (@$finfo->file($fullPath) ?: ''));
+            }
+        } catch (\Throwable) {
+            $detectedMime = '';
+        }
+
+        if (isset($safeInlineMimes[$ext]) && in_array($detectedMime, $safeInlineMimes[$ext], true)) {
+            return response()->file($fullPath, [
+                'Content-Type' => $safeInlineMimes[$ext][0],
+                'Content-Disposition' => 'inline; filename="' . addslashes(basename($rawName)) . '"',
+                'X-Content-Type-Options' => 'nosniff',
+                'Cache-Control' => 'private, no-store, max-age=0',
+                'Content-Security-Policy' => "frame-ancestors 'self' http://localhost:* http://127.0.0.1:* http://*.test:*",
+            ]);
+        }
+
+        return response()->download($fullPath, basename($rawName));
+    }
+
+    /**
+     * Format nomor WhatsApp support resmi perusahaan dari pengaturan sistem / profil perusahaan.
+     */
+    public static function resolveSupportWhatsappNumber(): string
+    {
+        $company = CompanyProfile::get();
+        $raw = (string) (SystemSetting::get('company_whatsapp', '') ?: ($company['phone'] ?? CompanyProfile::DEFAULT_PHONE));
+        $digits = preg_replace('/[^0-9]/', '', $raw) ?: '622138882136';
+
+        if (str_starts_with($digits, '0')) {
+            $digits = '62' . substr($digits, 1);
+        } elseif (!str_starts_with($digits, '62')) {
+            $digits = '62' . $digits;
+        }
+
+        return $digits;
+    }
+
+    /**
      * Index router (Redirects only when a valid token is explicitly provided; never exposes latest shipment)
      */
     public function index(Request $request, ?string $token = null)
     {
         if ($token) {
-            $shipment = Shipment::where('portal_token', $token)->first();
+            $shipment = $this->findShipmentByToken($token);
             if ($shipment) {
                 return redirect()->route('portal.track', $token);
             }
@@ -51,6 +174,7 @@ class ClientPortalController extends Controller implements HasMiddleware
             'title' => 'Tautan Pelacakan Tidak Ditemukan',
             'message' => 'Gunakan tautan pelacakan unik resmi dari tim kami.',
             'shipment' => null,
+            'supportWhatsappNumber' => self::resolveSupportWhatsappNumber(),
         ], 404);
     }
 
@@ -59,9 +183,19 @@ class ClientPortalController extends Controller implements HasMiddleware
      */
     public function track(string $token)
     {
-        $shipment = Shipment::where('portal_token', $token)
-            ->with(['client', 'shippingVendor', 'ceisaDocument', 'documents', 'items'])
-            ->first();
+        $shipment = $this->findShipmentByToken($token, [
+            'client',
+            'shippingVendor',
+            'ceisaDocument',
+            'documents',
+            'items.customsDocuments',
+            'itemCustomsDocuments',
+            'reviewComments',
+            'doDocuments',
+            'doExtensions',
+            'inspectionPhotos',
+            'events',
+        ]);
 
         // 1. Token tidak ditemukan
         if (!$shipment) {
@@ -70,6 +204,7 @@ class ClientPortalController extends Controller implements HasMiddleware
                 'title' => 'Tautan Pelacakan Tidak Ditemukan',
                 'message' => 'Tautan pelacakan kargo yang Anda buka tidak terdaftar dalam sistem GENIE ERP atau telah diperbarui oleh Tim Operasional.',
                 'shipment' => null,
+                'supportWhatsappNumber' => self::resolveSupportWhatsappNumber(),
             ], 404);
         }
 
@@ -81,6 +216,7 @@ class ClientPortalController extends Controller implements HasMiddleware
                 'message' => 'Demi menjaga keamanan kerahasiaan data kepabeanan dan dokumen ekspor-impor perusahaan Anda, tautan pelacakan ini telah otomatis kedaluwarsa setelah melewati batas durasi timer yang ditentukan.',
                 'shipment' => null,
                 'expiredAt' => $shipment->portal_expires_at,
+                'supportWhatsappNumber' => self::resolveSupportWhatsappNumber(),
             ], 403);
         }
 
@@ -133,23 +269,32 @@ class ClientPortalController extends Controller implements HasMiddleware
             ? $shipment->portal_expires_at->diffForHumans(['syntax' => Carbon::DIFF_RELATIVE_TO_NOW])
             : null;
 
-        // Map tahapan internal (P01 - P14) ke 6 fase perjalanan kargo ramah klien
+        // Map tahapan internal (0 - 11) ke 6 fase perjalanan kargo ramah klien
         $stageIndex = $shipment->stage_index;
-        $activePhase = match(true) {
-            $stageIndex >= 11 => 5, // Selesai / Tiba di Gudang Klien
-            $stageIndex >= 8  => 4, // Pengiriman Truk & Gate Out TPS
-            $stageIndex >= 6  => 3, // Penjaluran Bea Cukai & SPPB
-            $stageIndex >= 4  => 2, // Penebusan DO Pelayaran
-            $stageIndex >= 2  => 1, // Pengajuan Dokumen Pabean (PIB/Billing)
-            default           => 0, // Kumpul Berkas & Verifikasi
+        $activePhase = match (true) {
+            $stageIndex >= 10 => 5, // Selesai / POD / Final B/L & Closing
+            $stageIndex >= 8  => 4, // Pengiriman Darat (Impor) / Pemuatan & Kapal Berangkat (Ekspor)
+            $stageIndex >= 5  => 3, // Kedatangan, Jalur & SPPB (Impor) / Gate In CY & NPE (Ekspor)
+            $stageIndex === 4 => 2, // Penebusan DO Pelayaran (Impor) / Stuffing & Pick-up Depo (Ekspor)
+            $stageIndex >= 2  => 1, // Pengajuan Dokumen Pabean (PIB/PEB & Billing)
+            default           => 0, // Pengumpulan & Verifikasi Dokumen
         };
 
         $structuredDraft = DocumentReviewController::buildStructuredDraft($shipment);
-        $clientInvoices = \App\Models\ClientInvoice::where('shipment_id', $shipment->id)->latest()->get();
-        $doPaymentRequests = \App\Models\DoPaymentRequest::where('shipment_id', $shipment->id)
-            ->where('payment_option', \App\Models\DoPaymentRequest::OPTION_CLIENT_PAY)
+
+        // Hanya tampilkan invoice aktif (kecualikan VOID / CANCELLED agar tidak terjadi miss informasi tagihan)
+        $clientInvoices = ClientInvoice::where('shipment_id', $shipment->id)
+            ->whereNotIn('status', ['VOID', 'CANCELLED'])
+            ->orderByDesc('tanggal')
+            ->orderByDesc('created_at')
+            ->get();
+
+        $doPaymentRequests = DoPaymentRequest::where('shipment_id', $shipment->id)
+            ->where('payment_option', DoPaymentRequest::OPTION_CLIENT_PAY)
             ->latest()
             ->get();
+
+        $portalSummary = $this->buildPortalSummary($shipment, $token, $clientInvoices);
 
         return view('portal.track', compact(
             'shipment',
@@ -160,8 +305,498 @@ class ClientPortalController extends Controller implements HasMiddleware
             'diffDays',
             'structuredDraft',
             'clientInvoices',
-            'doPaymentRequests'
+            'doPaymentRequests',
+            'portalSummary'
         ));
+    }
+
+    /**
+     * Konsolidasi seluruh data real lintas modul (Shipment, CEISA, Items, DO, Traffic, Finance)
+     * menjadi 1 sumber kebenaran agar tidak ada angka fiktif atau perbedaan antar-tab.
+     */
+    protected function buildPortalSummary(Shipment $shipment, string $token, $clientInvoices): array
+    {
+        $ceisa = $shipment->ceisaDocument;
+        $raw = is_array($ceisa?->raw_payload) ? $ceisa->raw_payload : [];
+        $items = $shipment->items ?? collect();
+        $isExport = $shipment->is_export;
+        $docKind = $isExport ? 'PEB' : 'PIB';
+
+        $statusLabels = [
+            'DOC_COLLECTING' => 'Pengumpulan Berkas',
+            'DRAFT' => 'Draft Proyek',
+            'DOCUMENT_RECEIVED' => 'Berkas Diterima',
+            'P01_INTAKE' => 'Penerimaan Berkas',
+            'DOC_COLLECTED' => 'Berkas Terkumpul',
+            'DOC_READY' => 'Berkas Siap Klasifikasi',
+            'P02_DOCS_VERIFIED' => 'Berkas Terverifikasi',
+            'HS_DETECTED' => 'Klasifikasi HS & Lartas',
+            'P03_HS_DETECTED' => 'Klasifikasi HS Selesai',
+            'DRAFT_REVIEW' => "Review Draft {$docKind}",
+            'DRAFT_PIB' => "Draft {$docKind} Siap",
+            'P04_CEISA_DRAFT' => "Draft {$docKind} CEISA",
+            'CEISA_SUBMITTED' => "Terkirim ke CEISA ({$docKind})",
+            'P05_CEISA_SUBMITTED' => 'Terkirim ke CEISA',
+            'BILLING_ISSUED' => 'Billing MPN G3 Terbit',
+            'BILLING_PAID' => 'Billing Pabean Lunas',
+            'DO_PROCESSING' => 'Proses Penebusan DO',
+            'DO_PENDING' => 'Proses Penebusan DO',
+            'P07_DO_RELEASE' => 'Proses Rilis DO',
+            'DO_RELEASED' => 'DO Pelayaran Rilis',
+            'STUFFING' => 'Proses Stuffing & Depo',
+            'GATE_IN' => 'Gate In Pelabuhan (CY)',
+            'GATE_IN_CY' => 'Gate In Pelabuhan (CY)',
+            'ARRIVED' => 'Kapal Sandar / Tiba',
+            'P06_CUSTOMS_CLEARANCE' => 'Proses Kepabeanan',
+            'TRAFFIC_HOLD' => $isExport ? 'Pemeriksaan Fisik Ekspor (PPB)' : 'Pemeriksaan Fisik (SPJM / Hold)',
+            'INSPECTION_CUSTOMS' => 'Pemeriksaan Fisik Bea Cukai',
+            'PPB_INSPECTION' => 'Pemeriksaan Fisik Ekspor (PPB)',
+            'TRAFFIC_SPPB' => $isExport ? 'Proses NPE Bea Cukai' : 'Proses SPPB Bea Cukai',
+            'SPPB_ISSUED' => 'SPPB Bea Cukai Terbit',
+            'SPPB_RELEASED' => 'SPPB Bea Cukai Terbit',
+            'NPE_ISSUED' => 'NPE Ekspor Terbit',
+            'NPE_RELEASED' => 'NPE Ekspor Terbit',
+            'TRAFFIC_GATE_OUT' => 'Kargo Keluar TPS (Gate Out)',
+            'GATE_OUT' => 'Kargo Keluar TPS (Gate Out)',
+            'VESSEL_LOADING' => 'Pemuatan ke Kapal',
+            'VESSEL_DEPARTED' => 'Kapal Berangkat (ATD)',
+            'P08_TRAFFIC_DELIVERY' => 'Pengiriman Kargo',
+            'ON_DELIVERY' => 'Truk Menuju Gudang',
+            'DELIVERY' => 'Dalam Pengiriman Darat',
+            'ATD_DEPARTED' => 'Kapal Berangkat (ATD)',
+            'DELIVERED' => 'Kargo Tiba di Gudang',
+            'DELIVERED_POD' => 'Tiba di Gudang (POD Terverifikasi)',
+            'FINAL_BL_ISSUED' => 'Final B/L Terbit',
+            'INVOICED_P19' => 'Penagihan & Selesai',
+            'COMPLETED' => 'Proyek Selesai',
+            'P09_COMPLETED' => 'Proyek Selesai',
+            'CLOSED' => 'Proyek Ditutup (Selesai)',
+        ];
+
+        $rawStatus = (string) ($shipment->status_tahap ?: 'DOC_COLLECTING');
+        $cleanStatus = $statusLabels[$rawStatus] ?? ucwords(strtolower(str_replace('_', ' ', $rawStatus)));
+
+        $phases = $isExport
+            ? [
+                ['title' => 'Pengumpulan Dokumen', 'desc' => 'Booking, SI, Commercial Invoice & Packing List diverifikasi.'],
+                ['title' => 'Pabean PEB (BC 3.0)', 'desc' => 'Draft PEB disetujui, diajukan ke CEISA 4.0 & Billing (jika ada).'],
+                ['title' => 'Stuffing & Depo', 'desc' => 'Pengambilan kontainer kosong & proses muat di gudang.'],
+                ['title' => 'Gate In CY & NPE', 'desc' => 'Kontainer masuk pelabuhan & Nota Pelayanan Ekspor terbit.'],
+                ['title' => 'Pemuatan & Kapal', 'desc' => 'Loading ke sarana pengangkut hingga keberangkatan kapal.'],
+                ['title' => 'Final B/L & Selesai', 'desc' => 'Original B/L terbit & penyelesaian administrasi ekspor.'],
+            ]
+            : [
+                ['title' => 'Pengumpulan Dokumen', 'desc' => 'Invoice, Packing List, B/L & dokumen fasilitas diterima.'],
+                ['title' => 'Pabean & Pajak (PIB)', 'desc' => 'Draft PIB disetujui, diajukan ke CEISA & Billing MPN terbit.'],
+                ['title' => 'DO Pelayaran', 'desc' => 'Penebusan & penerbitan Delivery Order agen pelayaran.'],
+                ['title' => 'Kedatangan & SPPB', 'desc' => 'Kapal sandar, penetapan jalur & SPPB resmi terbit.'],
+                ['title' => 'Pengiriman Darat', 'desc' => 'Gate Out TPS & pengantaran armada truk ke gudang penerima.'],
+                ['title' => 'POD & Selesai', 'desc' => 'Kargo tiba di gudang penerima & dokumen POD terverifikasi.'],
+            ];
+
+        // Konsolidasi Identitas CEISA
+        $officialAju = $ceisa?->nomor_aju ?: ($raw['nomorAju'] ?? null);
+        $nomorDaftar = $ceisa?->nomor_daftar ?: ($raw['nomorDaftar'] ?? null);
+        $tanggalDaftar = $ceisa?->tanggal_daftar
+            ? $ceisa->tanggal_daftar->format('d/m/Y')
+            : (!empty($raw['tanggalDaftar']) && strtotime((string) $raw['tanggalDaftar']) ? date('d/m/Y', strtotime((string) $raw['tanggalDaftar'])) : null);
+        $nomorSppbNpe = $ceisa?->nomor_sppb_npe ?: ($raw['nomorSppb'] ?? ($raw['nomorNpe'] ?? null));
+        $tanggalSppbNpe = $ceisa?->tanggal_sppb_npe ? $ceisa->tanggal_sppb_npe->format('d/m/Y') : null;
+        $channel = strtoupper((string) ($shipment->customs_channel ?: ($ceisa?->jalur ?: '')));
+
+        // Konsolidasi Kontainer, Berat, Kemasan & Valuasi
+        $rawContainers = is_array($raw['kontainer'] ?? null) ? $raw['kontainer'] : [];
+        $totalKontainer = (int) ($shipment->total_kontainer ?: ($ceisa?->total_kontainer ?: count($rawContainers)));
+        $nomorKontainer = trim((string) ($shipment->nomor_kontainer ?: ''));
+        if ($nomorKontainer === '' && !empty($rawContainers)) {
+            $nomorKontainer = collect($rawContainers)
+                ->map(fn ($c) => is_array($c) ? trim((string) ($c['nomorKontainer'] ?? $c['nomor'] ?? '')) : '')
+                ->filter()
+                ->implode(', ');
+        }
+
+        $totalNetto = (float) ($shipment->total_netto ?: 0);
+        if ($totalNetto <= 0) {
+            $totalNetto = (float) ($ceisa?->total_netto ?: ($raw['netto'] ?? 0));
+        }
+        if ($totalNetto <= 0 && $items->isNotEmpty()) {
+            $totalNetto = (float) $items->sum('berat_netto');
+        }
+
+        $totalBruto = (float) ($shipment->total_bruto ?: 0);
+        if ($totalBruto <= 0) {
+            $totalBruto = (float) ($ceisa?->total_bruto ?: ($raw['bruto'] ?? 0));
+        }
+        if ($totalBruto <= 0 && $items->isNotEmpty()) {
+            $totalBruto = (float) $items->sum('berat_bruto');
+        }
+
+        $totalKemasan = (int) ($shipment->total_kemasan ?: 0);
+        if ($totalKemasan <= 0) {
+            $totalKemasan = (int) ($ceisa?->total_kemasan ?: 0);
+        }
+        if ($totalKemasan <= 0 && !empty($raw['kemasan']) && is_array($raw['kemasan'])) {
+            $totalKemasan = (int) collect($raw['kemasan'])->sum(fn ($k) => (int) ($k['jumlahKemasan'] ?? 0));
+        }
+        if ($totalKemasan <= 0 && $items->isNotEmpty()) {
+            $totalKemasan = (int) $items->sum('jumlah_kemasan');
+        }
+
+        $jenisKemasan = trim((string) ($shipment->jenis_kemasan ?: ''));
+        if ($jenisKemasan === '' && !empty($raw['kemasan'][0]['kodeJenisKemasan'])) {
+            $jenisKemasan = (string) $raw['kemasan'][0]['kodeJenisKemasan'];
+        }
+        if ($jenisKemasan === '' && $items->isNotEmpty()) {
+            $jenisKemasan = (string) ($items->first()->jenis_kemasan ?: 'PKG');
+        }
+        if ($jenisKemasan === '') {
+            $jenisKemasan = 'PKG';
+        }
+
+        $kodeValuta = strtoupper((string) ($shipment->kode_valuta ?: ($ceisa?->kode_valuta ?: ($raw['kodeValuta'] ?? 'USD'))));
+        $totalNilaiValuta = (float) ($shipment->total_nilai_valuta ?: 0);
+        if ($totalNilaiValuta <= 0) {
+            $totalNilaiValuta = (float) ($ceisa?->total_nilai ?: ($raw['cif'] ?? ($raw['fob'] ?? 0)));
+        }
+        if ($totalNilaiValuta <= 0 && $items->isNotEmpty()) {
+            $totalNilaiValuta = (float) $items->sum('nilai_fob');
+        }
+
+        $ndbmKurs = (float) ($shipment->ndbm_kurs ?: ($ceisa?->ndbm_kurs ?: ($raw['ndpbm'] ?? 0)));
+        $totalNilaiIdr = (float) ($shipment->total_nilai_idr ?: ($ceisa?->total_nilai_idr ?: 0));
+        if ($totalNilaiIdr <= 0 && $totalNilaiValuta > 0 && $ndbmKurs > 0) {
+            $totalNilaiIdr = round($totalNilaiValuta * $ndbmKurs);
+        }
+
+        // Konsolidasi Pelabuhan & Kapal
+        $angkut0 = is_array($raw['pengangkut'][0] ?? null) ? $raw['pengangkut'][0] : [];
+        $pelabuhanMuat = trim((string) ($shipment->pelabuhan_muat ?: ($raw['kodePelMuat'] ?? '')));
+        $pelabuhanBongkar = trim((string) ($shipment->pelabuhan_bongkar ?: ($raw['kodePelTujuan'] ?? '')));
+        $namaKapal = trim((string) ($shipment->nama_kapal ?: ($angkut0['namaPengangkut'] ?? '')));
+        $voyageNo = trim((string) ($shipment->voyage_no ?: ($angkut0['nomorPengangkut'] ?? '')));
+        $tpsLocation = trim((string) ($shipment->tps_location ?: ($ceisa?->kode_tps ?: ($raw['kodeTps'] ?? ''))));
+
+        // Konsolidasi Billing Pabean (STRICT: tidak pernah mengarang 11% dari nilai IDR)
+        $billingCode = trim((string) ($ceisa?->kode_billing ?: ($shipment->billing_code ?: '')));
+        $officialBillingTotal = (float) ($ceisa?->total_billing ?? 0);
+        if ($officialBillingTotal <= 0 && !empty($raw['pungutan']) && is_array($raw['pungutan'])) {
+            $officialBillingTotal = (float) collect($raw['pungutan'])->sum(fn ($p) => (float) ($p['dibayar'] ?? $p['nilai'] ?? 0));
+        }
+        $isBillingOfficial = $officialBillingTotal > 0;
+        $totalBilling = $isBillingOfficial
+            ? $officialBillingTotal
+            : (!$isExport && $items->isNotEmpty() ? (float) ($shipment->estimated_taxes['total_billing'] ?? 0) : 0.0);
+        $billingDueDate = $ceisa?->tgl_jatuh_tempo_billing
+            ? Carbon::parse($ceisa->tgl_jatuh_tempo_billing)->format('d/m/Y H:i') . ' WIB'
+            : null;
+        $isBillingPaid = $shipment->isBillingPaid();
+
+        // Konsolidasi Valid DO & Berkas DO
+        $validDoDoc = ($shipment->doDocuments ?? collect())
+            ->filter(fn ($d) => in_array($d->doc_category, [DoDocument::CATEGORY_VALID_DO, DoDocument::CATEGORY_EXT_DO], true))
+            ->first(fn ($d) => $this->resolveExistingDiskPath($d->file_path) !== null);
+
+        // Konsolidasi POD & Surat Jalan
+        $podDoc = ($shipment->documents ?? collect())
+            ->where('jenis_dokumen', 'POD_SURAT_JALAN')
+            ->sortByDesc('created_at')
+            ->first(fn ($d) => $this->resolveExistingDiskPath($d->file_path) !== null);
+
+        $podExt = $podDoc ? strtolower(pathinfo((string) ($podDoc->nama_file ?: $podDoc->file_path), PATHINFO_EXTENSION)) : '';
+        $podIsImage = $podDoc !== null && in_array($podExt, ['jpg', 'jpeg', 'png', 'webp'], true);
+
+        // Galeri Foto Lapangan (Inspection Photos + POD Image jika ada)
+        $galleryPhotos = [];
+        foreach (($shipment->inspectionPhotos ?? collect()) as $photo) {
+            if ($this->resolveExistingDiskPath($photo->file_path) === null) {
+                continue;
+            }
+            $galleryPhotos[] = [
+                'id' => (string) $photo->id,
+                'url' => route('portal.photo', ['token' => $token, 'photoId' => $photo->id]),
+                'stage' => (string) $photo->stage_label,
+                'caption' => (string) ($photo->caption ?: $photo->file_name ?: 'Dokumentasi Lapangan'),
+                'seal_number' => (string) ($photo->seal_number ?: ''),
+                'taken_at' => $photo->taken_at ? $photo->taken_at->format('d/m/Y H:i') : ($photo->created_at ? $photo->created_at->format('d/m/Y H:i') : '-'),
+                'type' => 'INSPECTION',
+            ];
+        }
+        if ($podDoc && $podIsImage) {
+            $galleryPhotos[] = [
+                'id' => 'pod-' . $podDoc->id,
+                'url' => route('portal.pod-file', ['token' => $token]),
+                'stage' => 'Bukti Serah Terima (POD / Surat Jalan)',
+                'caption' => (string) ($podDoc->catatan ?: $podDoc->nama_file ?: 'Bukti POD Surat Jalan'),
+                'seal_number' => (string) ($shipment->surat_jalan_number ?: ''),
+                'taken_at' => $shipment->pod_signed_at ? $shipment->pod_signed_at->format('d/m/Y H:i') : ($podDoc->created_at ? $podDoc->created_at->format('d/m/Y H:i') : '-'),
+                'type' => 'POD',
+            ];
+        }
+
+        // Berkas Terlampir (dengan status file fisik & URL preview aman)
+        $documentsList = ($shipment->documents ?? collect())->map(function ($doc) use ($token) {
+            $hasFile = $this->resolveExistingDiskPath($doc->file_path) !== null;
+            return [
+                'id' => (string) $doc->id,
+                'jenis_dokumen' => (string) $doc->jenis_dokumen,
+                'nama_file' => (string) ($doc->nama_file ?: $doc->jenis_dokumen),
+                'status' => (string) ($doc->status ?: 'DITERIMA'),
+                'created_at' => $doc->created_at ? $doc->created_at->format('d/m/Y H:i') : '-',
+                'has_file' => $hasFile,
+                'preview_url' => $hasFile ? route('portal.preview-doc', ['token' => $token, 'docId' => $doc->id, 'source' => 'shipment']) : null,
+            ];
+        })->values()->all();
+
+        // Riwayat Milestone / Aktivitas Klien (saring event internal sensitif)
+        $hiddenInternalCodes = [
+            'INTERNAL_MEMO',
+            'COST_ADDED',
+            'VENDOR_BILL_CREATED',
+            'EXPENSE_REQUEST_CREATED',
+            'EXPENSE_REQUEST_APPROVED',
+            'JOURNAL_POSTED',
+            'ROLLBACK_STAGE',
+            'JUMP_STAGE_REQUESTED',
+            'JUMP_STAGE_APPROVED',
+        ];
+        $timelineEvents = ($shipment->events ?? collect())
+            ->reject(fn ($ev) => in_array(strtoupper((string) $ev->process_code), $hiddenInternalCodes, true))
+            ->take(15)
+            ->map(function ($ev) use ($statusLabels) {
+                $toStatus = (string) ($ev->to_status ?: '');
+                return [
+                    'code' => (string) ($ev->process_code ?: 'UPDATE'),
+                    'status_label' => $statusLabels[$toStatus] ?? ($toStatus !== '' ? ucwords(strtolower(str_replace('_', ' ', $toStatus))) : null),
+                    'note' => (string) ($ev->note ?: 'Pembaruan status pengapalan'),
+                    'created_at' => $ev->created_at ? Carbon::parse($ev->created_at)->format('d M Y, H:i') : '-',
+                ];
+            })->values()->all();
+
+        // Ringkasan Tagihan Aktif (memperhitungkan Credit Note negatif)
+        $totalInvoiced = 0.0;
+        $totalPaid = 0.0;
+        $totalOutstanding = 0.0;
+        foreach ($clientInvoices as $inv) {
+            $sign = strtoupper((string) ($inv->note_type ?? '')) === 'CREDIT_NOTE' ? -1.0 : 1.0;
+            $gross = (float) ($inv->total_tagihan_idr ?? 0);
+            $paid = (float) ($inv->paid_amount_idr ?? 0) + (float) ($inv->deposit_deducted_idr ?? 0);
+            $sisa = $inv->status === 'PAID'
+                ? 0.0
+                : max(0.0, (float) ($inv->sisa_tagihan_idr ?? max(0.0, $gross - $paid)));
+
+            $totalInvoiced += $sign * $gross;
+            $totalPaid += $sign * min($gross, $paid);
+            $totalOutstanding += $sign * $sisa;
+        }
+
+        $company = CompanyProfile::get();
+
+        return [
+            'is_export' => $isExport,
+            'doc_kind' => $docKind,
+            'bc_label' => $isExport ? 'EKSPOR BC 3.0' : 'IMPOR BC 2.0',
+            'is_air_freight' => $shipment->is_air_freight,
+            'clean_status' => $cleanStatus,
+            'phases' => $phases,
+            'channel' => $channel,
+            'nomor_aju' => $officialAju,
+            'nomor_daftar' => $nomorDaftar,
+            'tanggal_daftar' => $tanggalDaftar,
+            'nomor_sppb_npe' => $nomorSppbNpe,
+            'tanggal_sppb_npe' => $tanggalSppbNpe,
+            'total_kontainer' => $totalKontainer,
+            'nomor_kontainer' => $nomorKontainer,
+            'total_netto' => $totalNetto,
+            'total_bruto' => $totalBruto,
+            'total_kemasan' => $totalKemasan,
+            'jenis_kemasan' => $jenisKemasan,
+            'kode_valuta' => $kodeValuta,
+            'total_nilai_valuta' => $totalNilaiValuta,
+            'ndbm_kurs' => $ndbmKurs,
+            'total_nilai_idr' => $totalNilaiIdr,
+            'pelabuhan_muat' => $pelabuhanMuat,
+            'pelabuhan_bongkar' => $pelabuhanBongkar,
+            'nama_kapal' => $namaKapal,
+            'voyage_no' => $voyageNo,
+            'tps_location' => $tpsLocation,
+            'eta_info' => $shipment->eta_status_info,
+            'free_time_days' => $shipment->free_time_days,
+            'free_time_expired_at' => $shipment->free_time_expired_at,
+            'days_left_free_time' => $shipment->days_left_free_time,
+            'billing_code' => $billingCode !== '' ? $billingCode : null,
+            'total_billing' => $totalBilling,
+            'is_billing_official' => $isBillingOfficial,
+            'billing_due_date' => $billingDueDate,
+            'is_billing_paid' => $isBillingPaid,
+            'do_is_released' => $shipment->do_is_released,
+            'do_number' => $shipment->nomor_do,
+            'do_expired_at' => $shipment->do_expired_at,
+            'valid_do_doc' => $validDoDoc,
+            'pod_doc' => $podDoc,
+            'pod_is_image' => $podIsImage,
+            'has_surat_jalan' => !empty($shipment->surat_jalan_number) || $shipment->gate_out_at !== null || $shipment->pod_signed_at !== null,
+            'gallery_photos' => $galleryPhotos,
+            'documents_list' => $documentsList,
+            'timeline_events' => $timelineEvents,
+            'invoice_totals' => [
+                'count' => $clientInvoices->count(),
+                'invoiced' => $totalInvoiced,
+                'paid' => $totalPaid,
+                'outstanding' => max(0.0, $totalOutstanding),
+            ],
+            'company_name' => $company['name'] ?? CompanyProfile::DEFAULT_NAME,
+            'company_phone' => $company['phone'] ?? CompanyProfile::DEFAULT_PHONE,
+            'support_whatsapp_number' => self::resolveSupportWhatsappNumber(),
+        ];
+    }
+
+    /**
+     * Unduh / Cetak PDF Resmi Kepabeanan & Operasional secara aman via Portal Token
+     * (PIB, PEB, Billing MPN G3, Permohonan DO, Surat Jalan).
+     */
+    public function downloadPdfByToken(string $token, string $type, Request $request)
+    {
+        $shipment = $this->resolveActiveShipmentOrAbort($token, [
+            'client',
+            'shippingVendor',
+            'ceisaDocument',
+            'items.customsDocuments',
+            'itemCustomsDocuments',
+            'documents',
+        ]);
+
+        $docType = strtolower($type);
+        $safeRef = trim((string) preg_replace('/[^A-Za-z0-9\-_]+/', '-', (string) ($shipment->project_no ?: $shipment->id)), '-') ?: 'DOC';
+
+        if ($docType === 'pib') {
+            if ($shipment->is_export) {
+                abort(404, 'Dokumen PIB tidak tersedia untuk proyek Ekspor BC 3.0.');
+            }
+            if ($request->boolean('download', false)) {
+                $pdf = Pdf::loadView('pdf.pib', ['shipment' => $shipment, 'isPdf' => true])->setPaper('a4', 'portrait');
+                return $pdf->download("PIB-BC20-{$safeRef}.pdf");
+            }
+            return view('pdf.pib', ['shipment' => $shipment, 'isPdf' => true]);
+        }
+
+        if ($docType === 'peb') {
+            if (!$shipment->is_export) {
+                abort(404, 'Dokumen PEB tidak tersedia untuk proyek Impor BC 2.0.');
+            }
+            if ($request->boolean('download', false)) {
+                $pdf = Pdf::loadView('pdf.peb', ['shipment' => $shipment, 'isPdf' => true])->setPaper('a4', 'portrait');
+                return $pdf->download("PEB-BC30-{$safeRef}.pdf");
+            }
+            return view('pdf.peb', ['shipment' => $shipment, 'isPdf' => true]);
+        }
+
+        if ($docType === 'billing') {
+            if ($request->boolean('download', false)) {
+                $pdf = Pdf::loadView('pdf.billing_mpn', ['shipment' => $shipment, 'isPdf' => true])->setPaper('a4', 'portrait');
+                return $pdf->download("BILLING-MPN-{$safeRef}.pdf");
+            }
+            return view('pdf.billing_mpn', ['shipment' => $shipment, 'isPdf' => true]);
+        }
+
+        if ($docType === 'do-request') {
+            if ($request->boolean('download', false)) {
+                $pdf = Pdf::loadView('pdf.do_request', ['shipment' => $shipment, 'isPdf' => true])->setPaper('a4', 'portrait');
+                return $pdf->download("DO-REQUEST-{$safeRef}.pdf");
+            }
+            return view('pdf.do_request', ['shipment' => $shipment, 'isPdf' => true]);
+        }
+
+        if ($docType === 'surat-jalan') {
+            $template = strtolower((string) $request->query('template', 'fcl'));
+            $viewMap = [
+                'fcl' => 'pdf.surat_jalan_fcl',
+                'lcl' => 'pdf.surat_jalan_lcl',
+                'inter_factory' => 'pdf.surat_jalan_inter_factory',
+                'empty_depo' => 'pdf.surat_jalan_empty_depo',
+            ];
+            $viewName = $viewMap[$template] ?? 'pdf.surat_jalan_fcl';
+            $docNumber = trim((string) preg_replace('/[^A-Za-z0-9\-_]+/', '-', (string) ($shipment->surat_jalan_number ?: $safeRef)), '-') ?: 'SJ';
+
+            if ($request->boolean('download', false)) {
+                $pdf = Pdf::loadView($viewName, ['shipment' => $shipment, 'template' => $template, 'isPdf' => true])->setPaper('a4', 'portrait');
+                return $pdf->download("SURAT-JALAN-{$docNumber}.pdf");
+            }
+            return view($viewName, ['shipment' => $shipment, 'template' => $template, 'isPdf' => true]);
+        }
+
+        abort(404);
+    }
+
+    /**
+     * Unduh / Lihat Invoice Klien aktif milik proyek secara aman via Portal Token.
+     */
+    public function downloadInvoicePdfByToken(string $token, string $invoiceId, Request $request)
+    {
+        $shipment = $this->resolveActiveShipmentOrAbort($token);
+
+        $invoice = ClientInvoice::with(['client', 'lines', 'taxInvoices', 'shipment.ceisaDocument'])
+            ->where('shipment_id', $shipment->id)
+            ->whereNotIn('status', ['VOID', 'CANCELLED'])
+            ->findOrFail($invoiceId);
+
+        if ($request->boolean('download', false)) {
+            $pdf = Pdf::loadView('pdf.invoice', [
+                'invoice' => $invoice,
+                'isPdf' => true,
+                'bundleAttachments' => [],
+            ])->setPaper('a4', 'portrait');
+            $safeInv = trim((string) preg_replace('/[^A-Za-z0-9\-_]+/', '-', (string) $invoice->invoice_no), '-') ?: 'INVOICE';
+            return $pdf->download("INVOICE-{$safeInv}.pdf");
+        }
+
+        return view('pdf.invoice', [
+            'invoice' => $invoice,
+            'isPdf' => true,
+            'bundleAttachments' => [],
+        ]);
+    }
+
+    /**
+     * Unduh / Preview berkas Valid DO atau dokumen DO lainnya secara aman via Portal Token.
+     */
+    public function downloadDoDocumentByToken(string $token, string $docId)
+    {
+        $shipment = $this->resolveActiveShipmentOrAbort($token);
+
+        $doDoc = DoDocument::where('shipment_id', $shipment->id)->findOrFail($docId);
+        $rawName = (string) ($doDoc->original_filename ?: basename((string) $doDoc->file_path) ?: 'valid-do.pdf');
+
+        return $this->streamStoredFile((string) $doDoc->file_path, $rawName);
+    }
+
+    /**
+     * Preview / Unduh berkas POD Surat Jalan secara aman via Portal Token.
+     */
+    public function showPodFileByToken(string $token)
+    {
+        $shipment = $this->resolveActiveShipmentOrAbort($token);
+
+        $podDoc = $shipment->documents()
+            ->where('jenis_dokumen', 'POD_SURAT_JALAN')
+            ->latest()
+            ->firstOrFail();
+
+        $rawName = (string) ($podDoc->nama_file ?: basename((string) $podDoc->file_path) ?: 'pod-surat-jalan.pdf');
+
+        return $this->streamStoredFile((string) $podDoc->file_path, $rawName);
+    }
+
+    /**
+     * Tampilkan foto dokumentasi lapangan (Behandle / Stuffing / Segel) secara aman via Portal Token.
+     */
+    public function showInspectionPhotoByToken(string $token, string $photoId)
+    {
+        $shipment = $this->resolveActiveShipmentOrAbort($token);
+
+        $photo = InspectionPhoto::where('shipment_id', $shipment->id)->findOrFail($photoId);
+        $rawName = (string) ($photo->file_name ?: basename((string) $photo->file_path) ?: 'foto-lapangan.jpg');
+
+        return $this->streamStoredFile((string) $photo->file_path, $rawName);
     }
 
     /**
@@ -169,7 +804,10 @@ class ClientPortalController extends Controller implements HasMiddleware
      */
     public function uploadDocumentByToken(string $token, Request $request)
     {
-        $shipment = Shipment::where('portal_token', $token)->firstOrFail();
+        $shipment = $this->findShipmentByToken($token);
+        if (!$shipment) {
+            abort(404);
+        }
 
         if ($shipment->portal_expires_at && $shipment->portal_expires_at->isPast()) {
             return back()->with('error', 'Tautan pelacakan telah kedaluwarsa. Tidak dapat mengunggah berkas baru.');
@@ -212,7 +850,10 @@ class ClientPortalController extends Controller implements HasMiddleware
      */
     public function uploadBpnByToken(string $token, Request $request)
     {
-        $shipment = Shipment::with(['ceisaDocument', 'client'])->where('portal_token', $token)->firstOrFail();
+        $shipment = $this->findShipmentByToken($token, ['ceisaDocument', 'client']);
+        if (!$shipment) {
+            abort(404);
+        }
 
         if ($shipment->portal_expires_at && $shipment->portal_expires_at->isPast()) {
             return back()->with('error', 'Tautan pelacakan telah kedaluwarsa. Tidak dapat mengunggah BPN.');
@@ -293,7 +934,10 @@ class ClientPortalController extends Controller implements HasMiddleware
      */
     public function storeReviewComment(string $token, Request $request)
     {
-        $shipment = Shipment::with(['client', 'ceisaDocument'])->where('portal_token', $token)->firstOrFail();
+        $shipment = $this->findShipmentByToken($token, ['client', 'ceisaDocument']);
+        if (!$shipment) {
+            abort(404);
+        }
 
         if ($shipment->portal_expires_at && $shipment->portal_expires_at->isPast()) {
             return back()->with('error', 'Tautan pelacakan telah kedaluwarsa.');
@@ -309,7 +953,7 @@ class ClientPortalController extends Controller implements HasMiddleware
             'author_name' => 'nullable|string|max:120',
         ]);
 
-        $isExport = strtoupper((string) $shipment->type) === 'EXPORT' || str_contains(strtoupper((string) $shipment->jenis_layanan), 'EXPORT');
+        $isExport = $shipment->is_export;
         $authorName = trim((string) ($validated['author_name'] ?? ''))
             ?: ($shipment->client?->pic_name ?: ($shipment->client?->nama_perusahaan ?? 'Customer'));
 
@@ -371,7 +1015,10 @@ class ClientPortalController extends Controller implements HasMiddleware
      */
     public function approveReviewByToken(string $token, Request $request)
     {
-        $shipment = Shipment::with('client')->where('portal_token', $token)->firstOrFail();
+        $shipment = $this->findShipmentByToken($token, ['client']);
+        if (!$shipment) {
+            abort(404);
+        }
 
         if ($shipment->portal_expires_at && $shipment->portal_expires_at->isPast()) {
             return back()->with('error', 'Tautan pelacakan telah kedaluwarsa.');
@@ -426,7 +1073,10 @@ class ClientPortalController extends Controller implements HasMiddleware
      */
     public function toggleReviewChecklistByToken(string $token, Request $request)
     {
-        $shipment = Shipment::with('client')->where('portal_token', $token)->firstOrFail();
+        $shipment = $this->findShipmentByToken($token, ['client']);
+        if (!$shipment) {
+            abort(404);
+        }
 
         if ($shipment->portal_expires_at && $shipment->portal_expires_at->isPast()) {
             return $request->wantsJson()
@@ -463,11 +1113,7 @@ class ClientPortalController extends Controller implements HasMiddleware
      */
     public function previewDocumentByToken(string $token, string $docId, Request $request)
     {
-        $shipment = Shipment::where('portal_token', $token)->firstOrFail();
-
-        if ($shipment->portal_expires_at && $shipment->portal_expires_at->isPast()) {
-            abort(410, 'Tautan pelacakan telah kedaluwarsa.');
-        }
+        $shipment = $this->resolveActiveShipmentOrAbort($token);
 
         $source = (string) $request->query('source', 'shipment');
         if ($source === 'item') {
@@ -478,49 +1124,7 @@ class ClientPortalController extends Controller implements HasMiddleware
             $rawName = (string) ($doc->nama_file ?? basename($doc->file_path) ?: 'dokumen.pdf');
         }
 
-        $relPath = (string) $doc->file_path;
-        $diskName = null;
-        foreach (['private', 'local', 'public'] as $candidate) {
-            if ($relPath !== '' && Storage::disk($candidate)->exists($relPath)) {
-                $diskName = $candidate;
-                break;
-            }
-        }
-        if (!$diskName) {
-            abort(404, 'Berkas dokumen tidak ditemukan di penyimpanan.');
-        }
-
-        $fullPath = Storage::disk($diskName)->path($relPath);
-        $ext = strtolower(pathinfo($rawName, PATHINFO_EXTENSION));
-        $safeInlineMimes = [
-            'pdf' => ['application/pdf'],
-            'jpg' => ['image/jpeg'],
-            'jpeg' => ['image/jpeg'],
-            'png' => ['image/png'],
-            'webp' => ['image/webp'],
-        ];
-
-        $detectedMime = '';
-        try {
-            if (class_exists(\finfo::class) && is_file($fullPath) && is_readable($fullPath)) {
-                $finfo = new \finfo(FILEINFO_MIME_TYPE);
-                $detectedMime = strtolower((string) (@$finfo->file($fullPath) ?: ''));
-            }
-        } catch (\Throwable) {
-            $detectedMime = '';
-        }
-
-        if (isset($safeInlineMimes[$ext]) && in_array($detectedMime, $safeInlineMimes[$ext], true)) {
-            return response()->file($fullPath, [
-                'Content-Type' => $safeInlineMimes[$ext][0],
-                'Content-Disposition' => 'inline; filename="' . addslashes(basename($rawName)) . '"',
-                'X-Content-Type-Options' => 'nosniff',
-                'Cache-Control' => 'private, no-store, max-age=0',
-                'Content-Security-Policy' => "frame-ancestors 'self' http://localhost:* http://127.0.0.1:* http://*.test:*",
-            ]);
-        }
-
-        return response()->download($fullPath, basename($rawName));
+        return $this->streamStoredFile((string) $doc->file_path, $rawName);
     }
 
     /**
@@ -528,7 +1132,10 @@ class ClientPortalController extends Controller implements HasMiddleware
      */
     public function uploadDoPaymentProof(string $token, string $reqId, Request $request)
     {
-        $shipment = Shipment::where('portal_token', $token)->firstOrFail();
+        $shipment = $this->findShipmentByToken($token);
+        if (!$shipment) {
+            abort(404);
+        }
 
         if ($shipment->portal_expires_at && $shipment->portal_expires_at->isPast()) {
             return back()->with('error', 'Tautan pelacakan telah kedaluwarsa.');
