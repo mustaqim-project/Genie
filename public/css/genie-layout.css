@@ -996,7 +996,7 @@ html.sidebar-is-collapsed {
 }
 
 /* ==========================================================================
-   FULL-LAYOUT POP-UP MODALS (ALL ENTERPRISE DIALOGS & DRAWERS)
+   MAX-LARGE CENTERED POP-UP MODALS (NO FULL-LAYOUT EDGE-TO-EDGE)
    Spotlight palette [data-modal-compact] & mobile grid .lg:hidden keep compact size.
    ========================================================================== */
 .app-modal-dialog,
@@ -1006,53 +1006,87 @@ html.sidebar-is-collapsed {
 .app-modal-dialog-xl,
 .app-modal-dialog-xxl,
 .app-modal-dialog-2xl {
-    --modal-max-width: 100vw;
-    width: 100vw !important;
-    max-width: 100vw !important;
-    min-height: 100dvh !important;
-    max-height: 100dvh !important;
-    margin: 0 !important;
-    border-radius: 0 !important;
+    --modal-max-width: min(94vw, 80rem);
+    width: 100% !important;
+    max-width: min(94vw, 80rem) !important;
+    min-height: 0 !important;
+    height: auto !important;
+    max-height: calc(100dvh - 1.5rem) !important;
+    margin: auto !important;
+    border-radius: 1.25rem !important;
+    overflow-y: auto !important;
 }
 
 .fixed.inset-0:is(.z-\[200\], .z-\[210\], .z-\[220\]):not([data-modal-compact]):not(.lg\:hidden) {
-    padding: 0 !important;
-    align-items: stretch !important;
-    justify-content: stretch !important;
+    padding: 0.75rem !important;
+    align-items: center !important;
+    justify-content: center !important;
 }
 
 .fixed.inset-0:is(.z-\[200\], .z-\[210\], .z-\[220\]):not([data-modal-compact]):not(.lg\:hidden) > .relative.z-10:not(.pointer-events-none) {
-    width: 100vw !important;
-    max-width: 100vw !important;
-    min-height: 100dvh !important;
-    height: 100dvh !important;
-    max-height: 100dvh !important;
-    margin: 0 !important;
-    border-radius: 0 !important;
-    border-left: 0 !important;
-    border-right: 0 !important;
-    border-bottom: 0 !important;
+    width: 100% !important;
+    max-width: min(94vw, 80rem) !important;
+    min-height: 0 !important;
+    height: auto !important;
+    max-height: calc(100dvh - 1.5rem) !important;
+    margin: auto !important;
+    border-radius: 1.25rem !important;
     overflow-y: auto !important;
+    box-shadow: 0 25px 60px -15px rgba(15, 23, 42, 0.35), 0 0 0 1px rgba(15, 23, 42, 0.08) !important;
+}
+
+.dark .fixed.inset-0:is(.z-\[200\], .z-\[210\], .z-\[220\]):not([data-modal-compact]):not(.lg\:hidden) > .relative.z-10:not(.pointer-events-none) {
+    box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(255, 255, 255, 0.12) !important;
 }
 
 .fixed.inset-0:is(.z-\[200\], .z-\[210\], .z-\[220\]):not([data-modal-compact]):not(.lg\:hidden) > .relative.z-10.pointer-events-none {
-    width: 100vw !important;
-    min-height: 100dvh !important;
+    width: 100% !important;
+    min-height: 0 !important;
+    height: auto !important;
+    max-height: calc(100dvh - 1.5rem) !important;
     padding: 0 !important;
-    align-items: stretch !important;
-    justify-content: stretch !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
 }
 
 .fixed.inset-0:is(.z-\[200\], .z-\[210\], .z-\[220\]):not([data-modal-compact]):not(.lg\:hidden) > .relative.z-10.pointer-events-none > .pointer-events-auto {
-    width: 100vw !important;
-    max-width: 100vw !important;
-    min-height: 100dvh !important;
-    height: 100dvh !important;
-    max-height: 100dvh !important;
-    margin: 0 !important;
-    border-radius: 0 !important;
-    border: 0 !important;
+    width: 100% !important;
+    max-width: min(94vw, 80rem) !important;
+    min-height: 0 !important;
+    height: auto !important;
+    max-height: calc(100dvh - 1.5rem) !important;
+    margin: auto !important;
+    border-radius: 1.25rem !important;
     overflow-y: auto !important;
+    box-shadow: 0 25px 60px -15px rgba(15, 23, 42, 0.35), 0 0 0 1px rgba(15, 23, 42, 0.08) !important;
+}
+
+.dark .fixed.inset-0:is(.z-\[200\], .z-\[210\], .z-\[220\]):not([data-modal-compact]):not(.lg\:hidden) > .relative.z-10.pointer-events-none > .pointer-events-auto {
+    box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(255, 255, 255, 0.12) !important;
+}
+
+@media (min-width: 640px) {
+    .fixed.inset-0:is(.z-\[200\], .z-\[210\], .z-\[220\]):not([data-modal-compact]):not(.lg\:hidden) {
+        padding: 1.5rem !important;
+    }
+
+    .app-modal-dialog,
+    .app-modal-dialog-sm,
+    .app-modal-dialog-md,
+    .app-modal-dialog-lg,
+    .app-modal-dialog-xl,
+    .app-modal-dialog-xxl,
+    .app-modal-dialog-2xl,
+    .fixed.inset-0:is(.z-\[200\], .z-\[210\], .z-\[220\]):not([data-modal-compact]):not(.lg\:hidden) > .relative.z-10:not(.pointer-events-none),
+    .fixed.inset-0:is(.z-\[200\], .z-\[210\], .z-\[220\]):not([data-modal-compact]):not(.lg\:hidden) > .relative.z-10.pointer-events-none > .pointer-events-auto {
+        max-height: calc(100dvh - 3rem) !important;
+        border-radius: 1.5rem !important;
+    }
+
+    .fixed.inset-0:is(.z-\[200\], .z-\[210\], .z-\[220\]):not([data-modal-compact]):not(.lg\:hidden) > .relative.z-10.pointer-events-none {
+        max-height: calc(100dvh - 3rem) !important;
+    }
 }
 
 /* ==========================================================================

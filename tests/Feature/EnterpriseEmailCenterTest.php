@@ -564,4 +564,73 @@ class EnterpriseEmailCenterTest extends TestCase
         $this->assertStringContainsString('FOOTER RESMI DIVISI DO &amp; HOTLINE', (string) $sent->body_html);
         $this->assertSame(2, $sent->attachments()->count());
     }
+
+    public function test_email_account_can_be_deactivated_and_toggled_with_proper_guards(): void
+    {
+        app(EmailAccountService::class)->ensureDefaultAccounts();
+
+        $admin = $this->makeUserWithPerms('R-EC-TGL-ADM', [
+            'setting.view',
+            'setting.manage',
+            'finance.view',
+            'do.view',
+        ]);
+        $viewer = $this->makeUserWithPerms('R-EC-TGL-VIEW', [
+            'finance.view',
+        ]);
+
+        $doAccount = EmailAccount::where('code', 'do')->firstOrFail();
+        $doAccount->update([
+            'is_active' => true,
+            'is_imap_enabled' => true,
+            'imap_host' => 'imap.example.test',
+        ]);
+
+        // 1. Permission guard: non-setting.manage cannot toggle
+        $this->actingAs($viewer)
+            ->postJson(route('email-center.accounts.toggle', $doAccount->id))
+            ->assertStatus(403);
+
+        // 2. PUT update without is_active (or is_active = 0) must deactivate the account
+        $this->actingAs($admin)->put(route('email-center.accounts.update', $doAccount->id), [
+            'email_address' => $doAccount->email_address,
+            'display_name' => $doAccount->display_name,
+            'is_active' => '0',
+        ])->assertRedirect();
+        $this->assertFalse((bool) $doAccount->fresh()->is_active);
+
+        // 3. Inactive account blocks outbound send & IMAP sync
+        $this->actingAs($admin)->post(route('email-center.send'), [
+            'account_id' => $doAccount->id,
+            'to' => 'client@example.com',
+            'subject' => 'Harus ditolak saat nonaktif',
+            'body_html' => '<p>Test</p>',
+        ])->assertSessionHas('error');
+
+        $syncRes = app(EmailCenterService::class)->syncImapInbox($doAccount->fresh());
+        $this->assertFalse($syncRes['success']);
+        $this->assertStringContainsString('sedang nonaktif', $syncRes['message']);
+
+        // 4. Toggle via JSON AJAX reactivates (false -> true) then flips back (true -> false)
+        $this->actingAs($admin)
+            ->postJson(route('email-center.accounts.toggle', $doAccount->id))
+            ->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('is_active', true);
+        $this->assertTrue((bool) $doAccount->fresh()->is_active);
+
+        // 5. Toggle via standard POST form redirect flips back (true -> false)
+        $this->actingAs($admin)
+            ->post(route('email-center.accounts.toggle', $doAccount->id))
+            ->assertRedirect();
+        $this->assertFalse((bool) $doAccount->fresh()->is_active);
+
+        // 6. Accounts page renders simplified Grouped Inset List UI & 1-click switch
+        $this->actingAs($admin)
+            ->get(route('email-center.accounts'))
+            ->assertOk()
+            ->assertSee('Akun Email Divisi')
+            ->assertSee('role="switch"', false)
+            ->assertSee(route('email-center.accounts.toggle', $doAccount->id), false);
+    }
 }

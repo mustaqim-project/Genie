@@ -106,17 +106,37 @@ document.addEventListener('alpine:initialized', () => {
 // ==============================================================
 // SWEETALERT2 GLOBAL ENTERPRISE ENGINE (APPLE HIG THEMED)
 // ==============================================================
-window.SwalToast = Swal.mixin({
-    toast: true,
-    position: 'top-end',
-    showConfirmButton: false,
-    timer: 3500,
-    timerProgressBar: true,
-    didOpen: (toast) => {
-        toast.onmouseenter = Swal.stopTimer;
-        toast.onmouseleave = Swal.resumeTimer;
+const nativeAlert = typeof window.alert === 'function' ? window.alert.bind(window) : null;
+
+function getSwal() {
+    return typeof window.Swal !== 'undefined' ? window.Swal : null;
+}
+
+function getSwalToast() {
+    const swal = getSwal();
+    if (!swal) return null;
+    if (!window.__genieSwalToast) {
+        window.__genieSwalToast = swal.mixin({
+            toast: true,
+            position: 'top-end',
+            showConfirmButton: false,
+            timer: 3500,
+            timerProgressBar: true,
+            didOpen: (toast) => {
+                toast.onmouseenter = swal.stopTimer;
+                toast.onmouseleave = swal.resumeTimer;
+            }
+        });
     }
-});
+    return window.__genieSwalToast;
+}
+
+window.SwalToast = {
+    fire: function(options) {
+        const toast = getSwalToast();
+        return toast ? toast.fire(options) : Promise.resolve();
+    }
+};
 
 window.showToast = function(message, icon = 'success') {
     return window.SwalToast.fire({
@@ -126,7 +146,9 @@ window.showToast = function(message, icon = 'success') {
 };
 
 window.showSuccess = function(message, title = 'Berhasil') {
-    return Swal.fire({
+    const swal = getSwal();
+    if (!swal) return Promise.resolve();
+    return swal.fire({
         icon: 'success',
         title: title,
         text: message,
@@ -136,7 +158,9 @@ window.showSuccess = function(message, title = 'Berhasil') {
 };
 
 window.showError = function(message, title = 'Terjadi Kesalahan') {
-    return Swal.fire({
+    const swal = getSwal();
+    if (!swal) return Promise.resolve();
+    return swal.fire({
         icon: 'error',
         title: title,
         text: message,
@@ -146,7 +170,9 @@ window.showError = function(message, title = 'Terjadi Kesalahan') {
 };
 
 window.showWarning = function(message, title = 'Perhatian') {
-    return Swal.fire({
+    const swal = getSwal();
+    if (!swal) return Promise.resolve();
+    return swal.fire({
         icon: 'warning',
         title: title,
         text: message,
@@ -156,7 +182,9 @@ window.showWarning = function(message, title = 'Perhatian') {
 };
 
 window.showInfo = function(message, title = 'Informasi') {
-    return Swal.fire({
+    const swal = getSwal();
+    if (!swal) return Promise.resolve();
+    return swal.fire({
         icon: 'info',
         title: title,
         text: message,
@@ -185,7 +213,31 @@ window.confirmSweetAlert = function(event, message, options = {}) {
     const formAction = form && typeof form.getAttribute === 'function' ? String(form.getAttribute('action') || '') : '';
     const isDanger = options.isDanger || (form && (form.querySelector('input[name="_method"][value="DELETE"]') || formAction.includes('destroy') || formAction.includes('delete') || formAction.includes('revoke') || formAction.includes('reset')));
 
-    Swal.fire({
+    function executeConfirm() {
+        if (typeof options.onConfirm === 'function') {
+            options.onConfirm();
+        } else if (form) {
+            form.dataset.swalBypass = 'true';
+            form.dataset.submitting = 'true';
+            form.querySelectorAll('button[type="submit"], input[type="submit"]').forEach((b) => {
+                b.disabled = true;
+                b.classList.add('opacity-60', 'cursor-wait');
+            });
+            form.submit();
+        } else if (target && target.tagName === 'A' && target.href) {
+            window.location.href = target.href;
+        }
+    }
+
+    const swal = getSwal();
+    if (!swal) {
+        if (typeof window.confirm === 'function' && window.confirm(message)) {
+            executeConfirm();
+        }
+        return false;
+    }
+
+    swal.fire({
         title: options.title || (isDanger ? 'Konfirmasi Hapus' : 'Konfirmasi Tindakan'),
         text: message,
         icon: isDanger ? 'warning' : (options.icon || 'question'),
@@ -197,19 +249,7 @@ window.confirmSweetAlert = function(event, message, options = {}) {
         reverseButtons: true
     }).then((result) => {
         if (result.isConfirmed) {
-            if (typeof options.onConfirm === 'function') {
-                options.onConfirm();
-            } else if (form) {
-                form.dataset.swalBypass = 'true';
-                form.dataset.submitting = 'true';
-                form.querySelectorAll('button[type="submit"], input[type="submit"]').forEach((b) => {
-                    b.disabled = true;
-                    b.classList.add('opacity-60', 'cursor-wait');
-                });
-                form.submit();
-            } else if (target && target.tagName === 'A' && target.href) {
-                window.location.href = target.href;
-            }
+            executeConfirm();
         }
     });
     return false;
@@ -247,9 +287,17 @@ document.addEventListener('submit', function(e) {
 
 // Native Alert Override: Automatically route any legacy window.alert calls to SweetAlert2!
 window.alert = function(message) {
-    Swal.fire({
+    const text = typeof message === 'object' ? JSON.stringify(message) : String(message ?? '');
+    const swal = getSwal();
+    if (!swal) {
+        if (nativeAlert) {
+            nativeAlert(text);
+        }
+        return;
+    }
+    swal.fire({
         title: 'Informasi',
-        text: typeof message === 'object' ? JSON.stringify(message) : String(message ?? ''),
+        text: text,
         icon: 'info',
         confirmButtonColor: '#0284c7',
         confirmButtonText: 'Mengerti'

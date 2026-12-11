@@ -709,9 +709,9 @@
 </div>
 
 <!-- Modal 1: Double Konfirmasi Rilis DO (Tanpa Form Input) -->
-<div id="modal-release-do" role="dialog" aria-modal="true" aria-labelledby="modal-release-do-title" class="hidden fixed inset-0 z-[200] flex items-stretch justify-stretch p-0">
+<div id="modal-release-do" role="dialog" aria-modal="true" aria-labelledby="modal-release-do-title" class="hidden fixed inset-0 z-[200] flex items-center justify-center p-3 sm:p-6">
     <div onclick="closeDoModal('modal-release-do')" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
-    <div class="relative z-10 w-full min-h-[100dvh] max-h-[100dvh] overflow-y-auto bg-white dark:bg-[#1C1C1E] text-[13px] flex flex-col">
+    <div class="relative z-10 w-full max-w-7xl max-h-[92vh] overflow-y-auto rounded-2xl sm:rounded-3xl bg-white dark:bg-[#1C1C1E] text-[13px] flex flex-col shadow-2xl border border-black/[0.08] dark:border-white/[0.12]">
         <div class="sticky top-0 z-10 bg-white/95 dark:bg-[#1C1C1E]/95 backdrop-blur-md border-b border-black/[0.08] dark:border-white/[0.1] px-5 sm:px-8 py-4">
             <div class="max-w-2xl mx-auto w-full flex items-center justify-between gap-3">
                 <div class="flex items-center gap-3 min-w-0">
@@ -793,9 +793,9 @@
 </div>
 
 <!-- Modal 2: Email DO (Real Email Client: Header, Body, Footer, Multi-CC & Attachments + Live Preview) -->
-<div id="modal-do-email" role="dialog" aria-modal="true" aria-labelledby="modal-do-email-title" class="hidden fixed inset-0 z-[200] flex items-stretch justify-stretch p-0">
+<div id="modal-do-email" role="dialog" aria-modal="true" aria-labelledby="modal-do-email-title" class="hidden fixed inset-0 z-[200] flex items-center justify-center p-3 sm:p-6">
     <div onclick="closeDoModal('modal-do-email')" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
-    <div class="relative z-10 w-full min-h-[100dvh] max-h-[100dvh] overflow-y-auto bg-white dark:bg-[#1C1C1E] text-[13px] flex flex-col">
+    <div class="relative z-10 w-full max-w-7xl max-h-[92vh] overflow-y-auto rounded-2xl sm:rounded-3xl bg-white dark:bg-[#1C1C1E] text-[13px] flex flex-col shadow-2xl border border-black/[0.08] dark:border-white/[0.12]">
         <div class="sticky top-0 z-10 bg-white/95 dark:bg-[#1C1C1E]/95 backdrop-blur-md border-b border-black/[0.08] dark:border-white/[0.1] px-5 sm:px-8 py-4">
             <div class="max-w-7xl mx-auto w-full flex flex-wrap items-center justify-between gap-3">
                 <div class="flex items-center gap-3 min-w-0">
@@ -980,9 +980,9 @@
 </div>
 
 <!-- Modal 3: Edit / Sync API ETA (Tim DO) -->
-<div id="modal-do-eta" role="dialog" aria-modal="true" aria-labelledby="modal-do-eta-title" class="hidden fixed inset-0 z-[200] flex items-stretch justify-stretch p-0">
+<div id="modal-do-eta" role="dialog" aria-modal="true" aria-labelledby="modal-do-eta-title" class="hidden fixed inset-0 z-[200] flex items-center justify-center p-3 sm:p-6">
     <div onclick="closeDoModal('modal-do-eta')" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
-    <div class="relative z-10 w-full min-h-[100dvh] max-h-[100dvh] overflow-y-auto bg-white dark:bg-[#1C1C1E] text-[13px] flex flex-col">
+    <div class="relative z-10 w-full max-w-7xl max-h-[92vh] overflow-y-auto rounded-2xl sm:rounded-3xl bg-white dark:bg-[#1C1C1E] text-[13px] flex flex-col shadow-2xl border border-black/[0.08] dark:border-white/[0.12]">
         <div class="sticky top-0 z-10 bg-white/95 dark:bg-[#1C1C1E]/95 backdrop-blur-md border-b border-black/[0.08] dark:border-white/[0.1] px-5 sm:px-8 py-4">
             <div class="max-w-3xl mx-auto w-full flex items-center justify-between gap-3">
                 <div class="flex items-center gap-3 min-w-0">
@@ -1045,9 +1045,9 @@
 </div>
 
 <!-- Modal 4: Upload Fleksibel Dokumen DO -->
-<div id="modal-do-docs" role="dialog" aria-modal="true" aria-labelledby="modal-do-docs-title" class="hidden fixed inset-0 z-[200] flex items-stretch justify-stretch p-0">
+<div id="modal-do-docs" role="dialog" aria-modal="true" aria-labelledby="modal-do-docs-title" class="hidden fixed inset-0 z-[200] flex items-center justify-center p-3 sm:p-6">
     <div onclick="closeDoModal('modal-do-docs')" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
-    <div class="relative z-10 w-full min-h-[100dvh] max-h-[100dvh] overflow-y-auto bg-white dark:bg-[#1C1C1E] text-[13px] flex flex-col">
+    <div class="relative z-10 w-full max-w-7xl max-h-[92vh] overflow-y-auto rounded-2xl sm:rounded-3xl bg-white dark:bg-[#1C1C1E] text-[13px] flex flex-col shadow-2xl border border-black/[0.08] dark:border-white/[0.12]">
         <div class="sticky top-0 z-10 bg-white/95 dark:bg-[#1C1C1E]/95 backdrop-blur-md border-b border-black/[0.08] dark:border-white/[0.1] px-5 sm:px-8 py-4">
             <div class="max-w-3xl mx-auto w-full flex items-center justify-between gap-3">
                 <div class="flex items-center gap-3 min-w-0">
@@ -1122,9 +1122,9 @@
 </div>
 
 <!-- Modal 5: Pengajuan Pembayaran DO (Opsi 1 Finance vs Opsi 2 Client) -->
-<div id="modal-do-payment" role="dialog" aria-modal="true" aria-labelledby="modal-do-payment-title" class="hidden fixed inset-0 z-[200] flex items-stretch justify-stretch p-0">
+<div id="modal-do-payment" role="dialog" aria-modal="true" aria-labelledby="modal-do-payment-title" class="hidden fixed inset-0 z-[200] flex items-center justify-center p-3 sm:p-6">
     <div onclick="closeDoModal('modal-do-payment')" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
-    <div class="relative z-10 w-full min-h-[100dvh] max-h-[100dvh] overflow-y-auto bg-white dark:bg-[#1C1C1E] text-[13px] flex flex-col">
+    <div class="relative z-10 w-full max-w-7xl max-h-[92vh] overflow-y-auto rounded-2xl sm:rounded-3xl bg-white dark:bg-[#1C1C1E] text-[13px] flex flex-col shadow-2xl border border-black/[0.08] dark:border-white/[0.12]">
         <div class="sticky top-0 z-10 bg-white/95 dark:bg-[#1C1C1E]/95 backdrop-blur-md border-b border-black/[0.08] dark:border-white/[0.1] px-5 sm:px-8 py-4">
             <div class="max-w-5xl mx-auto w-full flex items-center justify-between gap-3">
                 <div class="flex items-center gap-3 min-w-0">
@@ -1274,9 +1274,9 @@
 </div>
 
 <!-- Modal 6: Perpanjangan DO -->
-<div id="modal-do-extension" role="dialog" aria-modal="true" aria-labelledby="modal-do-extension-title" class="hidden fixed inset-0 z-[200] flex items-stretch justify-stretch p-0">
+<div id="modal-do-extension" role="dialog" aria-modal="true" aria-labelledby="modal-do-extension-title" class="hidden fixed inset-0 z-[200] flex items-center justify-center p-3 sm:p-6">
     <div onclick="closeDoModal('modal-do-extension')" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
-    <div class="relative z-10 w-full min-h-[100dvh] max-h-[100dvh] overflow-y-auto bg-white dark:bg-[#1C1C1E] text-[13px] flex flex-col">
+    <div class="relative z-10 w-full max-w-7xl max-h-[92vh] overflow-y-auto rounded-2xl sm:rounded-3xl bg-white dark:bg-[#1C1C1E] text-[13px] flex flex-col shadow-2xl border border-black/[0.08] dark:border-white/[0.12]">
         <div class="sticky top-0 z-10 bg-white/95 dark:bg-[#1C1C1E]/95 backdrop-blur-md border-b border-black/[0.08] dark:border-white/[0.1] px-5 sm:px-8 py-4">
             <div class="max-w-5xl mx-auto w-full flex items-center justify-between gap-3">
                 <div class="flex items-center gap-3 min-w-0">

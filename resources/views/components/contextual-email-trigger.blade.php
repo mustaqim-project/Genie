@@ -91,9 +91,9 @@
     </button>
 
     <!-- Thread History Drawer / Modal -->
-    <div x-show="openHistory" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4 text-left">
+    <div x-show="openHistory" x-cloak class="fixed inset-0 z-[200] flex items-center justify-center p-3 sm:p-6 text-left">
         <div class="fixed inset-0 bg-black/60 backdrop-blur-sm" @click="openHistory = false"></div>
-        <div class="relative w-full max-w-xl bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/10 dark:border-white/10 shadow-2xl p-5 max-h-[85vh] overflow-y-auto space-y-3">
+        <div class="relative z-10 w-full max-w-7xl bg-white dark:bg-[#1C1C1E] rounded-2xl sm:rounded-3xl border border-black/10 dark:border-white/10 shadow-2xl p-5 max-h-[92vh] overflow-y-auto space-y-3">
             <div class="flex items-center justify-between pb-3 border-b border-black/[0.06] dark:border-white/[0.08]">
                 <div>
                     <h3 class="text-sm font-bold text-slate-900 dark:text-white">Riwayat Email ({{ strtoupper($accountCode) }})</h3>

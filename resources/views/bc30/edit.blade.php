@@ -236,9 +236,8 @@ function bc30WizardManager() {
                 }
             }
 
-            this.syncIntegratedDocPlacementToItems(sd.item_spec_notes || '');
+            this.syncIntegratedDocPlacementToItems('');
             this.recalculatePungutan();
-
             if (this.previewFiles && this.previewFiles.length > 0) {
                 if (window.GeniePdfHighlight) {
                     const targetIdx = window.GeniePdfHighlight.pickPreviewIndexForStep(this.previewFiles, this.activeStep, this.activePreviewIndex, 'bc30');
@@ -271,8 +270,7 @@ function bc30WizardManager() {
                 if (!Array.isArray(this.w.barang) || this.w.barang.length === 0) {
                     this.addQuickBarangRow();
                 }
-                this.syncIntegratedDocPlacementToItems(sd.item_spec_notes || '');
-            this.recalculatePungutan();
+                this.recalculatePungutan();
             }
             this.$nextTick(() => { if (window.lucide) window.lucide.createIcons(); });
         },
@@ -628,8 +626,7 @@ function bc30WizardManager() {
                     const data = await res.json();
                     if (data.nilai_kurs) {
                         this.w.transaksi.ndbm_kurs = parseFloat(data.nilai_kurs);
-                        this.syncIntegratedDocPlacementToItems(sd.item_spec_notes || '');
-            this.recalculatePungutan();
+                        this.recalculatePungutan();
                         if (notify) this.showToast('Kurs KMK diperbarui: Rp ' + this.formatNumber(this.w.transaksi.ndbm_kurs));
                     }
                 }
@@ -677,8 +674,7 @@ function bc30WizardManager() {
             const sum = Math.round(this.totalBarangFob() * 100) / 100;
             if (sum > 0) {
                 this.w.transaksi.fob = sum;
-                this.syncIntegratedDocPlacementToItems(sd.item_spec_notes || '');
-            this.recalculatePungutan();
+                this.recalculatePungutan();
                 this.showToast('FOB Header disamakan dengan Total FOB Barang.');
             }
         },
@@ -877,7 +873,6 @@ function bc30WizardManager() {
             this.w.barang[idx].pernyataan_lartas = item.has_lartas ? 'Y' : 'T';
             this.w.barang[idx].has_lartas = !!item.has_lartas;
             this.w.barang[idx].hs_info = item.description || '';
-            this.syncIntegratedDocPlacementToItems(sd.item_spec_notes || '');
             this.recalculatePungutan();
             this.closeInlineHsEditor();
             this.showToast('HS Code Seri #' + (idx + 1) + ' diperbarui ke ' + code + '.');
@@ -903,7 +898,6 @@ function bc30WizardManager() {
                     }
                 }
             } catch (e) {}
-            this.syncIntegratedDocPlacementToItems(sd.item_spec_notes || '');
             this.recalculatePungutan();
             this.closeInlineHsEditor();
             this.showToast('HS Code Seri #' + (idx + 1) + ' diset ke ' + clean + '.');
@@ -927,8 +921,7 @@ function bc30WizardManager() {
                         }
                     }
                 }
-                this.syncIntegratedDocPlacementToItems(sd.item_spec_notes || '');
-            this.recalculatePungutan();
+                this.recalculatePungutan();
                 this.showToast('Tarif Bea Keluar & Lartas BTKI disinkronkan.');
             } catch (e) {
                 this.showToast('Gagal sinkronisasi tarif BTKI.', 'error');
@@ -970,7 +963,6 @@ function bc30WizardManager() {
             }
             this.w.barang.forEach((b, i) => b.seri = i + 1);
             this.barangModalOpen = false;
-            this.syncIntegratedDocPlacementToItems(sd.item_spec_notes || '');
             this.recalculatePungutan();
             this.showToast('Data komoditas ekspor berhasil disimpan.');
         },
@@ -979,7 +971,6 @@ function bc30WizardManager() {
             const copy = JSON.parse(JSON.stringify(this.w.barang[index]));
             this.w.barang.splice(index + 1, 0, copy);
             this.w.barang.forEach((b, i) => b.seri = i + 1);
-            this.syncIntegratedDocPlacementToItems(sd.item_spec_notes || '');
             this.recalculatePungutan();
             if (this.showPreview && this.pdfMode === 'canvas') {
                 this.$nextTick(() => this.refreshPdfHighlights());
@@ -990,8 +981,7 @@ function bc30WizardManager() {
             if (this.w.barang.length > 1) {
                 this.w.barang.splice(index, 1);
                 this.w.barang.forEach((b, i) => b.seri = i + 1);
-                this.syncIntegratedDocPlacementToItems(sd.item_spec_notes || '');
-            this.recalculatePungutan();
+                this.recalculatePungutan();
                 this.showToast('Barang berhasil dihapus.');
             }
         },
@@ -1027,7 +1017,6 @@ function bc30WizardManager() {
             }
             this.csvImportModalOpen = false;
             this.csvImportText = '';
-            this.syncIntegratedDocPlacementToItems(sd.item_spec_notes || '');
             this.recalculatePungutan();
             this.showToast(added + ' baris barang ekspor berhasil diimpor.');
         },

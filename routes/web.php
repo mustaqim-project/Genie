@@ -344,6 +344,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/accounts', [\App\Http\Controllers\EmailCenterController::class, 'accounts'])->name('accounts');
         Route::post('/accounts', [\App\Http\Controllers\EmailCenterController::class, 'storeAccount'])->name('accounts.store');
         Route::put('/accounts/{id}', [\App\Http\Controllers\EmailCenterController::class, 'updateAccount'])->name('accounts.update');
+        Route::post('/accounts/{id}/toggle', [\App\Http\Controllers\EmailCenterController::class, 'toggleAccount'])->name('accounts.toggle');
         Route::delete('/accounts/{id}', [\App\Http\Controllers\EmailCenterController::class, 'destroyAccount'])->name('accounts.destroy');
         Route::post('/accounts/{id}/test-smtp', [\App\Http\Controllers\EmailCenterController::class, 'testAccountSmtp'])->name('accounts.test-smtp');
         Route::post('/accounts/{id}/test-imap', [\App\Http\Controllers\EmailCenterController::class, 'testAccountImap'])->name('accounts.test-imap');

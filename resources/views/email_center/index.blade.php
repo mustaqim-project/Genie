@@ -97,11 +97,16 @@
             @foreach($accounts as $acc)
                 @php $accUnread = (int) ($accountUnreadCounts[$acc->id] ?? 0); @endphp
                 <a href="{{ route('email-center.index', ['account' => $acc->code, 'folder' => $folder]) }}"
-                   class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors border {{ $acc->id === $activeAccount->id ? 'bg-[#0284c7] text-white border-[#0284c7] shadow-sm' : 'bg-slate-50 dark:bg-white/[0.04] text-slate-700 dark:text-slate-200 border-black/[0.06] dark:border-white/[0.08] hover:bg-slate-100 dark:hover:bg-white/[0.08]' }}">
+                   class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors border {{ $acc->id === $activeAccount->id ? 'bg-[#0284c7] text-white border-[#0284c7] shadow-sm' : 'bg-slate-50 dark:bg-white/[0.04] text-slate-700 dark:text-slate-200 border-black/[0.06] dark:border-white/[0.08] hover:bg-slate-100 dark:hover:bg-white/[0.08]' }} {{ !$acc->is_active ? 'opacity-65' : '' }}">
                     <span class="uppercase text-[11px] font-bold px-1.5 py-0.5 rounded {{ $acc->id === $activeAccount->id ? 'bg-white/20 text-white' : 'bg-black/5 dark:bg-white/10 text-slate-600 dark:text-slate-300' }}">
                         {{ $acc->code }}
                     </span>
                     <span class="truncate max-w-[180px]">{{ $acc->email_address }}</span>
+                    @if(!$acc->is_active)
+                        <span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold {{ $acc->id === $activeAccount->id ? 'bg-white/25 text-white' : 'bg-slate-200 dark:bg-white/10 text-slate-500 dark:text-slate-400' }}">
+                            Nonaktif
+                        </span>
+                    @endif
                     <span data-account-unread="{{ $acc->id }}"
                           x-show="getAccountUnread('{{ $acc->id }}', {{ $accUnread }}) > 0"
                           x-text="getAccountUnread('{{ $acc->id }}', {{ $accUnread }})"
@@ -684,10 +689,10 @@
         </div>
     </div>
 
-    <!-- Compose Email Modal (Full-Layout Gmail/Webmail Rich-Text Composer + Live Preview) -->
-    <div x-show="showComposeModal" x-cloak class="fixed inset-0 z-[200] flex items-stretch justify-stretch p-0" role="dialog" aria-modal="true">
+    <!-- Compose Email Modal (Max-Large Centered Gmail/Webmail Rich-Text Composer + Live Preview) -->
+    <div x-show="showComposeModal" x-cloak class="fixed inset-0 z-[200] flex items-center justify-center p-3 sm:p-6" role="dialog" aria-modal="true">
         <div class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md" @click="showComposeModal = false"></div>
-        <div class="relative z-10 w-full min-h-[100dvh] max-h-[100dvh] bg-white dark:bg-[#1C1C1E] p-5 sm:p-8 overflow-y-auto flex flex-col gap-5 pb-24 sm:pb-8">
+        <div class="relative z-10 w-full max-w-7xl max-h-[92vh] rounded-2xl sm:rounded-3xl bg-white dark:bg-[#1C1C1E] p-5 sm:p-8 overflow-y-auto flex flex-col gap-5 pb-24 sm:pb-8 shadow-2xl border border-black/[0.08] dark:border-white/[0.12]">
             <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-black/[0.08] dark:border-white/[0.08]">
                 <div class="flex items-center gap-3">
                     <div class="w-10 h-10 rounded-2xl bg-[#0284c7]/15 text-[#0284c7] dark:text-[#38bdf8] flex items-center justify-center shrink-0">
@@ -720,7 +725,9 @@
                             <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Akun Pengirim (From)</label>
                             <select name="account_id" x-model="compose.account_id" @change="applyAccountDefaults()" class="input-apple !h-9 !text-xs w-full" required>
                                 @foreach($accounts as $acc)
-                                    <option value="{{ $acc->id }}">{{ $acc->name }} ({{ $acc->email_address }})</option>
+                                    <option value="{{ $acc->id }}" {{ !$acc->is_active ? 'disabled' : '' }}>
+                                        {{ $acc->name }} ({{ $acc->email_address }}){{ !$acc->is_active ? ' — [Nonaktif]' : '' }}
+                                    </option>
                                 @endforeach
                             </select>
                         </div>

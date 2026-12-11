@@ -219,10 +219,10 @@
         </div>
     </div>
 
-    <!-- Full-Layout Modal: Catat Faktur Pajak per Project & Upload e-Faktur Coretax -->
-    <div x-show="showCreateTaxModal" x-cloak role="dialog" aria-modal="true" class="fixed inset-0 z-[200] flex items-stretch justify-stretch p-0">
+    <!-- Max-Large Centered Modal: Catat Faktur Pajak per Project & Upload e-Faktur Coretax -->
+    <div x-show="showCreateTaxModal" x-cloak role="dialog" aria-modal="true" class="fixed inset-0 z-[200] flex items-center justify-center p-3 sm:p-6">
         <div @click="showCreateTaxModal = false" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
-        <div class="relative z-10 w-full min-h-[100dvh] max-h-[100dvh] overflow-y-auto bg-white dark:bg-[#1C1C1E] text-[13px] flex flex-col">
+        <div class="relative z-10 w-full max-w-7xl max-h-[92vh] overflow-y-auto rounded-2xl sm:rounded-3xl bg-white dark:bg-[#1C1C1E] text-[13px] flex flex-col shadow-2xl border border-black/[0.08] dark:border-white/[0.12]">
             <div class="sticky top-0 z-10 bg-white/95 dark:bg-[#1C1C1E]/95 backdrop-blur-md border-b border-black/[0.08] dark:border-white/[0.1] px-5 sm:px-8 py-4">
                 <div class="max-w-4xl mx-auto w-full flex items-center justify-between gap-3">
                     <div class="flex items-center gap-3">
@@ -369,9 +369,9 @@
     </div>
 
     <!-- Modal Upload / Ganti File e-Faktur Coretax untuk Faktur Eksisting -->
-    <div x-show="uploadModalOpen" x-cloak role="dialog" aria-modal="true" class="fixed inset-0 z-[210] flex items-stretch justify-stretch p-0">
+    <div x-show="uploadModalOpen" x-cloak role="dialog" aria-modal="true" class="fixed inset-0 z-[210] flex items-center justify-center p-3 sm:p-6">
         <div @click="uploadModalOpen = false" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
-        <div class="relative z-10 w-full min-h-[100dvh] max-h-[100dvh] overflow-y-auto bg-white dark:bg-[#1C1C1E] text-[13px] flex flex-col">
+        <div class="relative z-10 w-full max-w-7xl max-h-[92vh] overflow-y-auto rounded-2xl sm:rounded-3xl bg-white dark:bg-[#1C1C1E] text-[13px] flex flex-col shadow-2xl border border-black/[0.08] dark:border-white/[0.12]">
             <div class="sticky top-0 z-10 bg-white/95 dark:bg-[#1C1C1E]/95 backdrop-blur-md border-b border-black/[0.08] dark:border-white/[0.1] px-5 sm:px-8 py-4">
                 <div class="max-w-2xl mx-auto w-full flex items-center justify-between gap-3">
                     <div>

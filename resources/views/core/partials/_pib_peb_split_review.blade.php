@@ -22,6 +22,22 @@
     $totalChecklistCount = count($flatChecklist);
 
     // Supporting documents for right-hand live PDF/image viewer
+    $docFileExists = static function (?string $relPath): bool {
+        $path = trim((string) $relPath);
+        if ($path === '') {
+            return false;
+        }
+        foreach (['private', 'local', 'public'] as $disk) {
+            try {
+                if (\Illuminate\Support\Facades\Storage::disk($disk)->exists($path)) {
+                    return true;
+                }
+            } catch (\Throwable) {
+            }
+        }
+        return is_file($path);
+    };
+
     $supportingDocs = [];
     $shipDocs = $shipment->relationLoaded('documents') ? $shipment->documents : $shipment->documents()->get();
     foreach ($shipDocs as $sd) {
@@ -39,6 +55,7 @@
             'ext' => $ext,
             'is_pdf' => $ext === 'pdf',
             'is_image' => in_array($ext, ['jpg', 'jpeg', 'png', 'webp'], true),
+            'file_exists' => $docFileExists($sd->file_path),
             'url' => $isPortal
                 ? route('portal.preview-doc', ['token' => $shipment->portal_token ?? 'preview', 'docId' => $sd->id, 'source' => 'shipment'])
                 : route('core.document.preview-doc', ['id' => $shipment->id, 'docId' => $sd->id]),
@@ -60,10 +77,19 @@
             'ext' => $ext,
             'is_pdf' => $ext === 'pdf',
             'is_image' => in_array($ext, ['jpg', 'jpeg', 'png', 'webp'], true),
+            'file_exists' => $docFileExists($icd->file_path),
             'url' => $isPortal
                 ? route('portal.preview-doc', ['token' => $shipment->portal_token ?? 'preview', 'docId' => $icd->id, 'source' => 'item'])
                 : route('core.document.item-document.preview', ['id' => $shipment->id, 'docId' => $icd->id]),
         ];
+    }
+
+    $initialDocIndex = 0;
+    foreach ($supportingDocs as $sIdx => $sDoc) {
+        if (!empty($sDoc['file_exists'])) {
+            $initialDocIndex = (int) $sIdx;
+            break;
+        }
     }
 
     $serializedComments = $shipment->reviewComments->map(function ($c) use ($isPortal, $shipment) {
@@ -93,7 +119,7 @@ window.pibPebReviewWorkspace = function () {
         showAttachments: true,
         zoom: 100,
         docZoom: 100,
-        activeDocIndex: 0,
+        activeDocIndex: {{ $initialDocIndex }},
         selectedKey: @json($flatChecklist[0]['key'] ?? 'kantor_jenis'),
         checklist: @json((object) $checklistState),
         comments: @json($serializedComments),
@@ -542,13 +568,13 @@ window.pibPebReviewWorkspace = function () {
 
                 <!-- Supporting Document Body -->
                 <div class="flex-1 overflow-auto p-2 flex flex-col min-h-0">
-                    <template x-if="currentDoc && currentDoc.is_pdf">
+                    <template x-if="currentDoc && currentDoc.file_exists && currentDoc.is_pdf">
                         <iframe :src="currentDoc.url"
                                 class="w-full flex-1 min-h-[560px] rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#1C1C1E] shadow-2xs"
                                 title="Pratinjau Dokumen Pendukung"></iframe>
                     </template>
 
-                    <template x-if="currentDoc && currentDoc.is_image">
+                    <template x-if="currentDoc && currentDoc.file_exists && currentDoc.is_image">
                         <div class="flex-1 overflow-auto flex items-start justify-center p-2 bg-white dark:bg-[#1C1C1E] rounded-xl border border-slate-200 dark:border-white/10">
                             <img :src="currentDoc.url"
                                  :alt="currentDoc.name"
@@ -557,7 +583,7 @@ window.pibPebReviewWorkspace = function () {
                         </div>
                     </template>
 
-                    <template x-if="currentDoc && !currentDoc.is_pdf && !currentDoc.is_image">
+                    <template x-if="currentDoc && currentDoc.file_exists && !currentDoc.is_pdf && !currentDoc.is_image">
                         <div class="flex-1 flex flex-col items-center justify-center p-6 text-center bg-white dark:bg-[#1C1C1E] rounded-xl border border-slate-200 dark:border-white/10 space-y-3">
                             <div class="w-12 h-12 rounded-2xl bg-sky-50 dark:bg-sky-950/40 text-[#0284c7] flex items-center justify-center">
                                 <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
@@ -570,6 +596,19 @@ window.pibPebReviewWorkspace = function () {
                                 <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
                                 <span>Unduh Berkas</span>
                             </a>
+                        </div>
+                    </template>
+
+                    <template x-if="currentDoc && !currentDoc.file_exists">
+                        <div class="flex-1 flex flex-col items-center justify-center p-6 text-center bg-white/80 dark:bg-[#1C1C1E] rounded-xl border border-dashed border-amber-300 dark:border-amber-700/60 space-y-2">
+                            <div class="w-11 h-11 rounded-2xl bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 flex items-center justify-center">
+                                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="9" y1="15" x2="15" y2="15"></line></svg>
+                            </div>
+                            <div class="text-xs font-bold text-slate-800 dark:text-slate-100" x-text="currentDoc.name"></div>
+                            <div class="text-[11px] font-semibold text-amber-700 dark:text-amber-300">Berkas Fisik Belum Tersedia di Server</div>
+                            <p class="text-[11px] text-slate-500 dark:text-slate-400 max-w-xs leading-relaxed">
+                                Metadata dokumen tercatat di proyek, namun berkas fisiknya belum diunggah ke penyimpanan server. Silakan unggah ulang pada detail dokumen proyek.
+                            </p>
                         </div>
                     </template>
 

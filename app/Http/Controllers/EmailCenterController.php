@@ -28,7 +28,7 @@ class EmailCenterController extends Controller implements HasMiddleware
             new Middleware(
                 'permission:setting.manage',
                 only: [
-                    'accounts', 'storeAccount', 'updateAccount', 'destroyAccount', 'testAccountSmtp', 'testAccountImap',
+                    'accounts', 'storeAccount', 'updateAccount', 'toggleAccount', 'destroyAccount', 'testAccountSmtp', 'testAccountImap',
                     'automations', 'storeAutomation', 'updateAutomation', 'destroyAutomation', 'toggleAutomation',
                     'toggleAutomationApproval', 'approveAutomationLog', 'rejectAutomationLog',
                 ]
@@ -57,7 +57,7 @@ class EmailCenterController extends Controller implements HasMiddleware
             $this->accountService->authorizeAccount($user, $explicitAccount);
             $activeAccount = $explicitAccount;
         } else {
-            $activeAccount = $accounts->first();
+            $activeAccount = $accounts->firstWhere('is_active', true) ?? $accounts->first();
         }
 
         $folder = strtolower((string) $request->query('folder', 'inbox'));
@@ -671,7 +671,7 @@ class EmailCenterController extends Controller implements HasMiddleware
             'reply_to' => !empty($validated['reply_to']) ? $validated['reply_to'] : $validated['email_address'],
             'signature_html' => $validated['signature_html'] ?? null,
             'default_template_id' => $validated['default_template_id'] ?? null,
-            'is_active' => $request->boolean('is_active', true),
+            'is_active' => $request->boolean('is_active', false),
             'is_custom_smtp' => $request->boolean('is_custom_smtp', false),
             'smtp_host' => $validated['smtp_host'] ?? null,
             'smtp_port' => (int) ($validated['smtp_port'] ?? 587),
@@ -699,6 +699,34 @@ class EmailCenterController extends Controller implements HasMiddleware
         $this->accountService->syncAccountToSystemSettings($account->fresh());
 
         return back()->with('success', "Konfigurasi akun email [{$account->name}] berhasil disimpan terisolasi.");
+    }
+
+    public function toggleAccount(Request $request, string $id)
+    {
+        $account = EmailAccount::findOrFail($id);
+        $newState = $request->has('is_active')
+            ? $request->boolean('is_active')
+            : !$account->is_active;
+
+        $account->update(['is_active' => $newState]);
+        $this->accountService->syncAccountToSystemSettings($account->fresh());
+
+        $message = "Akun email [{$account->name}] sekarang " . ($newState ? 'AKTIF' : 'NONAKTIF') . '.';
+
+        if ($request->wantsJson() || $request->ajax()) {
+            return response()->json([
+                'success' => true,
+                'is_active' => $newState,
+                'message' => $message,
+                'account' => [
+                    'id' => $account->id,
+                    'code' => $account->code,
+                    'is_active' => $newState,
+                ],
+            ]);
+        }
+
+        return back()->with('success', $message);
     }
 
     public function testAccountSmtp(Request $request, string $id)
@@ -773,6 +801,7 @@ class EmailCenterController extends Controller implements HasMiddleware
             'imap_username' => 'nullable|string|max:190',
             'imap_password' => 'nullable|string|max:255',
             'signature_html' => 'nullable|string|max:5000',
+            'is_active' => 'nullable|boolean',
         ]);
 
         $account = EmailAccount::create([
@@ -799,7 +828,7 @@ class EmailCenterController extends Controller implements HasMiddleware
             'imap_sent_folder' => 'Sent',
             'imap_timeout' => 15,
             'signature_html' => $validated['signature_html'] ?? null,
-            'is_active' => true,
+            'is_active' => $request->boolean('is_active', true),
             'connection_status' => !empty($validated['smtp_host']) ? 'CONFIGURED' : 'UNCONFIGURED',
         ]);
 

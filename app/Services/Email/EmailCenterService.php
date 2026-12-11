@@ -378,6 +378,9 @@ class EmailCenterService
      */
     public function syncImapInbox(EmailAccount $account, int $limit = 25, ?NativeImapClient $clientOverride = null): array
     {
+        if (!$account->is_active && !$clientOverride) {
+            return ['success' => false, 'synced' => 0, 'message' => "Akun email [{$account->name}] sedang nonaktif."];
+        }
         if (!$account->is_imap_enabled && !$clientOverride) {
             return ['success' => false, 'synced' => 0, 'message' => "IMAP untuk akun [{$account->name}] belum diaktifkan."];
         }

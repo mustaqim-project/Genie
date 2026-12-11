@@ -166,6 +166,12 @@ window.staffPortalManager = function staffPortalManager(config) {
                         return false;
                     }
 
+                    try {
+                        if (window.faceapi.tf && typeof window.faceapi.tf.setWasmPaths === 'function') {
+                            window.faceapi.tf.setWasmPaths('https://cdn.jsdelivr.net/npm/@tensorflow/tfjs-backend-wasm@4.21.0/dist/');
+                        }
+                    } catch (_) {}
+
                     const loadWithTimeout = Promise.all([
                         window.faceapi.nets.tinyFaceDetector.loadFromUri(modelBaseUrl),
                         window.faceapi.nets.faceLandmark68TinyNet.loadFromUri(modelBaseUrl),

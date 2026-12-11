@@ -1004,9 +1004,9 @@ window.invoiceShowApp = function invoiceShowApp() {
 
     <!-- Modal Pilih Lampiran Document Project dalam 1 PDF Invoice -->
     <div x-show="showPdfBundleModal" x-cloak role="dialog" aria-modal="true" aria-labelledby="pdf-bundle-modal-title"
-         class="fixed inset-0 z-[200] flex items-stretch justify-stretch p-0">
+         class="fixed inset-0 z-[200] flex items-center justify-center p-3 sm:p-6">
         <div @click="showPdfBundleModal = false" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
-        <div class="relative z-10 w-full min-h-[100dvh] max-h-[100dvh] overflow-y-auto bg-white dark:bg-[#1C1C1E] text-[13px] flex flex-col">
+        <div class="relative z-10 w-full max-w-7xl max-h-[92vh] overflow-y-auto rounded-2xl sm:rounded-3xl bg-white dark:bg-[#1C1C1E] text-[13px] flex flex-col shadow-2xl border border-black/[0.08] dark:border-white/[0.12]">
             <div class="sticky top-0 z-10 bg-white/95 dark:bg-[#1C1C1E]/95 backdrop-blur-md border-b border-black/[0.08] dark:border-white/[0.1] px-5 sm:px-8 py-4">
                 <div class="max-w-4xl mx-auto w-full flex items-center justify-between gap-3">
                     <div class="flex items-center gap-3 min-w-0">
