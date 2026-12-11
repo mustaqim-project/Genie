@@ -471,6 +471,17 @@ input, select, textarea, button {
 .table-responsive td.cell-nowrap {
     white-space: nowrap;
 }
+.table-responsive tr.table-filter-row th {
+    white-space: normal !important;
+    vertical-align: top;
+}
+.table-responsive tr.table-filter-row input,
+.table-responsive tr.table-filter-row select {
+    display: block;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+}
 
 /* Universal Frozen / Sticky Column Utilities (Enterprise Freeze Columns) */
 .table-freeze-left {

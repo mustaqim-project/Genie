@@ -277,7 +277,7 @@
         </div>
 
         <div class="table-responsive overflow-x-auto flex-1">
-            <table class="w-full text-left text-[13px]">
+            <table class="w-full min-w-[1540px] text-left text-[13px]">
                 <thead class="text-[11px] font-semibold text-slate-600 dark:text-slate-300 bg-slate-50/80 dark:bg-white/[0.03] border-b border-black/[0.06] dark:border-white/[0.08]">
                     <tr>
                         <th class="py-3 px-4 whitespace-nowrap">Status Kerja</th>
@@ -289,104 +289,118 @@
                         <th class="py-3 px-4 whitespace-nowrap">Status Pengiriman</th>
                         <th class="py-3 px-4 text-right whitespace-nowrap">Aksi Lapangan &amp; Trucking</th>
                     </tr>
-                    <tr class="bg-slate-100/70 dark:bg-white/[0.02] border-t border-black/[0.05] dark:border-white/[0.06] text-[11px] font-normal align-top">
-                        <th class="p-2 min-w-[120px]">
-                            <select name="work_status" form="traffic-filter-form" aria-label="Filter Status Kerja Traffic" onchange="this.form.submit()"
-                                    class="w-full h-8 px-2 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[11px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
-                                <option value="">Semua Status</option>
-                                <option value="DRAFT" {{ $activeTrafficWorkStatus === 'DRAFT' ? 'selected' : '' }}>Draft</option>
-                                <option value="PROSES" {{ $activeTrafficWorkStatus === 'PROSES' ? 'selected' : '' }}>Di Proses</option>
-                                <option value="SELESAI" {{ $activeTrafficWorkStatus === 'SELESAI' ? 'selected' : '' }}>Selesai</option>
-                            </select>
-                        </th>
-                        <th class="p-2 min-w-[175px] space-y-1.5">
-                            <input type="text" name="filter_shipment" form="traffic-filter-form" value="{{ request('filter_shipment') }}" placeholder="Proyek / B/L / Kont..." aria-label="Filter No. Shipment atau B/L"
-                                   class="w-full h-8 px-2 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[11px] font-mono focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
-                            <select name="jenis" form="traffic-filter-form" aria-label="Filter Jenis Layanan" onchange="this.form.submit()"
-                                    class="w-full h-7 px-2 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[11px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
-                                <option value="">PIB &amp; PEB</option>
-                                <option value="IMPORT" {{ request('jenis') === 'IMPORT' ? 'selected' : '' }}>BC 2.0 PIB</option>
-                                <option value="EXPORT" {{ request('jenis') === 'EXPORT' ? 'selected' : '' }}>BC 3.0 PEB</option>
-                            </select>
-                        </th>
-                        <th class="p-2 min-w-[205px] space-y-1.5">
-                            <input type="text" name="filter_client" form="traffic-filter-form" value="{{ request('filter_client') }}" placeholder="Filter Importir / Alamat..." aria-label="Filter Importir atau Alamat"
-                                   class="w-full h-8 px-2 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[11px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
-                            <input type="text" name="filter_armada" form="traffic-filter-form" value="{{ request('filter_armada') }}" placeholder="Nopol / Trucking / Supir / HP..." aria-label="Filter Armada atau Supir"
-                                   class="w-full h-7 px-2 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[11px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
-                        </th>
-                        <th class="p-2 min-w-[200px] space-y-1.5">
-                            <input type="text" name="filter_vessel" form="traffic-filter-form" value="{{ request('filter_vessel') }}" placeholder="Kapal / Voy / Carrier / TPS..." aria-label="Filter Kapal, Carrier atau TPS"
-                                   class="w-full h-8 px-2 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[11px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
-                            <div class="grid grid-cols-2 gap-1">
-                                <input type="date" name="eta_from" form="traffic-filter-form" value="{{ request('eta_from') }}" title="ETA Dari" aria-label="ETA Dari"
-                                       class="w-full h-7 px-1.5 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[10.5px] font-mono focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
-                                <input type="date" name="eta_to" form="traffic-filter-form" value="{{ request('eta_to') }}" title="ETA Sampai" aria-label="ETA Sampai"
-                                       class="w-full h-7 px-1.5 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[10.5px] font-mono focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
-                            </div>
-                        </th>
-                        <th class="p-2 min-w-[165px] space-y-1.5">
-                            <select name="channel" form="traffic-filter-form" aria-label="Filter Jalur Pabean" onchange="this.form.submit()"
-                                    class="w-full h-8 px-2 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[11px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
-                                <option value="">Semua Jalur</option>
-                                <option value="HIJAU" {{ $activeChannel === 'HIJAU' ? 'selected' : '' }}>HIJAU (SPPB)</option>
-                                <option value="KUNING" {{ $activeChannel === 'KUNING' ? 'selected' : '' }}>KUNING (SPJK)</option>
-                                <option value="MERAH" {{ $activeChannel === 'MERAH' ? 'selected' : '' }}>MERAH (SPJM)</option>
-                                <option value="HOLD" {{ $activeChannel === 'HOLD' ? 'selected' : '' }}>HOLD / NOTUL</option>
-                            </select>
-                            <select name="filter_response" form="traffic-filter-form" aria-label="Filter Respon Bea Cukai & Foto" onchange="this.form.submit()"
-                                    class="w-full h-7 px-2 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[11px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
-                                <option value="">Semua Respon</option>
-                                <option value="SPJM" {{ strtoupper((string) request('filter_response')) === 'SPJM' ? 'selected' : '' }}>SPJM</option>
-                                <option value="SPPB" {{ strtoupper((string) request('filter_response')) === 'SPPB' ? 'selected' : '' }}>SPPB</option>
-                                <option value="NPD" {{ strtoupper((string) request('filter_response')) === 'NPD' ? 'selected' : '' }}>NPD</option>
-                                <option value="DNP" {{ strtoupper((string) request('filter_response')) === 'DNP' ? 'selected' : '' }}>DNP</option>
-                                <option value="NHI" {{ strtoupper((string) request('filter_response')) === 'NHI' ? 'selected' : '' }}>NHI</option>
-                                <option value="HAS_PHOTOS" {{ strtoupper((string) request('filter_response')) === 'HAS_PHOTOS' ? 'selected' : '' }}>Sudah Ada Foto</option>
-                                <option value="NO_PHOTOS" {{ strtoupper((string) request('filter_response')) === 'NO_PHOTOS' ? 'selected' : '' }}>Belum Ada Foto</option>
-                            </select>
-                        </th>
-                        <th class="p-2 min-w-[155px] space-y-1.5">
-                            <select name="filter_do_status" form="traffic-filter-form" aria-label="Filter Status Rilis DO" onchange="this.form.submit()"
-                                    class="w-full h-8 px-2 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[11px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
-                                <option value="">Semua Status DO</option>
-                                <option value="RELEASED" {{ strtoupper((string) request('filter_do_status')) === 'RELEASED' ? 'selected' : '' }}>DO Rilis</option>
-                                <option value="NOT_RELEASED" {{ strtoupper((string) request('filter_do_status')) === 'NOT_RELEASED' ? 'selected' : '' }}>DO Proses / Paralel</option>
-                            </select>
-                            <input type="text" name="filter_nomor_do" form="traffic-filter-form" value="{{ request('filter_nomor_do') }}" placeholder="Filter No. DO..." aria-label="Filter Nomor DO"
-                                   class="w-full h-7 px-2 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[11px] font-mono focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
-                        </th>
-                        <th class="p-2 min-w-[195px] space-y-1.5">
-                            <select name="stage" form="traffic-filter-form" aria-label="Filter Tahap Traffic" onchange="this.form.submit()"
-                                    class="w-full h-8 px-2 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[11px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
-                                <option value="">Semua Tahap</option>
-                                <option value="READY" {{ $activeStage === 'READY' ? 'selected' : '' }}>Siap / Proses Gate Out</option>
-                                <option value="GATE_OUT" {{ $activeStage === 'GATE_OUT' ? 'selected' : '' }}>Sudah Gate Out (Jalan)</option>
-                                <option value="DELIVERED" {{ $activeStage === 'DELIVERED' ? 'selected' : '' }}>Selesai POD (Terkirim)</option>
-                                <option value="SPJM" {{ $activeStage === 'SPJM' ? 'selected' : '' }}>SPJM / Jalur Merah</option>
-                            </select>
-                            <div class="grid grid-cols-2 gap-1">
-                                <input type="text" name="filter_sj" form="traffic-filter-form" value="{{ request('filter_sj') }}" placeholder="No. SJ..." aria-label="Filter Nomor Surat Jalan"
-                                       class="w-full h-7 px-2 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[11px] font-mono focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
-                                <select name="filter_expense_status" form="traffic-filter-form" aria-label="Filter Status Request Biaya" onchange="this.form.submit()"
-                                        class="w-full h-7 px-1.5 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[11px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
-                                    <option value="">Semua Biaya</option>
-                                    <option value="HAS_EXPENSE" {{ strtoupper((string) request('filter_expense_status')) === 'HAS_EXPENSE' ? 'selected' : '' }}>Ada Req Biaya</option>
-                                    <option value="NONE" {{ strtoupper((string) request('filter_expense_status')) === 'NONE' ? 'selected' : '' }}>Belum Ada</option>
-                                    <option value="PENDING" {{ strtoupper((string) request('filter_expense_status')) === 'PENDING' ? 'selected' : '' }}>PENDING</option>
-                                    <option value="APPROVED" {{ strtoupper((string) request('filter_expense_status')) === 'APPROVED' ? 'selected' : '' }}>APPROVED</option>
-                                    <option value="PAID" {{ strtoupper((string) request('filter_expense_status')) === 'PAID' ? 'selected' : '' }}>PAID</option>
-                                    <option value="REJECTED" {{ strtoupper((string) request('filter_expense_status')) === 'REJECTED' ? 'selected' : '' }}>REJECTED</option>
+                    <tr class="table-filter-row bg-slate-100/70 dark:bg-white/[0.02] border-t border-black/[0.05] dark:border-white/[0.06] text-[11px] font-normal align-top">
+                        <th class="p-2 min-w-[130px] align-top">
+                            <div class="flex flex-col gap-1.5 min-w-0">
+                                <select name="work_status" form="traffic-filter-form" aria-label="Filter Status Kerja Traffic" onchange="this.form.submit()"
+                                        class="block w-full min-w-0 h-8 px-2 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[11px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
+                                    <option value="">Semua Status</option>
+                                    <option value="DRAFT" {{ $activeTrafficWorkStatus === 'DRAFT' ? 'selected' : '' }}>Draft</option>
+                                    <option value="PROSES" {{ $activeTrafficWorkStatus === 'PROSES' ? 'selected' : '' }}>Di Proses</option>
+                                    <option value="SELESAI" {{ $activeTrafficWorkStatus === 'SELESAI' ? 'selected' : '' }}>Selesai</option>
                                 </select>
                             </div>
                         </th>
-                        <th class="p-2 text-right whitespace-nowrap">
-                            <div class="inline-flex items-center gap-1">
-                                <button type="submit" form="traffic-filter-form" class="h-8 px-2.5 rounded-lg bg-[#0284c7] hover:bg-[#0369a1] text-white text-[11px] font-semibold cursor-pointer">
+                        <th class="p-2 min-w-[190px] align-top">
+                            <div class="flex flex-col gap-1.5 min-w-0">
+                                <input type="text" name="filter_shipment" form="traffic-filter-form" value="{{ request('filter_shipment') }}" placeholder="Proyek / B/L / Kont..." aria-label="Filter No. Shipment atau B/L"
+                                       class="block w-full min-w-0 h-8 px-2 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[11px] font-mono focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
+                                <select name="jenis" form="traffic-filter-form" aria-label="Filter Jenis Layanan" onchange="this.form.submit()"
+                                        class="block w-full min-w-0 h-7 px-2 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[11px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
+                                    <option value="">PIB &amp; PEB</option>
+                                    <option value="IMPORT" {{ request('jenis') === 'IMPORT' ? 'selected' : '' }}>BC 2.0 PIB</option>
+                                    <option value="EXPORT" {{ request('jenis') === 'EXPORT' ? 'selected' : '' }}>BC 3.0 PEB</option>
+                                </select>
+                            </div>
+                        </th>
+                        <th class="p-2 min-w-[220px] align-top">
+                            <div class="flex flex-col gap-1.5 min-w-0">
+                                <input type="text" name="filter_client" form="traffic-filter-form" value="{{ request('filter_client') }}" placeholder="Filter Importir / Alamat..." aria-label="Filter Importir atau Alamat"
+                                       class="block w-full min-w-0 h-8 px-2 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[11px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
+                                <input type="text" name="filter_armada" form="traffic-filter-form" value="{{ request('filter_armada') }}" placeholder="Nopol / Trucking / Supir / HP..." aria-label="Filter Armada atau Supir"
+                                       class="block w-full min-w-0 h-7 px-2 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[11px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
+                            </div>
+                        </th>
+                        <th class="p-2 min-w-[255px] align-top">
+                            <div class="flex flex-col gap-1.5 min-w-0">
+                                <input type="text" name="filter_vessel" form="traffic-filter-form" value="{{ request('filter_vessel') }}" placeholder="Kapal / Voy / Carrier / TPS..." aria-label="Filter Kapal, Carrier atau TPS"
+                                       class="block w-full min-w-0 h-8 px-2 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[11px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
+                                <div class="grid grid-cols-2 gap-1.5 min-w-0">
+                                    <input type="date" name="eta_from" form="traffic-filter-form" value="{{ request('eta_from') }}" title="ETA Dari" aria-label="ETA Dari"
+                                           class="block w-full min-w-0 h-7 px-1.5 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[10.5px] font-mono focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
+                                    <input type="date" name="eta_to" form="traffic-filter-form" value="{{ request('eta_to') }}" title="ETA Sampai" aria-label="ETA Sampai"
+                                           class="block w-full min-w-0 h-7 px-1.5 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[10.5px] font-mono focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
+                                </div>
+                            </div>
+                        </th>
+                        <th class="p-2 min-w-[175px] align-top">
+                            <div class="flex flex-col gap-1.5 min-w-0">
+                                <select name="channel" form="traffic-filter-form" aria-label="Filter Jalur Pabean" onchange="this.form.submit()"
+                                        class="block w-full min-w-0 h-8 px-2 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[11px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
+                                    <option value="">Semua Jalur</option>
+                                    <option value="HIJAU" {{ $activeChannel === 'HIJAU' ? 'selected' : '' }}>HIJAU (SPPB)</option>
+                                    <option value="KUNING" {{ $activeChannel === 'KUNING' ? 'selected' : '' }}>KUNING (SPJK)</option>
+                                    <option value="MERAH" {{ $activeChannel === 'MERAH' ? 'selected' : '' }}>MERAH (SPJM)</option>
+                                    <option value="HOLD" {{ $activeChannel === 'HOLD' ? 'selected' : '' }}>HOLD / NOTUL</option>
+                                </select>
+                                <select name="filter_response" form="traffic-filter-form" aria-label="Filter Respon Bea Cukai & Foto" onchange="this.form.submit()"
+                                        class="block w-full min-w-0 h-7 px-2 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[11px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
+                                    <option value="">Semua Respon</option>
+                                    <option value="SPJM" {{ strtoupper((string) request('filter_response')) === 'SPJM' ? 'selected' : '' }}>SPJM</option>
+                                    <option value="SPPB" {{ strtoupper((string) request('filter_response')) === 'SPPB' ? 'selected' : '' }}>SPPB</option>
+                                    <option value="NPD" {{ strtoupper((string) request('filter_response')) === 'NPD' ? 'selected' : '' }}>NPD</option>
+                                    <option value="DNP" {{ strtoupper((string) request('filter_response')) === 'DNP' ? 'selected' : '' }}>DNP</option>
+                                    <option value="NHI" {{ strtoupper((string) request('filter_response')) === 'NHI' ? 'selected' : '' }}>NHI</option>
+                                    <option value="HAS_PHOTOS" {{ strtoupper((string) request('filter_response')) === 'HAS_PHOTOS' ? 'selected' : '' }}>Sudah Ada Foto</option>
+                                    <option value="NO_PHOTOS" {{ strtoupper((string) request('filter_response')) === 'NO_PHOTOS' ? 'selected' : '' }}>Belum Ada Foto</option>
+                                </select>
+                            </div>
+                        </th>
+                        <th class="p-2 min-w-[165px] align-top">
+                            <div class="flex flex-col gap-1.5 min-w-0">
+                                <select name="filter_do_status" form="traffic-filter-form" aria-label="Filter Status Rilis DO" onchange="this.form.submit()"
+                                        class="block w-full min-w-0 h-8 px-2 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[11px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
+                                    <option value="">Semua Status DO</option>
+                                    <option value="RELEASED" {{ strtoupper((string) request('filter_do_status')) === 'RELEASED' ? 'selected' : '' }}>DO Rilis</option>
+                                    <option value="NOT_RELEASED" {{ strtoupper((string) request('filter_do_status')) === 'NOT_RELEASED' ? 'selected' : '' }}>DO Proses / Paralel</option>
+                                </select>
+                                <input type="text" name="filter_nomor_do" form="traffic-filter-form" value="{{ request('filter_nomor_do') }}" placeholder="Filter No. DO..." aria-label="Filter Nomor DO"
+                                       class="block w-full min-w-0 h-7 px-2 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[11px] font-mono focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
+                            </div>
+                        </th>
+                        <th class="p-2 min-w-[215px] align-top">
+                            <div class="flex flex-col gap-1.5 min-w-0">
+                                <select name="stage" form="traffic-filter-form" aria-label="Filter Tahap Traffic" onchange="this.form.submit()"
+                                        class="block w-full min-w-0 h-8 px-2 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[11px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
+                                    <option value="">Semua Tahap</option>
+                                    <option value="READY" {{ $activeStage === 'READY' ? 'selected' : '' }}>Siap / Proses Gate Out</option>
+                                    <option value="GATE_OUT" {{ $activeStage === 'GATE_OUT' ? 'selected' : '' }}>Sudah Gate Out (Jalan)</option>
+                                    <option value="DELIVERED" {{ $activeStage === 'DELIVERED' ? 'selected' : '' }}>Selesai POD (Terkirim)</option>
+                                    <option value="SPJM" {{ $activeStage === 'SPJM' ? 'selected' : '' }}>SPJM / Jalur Merah</option>
+                                </select>
+                                <div class="grid grid-cols-2 gap-1.5 min-w-0">
+                                    <input type="text" name="filter_sj" form="traffic-filter-form" value="{{ request('filter_sj') }}" placeholder="No. SJ..." aria-label="Filter Nomor Surat Jalan"
+                                           class="block w-full min-w-0 h-7 px-2 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[11px] font-mono focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
+                                    <select name="filter_expense_status" form="traffic-filter-form" aria-label="Filter Status Request Biaya" onchange="this.form.submit()"
+                                            class="block w-full min-w-0 h-7 px-1.5 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[11px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
+                                        <option value="">Semua Biaya</option>
+                                        <option value="HAS_EXPENSE" {{ strtoupper((string) request('filter_expense_status')) === 'HAS_EXPENSE' ? 'selected' : '' }}>Ada Req Biaya</option>
+                                        <option value="NONE" {{ strtoupper((string) request('filter_expense_status')) === 'NONE' ? 'selected' : '' }}>Belum Ada</option>
+                                        <option value="PENDING" {{ strtoupper((string) request('filter_expense_status')) === 'PENDING' ? 'selected' : '' }}>PENDING</option>
+                                        <option value="APPROVED" {{ strtoupper((string) request('filter_expense_status')) === 'APPROVED' ? 'selected' : '' }}>APPROVED</option>
+                                        <option value="PAID" {{ strtoupper((string) request('filter_expense_status')) === 'PAID' ? 'selected' : '' }}>PAID</option>
+                                        <option value="REJECTED" {{ strtoupper((string) request('filter_expense_status')) === 'REJECTED' ? 'selected' : '' }}>REJECTED</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </th>
+                        <th class="p-2 min-w-[140px] text-right align-top">
+                            <div class="inline-flex items-center justify-end gap-1.5">
+                                <button type="submit" form="traffic-filter-form" class="h-8 px-3 rounded-lg bg-[#0284c7] hover:bg-[#0369a1] text-white text-[11px] font-semibold cursor-pointer whitespace-nowrap">
                                     Filter
                                 </button>
                                 @if($hasTrafficFilters)
-                                    <a href="{{ route('core.traffic.index') }}" class="inline-flex items-center justify-center h-8 px-2 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-600 dark:text-slate-300 text-[11px] font-medium hover:bg-slate-100">
+                                    <a href="{{ route('core.traffic.index') }}" class="inline-flex items-center justify-center h-8 px-2.5 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-600 dark:text-slate-300 text-[11px] font-medium hover:bg-slate-100 whitespace-nowrap">
                                         Reset
                                     </a>
                                 @endif

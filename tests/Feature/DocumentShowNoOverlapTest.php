@@ -164,6 +164,11 @@ class DocumentShowNoOverlapTest extends TestCase
             ->assertDontSee('Tambah Item Manual')
             ->assertSee(route('bc30.edit', $bc30->id))
             ->assertSee(route('bc30.show', $bc30->id))
-            ->assertSee('BC 3.0 (PEB)');
+            ->assertSee('BC 3.0 (PEB)')
+            // Menu /core/document dinonaktifkan dari sidebar (tetap bisa diakses langsung)
+            ->assertDontSee('title="Shipment Orders &amp; Customs Documentation"', false);
+
+        // Rute /core/document sendiri tidak dihapus dan tetap aktif saat diakses langsung
+        $this->actingAs($this->admin)->get(route('core.document.index'))->assertStatus(200);
     }
 }

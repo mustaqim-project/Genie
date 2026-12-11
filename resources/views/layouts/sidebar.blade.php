@@ -253,6 +253,8 @@
                 $isImportBatchActive = request()->routeIs('core.import.*');
                 $isCoreIndexActive = request()->routeIs('core.document.index') || (!$isBc20Active && !$isBc30Active && !$isImportBatchActive && request()->routeIs('core.document.*'));
             @endphp
+            {{-- Dinonaktifkan sementara dari sidebar (jangan dihapus — rute & fitur /core/document tetap aktif) --}}
+            @if(false)
             <a href="{{ route('core.document.index') }}"
                :class="sidebarCollapsed ? 'lg:w-10 lg:h-10 lg:mx-auto lg:px-0 lg:justify-center' : 'w-full px-2.5 py-2'"
                class="{{ $navLinkBase }} {{ $isCoreIndexActive ? $navLinkActive : $navLinkIdle }}"
@@ -260,6 +262,7 @@
                 <i data-lucide="files" class="w-4 h-4 flex-shrink-0 {{ $isCoreIndexActive ? 'text-white' : 'text-slate-400 dark:text-slate-500 group-hover:text-slate-900 dark:group-hover:text-white' }}"></i>
                 <span x-show="!sidebarCollapsed" class="truncate">Shipment Orders</span>
             </a>
+            @endif
             <a href="{{ route('bc20.index') }}"
                :class="sidebarCollapsed ? 'lg:w-10 lg:h-10 lg:mx-auto lg:px-0 lg:justify-center' : 'w-full px-2.5 py-2'"
                class="{{ $navLinkBase }} {{ $isBc20Active ? $navLinkActive : $navLinkIdle }}"

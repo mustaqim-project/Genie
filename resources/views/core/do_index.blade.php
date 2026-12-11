@@ -290,7 +290,7 @@
         </div>
 
         <div class="table-responsive overflow-x-auto flex-1">
-            <table class="w-full text-left text-[13px]">
+            <table class="w-full min-w-[1220px] text-left text-[13px]">
                 <thead class="text-[11px] font-semibold text-slate-600 dark:text-slate-300 bg-slate-50/80 dark:bg-white/[0.03] border-b border-black/[0.06] dark:border-white/[0.08]">
                     <tr>
                         <th scope="col" class="py-3 px-4 whitespace-nowrap">Status Kerja</th>
@@ -300,97 +300,107 @@
                         <th scope="col" class="py-3 px-4 whitespace-nowrap">Dokumen &amp; Pembayaran</th>
                         <th scope="col" class="py-3 px-4 text-right whitespace-nowrap">Aksi</th>
                     </tr>
-                    <tr class="bg-slate-100/70 dark:bg-white/[0.02] border-t border-black/[0.05] dark:border-white/[0.06] text-[11px] font-normal align-top">
-                        <th class="p-2 min-w-[125px]">
-                            <select name="work_status" form="do-filter-form" aria-label="Filter Status Kerja DO" onchange="this.form.submit()"
-                                    class="w-full h-8 px-2 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[11px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
-                                <option value="">Semua Status</option>
-                                <option value="DRAFT" {{ $activeDoWorkStatus === 'DRAFT' ? 'selected' : '' }}>Draft</option>
-                                <option value="PROSES" {{ $activeDoWorkStatus === 'PROSES' ? 'selected' : '' }}>Di Proses</option>
-                                <option value="SELESAI" {{ $activeDoWorkStatus === 'SELESAI' ? 'selected' : '' }}>Selesai</option>
-                            </select>
-                        </th>
-                        <th class="p-2 min-w-[205px] space-y-1.5">
-                            <input type="text" name="filter_project" form="do-filter-form" value="{{ request('filter_project') }}" placeholder="Filter Proyek / B/L / Kont..." aria-label="Filter No. Proyek atau B/L"
-                                   class="w-full h-8 px-2 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[11px] font-mono focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
-                            <div class="grid grid-cols-2 gap-1">
-                                <input type="text" name="filter_client" form="do-filter-form" value="{{ request('filter_client') }}" placeholder="Filter Klien..." aria-label="Filter Nama Klien"
-                                       class="w-full h-7 px-2 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[11px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
-                                <select name="jenis" form="do-filter-form" aria-label="Filter Jenis Layanan" onchange="this.form.submit()"
-                                        class="w-full h-7 px-1.5 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[11px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
-                                    <option value="">PIB &amp; PEB</option>
-                                    <option value="IMPORT" {{ request('jenis') === 'IMPORT' ? 'selected' : '' }}>BC 2.0 PIB</option>
-                                    <option value="EXPORT" {{ request('jenis') === 'EXPORT' ? 'selected' : '' }}>BC 3.0 PEB</option>
+                    <tr class="table-filter-row bg-slate-100/70 dark:bg-white/[0.02] border-t border-black/[0.05] dark:border-white/[0.06] text-[11px] font-normal align-top">
+                        <th class="p-2 min-w-[130px] align-top">
+                            <div class="flex flex-col gap-1.5 min-w-0">
+                                <select name="work_status" form="do-filter-form" aria-label="Filter Status Kerja DO" onchange="this.form.submit()"
+                                        class="block w-full min-w-0 h-8 px-2 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[11px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
+                                    <option value="">Semua Status</option>
+                                    <option value="DRAFT" {{ $activeDoWorkStatus === 'DRAFT' ? 'selected' : '' }}>Draft</option>
+                                    <option value="PROSES" {{ $activeDoWorkStatus === 'PROSES' ? 'selected' : '' }}>Di Proses</option>
+                                    <option value="SELESAI" {{ $activeDoWorkStatus === 'SELESAI' ? 'selected' : '' }}>Selesai</option>
                                 </select>
                             </div>
                         </th>
-                        <th class="p-2 min-w-[220px] space-y-1.5">
-                            <select name="vendor_id" form="do-filter-form" aria-label="Filter Maskapai Pelayaran" onchange="this.form.submit()"
-                                    class="w-full h-8 px-2 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[11px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
-                                <option value="">Semua Pelayaran</option>
-                                @foreach($vendors as $v)
-                                    <option value="{{ $v->id }}" {{ request('vendor_id') == $v->id ? 'selected' : '' }}>{{ $v->name }}</option>
-                                @endforeach
-                            </select>
-                            <input type="text" name="filter_vessel_email" form="do-filter-form" value="{{ request('filter_vessel_email') }}" placeholder="Kapal / Email Pelayaran..." aria-label="Filter Kapal atau Email Pelayaran"
-                                   class="w-full h-7 px-2 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[11px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
-                            <div class="grid grid-cols-2 gap-1">
-                                <input type="date" name="eta_from" form="do-filter-form" value="{{ request('eta_from') }}" title="ETA Dari" aria-label="ETA Dari"
-                                       class="w-full h-7 px-1.5 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[10.5px] font-mono focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
-                                <input type="date" name="eta_to" form="do-filter-form" value="{{ request('eta_to') }}" title="ETA Sampai" aria-label="ETA Sampai"
-                                       class="w-full h-7 px-1.5 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[10.5px] font-mono focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
+                        <th class="p-2 min-w-[230px] align-top">
+                            <div class="flex flex-col gap-1.5 min-w-0">
+                                <input type="text" name="filter_project" form="do-filter-form" value="{{ request('filter_project') }}" placeholder="Filter Proyek / B/L / Kont..." aria-label="Filter No. Proyek atau B/L"
+                                       class="block w-full min-w-0 h-8 px-2 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[11px] font-mono focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
+                                <div class="grid grid-cols-2 gap-1.5 min-w-0">
+                                    <input type="text" name="filter_client" form="do-filter-form" value="{{ request('filter_client') }}" placeholder="Filter Klien..." aria-label="Filter Nama Klien"
+                                           class="block w-full min-w-0 h-7 px-2 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[11px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
+                                    <select name="jenis" form="do-filter-form" aria-label="Filter Jenis Layanan" onchange="this.form.submit()"
+                                            class="block w-full min-w-0 h-7 px-1.5 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[11px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
+                                        <option value="">PIB &amp; PEB</option>
+                                        <option value="IMPORT" {{ request('jenis') === 'IMPORT' ? 'selected' : '' }}>BC 2.0 PIB</option>
+                                        <option value="EXPORT" {{ request('jenis') === 'EXPORT' ? 'selected' : '' }}>BC 3.0 PEB</option>
+                                    </select>
+                                </div>
                             </div>
                         </th>
-                        <th class="p-2 min-w-[210px] space-y-1.5">
-                            <select name="status_do" form="do-filter-form" aria-label="Filter Status DO" onchange="this.form.submit()"
-                                    class="w-full h-8 px-2 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[11px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
-                                <option value="">Semua Status DO</option>
-                                <option value="PENDING" {{ request('status_do') === 'PENDING' ? 'selected' : '' }}>Menunggu Request DO</option>
-                                <option value="REQUESTED" {{ request('status_do') === 'REQUESTED' ? 'selected' : '' }}>DO Processing / Email Terkirim</option>
-                                <option value="RELEASED" {{ request('status_do') === 'RELEASED' ? 'selected' : '' }}>DO Released</option>
-                                <option value="SPJM" {{ request('status_do') === 'SPJM' ? 'selected' : '' }}>Wajib SPJM / Jalur Merah</option>
-                            </select>
-                            <input type="text" name="filter_nomor_do" form="do-filter-form" value="{{ request('filter_nomor_do') }}" placeholder="Filter No. DO..." aria-label="Filter Nomor DO"
-                                   class="w-full h-7 px-2 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[11px] font-mono focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
-                            <select name="valid_do_status" form="do-filter-form" aria-label="Filter Masa Berlaku Valid DO" onchange="this.form.submit()"
-                                    class="w-full h-7 px-2 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[11px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
-                                <option value="">Semua Masa Berlaku DO</option>
-                                <option value="expiring" {{ request('valid_do_status') === 'expiring' ? 'selected' : '' }}>Alert (&le; 3 Hari / Expired)</option>
-                                <option value="expired" {{ request('valid_do_status') === 'expired' ? 'selected' : '' }}>Sudah Expired</option>
-                                <option value="missing_date" {{ request('valid_do_status') === 'missing_date' ? 'selected' : '' }}>Rilis Tanpa Tgl Valid</option>
-                            </select>
+                        <th class="p-2 min-w-[260px] align-top">
+                            <div class="flex flex-col gap-1.5 min-w-0">
+                                <select name="vendor_id" form="do-filter-form" aria-label="Filter Maskapai Pelayaran" onchange="this.form.submit()"
+                                        class="block w-full min-w-0 h-8 px-2 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[11px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
+                                    <option value="">Semua Pelayaran</option>
+                                    @foreach($vendors as $v)
+                                        <option value="{{ $v->id }}" {{ request('vendor_id') == $v->id ? 'selected' : '' }}>{{ $v->name }}</option>
+                                    @endforeach
+                                </select>
+                                <input type="text" name="filter_vessel_email" form="do-filter-form" value="{{ request('filter_vessel_email') }}" placeholder="Kapal / Email Pelayaran..." aria-label="Filter Kapal atau Email Pelayaran"
+                                       class="block w-full min-w-0 h-7 px-2 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[11px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
+                                <div class="grid grid-cols-2 gap-1.5 min-w-0">
+                                    <input type="date" name="eta_from" form="do-filter-form" value="{{ request('eta_from') }}" title="ETA Dari" aria-label="ETA Dari"
+                                           class="block w-full min-w-0 h-7 px-1.5 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[10.5px] font-mono focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
+                                    <input type="date" name="eta_to" form="do-filter-form" value="{{ request('eta_to') }}" title="ETA Sampai" aria-label="ETA Sampai"
+                                           class="block w-full min-w-0 h-7 px-1.5 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[10.5px] font-mono focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
+                                </div>
+                            </div>
                         </th>
-                        <th class="p-2 min-w-[200px] space-y-1.5">
-                            <select name="filter_do_docs" form="do-filter-form" aria-label="Filter Berkas DO" onchange="this.form.submit()"
-                                    class="w-full h-8 px-2 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[11px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
-                                <option value="">Semua Berkas DO</option>
-                                <option value="HAS_DOCS" {{ request('filter_do_docs') === 'HAS_DOCS' ? 'selected' : '' }}>Sudah Ada Berkas</option>
-                                <option value="NO_DOCS" {{ request('filter_do_docs') === 'NO_DOCS' ? 'selected' : '' }}>Belum Ada Berkas</option>
-                                <option value="INVOICE_DO" {{ request('filter_do_docs') === 'INVOICE_DO' ? 'selected' : '' }}>Invoice DO</option>
-                                <option value="VALID_DO" {{ request('filter_do_docs') === 'VALID_DO' ? 'selected' : '' }}>Valid DO Resmi</option>
-                                <option value="EXTENSION_INVOICE" {{ request('filter_do_docs') === 'EXTENSION_INVOICE' ? 'selected' : '' }}>Invoice Perpanjangan</option>
-                                <option value="EXTENSION_DO" {{ request('filter_do_docs') === 'EXTENSION_DO' ? 'selected' : '' }}>Valid DO Perpanjangan</option>
-                                <option value="OTHER" {{ request('filter_do_docs') === 'OTHER' ? 'selected' : '' }}>Dokumen Lainnya</option>
-                            </select>
-                            <select name="filter_payment_status" form="do-filter-form" aria-label="Filter Pembayaran DO" onchange="this.form.submit()"
-                                    class="w-full h-7 px-2 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[11px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
-                                <option value="">Semua Status Bayar</option>
-                                <option value="NONE" {{ request('filter_payment_status') === 'NONE' ? 'selected' : '' }}>Belum Ada Request</option>
-                                <option value="HAS_REQUEST" {{ request('filter_payment_status') === 'HAS_REQUEST' ? 'selected' : '' }}>Sudah Req Bayar</option>
-                                <option value="PENDING" {{ request('filter_payment_status') === 'PENDING' ? 'selected' : '' }}>Pending Finance</option>
-                                <option value="APPROVED" {{ request('filter_payment_status') === 'APPROVED' ? 'selected' : '' }}>Approved Finance</option>
-                                <option value="PAID" {{ request('filter_payment_status') === 'PAID' ? 'selected' : '' }}>Sudah Dibayar (PAID)</option>
-                                <option value="REJECTED" {{ request('filter_payment_status') === 'REJECTED' ? 'selected' : '' }}>Ditolak Finance</option>
-                                <option value="CLIENT_PAY" {{ request('filter_payment_status') === 'CLIENT_PAY' ? 'selected' : '' }}>Dibayar Customer</option>
-                            </select>
+                        <th class="p-2 min-w-[215px] align-top">
+                            <div class="flex flex-col gap-1.5 min-w-0">
+                                <select name="status_do" form="do-filter-form" aria-label="Filter Status DO" onchange="this.form.submit()"
+                                        class="block w-full min-w-0 h-8 px-2 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[11px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
+                                    <option value="">Semua Status DO</option>
+                                    <option value="PENDING" {{ request('status_do') === 'PENDING' ? 'selected' : '' }}>Menunggu Request DO</option>
+                                    <option value="REQUESTED" {{ request('status_do') === 'REQUESTED' ? 'selected' : '' }}>DO Processing / Email Terkirim</option>
+                                    <option value="RELEASED" {{ request('status_do') === 'RELEASED' ? 'selected' : '' }}>DO Released</option>
+                                    <option value="SPJM" {{ request('status_do') === 'SPJM' ? 'selected' : '' }}>Wajib SPJM / Jalur Merah</option>
+                                </select>
+                                <input type="text" name="filter_nomor_do" form="do-filter-form" value="{{ request('filter_nomor_do') }}" placeholder="Filter No. DO..." aria-label="Filter Nomor DO"
+                                       class="block w-full min-w-0 h-7 px-2 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[11px] font-mono focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
+                                <select name="valid_do_status" form="do-filter-form" aria-label="Filter Masa Berlaku Valid DO" onchange="this.form.submit()"
+                                        class="block w-full min-w-0 h-7 px-2 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[11px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
+                                    <option value="">Semua Masa Berlaku DO</option>
+                                    <option value="expiring" {{ request('valid_do_status') === 'expiring' ? 'selected' : '' }}>Alert (&le; 3 Hari / Expired)</option>
+                                    <option value="expired" {{ request('valid_do_status') === 'expired' ? 'selected' : '' }}>Sudah Expired</option>
+                                    <option value="missing_date" {{ request('valid_do_status') === 'missing_date' ? 'selected' : '' }}>Rilis Tanpa Tgl Valid</option>
+                                </select>
+                            </div>
                         </th>
-                        <th class="p-2 text-right whitespace-nowrap">
-                            <div class="inline-flex items-center gap-1">
-                                <button type="submit" form="do-filter-form" class="h-8 px-2.5 rounded-lg bg-[#0284c7] hover:bg-[#0369a1] text-white text-[11px] font-semibold cursor-pointer">
+                        <th class="p-2 min-w-[210px] align-top">
+                            <div class="flex flex-col gap-1.5 min-w-0">
+                                <select name="filter_do_docs" form="do-filter-form" aria-label="Filter Berkas DO" onchange="this.form.submit()"
+                                        class="block w-full min-w-0 h-8 px-2 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[11px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
+                                    <option value="">Semua Berkas DO</option>
+                                    <option value="HAS_DOCS" {{ request('filter_do_docs') === 'HAS_DOCS' ? 'selected' : '' }}>Sudah Ada Berkas</option>
+                                    <option value="NO_DOCS" {{ request('filter_do_docs') === 'NO_DOCS' ? 'selected' : '' }}>Belum Ada Berkas</option>
+                                    <option value="INVOICE_DO" {{ request('filter_do_docs') === 'INVOICE_DO' ? 'selected' : '' }}>Invoice DO</option>
+                                    <option value="VALID_DO" {{ request('filter_do_docs') === 'VALID_DO' ? 'selected' : '' }}>Valid DO Resmi</option>
+                                    <option value="EXTENSION_INVOICE" {{ request('filter_do_docs') === 'EXTENSION_INVOICE' ? 'selected' : '' }}>Invoice Perpanjangan</option>
+                                    <option value="EXTENSION_DO" {{ request('filter_do_docs') === 'EXTENSION_DO' ? 'selected' : '' }}>Valid DO Perpanjangan</option>
+                                    <option value="OTHER" {{ request('filter_do_docs') === 'OTHER' ? 'selected' : '' }}>Dokumen Lainnya</option>
+                                </select>
+                                <select name="filter_payment_status" form="do-filter-form" aria-label="Filter Pembayaran DO" onchange="this.form.submit()"
+                                        class="block w-full min-w-0 h-7 px-2 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[11px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
+                                    <option value="">Semua Status Bayar</option>
+                                    <option value="NONE" {{ request('filter_payment_status') === 'NONE' ? 'selected' : '' }}>Belum Ada Request</option>
+                                    <option value="HAS_REQUEST" {{ request('filter_payment_status') === 'HAS_REQUEST' ? 'selected' : '' }}>Sudah Req Bayar</option>
+                                    <option value="PENDING" {{ request('filter_payment_status') === 'PENDING' ? 'selected' : '' }}>Pending Finance</option>
+                                    <option value="APPROVED" {{ request('filter_payment_status') === 'APPROVED' ? 'selected' : '' }}>Approved Finance</option>
+                                    <option value="PAID" {{ request('filter_payment_status') === 'PAID' ? 'selected' : '' }}>Sudah Dibayar (PAID)</option>
+                                    <option value="REJECTED" {{ request('filter_payment_status') === 'REJECTED' ? 'selected' : '' }}>Ditolak Finance</option>
+                                    <option value="CLIENT_PAY" {{ request('filter_payment_status') === 'CLIENT_PAY' ? 'selected' : '' }}>Dibayar Customer</option>
+                                </select>
+                            </div>
+                        </th>
+                        <th class="p-2 min-w-[130px] text-right align-top">
+                            <div class="inline-flex items-center justify-end gap-1.5">
+                                <button type="submit" form="do-filter-form" class="h-8 px-3 rounded-lg bg-[#0284c7] hover:bg-[#0369a1] text-white text-[11px] font-semibold cursor-pointer whitespace-nowrap">
                                     Filter
                                 </button>
                                 @if($hasDoAnyFilter)
-                                    <a href="{{ route('core.do.index') }}" class="inline-flex items-center justify-center h-8 px-2 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-600 dark:text-slate-300 text-[11px] font-medium hover:bg-slate-100">
+                                    <a href="{{ route('core.do.index') }}" class="inline-flex items-center justify-center h-8 px-2.5 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-600 dark:text-slate-300 text-[11px] font-medium hover:bg-slate-100 whitespace-nowrap">
                                         Reset
                                     </a>
                                 @endif

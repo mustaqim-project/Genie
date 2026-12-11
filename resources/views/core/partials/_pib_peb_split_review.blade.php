@@ -462,19 +462,17 @@ window.pibPebReviewWorkspace = function () {
                 </div>
             </div>
 
-            <!-- Scrollable PDF Canvas with Left & Right Margin Gutters for ✓ / × Pills -->
-            <div class="flex-1 overflow-auto p-3 sm:p-5">
-                <div class="mx-auto px-[76px] w-fit min-w-[920px] max-w-full"
+            <!-- Scrollable PDF Canvas (Kontrol ✓ / × kini inline di tiap section & kolom Cek tabel) -->
+            <div class="flex-1 overflow-auto p-3 sm:p-4">
+                <div class="mx-auto w-full min-w-[780px] max-w-[960px]"
                      :style="'zoom: ' + (zoom / 100)">
-                    <div class="w-[780px] sm:w-[860px] mx-auto">
-                        @include('core.partials._pib_peb_pdf_sheet', [
-                            'shipment' => $shipment,
-                            'docKind' => $docKind,
-                            'taxes' => $taxes,
-                            'commentsBySlot' => $commentsBySlot,
-                            'previewData' => $structuredDraft['previewData'] ?? null,
-                        ])
-                    </div>
+                    @include('core.partials._pib_peb_pdf_sheet', [
+                        'shipment' => $shipment,
+                        'docKind' => $docKind,
+                        'taxes' => $taxes,
+                        'commentsBySlot' => $commentsBySlot,
+                        'previewData' => $structuredDraft['previewData'] ?? null,
+                    ])
                 </div>
             </div>
         </main>

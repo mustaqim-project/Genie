@@ -85,14 +85,7 @@
             <div id="pdf-sec-kantor_jenis"
                  @click="selectChecklist('kantor_jenis', 'header', 'right', '', 'Header, Skema & Kantor Pabean')"
                  :class="sectionHighlight('kantor_jenis')"
-                 class="relative transition-colors cursor-pointer space-y-2.5 rounded-xs">
-                @include('core.partials._pib_peb_margin_ctrl', [
-                    'key' => 'kantor_jenis',
-                    'label' => 'Header, Skema & Kantor Pabean',
-                    'section' => 'header',
-                    'side' => 'right',
-                    'margin' => 'right',
-                ])
+                 class="transition-colors cursor-pointer space-y-2.5 rounded-xs">
 
                 <div class="flex items-start justify-between border border-black p-2.5 bg-slate-50/70">
                     <div class="text-[10px] font-bold leading-tight">
@@ -119,9 +112,17 @@
                         Skema PIB Aktif:
                         <span class="font-normal text-sky-800">{{ $skemaSummary }}</span>
                     </div>
-                    @if($detectedSchemaLabel !== '')
-                        <div class="text-[9.5px] text-sky-700 font-medium">{{ $detectedSchemaLabel }}</div>
-                    @endif
+                    <div class="flex items-center gap-2 shrink-0">
+                        @if($detectedSchemaLabel !== '')
+                            <div class="text-[9.5px] text-sky-700 font-medium">{{ $detectedSchemaLabel }}</div>
+                        @endif
+                        @include('core.partials._pib_peb_margin_ctrl', [
+                            'key' => 'kantor_jenis',
+                            'label' => 'Header, Skema & Kantor Pabean',
+                            'section' => 'header',
+                            'side' => 'right',
+                        ])
+                    </div>
                 </div>
 
                 <!-- Baris Header Kantor & Jenis -->
@@ -157,16 +158,17 @@
                         @click="selectChecklist('pengirim', 'parties', 'left', '', '1. Pengirim & 2. Penjual')"
                         :class="sectionHighlight('pengirim')"
                         class="transition-colors cursor-pointer">
-                        <td style="width: 50%; padding: 0;">
-                            <div class="relative px-1.5 py-1 space-y-1">
-                                @include('core.partials._pib_peb_margin_ctrl', [
-                                    'key' => 'pengirim',
-                                    'label' => '1. Pengirim & 2. Penjual',
-                                    'section' => 'parties',
-                                    'side' => 'left',
-                                    'margin' => 'left',
-                                ])
-                                <div class="font-bold text-[10px]">1. PENGIRIM / SUPPLIER LUAR NEGERI</div>
+                        <td style="width: 50%;">
+                            <div class="space-y-1">
+                                <div class="flex items-center justify-between gap-2">
+                                    <div class="font-bold text-[10px]">1. PENGIRIM / SUPPLIER LUAR NEGERI</div>
+                                    @include('core.partials._pib_peb_margin_ctrl', [
+                                        'key' => 'pengirim',
+                                        'label' => '1. Pengirim & 2. Penjual',
+                                        'section' => 'parties',
+                                        'side' => 'left',
+                                    ])
+                                </div>
                                 <div class="grid grid-cols-12 gap-1.5">
                                     <div class="col-span-9">
                                         <span class="lbl">Nama Pengirim</span>
@@ -207,16 +209,17 @@
                         @click="selectChecklist('importir', 'parties', 'left', '', '3. Importir, 4. Pemilik & 5. PPJK')"
                         :class="sectionHighlight('importir')"
                         class="transition-colors cursor-pointer">
-                        <td style="padding: 0;">
-                            <div class="relative px-1.5 py-1 space-y-1">
-                                @include('core.partials._pib_peb_margin_ctrl', [
-                                    'key' => 'importir',
-                                    'label' => '3. Importir, 4. Pemilik & 5. PPJK',
-                                    'section' => 'parties',
-                                    'side' => 'left',
-                                    'margin' => 'left',
-                                ])
-                                <div class="font-bold text-[10px]">3. IMPORTIR</div>
+                        <td>
+                            <div class="space-y-1">
+                                <div class="flex items-center justify-between gap-2">
+                                    <div class="font-bold text-[10px]">3. IMPORTIR</div>
+                                    @include('core.partials._pib_peb_margin_ctrl', [
+                                        'key' => 'importir',
+                                        'label' => '3. Importir, 4. Pemilik & 5. PPJK',
+                                        'section' => 'parties',
+                                        'side' => 'left',
+                                    ])
+                                </div>
                                 <div class="grid grid-cols-2 gap-1.5">
                                     <div>
                                         <span class="lbl">NPWP / Identitas</span>
@@ -274,17 +277,20 @@
             <div id="pdf-sec-pengangkutan"
                  @click="selectChecklist('pengangkutan', 'transport', 'right', '', 'Pengangkutan, BC 1.1 & Pelabuhan')"
                  :class="sectionHighlight('pengangkutan')"
-                 class="relative transition-colors cursor-pointer">
-                @include('core.partials._pib_peb_margin_ctrl', [
-                    'key' => 'pengangkutan',
-                    'label' => 'Pengangkutan, BC 1.1 & Pelabuhan',
-                    'section' => 'transport',
-                    'side' => 'right',
-                    'margin' => 'right',
-                ])
+                 class="transition-colors cursor-pointer">
                 <table>
                     <tr>
-                        <td colspan="4" class="band">PENGANGKUTAN, MANIFEST BC 1.1 &amp; PELABUHAN</td>
+                        <td colspan="4" class="band">
+                            <div class="flex items-center justify-between gap-2">
+                                <span>PENGANGKUTAN, MANIFEST BC 1.1 &amp; PELABUHAN</span>
+                                @include('core.partials._pib_peb_margin_ctrl', [
+                                    'key' => 'pengangkutan',
+                                    'label' => 'Pengangkutan, BC 1.1 & Pelabuhan',
+                                    'section' => 'transport',
+                                    'side' => 'right',
+                                ])
+                            </div>
+                        </td>
                     </tr>
                     <tr>
                         <td style="width: 22%;">
@@ -348,17 +354,20 @@
                 <div id="pdf-sec-dokumen_pelengkap"
                      @click="selectChecklist('dokumen_pelengkap', 'transport', 'left', '', 'Dokumen Pelengkap Pabean')"
                      :class="sectionHighlight('dokumen_pelengkap')"
-                     class="xl:col-span-6 relative transition-colors cursor-pointer">
-                    @include('core.partials._pib_peb_margin_ctrl', [
-                        'key' => 'dokumen_pelengkap',
-                        'label' => 'Dokumen Pelengkap Pabean',
-                        'section' => 'transport',
-                        'side' => 'left',
-                        'margin' => 'left',
-                    ])
+                     class="xl:col-span-6 transition-colors cursor-pointer">
                     <table>
                         <tr>
-                            <td colspan="3" class="band">DOKUMEN PELENGKAP PABEAN (LEMBAR LANJUTAN)</td>
+                            <td colspan="3" class="band">
+                                <div class="flex items-center justify-between gap-2">
+                                    <span>DOKUMEN PELENGKAP PABEAN (LEMBAR LANJUTAN)</span>
+                                    @include('core.partials._pib_peb_margin_ctrl', [
+                                        'key' => 'dokumen_pelengkap',
+                                        'label' => 'Dokumen Pelengkap Pabean',
+                                        'section' => 'transport',
+                                        'side' => 'left',
+                                    ])
+                                </div>
+                            </td>
                         </tr>
                         <tr class="bg-slate-100 text-[9.5px]">
                             <th style="width: 18%;" class="text-center">Kode</th>
@@ -385,17 +394,20 @@
                 <div id="pdf-sec-nilai"
                      @click="selectChecklist('nilai', 'valuation', 'right', '', 'Nilai Pabean, Valuta & Berat')"
                      :class="sectionHighlight('nilai')"
-                     class="xl:col-span-6 relative transition-colors cursor-pointer">
-                    @include('core.partials._pib_peb_margin_ctrl', [
-                        'key' => 'nilai',
-                        'label' => 'Nilai Pabean, Valuta & Berat',
-                        'section' => 'valuation',
-                        'side' => 'right',
-                        'margin' => 'right',
-                    ])
+                     class="xl:col-span-6 transition-colors cursor-pointer">
                     <table>
                         <tr>
-                            <td colspan="4" class="band">DATA NILAI PABEAN, VALUTA &amp; BERAT</td>
+                            <td colspan="4" class="band">
+                                <div class="flex items-center justify-between gap-2">
+                                    <span>DATA NILAI PABEAN, VALUTA &amp; BERAT</span>
+                                    @include('core.partials._pib_peb_margin_ctrl', [
+                                        'key' => 'nilai',
+                                        'label' => 'Nilai Pabean, Valuta & Berat',
+                                        'section' => 'valuation',
+                                        'side' => 'right',
+                                    ])
+                                </div>
+                            </td>
                         </tr>
                         <tr>
                             <td style="width: 22%;">
@@ -462,19 +474,22 @@
             <div id="pdf-sec-kemasan_berat"
                  @click="selectChecklist('kemasan_berat', 'transport', 'left', '', 'Kemasan & Peti Kemas')"
                  :class="sectionHighlight('kemasan_berat')"
-                 class="relative transition-colors cursor-pointer">
-                @include('core.partials._pib_peb_margin_ctrl', [
-                    'key' => 'kemasan_berat',
-                    'label' => 'Kemasan & Peti Kemas',
-                    'section' => 'transport',
-                    'side' => 'left',
-                    'margin' => 'left',
-                ])
+                 class="transition-colors cursor-pointer">
                 <div class="grid grid-cols-1 xl:grid-cols-12 gap-2.5">
                     <div class="xl:col-span-6">
                         <table>
                             <tr>
-                                <td colspan="3" class="band">KEMASAN</td>
+                                <td colspan="3" class="band">
+                                    <div class="flex items-center justify-between gap-2">
+                                        <span>KEMASAN</span>
+                                        @include('core.partials._pib_peb_margin_ctrl', [
+                                            'key' => 'kemasan_berat',
+                                            'label' => 'Kemasan & Peti Kemas',
+                                            'section' => 'transport',
+                                            'side' => 'left',
+                                        ])
+                                    </div>
+                                </td>
                             </tr>
                             <tr class="bg-slate-100 text-[9.5px]">
                                 <th style="width: 24%;" class="text-right">Jumlah</th>
@@ -517,25 +532,26 @@
                 </div>
             </div>
 
-            <!-- RINCIAN BARANG IMPOR (12 KOLOM IDENTIK DENGAN /bc-20/{id}/edit) -->
+            <!-- RINCIAN BARANG IMPOR (12 KOLOM + KOLOM CEK INLINE) -->
             <div id="pdf-page-items-0">
                 <table>
                     <tr>
-                        <td colspan="12" class="band">RINCIAN BARANG IMPOR ({{ count($brgRows) }} POS)</td>
+                        <td colspan="13" class="band">RINCIAN BARANG IMPOR ({{ count($brgRows) }} POS)</td>
                     </tr>
                     <tr class="bg-slate-100 text-[9.5px]">
-                        <th style="width: 28px;" class="text-center">No</th>
-                        <th style="width: 78px;">Pos Tarif HS</th>
+                        <th style="width: 26px;" class="text-center">No</th>
+                        <th style="width: 74px;">Pos Tarif HS</th>
                         <th>32. Uraian Jenis Barang, Merek, Tipe</th>
-                        <th style="width: 145px;">33. Keterangan (Form E / Fasilitas)</th>
-                        <th style="width: 36px;" class="text-center">Asal</th>
-                        <th style="width: 50px;" class="text-right">Qty</th>
-                        <th style="width: 42px;" class="text-center">Sat</th>
-                        <th style="width: 58px;" class="text-right">Netto (Kg)</th>
-                        <th style="width: 72px;" class="text-right">CIF / FOB</th>
-                        <th style="width: 56px;" class="text-right">BM%</th>
-                        <th style="width: 56px;" class="text-right">PPN%</th>
-                        <th style="width: 56px;" class="text-right">PPh%</th>
+                        <th style="width: 135px;">33. Keterangan (Form E / Fasilitas)</th>
+                        <th style="width: 34px;" class="text-center">Asal</th>
+                        <th style="width: 48px;" class="text-right">Qty</th>
+                        <th style="width: 38px;" class="text-center">Sat</th>
+                        <th style="width: 54px;" class="text-right">Netto (Kg)</th>
+                        <th style="width: 68px;" class="text-right">CIF / FOB</th>
+                        <th style="width: 50px;" class="text-right">BM%</th>
+                        <th style="width: 50px;" class="text-right">PPN%</th>
+                        <th style="width: 50px;" class="text-right">PPh%</th>
+                        <th style="width: 60px;" class="text-center">Cek</th>
                     </tr>
                     @forelse($brgRows as $idx => $item)
                         @php
@@ -571,24 +587,23 @@
                                 <div>{{ $fmtDec($item['tarif_ppn'], 1) }}%</div>
                                 <div class="text-[8.5px] text-slate-500">{{ $item['fasilitas_ppn_label'] }}</div>
                             </td>
-                            <td class="font-mono text-right" style="padding: 0;">
-                                <div class="relative px-1.5 py-1">
-                                    @include('core.partials._pib_peb_margin_ctrl', [
-                                        'key' => $itemKey,
-                                        'label' => $itemTitle,
-                                        'section' => 'items',
-                                        'side' => 'right',
-                                        'itemId' => $item['shipment_item_id'],
-                                        'margin' => 'right',
-                                    ])
-                                    <div>{{ $fmtDec($item['tarif_pph'], 1) }}%</div>
-                                    <div class="text-[8.5px] text-slate-500">{{ $item['fasilitas_pph_label'] }}</div>
-                                </div>
+                            <td class="font-mono text-right">
+                                <div>{{ $fmtDec($item['tarif_pph'], 1) }}%</div>
+                                <div class="text-[8.5px] text-slate-500">{{ $item['fasilitas_pph_label'] }}</div>
+                            </td>
+                            <td class="text-center align-middle" style="padding: 3px 4px;">
+                                @include('core.partials._pib_peb_margin_ctrl', [
+                                    'key' => $itemKey,
+                                    'label' => $itemTitle,
+                                    'section' => 'items',
+                                    'side' => 'right',
+                                    'itemId' => $item['shipment_item_id'],
+                                ])
                             </td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="12" class="text-center text-slate-400 italic py-4">Data barang impor belum tersedia di sistem.</td>
+                            <td colspan="13" class="text-center text-slate-400 italic py-4">Data barang impor belum tersedia di sistem.</td>
                         </tr>
                     @endforelse
                 </table>
@@ -598,17 +613,20 @@
             <div id="pdf-sec-pungutan"
                  @click="selectChecklist('pungutan', 'summary', 'left', '', 'Data Pungutan (BM & PDRI)')"
                  :class="sectionHighlight('pungutan')"
-                 class="relative transition-colors cursor-pointer">
-                @include('core.partials._pib_peb_margin_ctrl', [
-                    'key' => 'pungutan',
-                    'label' => 'Data Pungutan (BM & PDRI)',
-                    'section' => 'summary',
-                    'side' => 'left',
-                    'margin' => 'left',
-                ])
+                 class="transition-colors cursor-pointer">
                 <table>
                     <tr>
-                        <td colspan="7" class="band">DATA PUNGUTAN IMPOR (37–44) — BM &amp; PDRI (RUPIAH)</td>
+                        <td colspan="7" class="band">
+                            <div class="flex items-center justify-between gap-2">
+                                <span>DATA PUNGUTAN IMPOR (37–44) — BM &amp; PDRI (RUPIAH)</span>
+                                @include('core.partials._pib_peb_margin_ctrl', [
+                                    'key' => 'pungutan',
+                                    'label' => 'Data Pungutan (BM & PDRI)',
+                                    'section' => 'summary',
+                                    'side' => 'left',
+                                ])
+                            </div>
+                        </td>
                     </tr>
                     <tr class="bg-slate-100 text-[9.5px]">
                         <th>Jenis Pungutan</th>
@@ -662,17 +680,20 @@
             <div id="pdf-sec-pernyataan"
                  @click="selectChecklist('pernyataan', 'summary', 'right', '', 'E. Pernyataan & Pengesahan')"
                  :class="sectionHighlight('pernyataan')"
-                 class="relative transition-colors cursor-pointer">
-                @include('core.partials._pib_peb_margin_ctrl', [
-                    'key' => 'pernyataan',
-                    'label' => 'E. Pernyataan & Pengesahan',
-                    'section' => 'summary',
-                    'side' => 'right',
-                    'margin' => 'right',
-                ])
+                 class="transition-colors cursor-pointer">
                 <table>
                     <tr>
-                        <td colspan="4" class="band">E. PERNYATAAN &amp; PENGESAHAN PEMBERITAHU</td>
+                        <td colspan="4" class="band">
+                            <div class="flex items-center justify-between gap-2">
+                                <span>E. PERNYATAAN &amp; PENGESAHAN PEMBERITAHU</span>
+                                @include('core.partials._pib_peb_margin_ctrl', [
+                                    'key' => 'pernyataan',
+                                    'label' => 'E. Pernyataan & Pengesahan',
+                                    'section' => 'summary',
+                                    'side' => 'right',
+                                ])
+                            </div>
+                        </td>
                     </tr>
                     <tr>
                         <td style="width: 25%;">
@@ -699,17 +720,18 @@
             <div id="pdf-sec-lampiran"
                  @click="selectChecklist('lampiran', 'summary', 'right', '', 'Daftar dokumen lampiran')"
                  :class="sectionHighlight('lampiran')"
-                 class="relative transition-colors cursor-pointer">
-                @include('core.partials._pib_peb_margin_ctrl', [
-                    'key' => 'lampiran',
-                    'label' => 'Daftar dokumen lampiran',
-                    'section' => 'summary',
-                    'side' => 'right',
-                    'margin' => 'right',
-                ])
-                <div class="flex justify-between items-center text-[10px] text-slate-500 border-t border-slate-200 pt-2">
+                 class="transition-colors cursor-pointer">
+                <div class="flex justify-between items-center gap-2 text-[10px] text-slate-500 border-t border-slate-200 pt-2">
                     <span>Total Dokumen Lampiran Tercatat: <strong>{{ count($dokRows) }} dokumen</strong></span>
-                    <span>BC 2.0 - CEISA 4.0 DJBC</span>
+                    <div class="flex items-center gap-2">
+                        <span>BC 2.0 - CEISA 4.0 DJBC</span>
+                        @include('core.partials._pib_peb_margin_ctrl', [
+                            'key' => 'lampiran',
+                            'label' => 'Daftar dokumen lampiran',
+                            'section' => 'summary',
+                            'side' => 'right',
+                        ])
+                    </div>
                 </div>
             </div>
         </div>
@@ -722,14 +744,7 @@
             <div id="pdf-sec-kantor_jenis"
                  @click="selectChecklist('kantor_jenis', 'header', 'right', '', 'Header, Skema & Jenis Ekspor')"
                  :class="sectionHighlight('kantor_jenis')"
-                 class="relative transition-colors cursor-pointer space-y-2.5 rounded-xs">
-                @include('core.partials._pib_peb_margin_ctrl', [
-                    'key' => 'kantor_jenis',
-                    'label' => 'Header, Skema & Jenis Ekspor',
-                    'section' => 'header',
-                    'side' => 'right',
-                    'margin' => 'right',
-                ])
+                 class="transition-colors cursor-pointer space-y-2.5 rounded-xs">
 
                 <div class="flex items-start justify-between border border-black p-2.5 bg-slate-50/70">
                     <div class="text-[10px] font-bold leading-tight">
@@ -756,9 +771,17 @@
                         Skema PEB Aktif:
                         <span class="font-normal text-sky-800">{{ $skemaSummary }}</span>
                     </div>
-                    @if($detectedSchemaLabel !== '')
-                        <div class="text-[9.5px] text-sky-700 font-medium">{{ $detectedSchemaLabel }}</div>
-                    @endif
+                    <div class="flex items-center gap-2 shrink-0">
+                        @if($detectedSchemaLabel !== '')
+                            <div class="text-[9.5px] text-sky-700 font-medium">{{ $detectedSchemaLabel }}</div>
+                        @endif
+                        @include('core.partials._pib_peb_margin_ctrl', [
+                            'key' => 'kantor_jenis',
+                            'label' => 'Header, Skema & Jenis Ekspor',
+                            'section' => 'header',
+                            'side' => 'right',
+                        ])
+                    </div>
                 </div>
 
                 <!-- Baris Header Kantor & Jenis Ekspor + 3 Flag -->
@@ -815,17 +838,18 @@
                     <td id="pdf-sec-eksportir"
                         @click="selectChecklist('eksportir', 'parties', 'left', '', '1. Eksportir & 3. Pemilik')"
                         :class="sectionHighlight('eksportir')"
-                        style="width: 50%; padding: 0;"
+                        style="width: 50%;"
                         class="transition-colors cursor-pointer">
-                        <div class="relative px-1.5 py-1 space-y-1">
-                            @include('core.partials._pib_peb_margin_ctrl', [
-                                'key' => 'eksportir',
-                                'label' => '1. Eksportir & 3. Pemilik',
-                                'section' => 'parties',
-                                'side' => 'left',
-                                'margin' => 'left',
-                            ])
-                            <div class="font-bold text-[10px]">1. EKSPORTIR</div>
+                        <div class="space-y-1">
+                            <div class="flex items-center justify-between gap-2">
+                                <div class="font-bold text-[10px]">1. EKSPORTIR</div>
+                                @include('core.partials._pib_peb_margin_ctrl', [
+                                    'key' => 'eksportir',
+                                    'label' => '1. Eksportir & 3. Pemilik',
+                                    'section' => 'parties',
+                                    'side' => 'left',
+                                ])
+                            </div>
                             <div class="grid grid-cols-2 gap-1.5">
                                 <div>
                                     <span class="lbl">NPWP / Identitas</span>
@@ -849,17 +873,18 @@
                     <td id="pdf-sec-pembeli"
                         @click="selectChecklist('pembeli', 'parties', 'right', '', '2. Penerima / Buyer & 4. PPJK')"
                         :class="sectionHighlight('pembeli')"
-                        style="width: 50%; padding: 0;"
+                        style="width: 50%;"
                         class="transition-colors cursor-pointer">
-                        <div class="relative px-1.5 py-1 space-y-1">
-                            @include('core.partials._pib_peb_margin_ctrl', [
-                                'key' => 'pembeli',
-                                'label' => '2. Penerima / Buyer & 4. PPJK',
-                                'section' => 'parties',
-                                'side' => 'right',
-                                'margin' => 'right',
-                            ])
-                            <div class="font-bold text-[10px]">2. PENERIMA / BUYER LUAR NEGERI</div>
+                        <div class="space-y-1">
+                            <div class="flex items-center justify-between gap-2">
+                                <div class="font-bold text-[10px]">2. PENERIMA / BUYER LUAR NEGERI</div>
+                                @include('core.partials._pib_peb_margin_ctrl', [
+                                    'key' => 'pembeli',
+                                    'label' => '2. Penerima / Buyer & 4. PPJK',
+                                    'section' => 'parties',
+                                    'side' => 'right',
+                                ])
+                            </div>
                             <div class="grid grid-cols-12 gap-1.5">
                                 <div class="col-span-9">
                                     <span class="lbl">Nama Buyer</span>
@@ -923,17 +948,20 @@
             <div id="pdf-sec-pengangkutan"
                  @click="selectChecklist('pengangkutan', 'transport', 'right', '', 'B. Pengangkutan, Pelabuhan & PKB')"
                  :class="sectionHighlight('pengangkutan')"
-                 class="relative transition-colors cursor-pointer">
-                @include('core.partials._pib_peb_margin_ctrl', [
-                    'key' => 'pengangkutan',
-                    'label' => 'B. Pengangkutan, Pelabuhan & PKB',
-                    'section' => 'transport',
-                    'side' => 'right',
-                    'margin' => 'right',
-                ])
+                 class="transition-colors cursor-pointer">
                 <table>
                     <tr>
-                        <td colspan="4" class="band">B. PENGANGKUTAN, PELABUHAN &amp; KESIAPAN BARANG (PKB)</td>
+                        <td colspan="4" class="band">
+                            <div class="flex items-center justify-between gap-2">
+                                <span>B. PENGANGKUTAN, PELABUHAN &amp; KESIAPAN BARANG (PKB)</span>
+                                @include('core.partials._pib_peb_margin_ctrl', [
+                                    'key' => 'pengangkutan',
+                                    'label' => 'B. Pengangkutan, Pelabuhan & PKB',
+                                    'section' => 'transport',
+                                    'side' => 'right',
+                                ])
+                            </div>
+                        </td>
                     </tr>
                     <tr>
                         <td style="width: 22%;">
@@ -997,17 +1025,20 @@
                 <div id="pdf-sec-dokumen_pelengkap"
                      @click="selectChecklist('dokumen_pelengkap', 'transport', 'left', '', 'C. Dokumen Pelengkap Ekspor')"
                      :class="sectionHighlight('dokumen_pelengkap')"
-                     class="xl:col-span-6 relative transition-colors cursor-pointer">
-                    @include('core.partials._pib_peb_margin_ctrl', [
-                        'key' => 'dokumen_pelengkap',
-                        'label' => 'C. Dokumen Pelengkap Ekspor',
-                        'section' => 'transport',
-                        'side' => 'left',
-                        'margin' => 'left',
-                    ])
+                     class="xl:col-span-6 transition-colors cursor-pointer">
                     <table>
                         <tr>
-                            <td colspan="3" class="band">C. DOKUMEN PELENGKAP EKSPOR</td>
+                            <td colspan="3" class="band">
+                                <div class="flex items-center justify-between gap-2">
+                                    <span>C. DOKUMEN PELENGKAP EKSPOR</span>
+                                    @include('core.partials._pib_peb_margin_ctrl', [
+                                        'key' => 'dokumen_pelengkap',
+                                        'label' => 'C. Dokumen Pelengkap Ekspor',
+                                        'section' => 'transport',
+                                        'side' => 'left',
+                                    ])
+                                </div>
+                            </td>
                         </tr>
                         <tr class="bg-slate-100 text-[9.5px]">
                             <th style="width: 18%;" class="text-center">Kode</th>
@@ -1034,17 +1065,20 @@
                 <div id="pdf-sec-nilai"
                      @click="selectChecklist('nilai', 'valuation', 'right', '', 'D. Transaksi Ekspor & Bank DHE')"
                      :class="sectionHighlight('nilai')"
-                     class="xl:col-span-6 relative transition-colors cursor-pointer">
-                    @include('core.partials._pib_peb_margin_ctrl', [
-                        'key' => 'nilai',
-                        'label' => 'D. Transaksi Ekspor & Bank DHE',
-                        'section' => 'valuation',
-                        'side' => 'right',
-                        'margin' => 'right',
-                    ])
+                     class="xl:col-span-6 transition-colors cursor-pointer">
                     <table>
                         <tr>
-                            <td colspan="4" class="band">D. DATA TRANSAKSI EKSPOR &amp; BANK DEVISA (DHE)</td>
+                            <td colspan="4" class="band">
+                                <div class="flex items-center justify-between gap-2">
+                                    <span>D. DATA TRANSAKSI EKSPOR &amp; BANK DEVISA (DHE)</span>
+                                    @include('core.partials._pib_peb_margin_ctrl', [
+                                        'key' => 'nilai',
+                                        'label' => 'D. Transaksi Ekspor & Bank DHE',
+                                        'section' => 'valuation',
+                                        'side' => 'right',
+                                    ])
+                                </div>
+                            </td>
                         </tr>
                         <tr>
                             <td style="width: 20%;">
@@ -1111,19 +1145,22 @@
             <div id="pdf-sec-kemasan_berat"
                  @click="selectChecklist('kemasan_berat', 'transport', 'left', '', 'Kemasan & Peti Kemas')"
                  :class="sectionHighlight('kemasan_berat')"
-                 class="relative transition-colors cursor-pointer">
-                @include('core.partials._pib_peb_margin_ctrl', [
-                    'key' => 'kemasan_berat',
-                    'label' => 'Kemasan & Peti Kemas',
-                    'section' => 'transport',
-                    'side' => 'left',
-                    'margin' => 'left',
-                ])
+                 class="transition-colors cursor-pointer">
                 <div class="grid grid-cols-1 xl:grid-cols-12 gap-2.5">
                     <div class="xl:col-span-6">
                         <table>
                             <tr>
-                                <td colspan="3" class="band">KEMASAN EKSPOR</td>
+                                <td colspan="3" class="band">
+                                    <div class="flex items-center justify-between gap-2">
+                                        <span>KEMASAN EKSPOR</span>
+                                        @include('core.partials._pib_peb_margin_ctrl', [
+                                            'key' => 'kemasan_berat',
+                                            'label' => 'Kemasan & Peti Kemas',
+                                            'section' => 'transport',
+                                            'side' => 'left',
+                                        ])
+                                    </div>
+                                </td>
                             </tr>
                             <tr class="bg-slate-100 text-[9.5px]">
                                 <th style="width: 24%;" class="text-right">Jumlah</th>
@@ -1166,21 +1203,22 @@
                 </div>
             </div>
 
-            <!-- E. RINCIAN BARANG EKSPOR (8 KOLOM IDENTIK DENGAN /bc-30/{id}/edit) -->
+            <!-- E. RINCIAN BARANG EKSPOR (8 KOLOM + KOLOM CEK INLINE) -->
             <div id="pdf-page-items-0">
                 <table>
                     <tr>
-                        <td colspan="8" class="band">E. RINCIAN BARANG EKSPOR ({{ count($brgRows) }} POS)</td>
+                        <td colspan="9" class="band">E. RINCIAN BARANG EKSPOR ({{ count($brgRows) }} POS)</td>
                     </tr>
                     <tr class="bg-slate-100 text-[9.5px]">
-                        <th style="width: 30px;" class="text-center">No</th>
-                        <th style="width: 88px;">Pos Tarif HS</th>
+                        <th style="width: 28px;" class="text-center">No</th>
+                        <th style="width: 84px;">Pos Tarif HS</th>
                         <th>Uraian Barang, Merek, Tipe</th>
-                        <th style="width: 60px;" class="text-right">Qty</th>
-                        <th style="width: 48px;" class="text-center">Sat</th>
-                        <th style="width: 68px;" class="text-right">Netto (Kg)</th>
-                        <th style="width: 86px;" class="text-right">Nilai FOB ({{ $trx['kode_valuta'] ?? 'USD' }})</th>
-                        <th style="width: 88px;" class="text-right">BK % / Lartas</th>
+                        <th style="width: 58px;" class="text-right">Qty</th>
+                        <th style="width: 44px;" class="text-center">Sat</th>
+                        <th style="width: 64px;" class="text-right">Netto (Kg)</th>
+                        <th style="width: 82px;" class="text-right">Nilai FOB ({{ $trx['kode_valuta'] ?? 'USD' }})</th>
+                        <th style="width: 82px;" class="text-right">BK % / Lartas</th>
+                        <th style="width: 60px;" class="text-center">Cek</th>
                     </tr>
                     @forelse($brgRows as $idx => $item)
                         @php
@@ -1206,29 +1244,28 @@
                             <td class="font-mono uppercase text-center">{{ $item['satuan'] }}</td>
                             <td class="font-mono text-right">{{ $fmtDec($item['netto'], 2) }}</td>
                             <td class="font-mono text-right font-semibold">{{ $fmtDec($item['fob'], 2) }}</td>
-                            <td class="font-mono text-right" style="padding: 0;">
-                                <div class="relative px-1.5 py-1">
-                                    @include('core.partials._pib_peb_margin_ctrl', [
-                                        'key' => $pebItemKey,
-                                        'label' => $pebItemTitle,
-                                        'section' => 'items',
-                                        'side' => 'right',
-                                        'itemId' => $item['shipment_item_id'],
-                                        'margin' => 'right',
-                                    ])
-                                    <div>BK {{ $fmtDec($item['tarif_bk'], 1) }}%</div>
-                                    @if((float) ($item['nilai_dana_sawit'] ?? 0) > 0)
-                                        <div class="text-[8.5px] text-slate-600">Sawit: {{ $fmtDec($item['nilai_dana_sawit'], 2) }}</div>
-                                    @endif
-                                    <div class="text-[8.5px] {{ ($item['pernyataan_lartas'] ?? 'T') === 'Y' ? 'text-amber-700 font-bold' : 'text-slate-500' }}">
-                                        {{ ($item['pernyataan_lartas'] ?? 'T') === 'Y' ? 'Wajib Lartas' : 'Non-Lartas' }}
-                                    </div>
+                            <td class="font-mono text-right">
+                                <div>BK {{ $fmtDec($item['tarif_bk'], 1) }}%</div>
+                                @if((float) ($item['nilai_dana_sawit'] ?? 0) > 0)
+                                    <div class="text-[8.5px] text-slate-600">Sawit: {{ $fmtDec($item['nilai_dana_sawit'], 2) }}</div>
+                                @endif
+                                <div class="text-[8.5px] {{ ($item['pernyataan_lartas'] ?? 'T') === 'Y' ? 'text-amber-700 font-bold' : 'text-slate-500' }}">
+                                    {{ ($item['pernyataan_lartas'] ?? 'T') === 'Y' ? 'Wajib Lartas' : 'Non-Lartas' }}
                                 </div>
+                            </td>
+                            <td class="text-center align-middle" style="padding: 3px 4px;">
+                                @include('core.partials._pib_peb_margin_ctrl', [
+                                    'key' => $pebItemKey,
+                                    'label' => $pebItemTitle,
+                                    'section' => 'items',
+                                    'side' => 'right',
+                                    'itemId' => $item['shipment_item_id'],
+                                ])
                             </td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="8" class="text-center text-slate-400 italic py-4">Belum ada rincian barang ekspor.</td>
+                            <td colspan="9" class="text-center text-slate-400 italic py-4">Belum ada rincian barang ekspor.</td>
                         </tr>
                     @endforelse
                 </table>
@@ -1238,17 +1275,20 @@
             <div id="pdf-sec-pungutan"
                  @click="selectChecklist('pungutan', 'summary', 'left', '', 'F. Pernyataan & Bea Keluar')"
                  :class="sectionHighlight('pungutan')"
-                 class="relative transition-colors cursor-pointer">
-                @include('core.partials._pib_peb_margin_ctrl', [
-                    'key' => 'pungutan',
-                    'label' => 'F. Pernyataan & Bea Keluar',
-                    'section' => 'summary',
-                    'side' => 'left',
-                    'margin' => 'left',
-                ])
+                 class="transition-colors cursor-pointer">
                 <table>
                     <tr>
-                        <td colspan="4" class="band">F. TANDA TANGAN &amp; PERNYATAAN EKSPORTIR</td>
+                        <td colspan="4" class="band">
+                            <div class="flex items-center justify-between gap-2">
+                                <span>F. TANDA TANGAN &amp; PERNYATAAN EKSPORTIR</span>
+                                @include('core.partials._pib_peb_margin_ctrl', [
+                                    'key' => 'pungutan',
+                                    'label' => 'F. Pernyataan & Bea Keluar',
+                                    'section' => 'summary',
+                                    'side' => 'left',
+                                ])
+                            </div>
+                        </td>
                     </tr>
                     <tr>
                         <td style="width: 25%;">
@@ -1288,17 +1328,18 @@
             <div id="pdf-sec-lampiran"
                  @click="selectChecklist('lampiran', 'summary', 'right', '', 'Daftar dokumen lampiran')"
                  :class="sectionHighlight('lampiran')"
-                 class="relative transition-colors cursor-pointer">
-                @include('core.partials._pib_peb_margin_ctrl', [
-                    'key' => 'lampiran',
-                    'label' => 'Daftar dokumen lampiran',
-                    'section' => 'summary',
-                    'side' => 'right',
-                    'margin' => 'right',
-                ])
-                <div class="flex justify-between items-center text-[10px] text-slate-500 border-t border-slate-200 pt-2">
+                 class="transition-colors cursor-pointer">
+                <div class="flex justify-between items-center gap-2 text-[10px] text-slate-500 border-t border-slate-200 pt-2">
                     <span>Total Dokumen Pelengkap Ekspor: <strong>{{ count($dokRows) }} dokumen</strong></span>
-                    <span>BC 3.0 - CEISA 4.0 DJBC</span>
+                    <div class="flex items-center gap-2">
+                        <span>BC 3.0 - CEISA 4.0 DJBC</span>
+                        @include('core.partials._pib_peb_margin_ctrl', [
+                            'key' => 'lampiran',
+                            'label' => 'Daftar dokumen lampiran',
+                            'section' => 'summary',
+                            'side' => 'right',
+                        ])
+                    </div>
                 </div>
             </div>
         </div>
