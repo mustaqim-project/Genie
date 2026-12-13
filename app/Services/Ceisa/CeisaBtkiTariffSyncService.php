@@ -687,7 +687,7 @@ class CeisaBtkiTariffSyncService
      * @param  array<int, string>  $hsCodesFilter
      * @return array<string, mixed>
      */
-    public function syncPendingFromCeisaApi(int $limit = 100, array $hsCodesFilter = [], bool $reverifyAll = false): array
+    public function syncPendingFromCeisaApi(int $limit = 100, array $hsCodesFilter = [], bool $reverifyAll = false, ?callable $onProgress = null): array
     {
         if ($this->client->isMockMode()) {
             return [
@@ -712,7 +712,18 @@ class CeisaBtkiTariffSyncService
                 ->merge(\App\Models\ImportItem::query()->whereNotNull('hs_code')->pluck('hs_code'))
                 ->merge(HsCode::query()->whereIn('id', \App\Models\ClientHsCode::query()->whereNotNull('hs_code_id')->pluck('hs_code_id'))->pluck('code'))
                 ->map(fn ($c) => preg_replace('/[^0-9]/', '', (string) $c))
-                ->filter(fn ($c) => strlen($c) >= 8);
+                ->filter(fn ($c) => strlen($c) >= 8)
+                ->unique();
+
+            if (!$reverifyAll && $usedInShipments->isNotEmpty()) {
+                $alreadySyncedSet = HsCode::query()
+                    ->whereIn('source', ['CEISA_OPENAPI', 'INSW_INTR_VERIFIED'])
+                    ->whereNotNull('duty_bm')
+                    ->pluck('code')
+                    ->map(fn ($c) => preg_replace('/[^0-9]/', '', (string) $c))
+                    ->flip();
+                $usedInShipments = $usedInShipments->reject(fn ($c) => $alreadySyncedSet->has($c));
+            }
 
             $query = HsCode::query();
             if ($reverifyAll) {
@@ -720,11 +731,9 @@ class CeisaBtkiTariffSyncService
                     ->orderBy('updated_at');
             } else {
                 $query->where(function ($q) {
-                    $q->whereNull('duty_bm')
-                        ->orWhere(function ($q2) {
-                            $q2->where('has_lartas', false)->whereNull('lartas_desc');
-                        });
-                });
+                    $q->whereIn('source', ['DJBC_BTKI_2022', 'DJBC_BTKI_2022_OFFICIAL'])
+                        ->orWhereNull('duty_bm');
+                })->orderBy('code');
             }
 
             $missingTariffCodes = $query
@@ -741,8 +750,9 @@ class CeisaBtkiTariffSyncService
         $lastError = null;
         $lastStatus = null;
         $abortedEarly = false;
+        $totalTargets = $targets->count();
 
-        foreach ($targets as $cleanHs) {
+        foreach ($targets as $idx => $cleanHs) {
             $res = $this->syncFromCeisaApiDetailed($cleanHs);
             if ($res['record']) {
                 $synced++;
@@ -752,8 +762,15 @@ class CeisaBtkiTariffSyncService
                 $lastStatus = $res['status_code'];
                 if ($res['config_error'] || in_array($lastStatus, [401, 403, 503], true)) {
                     $abortedEarly = true;
+                    if ($onProgress !== null) {
+                        $onProgress($idx + 1, $totalTargets, $cleanHs, $synced, $failed, $res);
+                    }
                     break;
                 }
+            }
+
+            if ($onProgress !== null) {
+                $onProgress($idx + 1, $totalTargets, $cleanHs, $synced, $failed, $res);
             }
         }
 

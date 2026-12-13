@@ -16,6 +16,7 @@ class SyncCeisaHsCodesCommand extends Command
                             {--source=btki : Sumber sinkronisasi (btki, api, all)}
                             {--force : Paksa menimpa data yang telah ada di database}
                             {--reverify : Verifikasi ulang seluruh HS Code termasuk yang sudah bertarif/terkurasi lama}
+                            {--all : Sinkronkan seluruh pos tarif tersisa tanpa batas --limit}
                             {--hs= : Kode HS spesifik untuk sinkronisasi via live API}
                             {--file= : Path file Excel/CSV/JSON INSW tarif HS Code (BM, PPN, PPh, Lartas)}
                             {--limit=100 : Batas maksimum Pos Tarif yang ditarik saat mode api}';
@@ -41,9 +42,12 @@ class SyncCeisaHsCodesCommand extends Command
         $source = strtolower($this->option('source'));
         $force = (bool) $this->option('force');
         $reverify = (bool) $this->option('reverify');
+        $syncAll = (bool) $this->option('all');
         $specificHs = $this->option('hs');
         $fileOption = $this->option('file');
-        $limit = max(1, (int) $this->option('limit'));
+        $limit = $syncAll
+            ? max(20000, \App\Models\HsCode::count())
+            : max(1, (int) $this->option('limit'));
 
         if ($fileOption) {
             if (!is_file($fileOption) || !is_readable($fileOption)) {
@@ -121,9 +125,20 @@ class SyncCeisaHsCodesCommand extends Command
         }
 
         if (in_array($source, ['api', 'all'], true)) {
-            $modeLabel = $reverify ? 'verifikasi ulang seluruh pos' : "maks. {$limit} pos";
+            $modeLabel = $syncAll
+                ? ($reverify ? 'verifikasi ulang SELURUH database' : 'seluruh pos tarif belum tersinkron')
+                : ($reverify ? "verifikasi ulang maks. {$limit} pos" : "maks. {$limit} pos");
             $this->info("Menarik tarif BM, PPN, dan PPh live dari CEISA 4.0 Open API ({$modeLabel})...");
-            $apiResult = $syncService->syncPendingFromCeisaApi($limit, [], $reverify);
+            $apiResult = $syncService->syncPendingFromCeisaApi(
+                $limit,
+                [],
+                $reverify,
+                function (int $done, int $total, string $hs, int $synced, int $failed): void {
+                    if ($done % 50 === 0 || $done === $total) {
+                        $this->line("  [{$done}/{$total}] berhasil: {$synced} | gagal: {$failed} | HS terakhir: {$hs}");
+                    }
+                }
+            );
             if ($apiResult['success']) {
                 $this->info("✓ {$apiResult['message']}");
             } else {
