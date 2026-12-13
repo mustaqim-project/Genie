@@ -291,7 +291,7 @@
                         <i data-lucide="receipt" class="w-3.5 h-3.5 shrink-0"></i>
                         <span>Dokumen &amp; Tagihan</span>
                         @if(($invoiceTotals['count'] ?? 0) > 0)
-                            <span class="px-1.5 py-0.2 rounded-full bg-slate-200 dark:bg-white/15 text-[11px] font-mono">{{ $invoiceTotals['count'] }}</span>
+                            <span class="px-1.5 py-0.5 rounded-full bg-slate-200 dark:bg-white/15 text-[11px] font-mono">{{ $invoiceTotals['count'] }}</span>
                         @endif
                     </button>
                 </div>
@@ -920,6 +920,7 @@
                     <template x-for="(p, pIdx) in galleryPhotos" :key="p.id">
                         <button type="button"
                                 @click="activePhotoIndex = pIdx"
+                                aria-label="Pilih foto dokumentasi"
                                 :class="activePhotoIndex === pIdx ? 'ring-2 ring-[#0284c7] opacity-100' : 'opacity-55 hover:opacity-90'"
                                 class="w-14 h-10 rounded-lg overflow-hidden shrink-0 border border-black/10 dark:border-white/15 cursor-pointer transition-all">
                             <img :src="p.url" :alt="p.caption" class="w-full h-full object-cover">

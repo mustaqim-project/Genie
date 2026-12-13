@@ -620,49 +620,49 @@
                 <h3 class="text-xs font-bold text-slate-800 dark:text-white tracking-normal mb-3">Endpoint & Kredensial Otentikasi CEISA 4.0</h3>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
                     <div>
-                        <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Base URL Gateway DJBC *</label>
-                        <input type="url" name="ceisa_base_url" value="{{ old('ceisa_base_url', $config['api']['base_url']) }}" required
+                        <label for="cfg_ceisa_base_url" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Base URL Gateway DJBC *</label>
+                        <input id="cfg_ceisa_base_url" type="url" name="ceisa_base_url" value="{{ old('ceisa_base_url', $config['api']['base_url']) }}" required
                                class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white font-mono">
                     </div>
                     <div>
-                        <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Auth Login URL DJBC *</label>
-                        <input type="url" name="ceisa_auth_url" value="{{ old('ceisa_auth_url', $config['api']['auth_url']) }}" required
+                        <label for="cfg_ceisa_auth_url" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Auth Login URL DJBC *</label>
+                        <input id="cfg_ceisa_auth_url" type="url" name="ceisa_auth_url" value="{{ old('ceisa_auth_url', $config['api']['auth_url']) }}" required
                                class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white font-mono">
                     </div>
                     <div>
-                        <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Refresh Token URL</label>
-                        <input type="url" name="ceisa_refresh_token_url" value="{{ old('ceisa_refresh_token_url', $config['api']['refresh_token_url']) }}"
+                        <label for="cfg_ceisa_refresh_token_url" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Refresh Token URL</label>
+                        <input id="cfg_ceisa_refresh_token_url" type="url" name="ceisa_refresh_token_url" value="{{ old('ceisa_refresh_token_url', $config['api']['refresh_token_url']) }}"
                                class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white font-mono">
                     </div>
                     <div>
-                        <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Username Akun Portal Pengguna Jasa *</label>
-                        <input type="text" name="ceisa_username" value="{{ old('ceisa_username', $config['api']['username']) }}" required
+                        <label for="cfg_ceisa_username" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Username Akun Portal Pengguna Jasa *</label>
+                        <input id="cfg_ceisa_username" type="text" name="ceisa_username" value="{{ old('ceisa_username', $config['api']['username']) }}" required
                                class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white font-mono">
                     </div>
                     <div>
-                        <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Password Akun (Kosongkan jika tidak diubah)</label>
-                        <input type="password" name="ceisa_password" placeholder="••••••••••••"
+                        <label for="cfg_ceisa_password" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Password Akun (Kosongkan jika tidak diubah)</label>
+                        <input id="cfg_ceisa_password" type="password" name="ceisa_password" placeholder="••••••••••••"
                                class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white font-mono">
                     </div>
                     <div>
-                        <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Header API Key (beacukai-api-key)</label>
-                        <input type="password" name="ceisa_api_key" value="" autocomplete="new-password"
+                        <label for="cfg_ceisa_api_key" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Header API Key (beacukai-api-key)</label>
+                        <input id="cfg_ceisa_api_key" type="password" name="ceisa_api_key" value="" autocomplete="new-password"
                                placeholder="{{ !empty($ceisaSecretStatus['api_key']) ? '•••••••• (Tersimpan - kosongkan jika tidak diubah)' : 'Masukkan API Key CEISA' }}"
                                class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white font-mono">
                     </div>
                     <div>
-                        <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Application ID DJBC</label>
-                        <input type="text" name="ceisa_application_id" value="{{ old('ceisa_application_id', $config['api']['application_id']) }}" placeholder="Contoh: CEISA40-AGUNGTRANS-01"
+                        <label for="cfg_ceisa_application_id" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Application ID DJBC</label>
+                        <input id="cfg_ceisa_application_id" type="text" name="ceisa_application_id" value="{{ old('ceisa_application_id', $config['api']['application_id']) }}" placeholder="Contoh: CEISA40-AGUNGTRANS-01"
                                class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white font-mono">
                     </div>
                     <div>
-                        <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Nomor WhatsApp Notifikasi Status Pabean</label>
-                        <input type="text" name="ceisa_whatsapp_no" value="{{ old('ceisa_whatsapp_no', $config['api']['whatsapp_no']) }}" placeholder="6281234567890"
+                        <label for="cfg_ceisa_whatsapp_no" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Nomor WhatsApp Notifikasi Status Pabean</label>
+                        <input id="cfg_ceisa_whatsapp_no" type="text" name="ceisa_whatsapp_no" value="{{ old('ceisa_whatsapp_no', $config['api']['whatsapp_no']) }}" placeholder="6281234567890"
                                class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white font-mono">
                     </div>
                     <div class="sm:col-span-2">
-                        <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Token Keamanan Webhook Callback (Opsional)</label>
-                        <input type="password" name="ceisa_webhook_secret" value="" autocomplete="new-password"
+                        <label for="cfg_ceisa_webhook_secret" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Token Keamanan Webhook Callback (Opsional)</label>
+                        <input id="cfg_ceisa_webhook_secret" type="password" name="ceisa_webhook_secret" value="" autocomplete="new-password"
                                placeholder="{{ !empty($ceisaSecretStatus['webhook_secret']) ? '•••••••• (Tersimpan - kosongkan jika tidak diubah)' : 'Isi secret key baru (dikirim CEISA via X-CEISA-Webhook-Secret / ?token=...)' }}"
                                class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white font-mono">
                     </div>
@@ -674,23 +674,23 @@
                 <h3 class="text-xs font-bold text-slate-800 dark:text-white tracking-normal mb-3">Profil Entitas Perusahaan Pengirim (PPJK / Importir)</h3>
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 text-xs">
                     <div>
-                        <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Nama Perusahaan *</label>
-                        <input type="text" name="company_name" value="{{ old('company_name', $config['company']['name']) }}" required
+                        <label for="cfg_company_name" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Nama Perusahaan *</label>
+                        <input id="cfg_company_name" type="text" name="company_name" value="{{ old('company_name', $config['company']['name']) }}" required
                                class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white">
                     </div>
                     <div>
-                        <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">NIB (Nomor Induk Berusaha) *</label>
-                        <input type="text" name="company_nib" value="{{ old('company_nib', $config['company']['nib']) }}" required
+                        <label for="cfg_company_nib" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">NIB (Nomor Induk Berusaha) *</label>
+                        <input id="cfg_company_nib" type="text" name="company_nib" value="{{ old('company_nib', $config['company']['nib']) }}" required
                                class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white font-mono">
                     </div>
                     <div>
-                        <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">NPWP 15/16 Digit *</label>
-                        <input type="text" name="company_npwp" value="{{ old('company_npwp', $config['company']['npwp']) }}" required
+                        <label for="cfg_company_npwp" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">NPWP 15/16 Digit *</label>
+                        <input id="cfg_company_npwp" type="text" name="company_npwp" value="{{ old('company_npwp', $config['company']['npwp']) }}" required
                                class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white font-mono">
                     </div>
                     <div>
-                        <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Kode Kantor Pabean Default *</label>
-                        <select name="company_kode_kantor" required class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white">
+                        <label for="cfg_company_kode_kantor" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Kode Kantor Pabean Default *</label>
+                        <select id="cfg_company_kode_kantor" name="company_kode_kantor" required class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white">
                             @foreach($kantorPabeanList ?? $config['kantor_pabean'] as $kode => $nama)
                                 <option value="{{ $kode }}" {{ $config['company']['default_kode_kantor'] === (string) $kode ? 'selected' : '' }}>
                                     {{ $kode }} - {{ $nama }}
@@ -699,13 +699,13 @@
                         </select>
                     </div>
                     <div>
-                        <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">ID Unik Perusahaan (6 Digit Nomor Aju) *</label>
-                        <input type="text" name="company_id_perusahaan" value="{{ old('company_id_perusahaan', $config['company']['id_perusahaan']) }}" maxlength="6" required
+                        <label for="cfg_company_id_perusahaan" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">ID Unik Perusahaan (6 Digit Nomor Aju) *</label>
+                        <input id="cfg_company_id_perusahaan" type="text" name="company_id_perusahaan" value="{{ old('company_id_perusahaan', $config['company']['id_perusahaan']) }}" maxlength="6" required
                                class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white font-mono">
                     </div>
                     <div>
-                        <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Alamat Kantor Domisili *</label>
-                        <input type="text" name="company_address" value="{{ old('company_address', $config['company']['address']) }}" required
+                        <label for="cfg_company_address" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Alamat Kantor Domisili *</label>
+                        <input id="cfg_company_address" type="text" name="company_address" value="{{ old('company_address', $config['company']['address']) }}" required
                                class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white">
                     </div>
                 </div>

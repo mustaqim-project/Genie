@@ -113,7 +113,7 @@
                 </button>
             @endif
             <x-action-menu label="Lainnya" size="md" :width="210">
-                <button type="button" @click="toggleAutoRefresh()" data-keep-menu-open class="action-menu-item justify-between">
+                <button type="button" @click="toggleAutoRefresh()" data-keep-menu-open aria-label="Toggle Live Refresh" class="action-menu-item justify-between">
                     <span class="inline-flex items-center gap-2">
                         <i data-lucide="zap" class="w-3.5 h-3.5 text-emerald-600 shrink-0" aria-hidden="true"></i>
                         <span x-text="autoRefresh ? 'Live (10s Aktif)' : 'Live Refresh'"></span>
@@ -302,6 +302,7 @@
                     <!-- Stack Trace Toggle Trigger -->
                     @if(!empty($log['stack']))
                         <button type="button" @click="toggleTrace('{{ $logKey }}')"
+                            aria-label="Lihat atau sembunyikan stack trace"
                             class="btn-apple-gray !h-8 !px-3 !text-[12px] cursor-pointer">
                             <i data-lucide="code" class="w-3.5 h-3.5" aria-hidden="true"></i>
                             <span x-text="openTraces['{{ $logKey }}'] ? 'Sembunyikan Trace' : 'Lihat Stack Trace'"></span>
@@ -402,8 +403,9 @@
                             </div>
                         </div>
                         <button type="button" @click="showClearModal = false"
+                            aria-label="Tutup modal"
                             class="w-8 h-8 rounded-full bg-black/[0.05] dark:bg-white/[0.08] text-black/50 dark:text-white/50 hover:text-black dark:hover:text-white flex items-center justify-center active:scale-95 transition-all cursor-pointer">
-                            <i data-lucide="x" class="w-4 h-4" stroke-width="2"></i>
+                            <i data-lucide="x" class="w-4 h-4" stroke-width="2" aria-hidden="true"></i>
                         </button>
                     </div>
 

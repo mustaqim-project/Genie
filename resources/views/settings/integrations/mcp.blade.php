@@ -371,7 +371,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                 class="min-h-[44px] sm:min-h-[36px] px-4 py-2 rounded-xl transition-colors flex items-center gap-2 shrink-0 cursor-pointer">
             <i data-lucide="zap" class="w-3.5 h-3.5" aria-hidden="true"></i>
             <span>Uji Cepat Deteksi HS &amp; Packing List</span>
-            <span class="px-1.5 py-0.2 rounded-full text-[11px] bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400 font-bold">Live</span>
+            <span class="px-1.5 py-0.5 rounded-full text-[11px] bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400 font-bold">Live</span>
         </button>
 
         <button type="button" 
@@ -380,7 +380,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                 class="min-h-[44px] sm:min-h-[36px] px-4 py-2 rounded-xl transition-colors flex items-center gap-2 shrink-0 cursor-pointer">
             <i data-lucide="key" class="w-3.5 h-3.5" aria-hidden="true"></i>
             <span>Kunci Akses AI (MCP Tokens)</span>
-            <span class="px-1.5 py-0.2 rounded-full text-[11px] bg-[#0284c7]/10 text-[#0284c7] font-bold tabular-nums">{{ $activeTokensCount }}</span>
+            <span class="px-1.5 py-0.5 rounded-full text-[11px] bg-[#0284c7]/10 text-[#0284c7] font-bold tabular-nums">{{ $activeTokensCount }}</span>
         </button>
 
         <button type="button" 
@@ -833,7 +833,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                     :class="activeProvider === 'chatgpt' ? 'border-[#0284c7] text-[#0284c7] font-bold' : 'border-transparent text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'"
                     class="px-3 py-2 text-xs border-b-2 font-medium cursor-pointer flex items-center gap-1.5">
                 <span>ChatGPT / Remote Connector</span>
-                <span class="px-1.5 py-0.2 rounded text-[11px] bg-[#0284c7]/15 text-[#0284c7] font-bold">Streamable HTTP</span>
+                <span class="px-1.5 py-0.5 rounded text-[11px] bg-[#0284c7]/15 text-[#0284c7] font-bold">Streamable HTTP</span>
             </button>
             <button type="button" 
                     @click="activeProvider = 'claude'" 
@@ -870,7 +870,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                     :class="activeProvider === 'stdio' ? 'border-[#0284c7] text-[#0284c7] font-bold' : 'border-transparent text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'"
                     class="px-3 py-2 text-xs border-b-2 font-medium cursor-pointer flex items-center gap-1.5">
                 <span>STDIO Local (CLI)</span>
-                <span class="px-1.5 py-0.2 rounded text-[11px] bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 font-bold">Baru</span>
+                <span class="px-1.5 py-0.5 rounded text-[11px] bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 font-bold">Baru</span>
             </button>
         </div>
 
@@ -1177,9 +1177,9 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                 <!-- Hak Akses & Matriks Izin Granular (RBAC Selector) -->
                 <div>
                     <div class="flex items-center justify-between mb-1.5">
-                        <label class="block text-xs font-bold text-slate-800 dark:text-white">
+                        <span id="mcp_scope_matrix_label" class="block text-xs font-bold text-slate-800 dark:text-white">
                             Matriks Hak Akses & Otoritas MCP (Granular RBAC)
-                        </label>
+                        </span>
                         <span class="text-[11px] text-slate-500 dark:text-slate-400 font-mono" x-text="selectedScopes.includes('*') ? 'Semua Hak Akses (Administrator)' : selectedScopes.length + ' Izin Dipilih'"></span>
                     </div>
 
@@ -1212,7 +1212,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                     </div>
 
                     <!-- Daftar Checkbox Granular -->
-                    <div class="p-4 bg-black/[0.02] dark:bg-white/[0.03] rounded-2xl border border-black/[0.06] dark:border-white/[0.06] space-y-3.5 max-h-64 overflow-y-auto">
+                    <div role="group" aria-labelledby="mcp_scope_matrix_label" class="p-4 bg-black/[0.02] dark:bg-white/[0.03] rounded-2xl border border-black/[0.06] dark:border-white/[0.06] space-y-3.5 max-h-64 overflow-y-auto">
                         <!-- Akses Penuh Wildcard -->
                         <div class="pb-2.5 border-b border-black/[0.06] dark:border-white/[0.06]">
                             <label class="flex items-center gap-2.5 text-xs font-bold text-slate-900 dark:text-white cursor-pointer">

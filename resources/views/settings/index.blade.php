@@ -3,7 +3,7 @@
 @section('title', 'System Settings & User Management')
 
 @section('content')
-<div class="w-full px-4 sm:px-6 lg:px-8 space-y-6 pt-4 pb-28 lg:pb-12" x-data="{ activeTab: '{{ request('tab', 'users') }}', showAddUserModal: false, showAddSocialModal: false, resetPasswordModal: false, selectedUserId: null, selectedUserName: '' }">
+<div class="w-full px-4 sm:px-6 lg:px-8 space-y-6 pt-4 pb-28 lg:pb-12" x-data="{ activeTab: '{{ request('tab', 'users') }}', showAddUserModal: false, showAddSocialModal: false }">
     <!-- Header -->
     <x-module-header
         title="Pengaturan Sistem &amp; Pengguna"
@@ -123,7 +123,7 @@
                                             <div class="font-bold text-slate-900 dark:text-white flex items-center space-x-1.5">
                                                 <span>{{ $u->name }}</span>
                                                 @if($u->id === auth()->id())
-                                                    <span class="px-1.5 py-0.2 rounded text-[11px] font-bold bg-sky-100 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300">Anda</span>
+                                                    <span class="px-1.5 py-0.5 rounded text-[11px] font-bold bg-sky-100 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300">Anda</span>
                                                 @endif
                                             </div>
                                             <div class="text-[11px] text-slate-500 dark:text-slate-400 font-mono">{{ $u->email }}</div>
@@ -1376,12 +1376,12 @@
                     </div>
                 </div>
 
-                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-x-8 gap-y-6">
                     @foreach($momAccountsList as $accIdx => $accCard)
                         @php
                             $cCode = $accCard['code'];
                         @endphp
-                        <div class="p-5 rounded-2xl bg-slate-50/70 dark:bg-[#252528] border border-slate-200/80 dark:border-white/10 space-y-3.5"
+                        <div class="pt-5 border-t border-black/[0.06] dark:border-white/[0.08] space-y-3.5"
                              x-data="{
                                 showSmtp: {{ $accCard['is_custom_smtp'] ? 'true' : 'false' }},
                                 showPass: false,
@@ -1445,7 +1445,7 @@
                                     </div>
                                 </div>
                                 <div class="flex items-center gap-1.5 shrink-0">
-                                    <span class="px-2 py-0.5 rounded-full text-[11px] font-bold font-mono bg-white dark:bg-[#1C1C1E] border border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300">
+                                    <span class="px-2 py-0.5 rounded-full text-[11px] font-bold font-mono bg-slate-100 dark:bg-[#2C2C2E] text-slate-700 dark:text-slate-300">
                                         {{ strtoupper($cCode) }}
                                     </span>
                                     <span class="px-2 py-0.5 rounded-full text-[11px] font-bold {{ $accCard['is_active'] ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : 'bg-slate-200 text-slate-600' }}">
@@ -1459,35 +1459,35 @@
 
                             <div class="space-y-2.5 text-xs">
                                 <div>
-                                    <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Email Pengirim Resmi (From Address)</label>
-                                    <input type="email" name="email_accounts[{{ $cCode }}][from_address]" x-model="fromEmail"
+                                    <label for="div_from_address_{{ $loop->index }}" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Email Pengirim Resmi (From Address)</label>
+                                    <input id="div_from_address_{{ $loop->index }}" type="email" name="email_accounts[{{ $cCode }}][from_address]" x-model="fromEmail"
                                            value="{{ $accCard['from_address'] }}"
                                            placeholder="{{ $cCode }}@agungtranssolusindo.com"
-                                           class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#1C1C1E] dark:text-white font-mono text-xs focus:ring-2 focus:ring-[#0284c7] focus:outline-none">
+                                           class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono text-xs focus:ring-2 focus:ring-[#0284c7] focus:outline-none">
                                 </div>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                     <div>
-                                        <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Nama Pengirim (From Name)</label>
-                                        <input type="text" name="email_accounts[{{ $cCode }}][from_name]" x-model="fromName"
+                                        <label for="div_from_name_{{ $loop->index }}" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Nama Pengirim (From Name)</label>
+                                        <input id="div_from_name_{{ $loop->index }}" type="text" name="email_accounts[{{ $cCode }}][from_name]" x-model="fromName"
                                                value="{{ $accCard['from_name'] }}"
-                                               class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#1C1C1E] dark:text-white text-xs focus:ring-2 focus:ring-[#0284c7] focus:outline-none">
+                                               class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white text-xs focus:ring-2 focus:ring-[#0284c7] focus:outline-none">
                                     </div>
                                     <div>
-                                        <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Reply-To Address</label>
-                                        <input type="email" name="email_accounts[{{ $cCode }}][reply_to]"
+                                        <label for="div_reply_to_{{ $loop->index }}" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Reply-To Address</label>
+                                        <input id="div_reply_to_{{ $loop->index }}" type="email" name="email_accounts[{{ $cCode }}][reply_to]"
                                                value="{{ $accCard['reply_to'] }}"
-                                               class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#1C1C1E] dark:text-white font-mono text-xs focus:ring-2 focus:ring-[#0284c7] focus:outline-none">
+                                               class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono text-xs focus:ring-2 focus:ring-[#0284c7] focus:outline-none">
                                     </div>
                                 </div>
                                 <div>
-                                    <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Template Subjek Email</label>
-                                    <input type="text" name="email_accounts[{{ $cCode }}][subject]"
+                                    <label for="div_subject_{{ $loop->index }}" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Template Subjek Email</label>
+                                    <input id="div_subject_{{ $loop->index }}" type="text" name="email_accounts[{{ $cCode }}][subject]"
                                            value="{{ $accCard['subject'] }}"
-                                           class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#1C1C1E] dark:text-white text-xs focus:ring-2 focus:ring-[#0284c7] focus:outline-none">
+                                           class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white text-xs focus:ring-2 focus:ring-[#0284c7] focus:outline-none">
                                 </div>
 
                                 <!-- Dedicated SMTP Server -->
-                                <div class="pt-3 border-t border-slate-200/80 dark:border-white/10">
+                                <div class="pt-3 border-t border-black/[0.05] dark:border-white/[0.08]">
                                     <div class="flex items-center justify-between">
                                         <label class="flex items-center gap-2 cursor-pointer select-none">
                                             <input type="checkbox" name="email_accounts[{{ $cCode }}][smtp_custom]" value="1" x-model="showSmtp" class="w-4 h-4 rounded text-[#0284c7] focus:ring-[#0284c7] border-slate-300">
@@ -1496,21 +1496,21 @@
                                         <span class="text-[11px] font-semibold" :class="showSmtp ? 'text-[#0284c7] dark:text-sky-400' : 'text-slate-400'" x-text="showSmtp ? 'Dedicated SMTP Aktif' : 'Default .env'"></span>
                                     </div>
 
-                                    <div x-show="showSmtp" x-transition class="mt-3 space-y-2.5 p-3.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08]">
+                                    <div x-show="showSmtp" x-transition class="mt-3 pt-2.5 pl-3.5 border-l-2 border-[#0284c7]/30 space-y-2.5">
                                         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
                                             <div class="sm:col-span-2">
-                                                <label class="block font-semibold text-slate-700 dark:text-slate-300 text-[11px] mb-1">SMTP Host</label>
-                                                <input type="text" name="email_accounts[{{ $cCode }}][smtp_host]" x-model="host"
+                                                <label for="div_smtp_host_{{ $loop->index }}" class="block font-semibold text-slate-700 dark:text-slate-300 text-[11px] mb-1">SMTP Host</label>
+                                                <input id="div_smtp_host_{{ $loop->index }}" type="text" name="email_accounts[{{ $cCode }}][smtp_host]" x-model="host"
                                                        placeholder="smtp.domain.co.id"
                                                        class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono text-[11px] focus:ring-2 focus:ring-[#0284c7] focus:outline-none">
                                             </div>
                                             <div>
-                                                <label class="block font-semibold text-slate-700 dark:text-slate-300 text-[11px] mb-1">Port &amp; Enkripsi</label>
+                                                <label for="div_smtp_port_{{ $loop->index }}" class="block font-semibold text-slate-700 dark:text-slate-300 text-[11px] mb-1">Port &amp; Enkripsi</label>
                                                 <div class="flex gap-1.5">
-                                                    <input type="number" step="any" name="email_accounts[{{ $cCode }}][smtp_port]" x-model="port"
+                                                    <input id="div_smtp_port_{{ $loop->index }}" type="number" step="any" name="email_accounts[{{ $cCode }}][smtp_port]" x-model="port"
                                                            placeholder="587"
                                                            class="w-16 px-2 py-1.5 rounded-lg border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono text-[11px] focus:ring-2 focus:ring-[#0284c7] focus:outline-none">
-                                                    <select name="email_accounts[{{ $cCode }}][smtp_encryption]" x-model="enc" class="flex-1 px-1.5 py-1.5 rounded-lg border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono text-[11px] focus:ring-2 focus:ring-[#0284c7] focus:outline-none">
+                                                    <select name="email_accounts[{{ $cCode }}][smtp_encryption]" x-model="enc" aria-label="Enkripsi SMTP {{ strtoupper($cCode) }}" class="flex-1 px-1.5 py-1.5 rounded-lg border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono text-[11px] focus:ring-2 focus:ring-[#0284c7] focus:outline-none">
                                                         <option value="tls">TLS</option>
                                                         <option value="ssl">SSL</option>
                                                         <option value="none">None</option>
@@ -1520,19 +1520,19 @@
                                         </div>
                                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                             <div>
-                                                <label class="block font-semibold text-slate-700 dark:text-slate-300 text-[11px] mb-1">SMTP Username / Email Akun</label>
-                                                <input type="text" name="email_accounts[{{ $cCode }}][smtp_username]" x-model="user"
+                                                <label for="div_smtp_username_{{ $loop->index }}" class="block font-semibold text-slate-700 dark:text-slate-300 text-[11px] mb-1">SMTP Username / Email Akun</label>
+                                                <input id="div_smtp_username_{{ $loop->index }}" type="text" name="email_accounts[{{ $cCode }}][smtp_username]" x-model="user"
                                                        placeholder="{{ $accCard['from_address'] }}"
                                                        class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono text-[11px] focus:ring-2 focus:ring-[#0284c7] focus:outline-none">
                                             </div>
                                             <div>
-                                                <label class="block font-semibold text-slate-700 dark:text-slate-300 text-[11px] mb-1">SMTP Password / App Password</label>
+                                                <label for="div_smtp_password_{{ $loop->index }}" class="block font-semibold text-slate-700 dark:text-slate-300 text-[11px] mb-1">SMTP Password / App Password</label>
                                                 <div class="relative">
-                                                    <input :type="showPass ? 'text' : 'password'" name="email_accounts[{{ $cCode }}][smtp_password]" x-model="pass"
+                                                    <input id="div_smtp_password_{{ $loop->index }}" :type="showPass ? 'text' : 'password'" name="email_accounts[{{ $cCode }}][smtp_password]" x-model="pass"
                                                            value="" autocomplete="new-password"
                                                            placeholder="{{ $accCard['has_password'] ? 'Tersimpan terenkripsi (kosongkan jika tidak diubah)' : 'Kata sandi / App Password SMTP' }}"
                                                            class="w-full px-2.5 py-1.5 pr-12 rounded-lg border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono text-[11px] focus:ring-2 focus:ring-[#0284c7] focus:outline-none">
-                                                    <button type="button" @click="showPass = !showPass" class="absolute inset-y-0 right-0 pr-2 flex items-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
+                                                    <button type="button" @click="showPass = !showPass" aria-label="Tampilkan atau sembunyikan password SMTP" class="absolute inset-y-0 right-0 pr-2 flex items-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
                                                         <span class="text-[11px] font-mono" x-text="showPass ? 'Hide' : 'Show'"></span>
                                                     </button>
                                                 </div>
@@ -1540,14 +1540,14 @@
                                         </div>
 
                                         <!-- Bar Uji Coba Real-Time -->
-                                        <div class="pt-2 border-t border-slate-100 dark:border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                        <div class="pt-2 border-t border-black/[0.05] dark:border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                                             <div class="flex items-center gap-1.5 flex-1">
-                                                <span class="text-[11px] text-slate-500 dark:text-slate-400 shrink-0">Tes Kirim Ke:</span>
-                                                <input type="email" x-model="testRecipient" placeholder="Email tujuan uji coba" class="flex-1 max-w-xs px-2 py-1 rounded border border-slate-200 dark:border-white/15 font-mono text-[11px] bg-slate-50 dark:bg-[#2C2C2E] dark:text-white focus:bg-white focus:outline-none">
+                                                <label for="div_test_recipient_{{ $loop->index }}" class="text-[11px] text-slate-500 dark:text-slate-400 shrink-0">Tes Kirim Ke:</label>
+                                                <input id="div_test_recipient_{{ $loop->index }}" type="email" x-model="testRecipient" placeholder="Email tujuan uji coba" class="flex-1 max-w-xs px-2 py-1 rounded border border-slate-200 dark:border-white/15 font-mono text-[11px] bg-white dark:bg-[#2C2C2E] dark:text-white focus:outline-none">
                                             </div>
-                                            <button type="button" @click="testConn()" :disabled="isTesting" class="btn-apple-filled !h-7 !px-3 !text-[11px] shrink-0">
+                                            <button type="button" @click="testConn()" :disabled="isTesting" aria-label="Tes koneksi SMTP" class="btn-apple-filled !h-7 !px-3 !text-[11px] shrink-0">
                                                 <span x-show="isTesting" class="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
-                                                <i data-lucide="send" class="w-3 h-3" x-show="!isTesting"></i>
+                                                <i data-lucide="send" class="w-3 h-3" x-show="!isTesting" aria-hidden="true"></i>
                                                 <span x-text="isTesting ? 'Menguji...' : 'Tes Koneksi SMTP'"></span>
                                             </button>
                                         </div>
@@ -1562,10 +1562,10 @@
                     @endforeach
 
                     <!-- Rekening Bank Resmi Finance -->
-                    <div class="lg:col-span-2 p-5 rounded-2xl bg-slate-50 dark:bg-[#252528] border border-slate-200 dark:border-white/10 space-y-2">
-                        <label class="block text-xs font-bold text-slate-800 dark:text-white">Rekening Bank Resmi Finance (Tercantum pada Email Penagihan &amp; Faktur Klien)</label>
+                    <div class="lg:col-span-2 pt-5 border-t border-black/[0.06] dark:border-white/[0.08] space-y-2">
+                        <label for="div_email_finance_bank_info" class="block text-xs font-bold text-slate-800 dark:text-white">Rekening Bank Resmi Finance (Tercantum pada Email Penagihan &amp; Faktur Klien)</label>
                         <p class="text-[11px] text-slate-500 dark:text-slate-400">Informasi rekening ini akan secara otomatis disisipkan ke dalam email penagihan resmi yang dikirimkan kepada klien.</p>
-                        <textarea name="email_finance_bank_info" rows="2" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#1C1C1E] dark:text-white text-xs focus:ring-2 focus:ring-sky-500 focus:outline-none">{{ \App\Models\SystemSetting::get('email_finance_bank_info', "Bank Central Asia (BCA): 288-8805-333\nBank Mandiri: 118-00156-94481\nAtas Nama: PT AGUNG TRANS SOLUSINDO") }}</textarea>
+                        <textarea id="div_email_finance_bank_info" name="email_finance_bank_info" rows="2" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white text-xs focus:ring-2 focus:ring-sky-500 focus:outline-none">{{ \App\Models\SystemSetting::get('email_finance_bank_info', "Bank Central Asia (BCA): 288-8805-333\nBank Mandiri: 118-00156-94481\nAtas Nama: PT AGUNG TRANS SOLUSINDO") }}</textarea>
                     </div>
                 </div>
             </div>

@@ -204,20 +204,20 @@
                             <h3 class="text-xs font-bold text-slate-800 dark:text-slate-100">Identitas Pengirim</h3>
                             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                                 <div>
-                                    <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Alamat Email Pengirim</label>
-                                    <input type="email" name="email_address" value="{{ $account->email_address }}" required class="input-apple !h-9 !text-xs w-full">
+                                    <label for="ea_acc_{{ $loop->index }}_email_address" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Alamat Email Pengirim</label>
+                                    <input id="ea_acc_{{ $loop->index }}_email_address" type="email" name="email_address" value="{{ $account->email_address }}" required class="input-apple !h-9 !text-xs w-full">
                                 </div>
                                 <div>
-                                    <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Nama Pengirim (Display Name)</label>
-                                    <input type="text" name="display_name" value="{{ $account->display_name }}" required class="input-apple !h-9 !text-xs w-full">
+                                    <label for="ea_acc_{{ $loop->index }}_display_name" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Nama Pengirim (Display Name)</label>
+                                    <input id="ea_acc_{{ $loop->index }}_display_name" type="text" name="display_name" value="{{ $account->display_name }}" required class="input-apple !h-9 !text-xs w-full">
                                 </div>
                                 <div>
-                                    <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Reply-To Default</label>
-                                    <input type="email" name="reply_to" value="{{ $account->reply_to }}" class="input-apple !h-9 !text-xs w-full">
+                                    <label for="ea_acc_{{ $loop->index }}_reply_to" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Reply-To Default</label>
+                                    <input id="ea_acc_{{ $loop->index }}_reply_to" type="email" name="reply_to" value="{{ $account->reply_to }}" class="input-apple !h-9 !text-xs w-full">
                                 </div>
                                 <div>
-                                    <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Default Template</label>
-                                    <select name="default_template_id" class="input-apple !h-9 !text-xs w-full">
+                                    <label for="ea_acc_{{ $loop->index }}_default_template_id" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Default Template</label>
+                                    <select id="ea_acc_{{ $loop->index }}_default_template_id" name="default_template_id" class="input-apple !h-9 !text-xs w-full">
                                         <option value="">-- Tidak ada default --</option>
                                         @foreach($templates as $tpl)
                                             <option value="{{ $tpl->id }}" {{ $account->default_template_id === $tpl->id ? 'selected' : '' }}>
@@ -248,14 +248,14 @@
                             </div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
                                 <div class="lg:col-span-2">
-                                    <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">SMTP Host</label>
-                                    <input type="text" name="smtp_host" value="{{ $account->smtp_host }}" placeholder="smtp.domain.co.id" class="input-apple !h-9 !text-xs w-full">
+                                    <label for="ea_acc_{{ $loop->index }}_smtp_host" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">SMTP Host</label>
+                                    <input id="ea_acc_{{ $loop->index }}_smtp_host" type="text" name="smtp_host" value="{{ $account->smtp_host }}" placeholder="smtp.domain.co.id" class="input-apple !h-9 !text-xs w-full">
                                 </div>
                                 <div>
-                                    <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Port &amp; Enkripsi</label>
+                                    <label for="ea_acc_{{ $loop->index }}_smtp_port" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Port &amp; Enkripsi</label>
                                     <div class="flex gap-1.5">
-                                        <input type="number" step="any" name="smtp_port" value="{{ $account->smtp_port ?? 587 }}" placeholder="587" class="input-apple !h-9 !text-xs w-20 font-mono">
-                                        <select name="smtp_encryption" class="input-apple !h-9 !py-1 !text-xs flex-1">
+                                        <input id="ea_acc_{{ $loop->index }}_smtp_port" type="number" step="any" name="smtp_port" value="{{ $account->smtp_port ?? 587 }}" placeholder="587" class="input-apple !h-9 !text-xs w-20 font-mono">
+                                        <select name="smtp_encryption" aria-label="Enkripsi SMTP" class="input-apple !h-9 !py-1 !text-xs flex-1">
                                             <option value="tls" {{ $account->smtp_encryption === 'tls' ? 'selected' : '' }}>TLS</option>
                                             <option value="ssl" {{ $account->smtp_encryption === 'ssl' ? 'selected' : '' }}>SSL</option>
                                             <option value="none" {{ $account->smtp_encryption === 'none' ? 'selected' : '' }}>None</option>
@@ -263,12 +263,12 @@
                                     </div>
                                 </div>
                                 <div>
-                                    <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Username SMTP</label>
-                                    <input type="text" name="smtp_username" value="{{ $account->smtp_username }}" placeholder="Username SMTP" class="input-apple !h-9 !text-xs w-full">
+                                    <label for="ea_acc_{{ $loop->index }}_smtp_username" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Username SMTP</label>
+                                    <input id="ea_acc_{{ $loop->index }}_smtp_username" type="text" name="smtp_username" value="{{ $account->smtp_username }}" placeholder="Username SMTP" class="input-apple !h-9 !text-xs w-full">
                                 </div>
                                 <div>
-                                    <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Password / App Password</label>
-                                    <input type="password" name="smtp_password" value="" autocomplete="new-password"
+                                    <label for="ea_acc_{{ $loop->index }}_smtp_password" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Password / App Password</label>
+                                    <input id="ea_acc_{{ $loop->index }}_smtp_password" type="password" name="smtp_password" value="" autocomplete="new-password"
                                            placeholder="{{ $account->smtp_password ? 'Tersimpan (kosongkan jika tetap)' : 'Password SMTP' }}"
                                            class="input-apple !h-9 !text-xs w-full">
                                 </div>
@@ -294,14 +294,14 @@
                             </div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
                                 <div class="lg:col-span-2">
-                                    <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">IMAP Host</label>
-                                    <input type="text" name="imap_host" value="{{ $account->imap_host }}" placeholder="imap.domain.co.id" class="input-apple !h-9 !text-xs w-full">
+                                    <label for="ea_acc_{{ $loop->index }}_imap_host" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">IMAP Host</label>
+                                    <input id="ea_acc_{{ $loop->index }}_imap_host" type="text" name="imap_host" value="{{ $account->imap_host }}" placeholder="imap.domain.co.id" class="input-apple !h-9 !text-xs w-full">
                                 </div>
                                 <div>
-                                    <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Port &amp; Enkripsi</label>
+                                    <label for="ea_acc_{{ $loop->index }}_imap_port" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Port &amp; Enkripsi</label>
                                     <div class="flex gap-1.5">
-                                        <input type="number" step="any" name="imap_port" value="{{ $account->imap_port ?? 993 }}" placeholder="993" class="input-apple !h-9 !text-xs w-20 font-mono">
-                                        <select name="imap_encryption" class="input-apple !h-9 !py-1 !text-xs flex-1">
+                                        <input id="ea_acc_{{ $loop->index }}_imap_port" type="number" step="any" name="imap_port" value="{{ $account->imap_port ?? 993 }}" placeholder="993" class="input-apple !h-9 !text-xs w-20 font-mono">
+                                        <select name="imap_encryption" aria-label="Enkripsi IMAP" class="input-apple !h-9 !py-1 !text-xs flex-1">
                                             <option value="ssl" {{ $account->imap_encryption === 'ssl' ? 'selected' : '' }}>SSL</option>
                                             <option value="tls" {{ $account->imap_encryption === 'tls' ? 'selected' : '' }}>TLS</option>
                                             <option value="none" {{ $account->imap_encryption === 'none' ? 'selected' : '' }}>None</option>
@@ -309,18 +309,18 @@
                                     </div>
                                 </div>
                                 <div>
-                                    <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Username IMAP</label>
-                                    <input type="text" name="imap_username" value="{{ $account->imap_username }}" placeholder="Username IMAP" class="input-apple !h-9 !text-xs w-full">
+                                    <label for="ea_acc_{{ $loop->index }}_imap_username" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Username IMAP</label>
+                                    <input id="ea_acc_{{ $loop->index }}_imap_username" type="text" name="imap_username" value="{{ $account->imap_username }}" placeholder="Username IMAP" class="input-apple !h-9 !text-xs w-full">
                                 </div>
                                 <div>
-                                    <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Password IMAP</label>
-                                    <input type="password" name="imap_password" value="" autocomplete="new-password"
+                                    <label for="ea_acc_{{ $loop->index }}_imap_password" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Password IMAP</label>
+                                    <input id="ea_acc_{{ $loop->index }}_imap_password" type="password" name="imap_password" value="" autocomplete="new-password"
                                            placeholder="{{ $account->imap_password ? 'Tersimpan (kosongkan jika tetap)' : 'Password IMAP' }}"
                                            class="input-apple !h-9 !text-xs w-full">
                                 </div>
                                 <div>
-                                    <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Folder Inbox</label>
-                                    <input type="text" name="imap_inbox_folder" value="{{ $account->imap_inbox_folder ?: 'INBOX' }}" placeholder="INBOX" class="input-apple !h-9 !text-xs font-mono w-full">
+                                    <label for="ea_acc_{{ $loop->index }}_imap_inbox_folder" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Folder Inbox</label>
+                                    <input id="ea_acc_{{ $loop->index }}_imap_inbox_folder" type="text" name="imap_inbox_folder" value="{{ $account->imap_inbox_folder ?: 'INBOX' }}" placeholder="INBOX" class="input-apple !h-9 !text-xs font-mono w-full">
                                 </div>
                             </div>
                         </div>
@@ -335,8 +335,8 @@
                         <!-- Section 4: Signature & Status -->
                         <div class="pt-4 border-t border-black/[0.06] dark:border-white/[0.08] space-y-3">
                             <div>
-                                <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Signature Email (HTML / Teks)</label>
-                                <textarea name="signature_html" rows="2" class="input-apple !py-2 !text-xs w-full">{{ $account->signature_html }}</textarea>
+                                <label for="ea_acc_{{ $loop->index }}_signature_html" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Signature Email (HTML / Teks)</label>
+                                <textarea id="ea_acc_{{ $loop->index }}_signature_html" name="signature_html" rows="2" class="input-apple !py-2 !text-xs w-full">{{ $account->signature_html }}</textarea>
                             </div>
                             <div class="flex flex-wrap items-center justify-between gap-3">
                                 <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-200 cursor-pointer">
@@ -408,32 +408,32 @@
                 @csrf
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                     <div>
-                        <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Kode Divisi *</label>
-                        <input type="text" name="code" required placeholder="cth: marketing" class="input-apple !h-9 !text-xs font-mono w-full">
+                        <label for="ea_new_code" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Kode Divisi *</label>
+                        <input id="ea_new_code" type="text" name="code" required placeholder="cth: marketing" class="input-apple !h-9 !text-xs font-mono w-full">
                     </div>
                     <div>
-                        <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Permission Modul *</label>
-                        <input type="text" name="required_permission" required value="crm.view" placeholder="cth: crm.view" class="input-apple !h-9 !text-xs font-mono w-full">
+                        <label for="ea_new_required_permission" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Permission Modul *</label>
+                        <input id="ea_new_required_permission" type="text" name="required_permission" required value="crm.view" placeholder="cth: crm.view" class="input-apple !h-9 !text-xs font-mono w-full">
                     </div>
                     <div class="sm:col-span-2">
-                        <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Nama Divisi / Deskripsi Akun *</label>
-                        <input type="text" name="name" required placeholder="cth: Marketing & Penjualan" class="input-apple !h-9 !text-xs w-full">
+                        <label for="ea_new_name" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Nama Divisi / Deskripsi Akun *</label>
+                        <input id="ea_new_name" type="text" name="name" required placeholder="cth: Marketing & Penjualan" class="input-apple !h-9 !text-xs w-full">
                     </div>
                     <div>
-                        <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Alamat Email Pengirim *</label>
-                        <input type="email" name="email_address" required placeholder="marketing@domain.co.id" class="input-apple !h-9 !text-xs w-full">
+                        <label for="ea_new_email_address" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Alamat Email Pengirim *</label>
+                        <input id="ea_new_email_address" type="email" name="email_address" required placeholder="marketing@domain.co.id" class="input-apple !h-9 !text-xs w-full">
                     </div>
                     <div>
-                        <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Display Name *</label>
-                        <input type="text" name="display_name" required placeholder="PT Agung Trans Marketing" class="input-apple !h-9 !text-xs w-full">
+                        <label for="ea_new_display_name" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Display Name *</label>
+                        <input id="ea_new_display_name" type="text" name="display_name" required placeholder="PT Agung Trans Marketing" class="input-apple !h-9 !text-xs w-full">
                     </div>
                     <div>
-                        <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">SMTP Host (Opsional)</label>
-                        <input type="text" name="smtp_host" placeholder="smtp.domain.co.id" class="input-apple !h-9 !text-xs w-full">
+                        <label for="ea_new_smtp_host" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">SMTP Host (Opsional)</label>
+                        <input id="ea_new_smtp_host" type="text" name="smtp_host" placeholder="smtp.domain.co.id" class="input-apple !h-9 !text-xs w-full">
                     </div>
                     <div>
-                        <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">SMTP Port</label>
-                        <input type="number" step="any" name="smtp_port" value="587" class="input-apple !h-9 !text-xs font-mono w-full">
+                        <label for="ea_new_smtp_port" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">SMTP Port</label>
+                        <input id="ea_new_smtp_port" type="number" step="any" name="smtp_port" value="587" class="input-apple !h-9 !text-xs font-mono w-full">
                     </div>
                 </div>
 

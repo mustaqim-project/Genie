@@ -180,7 +180,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                         class="min-h-[44px] sm:min-h-[34px] px-3.5 py-1.5 rounded-[8px] transition-colors flex items-center gap-2 cursor-pointer">
                     <i data-lucide="shield" class="w-3.5 h-3.5 text-[#0284c7]" aria-hidden="true"></i>
                     <span>Daftar Peran (Roles)</span>
-                    <span class="px-1.5 py-0.2 rounded-full text-[11px] font-bold bg-[#0284c7]/10 text-[#0284c7] tabular-nums">{{ $roles->count() }}</span>
+                    <span class="px-1.5 py-0.5 rounded-full text-[11px] font-bold bg-[#0284c7]/10 text-[#0284c7] tabular-nums">{{ $roles->count() }}</span>
                 </button>
 
                 <button type="button" 
@@ -189,7 +189,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                         class="min-h-[44px] sm:min-h-[34px] px-3.5 py-1.5 rounded-[8px] transition-colors flex items-center gap-2 cursor-pointer">
                     <i data-lucide="users" class="w-3.5 h-3.5 text-[#34C759]" aria-hidden="true"></i>
                     <span>Anggota Tim &amp; Pengguna</span>
-                    <span class="px-1.5 py-0.2 rounded-full text-[11px] font-bold bg-[#34C759]/15 text-[#248A3D] dark:text-[#30D158] tabular-nums">{{ $members->count() }}</span>
+                    <span class="px-1.5 py-0.5 rounded-full text-[11px] font-bold bg-[#34C759]/15 text-[#248A3D] dark:text-[#30D158] tabular-nums">{{ $members->count() }}</span>
                 </button>
 
                 <button type="button" 
@@ -204,6 +204,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
 
         <button type="button" 
                 @click="showGuide = !showGuide"
+                aria-label="Tampilkan atau sembunyikan panduan otoritas"
                 class="btn-apple-plain min-h-[44px] sm:min-h-[34px] text-[12px] cursor-pointer">
             <i data-lucide="info" class="w-3.5 h-3.5" aria-hidden="true"></i>
             <span x-text="showGuide ? 'Sembunyikan Panduan' : 'Tampilkan Panduan Otoritas'"></span>

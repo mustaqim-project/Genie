@@ -85,7 +85,7 @@
         </div>
         <div class="flex items-center gap-2">
             <a x-show="hasNewMail" href="{{ route('email-center.index', ['account' => $activeAccount->code, 'folder' => $folder]) }}" class="px-2.5 py-1 rounded-lg bg-[#0284c7] text-white text-[11px] font-bold hover:bg-[#0369a1]">Muat Email Baru</a>
-            <button type="button" @click="syncToast = ''" class="text-xs opacity-70 hover:opacity-100 cursor-pointer">&times;</button>
+            <button type="button" @click="syncToast = ''" aria-label="Tutup notifikasi sinkronisasi" class="text-xs opacity-70 hover:opacity-100 cursor-pointer">&times;</button>
         </div>
     </div>
 
@@ -418,26 +418,26 @@
                         </div>
                         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                             <div>
-                                <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Kepada (To)</label>
-                                <input type="text" name="to" value="{{ $draftToStr }}" class="input-apple !h-8 !text-xs w-full font-mono">
+                                <label for="ec_draft_to" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Kepada (To)</label>
+                                <input id="ec_draft_to" type="text" name="to" value="{{ $draftToStr }}" class="input-apple !h-8 !text-xs w-full font-mono">
                             </div>
                             <div>
-                                <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">CC</label>
-                                <input type="text" name="cc" value="{{ $draftCcStr }}" class="input-apple !h-8 !text-xs w-full font-mono">
+                                <label for="ec_draft_cc" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">CC</label>
+                                <input id="ec_draft_cc" type="text" name="cc" value="{{ $draftCcStr }}" class="input-apple !h-8 !text-xs w-full font-mono">
                             </div>
                             <div>
-                                <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">BCC</label>
-                                <input type="text" name="bcc" value="{{ $draftBccStr }}" class="input-apple !h-8 !text-xs w-full font-mono">
+                                <label for="ec_draft_bcc" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">BCC</label>
+                                <input id="ec_draft_bcc" type="text" name="bcc" value="{{ $draftBccStr }}" class="input-apple !h-8 !text-xs w-full font-mono">
                             </div>
                         </div>
                         <div>
-                            <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Subjek</label>
-                            <input type="text" name="subject" value="{{ $selectedMessage->subject }}" class="input-apple !h-8 !text-xs w-full">
+                            <label for="ec_draft_subject" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Subjek</label>
+                            <input id="ec_draft_subject" type="text" name="subject" value="{{ $selectedMessage->subject }}" class="input-apple !h-8 !text-xs w-full">
                         </div>
                         <div>
                             <div class="flex items-center justify-between mb-1">
-                                <label class="text-[11px] font-semibold text-slate-600 dark:text-slate-300">Isi Email (Rich Text Editor)</label>
-                                <button type="button" @click="toggleSourceMode('draft')" class="text-[11px] font-semibold text-[#0284c7] hover:underline cursor-pointer" x-text="sourceModes.draft ? 'Mode Visual' : 'Edit HTML'"></button>
+                                <label for="wysiwyg_textarea_draft" class="text-[11px] font-semibold text-slate-600 dark:text-slate-300">Isi Email (Rich Text Editor)</label>
+                                <button type="button" @click="toggleSourceMode('draft')" aria-label="Ubah mode editor HTML atau visual untuk draft" class="text-[11px] font-semibold text-[#0284c7] hover:underline cursor-pointer" x-text="sourceModes.draft ? 'Mode Visual' : 'Edit HTML'"></button>
                             </div>
                             <div class="rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] overflow-hidden">
                                 <div class="flex flex-wrap items-center gap-1 p-1.5 border-b border-black/[0.06] dark:border-white/[0.08] bg-slate-50 dark:bg-white/[0.03] text-xs">
@@ -472,12 +472,13 @@
                                           rows="6"
                                           x-show="sourceModes.draft"
                                           x-cloak
+                                          aria-label="Isi Email Draft (HTML)"
                                           class="w-full p-3 text-xs font-mono bg-transparent text-slate-800 dark:text-slate-100 focus:outline-none">{{ $draftInitialHtml }}</textarea>
                             </div>
                         </div>
                         <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
                             <div class="flex flex-wrap items-center gap-2">
-                                <input type="file" name="attachments[]" multiple class="text-[11px] text-slate-500 file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-[11px] file:font-semibold file:bg-white dark:file:bg-white/10">
+                                <input type="file" name="attachments[]" multiple aria-label="Lampiran Draft Email" class="text-[11px] text-slate-500 file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-[11px] file:font-semibold file:bg-white dark:file:bg-white/10">
                                 <button type="submit" class="btn-apple-gray !h-8 !px-3 !text-xs cursor-pointer">Simpan Draft</button>
                                 <button type="submit" name="send_now" value="1" class="btn-apple-filled !h-8 !px-3.5 !text-xs cursor-pointer">
                                     <i data-lucide="send" class="w-3.5 h-3.5"></i> Kirim Draft Sekarang
@@ -638,10 +639,10 @@
                         </div>
 
                         <div x-show="replyMode === 'forward' || showReplyRecipients" x-cloak class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                            <input type="text" name="to" placeholder="Kepada (pisah koma untuk Forward / custom)..." class="input-apple !h-8 !text-xs w-full font-mono">
-                            <input type="text" name="cc" placeholder="CC opsional..." class="input-apple !h-8 !text-xs w-full font-mono">
-                            <input type="text" name="bcc" placeholder="BCC opsional..." class="input-apple !h-8 !text-xs w-full font-mono">
-                            <input type="text" name="subject" placeholder="Subjek kustom (opsional)..." class="input-apple !h-8 !text-xs w-full">
+                            <input type="text" name="to" aria-label="Kepada (Penerima Balasan atau Teruskan)" placeholder="Kepada (pisah koma untuk Forward / custom)..." class="input-apple !h-8 !text-xs w-full font-mono">
+                            <input type="text" name="cc" aria-label="CC Balasan" placeholder="CC opsional..." class="input-apple !h-8 !text-xs w-full font-mono">
+                            <input type="text" name="bcc" aria-label="BCC Balasan" placeholder="BCC opsional..." class="input-apple !h-8 !text-xs w-full font-mono">
+                            <input type="text" name="subject" aria-label="Subjek Kustom Balasan" placeholder="Subjek kustom (opsional)..." class="input-apple !h-8 !text-xs w-full">
                         </div>
 
                         <div x-show="replyMode === 'forward'" class="flex items-center justify-between text-[11px]">
@@ -672,7 +673,7 @@
                                         </button>
                                     @endforeach
                                 </div>
-                                <button type="button" @click="toggleSourceMode('reply')" class="text-[11px] font-semibold text-[#0284c7] px-2 hover:underline cursor-pointer" x-text="sourceModes.reply ? 'Visual' : 'HTML'"></button>
+                                <button type="button" @click="toggleSourceMode('reply')" aria-label="Ubah mode editor HTML atau visual untuk balasan" class="text-[11px] font-semibold text-[#0284c7] px-2 hover:underline cursor-pointer" x-text="sourceModes.reply ? 'Visual' : 'HTML'"></button>
                             </div>
                             <div id="wysiwyg_editor_reply"
                                  x-show="!sourceModes.reply"
@@ -686,12 +687,13 @@
                                       rows="4"
                                       x-show="sourceModes.reply"
                                       x-cloak
+                                      aria-label="Isi Balasan Email (HTML)"
                                       placeholder="Tulis balasan Anda di sini (otomatis menjaga RFC 5322 In-Reply-To & References)..."
                                       class="w-full p-3 text-xs font-mono bg-transparent text-slate-800 dark:text-slate-100 focus:outline-none"></textarea>
                         </div>
 
                         <div class="flex flex-wrap items-center justify-between gap-2">
-                            <input type="file" name="attachments[]" multiple class="text-[11px] text-slate-500 file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-[11px] file:font-semibold file:bg-slate-100 dark:file:bg-white/10 file:text-slate-700 dark:file:text-slate-200">
+                            <input type="file" name="attachments[]" multiple aria-label="Lampiran Balasan Email" class="text-[11px] text-slate-500 file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-[11px] file:font-semibold file:bg-slate-100 dark:file:bg-white/10 file:text-slate-700 dark:file:text-slate-200">
                             <button type="submit" class="btn-apple-filled !h-8 !px-4 !text-xs cursor-pointer">
                                 <i data-lucide="send" class="w-3.5 h-3.5"></i> Kirim Balasan
                             </button>
@@ -716,7 +718,7 @@
     </div>
 
     <!-- Compose Email Modal (Max-Large Centered Gmail/Webmail Rich-Text Composer + Live Preview) -->
-    <div x-show="showComposeModal" x-cloak class="fixed inset-0 z-[200] flex items-center justify-center p-3 sm:p-6" role="dialog" aria-modal="true" aria-label="Tulis Email Baru">
+    <div x-show="showComposeModal" x-cloak @keydown.escape.window="showComposeModal = false" class="fixed inset-0 z-[200] flex items-center justify-center p-3 sm:p-6" role="dialog" aria-modal="true" aria-labelledby="compose-modal-title">
         <div class="fixed inset-0 bg-black/60" @click="showComposeModal = false"></div>
         <div class="relative z-10 w-full app-modal-dialog-xl max-h-[92vh] rounded-2xl bg-white dark:bg-[#1C1C1E] p-5 sm:p-8 overflow-y-auto flex flex-col gap-5 pb-24 sm:pb-8 shadow-2xl border border-black/[0.08] dark:border-white/[0.12]">
             <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-black/[0.08] dark:border-white/[0.08]">
@@ -725,7 +727,7 @@
                         <i data-lucide="mail-plus" class="w-5 h-5"></i>
                     </div>
                     <div>
-                        <h3 class="text-base font-bold text-slate-900 dark:text-white">Tulis Email Baru (Gmail-Style Rich Editor)</h3>
+                        <h3 id="compose-modal-title" class="text-base font-bold text-slate-900 dark:text-white">Tulis Email Baru (Gmail-Style Rich Editor)</h3>
                         <p class="text-[11px] text-slate-500 dark:text-slate-400">Edit isi pesan layaknya Gmail/Webmail (Bold, Italic, List, Link), To/CC/BCC Multi-Penerima, Drag &amp; Drop Lampiran, dan Live Preview</p>
                     </div>
                 </div>
@@ -748,8 +750,8 @@
                 <div class="xl:col-span-7 space-y-3.5">
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
-                            <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Akun Pengirim (From)</label>
-                            <select name="account_id" x-model="compose.account_id" @change="applyAccountDefaults()" class="input-apple !h-9 !text-xs w-full" required>
+                            <label for="ec_compose_account_id" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Akun Pengirim (From)</label>
+                            <select id="ec_compose_account_id" name="account_id" x-model="compose.account_id" @change="applyAccountDefaults()" class="input-apple !h-9 !text-xs w-full" required>
                                 @foreach($accounts as $acc)
                                     <option value="{{ $acc->id }}" {{ !$acc->is_active ? 'disabled' : '' }}>
                                         {{ $acc->name }} ({{ $acc->email_address }}){{ !$acc->is_active ? ' — [Nonaktif]' : '' }}
@@ -758,8 +760,8 @@
                             </select>
                         </div>
                         <div>
-                            <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Gunakan Template (Opsional)</label>
-                            <select name="template_id" x-model="compose.template_id" @change="applyTemplate()" class="input-apple !h-9 !text-xs w-full">
+                            <label for="ec_compose_template_id" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Gunakan Template (Opsional)</label>
+                            <select id="ec_compose_template_id" name="template_id" x-model="compose.template_id" @change="applyTemplate()" class="input-apple !h-9 !text-xs w-full">
                                 <option value="">-- Tanpa Template / Manual --</option>
                                 @foreach($templates as $tpl)
                                     <option value="{{ $tpl->id }}">[{{ strtoupper($tpl->division ?: $tpl->category) }}] {{ $tpl->name }}</option>
@@ -770,18 +772,19 @@
 
                     <!-- To Multi-Chips -->
                     <div>
-                        <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Kepada (To) *</label>
+                        <label for="ec_compose_to_input" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Kepada (To) *</label>
                         <div class="rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] p-2 space-y-1.5">
                             <div class="flex flex-wrap gap-1.5" x-show="toChips.length > 0">
                                 <template x-for="(email, idx) in toChips" :key="email">
                                     <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-mono bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300 border border-emerald-200/70">
                                         <span x-text="email"></span>
-                                        <button type="button" @click="removeRecipientChip('to', idx)" class="hover:text-rose-600 font-bold leading-none cursor-pointer">&times;</button>
+                                        <button type="button" @click="removeRecipientChip('to', idx)" aria-label="Hapus penerima To" class="hover:text-rose-600 font-bold leading-none cursor-pointer">&times;</button>
                                     </span>
                                 </template>
                             </div>
                             <div class="flex items-center gap-2">
-                                <input type="text"
+                                <input id="ec_compose_to_input"
+                                       type="text"
                                        x-model="toInput"
                                        @keydown.enter.prevent="addRecipientFromInput('to')"
                                        @keydown.,.prevent="addRecipientFromInput('to')"
@@ -797,18 +800,19 @@
                     <!-- CC & BCC Multi-Chips -->
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
-                            <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">CC (Multi-CC)</label>
+                            <label for="ec_compose_cc_input" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">CC (Multi-CC)</label>
                             <div class="rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] p-2 space-y-1.5">
                                 <div class="flex flex-wrap gap-1.5" x-show="ccChips.length > 0">
                                     <template x-for="(email, idx) in ccChips" :key="email">
                                         <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-mono bg-[#0284c7]/10 text-[#0284c7] dark:text-[#38bdf8] border border-[#0284c7]/25">
                                             <span x-text="email"></span>
-                                            <button type="button" @click="removeRecipientChip('cc', idx)" class="hover:text-rose-600 font-bold leading-none cursor-pointer">&times;</button>
+                                            <button type="button" @click="removeRecipientChip('cc', idx)" aria-label="Hapus penerima CC" class="hover:text-rose-600 font-bold leading-none cursor-pointer">&times;</button>
                                         </span>
                                     </template>
                                 </div>
                                 <div class="flex items-center gap-2">
-                                    <input type="text"
+                                    <input id="ec_compose_cc_input"
+                                           type="text"
                                            x-model="ccInput"
                                            @keydown.enter.prevent="addRecipientFromInput('cc')"
                                            @keydown.,.prevent="addRecipientFromInput('cc')"
@@ -821,18 +825,19 @@
                             </div>
                         </div>
                         <div>
-                            <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">BCC (Opsional)</label>
+                            <label for="ec_compose_bcc_input" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">BCC (Opsional)</label>
                             <div class="rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] p-2 space-y-1.5">
                                 <div class="flex flex-wrap gap-1.5" x-show="bccChips.length > 0">
                                     <template x-for="(email, idx) in bccChips" :key="email">
                                         <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-mono bg-slate-100 text-slate-700 dark:bg-white/10 dark:text-slate-200 border border-slate-200/70">
                                             <span x-text="email"></span>
-                                            <button type="button" @click="removeRecipientChip('bcc', idx)" class="hover:text-rose-600 font-bold leading-none cursor-pointer">&times;</button>
+                                            <button type="button" @click="removeRecipientChip('bcc', idx)" aria-label="Hapus penerima BCC" class="hover:text-rose-600 font-bold leading-none cursor-pointer">&times;</button>
                                         </span>
                                     </template>
                                 </div>
                                 <div class="flex items-center gap-2">
-                                    <input type="text"
+                                    <input id="ec_compose_bcc_input"
+                                           type="text"
                                            x-model="bccInput"
                                            @keydown.enter.prevent="addRecipientFromInput('bcc')"
                                            @keydown.,.prevent="addRecipientFromInput('bcc')"
@@ -848,32 +853,32 @@
                     <p x-show="recipientError" x-text="recipientError" class="text-[11px] text-rose-600 dark:text-rose-400 font-medium"></p>
 
                     <div>
-                        <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Subjek Email</label>
-                        <input type="text" name="subject" x-model="compose.subject" placeholder="Masukkan subjek email..." class="input-apple !h-9 !text-xs w-full">
+                        <label for="ec_compose_subject" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Subjek Email</label>
+                        <input id="ec_compose_subject" type="text" name="subject" x-model="compose.subject" placeholder="Masukkan subjek email..." class="input-apple !h-9 !text-xs w-full">
                     </div>
 
                     <!-- Toggle Header/Footer Formal Kop Surat -->
                     <div class="flex flex-wrap items-center justify-between gap-2 text-[11px]">
-                        <button type="button" @click="showHeaderFooter = !showHeaderFooter" class="font-semibold text-[#0284c7] hover:underline cursor-pointer">
+                        <button type="button" @click="showHeaderFooter = !showHeaderFooter" aria-label="Tampilkan atau sembunyikan kop header dan footer resmi" class="font-semibold text-[#0284c7] hover:underline cursor-pointer">
                             <span x-text="showHeaderFooter ? '− Sembunyikan Kop Header & Footer Resmi' : '+ Edit Kop Header & Footer Resmi (Opsional)'"></span>
                         </button>
-                        <button type="button" @click="toggleSourceMode('compose')" class="font-semibold text-slate-500 hover:text-[#0284c7] cursor-pointer" x-text="sourceModes.compose ? 'Mode Visual (WYSIWYG)' : 'Mode Edit HTML'"></button>
+                        <button type="button" @click="toggleSourceMode('compose')" aria-label="Ubah mode editor HTML atau visual" class="font-semibold text-slate-500 hover:text-[#0284c7] cursor-pointer" x-text="sourceModes.compose ? 'Mode Visual (WYSIWYG)' : 'Mode Edit HTML'"></button>
                     </div>
 
                     <div x-show="showHeaderFooter" x-cloak class="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 rounded-xl bg-slate-50/70 dark:bg-white/[0.03] border border-black/[0.06] dark:border-white/[0.08]">
                         <div>
-                            <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Header Email (Kop Atas)</label>
-                            <textarea name="email_header" x-model="compose.email_header" rows="2" placeholder="Kop / banner pembuka..." class="input-apple !py-1.5 !text-xs w-full"></textarea>
+                            <label for="ec_compose_email_header" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Header Email (Kop Atas)</label>
+                            <textarea id="ec_compose_email_header" name="email_header" x-model="compose.email_header" rows="2" placeholder="Kop / banner pembuka..." class="input-apple !py-1.5 !text-xs w-full"></textarea>
                         </div>
                         <div>
-                            <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Footer Email (Signature)</label>
-                            <textarea name="email_footer" x-model="compose.email_footer" rows="2" placeholder="Tanda tangan & kontak..." class="input-apple !py-1.5 !text-xs w-full"></textarea>
+                            <label for="ec_compose_email_footer" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Footer Email (Signature)</label>
+                            <textarea id="ec_compose_email_footer" name="email_footer" x-model="compose.email_footer" rows="2" placeholder="Tanda tangan & kontak..." class="input-apple !py-1.5 !text-xs w-full"></textarea>
                         </div>
                     </div>
 
                     <!-- Gmail-Style Rich Text WYSIWYG Editor -->
                     <div>
-                        <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Body Email (Rich Text Editor)</label>
+                        <label for="wysiwyg_textarea_compose" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Body Email (Rich Text Editor)</label>
                         <div class="rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] overflow-hidden">
                             <div class="flex flex-wrap items-center gap-1 p-2 border-b border-black/[0.06] dark:border-white/[0.08] bg-slate-50 dark:bg-white/[0.03] text-xs">
                                 @foreach([
@@ -911,6 +916,7 @@
                                       rows="9"
                                       x-show="sourceModes.compose"
                                       x-cloak
+                                      aria-label="Body Email (HTML)"
                                       placeholder="Tulis isi email..."
                                       class="w-full p-3 text-xs font-mono bg-transparent text-slate-800 dark:text-slate-100 focus:outline-none"></textarea>
                         </div>
@@ -922,22 +928,22 @@
                              @drop.prevent="handleDropFiles($event)"
                              :class="draggingFiles ? 'border-[#0284c7] bg-sky-50/70 dark:bg-sky-950/30' : 'border-black/10 dark:border-white/10'"
                              class="rounded-xl border border-dashed p-3 space-y-2 transition-colors">
-                            <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300">Tarik &amp; Lepas atau Pilih Lampiran (maks 20MB/file)</label>
+                            <label for="ec_compose_attachments" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300">Tarik &amp; Lepas atau Pilih Lampiran (maks 20MB/file)</label>
                             <input type="file" id="ec_compose_attachments" name="attachments[]" multiple @change="onAttachmentChange($event)"
                                    class="text-[11px] text-slate-500 w-full file:mr-2.5 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-[11px] file:font-semibold file:bg-[#0284c7]/10 file:text-[#0284c7]">
                             <div class="flex flex-wrap gap-1.5" x-show="attachmentNames.length > 0">
                                 <template x-for="(att, idx) in attachmentNames" :key="att.name + idx">
                                     <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-mono bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 border border-emerald-200/70">
                                         <span x-text="att.name + ' (' + att.kb + ' KB)'"></span>
-                                        <button type="button" @click="removeAttachment(idx)" class="hover:text-rose-600 font-bold cursor-pointer">&times;</button>
+                                        <button type="button" @click="removeAttachment(idx)" aria-label="Hapus lampiran" class="hover:text-rose-600 font-bold cursor-pointer">&times;</button>
                                     </span>
                                 </template>
                             </div>
                         </div>
                         <div class="space-y-2.5">
                             <div>
-                                <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Jadwalkan Pengiriman (Opsional)</label>
-                                <input type="datetime-local" name="scheduled_at" x-model="compose.scheduled_at" class="input-apple !h-9 !text-xs w-full">
+                                <label for="ec_compose_scheduled_at" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Jadwalkan Pengiriman (Opsional)</label>
+                                <input id="ec_compose_scheduled_at" type="datetime-local" name="scheduled_at" x-model="compose.scheduled_at" class="input-apple !h-9 !text-xs w-full">
                             </div>
                             <label class="inline-flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
                                 <input type="checkbox" name="append_signature" value="1" checked class="rounded border-slate-300">
