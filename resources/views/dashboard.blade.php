@@ -1,18 +1,23 @@
 @extends('layouts.app')
 
-@section('title', 'Executive Operations Dashboard')
+@section('title', 'Dashboard Operasional')
 
 @section('content')
-<div class="w-full px-4 sm:px-6 lg:px-8 space-y-6 pt-4 pb-28 lg:pb-12" x-data="{ docFilter: 'ALL' }">
+<div class="w-full px-4 sm:px-6 lg:px-8 space-y-8 pt-4 pb-28 lg:pb-12"
+     x-data="{
+         headerMenuOpen: false,
+         closeMenus() { this.headerMenuOpen = false; }
+     }"
+     @keydown.escape.window="closeMenus()">
 
-    <!-- 1. TOOLBAR / PAGE HEADER (Unified Module Header) -->
+    {{-- 1. PAGE HEADER & PRIMARY ACTION + CONTEXTUAL MENU (⋯) --}}
     <x-module-header
-        title="Executive Operations Dashboard"
-        subtitle="Pusat kendali operasional kepabeanan & logistik: Shipment Orders, Import/Export Declaration (PIB/PEB), Delivery Order (DO), dan Port Clearance."
-        badge="CEISA 4.0 Live"
+        title="Dashboard Operasional"
+        subtitle="Pantau pengapalan aktif, dokumen pabean, dan tugas prioritas hari ini."
+        badge="CEISA 4.0 Terhubung"
         badge-tone="emerald"
         :breadcrumbs="[
-            ['label' => 'GENIE ERP', 'url' => route('dashboard')],
+            ['label' => 'GENIE', 'url' => route('dashboard')],
             ['label' => 'Dashboard'],
         ]"
     >
@@ -22,37 +27,128 @@
                 <span>Shipment Orders</span>
             </a>
 
-            <a href="{{ route('bc20.index') }}" class="btn-apple-gray">
-                <i data-lucide="file-down" class="w-4 h-4 text-black/60 dark:text-white/60 shrink-0"></i>
-                <span>Import (PIB / BC 2.0)</span>
-            </a>
+            {{-- Floating Contextual Menu untuk Aksi Sekunder --}}
+            <div class="relative">
+                <button type="button"
+                        @click="headerMenuOpen = !headerMenuOpen"
+                        :aria-expanded="headerMenuOpen.toString()"
+                        aria-haspopup="menu"
+                        aria-label="Menu aksi lainnya"
+                        class="btn-apple-gray !px-2.5">
+                    <i data-lucide="more-horizontal" class="w-4 h-4 text-black/70 dark:text-white/70"></i>
+                </button>
 
-            <a href="{{ route('bc30.index') }}" class="btn-apple-gray">
-                <i data-lucide="file-up" class="w-4 h-4 text-black/60 dark:text-white/60 shrink-0"></i>
-                <span>Export (PEB / BC 3.0)</span>
-            </a>
+                <div x-show="headerMenuOpen"
+                     x-cloak
+                     x-transition:enter="transition ease-out duration-120"
+                     x-transition:enter-start="opacity-0 scale-95"
+                     x-transition:enter-end="opacity-100 scale-100"
+                     x-transition:leave="transition ease-in duration-75"
+                     x-transition:leave-start="opacity-100 scale-100"
+                     x-transition:leave-end="opacity-0 scale-95"
+                     @click.away="headerMenuOpen = false"
+                     role="menu"
+                     class="absolute right-0 mt-2 w-56 rounded-xl bg-white dark:bg-[#2C2C2E] border border-black/[0.08] dark:border-white/[0.12] shadow-lg py-1.5 z-50">
+                    <a href="{{ route('bc20.index') }}"
+                       @click="headerMenuOpen = false"
+                       role="menuitem"
+                       class="flex items-center gap-2.5 px-3.5 py-2 text-[13px] font-medium text-black/80 dark:text-white/85 hover:bg-black/[0.04] dark:hover:bg-white/[0.06] transition-colors">
+                        <i data-lucide="file-down" class="w-4 h-4 text-black/50 dark:text-white/50 shrink-0"></i>
+                        <span>Impor (BC 2.0 PIB)</span>
+                    </a>
+                    <a href="{{ route('bc30.index') }}"
+                       @click="headerMenuOpen = false"
+                       role="menuitem"
+                       class="flex items-center gap-2.5 px-3.5 py-2 text-[13px] font-medium text-black/80 dark:text-white/85 hover:bg-black/[0.04] dark:hover:bg-white/[0.06] transition-colors">
+                        <i data-lucide="file-up" class="w-4 h-4 text-black/50 dark:text-white/50 shrink-0"></i>
+                        <span>Ekspor (BC 3.0 PEB)</span>
+                    </a>
+                    <div class="my-1 border-t border-black/[0.06] dark:border-white/[0.08]"></div>
+                    <a href="{{ route('approvals.index') }}"
+                       @click="headerMenuOpen = false"
+                       role="menuitem"
+                       class="flex items-center gap-2.5 px-3.5 py-2 text-[13px] font-medium text-black/80 dark:text-white/85 hover:bg-black/[0.04] dark:hover:bg-white/[0.06] transition-colors">
+                        <i data-lucide="shield-check" class="w-4 h-4 text-black/50 dark:text-white/50 shrink-0"></i>
+                        <span>Pusat Persetujuan</span>
+                    </a>
+                    <a href="{{ route('todos.index', ['scope' => 'my_tasks']) }}"
+                       @click="headerMenuOpen = false"
+                       role="menuitem"
+                       class="flex items-center gap-2.5 px-3.5 py-2 text-[13px] font-medium text-black/80 dark:text-white/85 hover:bg-black/[0.04] dark:hover:bg-white/[0.06] transition-colors">
+                        <i data-lucide="list-checks" class="w-4 h-4 text-black/50 dark:text-white/50 shrink-0"></i>
+                        <span>Papan To-Do</span>
+                    </a>
+                </div>
+            </div>
         </x-slot>
     </x-module-header>
 
-    <!-- 1.5 ROLE-AWARE DEPARTMENT FOCUS WIDGET (12 OFFICIAL RBAC ROLES) -->
-    @if(!empty($roleDashboard))
-    <section class="rounded-[16px] bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.10] p-4 sm:p-5 shadow-xs">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-black/5 dark:border-white/5">
-            <div class="flex items-center gap-2.5 min-w-0">
-                <span class="px-2 py-0.5 rounded-md text-[11px] font-mono font-semibold bg-[#0284c7]/10 text-[#0284c7] dark:text-[#0A84FF] shrink-0">
-                    {{ $roleDashboard['badge'] }}
-                </span>
-                <div class="min-w-0">
-                    <h2 class="text-[15px] font-semibold text-black dark:text-white truncate">{{ $roleDashboard['title'] }}</h2>
-                    <p class="text-[12px] text-black/50 dark:text-white/50 truncate">{{ $roleDashboard['subtitle'] }}</p>
+    {{-- 2. RINGKASAN OPERASIONAL (Unified Seamless Metric Strip) --}}
+    <section aria-label="Ringkasan metrik operasional"
+             class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] overflow-hidden">
+        <div class="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-black/[0.06] dark:divide-white/[0.08]">
+            <div class="p-4 sm:p-5">
+                <div class="text-[12px] font-medium text-black/55 dark:text-white/55">Proyek Pengapalan</div>
+                <div class="text-[26px] font-semibold tabular-nums text-black dark:text-white tracking-tight mt-1">
+                    {{ $totalShipments ?? 0 }}
+                </div>
+                <div class="text-[11px] text-black/45 dark:text-white/45 mt-1 truncate">
+                    {{ $shipmentsCollecting ?? 0 }} kumpul berkas · {{ $shipmentsBilling ?? 0 }} billing
                 </div>
             </div>
-            <a href="{{ route('approvals.index') }}" class="btn-apple-gray !h-9 !px-3.5 text-[12px] shrink-0 w-full sm:w-auto">
-                <i data-lucide="shield-check" class="w-3.5 h-3.5 text-black/60 dark:text-white/60 shrink-0"></i>
-                <span>Approval Center</span>
+
+            <div class="p-4 sm:p-5 border-l border-black/[0.06] dark:border-white/[0.08] lg:border-l-0">
+                <div class="text-[12px] font-medium text-black/55 dark:text-white/55">Impor (BC 2.0 PIB)</div>
+                <div class="text-[26px] font-semibold tabular-nums text-black dark:text-white tracking-tight mt-1">
+                    {{ $totalBC20 }}
+                </div>
+                <div class="text-[11px] text-black/45 dark:text-white/45 mt-1 truncate tabular-nums">
+                    CIF Rp {{ number_format($totalCifIdr, 0, ',', '.') }}
+                </div>
+            </div>
+
+            <div class="p-4 sm:p-5">
+                <div class="text-[12px] font-medium text-black/55 dark:text-white/55">Ekspor (BC 3.0 PEB)</div>
+                <div class="text-[26px] font-semibold tabular-nums text-black dark:text-white tracking-tight mt-1">
+                    {{ $totalBC30 }}
+                </div>
+                <div class="text-[11px] text-black/45 dark:text-white/45 mt-1 truncate tabular-nums">
+                    FOB Rp {{ number_format($totalFobIdr, 0, ',', '.') }}
+                </div>
+            </div>
+
+            <div class="p-4 sm:p-5 border-l border-black/[0.06] dark:border-white/[0.08] lg:border-l-0">
+                <div class="text-[12px] font-medium text-black/55 dark:text-white/55">SPPB &amp; NPE Terbit</div>
+                <div class="text-[26px] font-semibold tabular-nums text-[#248A3D] dark:text-[#30D158] tracking-tight mt-1">
+                    {{ $totalSppb + $totalNpe }}
+                </div>
+                <div class="text-[11px] text-black/45 dark:text-white/45 mt-1 truncate">
+                    Billing aktif: <span class="font-semibold text-[#B25E00] dark:text-[#FF9F0A] tabular-nums">{{ $totalBillingAktif }}</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    {{-- 3. FOKUS PERAN (Canvas Section, tanpa card bertumpuk) --}}
+    @if(!empty($roleDashboard))
+    <section aria-label="Fokus pekerjaan">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-3">
+            <div class="min-w-0">
+                <div class="flex items-center gap-2">
+                    <h2 class="text-[15px] font-semibold text-black dark:text-white truncate">{{ $roleDashboard['title'] }}</h2>
+                    <span class="px-2 py-0.5 rounded-md text-[11px] font-mono font-medium bg-black/[0.05] dark:bg-white/[0.08] text-black/60 dark:text-white/65 shrink-0">
+                        {{ $roleDashboard['badge'] }}
+                    </span>
+                </div>
+                <p class="text-[12px] text-black/50 dark:text-white/50 mt-0.5 truncate">{{ $roleDashboard['subtitle'] }}</p>
+            </div>
+            <a href="{{ route('approvals.index') }}" class="inline-flex items-center gap-1.5 text-[12px] font-medium text-[#0284c7] dark:text-[#0A84FF] hover:underline shrink-0">
+                <span>Pusat Persetujuan</span>
+                <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
             </a>
         </div>
-        <div class="mt-3 flex gap-3 overflow-x-auto snap-x snap-mandatory no-scrollbar -mx-4 px-4 pb-1 sm:grid sm:grid-cols-2 lg:grid-cols-4 sm:overflow-visible sm:mx-0 sm:px-0 sm:pb-0">
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             @foreach($roleDashboard['cards'] as $card)
                 @php
                     $toneText = match ($card['tone'] ?? 'sky') {
@@ -63,9 +159,13 @@
                         default => 'text-sky-600 dark:text-sky-400',
                     };
                 @endphp
-                <a href="{{ $card['route'] }}" class="snap-start shrink-0 w-[220px] sm:w-auto group p-4 rounded-[12px] bg-black/[0.02] dark:bg-white/[0.03] border border-black/[0.06] dark:border-white/[0.08] hover:border-[#0284c7]/40 dark:hover:border-[#0A84FF]/40 transition-colors">
-                    <div class="text-[12px] font-medium text-black/55 dark:text-white/55">{{ $card['label'] }}</div>
-                    <div class="text-[24px] font-semibold font-mono tabular-nums mt-1.5 {{ $toneText }}">{{ $card['value'] }}</div>
+                <a href="{{ $card['route'] }}"
+                   class="group rounded-xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] hover:border-black/[0.15] dark:hover:border-white/[0.18] p-4 transition-colors">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-[12px] font-medium text-black/60 dark:text-white/60 truncate">{{ $card['label'] }}</span>
+                        <i data-lucide="chevron-right" class="w-3.5 h-3.5 text-black/25 dark:text-white/25 group-hover:text-black/60 dark:group-hover:text-white/60 transition-colors shrink-0"></i>
+                    </div>
+                    <div class="text-[24px] font-semibold tabular-nums mt-1.5 {{ $toneText }}">{{ $card['value'] }}</div>
                     <div class="text-[11px] text-black/45 dark:text-white/45 mt-0.5 truncate">{{ $card['sub'] }}</div>
                 </a>
             @endforeach
@@ -73,30 +173,38 @@
     </section>
     @endif
 
-    <!-- 2.5 DAILY ROLE TO-DO BRIEFING (OTOMATIS JAM 07:00 WIB SESUAI ROLE) -->
-    <section class="rounded-[16px] bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.10] p-4 sm:p-5 shadow-xs">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-black/5 dark:border-white/5">
-            <div class="flex items-center gap-2.5">
-                <i data-lucide="list-checks" class="w-4 h-4 text-black/60 dark:text-white/60 shrink-0"></i>
-                <h2 class="text-[15px] font-semibold text-black dark:text-white">To-Do List Kegiatan Hari Ini</h2>
+    {{-- 4. TUGAS HARI INI (Clean Canvas Section) --}}
+    <section aria-label="Tugas hari ini">
+        <div class="flex items-center justify-between gap-3 mb-3">
+            <div class="flex items-center gap-2">
+                <i data-lucide="list-checks" class="w-4 h-4 text-black/55 dark:text-white/55 shrink-0"></i>
+                <h2 class="text-[15px] font-semibold text-black dark:text-white">Tugas Hari Ini</h2>
             </div>
-            <a href="{{ route('todos.index', ['scope' => 'my_tasks']) }}" class="btn-apple-gray !h-9 !px-3.5 text-[12px] shrink-0 w-full sm:w-auto">
+            <a href="{{ route('todos.index', ['scope' => 'my_tasks']) }}" class="inline-flex items-center gap-1.5 text-[12px] font-medium text-[#0284c7] dark:text-[#0A84FF] hover:underline shrink-0">
                 <span>Buka Papan To-Do</span>
-                <i data-lucide="arrow-right" class="w-3.5 h-3.5 shrink-0"></i>
+                <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
             </a>
         </div>
 
         @if(isset($todayDailyTodos) && $todayDailyTodos->isNotEmpty())
-            <div class="mt-3 grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] divide-y divide-black/[0.06] dark:divide-white/[0.08]">
                 @foreach($todayDailyTodos as $dailyTodo)
-                    <div class="p-3.5 rounded-[12px] bg-black/[0.02] dark:bg-white/[0.03] border border-black/[0.06] dark:border-white/[0.08] space-y-2">
+                    <div class="p-4 space-y-2.5">
                         <div class="flex items-center justify-between gap-2">
                             <span class="text-[13px] font-semibold text-black dark:text-white truncate">{{ $dailyTodo->title }}</span>
-                            <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold font-mono {{ $dailyTodo->priority === 'URGENT' ? 'bg-rose-500/15 text-rose-600 dark:text-rose-400' : 'bg-[#0284c7]/15 text-[#0284c7] dark:text-[#0A84FF]' }}">
-                                {{ $dailyTodo->priority }}
-                            </span>
+                            @if($dailyTodo->priority === 'URGENT')
+                                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-rose-500/12 text-rose-700 dark:text-rose-300 shrink-0">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
+                                    Prioritas tinggi
+                                </span>
+                            @else
+                                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-sky-500/12 text-sky-700 dark:text-sky-300 shrink-0">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-sky-500"></span>
+                                    Terjadwal
+                                </span>
+                            @endif
                         </div>
-                        <div class="space-y-1.5 max-h-40 overflow-y-auto pr-1">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
                             @foreach($dailyTodo->checklists->take(5) as $chk)
                                 <div class="flex items-start gap-2 text-[12px] text-black/75 dark:text-white/75">
                                     <span class="mt-0.5 w-4 h-4 rounded border {{ $chk->is_completed ? 'bg-emerald-500 border-emerald-500 text-white' : 'border-black/20 dark:border-white/25' }} inline-flex items-center justify-center shrink-0">
@@ -112,129 +220,90 @@
                 @endforeach
             </div>
         @else
-            <div class="mt-3 py-4 text-[12px] text-black/50 dark:text-white/50 flex items-center justify-between flex-wrap gap-2">
-                <span>Belum ada tugas To-Do harian aktif. Briefing otomatis dikirim pukul 07:00 WIB ke Papan To-Do, Email, dan WhatsApp.</span>
-                <a href="{{ route('todos.index') }}" class="text-[#0284c7] dark:text-[#0A84FF] font-semibold hover:underline">Kelola To-Do &rarr;</a>
+            <div class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] px-4 py-4 flex items-center justify-between flex-wrap gap-2 text-[12px] text-black/55 dark:text-white/55">
+                <span>Belum ada tugas aktif hari ini.</span>
+                <a href="{{ route('todos.index') }}" class="text-[#0284c7] dark:text-[#0A84FF] font-medium hover:underline">Kelola To-Do &rarr;</a>
             </div>
         @endif
     </section>
 
-    <!-- 2. HORIZONTAL SNAP KPI GRID (Mobile Slider + Desktop 4-Col Grid) -->
-    <div class="flex gap-3 overflow-x-auto snap-x snap-mandatory no-scrollbar -mx-4 px-4 pb-1 sm:grid sm:grid-cols-2 lg:grid-cols-4 sm:overflow-visible sm:mx-0 sm:px-0 sm:pb-0 sm:gap-4">
-        
-        <!-- KPI 1: Proyek Pengapalan Aktif -->
-        <div class="snap-start shrink-0 w-[230px] sm:w-auto rounded-[16px] bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] p-4 flex flex-col justify-between shadow-xs">
-            <div class="text-[12px] font-medium text-black/55 dark:text-white/55">Proyek Pengapalan</div>
-            <div class="mt-2">
-                <div class="text-[24px] font-semibold tabular-nums text-black dark:text-white tracking-tight">
-                    {{ $totalShipments ?? 0 }}
-                </div>
-                <div class="text-[11px] text-black/45 dark:text-white/45 mt-1 truncate">
-                    {{ $shipmentsCollecting ?? 0 }} kumpul berkas · {{ $shipmentsBilling ?? 0 }} billing
-                </div>
-            </div>
-        </div>
-
-        <!-- KPI 2: BC 2.0 Impor Card -->
-        <div class="snap-start shrink-0 w-[230px] sm:w-auto rounded-[16px] bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] p-4 flex flex-col justify-between shadow-xs">
-            <div class="text-[12px] font-medium text-black/55 dark:text-white/55">Impor (BC 2.0 PIB)</div>
-            <div class="mt-2">
-                <div class="text-[24px] font-semibold tabular-nums text-black dark:text-white tracking-tight">
-                    {{ $totalBC20 }}
-                </div>
-                <div class="text-[11px] text-black/45 dark:text-white/45 mt-1 truncate tabular-nums">
-                    CIF: Rp {{ number_format($totalCifIdr, 0, ',', '.') }}
-                </div>
-            </div>
-        </div>
-
-        <!-- KPI 3: BC 3.0 Ekspor Card -->
-        <div class="snap-start shrink-0 w-[230px] sm:w-auto rounded-[16px] bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] p-4 flex flex-col justify-between shadow-xs">
-            <div class="text-[12px] font-medium text-black/55 dark:text-white/55">Ekspor (BC 3.0 PEB)</div>
-            <div class="mt-2">
-                <div class="text-[24px] font-semibold tabular-nums text-black dark:text-white tracking-tight">
-                    {{ $totalBC30 }}
-                </div>
-                <div class="text-[11px] text-black/45 dark:text-white/45 mt-1 truncate tabular-nums">
-                    FOB: Rp {{ number_format($totalFobIdr, 0, ',', '.') }}
-                </div>
-            </div>
-        </div>
-
-        <!-- KPI 4: Persetujuan Terbit & Billing -->
-        <div class="snap-start shrink-0 w-[230px] sm:w-auto rounded-[16px] bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] p-4 flex flex-col justify-between shadow-xs">
-            <div class="text-[12px] font-medium text-black/55 dark:text-white/55">SPPB &amp; NPE Terbit</div>
-            <div class="mt-2">
-                <div class="text-[24px] font-semibold tabular-nums text-[#248A3D] dark:text-[#30D158] tracking-tight">
-                    {{ $totalSppb + $totalNpe }}
-                </div>
-                <div class="text-[11px] text-black/45 dark:text-white/45 mt-1 truncate">
-                    Billing Aktif: <span class="font-semibold text-[#B25E00] dark:text-[#FF9F0A] tabular-nums">{{ $totalBillingAktif }}</span>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- 3. MAIN WORKSPACE GRID: PROYEK PENGAPALAN TERBARU & AUDIT LOG -->
+    {{-- 5. WORKSPACE UTAMA: PROYEK PENGAPALAN TERKINI & AKTIVITAS CEISA 4.0 --}}
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        
-        <!-- Kolom Kiri: Proyek Pengapalan Terbaru (2 Kolom) -->
-        <div class="lg:col-span-2 rounded-[16px] bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.10] shadow-xs overflow-hidden flex flex-col">
-            <div class="p-4 sm:p-5 border-b border-black/5 dark:border-white/5 flex items-center justify-between">
+
+        {{-- Kolom Kiri (2/3): Proyek Pengapalan Terkini --}}
+        <section class="lg:col-span-2 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] overflow-hidden flex flex-col">
+            <div class="px-4 sm:px-5 py-4 border-b border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between gap-3">
                 <div>
                     <h2 class="font-semibold text-black dark:text-white text-[15px]">Proyek Pengapalan Terkini</h2>
-                    <p class="text-[12px] text-black/50 dark:text-white/50 mt-0.5">Daftar berkas pengapalan aktif dan tahap operasional</p>
+                    <p class="text-[12px] text-black/50 dark:text-white/50 mt-0.5">Berkas pengapalan aktif dan status operasional</p>
                 </div>
-                <a href="{{ route('core.document.index') }}" class="btn-apple-plain text-[12px]">
-                    <span>Buka Semua</span>
-                    <i data-lucide="arrow-right" class="w-3.5 h-3.5 shrink-0"></i>
+                <a href="{{ route('core.document.index') }}" class="inline-flex items-center gap-1.5 text-[12px] font-medium text-[#0284c7] dark:text-[#0A84FF] hover:underline shrink-0">
+                    <span>Lihat Semua</span>
+                    <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
                 </a>
             </div>
 
-            <div class="table-responsive overflow-x-auto flex-1">
+            <div class="overflow-x-auto flex-1">
                 <table class="w-full text-left text-[13px]">
-                    <thead class="text-[12px] font-medium text-black/55 dark:text-white/55 bg-black/[0.02] dark:bg-white/[0.02] border-b border-black/5 dark:border-white/10">
+                    <thead class="text-[12px] font-medium text-black/55 dark:text-white/55 bg-black/[0.02] dark:bg-white/[0.02] border-b border-black/[0.06] dark:border-white/[0.08]">
                         <tr>
-                            <th class="py-3 px-4">No. Proyek &amp; B/L</th>
-                            <th class="py-3 px-4">Klien / Importir</th>
-                            <th class="py-3 px-4">Kapal &amp; Muatan</th>
-                            <th class="py-3 px-4">Status Tahap</th>
+                            <th class="py-3 px-4">Proyek &amp; B/L</th>
+                            <th class="py-3 px-4">Klien</th>
+                            <th class="py-3 px-4 hidden sm:table-cell">Kapal &amp; Kontainer</th>
+                            <th class="py-3 px-4">Tahap</th>
                             <th class="py-3 px-4 text-right">Aksi</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-black/5 dark:divide-white/5">
+                    <tbody class="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
                         @forelse($recentShipments as $shp)
+                            @php
+                                $rawStatus = (string) ($shp->status ?? $shp->status_tahap ?? 'DRAFT');
+                                $statusLabel = match ($rawStatus) {
+                                    'DOC_COLLECTING' => 'Kumpul Berkas',
+                                    'DOC_READY' => 'Berkas Siap',
+                                    'HS_DETECTED' => 'HS Terdeteksi',
+                                    'DRAFT_REVIEW' => 'Review Draf',
+                                    'CEISA_SUBMITTED' => 'Terkirim CEISA',
+                                    'BILLING_ISSUED' => 'Billing Terbit',
+                                    'DO_PROCESSING' => 'Proses DO',
+                                    'DO_RELEASED' => 'DO Terbit',
+                                    'DELIVERED_POD' => 'Terkirim (POD)',
+                                    'COMPLETED' => 'Selesai',
+                                    default => $rawStatus,
+                                };
+                            @endphp
                             <tr class="hover:bg-black/[0.02] dark:hover:bg-white/[0.02] transition-colors">
-                                <td class="py-3 px-4 font-mono font-semibold text-black dark:text-white">
-                                    <a href="{{ route('core.document.show', $shp->id) }}" class="text-[#0284c7] dark:text-[#0A84FF] hover:underline">
+                                <td class="py-3 px-4">
+                                    <a href="{{ route('core.document.show', $shp->id) }}" class="font-mono font-semibold text-[#0284c7] dark:text-[#0A84FF] hover:underline">
                                         {{ $shp->shipment_number ?? $shp->project_no }}
                                     </a>
-                                    <div class="text-[11px] text-black/45 dark:text-white/45 font-sans mt-0.5">
+                                    <div class="text-[11px] text-black/45 dark:text-white/45 mt-0.5">
                                         B/L: {{ $shp->bl_number ?? '-' }}
                                     </div>
                                 </td>
                                 <td class="py-3 px-4">
-                                    <div class="font-semibold text-black dark:text-white truncate max-w-[150px]">{{ $shp->client->name ?? '-' }}</div>
-                                    <span class="inline-block mt-0.5 px-2 py-0.5 rounded-[6px] text-[11px] font-semibold font-mono {{ $shp->type === 'EXPORT' ? 'bg-[#FF9500]/12 text-[#B25E00] dark:text-[#FF9F0A]' : 'bg-[#0284c7]/12 text-[#0284c7] dark:text-[#0A84FF]' }}">
+                                    <div class="font-medium text-black dark:text-white truncate max-w-[160px]">{{ $shp->client->name ?? '-' }}</div>
+                                    <span class="inline-block mt-0.5 px-1.5 py-0.5 rounded text-[10px] font-semibold font-mono {{ $shp->type === 'EXPORT' ? 'bg-amber-500/12 text-amber-700 dark:text-amber-300' : 'bg-sky-500/12 text-sky-700 dark:text-sky-300' }}">
                                         {{ $shp->type === 'EXPORT' ? 'BC 3.0' : 'BC 2.0' }}
                                     </span>
                                 </td>
-                                <td class="py-3 px-4 text-black/80 dark:text-white/80">
+                                <td class="py-3 px-4 text-black/75 dark:text-white/75 hidden sm:table-cell">
                                     <div class="truncate max-w-[140px]">{{ $shp->vessel_name ?? '-' }}</div>
                                     <div class="text-[11px] font-mono text-black/45 dark:text-white/45 mt-0.5">{{ $shp->nomor_kontainer ?? '1 Kontainer' }}</div>
                                 </td>
                                 <td class="py-3 px-4">
-                                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-medium font-mono 
-                                        @if(in_array($shp->status, ['BILLING_ISSUED', 'DO_RELEASED', 'DELIVERED_POD', 'COMPLETED'])) bg-[#34C759]/15 text-[#248A3D] dark:text-[#30D158]
-                                        @elseif(in_array($shp->status, ['DOC_READY', 'HS_DETECTED', 'DRAFT_REVIEW'])) bg-[#5856D6]/15 text-[#5856D6] dark:text-[#5E5CE6]
-                                        @elseif($shp->status === 'DO_PROCESSING') bg-[#FF9500]/15 text-[#B25E00] dark:text-[#FF9F0A]
+                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium whitespace-nowrap
+                                        @if(in_array($rawStatus, ['BILLING_ISSUED', 'DO_RELEASED', 'DELIVERED_POD', 'COMPLETED'])) bg-emerald-500/12 text-emerald-700 dark:text-emerald-300
+                                        @elseif(in_array($rawStatus, ['DOC_READY', 'HS_DETECTED', 'DRAFT_REVIEW', 'CEISA_SUBMITTED'])) bg-indigo-500/12 text-indigo-700 dark:text-indigo-300
+                                        @elseif($rawStatus === 'DO_PROCESSING') bg-amber-500/12 text-amber-700 dark:text-amber-300
                                         @else bg-black/[0.06] dark:bg-white/[0.08] text-black/70 dark:text-white/70 @endif">
-                                        {{ $shp->status }}
+                                        <span class="w-1.5 h-1.5 rounded-full bg-current opacity-75"></span>
+                                        <span>{{ $statusLabel }}</span>
                                     </span>
                                 </td>
                                 <td class="py-3 px-4 text-right">
-                                    <a href="{{ route('core.document.show', $shp->id) }}" 
-                                       class="btn-apple-gray !h-8 !px-3 text-[12px]">
+                                    <a href="{{ route('core.document.show', $shp->id) }}"
+                                       class="inline-flex items-center gap-1 text-[12px] font-medium text-black/70 dark:text-white/75 hover:text-[#0284c7] dark:hover:text-[#0A84FF] transition-colors">
                                         <span>Detail</span>
                                         <i data-lucide="chevron-right" class="w-3.5 h-3.5 shrink-0"></i>
                                     </a>
@@ -242,65 +311,66 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="5" class="py-10 text-center text-black/45 dark:text-white/45">
-                                    Belum ada proyek shipment terdaftar. <a href="{{ route('core.document.index') }}" class="text-[#0284c7] dark:text-[#0A84FF] font-semibold hover:underline">Buka proyek baru &rarr;</a>
+                                <td colspan="5" class="py-10 text-center text-black/45 dark:text-white/45 text-[13px]">
+                                    Belum ada proyek pengapalan aktif.
+                                    <a href="{{ route('core.document.index') }}" class="text-[#0284c7] dark:text-[#0A84FF] font-medium hover:underline ml-1">Buat Shipment Order &rarr;</a>
                                 </td>
                             </tr>
                         @endforelse
                     </tbody>
                 </table>
             </div>
-        </div>
+        </section>
 
-        <!-- Kolom Kanan: Log Respon Gateway CEISA 4.0 (1 Kolom) -->
-        <div class="rounded-[16px] bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.10] shadow-xs overflow-hidden flex flex-col">
-            <div class="p-4 sm:p-5 border-b border-black/5 dark:border-white/5 flex items-center justify-between">
+        {{-- Kolom Kanan (1/3): Aktivitas Gateway CEISA 4.0 --}}
+        <section class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] overflow-hidden flex flex-col">
+            <div class="px-4 sm:px-5 py-4 border-b border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between gap-3">
                 <div>
-                    <h2 class="font-semibold text-black dark:text-white text-[15px]">Audit Gateway CEISA 4.0</h2>
-                    <p class="text-[12px] text-black/50 dark:text-white/50 mt-0.5">Riwayat kirim &amp; respon DJBC</p>
+                    <h2 class="font-semibold text-black dark:text-white text-[15px]">Aktivitas CEISA 4.0</h2>
+                    <p class="text-[12px] text-black/50 dark:text-white/50 mt-0.5">Riwayat transmisi ke DJBC</p>
                 </div>
-                <a href="{{ route('config.index') }}" class="btn-apple-plain text-[12px]">
-                    <span>Konfigurasi</span>
+                <a href="{{ route('config.index') }}" class="text-[12px] font-medium text-[#0284c7] dark:text-[#0A84FF] hover:underline shrink-0">
+                    Pengaturan
                 </a>
             </div>
 
-            <div class="p-4 flex-1 space-y-2.5 overflow-y-auto max-h-[360px] custom-scrollbar">
+            <div class="flex-1 divide-y divide-black/[0.05] dark:divide-white/[0.06] overflow-y-auto max-h-[360px] custom-scrollbar">
                 @forelse($recentLogs as $log)
-                    <div class="p-3 rounded-[12px] border border-black/[0.06] dark:border-white/[0.08] bg-black/[0.02] dark:bg-white/[0.02] text-[12px] hover:border-black/15 dark:hover:border-white/15 transition-colors">
-                        <div class="flex items-center justify-between mb-1.5">
-                            <div class="flex items-center space-x-1.5 truncate">
-                                <span class="px-1.5 py-0.5 rounded-[6px] font-mono font-semibold text-[11px] {{ $log->method === 'POST' ? 'bg-[#34C759]/15 text-[#248A3D] dark:text-[#30D158]' : 'bg-[#0284c7]/15 text-[#0284c7] dark:text-[#0A84FF]' }}">
+                    <div class="px-4 py-3 text-[12px] hover:bg-black/[0.02] dark:hover:bg-white/[0.02] transition-colors">
+                        <div class="flex items-center justify-between gap-2 mb-1">
+                            <div class="flex items-center gap-1.5 min-w-0">
+                                <span class="px-1.5 py-0.5 rounded font-mono font-semibold text-[10px] shrink-0 {{ $log->method === 'POST' ? 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300' : 'bg-sky-500/12 text-sky-700 dark:text-sky-300' }}">
                                     {{ $log->method }}
                                 </span>
-                                <span class="font-mono text-black/80 dark:text-white/80 truncate max-w-[140px] text-[11px]">{{ $log->endpoint }}</span>
+                                <span class="font-mono text-black/80 dark:text-white/80 truncate text-[11px]">{{ $log->endpoint }}</span>
                             </div>
-                            <span class="px-2 py-0.5 rounded-full font-semibold text-[11px] font-mono {{ $log->status_code === 200 ? 'bg-[#34C759]/15 text-[#248A3D] dark:text-[#30D158]' : 'bg-[#FF3B30]/15 text-[#C41E17] dark:text-[#FF453A]' }}">
+                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-medium text-[11px] font-mono shrink-0 {{ $log->status_code === 200 ? 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300' : 'bg-rose-500/12 text-rose-700 dark:text-rose-300' }}">
+                                <span class="w-1.5 h-1.5 rounded-full {{ $log->status_code === 200 ? 'bg-emerald-500' : 'bg-rose-500' }}"></span>
                                 {{ $log->status_code }}
                             </span>
                         </div>
-                        <div class="flex items-center justify-between text-black/45 dark:text-white/45 text-[11px] font-mono">
-                            <span>Durasi: {{ $log->duration_ms ?? 0 }} ms</span>
+                        <div class="flex items-center justify-between text-black/45 dark:text-white/45 text-[11px]">
+                            <span class="font-mono">{{ $log->duration_ms ?? 0 }} ms</span>
                             <span>{{ $log->created_at ? $log->created_at->diffForHumans() : '-' }}</span>
                         </div>
                     </div>
                 @empty
-                    <div class="py-12 text-center text-black/45 dark:text-white/45 text-[12px]">
+                    <div class="py-12 px-4 text-center text-black/45 dark:text-white/45 text-[12px]">
                         Belum ada riwayat transmisi CEISA 4.0.
                     </div>
                 @endforelse
             </div>
 
-            <div class="p-4 bg-black/[0.02] dark:bg-white/[0.02] border-t border-black/5 dark:border-white/5 flex justify-end">
-                <form action="{{ route('config.test-auth') }}" method="POST" class="w-full sm:w-auto">
+            <div class="p-4 bg-black/[0.015] dark:bg-white/[0.02] border-t border-black/[0.06] dark:border-white/[0.08]">
+                <form action="{{ route('config.test-auth') }}" method="POST" class="w-full">
                     @csrf
-                    <button type="submit" 
-                            class="btn-apple-gray w-full sm:w-auto">
+                    <button type="submit" class="btn-apple-gray w-full justify-center">
                         <i data-lucide="zap" class="w-4 h-4 text-black/60 dark:text-white/60 shrink-0"></i>
-                        <span>Uji Koneksi Token OAuth DJBC</span>
+                        <span>Uji Koneksi DJBC</span>
                     </button>
                 </form>
             </div>
-        </div>
+        </section>
 
     </div>
 

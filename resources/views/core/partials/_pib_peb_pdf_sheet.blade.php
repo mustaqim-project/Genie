@@ -572,6 +572,14 @@
                                         · Spek: {{ $item['spesifikasi'] }}
                                     @endif
                                 </div>
+                                @if(!empty($item['linked_docs']))
+                                    <div class="text-[8.5px] font-mono text-sky-800 mt-0.5 leading-tight">
+                                        <strong>Lampiran Izin / Dok. Barang:</strong>
+                                        @foreach($item['linked_docs'] as $idoc)
+                                            [{{ $idoc['kode'] }}] {{ $idoc['nomor'] }}@if(!$loop->last), @endif
+                                        @endforeach
+                                    </div>
+                                @endif
                             </td>
                             <td class="font-mono text-[9px] leading-tight whitespace-pre-line">{{ $item['keterangan_fasilitas'] ?: '-' }}</td>
                             <td class="font-mono uppercase text-center">{{ $item['negara_asal'] }}</td>
@@ -1239,6 +1247,14 @@
                                         · Spek: {{ $item['spesifikasi'] }}
                                     @endif
                                 </div>
+                                @if(!empty($item['linked_docs']))
+                                    <div class="text-[8.5px] font-mono text-sky-800 mt-0.5 leading-tight">
+                                        <strong>Lampiran Izin / Dok. Barang:</strong>
+                                        @foreach($item['linked_docs'] as $idoc)
+                                            [{{ $idoc['kode'] }}] {{ $idoc['nomor'] }}@if(!$loop->last), @endif
+                                        @endforeach
+                                    </div>
+                                @endif
                             </td>
                             <td class="font-mono text-right">{{ $fmtDec($item['jumlah'], 2) }}</td>
                             <td class="font-mono uppercase text-center">{{ $item['satuan'] }}</td>

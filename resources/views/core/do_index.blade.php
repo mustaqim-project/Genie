@@ -125,9 +125,9 @@
                     <span>Expired: {{ $summaryExpired }}</span>
                 </a>
                 <a href="{{ route('core.do.index', array_merge(request()->except('valid_do_status', 'page'), ['valid_do_status' => 'expiring'])) }}"
-                   class="snap-start inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-xl border transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7] {{ $activeValidStatus === 'expiring' ? 'bg-amber-600 text-white border-amber-600 font-semibold' : (($summaryCritical + $summaryWarning) > 0 ? 'bg-amber-50 text-amber-900 border-amber-200 hover:bg-amber-100 dark:bg-amber-950/40 dark:text-amber-200 dark:border-amber-800/60' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100 dark:bg-white/[0.04] dark:text-slate-300 dark:border-white/10') }}">
-                    <span class="w-1.5 h-1.5 rounded-full {{ $activeValidStatus === 'expiring' ? 'bg-white' : (($summaryCritical + $summaryWarning) > 0 ? 'bg-amber-500' : 'bg-slate-400') }}" aria-hidden="true"></span>
-                    <span>&le; 3 Hari: {{ $summaryCritical + $summaryWarning }} (Kritis &le;24j: {{ $summaryCritical }})</span>
+                   class="snap-start inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-xl border transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7] {{ $activeValidStatus === 'expiring' ? 'bg-amber-600 text-white border-amber-600 font-semibold' : ($summaryCritical > 0 ? 'bg-rose-50 text-rose-800 border-rose-200 hover:bg-rose-100 dark:bg-rose-950/40 dark:text-rose-200 dark:border-rose-800/60' : ($summaryWarning > 0 ? 'bg-amber-50 text-amber-900 border-amber-200 hover:bg-amber-100 dark:bg-amber-950/40 dark:text-amber-200 dark:border-amber-800/60' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100 dark:bg-white/[0.04] dark:text-slate-300 dark:border-white/10')) }}">
+                    <span class="w-1.5 h-1.5 rounded-full {{ $activeValidStatus === 'expiring' ? 'bg-white' : ($summaryCritical > 0 ? 'bg-rose-500' : ($summaryWarning > 0 ? 'bg-amber-500' : 'bg-slate-400')) }}" aria-hidden="true"></span>
+                    <span>Alert &le; H-5: {{ $summaryCritical + $summaryWarning }} (Merah H-2: {{ $summaryCritical }} &bull; Kuning: {{ $summaryWarning }})</span>
                 </a>
                 @if($summaryMissing > 0)
                     <a href="{{ route('core.do.index', array_merge(request()->except('valid_do_status', 'page'), ['valid_do_status' => 'missing_date'])) }}"
@@ -168,6 +168,7 @@
                                 'status' => (string) $ext->status,
                                 'requested_expired' => $ext->requested_expired_at ? $ext->requested_expired_at->format('Y-m-d\TH:i') : '',
                                 'requested_display' => $ext->requested_expired_at ? $ext->requested_expired_at->format('d/m/Y H:i') : '-',
+                                'approved_expired' => $ext->approved_expired_at ? $ext->approved_expired_at->format('Y-m-d\TH:i') : '',
                                 'approved_display' => $ext->approved_expired_at ? $ext->approved_expired_at->format('d/m/Y H:i') : '-',
                                 'reason' => (string) ($ext->reason ?? ''),
                                 'valid_do_uploaded' => !empty($ext->valid_do_file_path),
@@ -179,8 +180,9 @@
                         <div class="min-w-0 space-y-0.5">
                             <div class="flex items-center gap-2 flex-wrap">
                                 <a href="{{ route('core.document.show', $alertShp->id) }}" class="font-mono font-semibold text-[13px] text-[#0284c7] dark:text-[#38bdf8] hover:underline tabular-nums">{{ $alertShp->project_no }}</a>
-                                <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold tabular-nums {{ $isPastAlert ? 'bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-200' : 'bg-amber-100 text-amber-900 dark:bg-amber-950/60 dark:text-amber-200' }}">
-                                    {{ $isPastAlert ? 'EXPIRED' : ($hoursLeft <= 24 ? "KRITIS ({$hoursLeft}j)" : 'ALERT SEGERA HABIS') }}
+                                @php $isCriticalH2 = $isPastAlert || $hoursLeft <= 48; @endphp
+                                <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold tabular-nums {{ $isCriticalH2 ? 'bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-200' : 'bg-amber-100 text-amber-900 dark:bg-amber-950/60 dark:text-amber-200' }}">
+                                    {{ $isPastAlert ? 'EXPIRED (MERAH)' : ($hoursLeft <= 48 ? "KRITIS H-2 ({$hoursLeft}j)" : 'ALERT H-' . max(3, (int) ceil($hoursLeft / 24))) }}
                                 </span>
                             </div>
                             <div class="text-[12px] text-slate-600 dark:text-slate-300 truncate">
@@ -362,7 +364,7 @@
                                 <select name="valid_do_status" form="do-filter-form" aria-label="Filter Masa Berlaku Valid DO" onchange="this.form.submit()"
                                         class="block w-full min-w-0 h-7 px-2 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[11px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
                                     <option value="">Semua Masa Berlaku DO</option>
-                                    <option value="expiring" {{ request('valid_do_status') === 'expiring' ? 'selected' : '' }}>Alert (&le; 3 Hari / Expired)</option>
+                                    <option value="expiring" {{ request('valid_do_status') === 'expiring' ? 'selected' : '' }}>Alert (&le; H-5 / Merah &le; H-2)</option>
                                     <option value="expired" {{ request('valid_do_status') === 'expired' ? 'selected' : '' }}>Sudah Expired</option>
                                     <option value="missing_date" {{ request('valid_do_status') === 'missing_date' ? 'selected' : '' }}>Rilis Tanpa Tgl Valid</option>
                                 </select>
@@ -440,6 +442,7 @@
                                 'status' => (string) $ext->status,
                                 'requested_expired' => $ext->requested_expired_at ? $ext->requested_expired_at->format('Y-m-d\TH:i') : '',
                                 'requested_display' => $ext->requested_expired_at ? $ext->requested_expired_at->format('d/m/Y H:i') : '-',
+                                'approved_expired' => $ext->approved_expired_at ? $ext->approved_expired_at->format('Y-m-d\TH:i') : '',
                                 'approved_display' => $ext->approved_expired_at ? $ext->approved_expired_at->format('d/m/Y H:i') : '-',
                                 'reason' => (string) ($ext->reason ?? ''),
                                 'valid_do_uploaded' => !empty($ext->valid_do_file_path),
@@ -525,8 +528,17 @@
                             @php
                                 $isClosedShipment = in_array($shp->status_tahap, \App\Models\Shipment::DO_FINISHED_STAGES, true) || $shp->closed_at !== null;
                                 $doHoursLeft = $shp->do_expired_at ? (int) now()->diffInHours($shp->do_expired_at, false) : null;
-                                $doDaysLeft = $shp->do_expired_at ? (int) now()->diffInDays($shp->do_expired_at, false) : null;
-                                $needsExtendAlert = $shp->do_expired_at && !$isClosedShipment && ($shp->do_expired_at->isPast() || $doDaysLeft <= 3);
+                                $doDaysLeft = $shp->do_expired_at ? (int) ceil($doHoursLeft / 24) : null;
+                                $isRedDoAlert = $shp->do_expired_at && ($shp->do_expired_at->isPast() || $doHoursLeft <= 48);
+                                $isYellowDoAlert = $shp->do_expired_at && !$isRedDoAlert && $doHoursLeft <= 120;
+                                $needsExtendAlert = $shp->do_expired_at && !$isClosedShipment && ($isRedDoAlert || $isYellowDoAlert);
+                                $doDatesPayload = htmlspecialchars(json_encode([
+                                    'id' => (string) $shp->id,
+                                    'project_no' => (string) ($shp->project_no ?? '-'),
+                                    'nomor_do' => (string) ($shp->nomor_do ?? $shp->do_number ?? ''),
+                                    'do_requested_at' => $shp->do_requested_at ? $shp->do_requested_at->format('Y-m-d\TH:i') : '',
+                                    'do_expired_at' => $shp->do_expired_at ? $shp->do_expired_at->format('Y-m-d\TH:i') : '',
+                                ], JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8');
                             @endphp
                             <td class="py-3.5 px-4 space-y-1.5 min-w-[220px]">
                                 <div class="flex flex-wrap items-center gap-1.5">
@@ -558,23 +570,38 @@
 
                                 @if($shp->do_expired_at)
                                     <div class="flex flex-wrap items-center gap-1.5 text-[11px] font-mono tabular-nums">
-                                        <span class="{{ $shp->do_expired_at->isPast() ? 'text-rose-700 dark:text-rose-400 font-semibold' : ($doDaysLeft <= 3 ? 'text-amber-800 dark:text-amber-300 font-semibold' : 'text-slate-600 dark:text-slate-300') }}">
+                                        <span class="{{ $isRedDoAlert ? 'text-rose-700 dark:text-rose-400 font-semibold' : ($isYellowDoAlert ? 'text-amber-800 dark:text-amber-300 font-semibold' : 'text-emerald-700 dark:text-emerald-400 font-semibold') }}">
                                             Valid DO s/d {{ $shp->do_expired_at->format('d/m/Y H:i') }}
                                         </span>
                                         @if(!$isClosedShipment)
                                             @if($shp->do_expired_at->isPast())
                                                 <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-200">EXPIRED</span>
-                                            @elseif($doHoursLeft <= 24)
-                                                <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-200">KRITIS ({{ max(0, $doHoursLeft) }}j lagi)</span>
-                                            @elseif($doDaysLeft <= 3)
-                                                <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-100 text-amber-900 dark:bg-amber-950/60 dark:text-amber-200">ALERT ({{ max(1, $doDaysLeft) }}h lagi)</span>
+                                            @elseif($isRedDoAlert)
+                                                <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-200">H-2 ({{ max(0, $doHoursLeft) }}j lagi)</span>
+                                            @elseif($isYellowDoAlert)
+                                                <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-100 text-amber-900 dark:bg-amber-950/60 dark:text-amber-200">ALERT ({{ max(3, $doDaysLeft) }}h lagi)</span>
                                             @else
-                                                <span class="text-emerald-700 dark:text-emerald-400">({{ $doDaysLeft }}h lagi)</span>
+                                                <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200">AMAN ({{ $doDaysLeft }}h lagi)</span>
                                             @endif
+                                        @endif
+                                        @if(auth()->user()?->hasAnyPermission(['do.process', 'do.manage', 'do.release']))
+                                            <button type="button" data-do-dates="{!! $doDatesPayload !!}" onclick="openDoDatesModalFromBtn(this)"
+                                                    class="font-sans text-[11px] font-medium text-[#0284c7] dark:text-[#38bdf8] hover:underline cursor-pointer">Edit Tgl DO</button>
                                         @endif
                                     </div>
                                 @elseif(($shp->status_do === 'DO_RELEASED' || $shp->do_is_released) && !$isClosedShipment)
-                                    <div class="text-[11px] font-medium text-indigo-700 dark:text-indigo-300">Tgl Valid DO Wajib Diisi</div>
+                                    <div class="flex flex-wrap items-center gap-2 text-[11px] font-medium text-indigo-700 dark:text-indigo-300">
+                                        <span>Tgl Valid DO Wajib Diisi</span>
+                                        @if(auth()->user()?->hasAnyPermission(['do.process', 'do.manage', 'do.release']))
+                                            <button type="button" data-do-dates="{!! $doDatesPayload !!}" onclick="openDoDatesModalFromBtn(this)"
+                                                    class="text-[#0284c7] dark:text-[#38bdf8] hover:underline cursor-pointer">Input Tgl DO</button>
+                                        @endif
+                                    </div>
+                                @elseif(auth()->user()?->hasAnyPermission(['do.process', 'do.manage', 'do.release']) && !$isClosedShipment)
+                                    <div>
+                                        <button type="button" data-do-dates="{!! $doDatesPayload !!}" onclick="openDoDatesModalFromBtn(this)"
+                                                class="text-[11px] font-medium text-[#0284c7] dark:text-[#38bdf8] hover:underline cursor-pointer">+ Input Tgl DO</button>
+                                    </div>
                                 @endif
 
                                 @if($shp->do_paid_by_customer_remark || ($shp->doExtensions ?? collect())->isNotEmpty())
@@ -753,15 +780,32 @@
                     </div>
                 </div>
 
-                <!-- Langkah 1: Konfirmasi Awal -->
+                <!-- Langkah 1: Konfirmasi Awal + Input Tanggal & No. DO -->
                 <div id="release_do_step1" class="rounded-2xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50/50 dark:bg-emerald-950/20 p-5 space-y-4">
                     <div class="flex items-start gap-3">
                         <div class="w-8 h-8 rounded-full bg-emerald-100 dark:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 font-bold text-xs flex items-center justify-center shrink-0">1/2</div>
                         <div class="space-y-1">
                             <div class="text-[14px] font-semibold text-slate-900 dark:text-white">Konfirmasi Rilis DO (Tahap 1 dari 2)</div>
                             <p class="text-[12.5px] text-slate-600 dark:text-slate-300 leading-relaxed">
-                                Apakah Anda yakin ingin merilis DO untuk proyek ini? Pastikan dokumen/Valid DO sudah lengkap sebelum melanjutkan.
+                                Isi/periksa Nomor DO, Tanggal Rilis DO, dan Masa Berlaku Valid DO di bawah ini (opsional bila sudah diisi sebelumnya).
                             </p>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+                        <div>
+                            <label for="release_do_number" class="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">Nomor DO</label>
+                            <input type="text" id="release_do_number" name="do_number" placeholder="Opsional"
+                                   class="w-full h-9 px-2.5 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white font-mono text-xs">
+                        </div>
+                        <div>
+                            <label for="release_do_date" class="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">Tanggal DO</label>
+                            <input type="datetime-local" id="release_do_date" name="do_requested_at" value="{{ now()->format('Y-m-d\TH:i') }}"
+                                   class="w-full h-9 px-2.5 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white font-mono text-xs">
+                        </div>
+                        <div>
+                            <label for="release_do_expired" class="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">Valid DO s/d</label>
+                            <input type="datetime-local" id="release_do_expired" name="do_expired_at"
+                                   class="w-full h-9 px-2.5 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white font-mono text-xs">
                         </div>
                     </div>
                     <div class="flex items-center justify-end gap-2.5 pt-3 border-t border-emerald-200/70 dark:border-emerald-800/40">
@@ -1392,6 +1436,44 @@
     </div>
 </div>
 
+<!-- Modal 7: Input / Edit Tanggal & Nomor DO oleh Staff -->
+<div id="modal-do-dates" role="dialog" aria-modal="true" aria-labelledby="modal-do-dates-title" class="hidden fixed inset-0 z-[200] flex items-center justify-center p-3 sm:p-6">
+    <div onclick="closeDoModal('modal-do-dates')" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
+    <div class="relative z-10 w-full max-w-xl rounded-2xl bg-white dark:bg-[#1C1C1E] text-[13px] shadow-2xl border border-black/[0.08] dark:border-white/[0.12] overflow-hidden">
+        <div class="px-5 py-4 border-b border-black/[0.08] dark:border-white/[0.1] flex items-center justify-between gap-3">
+            <div>
+                <h3 id="modal-do-dates-title" class="text-[15px] font-semibold text-slate-900 dark:text-white">Input / Edit Tanggal &amp; Nomor DO</h3>
+                <p class="text-[11.5px] text-slate-500 dark:text-slate-400">Proyek: <span id="do_dates_proj" class="font-mono font-semibold text-[#0284c7] dark:text-[#38bdf8]">-</span></p>
+            </div>
+            <button type="button" onclick="closeDoModal('modal-do-dates')" class="btn-apple-gray !min-h-[34px] !px-3 !text-xs cursor-pointer">Tutup</button>
+        </div>
+        <form id="form-do-dates" action="" method="POST" class="p-5 space-y-4">
+            @csrf
+            <div>
+                <label for="do_dates_nomor_do" class="block text-[12px] font-semibold text-slate-800 dark:text-slate-200 mb-1">Nomor DO</label>
+                <input type="text" id="do_dates_nomor_do" name="nomor_do" placeholder="Nomor DO Pelayaran"
+                       class="w-full min-h-[40px] px-3 py-2 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white font-mono text-xs">
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                    <label for="do_dates_release" class="block text-[12px] font-semibold text-slate-800 dark:text-slate-200 mb-1">Tanggal DO / Request DO</label>
+                    <input type="datetime-local" id="do_dates_release" name="do_requested_at"
+                           class="w-full min-h-[40px] px-3 py-2 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white font-mono text-xs">
+                </div>
+                <div>
+                    <label for="do_dates_expired" class="block text-[12px] font-semibold text-slate-800 dark:text-slate-200 mb-1">Tanggal Valid / Expired DO</label>
+                    <input type="datetime-local" id="do_dates_expired" name="do_expired_at"
+                           class="w-full min-h-[40px] px-3 py-2 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white font-mono text-xs">
+                </div>
+            </div>
+            <div class="flex items-center justify-end gap-2 pt-3 border-t border-black/[0.06] dark:border-white/[0.08]">
+                <button type="button" onclick="closeDoModal('modal-do-dates')" class="btn-apple-gray !min-h-[38px] !px-4 cursor-pointer">Batal</button>
+                <button type="submit" class="btn-apple-filled !min-h-[38px] !px-5 cursor-pointer">Simpan Tanggal DO</button>
+            </div>
+        </form>
+    </div>
+</div>
+
 <script>
 const DO_CSRF_TOKEN = @json(csrf_token());
 const DO_COMPANY_NAME = @json($companyProfile['name'] ?? 'PT AGUNG TRANS SOLUSINDO');
@@ -1409,6 +1491,7 @@ const DO_MODAL_IDS = [
     'modal-do-docs',
     'modal-do-payment',
     'modal-do-extension',
+    'modal-do-dates',
 ];
 
 function closeDoModal(modalId) {
@@ -2094,12 +2177,75 @@ function openDoExtensionModalFromBtn(btn) {
                 const leftInfo = document.createElement('div');
                 leftInfo.className = 'font-semibold';
                 leftInfo.textContent = `Extend #${ext.no} - Mohon s/d ${ext.requested_display}${ext.reason ? ' (' + ext.reason + ')' : ''}`;
+                const rightWrap = document.createElement('div');
+                rightWrap.className = 'flex items-center gap-2';
                 const badge = document.createElement('span');
                 badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-amber-100 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300';
                 badge.textContent = ext.status === 'EXTENDED' ? `EXTENDED (s/d ${ext.approved_display})` : ext.status;
+                const toggleEditBtn = document.createElement('button');
+                toggleEditBtn.type = 'button';
+                toggleEditBtn.className = 'px-2 py-0.5 rounded-lg border border-sky-300 dark:border-sky-800 bg-sky-50 dark:bg-sky-950/40 text-[#0284c7] dark:text-[#38bdf8] text-[10.5px] font-semibold cursor-pointer';
+                toggleEditBtn.textContent = 'Edit Data Extend';
+                rightWrap.appendChild(badge);
+                rightWrap.appendChild(toggleEditBtn);
                 topRow.appendChild(leftInfo);
-                topRow.appendChild(badge);
+                topRow.appendChild(rightWrap);
                 card.appendChild(topRow);
+
+                // Form Edit Data Perpanjangan DO (untuk EXTENDED maupun REQUESTED)
+                const editForm = document.createElement('form');
+                editForm.action = `/core/do/${p.id}/extensions/${ext.id}/update`;
+                editForm.method = 'POST';
+                editForm.enctype = 'multipart/form-data';
+                editForm.className = 'hidden grid grid-cols-1 sm:grid-cols-5 gap-2 items-end pt-2 border-t border-black/5 dark:border-white/5';
+                toggleEditBtn.onclick = () => editForm.classList.toggle('hidden');
+
+                const editCsrf = document.createElement('input');
+                editCsrf.type = 'hidden';
+                editCsrf.name = '_token';
+                editCsrf.value = DO_CSRF_TOKEN;
+                editForm.appendChild(editCsrf);
+
+                const editExpIn = document.createElement('input');
+                editExpIn.type = 'datetime-local';
+                editExpIn.name = ext.status === 'EXTENDED' ? 'approved_expired_at' : 'requested_expired_at';
+                editExpIn.value = ext.status === 'EXTENDED'
+                    ? (ext.approved_expired || ext.requested_expired || '')
+                    : (ext.requested_expired || '');
+                editExpIn.title = ext.status === 'EXTENDED' ? 'Tanggal Expired Disetujui' : 'Tanggal Expired Dimohonkan';
+                editExpIn.className = 'px-2 py-1.5 rounded-lg border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-[11px]';
+
+                const editDoNoIn = document.createElement('input');
+                editDoNoIn.type = 'text';
+                editDoNoIn.name = 'nomor_do';
+                editDoNoIn.value = p.nomor_do || '';
+                editDoNoIn.placeholder = 'No. DO';
+                editDoNoIn.className = 'px-2 py-1.5 rounded-lg border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] font-mono text-[11px]';
+
+                const editReasonIn = document.createElement('input');
+                editReasonIn.type = 'text';
+                editReasonIn.name = 'reason';
+                editReasonIn.value = ext.reason || '';
+                editReasonIn.placeholder = 'Alasan perpanjangan';
+                editReasonIn.className = 'px-2 py-1.5 rounded-lg border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-[11px]';
+
+                const editFileIn = document.createElement('input');
+                editFileIn.type = 'file';
+                editFileIn.name = 'valid_do_file';
+                editFileIn.title = 'Ganti / Upload File Valid DO Perpanjangan (opsional)';
+                editFileIn.className = 'text-[11px]';
+
+                const editSaveBtn = document.createElement('button');
+                editSaveBtn.type = 'submit';
+                editSaveBtn.className = 'btn-apple-tinted !h-8 !px-3 !text-[11px] cursor-pointer';
+                editSaveBtn.textContent = 'Simpan Perubahan';
+
+                editForm.appendChild(editExpIn);
+                editForm.appendChild(editDoNoIn);
+                editForm.appendChild(editReasonIn);
+                editForm.appendChild(editFileIn);
+                editForm.appendChild(editSaveBtn);
+                card.appendChild(editForm);
 
                 if (ext.status !== 'EXTENDED') {
                     const compForm = document.createElement('form');
@@ -2153,6 +2299,18 @@ function openDoExtensionModalFromBtn(btn) {
     }
 
     document.getElementById('modal-do-extension').classList.remove('hidden');
+}
+
+function openDoDatesModalFromBtn(btn) {
+    const raw = btn.getAttribute('data-do-dates');
+    if (!raw) return;
+    const p = JSON.parse(raw);
+    document.getElementById('form-do-dates').action = `/core/do/${p.id}/dates`;
+    document.getElementById('do_dates_proj').textContent = p.project_no || '-';
+    document.getElementById('do_dates_nomor_do').value = p.nomor_do || '';
+    document.getElementById('do_dates_release').value = p.do_requested_at || '';
+    document.getElementById('do_dates_expired').value = p.do_expired_at || '';
+    document.getElementById('modal-do-dates').classList.remove('hidden');
 }
 </script>
 @endsection

@@ -145,9 +145,19 @@
                             </button>
                         </td>
                         <td class="px-3 py-3 text-center">
-                            <span class="px-2 py-0.5 rounded-md text-[11px] font-bold"
-                                  :class="(item.pernyataan_lartas === 'Y' || item.has_lartas) ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300' : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300'"
-                                  x-text="(item.pernyataan_lartas === 'Y' || item.has_lartas) ? 'LARTAS' : 'NON'"></span>
+                            <div class="flex flex-col items-center gap-1">
+                                <span class="px-2 py-0.5 rounded-md text-[11px] font-bold"
+                                      :class="(item.pernyataan_lartas === 'Y' || item.has_lartas) ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300' : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300'"
+                                      x-text="(item.pernyataan_lartas === 'Y' || item.has_lartas) ? 'LARTAS' : 'NON'"></span>
+                                <template x-if="(item.pernyataan_lartas === 'Y' || item.has_lartas) && getLinkedDocsForBarang(item).length === 0">
+                                    <button type="button" @click="goToStep(3)"
+                                            class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 dark:bg-rose-950/50 dark:text-rose-300 dark:border-rose-800/60 text-[10px] font-semibold transition-colors whitespace-nowrap"
+                                            title="Item terkena Lartas ekspor namun belum ada dokumen izin tertaut. Klik untuk melampirkan di Tahap 3 (Dokumen).">
+                                        <span>Lampirkan Izin</span>
+                                        <span>&rarr;</span>
+                                    </button>
+                                </template>
+                            </div>
                         </td>
                         <td class="px-3 py-3">
                             <div class="font-semibold text-slate-800 dark:text-white truncate max-w-[230px]" x-text="item.uraian || '-'"></div>
@@ -163,7 +173,18 @@
                         <td class="px-3 py-3 text-right font-mono tabular-nums" x-text="formatNumber(item.netto)"></td>
                         <td class="px-3 py-3 text-right font-mono font-bold tabular-nums text-slate-900 dark:text-white" x-text="formatNumber(item.fob)"></td>
                         <td class="px-3 py-3 text-center font-mono text-[11px]">
-                            <span class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-white/10 font-bold" x-text="(item.barang_dokumen && item.barang_dokumen.length) ? item.barang_dokumen.length : 0"></span>
+                            <template x-if="getLinkedDocsForBarang(item).length > 0">
+                                <div class="flex flex-wrap justify-center gap-1">
+                                    <template x-for="ld in getLinkedDocsForBarang(item)" :key="ld.kode + '-' + ld.nomor">
+                                        <span class="px-1.5 py-0.5 rounded bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 border border-sky-200/70 dark:border-sky-800/40 font-semibold text-[10px]"
+                                              :title="ld.nomor"
+                                              x-text="'[' + ld.kode + '] ' + ld.nomor"></span>
+                                    </template>
+                                </div>
+                            </template>
+                            <template x-if="getLinkedDocsForBarang(item).length === 0">
+                                <span class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-white/10 font-bold text-slate-500">0</span>
+                            </template>
                         </td>
                         <td class="px-3 py-3 text-center">
                             <span class="px-2 py-0.5 rounded-full font-mono text-[11px] font-bold"

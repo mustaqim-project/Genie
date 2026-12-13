@@ -504,6 +504,12 @@
                                 <input type="text" x-model="item.tipe" :disabled="isReadOnly" placeholder="Tipe" class="pdf-input text-[9.5px]">
                                 <input type="text" x-model="item.spesifikasi" :disabled="isReadOnly" placeholder="Spesifikasi/Lot" class="pdf-input text-[9.5px]">
                             </div>
+                            <template x-if="getLinkedDocsForBarang(item).length > 0">
+                                <div class="text-[8.5px] font-mono text-sky-800 dark:text-sky-300 leading-tight pt-0.5">
+                                    <strong>Lampiran Izin / Dok. Barang:</strong>
+                                    <span x-text="getLinkedDocsForBarang(item).map(d => '[' + d.kode + '] ' + d.nomor).join(', ')"></span>
+                                </div>
+                            </template>
                         </td>
                         <td><input type="number" step="any" x-model.number="item.jumlah" :disabled="isReadOnly" class="pdf-input font-mono text-right"></td>
                         <td><input type="text" x-model="item.satuan" :disabled="isReadOnly" class="pdf-input font-mono uppercase text-center"></td>

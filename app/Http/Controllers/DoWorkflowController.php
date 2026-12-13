@@ -104,7 +104,7 @@ class DoWorkflowController extends Controller implements HasMiddleware
                     ->whereNotIn('status_tahap', Shipment::DO_FINISHED_STAGES);
             } elseif ($validStatus === 'expiring') {
                 $query->whereNotNull('do_expired_at')
-                    ->where('do_expired_at', '<=', now()->addDays(3))
+                    ->where('do_expired_at', '<=', now()->addDays(5))
                     ->whereNull('closed_at')
                     ->whereNotIn('status_tahap', Shipment::DO_FINISHED_STAGES);
             } elseif ($validStatus === 'missing_date') {
@@ -244,14 +244,14 @@ class DoWorkflowController extends Controller implements HasMiddleware
 
         $validDoSummary = [
             'expired_count' => (clone $monitoringBase)->whereNotNull('do_expired_at')->where('do_expired_at', '<', now())->count(),
-            'critical_count' => (clone $monitoringBase)->whereNotNull('do_expired_at')->where('do_expired_at', '>=', now())->where('do_expired_at', '<=', now()->addDay())->count(),
-            'warning_count' => (clone $monitoringBase)->whereNotNull('do_expired_at')->where('do_expired_at', '>', now()->addDay())->where('do_expired_at', '<=', now()->addDays(3))->count(),
+            'critical_count' => (clone $monitoringBase)->whereNotNull('do_expired_at')->where('do_expired_at', '>=', now())->where('do_expired_at', '<=', now()->addDays(2))->count(),
+            'warning_count' => (clone $monitoringBase)->whereNotNull('do_expired_at')->where('do_expired_at', '>', now()->addDays(2))->where('do_expired_at', '<=', now()->addDays(5))->count(),
             'missing_date_count' => (clone $monitoringBase)->where($applyDoReleasedScope)->whereNull('do_expired_at')->count(),
         ];
 
         $expiringDoAlerts = (clone $monitoringBase)
             ->whereNotNull('do_expired_at')
-            ->where('do_expired_at', '<=', now()->addDays(3))
+            ->where('do_expired_at', '<=', now()->addDays(5))
             ->orderBy('do_expired_at')
             ->limit(8)
             ->get();
@@ -1199,6 +1199,7 @@ class DoWorkflowController extends Controller implements HasMiddleware
 
         $validated = $request->validate([
             'do_number' => 'nullable|string|max:100',
+            'do_requested_at' => 'nullable|date',
             'do_expired_at' => 'nullable|date',
             'do_file' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:5120',
         ]);
@@ -1230,6 +1231,12 @@ class DoWorkflowController extends Controller implements HasMiddleware
         }
 
         $this->workflowService->releaseDo($shipment, $payload);
+
+        if (!empty($validated['do_requested_at'])) {
+            $shipment->update([
+                'do_requested_at' => \Carbon\Carbon::parse($validated['do_requested_at']),
+            ]);
+        }
 
         $releasedLabel = $shipment->fresh()?->nomor_do ?: $shipment->project_no;
 
@@ -1442,6 +1449,134 @@ class DoWorkflowController extends Controller implements HasMiddleware
         }
 
         return back()->with('success', "DO berhasil diperpanjang (Ke-{$ext->extension_no}) hingga " . $newExp->format('d/m/Y') . '.');
+    }
+
+    /**
+     * Input / Edit Tanggal DO (Tanggal Request DO, Masa Berlaku Valid DO, & Nomor DO) oleh Staff.
+     */
+    public function updateDoDates(string $id, Request $request)
+    {
+        if (!\Illuminate\Support\Facades\Gate::any(['do.process', 'do.manage', 'do.release'])) {
+            abort(403, 'Anda tidak memiliki hak akses untuk mengubah tanggal DO.');
+        }
+
+        $validated = $request->validate([
+            'nomor_do' => 'nullable|string|max:100',
+            'do_requested_at' => 'nullable|date',
+            'do_expired_at' => 'nullable|date',
+        ]);
+
+        $shipment = Shipment::findOrFail($id);
+        $updates = [];
+
+        if (array_key_exists('nomor_do', $validated) && trim((string) $validated['nomor_do']) !== '') {
+            $updates['nomor_do'] = trim((string) $validated['nomor_do']);
+        }
+        if (!empty($validated['do_requested_at'])) {
+            $updates['do_requested_at'] = \Carbon\Carbon::parse($validated['do_requested_at']);
+        }
+        if (!empty($validated['do_expired_at'])) {
+            $updates['do_expired_at'] = \Carbon\Carbon::parse($validated['do_expired_at']);
+        }
+
+        if (empty($updates)) {
+            return back()->with('error', 'Isi minimal satu field tanggal atau nomor DO untuk disimpan.');
+        }
+
+        $shipment->update($updates);
+
+        ShipmentEvent::create([
+            'shipment_id' => $shipment->id,
+            'process_code' => 'DO_DATES_UPDATED',
+            'from_status' => $shipment->status_tahap,
+            'to_status' => $shipment->status_tahap ?? 'DO_PROCESSING',
+            'actor_id' => $request->user()?->id,
+            'note' => 'Tanggal/No. DO diperbarui oleh staff'
+                . (!empty($updates['do_requested_at']) ? ' | Tgl DO: ' . $updates['do_requested_at']->format('d/m/Y H:i') : '')
+                . (!empty($updates['do_expired_at']) ? ' | Valid s/d: ' . $updates['do_expired_at']->format('d/m/Y H:i') : ''),
+            'created_at' => now(),
+        ]);
+
+        return back()->with('success', 'Tanggal & informasi DO berhasil diperbarui.');
+    }
+
+    /**
+     * Edit data perpanjangan DO yang sudah ada (Tim e-DO).
+     */
+    public function updateExtension(string $id, string $extId, Request $request)
+    {
+        if (!\Illuminate\Support\Facades\Gate::any(['do.process', 'do.manage', 'do.release'])) {
+            abort(403, 'Anda tidak memiliki hak akses untuk mengedit data perpanjangan DO.');
+        }
+
+        $validated = $request->validate([
+            'requested_expired_at' => 'nullable|date',
+            'approved_expired_at' => 'nullable|date',
+            'reason' => 'nullable|string|max:500',
+            'nomor_do' => 'nullable|string|max:100',
+            'valid_do_file' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:10240',
+        ]);
+
+        $shipment = Shipment::findOrFail($id);
+        $ext = DoExtension::where('shipment_id', $shipment->id)->findOrFail($extId);
+
+        $extUpdates = [];
+        if (!empty($validated['requested_expired_at'])) {
+            $extUpdates['requested_expired_at'] = \Carbon\Carbon::parse($validated['requested_expired_at']);
+        }
+        if (!empty($validated['approved_expired_at'])) {
+            $extUpdates['approved_expired_at'] = \Carbon\Carbon::parse($validated['approved_expired_at']);
+        }
+        if (array_key_exists('reason', $validated) && trim((string) $validated['reason']) !== '') {
+            $extUpdates['reason'] = trim((string) $validated['reason']);
+        }
+
+        $filePath = null;
+        if ($request->hasFile('valid_do_file')) {
+            $f = $request->file('valid_do_file');
+            $filePath = $f->store("shipments/{$shipment->id}/do_extensions", 'private');
+            $extUpdates['valid_do_file_path'] = $filePath;
+
+            DoDocument::create([
+                'shipment_id' => $shipment->id,
+                'title' => "Valid DO Perpanjangan Ke-{$ext->extension_no} (Revisi)",
+                'doc_category' => DoDocument::CATEGORY_EXT_DO,
+                'do_extension_id' => $ext->id,
+                'original_filename' => $f->getClientOriginalName(),
+                'file_path' => $filePath,
+                'mime_type' => $f->getClientMimeType(),
+                'file_size_kb' => (int) max(1, round($f->getSize() / 1024)),
+                'uploaded_by_user_id' => $request->user()?->id,
+            ]);
+        }
+
+        if (!empty($extUpdates)) {
+            $ext->update($extUpdates);
+        }
+
+        $shipUpdates = [];
+        if (!empty($validated['nomor_do'])) {
+            $shipUpdates['nomor_do'] = trim((string) $validated['nomor_do']);
+        }
+        $latestExtId = DoExtension::where('shipment_id', $shipment->id)->orderByDesc('extension_no')->value('id');
+        if ($ext->status === 'EXTENDED' && !empty($extUpdates['approved_expired_at']) && $latestExtId === $ext->id) {
+            $shipUpdates['do_expired_at'] = $extUpdates['approved_expired_at'];
+        }
+        if (!empty($shipUpdates)) {
+            $shipment->update($shipUpdates);
+        }
+
+        ShipmentEvent::create([
+            'shipment_id' => $shipment->id,
+            'process_code' => 'DO_EXTENSION_UPDATED',
+            'from_status' => $shipment->status_tahap,
+            'to_status' => $shipment->status_tahap ?? 'DO_RELEASED',
+            'actor_id' => $request->user()?->id,
+            'note' => "Data Perpanjangan DO Ke-{$ext->extension_no} diperbarui oleh Tim e-DO.",
+            'created_at' => now(),
+        ]);
+
+        return back()->with('success', "Data Perpanjangan DO Ke-{$ext->extension_no} berhasil diperbarui.");
     }
 
     /**

@@ -636,6 +636,8 @@ Route::middleware('auth')->group(function () {
         Route::post('/{id}/check-shipping-account', [\App\Http\Controllers\DoWorkflowController::class, 'storeShippingAccountCheck'])->name('shipping-account.store');
         Route::post('/{id}/extensions', [\App\Http\Controllers\DoWorkflowController::class, 'requestExtension'])->name('extensions.store');
         Route::post('/{id}/extensions/{extId}/complete', [\App\Http\Controllers\DoWorkflowController::class, 'completeExtension'])->name('extensions.complete');
+        Route::post('/{id}/extensions/{extId}/update', [\App\Http\Controllers\DoWorkflowController::class, 'updateExtension'])->name('extensions.update');
+        Route::post('/{id}/dates', [\App\Http\Controllers\DoWorkflowController::class, 'updateDoDates'])->name('dates.update');
         Route::post('/{id}/release-do', [\App\Http\Controllers\DoWorkflowController::class, 'releaseDo'])->name('release-do');
     });
 

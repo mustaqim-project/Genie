@@ -195,14 +195,24 @@
                             </button>
                         </td>
                         <td class="px-3 py-3 text-center">
-                            <select x-model="w.barang[item._origIdx].pernyataan_lartas"
-                                    @change="refreshAutoKolom33(w.barang[item._origIdx])"
-                                    aria-label="Status Persyaratan Lartas"
-                                    :class="item.pernyataan_lartas === 'LARTAS' ? 'bg-amber-100 text-amber-800 border-amber-300 dark:bg-amber-950/60 dark:text-amber-300' : 'bg-teal-50 text-teal-800 border-teal-200 dark:bg-teal-950/40 dark:text-teal-300 dark:border-teal-800'"
-                                    class="px-2 py-1 rounded-md border text-[11px] font-bold cursor-pointer focus:outline-none focus:ring-1 focus:ring-[#0284c7]">
-                                <option value="NON">NON</option>
-                                <option value="LARTAS">LARTAS</option>
-                            </select>
+                            <div class="flex flex-col items-center gap-1">
+                                <select x-model="w.barang[item._origIdx].pernyataan_lartas"
+                                        @change="refreshAutoKolom33(w.barang[item._origIdx])"
+                                        aria-label="Status Persyaratan Lartas"
+                                        :class="item.pernyataan_lartas === 'LARTAS' ? 'bg-amber-100 text-amber-800 border-amber-300 dark:bg-amber-950/60 dark:text-amber-300' : 'bg-teal-50 text-teal-800 border-teal-200 dark:bg-teal-950/40 dark:text-teal-300 dark:border-teal-800'"
+                                        class="px-2 py-1 rounded-md border text-[11px] font-bold cursor-pointer focus:outline-none focus:ring-1 focus:ring-[#0284c7]">
+                                    <option value="NON">NON</option>
+                                    <option value="LARTAS">LARTAS</option>
+                                </select>
+                                <template x-if="item.pernyataan_lartas === 'LARTAS' && !(item.barang_dokumen && item.barang_dokumen.length > 0)">
+                                    <button type="button" @click="goToStep(3)"
+                                            class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 dark:bg-rose-950/50 dark:text-rose-300 dark:border-rose-800/60 text-[10px] font-semibold transition-colors whitespace-nowrap"
+                                            title="Item terkena Lartas namun belum ada dokumen izin tertaut. Klik untuk melampirkan di Tahap 3 (Dokumen).">
+                                        <span>Belum ada izin</span>
+                                        <span>&rarr;</span>
+                                    </button>
+                                </template>
+                            </div>
                         </td>
                         <td class="px-3 py-3">
                             <div class="font-semibold text-slate-900 dark:text-white uppercase" x-text="item.uraian"></div>

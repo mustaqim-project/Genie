@@ -404,9 +404,9 @@ class DocumentBC30Service
             }
         }
 
-        // Auto-tautkan dokumen Lartas Ekspor (852/854/856/857/858/862/880) & Fasilitas KITE/TPB (913/914/911) ke barangDokumen
-        $exportLartasCodes = ['810', '852', '854', '856', '857', '858', '862', '880'];
-        $exportFacilityCodes = ['913', '914', '911'];
+        // Auto-tautkan seluruh dokumen Lartas CEISA 4.0 & Fasilitas KITE/TPB ke barangDokumen
+        $exportLartasCodes = CustomsDocumentClassifierService::LARTAS_CODES;
+        $exportFacilityCodes = CustomsDocumentClassifierService::FACILITY_CODES;
         $isKiteExport = ((string) ($data['kode_jenis_ekspor'] ?? '1') === '2');
         foreach ($formattedBarang as &$fb) {
             $existingSeris = array_map(
@@ -756,7 +756,11 @@ class DocumentBC30Service
         $emptyUraianItems = [];
         $invalidQtyFobItems = [];
         $lartasUnlinked = [];
-        $hasLicenseDoc = !empty(array_intersect($docCodes, ['810', '814', '831', '852', '853', '854', '860', '861', '862', '872', '880', '911']));
+        $hasLicenseDoc = !empty(array_intersect($docCodes, array_merge(
+            CustomsDocumentClassifierService::LARTAS_CODES,
+            ['860', '861'],
+            CustomsDocumentClassifierService::FACILITY_CODES
+        )));
 
         foreach ($barang as $idx => $item) {
             $seri = $item['seriBarang'] ?? ($idx + 1);

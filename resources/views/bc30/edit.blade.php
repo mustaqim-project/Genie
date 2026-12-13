@@ -946,6 +946,27 @@ function bc30WizardManager() {
             return Array.isArray(this.barangForm.barang_dokumen) && this.barangForm.barang_dokumen.includes(Number(seriDok));
         },
 
+        getLinkedDocsForBarang(item) {
+            const raw = Array.isArray(item?.barang_dokumen) ? item.barang_dokumen : [];
+            const docs = Array.isArray(this.w?.dokumen) ? this.w.dokumen : [];
+            const out = [];
+            const seen = new Set();
+            raw.forEach((bd) => {
+                const seri = typeof bd === 'object' && bd !== null ? Number(bd.seriDokumen || 0) : Number(bd || 0);
+                const docObj = seri > 0 ? docs.find((d) => Number(d.seriDokumen || 0) === seri) : null;
+                const kode = String(docObj?.kodeDokumen ?? (typeof bd === 'object' && bd !== null ? (bd.kodeDokumen || '') : '')).trim();
+                const nomor = String(docObj?.nomorDokumen ?? (typeof bd === 'object' && bd !== null ? (bd.nomorDokumen || '') : '')).trim();
+                if (kode !== '' || nomor !== '') {
+                    const key = kode + '|' + nomor;
+                    if (!seen.has(key)) {
+                        seen.add(key);
+                        out.push({ seri, kode: kode || '-', nomor: nomor || 'Proses' });
+                    }
+                }
+            });
+            return out;
+        },
+
         toggleBarangDocLink(seriDok) {
             if (!Array.isArray(this.barangForm.barang_dokumen)) this.barangForm.barang_dokumen = [];
             const num = Number(seriDok);

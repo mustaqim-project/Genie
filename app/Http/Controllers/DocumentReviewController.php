@@ -542,6 +542,8 @@ class DocumentReviewController extends Controller implements HasMiddleware
         $barangRows = [];
 
         if (!empty($rawBarang)) {
+            $rawDocsBySeri = collect($rawDocs)->keyBy(fn ($d) => (int) ($d['seriDokumen'] ?? 0));
+
             foreach ($rawBarang as $idx => $b) {
                 if (!is_array($b)) {
                     continue;
@@ -552,6 +554,31 @@ class DocumentReviewController extends Controller implements HasMiddleware
                 $ppn = $tarifs->get('PPN', []);
                 $pph = $tarifs->get('PPH', []);
                 $bk = $tarifs->get('BK', []);
+
+                $mergedItemDocs = [];
+                $seenDocKeys = [];
+                foreach (($b['barangDokumen'] ?? ($b['barang_dokumen'] ?? [])) as $bd) {
+                    $sDoc = is_array($bd) ? (int) ($bd['seriDokumen'] ?? 0) : (int) $bd;
+                    $docEntry = $sDoc > 0 ? $rawDocsBySeri->get($sDoc) : null;
+                    $kD = trim((string) ($docEntry['kodeDokumen'] ?? (is_array($bd) ? ($bd['kodeDokumen'] ?? '') : '')));
+                    $nD = trim((string) ($docEntry['nomorDokumen'] ?? (is_array($bd) ? ($bd['nomorDokumen'] ?? '') : '')));
+                    if ($kD !== '' || $nD !== '') {
+                        $dKey = $kD . '|' . $nD;
+                        if (!isset($seenDocKeys[$dKey])) {
+                            $mergedItemDocs[] = ['kode' => $kD ?: '-', 'nomor' => $nD ?: 'Proses', 'seri' => $sDoc];
+                            $seenDocKeys[$dKey] = true;
+                        }
+                    }
+                }
+                foreach (($matchedItem?->customsDocuments ?? collect()) as $idoc) {
+                    $kD = trim((string) $idoc->kode_dokumen);
+                    $nD = trim((string) ($idoc->nomor_dokumen ?: 'Proses'));
+                    $dKey = $kD . '|' . $nD;
+                    if (!isset($seenDocKeys[$dKey])) {
+                        $mergedItemDocs[] = ['kode' => $kD ?: '-', 'nomor' => $nD, 'seri' => null];
+                        $seenDocKeys[$dKey] = true;
+                    }
+                }
 
                 $ket33 = trim((string) ($b['keteranganFasilitas'] ?? ($b['keterangan_fasilitas'] ?? '')));
                 if (!$isExport && $ket33 === '') {
@@ -593,11 +620,17 @@ class DocumentReviewController extends Controller implements HasMiddleware
                     'tarif_bk' => (float) ($bk['tarif'] ?? ($b['tarifBk'] ?? ($b['tarif_bk'] ?? 0))),
                     'nilai_dana_sawit' => (float) ($b['nilaiDanaSawit'] ?? ($b['nilai_dana_sawit'] ?? 0)),
                     'pernyataan_lartas' => strtoupper((string) ($b['pernyataanLartas'] ?? 'T')) === 'Y' ? 'Y' : 'T',
+                    'linked_docs' => $mergedItemDocs,
                 ];
             }
         } else {
             foreach ($shipmentItems as $idx => $it) {
                 $hasAcfta = !$isExport && ((float) ($it->tarif_bm_persen ?? 5) == 0.0 || str_contains(strtolower((string) ($it->hs_legal_basis ?? '')), 'acfta'));
+                $fallbackItemDocs = ($it->customsDocuments ?? collect())->map(fn ($idoc) => [
+                    'kode' => trim((string) $idoc->kode_dokumen) ?: '-',
+                    'nomor' => trim((string) ($idoc->nomor_dokumen ?: 'Proses')),
+                    'seri' => null,
+                ])->values()->all();
                 $barangRows[] = [
                     'seri' => $idx + 1,
                     'shipment_item_id' => (string) $it->id,
@@ -626,6 +659,7 @@ class DocumentReviewController extends Controller implements HasMiddleware
                     'tarif_bk' => (float) ($it->tarif_bk ?? 0),
                     'nilai_dana_sawit' => 0.0,
                     'pernyataan_lartas' => !empty($it->is_lartas) ? 'Y' : 'T',
+                    'linked_docs' => $fallbackItemDocs,
                 ];
             }
         }
