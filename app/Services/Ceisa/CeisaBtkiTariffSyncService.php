@@ -710,7 +710,7 @@ class CeisaBtkiTariffSyncService
                 ->whereNotNull('kode_hs')
                 ->pluck('kode_hs')
                 ->merge(\App\Models\ImportItem::query()->whereNotNull('hs_code')->pluck('hs_code'))
-                ->merge(\App\Models\ClientHsCode::query()->whereNotNull('hs_code')->pluck('hs_code'))
+                ->merge(HsCode::query()->whereIn('id', \App\Models\ClientHsCode::query()->whereNotNull('hs_code_id')->pluck('hs_code_id'))->pluck('code'))
                 ->map(fn ($c) => preg_replace('/[^0-9]/', '', (string) $c))
                 ->filter(fn ($c) => strlen($c) >= 8);
 
