@@ -209,73 +209,64 @@
             'proses' => (int) ($doSummary['proses_count'] ?? 0),
             'selesai' => (int) ($doSummary['selesai_count'] ?? 0),
         ];
-        $hasDoAnyFilter = collect([
-            'search', 'q', 'work_status', 'jenis', 'status_do', 'vendor_id', 'valid_do_status', 'eta_alert',
-            'filter_project', 'filter_client', 'filter_vessel_email', 'eta_from', 'eta_to',
-            'filter_nomor_do', 'filter_do_docs', 'filter_payment_status',
-        ])->contains(fn ($k) => request()->filled($k));
+        $doAdvancedFilterKeys = [
+            'filter_project', 'filter_client', 'jenis', 'vendor_id', 'filter_vessel_email',
+            'eta_from', 'eta_to', 'status_do', 'filter_nomor_do', 'valid_do_status',
+            'filter_do_docs', 'filter_payment_status',
+        ];
+        $doActiveAdvCount = collect($doAdvancedFilterKeys)->filter(fn ($k) => request()->filled($k))->count();
+        $hasDoAnyFilter = collect(array_merge(
+            ['search', 'q', 'work_status', 'eta_alert'],
+            $doAdvancedFilterKeys
+        ))->contains(fn ($k) => request()->filled($k));
         $doCurrentPerPage = (int) request('per_page', 10);
+        $canManageDoDates = auth()->user()?->hasAnyPermission(['do.process', 'do.manage', 'do.release']);
     @endphp
-    <div class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] overflow-hidden flex flex-col">
-        {{-- Segmented Tab Status Pekerjaan DO (Semua / Draft / Di Proses / Selesai) --}}
-        <div class="px-4 sm:px-5 pt-3.5 pb-2.5 border-b border-black/[0.06] dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-2.5">
-            <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar text-[12px] font-semibold">
-                <a href="{{ route('core.do.index', request()->except('work_status', 'page')) }}"
-                   class="inline-flex items-center gap-1.5 min-h-[40px] sm:min-h-[34px] px-3 py-1 rounded-xl border transition-colors whitespace-nowrap {{ $activeDoWorkStatus === '' ? 'bg-[#0284c7] text-white border-[#0284c7]' : 'bg-black/[0.02] dark:bg-white/[0.04] text-slate-700 dark:text-slate-200 border-black/[0.08] dark:border-white/12 hover:bg-black/[0.05] dark:hover:bg-white/10' }}">
-                    <span>Semua</span>
-                    <span class="font-mono tabular-nums text-[11px] {{ $activeDoWorkStatus === '' ? 'text-white/90' : 'text-slate-500 dark:text-slate-400' }}">{{ number_format((int) ($doCounts['all'] ?? 0)) }}</span>
-                </a>
-                <a href="{{ route('core.do.index', array_merge(request()->except('work_status', 'page'), ['work_status' => 'DRAFT'])) }}"
-                   class="inline-flex items-center gap-1.5 min-h-[40px] sm:min-h-[34px] px-3 py-1 rounded-xl border transition-colors whitespace-nowrap {{ $activeDoWorkStatus === 'DRAFT' ? 'bg-slate-800 dark:bg-slate-100 text-white dark:text-slate-900 border-slate-800 dark:border-slate-100' : 'bg-black/[0.02] dark:bg-white/[0.04] text-slate-700 dark:text-slate-200 border-black/[0.08] dark:border-white/12 hover:bg-black/[0.05] dark:hover:bg-white/10' }}">
-                    <span class="w-1.5 h-1.5 rounded-full {{ $activeDoWorkStatus === 'DRAFT' ? 'bg-slate-300 dark:bg-slate-600' : 'bg-slate-400' }}"></span>
-                    <span>Draft</span>
-                    <span class="font-mono tabular-nums text-[11px] {{ $activeDoWorkStatus === 'DRAFT' ? 'opacity-80' : 'text-slate-500 dark:text-slate-400' }}">{{ number_format((int) ($doCounts['draft'] ?? 0)) }}</span>
-                </a>
-                <a href="{{ route('core.do.index', array_merge(request()->except('work_status', 'page'), ['work_status' => 'PROSES'])) }}"
-                   class="inline-flex items-center gap-1.5 min-h-[40px] sm:min-h-[34px] px-3 py-1 rounded-xl border transition-colors whitespace-nowrap {{ $activeDoWorkStatus === 'PROSES' ? 'bg-amber-600 text-white border-amber-600' : 'bg-black/[0.02] dark:bg-white/[0.04] text-slate-700 dark:text-slate-200 border-black/[0.08] dark:border-white/12 hover:bg-amber-50 dark:hover:bg-amber-950/30' }}">
-                    <span class="w-1.5 h-1.5 rounded-full {{ $activeDoWorkStatus === 'PROSES' ? 'bg-white' : 'bg-amber-500' }}"></span>
-                    <span>Di Proses</span>
-                    <span class="font-mono tabular-nums text-[11px] {{ $activeDoWorkStatus === 'PROSES' ? 'text-white/90' : 'text-amber-700 dark:text-amber-300' }}">{{ number_format((int) ($doCounts['proses'] ?? 0)) }}</span>
-                </a>
-                <a href="{{ route('core.do.index', array_merge(request()->except('work_status', 'page'), ['work_status' => 'SELESAI'])) }}"
-                   class="inline-flex items-center gap-1.5 min-h-[40px] sm:min-h-[34px] px-3 py-1 rounded-xl border transition-colors whitespace-nowrap {{ $activeDoWorkStatus === 'SELESAI' ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-black/[0.02] dark:bg-white/[0.04] text-slate-700 dark:text-slate-200 border-black/[0.08] dark:border-white/12 hover:bg-emerald-50 dark:hover:bg-emerald-950/30' }}">
-                    <span class="w-1.5 h-1.5 rounded-full {{ $activeDoWorkStatus === 'SELESAI' ? 'bg-white' : 'bg-emerald-500' }}"></span>
-                    <span>Selesai</span>
-                    <span class="font-mono tabular-nums text-[11px] {{ $activeDoWorkStatus === 'SELESAI' ? 'text-white/90' : 'text-emerald-700 dark:text-emerald-300' }}">{{ number_format((int) ($doCounts['selesai'] ?? 0)) }}</span>
-                </a>
-            </div>
-            <span class="text-[11px] text-slate-500 dark:text-slate-400">Menampilkan semua pekerjaan DO · filter per kolom tersedia di header tabel</span>
-        </div>
-
+    <div x-data="{ filtersOpen: {{ $doActiveAdvCount > 0 ? 'true' : 'false' }} }"
+         class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] overflow-hidden flex flex-col">
+        {{-- Header & Toolbar Seamless --}}
         <div class="p-4 sm:px-5 border-b border-black/[0.06] dark:border-white/[0.08] flex flex-col lg:flex-row lg:items-center justify-between gap-3">
             <div class="flex items-center gap-2.5 min-w-0">
-                <h2 class="font-semibold text-[14px] text-slate-900 dark:text-white truncate">Antrian Shipment Tim DO</h2>
-                <span class="text-[12px] text-slate-500 dark:text-slate-400 font-mono tabular-nums shrink-0">{{ $shipments->total() }} Data</span>
+                <h2 class="font-semibold text-[15px] text-slate-900 dark:text-white truncate">Antrian Shipment Tim DO</h2>
+                <span class="px-2 py-0.5 rounded-full bg-slate-100 dark:bg-white/[0.06] text-[11px] text-slate-600 dark:text-slate-300 font-mono tabular-nums shrink-0">{{ number_format($shipments->total()) }} Data</span>
             </div>
             <form id="do-filter-form" method="GET" action="{{ route('core.do.index') }}" class="flex flex-wrap items-center gap-2 text-[12px]">
                 @if(request()->filled('eta_alert'))
                     <input type="hidden" name="eta_alert" value="{{ request('eta_alert') }}">
                 @endif
-                <div class="relative min-w-[220px] sm:w-[270px]">
+                @if(request()->filled('work_status'))
+                    <input type="hidden" name="work_status" value="{{ request('work_status') }}">
+                @endif
+                <div class="relative min-w-[210px] sm:w-[260px]">
                     <i data-lucide="search" aria-hidden="true" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
                     <input type="text"
                            name="search"
                            aria-label="Cari DO, nomor AJU, atau klien"
                            value="{{ request('search', request('q')) }}"
-                           placeholder="Cari Global (Proyek, B/L, DO, Pelayaran, Klien)..."
-                           class="w-full min-h-[44px] sm:min-h-[38px] pl-8 pr-3 py-1.5 rounded-xl bg-slate-50 dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[12px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
+                           placeholder="Cari proyek, B/L, DO, pelayaran, klien..."
+                           class="w-full min-h-[40px] sm:min-h-[36px] pl-8 pr-3 py-1.5 rounded-xl bg-slate-50 dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[12px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
                 </div>
-                <select name="per_page" aria-label="Baris per halaman" onchange="this.form.submit()" class="min-h-[44px] sm:min-h-[38px] px-2.5 py-1.5 rounded-xl bg-slate-50 dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[12px] font-mono tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
+                <button type="button"
+                        @click="filtersOpen = !filtersOpen"
+                        :aria-expanded="filtersOpen.toString()"
+                        class="inline-flex items-center gap-1.5 min-h-[40px] sm:min-h-[36px] px-3 rounded-xl border text-[12px] font-medium transition-colors cursor-pointer whitespace-nowrap {{ $doActiveAdvCount > 0 ? 'bg-[#0284c7]/10 border-[#0284c7]/30 text-[#0284c7] dark:text-[#38bdf8]' : 'bg-slate-50 dark:bg-[#2C2C2E] border-black/10 dark:border-white/15 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/[0.08]' }}">
+                    <i data-lucide="sliders-horizontal" aria-hidden="true" class="w-3.5 h-3.5 shrink-0"></i>
+                    <span>Filter</span>
+                    @if($doActiveAdvCount > 0)
+                        <span class="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-[#0284c7] text-white font-mono text-[10px] font-bold tabular-nums">{{ $doActiveAdvCount }}</span>
+                    @endif
+                </button>
+                <select name="per_page" aria-label="Baris per halaman" onchange="this.form.submit()" class="min-h-[40px] sm:min-h-[36px] px-2.5 py-1.5 rounded-xl bg-slate-50 dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[12px] font-mono tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
                     @foreach([10, 25, 50, 100] as $pp)
                         <option value="{{ $pp }}" {{ $doCurrentPerPage === $pp ? 'selected' : '' }}>{{ $pp }} / hal</option>
                     @endforeach
                 </select>
-                <button type="submit" class="btn-apple-tinted !min-h-[38px] !px-3 !text-[12px] cursor-pointer">
-                    <i data-lucide="search" class="w-3.5 h-3.5"></i>
+                <button type="submit" class="btn-apple-tinted !min-h-[36px] !px-3 !text-[12px] cursor-pointer">
+                    <i data-lucide="search" aria-hidden="true" class="w-3.5 h-3.5"></i>
                     <span>Cari</span>
                 </button>
                 @if($hasDoAnyFilter)
-                    <a href="{{ route('core.do.index') }}" class="inline-flex items-center gap-1 min-h-[38px] px-2.5 rounded-xl text-[12px] font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/[0.08] transition-colors whitespace-nowrap">
+                    <a href="{{ route('core.do.index') }}" class="inline-flex items-center gap-1 min-h-[36px] px-2.5 rounded-xl text-[12px] font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/[0.08] transition-colors whitespace-nowrap">
                         <i data-lucide="rotate-ccw" aria-hidden="true" class="w-3.5 h-3.5 shrink-0"></i>
                         <span>Reset</span>
                     </a>
@@ -283,123 +274,160 @@
             </form>
         </div>
 
+        {{-- Segmented Tab Status Pekerjaan DO --}}
+        <div class="px-4 sm:px-5 py-2.5 border-b border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between gap-3">
+            <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar text-[12px] font-semibold">
+                <a href="{{ route('core.do.index', request()->except('work_status', 'page')) }}"
+                   class="inline-flex items-center gap-1.5 min-h-[36px] sm:min-h-[32px] px-3 py-1 rounded-xl border transition-colors whitespace-nowrap {{ $activeDoWorkStatus === '' ? 'bg-[#0284c7] text-white border-[#0284c7]' : 'bg-black/[0.02] dark:bg-white/[0.04] text-slate-700 dark:text-slate-200 border-black/[0.08] dark:border-white/12 hover:bg-black/[0.05] dark:hover:bg-white/10' }}">
+                    <span>Semua</span>
+                    <span class="font-mono tabular-nums text-[11px] {{ $activeDoWorkStatus === '' ? 'text-white/90' : 'text-slate-500 dark:text-slate-400' }}">{{ number_format((int) ($doCounts['all'] ?? 0)) }}</span>
+                </a>
+                <a href="{{ route('core.do.index', array_merge(request()->except('work_status', 'page'), ['work_status' => 'DRAFT'])) }}"
+                   class="inline-flex items-center gap-1.5 min-h-[36px] sm:min-h-[32px] px-3 py-1 rounded-xl border transition-colors whitespace-nowrap {{ $activeDoWorkStatus === 'DRAFT' ? 'bg-slate-800 dark:bg-slate-100 text-white dark:text-slate-900 border-slate-800 dark:border-slate-100' : 'bg-black/[0.02] dark:bg-white/[0.04] text-slate-700 dark:text-slate-200 border-black/[0.08] dark:border-white/12 hover:bg-black/[0.05] dark:hover:bg-white/10' }}">
+                    <span class="w-1.5 h-1.5 rounded-full {{ $activeDoWorkStatus === 'DRAFT' ? 'bg-slate-300 dark:bg-slate-600' : 'bg-slate-400' }}"></span>
+                    <span>Draft</span>
+                    <span class="font-mono tabular-nums text-[11px] {{ $activeDoWorkStatus === 'DRAFT' ? 'opacity-80' : 'text-slate-500 dark:text-slate-400' }}">{{ number_format((int) ($doCounts['draft'] ?? 0)) }}</span>
+                </a>
+                <a href="{{ route('core.do.index', array_merge(request()->except('work_status', 'page'), ['work_status' => 'PROSES'])) }}"
+                   class="inline-flex items-center gap-1.5 min-h-[36px] sm:min-h-[32px] px-3 py-1 rounded-xl border transition-colors whitespace-nowrap {{ $activeDoWorkStatus === 'PROSES' ? 'bg-amber-600 text-white border-amber-600' : 'bg-black/[0.02] dark:bg-white/[0.04] text-slate-700 dark:text-slate-200 border-black/[0.08] dark:border-white/12 hover:bg-amber-50 dark:hover:bg-amber-950/30' }}">
+                    <span class="w-1.5 h-1.5 rounded-full {{ $activeDoWorkStatus === 'PROSES' ? 'bg-white' : 'bg-amber-500' }}"></span>
+                    <span>Di Proses</span>
+                    <span class="font-mono tabular-nums text-[11px] {{ $activeDoWorkStatus === 'PROSES' ? 'text-white/90' : 'text-amber-700 dark:text-amber-300' }}">{{ number_format((int) ($doCounts['proses'] ?? 0)) }}</span>
+                </a>
+                <a href="{{ route('core.do.index', array_merge(request()->except('work_status', 'page'), ['work_status' => 'SELESAI'])) }}"
+                   class="inline-flex items-center gap-1.5 min-h-[36px] sm:min-h-[32px] px-3 py-1 rounded-xl border transition-colors whitespace-nowrap {{ $activeDoWorkStatus === 'SELESAI' ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-black/[0.02] dark:bg-white/[0.04] text-slate-700 dark:text-slate-200 border-black/[0.08] dark:border-white/12 hover:bg-emerald-50 dark:hover:bg-emerald-950/30' }}">
+                    <span class="w-1.5 h-1.5 rounded-full {{ $activeDoWorkStatus === 'SELESAI' ? 'bg-white' : 'bg-emerald-500' }}"></span>
+                    <span>Selesai</span>
+                    <span class="font-mono tabular-nums text-[11px] {{ $activeDoWorkStatus === 'SELESAI' ? 'text-white/90' : 'text-emerald-700 dark:text-emerald-300' }}">{{ number_format((int) ($doCounts['selesai'] ?? 0)) }}</span>
+                </a>
+            </div>
+        </div>
+
+        {{-- Collapsible Filter Lanjutan Panel (Seamless, Tanpa Tumpuk di Header Tabel) --}}
+        <div x-show="filtersOpen"
+             x-cloak
+             class="px-4 sm:px-5 py-4 bg-slate-50/70 dark:bg-white/[0.02] border-b border-black/[0.06] dark:border-white/[0.08] space-y-3 text-[12px]">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                <div>
+                    <label for="do_filter_project" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Proyek / B/L / Kontainer</label>
+                    <input id="do_filter_project" type="text" name="filter_project" form="do-filter-form" value="{{ request('filter_project') }}" placeholder="No. Proyek, B/L, Kontainer..."
+                           class="w-full h-8 px-2.5 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[12px] font-mono focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
+                </div>
+                <div>
+                    <label for="do_filter_client" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Klien / Importir</label>
+                    <input id="do_filter_client" type="text" name="filter_client" form="do-filter-form" value="{{ request('filter_client') }}" placeholder="Nama perusahaan..."
+                           class="w-full h-8 px-2.5 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[12px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
+                </div>
+                <div>
+                    <label for="do_filter_jenis" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Jenis Layanan</label>
+                    <select id="do_filter_jenis" name="jenis" form="do-filter-form"
+                            class="w-full h-8 px-2.5 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[12px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
+                        <option value="">PIB &amp; PEB</option>
+                        <option value="IMPORT" {{ request('jenis') === 'IMPORT' ? 'selected' : '' }}>BC 2.0 PIB</option>
+                        <option value="EXPORT" {{ request('jenis') === 'EXPORT' ? 'selected' : '' }}>BC 3.0 PEB</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="do_filter_vendor" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Maskapai / Pelayaran</label>
+                    <select id="do_filter_vendor" name="vendor_id" form="do-filter-form"
+                            class="w-full h-8 px-2.5 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[12px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
+                        <option value="">Semua Pelayaran</option>
+                        @foreach($vendors as $v)
+                            <option value="{{ $v->id }}" {{ request('vendor_id') == $v->id ? 'selected' : '' }}>{{ $v->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div>
+                    <label for="do_filter_vessel" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Kapal / Email Pelayaran</label>
+                    <input id="do_filter_vessel" type="text" name="filter_vessel_email" form="do-filter-form" value="{{ request('filter_vessel_email') }}" placeholder="Nama kapal atau email..."
+                           class="w-full h-8 px-2.5 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[12px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Rentang Tanggal ETA</label>
+                    <div class="grid grid-cols-2 gap-1.5">
+                        <input type="date" name="eta_from" form="do-filter-form" value="{{ request('eta_from') }}" title="ETA Dari" aria-label="ETA Dari"
+                               class="w-full h-8 px-2 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[11px] font-mono focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
+                        <input type="date" name="eta_to" form="do-filter-form" value="{{ request('eta_to') }}" title="ETA Sampai" aria-label="ETA Sampai"
+                               class="w-full h-8 px-2 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[11px] font-mono focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
+                    </div>
+                </div>
+                <div>
+                    <label for="do_filter_status" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Status DO</label>
+                    <select id="do_filter_status" name="status_do" form="do-filter-form"
+                            class="w-full h-8 px-2.5 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[12px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
+                        <option value="">Semua Status DO</option>
+                        <option value="PENDING" {{ request('status_do') === 'PENDING' ? 'selected' : '' }}>Menunggu Request DO</option>
+                        <option value="REQUESTED" {{ request('status_do') === 'REQUESTED' ? 'selected' : '' }}>DO Processing / Email Terkirim</option>
+                        <option value="RELEASED" {{ request('status_do') === 'RELEASED' ? 'selected' : '' }}>DO Released</option>
+                        <option value="SPJM" {{ request('status_do') === 'SPJM' ? 'selected' : '' }}>Wajib SPJM / Jalur Merah</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="do_filter_nomor_do" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Nomor DO</label>
+                    <input id="do_filter_nomor_do" type="text" name="filter_nomor_do" form="do-filter-form" value="{{ request('filter_nomor_do') }}" placeholder="Nomor DO pelayaran..."
+                           class="w-full h-8 px-2.5 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[12px] font-mono focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
+                </div>
+                <div>
+                    <label for="do_filter_valid" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Masa Berlaku Valid DO</label>
+                    <select id="do_filter_valid" name="valid_do_status" form="do-filter-form"
+                            class="w-full h-8 px-2.5 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[12px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
+                        <option value="">Semua Masa Berlaku DO</option>
+                        <option value="expiring" {{ request('valid_do_status') === 'expiring' ? 'selected' : '' }}>Alert (&le; H-5 / Merah &le; H-2)</option>
+                        <option value="expired" {{ request('valid_do_status') === 'expired' ? 'selected' : '' }}>Sudah Expired</option>
+                        <option value="missing_date" {{ request('valid_do_status') === 'missing_date' ? 'selected' : '' }}>Rilis Tanpa Tgl Valid</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="do_filter_docs" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Berkas DO</label>
+                    <select id="do_filter_docs" name="filter_do_docs" form="do-filter-form"
+                            class="w-full h-8 px-2.5 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[12px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
+                        <option value="">Semua Berkas DO</option>
+                        <option value="HAS_DOCS" {{ request('filter_do_docs') === 'HAS_DOCS' ? 'selected' : '' }}>Sudah Ada Berkas</option>
+                        <option value="NO_DOCS" {{ request('filter_do_docs') === 'NO_DOCS' ? 'selected' : '' }}>Belum Ada Berkas</option>
+                        <option value="INVOICE_DO" {{ request('filter_do_docs') === 'INVOICE_DO' ? 'selected' : '' }}>Invoice DO</option>
+                        <option value="VALID_DO" {{ request('filter_do_docs') === 'VALID_DO' ? 'selected' : '' }}>Valid DO Resmi</option>
+                        <option value="EXTENSION_INVOICE" {{ request('filter_do_docs') === 'EXTENSION_INVOICE' ? 'selected' : '' }}>Invoice Perpanjangan</option>
+                        <option value="EXTENSION_DO" {{ request('filter_do_docs') === 'EXTENSION_DO' ? 'selected' : '' }}>Valid DO Perpanjangan</option>
+                        <option value="OTHER" {{ request('filter_do_docs') === 'OTHER' ? 'selected' : '' }}>Dokumen Lainnya</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="do_filter_payment" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Status Pembayaran DO</label>
+                    <select id="do_filter_payment" name="filter_payment_status" form="do-filter-form"
+                            class="w-full h-8 px-2.5 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[12px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
+                        <option value="">Semua Status Bayar</option>
+                        <option value="NONE" {{ request('filter_payment_status') === 'NONE' ? 'selected' : '' }}>Belum Ada Request</option>
+                        <option value="HAS_REQUEST" {{ request('filter_payment_status') === 'HAS_REQUEST' ? 'selected' : '' }}>Sudah Req Bayar</option>
+                        <option value="PENDING" {{ request('filter_payment_status') === 'PENDING' ? 'selected' : '' }}>Pending Finance</option>
+                        <option value="APPROVED" {{ request('filter_payment_status') === 'APPROVED' ? 'selected' : '' }}>Approved Finance</option>
+                        <option value="PAID" {{ request('filter_payment_status') === 'PAID' ? 'selected' : '' }}>Sudah Dibayar (PAID)</option>
+                        <option value="REJECTED" {{ request('filter_payment_status') === 'REJECTED' ? 'selected' : '' }}>Ditolak Finance</option>
+                        <option value="CLIENT_PAY" {{ request('filter_payment_status') === 'CLIENT_PAY' ? 'selected' : '' }}>Dibayar Customer</option>
+                    </select>
+                </div>
+                <div class="flex items-end gap-2">
+                    <button type="submit" form="do-filter-form" class="btn-apple-filled !min-h-[32px] !px-3.5 !text-[12px] cursor-pointer whitespace-nowrap">
+                        <i data-lucide="filter" aria-hidden="true" class="w-3.5 h-3.5"></i>
+                        <span>Terapkan Filter</span>
+                    </button>
+                    @if($hasDoAnyFilter)
+                        <a href="{{ route('core.do.index') }}" class="inline-flex items-center justify-center h-8 px-3 rounded-xl bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-600 dark:text-slate-300 text-[12px] font-medium hover:bg-slate-100 whitespace-nowrap">
+                            Reset
+                        </a>
+                    @endif
+                </div>
+            </div>
+        </div>
+
         <div class="table-responsive overflow-x-auto flex-1">
-            <table class="w-full min-w-[1220px] text-left text-[13px]">
-                <thead class="text-[11px] font-semibold text-slate-600 dark:text-slate-300 bg-slate-50/80 dark:bg-white/[0.03] border-b border-black/[0.06] dark:border-white/[0.08]">
+            <table class="w-full min-w-[860px] text-left text-[13px]">
+                <thead class="text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 bg-slate-50/80 dark:bg-white/[0.03] border-b border-black/[0.06] dark:border-white/[0.08]">
                     <tr>
-                        <th scope="col" class="py-3 px-4 whitespace-nowrap">Status Kerja</th>
-                        <th scope="col" class="py-3 px-4 whitespace-nowrap">No. Proyek &amp; B/L</th>
+                        <th scope="col" class="py-3 px-4 whitespace-nowrap">Proyek &amp; Klien</th>
                         <th scope="col" class="py-3 px-4 whitespace-nowrap">Pelayaran &amp; ETA</th>
-                        <th scope="col" class="py-3 px-4 whitespace-nowrap">Status DO &amp; SPJM</th>
-                        <th scope="col" class="py-3 px-4 whitespace-nowrap">Dokumen &amp; Pembayaran</th>
+                        <th scope="col" class="py-3 px-4 whitespace-nowrap">Status DO &amp; Validitas</th>
+                        <th scope="col" class="py-3 px-4 whitespace-nowrap">Berkas &amp; Bayar</th>
                         <th scope="col" class="py-3 px-4 text-right whitespace-nowrap">Aksi</th>
-                    </tr>
-                    <tr class="table-filter-row bg-slate-100/70 dark:bg-white/[0.02] border-t border-black/[0.05] dark:border-white/[0.06] text-[11px] font-normal align-top">
-                        <th class="p-2 min-w-[130px] align-top">
-                            <div class="flex flex-col gap-1.5 min-w-0">
-                                <select name="work_status" form="do-filter-form" aria-label="Filter Status Kerja DO" onchange="this.form.submit()"
-                                        class="block w-full min-w-0 h-8 px-2 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[11px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
-                                    <option value="">Semua Status</option>
-                                    <option value="DRAFT" {{ $activeDoWorkStatus === 'DRAFT' ? 'selected' : '' }}>Draft</option>
-                                    <option value="PROSES" {{ $activeDoWorkStatus === 'PROSES' ? 'selected' : '' }}>Di Proses</option>
-                                    <option value="SELESAI" {{ $activeDoWorkStatus === 'SELESAI' ? 'selected' : '' }}>Selesai</option>
-                                </select>
-                            </div>
-                        </th>
-                        <th class="p-2 min-w-[230px] align-top">
-                            <div class="flex flex-col gap-1.5 min-w-0">
-                                <input type="text" name="filter_project" form="do-filter-form" value="{{ request('filter_project') }}" placeholder="Filter Proyek / B/L / Kont..." aria-label="Filter No. Proyek atau B/L"
-                                       class="block w-full min-w-0 h-8 px-2 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[11px] font-mono focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
-                                <div class="grid grid-cols-2 gap-1.5 min-w-0">
-                                    <input type="text" name="filter_client" form="do-filter-form" value="{{ request('filter_client') }}" placeholder="Filter Klien..." aria-label="Filter Nama Klien"
-                                           class="block w-full min-w-0 h-7 px-2 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[11px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
-                                    <select name="jenis" form="do-filter-form" aria-label="Filter Jenis Layanan" onchange="this.form.submit()"
-                                            class="block w-full min-w-0 h-7 px-1.5 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[11px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
-                                        <option value="">PIB &amp; PEB</option>
-                                        <option value="IMPORT" {{ request('jenis') === 'IMPORT' ? 'selected' : '' }}>BC 2.0 PIB</option>
-                                        <option value="EXPORT" {{ request('jenis') === 'EXPORT' ? 'selected' : '' }}>BC 3.0 PEB</option>
-                                    </select>
-                                </div>
-                            </div>
-                        </th>
-                        <th class="p-2 min-w-[260px] align-top">
-                            <div class="flex flex-col gap-1.5 min-w-0">
-                                <select name="vendor_id" form="do-filter-form" aria-label="Filter Maskapai Pelayaran" onchange="this.form.submit()"
-                                        class="block w-full min-w-0 h-8 px-2 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[11px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
-                                    <option value="">Semua Pelayaran</option>
-                                    @foreach($vendors as $v)
-                                        <option value="{{ $v->id }}" {{ request('vendor_id') == $v->id ? 'selected' : '' }}>{{ $v->name }}</option>
-                                    @endforeach
-                                </select>
-                                <input type="text" name="filter_vessel_email" form="do-filter-form" value="{{ request('filter_vessel_email') }}" placeholder="Kapal / Email Pelayaran..." aria-label="Filter Kapal atau Email Pelayaran"
-                                       class="block w-full min-w-0 h-7 px-2 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[11px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
-                                <div class="grid grid-cols-2 gap-1.5 min-w-0">
-                                    <input type="date" name="eta_from" form="do-filter-form" value="{{ request('eta_from') }}" title="ETA Dari" aria-label="ETA Dari"
-                                           class="block w-full min-w-0 h-7 px-1.5 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[11px] font-mono focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
-                                    <input type="date" name="eta_to" form="do-filter-form" value="{{ request('eta_to') }}" title="ETA Sampai" aria-label="ETA Sampai"
-                                           class="block w-full min-w-0 h-7 px-1.5 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[11px] font-mono focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
-                                </div>
-                            </div>
-                        </th>
-                        <th class="p-2 min-w-[215px] align-top">
-                            <div class="flex flex-col gap-1.5 min-w-0">
-                                <select name="status_do" form="do-filter-form" aria-label="Filter Status DO" onchange="this.form.submit()"
-                                        class="block w-full min-w-0 h-8 px-2 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[11px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
-                                    <option value="">Semua Status DO</option>
-                                    <option value="PENDING" {{ request('status_do') === 'PENDING' ? 'selected' : '' }}>Menunggu Request DO</option>
-                                    <option value="REQUESTED" {{ request('status_do') === 'REQUESTED' ? 'selected' : '' }}>DO Processing / Email Terkirim</option>
-                                    <option value="RELEASED" {{ request('status_do') === 'RELEASED' ? 'selected' : '' }}>DO Released</option>
-                                    <option value="SPJM" {{ request('status_do') === 'SPJM' ? 'selected' : '' }}>Wajib SPJM / Jalur Merah</option>
-                                </select>
-                                <input type="text" name="filter_nomor_do" form="do-filter-form" value="{{ request('filter_nomor_do') }}" placeholder="Filter No. DO..." aria-label="Filter Nomor DO"
-                                       class="block w-full min-w-0 h-7 px-2 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[11px] font-mono focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
-                                <select name="valid_do_status" form="do-filter-form" aria-label="Filter Masa Berlaku Valid DO" onchange="this.form.submit()"
-                                        class="block w-full min-w-0 h-7 px-2 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[11px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
-                                    <option value="">Semua Masa Berlaku DO</option>
-                                    <option value="expiring" {{ request('valid_do_status') === 'expiring' ? 'selected' : '' }}>Alert (&le; H-5 / Merah &le; H-2)</option>
-                                    <option value="expired" {{ request('valid_do_status') === 'expired' ? 'selected' : '' }}>Sudah Expired</option>
-                                    <option value="missing_date" {{ request('valid_do_status') === 'missing_date' ? 'selected' : '' }}>Rilis Tanpa Tgl Valid</option>
-                                </select>
-                            </div>
-                        </th>
-                        <th class="p-2 min-w-[210px] align-top">
-                            <div class="flex flex-col gap-1.5 min-w-0">
-                                <select name="filter_do_docs" form="do-filter-form" aria-label="Filter Berkas DO" onchange="this.form.submit()"
-                                        class="block w-full min-w-0 h-8 px-2 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[11px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
-                                    <option value="">Semua Berkas DO</option>
-                                    <option value="HAS_DOCS" {{ request('filter_do_docs') === 'HAS_DOCS' ? 'selected' : '' }}>Sudah Ada Berkas</option>
-                                    <option value="NO_DOCS" {{ request('filter_do_docs') === 'NO_DOCS' ? 'selected' : '' }}>Belum Ada Berkas</option>
-                                    <option value="INVOICE_DO" {{ request('filter_do_docs') === 'INVOICE_DO' ? 'selected' : '' }}>Invoice DO</option>
-                                    <option value="VALID_DO" {{ request('filter_do_docs') === 'VALID_DO' ? 'selected' : '' }}>Valid DO Resmi</option>
-                                    <option value="EXTENSION_INVOICE" {{ request('filter_do_docs') === 'EXTENSION_INVOICE' ? 'selected' : '' }}>Invoice Perpanjangan</option>
-                                    <option value="EXTENSION_DO" {{ request('filter_do_docs') === 'EXTENSION_DO' ? 'selected' : '' }}>Valid DO Perpanjangan</option>
-                                    <option value="OTHER" {{ request('filter_do_docs') === 'OTHER' ? 'selected' : '' }}>Dokumen Lainnya</option>
-                                </select>
-                                <select name="filter_payment_status" form="do-filter-form" aria-label="Filter Pembayaran DO" onchange="this.form.submit()"
-                                        class="block w-full min-w-0 h-7 px-2 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[11px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
-                                    <option value="">Semua Status Bayar</option>
-                                    <option value="NONE" {{ request('filter_payment_status') === 'NONE' ? 'selected' : '' }}>Belum Ada Request</option>
-                                    <option value="HAS_REQUEST" {{ request('filter_payment_status') === 'HAS_REQUEST' ? 'selected' : '' }}>Sudah Req Bayar</option>
-                                    <option value="PENDING" {{ request('filter_payment_status') === 'PENDING' ? 'selected' : '' }}>Pending Finance</option>
-                                    <option value="APPROVED" {{ request('filter_payment_status') === 'APPROVED' ? 'selected' : '' }}>Approved Finance</option>
-                                    <option value="PAID" {{ request('filter_payment_status') === 'PAID' ? 'selected' : '' }}>Sudah Dibayar (PAID)</option>
-                                    <option value="REJECTED" {{ request('filter_payment_status') === 'REJECTED' ? 'selected' : '' }}>Ditolak Finance</option>
-                                    <option value="CLIENT_PAY" {{ request('filter_payment_status') === 'CLIENT_PAY' ? 'selected' : '' }}>Dibayar Customer</option>
-                                </select>
-                            </div>
-                        </th>
-                        <th class="p-2 min-w-[130px] text-right align-top">
-                            <div class="inline-flex items-center justify-end gap-1.5">
-                                <button type="submit" form="do-filter-form" class="h-8 px-3 rounded-lg bg-[#0284c7] hover:bg-[#0369a1] text-white text-[11px] font-semibold cursor-pointer whitespace-nowrap">
-                                    Filter
-                                </button>
-                                @if($hasDoAnyFilter)
-                                    <a href="{{ route('core.do.index') }}" class="inline-flex items-center justify-center h-8 px-2.5 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-600 dark:text-slate-300 text-[11px] font-medium hover:bg-slate-100 whitespace-nowrap">
-                                        Reset
-                                    </a>
-                                @endif
-                            </div>
-                        </th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-black/[0.06] dark:divide-white/[0.06]">
@@ -468,76 +496,157 @@
                                 'extensions' => $extensionsSummary,
                             ];
                             $doExtensionPayloadJson = htmlspecialchars(json_encode($doExtensionPayload, JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8');
+
+                            $doWorkMeta = $shp->do_work_status_meta;
+                            $doEtaInfo = $shp->eta_status_info;
+                            $isClosedShipment = in_array($shp->status_tahap, \App\Models\Shipment::DO_FINISHED_STAGES, true) || $shp->closed_at !== null;
+                            $doHoursLeft = $shp->do_expired_at ? (int) now()->diffInHours($shp->do_expired_at, false) : null;
+                            $doDaysLeft = $shp->do_expired_at ? (int) ceil($doHoursLeft / 24) : null;
+                            $isRedDoAlert = $shp->do_expired_at && ($shp->do_expired_at->isPast() || $doHoursLeft <= 48);
+                            $isYellowDoAlert = $shp->do_expired_at && !$isRedDoAlert && $doHoursLeft <= 120;
+                            $needsExtendAlert = $shp->do_expired_at && !$isClosedShipment && ($isRedDoAlert || $isYellowDoAlert);
+                            $doDatesPayloadArr = [
+                                'id' => (string) $shp->id,
+                                'project_no' => (string) ($shp->project_no ?? '-'),
+                                'nomor_do' => (string) ($shp->nomor_do ?? $shp->do_number ?? ''),
+                                'do_requested_at' => $shp->do_requested_at ? $shp->do_requested_at->format('Y-m-d\TH:i') : '',
+                                'do_expired_at' => $shp->do_expired_at ? $shp->do_expired_at->format('Y-m-d\TH:i') : '',
+                            ];
+                            $doDatesPayload = htmlspecialchars(json_encode($doDatesPayloadArr, JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8');
+
+                            $isDoReleased = ($shp->status_do === 'DO_RELEASED' || $shp->do_is_released);
+                            $isDoProcessing = !$isDoReleased && ($shp->status_tahap === 'DO_PROCESSING' || $shp->do_email_sent_at);
+                            $doStatusLabel = $isDoReleased ? 'DO RELEASED' : ($isDoProcessing ? 'DO PROCESSING' : 'ANTRIAN DO');
+                            $doExpiryBadge = '';
+                            $doExpiryTone = 'neutral';
+                            if ($shp->do_expired_at && !$isClosedShipment) {
+                                if ($shp->do_expired_at->isPast()) {
+                                    $doExpiryBadge = 'EXPIRED';
+                                    $doExpiryTone = 'danger';
+                                } elseif ($isRedDoAlert) {
+                                    $doExpiryBadge = 'H-2 (' . max(0, $doHoursLeft) . 'j lagi)';
+                                    $doExpiryTone = 'danger';
+                                } elseif ($isYellowDoAlert) {
+                                    $doExpiryBadge = 'ALERT (' . max(3, $doDaysLeft) . 'h lagi)';
+                                    $doExpiryTone = 'warning';
+                                } else {
+                                    $doExpiryBadge = 'AMAN (' . $doDaysLeft . 'h lagi)';
+                                    $doExpiryTone = 'success';
+                                }
+                            }
+
+                            $latestPayment = $shp->doPaymentRequests->first();
+                            $paymentCount = $shp->doPaymentRequests->count();
+                            $doDocsCount = $shp->doDocuments->count();
+                            $clientDisplayName = (string) ($shp->client?->nama_perusahaan ?? $shp->client?->name ?? '-');
+                            $serviceLabel = $shp->jenis_layanan === 'EKSPORT_BC30' ? 'BC 3.0 PEB' : 'BC 2.0 PIB';
+
+                            $doDetailPayload = [
+                                'id' => (string) $shp->id,
+                                'project_no' => (string) ($shp->project_no ?? '-'),
+                                'show_url' => route('core.document.show', $shp->id),
+                                'service_label' => $serviceLabel,
+                                'work_status_label' => (string) ($doWorkMeta['label'] ?? 'Draft'),
+                                'work_status_badge' => (string) ($doWorkMeta['badge_class'] ?? ''),
+                                'work_status_dot' => (string) ($doWorkMeta['dot_class'] ?? ''),
+                                'status_tahap' => (string) ($shp->status_tahap ?? 'DRAFT'),
+                                'bl' => (string) ($shp->nomor_bl_awb ?? '-'),
+                                'container' => (string) ($shp->nomor_kontainer ?? '-'),
+                                'client_name' => $clientDisplayName,
+                                'vessel' => (string) $vesselLabel,
+                                'vendor_name' => (string) ($shp->shippingVendor?->name ?? ($shp->nama_kapal ?? 'Pelayaran')),
+                                'recipient' => (string) $defaultRecipient,
+                                'eta_display' => $shp->eta_date?->format('d/m/Y H:i') ?? 'TBA',
+                                'eta_input' => (string) $etaInputVal,
+                                'eta_alert_level' => (string) ($doEtaInfo['alert_level'] ?? ''),
+                                'eta_h_label' => (string) ($doEtaInfo['h_label'] ?? ''),
+                                'todos_url' => route('todos.index'),
+                                'is_released' => (bool) $isDoReleased,
+                                'do_status_label' => $doStatusLabel,
+                                'nomor_do' => (string) ($shp->nomor_do ?? $shp->do_number ?? ''),
+                                'is_spjm' => (bool) $isSpjm,
+                                'do_requested_display' => $shp->do_requested_at ? $shp->do_requested_at->format('d/m/Y H:i') : '-',
+                                'do_expired_display' => $shp->do_expired_at ? $shp->do_expired_at->format('d/m/Y H:i') : '',
+                                'do_expiry_badge' => $doExpiryBadge,
+                                'do_expiry_tone' => $doExpiryTone,
+                                'is_closed' => (bool) $isClosedShipment,
+                                'paid_by_customer_remark' => (bool) $shp->do_paid_by_customer_remark,
+                                'can_edit_dates' => (bool) ($canManageDoDates && !$isClosedShipment),
+                                'needs_extend_alert' => (bool) $needsExtendAlert,
+                                'do_docs_count' => $doDocsCount,
+                                'download_all_url' => $doDocsCount > 0 ? route('core.do.download-all-pdf', $shp->id) : '',
+                                'do_docs_all' => $shp->doDocuments->map(fn ($d) => [
+                                    'id' => (string) $d->id,
+                                    'category' => (string) ($d->doc_category ?: 'DO_DOC'),
+                                    'title' => (string) ($d->original_filename ?? $d->title ?? 'Dokumen DO'),
+                                    'download_url' => route('core.do.documents.download', [$shp->id, $d->id]),
+                                ])->values()->all(),
+                                'payments' => $shp->doPaymentRequests->map(fn ($dpr) => [
+                                    'request_no' => (string) $dpr->request_no,
+                                    'option_label' => $dpr->payment_option === 'CLIENT_PAY' ? 'Customer' : 'Finance',
+                                    'amount_formatted' => 'Rp ' . number_format((float) ($dpr->amount_idr ?? 0), 0, ',', '.'),
+                                    'status' => (string) $dpr->status,
+                                    'is_extension' => (bool) $dpr->is_extension,
+                                ])->values()->all(),
+                                'extensions' => $extensionsSummary,
+                                'pdf_do_request' => route('pdf.do-request', $shp->id),
+                                'pdf_surat_tugas_do' => route('pdf.surat-tugas-do', $shp->id),
+                                'pdf_surat_tugas_spjm' => route('pdf.surat-tugas-spjm', $shp->id),
+                                'email_payload' => $doEmailPayload,
+                                'payment_payload' => $doPaymentPayload,
+                                'extension_payload' => $doExtensionPayload,
+                                'dates_payload' => $doDatesPayloadArr,
+                            ];
+                            $doDetailPayloadJson = htmlspecialchars(json_encode($doDetailPayload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), ENT_QUOTES, 'UTF-8');
                         @endphp
-                        @php $doWorkMeta = $shp->do_work_status_meta; @endphp
-                        <tr class="hover:bg-slate-50/70 dark:hover:bg-white/[0.02] transition-colors align-top">
-                            <td class="py-3.5 px-4 whitespace-nowrap">
-                                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold {{ $doWorkMeta['badge_class'] }}">
-                                    <span class="w-1.5 h-1.5 rounded-full {{ $doWorkMeta['dot_class'] }}"></span>
-                                    <span>{{ $doWorkMeta['label'] }}</span>
-                                </span>
-                                <div class="text-[11px] font-mono text-slate-500 dark:text-slate-400 mt-1">{{ $shp->status_tahap ?? 'DRAFT' }}</div>
-                            </td>
-                            <td class="py-3.5 px-4 min-w-[200px]">
-                                <div class="flex flex-wrap items-center gap-2 font-mono">
-                                    <a href="{{ route('core.document.show', $shp->id) }}" class="font-semibold text-[#0284c7] dark:text-[#38bdf8] hover:underline tabular-nums">{{ $shp->project_no }}</a>
+                        <tr class="hover:bg-slate-50/70 dark:hover:bg-white/[0.02] transition-colors align-middle">
+                            {{-- Col 1: Proyek & Klien (2 baris ringkas) --}}
+                            <td class="py-3 px-4 min-w-[215px]">
+                                <div class="flex items-center gap-1.5 flex-wrap">
+                                    <a href="{{ route('core.document.show', $shp->id) }}" class="font-mono font-semibold text-[#0284c7] dark:text-[#38bdf8] hover:underline tabular-nums">{{ $shp->project_no }}</a>
                                     <span class="text-[11px] font-medium {{ $shp->jenis_layanan === 'EKSPORT_BC30' ? 'text-indigo-600 dark:text-indigo-400' : 'text-slate-500 dark:text-slate-400' }}">
-                                        {{ $shp->jenis_layanan === 'EKSPORT_BC30' ? 'BC 3.0 PEB' : 'BC 2.0 PIB' }}
+                                        {{ $serviceLabel }}
+                                    </span>
+                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-semibold {{ $doWorkMeta['badge_class'] }}">
+                                        <span class="w-1.5 h-1.5 rounded-full {{ $doWorkMeta['dot_class'] }}"></span>
+                                        <span>{{ $doWorkMeta['label'] }}</span>
                                     </span>
                                 </div>
-                                <div class="text-[12px] text-slate-600 dark:text-slate-300 font-mono mt-1 tabular-nums">BL: {{ $shp->nomor_bl_awb ?? '-' }}</div>
-                                <div class="text-[12px] text-slate-500 dark:text-slate-400 truncate max-w-[240px]">{{ $shp->client?->nama_perusahaan ?? $shp->client?->name ?? '-' }}</div>
-                            </td>
-                            <td class="py-3.5 px-4 min-w-[210px]">
-                                <div class="font-semibold text-slate-900 dark:text-white truncate max-w-[230px]">{{ $shp->shippingVendor?->name ?? ($shp->nama_kapal ?? 'Pelayaran') }}</div>
-                                <div class="text-[12px] text-slate-500 dark:text-slate-400 font-mono truncate max-w-[230px]">{{ $defaultRecipient ?: 'Email belum diset' }}</div>
-                                <div class="text-[12px] mt-1.5 flex flex-wrap items-center gap-2">
-                                    <span class="font-mono text-slate-700 dark:text-slate-300 tabular-nums">ETA: <span id="do_row_eta_{{ $shp->id }}">{{ $shp->eta_date?->format('d/m/Y H:i') ?? 'TBA' }}</span></span>
-                                    @php $doEtaInfo = $shp->eta_status_info; @endphp
-                                    @if(($doEtaInfo['alert_level'] ?? '') === 'HIGH')
-                                        <a href="{{ route('todos.index') }}" class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-200 text-[11px] font-bold hover:underline" title="Alert HIGH ETA <= H-1 (Otomatis masuk To-Do List)">
-                                            <span>HIGH &bull; {{ $doEtaInfo['h_label'] }} &bull; To-Do</span>
-                                        </a>
-                                    @elseif(($doEtaInfo['alert_level'] ?? '') === 'MEDIUM')
-                                        <span class="inline-flex items-center px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 dark:bg-amber-950/60 dark:text-amber-200 text-[11px] font-semibold" title="Alert MEDIUM ETA >= H-2">
-                                            MEDIUM &bull; {{ $doEtaInfo['h_label'] }}
-                                        </span>
-                                    @endif
-                                    <button type="button"
-                                            onclick="openEtaModal('{{ $shp->id }}', '{{ $etaInputVal }}', '{{ $shp->project_no }}')"
-                                            class="text-[12px] font-medium text-[#0284c7] dark:text-[#38bdf8] hover:underline whitespace-nowrap cursor-pointer">Edit ETA</button>
-                                    <button type="button"
-                                            onclick="quickSyncDoEta('{{ $shp->id }}', this)"
-                                            class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-sky-50 dark:bg-sky-950/40 text-[#0284c7] dark:text-[#38bdf8] border border-sky-200/80 dark:border-sky-800/50 text-[11px] font-semibold hover:bg-sky-100 whitespace-nowrap cursor-pointer"
-                                            title="Sinkronkan ETA langsung dari Sistem API ETA">
-                                        <i data-lucide="radar" aria-hidden="true" class="w-3 h-3 shrink-0"></i>
-                                        <span>Sync API ETA</span>
-                                    </button>
+                                <div class="text-[12px] text-slate-600 dark:text-slate-300 mt-0.5 flex items-center gap-1.5 min-w-0">
+                                    <span class="truncate max-w-[175px]" title="{{ $clientDisplayName }}">{{ $clientDisplayName }}</span>
+                                    <span class="text-slate-300 dark:text-slate-600" aria-hidden="true">&middot;</span>
+                                    <span class="font-mono text-[11.5px] text-slate-500 dark:text-slate-400 truncate tabular-nums">BL: {{ $shp->nomor_bl_awb ?? '-' }}</span>
                                 </div>
                             </td>
-                            @php
-                                $isClosedShipment = in_array($shp->status_tahap, \App\Models\Shipment::DO_FINISHED_STAGES, true) || $shp->closed_at !== null;
-                                $doHoursLeft = $shp->do_expired_at ? (int) now()->diffInHours($shp->do_expired_at, false) : null;
-                                $doDaysLeft = $shp->do_expired_at ? (int) ceil($doHoursLeft / 24) : null;
-                                $isRedDoAlert = $shp->do_expired_at && ($shp->do_expired_at->isPast() || $doHoursLeft <= 48);
-                                $isYellowDoAlert = $shp->do_expired_at && !$isRedDoAlert && $doHoursLeft <= 120;
-                                $needsExtendAlert = $shp->do_expired_at && !$isClosedShipment && ($isRedDoAlert || $isYellowDoAlert);
-                                $doDatesPayload = htmlspecialchars(json_encode([
-                                    'id' => (string) $shp->id,
-                                    'project_no' => (string) ($shp->project_no ?? '-'),
-                                    'nomor_do' => (string) ($shp->nomor_do ?? $shp->do_number ?? ''),
-                                    'do_requested_at' => $shp->do_requested_at ? $shp->do_requested_at->format('Y-m-d\TH:i') : '',
-                                    'do_expired_at' => $shp->do_expired_at ? $shp->do_expired_at->format('Y-m-d\TH:i') : '',
-                                ], JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8');
-                            @endphp
-                            <td class="py-3.5 px-4 space-y-1.5 min-w-[220px]">
-                                <div class="flex flex-wrap items-center gap-1.5">
-                                    @if($shp->status_do === 'DO_RELEASED' || $shp->do_is_released)
+
+                            {{-- Col 2: Pelayaran & ETA (2 baris ringkas) --}}
+                            <td class="py-3 px-4 min-w-[195px]">
+                                <div class="font-medium text-slate-900 dark:text-white truncate max-w-[220px]" title="{{ $shp->shippingVendor?->name ?? ($shp->nama_kapal ?? 'Pelayaran') }}">
+                                    {{ $shp->shippingVendor?->name ?? ($shp->nama_kapal ?? 'Pelayaran') }}
+                                </div>
+                                <div class="text-[12px] mt-0.5 flex items-center gap-1.5 flex-wrap">
+                                    <span class="font-mono text-slate-600 dark:text-slate-300 tabular-nums">ETA <span id="do_row_eta_{{ $shp->id }}">{{ $shp->eta_date?->format('d/m/Y H:i') ?? 'TBA' }}</span></span>
+                                    @if(($doEtaInfo['alert_level'] ?? '') === 'HIGH')
+                                        <span class="inline-flex items-center px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-200 text-[10.5px] font-semibold tabular-nums">
+                                            HIGH &bull; {{ $doEtaInfo['h_label'] }}
+                                        </span>
+                                    @elseif(($doEtaInfo['alert_level'] ?? '') === 'MEDIUM')
+                                        <span class="inline-flex items-center px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 dark:bg-amber-950/60 dark:text-amber-200 text-[10.5px] font-semibold tabular-nums">
+                                            MED &bull; {{ $doEtaInfo['h_label'] }}
+                                        </span>
+                                    @endif
+                                </div>
+                            </td>
+
+                            {{-- Col 3: Status DO & Validitas (2 baris ringkas) --}}
+                            <td class="py-3 px-4 min-w-[215px]">
+                                <div class="flex items-center gap-1.5 flex-wrap">
+                                    @if($isDoReleased)
                                         <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-50 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/60">
                                             <i data-lucide="check" aria-hidden="true" class="w-3 h-3 shrink-0"></i>
                                             <span>DO RELEASED</span>
                                         </span>
-                                    @elseif($shp->status_tahap === 'DO_PROCESSING' || $shp->do_email_sent_at)
+                                    @elseif($isDoProcessing)
                                         <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-amber-50 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300 border border-amber-200/80 dark:border-amber-800/60">
                                             DO PROCESSING
                                         </span>
@@ -554,115 +663,91 @@
                                     @endif
                                 </div>
 
-                                @if(($shp->status_do === 'DO_RELEASED' || $shp->do_is_released) && ($shp->nomor_do || $shp->do_number))
-                                    <div class="text-[11px] text-slate-500 dark:text-slate-400 font-mono tabular-nums">No: {{ $shp->nomor_do ?? $shp->do_number }}</div>
-                                @endif
-
                                 @if($shp->do_expired_at)
-                                    <div class="flex flex-wrap items-center gap-1.5 text-[11px] font-mono tabular-nums">
+                                    <div class="mt-0.5 flex items-center gap-1.5 flex-wrap text-[11px] font-mono tabular-nums">
                                         <span class="{{ $isRedDoAlert ? 'text-rose-700 dark:text-rose-400 font-semibold' : ($isYellowDoAlert ? 'text-amber-800 dark:text-amber-300 font-semibold' : 'text-emerald-700 dark:text-emerald-400 font-semibold') }}">
                                             Valid DO s/d {{ $shp->do_expired_at->format('d/m/Y H:i') }}
                                         </span>
-                                        @if(!$isClosedShipment)
-                                            @if($shp->do_expired_at->isPast())
-                                                <span class="px-1.5 py-0.5 rounded text-[11px] font-semibold bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-200">EXPIRED</span>
-                                            @elseif($isRedDoAlert)
-                                                <span class="px-1.5 py-0.5 rounded text-[11px] font-semibold bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-200">H-2 ({{ max(0, $doHoursLeft) }}j lagi)</span>
-                                            @elseif($isYellowDoAlert)
-                                                <span class="px-1.5 py-0.5 rounded text-[11px] font-semibold bg-amber-100 text-amber-900 dark:bg-amber-950/60 dark:text-amber-200">ALERT ({{ max(3, $doDaysLeft) }}h lagi)</span>
-                                            @else
-                                                <span class="px-1.5 py-0.5 rounded text-[11px] font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200">AMAN ({{ $doDaysLeft }}h lagi)</span>
-                                            @endif
-                                        @endif
-                                        @if(auth()->user()?->hasAnyPermission(['do.process', 'do.manage', 'do.release']))
-                                            <button type="button" data-do-dates="{!! $doDatesPayload !!}" onclick="openDoDatesModalFromBtn(this)"
-                                                    class="font-sans text-[11px] font-medium text-[#0284c7] dark:text-[#38bdf8] hover:underline cursor-pointer">Edit Tgl DO</button>
+                                        @if($doExpiryBadge !== '')
+                                            <span class="px-1.5 py-0.5 rounded text-[10.5px] font-semibold {{ $doExpiryTone === 'danger' ? 'bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-200' : ($doExpiryTone === 'warning' ? 'bg-amber-100 text-amber-900 dark:bg-amber-950/60 dark:text-amber-200' : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200') }}">
+                                                {{ $doExpiryBadge }}
+                                            </span>
                                         @endif
                                     </div>
-                                @elseif(($shp->status_do === 'DO_RELEASED' || $shp->do_is_released) && !$isClosedShipment)
-                                    <div class="flex flex-wrap items-center gap-2 text-[11px] font-medium text-indigo-700 dark:text-indigo-300">
-                                        <span>Tgl Valid DO Wajib Diisi</span>
-                                        @if(auth()->user()?->hasAnyPermission(['do.process', 'do.manage', 'do.release']))
-                                            <button type="button" data-do-dates="{!! $doDatesPayload !!}" onclick="openDoDatesModalFromBtn(this)"
-                                                    class="text-[#0284c7] dark:text-[#38bdf8] hover:underline cursor-pointer">Input Tgl DO</button>
-                                        @endif
-                                    </div>
-                                @elseif(auth()->user()?->hasAnyPermission(['do.process', 'do.manage', 'do.release']) && !$isClosedShipment)
-                                    <div>
-                                        <button type="button" data-do-dates="{!! $doDatesPayload !!}" onclick="openDoDatesModalFromBtn(this)"
-                                                class="text-[11px] font-medium text-[#0284c7] dark:text-[#38bdf8] hover:underline cursor-pointer">+ Input Tgl DO</button>
-                                    </div>
+                                @elseif($isDoReleased && !$isClosedShipment)
+                                    <div class="mt-0.5 text-[11px] font-medium text-indigo-700 dark:text-indigo-300">Tgl Valid DO belum diisi</div>
+                                @elseif($isDoReleased && ($shp->nomor_do || $shp->do_number))
+                                    <div class="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400 font-mono tabular-nums">No: {{ $shp->nomor_do ?? $shp->do_number }}</div>
+                                @else
+                                    <div class="mt-0.5 text-[11px] text-slate-400 dark:text-slate-500 font-mono">{{ $shp->status_tahap ?? 'DRAFT' }}</div>
                                 @endif
+                            </td>
 
-                                @if($shp->do_paid_by_customer_remark || ($shp->doExtensions ?? collect())->isNotEmpty())
-                                    <div class="flex flex-wrap items-center gap-2 text-[11px] text-slate-600 dark:text-slate-300">
-                                        @if($shp->do_paid_by_customer_remark)
-                                            <span class="font-medium text-indigo-700 dark:text-indigo-300">DO DIBAYAR CUSTOMER</span>
-                                        @endif
-                                        @if(($shp->doExtensions ?? collect())->isNotEmpty())
-                                            @php $latestExt = $shp->doExtensions->sortByDesc('extension_no')->first(); @endphp
-                                            <span class="font-mono text-amber-800 dark:text-amber-300 tabular-nums">Extend #{{ $latestExt->extension_no }}: {{ $latestExt->status }}</span>
-                                        @endif
-                                    </div>
-                                @endif
-                            </td>
-                            <td class="py-3.5 px-4 text-xs space-y-1.5 min-w-[200px]">
-                                <div class="text-slate-700 dark:text-slate-300 font-mono tabular-nums">
-                                    {{ $shp->doDocuments->count() }} Berkas DO
-                                    @if($shp->doDocuments->count() > 0)
-                                        &bull; <a href="{{ route('core.do.download-all-pdf', $shp->id) }}" class="text-[#0284c7] dark:text-[#38bdf8] font-semibold hover:underline">Download All (1 PDF)</a>
-                                    @endif
+                            {{-- Col 4: Berkas & Bayar (2 baris ringkas) --}}
+                            <td class="py-3 px-4 min-w-[165px]">
+                                <div class="text-[12px] text-slate-700 dark:text-slate-200 font-mono tabular-nums flex items-center gap-1.5">
+                                    <i data-lucide="file-text" aria-hidden="true" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
+                                    <span>{{ $doDocsCount }} Berkas DO</span>
                                 </div>
-                                @if($shp->doDocuments->isNotEmpty())
-                                    <div class="flex flex-wrap gap-1.5">
-                                        @foreach($shp->doDocuments->take(4) as $catDoc)
-                                            <a href="{{ route('core.do.documents.download', [$shp->id, $catDoc->id]) }}"
-                                               target="_blank"
-                                               rel="noopener noreferrer"
-                                               title="Unduh {{ $catDoc->original_filename ?? $catDoc->title }}"
-                                               class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-mono bg-slate-100 text-slate-700 hover:bg-sky-50 hover:text-[#0284c7] dark:bg-white/[0.06] dark:text-slate-200 dark:hover:bg-sky-950/50 border border-black/[0.06] dark:border-white/10 transition-colors">
-                                                <i data-lucide="file-down" aria-hidden="true" class="w-3 h-3 shrink-0"></i>
-                                                <span>{{ $catDoc->doc_category ?: 'DO_DOC' }}</span>
-                                            </a>
-                                        @endforeach
+                                @if($latestPayment)
+                                    <div class="mt-0.5 text-[11px] font-mono tabular-nums text-slate-500 dark:text-slate-400 truncate max-w-[190px]">
+                                        {{ $latestPayment->payment_option === 'CLIENT_PAY' ? 'Customer' : 'Finance' }} &middot;
+                                        <strong class="font-semibold text-slate-800 dark:text-slate-200">{{ $latestPayment->status }}</strong>
+                                        @if($paymentCount > 1)
+                                            <span class="text-slate-400">+{{ $paymentCount - 1 }}</span>
+                                        @endif
                                     </div>
+                                @else
+                                    <div class="mt-0.5 text-[11px] text-slate-400 dark:text-slate-500">Belum ada req bayar</div>
                                 @endif
-                                @foreach($shp->doPaymentRequests->take(2) as $dpr)
-                                    <div class="text-[11px] font-mono tabular-nums text-slate-600 dark:text-slate-300">
-                                        {{ $dpr->is_extension ? '[Extend] ' : '' }}{{ $dpr->request_no }} ({{ $dpr->payment_option === 'CLIENT_PAY' ? 'Customer' : 'Finance' }}): <strong class="font-semibold text-slate-900 dark:text-white">{{ $dpr->status }}</strong>
-                                    </div>
-                                @endforeach
                             </td>
-                            <td class="py-3.5 px-4 text-right whitespace-nowrap">
-                                <div class="inline-flex items-center justify-end gap-2">
+
+                            {{-- Col 5: Aksi (Detail + 1 Primary + Contextual Menu) --}}
+                            <td class="py-3 px-4 text-right whitespace-nowrap">
+                                <div class="inline-flex items-center justify-end gap-1.5">
+                                    <button type="button"
+                                            data-do-detail="{!! $doDetailPayloadJson !!}"
+                                            onclick="openDoDetailModalFromBtn(this)"
+                                            class="btn-apple-gray !h-8 !px-2.5 !text-[12px] whitespace-nowrap cursor-pointer">
+                                        <i data-lucide="eye" aria-hidden="true" class="w-3.5 h-3.5 shrink-0"></i>
+                                        <span>Detail</span>
+                                    </button>
+
                                     @if($needsExtendAlert)
                                         <button type="button"
                                                 data-do-extension="{!! $doExtensionPayloadJson !!}"
                                                 onclick="openDoExtensionModalFromBtn(this)"
-                                                class="btn-apple-tinted !min-h-[36px] !px-3 !text-[12px] !bg-amber-500/15 !text-amber-800 dark:!text-amber-300 whitespace-nowrap cursor-pointer">
+                                                class="btn-apple-tinted !h-8 !px-2.5 !text-[12px] !bg-amber-500/15 !text-amber-800 dark:!text-amber-300 whitespace-nowrap cursor-pointer">
                                             <i data-lucide="calendar-plus" aria-hidden="true" class="w-3.5 h-3.5 shrink-0"></i>
                                             <span>Perpanjang DO</span>
                                         </button>
-                                    @endif
-                                    @if(!$shp->do_is_released && $shp->status_do !== 'DO_RELEASED')
+                                    @elseif(!$isDoReleased)
                                         <button type="button"
                                                 onclick="openReleaseModal('{{ $shp->id }}', '{{ $shp->project_no }}', '{{ addslashes($shp->nomor_bl_awb ?: '-') }}')"
-                                                class="btn-apple-filled !min-h-[36px] !px-3.5 !text-[12px] whitespace-nowrap cursor-pointer">
+                                                class="btn-apple-filled !h-8 !px-3 !text-[12px] whitespace-nowrap cursor-pointer">
                                             <i data-lucide="check-circle" aria-hidden="true" class="w-3.5 h-3.5 shrink-0"></i>
                                             <span>Rilis DO</span>
                                         </button>
-                                    @elseif(!$needsExtendAlert)
+                                    @else
                                         <button type="button"
                                                 data-do-email="{!! $doEmailPayloadJson !!}"
                                                 onclick="openDoEmailModalFromBtn(this)"
-                                                class="btn-apple-tinted !min-h-[36px] !px-3 !text-[12px] whitespace-nowrap cursor-pointer">
+                                                class="btn-apple-tinted !h-8 !px-2.5 !text-[12px] whitespace-nowrap cursor-pointer">
                                             <i data-lucide="mail" aria-hidden="true" class="w-3.5 h-3.5 shrink-0"></i>
                                             <span>Email DO</span>
                                         </button>
                                     @endif
 
-                                    <x-action-menu :width="245" title="Opsi Dokumen DO">
-                                        @if((!$shp->do_is_released && $shp->status_do !== 'DO_RELEASED') || $needsExtendAlert)
+                                    <x-action-menu :width="252" title="Opsi Dokumen DO">
+                                        <button type="button"
+                                                data-do-detail="{!! $doDetailPayloadJson !!}"
+                                                onclick="openDoDetailModalFromBtn(this)"
+                                                @click="open = false"
+                                                class="action-menu-item">
+                                            <i data-lucide="eye" aria-hidden="true" class="w-3.5 h-3.5 text-slate-500 shrink-0"></i>
+                                            <span>Lihat Detail Lengkap</span>
+                                        </button>
+                                        @if(!$isDoReleased || $needsExtendAlert)
                                             <button type="button"
                                                     data-do-email="{!! $doEmailPayloadJson !!}"
                                                     onclick="openDoEmailModalFromBtn(this)"
@@ -670,6 +755,30 @@
                                                     class="action-menu-item text-[#0284c7] dark:text-[#38bdf8]">
                                                 <i data-lucide="mail" aria-hidden="true" class="w-3.5 h-3.5 shrink-0"></i>
                                                 <span>Email Request DO</span>
+                                            </button>
+                                        @endif
+                                        <button type="button"
+                                                onclick="openEtaModal('{{ $shp->id }}', '{{ $etaInputVal }}', '{{ $shp->project_no }}')"
+                                                @click="open = false"
+                                                class="action-menu-item">
+                                            <i data-lucide="clock" aria-hidden="true" class="w-3.5 h-3.5 text-[#0284c7] shrink-0"></i>
+                                            <span>Edit ETA</span>
+                                        </button>
+                                        <button type="button"
+                                                onclick="quickSyncDoEta('{{ $shp->id }}', this)"
+                                                @click="open = false"
+                                                class="action-menu-item text-[#0284c7] dark:text-[#38bdf8]">
+                                            <i data-lucide="radar" aria-hidden="true" class="w-3.5 h-3.5 shrink-0"></i>
+                                            <span>Sync API ETA</span>
+                                        </button>
+                                        @if($canManageDoDates && !$isClosedShipment)
+                                            <button type="button"
+                                                    data-do-dates="{!! $doDatesPayload !!}"
+                                                    onclick="openDoDatesModalFromBtn(this)"
+                                                    @click="open = false"
+                                                    class="action-menu-item">
+                                                <i data-lucide="calendar" aria-hidden="true" class="w-3.5 h-3.5 text-slate-500 shrink-0"></i>
+                                                <span>Input / Edit Tgl DO</span>
                                             </button>
                                         @endif
                                         <button type="button"
@@ -701,6 +810,12 @@
 
                                         <div class="action-menu-divider"></div>
 
+                                        @if($doDocsCount > 0)
+                                            <a href="{{ route('core.do.download-all-pdf', $shp->id) }}" class="action-menu-item text-[#0284c7] dark:text-[#38bdf8]">
+                                                <i data-lucide="file-archive" aria-hidden="true" class="w-3.5 h-3.5 shrink-0"></i>
+                                                <span>Download All (1 PDF)</span>
+                                            </a>
+                                        @endif
                                         <a href="{{ route('pdf.do-request', $shp->id) }}" target="_blank" rel="noopener noreferrer"
                                            class="action-menu-item">
                                             <i data-lucide="file-text" aria-hidden="true" class="w-3.5 h-3.5 text-slate-500 shrink-0"></i>
@@ -722,7 +837,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="6" class="py-12 text-center text-black/40 dark:text-white/40 text-[13px]">
+                            <td colspan="5" class="py-12 text-center text-black/40 dark:text-white/40 text-[13px]">
                                 <i data-lucide="clipboard-check" class="w-8 h-8 mx-auto mb-2 opacity-50"></i>
                                 <p class="font-medium">Belum Ada Antrian Shipment Tim DO</p>
                             </td>
@@ -1464,6 +1579,122 @@
     </div>
 </div>
 
+<!-- Modal 8: Detail Lengkap Shipment Tim DO -->
+<div id="modal-do-detail" role="dialog" aria-modal="true" aria-labelledby="do_detail_proj_link" class="hidden fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6">
+    <div onclick="closeDoModal('modal-do-detail')" class="fixed inset-0 bg-black/60 dark:bg-black/75"></div>
+    <div class="relative z-10 app-modal-dialog w-full sm:max-w-3xl max-h-[94vh] sm:max-h-[90vh] overflow-y-auto rounded-t-[28px] sm:rounded-2xl bg-white dark:bg-[#1C1C1E] text-[13px] flex flex-col shadow-xl border border-black/[0.08] dark:border-white/[0.12]">
+        <div class="sticky top-0 z-10 bg-white dark:bg-[#1C1C1E] border-b border-black/[0.08] dark:border-white/[0.1] px-5 sm:px-6 py-4 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+                <div class="flex items-center gap-2 flex-wrap">
+                    <a id="do_detail_proj_link" href="#" class="font-mono text-[16px] font-bold text-[#0284c7] dark:text-[#38bdf8] hover:underline tabular-nums">-</a>
+                    <span id="do_detail_service_pill" class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 dark:bg-white/[0.08] text-slate-700 dark:text-slate-200">-</span>
+                    <span id="do_detail_work_badge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold">
+                        <span id="do_detail_work_dot" class="w-1.5 h-1.5 rounded-full"></span>
+                        <span id="do_detail_work_label">-</span>
+                    </span>
+                    <span id="do_detail_stage_badge" class="font-mono text-[11px] text-slate-500 dark:text-slate-400">-</span>
+                </div>
+                <p id="do_detail_subtitle" class="text-[12px] text-slate-500 dark:text-slate-400 mt-0.5 truncate">-</p>
+            </div>
+            <button type="button" onclick="closeDoModal('modal-do-detail')" aria-label="Tutup detail DO" class="btn-apple-gray !min-h-[36px] !px-3 !text-xs shrink-0 cursor-pointer">
+                <i data-lucide="x" aria-hidden="true" class="w-4 h-4 shrink-0"></i>
+                <span>Tutup</span>
+            </button>
+        </div>
+
+        <div class="px-5 sm:px-6 py-5 space-y-5 flex-1">
+            {{-- Quick Action Bar --}}
+            <div id="do_detail_actions_bar" class="flex flex-wrap items-center gap-2 pb-4 border-b border-black/[0.06] dark:border-white/[0.08]"></div>
+
+            {{-- Section 1: Pengapalan & Pelayaran --}}
+            <div class="space-y-2.5">
+                <h4 class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Pengapalan &amp; Pelayaran</h4>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-[12.5px]">
+                    <div class="rounded-xl bg-slate-50/80 dark:bg-white/[0.03] border border-black/[0.05] dark:border-white/[0.06] p-3 space-y-1.5">
+                        <div class="flex justify-between gap-2"><span class="text-slate-500 dark:text-slate-400">Klien / Importir</span><span id="do_detail_client" class="font-semibold text-slate-900 dark:text-white text-right">-</span></div>
+                        <div class="flex justify-between gap-2"><span class="text-slate-500 dark:text-slate-400">No. B/L</span><span id="do_detail_bl" class="font-mono font-semibold text-slate-900 dark:text-white text-right tabular-nums">-</span></div>
+                        <div class="flex justify-between gap-2"><span class="text-slate-500 dark:text-slate-400">No. Kontainer</span><span id="do_detail_container" class="font-mono text-slate-800 dark:text-slate-200 text-right tabular-nums">-</span></div>
+                    </div>
+                    <div class="rounded-xl bg-slate-50/80 dark:bg-white/[0.03] border border-black/[0.05] dark:border-white/[0.06] p-3 space-y-1.5">
+                        <div class="flex justify-between gap-2"><span class="text-slate-500 dark:text-slate-400">Pelayaran</span><span id="do_detail_vendor" class="font-semibold text-slate-900 dark:text-white text-right">-</span></div>
+                        <div class="flex justify-between gap-2"><span class="text-slate-500 dark:text-slate-400">Kapal / Voyage</span><span id="do_detail_vessel" class="text-slate-800 dark:text-slate-200 text-right">-</span></div>
+                        <div class="flex justify-between gap-2"><span class="text-slate-500 dark:text-slate-400">Email Pelayaran</span><span id="do_detail_email" class="font-mono text-[11.5px] text-slate-700 dark:text-slate-300 text-right truncate max-w-[200px]">-</span></div>
+                    </div>
+                </div>
+            </div>
+
+            {{-- Section 2: ETA, Status DO & Validitas --}}
+            <div class="space-y-2.5">
+                <h4 class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">ETA, Status DO &amp; Validitas</h4>
+                <div class="rounded-xl bg-slate-50/80 dark:bg-white/[0.03] border border-black/[0.05] dark:border-white/[0.06] p-3.5 grid grid-cols-1 sm:grid-cols-2 gap-3 text-[12.5px]">
+                    <div class="space-y-1.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-slate-500 dark:text-slate-400">Jadwal ETA</span>
+                            <div id="do_detail_eta_wrap" class="flex items-center gap-1.5 flex-wrap justify-end">
+                                <span id="do_detail_eta_display" class="font-mono font-semibold text-slate-900 dark:text-white tabular-nums">-</span>
+                            </div>
+                        </div>
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-slate-500 dark:text-slate-400">Status DO</span>
+                            <div id="do_detail_do_status_wrap" class="flex items-center gap-1.5 flex-wrap justify-end"></div>
+                        </div>
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-slate-500 dark:text-slate-400">Nomor DO</span>
+                            <span id="do_detail_nomor_do" class="font-mono font-semibold text-slate-900 dark:text-white tabular-nums">-</span>
+                        </div>
+                    </div>
+                    <div class="space-y-1.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-slate-500 dark:text-slate-400">Tgl Request / Rilis DO</span>
+                            <span id="do_detail_requested_at" class="font-mono text-slate-800 dark:text-slate-200 tabular-nums">-</span>
+                        </div>
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-slate-500 dark:text-slate-400">Valid DO s/d</span>
+                            <div id="do_detail_valid_wrap" class="flex items-center gap-1.5 flex-wrap justify-end"></div>
+                        </div>
+                        <div id="do_detail_customer_pay_row" class="hidden text-[11.5px] font-semibold text-indigo-700 dark:text-indigo-300 text-right">
+                            DO DIBAYAR CUSTOMER
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            {{-- Section 3: Berkas DO --}}
+            <div class="space-y-2.5">
+                <div class="flex items-center justify-between gap-2">
+                    <h4 id="do_detail_docs_heading" class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Berkas DO (0)</h4>
+                    <a id="do_detail_download_all_link" href="#" class="hidden text-[12px] font-semibold text-[#0284c7] dark:text-[#38bdf8] hover:underline">Download All (1 PDF)</a>
+                </div>
+                <div id="do_detail_docs_list" class="flex flex-wrap gap-2"></div>
+            </div>
+
+            {{-- Section 4: Pembayaran & Perpanjangan DO --}}
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div class="space-y-2">
+                    <h4 class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Pengajuan Pembayaran DO</h4>
+                    <div id="do_detail_payments_list" class="space-y-2"></div>
+                </div>
+                <div class="space-y-2">
+                    <h4 class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Riwayat Perpanjangan DO</h4>
+                    <div id="do_detail_extensions_list" class="space-y-2"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="sticky bottom-0 z-10 bg-white dark:bg-[#1C1C1E] border-t border-black/[0.08] dark:border-white/[0.1] px-5 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-2.5">
+            <div class="flex flex-wrap items-center gap-2 text-[12px]">
+                <a id="do_detail_pdf_request" href="#" target="_blank" rel="noopener noreferrer" class="btn-apple-gray !h-8 !px-2.5 !text-[11.5px]">Surat DO</a>
+                <a id="do_detail_pdf_tugas_do" href="#" target="_blank" rel="noopener noreferrer" class="btn-apple-gray !h-8 !px-2.5 !text-[11.5px]">Surat Tugas DO</a>
+                <a id="do_detail_pdf_tugas_spjm" href="#" target="_blank" rel="noopener noreferrer" class="btn-apple-gray !h-8 !px-2.5 !text-[11.5px]">Surat Tugas SPJM</a>
+            </div>
+            <div class="flex items-center gap-2">
+                <a id="do_detail_open_project" href="#" class="btn-apple-tinted !h-8 !px-3 !text-[12px]">Buka Proyek &rarr;</a>
+                <button type="button" onclick="closeDoModal('modal-do-detail')" class="btn-apple-gray !h-8 !px-3 !text-[12px] cursor-pointer">Tutup</button>
+            </div>
+        </div>
+    </div>
+</div>
+
 <script>
 const DO_CSRF_TOKEN = @json(csrf_token());
 const DO_COMPANY_NAME = @json($companyProfile['name'] ?? 'PT AGUNG TRANS SOLUSINDO');
@@ -1482,6 +1713,7 @@ const DO_MODAL_IDS = [
     'modal-do-payment',
     'modal-do-extension',
     'modal-do-dates',
+    'modal-do-detail',
 ];
 
 function closeDoModal(modalId) {
@@ -1931,6 +2163,10 @@ async function requestDoEtaSync(shipmentId) {
     if (rowEta && d.eta_display) {
         rowEta.textContent = d.eta_display;
     }
+    const detailEta = document.getElementById('do_detail_eta_display');
+    if (detailEta && currentDoDetailShipmentId === String(shipmentId) && d.eta_display) {
+        detailEta.textContent = d.eta_display;
+    }
     return { message: json?.message || 'ETA tersinkron.', data: d };
 }
 
@@ -2125,10 +2361,8 @@ function openDoPaymentModalFromBtn(btn) {
     openDoPaymentModal(payload.id, payload.vendor_name || '', payload);
 }
 
-function openDoExtensionModalFromBtn(btn) {
-    const raw = btn.getAttribute('data-do-extension');
-    if (!raw) return;
-    const p = JSON.parse(raw);
+function openDoExtensionModalWithPayload(p) {
+    if (!p) return;
 
     document.getElementById('form-do-extension').action = `/core/do/${p.id}/extensions`;
     document.getElementById('do_ext_proj').textContent = p.project_no || '-';
@@ -2291,16 +2525,312 @@ function openDoExtensionModalFromBtn(btn) {
     document.getElementById('modal-do-extension').classList.remove('hidden');
 }
 
-function openDoDatesModalFromBtn(btn) {
-    const raw = btn.getAttribute('data-do-dates');
+function openDoExtensionModalFromBtn(btn) {
+    const raw = btn.getAttribute('data-do-extension');
     if (!raw) return;
-    const p = JSON.parse(raw);
+    openDoExtensionModalWithPayload(JSON.parse(raw));
+}
+
+function openDoDatesModalWithPayload(p) {
+    if (!p) return;
     document.getElementById('form-do-dates').action = `/core/do/${p.id}/dates`;
     document.getElementById('do_dates_proj').textContent = p.project_no || '-';
     document.getElementById('do_dates_nomor_do').value = p.nomor_do || '';
     document.getElementById('do_dates_release').value = p.do_requested_at || '';
     document.getElementById('do_dates_expired').value = p.do_expired_at || '';
     document.getElementById('modal-do-dates').classList.remove('hidden');
+}
+
+function openDoDatesModalFromBtn(btn) {
+    const raw = btn.getAttribute('data-do-dates');
+    if (!raw) return;
+    openDoDatesModalWithPayload(JSON.parse(raw));
+}
+
+let currentDoDetailShipmentId = null;
+
+function openDoDetailModalFromBtn(btn) {
+    const raw = btn.getAttribute('data-do-detail');
+    if (!raw) return;
+    openDoDetailModal(JSON.parse(raw));
+}
+
+function makeDoDetailBtn(label, iconName, cls, handler) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = cls;
+    const ico = document.createElement('i');
+    ico.setAttribute('data-lucide', iconName);
+    ico.setAttribute('aria-hidden', 'true');
+    ico.className = 'w-3.5 h-3.5 shrink-0';
+    const txt = document.createElement('span');
+    txt.textContent = label;
+    btn.appendChild(ico);
+    btn.appendChild(txt);
+    btn.addEventListener('click', handler);
+    return btn;
+}
+
+function openDoDetailModal(d) {
+    if (!d) return;
+    currentDoDetailShipmentId = String(d.id || '');
+
+    const projLink = document.getElementById('do_detail_proj_link');
+    if (projLink) {
+        projLink.textContent = d.project_no || '-';
+        projLink.href = d.show_url || '#';
+    }
+    const openProj = document.getElementById('do_detail_open_project');
+    if (openProj) openProj.href = d.show_url || '#';
+
+    const srvEl = document.getElementById('do_detail_service_pill');
+    if (srvEl) srvEl.textContent = d.service_label || '-';
+
+    const workBadge = document.getElementById('do_detail_work_badge');
+    const workDot = document.getElementById('do_detail_work_dot');
+    const workLabel = document.getElementById('do_detail_work_label');
+    if (workBadge) workBadge.className = `inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${d.work_status_badge || ''}`;
+    if (workDot) workDot.className = `w-1.5 h-1.5 rounded-full ${d.work_status_dot || ''}`;
+    if (workLabel) workLabel.textContent = d.work_status_label || '-';
+
+    const stageEl = document.getElementById('do_detail_stage_badge');
+    if (stageEl) stageEl.textContent = d.status_tahap || '-';
+
+    const subEl = document.getElementById('do_detail_subtitle');
+    if (subEl) subEl.textContent = `${d.client_name || '-'} · B/L ${d.bl || '-'}`;
+
+    document.getElementById('do_detail_client').textContent = d.client_name || '-';
+    document.getElementById('do_detail_bl').textContent = d.bl || '-';
+    document.getElementById('do_detail_container').textContent = d.container || '-';
+    document.getElementById('do_detail_vendor').textContent = d.vendor_name || '-';
+    document.getElementById('do_detail_vessel').textContent = d.vessel || '-';
+    document.getElementById('do_detail_email').textContent = d.recipient || 'Email belum diset';
+
+    // Quick action bar
+    const actionsBar = document.getElementById('do_detail_actions_bar');
+    if (actionsBar) {
+        actionsBar.replaceChildren();
+        if (!d.is_released) {
+            actionsBar.appendChild(makeDoDetailBtn('Rilis DO', 'check-circle', 'btn-apple-filled !h-8 !px-3 !text-[12px] cursor-pointer', () => {
+                closeDoModal('modal-do-detail');
+                openReleaseModal(d.id, d.project_no, d.bl || '-');
+            }));
+        }
+        actionsBar.appendChild(makeDoDetailBtn('Email DO', 'mail', 'btn-apple-tinted !h-8 !px-3 !text-[12px] cursor-pointer', () => {
+            closeDoModal('modal-do-detail');
+            openDoEmailModalWithPayload(d.email_payload);
+        }));
+        actionsBar.appendChild(makeDoDetailBtn('Edit ETA', 'clock', 'btn-apple-gray !h-8 !px-2.5 !text-[12px] cursor-pointer', () => {
+            closeDoModal('modal-do-detail');
+            openEtaModal(d.id, d.eta_input || '', d.project_no || '-');
+        }));
+        actionsBar.appendChild(makeDoDetailBtn('Sync API ETA', 'radar', 'btn-apple-gray !h-8 !px-2.5 !text-[12px] text-[#0284c7] dark:text-[#38bdf8] cursor-pointer', function () {
+            quickSyncDoEta(d.id, this);
+        }));
+        if (d.can_edit_dates) {
+            actionsBar.appendChild(makeDoDetailBtn('Edit Tgl DO', 'calendar', 'btn-apple-gray !h-8 !px-2.5 !text-[12px] cursor-pointer', () => {
+                closeDoModal('modal-do-detail');
+                openDoDatesModalWithPayload(d.dates_payload);
+            }));
+        }
+        actionsBar.appendChild(makeDoDetailBtn('Upload Berkas', 'upload', 'btn-apple-gray !h-8 !px-2.5 !text-[12px] cursor-pointer', () => {
+            closeDoModal('modal-do-detail');
+            openDoDocsModal(d.id, d.project_no || '-', d.extensions || [], d.payment_payload?.do_expired_input || '');
+        }));
+        actionsBar.appendChild(makeDoDetailBtn('Req Bayar DO', 'wallet', 'btn-apple-gray !h-8 !px-2.5 !text-[12px] cursor-pointer', () => {
+            closeDoModal('modal-do-detail');
+            openDoPaymentModal(d.id, d.vendor_name || '', d.payment_payload);
+        }));
+        actionsBar.appendChild(makeDoDetailBtn('Perpanjang DO', 'calendar-plus', 'btn-apple-gray !h-8 !px-2.5 !text-[12px] text-amber-700 dark:text-amber-300 cursor-pointer', () => {
+            closeDoModal('modal-do-detail');
+            openDoExtensionModalWithPayload(d.extension_payload);
+        }));
+    }
+
+    // ETA & Alerts
+    const etaWrap = document.getElementById('do_detail_eta_wrap');
+    if (etaWrap) {
+        etaWrap.replaceChildren();
+        const etaSpan = document.createElement('span');
+        etaSpan.id = 'do_detail_eta_display';
+        etaSpan.className = 'font-mono font-semibold text-slate-900 dark:text-white tabular-nums';
+        etaSpan.textContent = d.eta_display || 'TBA';
+        etaWrap.appendChild(etaSpan);
+
+        if (d.eta_alert_level === 'HIGH') {
+            const todoLink = document.createElement('a');
+            todoLink.href = d.todos_url || '#';
+            todoLink.className = 'inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-200 text-[11px] font-semibold hover:underline';
+            todoLink.textContent = `HIGH · ${d.eta_h_label || ''} · To-Do`;
+            etaWrap.appendChild(todoLink);
+        } else if (d.eta_alert_level === 'MEDIUM') {
+            const medSpan = document.createElement('span');
+            medSpan.className = 'inline-flex items-center px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 dark:bg-amber-950/60 dark:text-amber-200 text-[11px] font-semibold';
+            medSpan.textContent = `MEDIUM · ${d.eta_h_label || ''}`;
+            etaWrap.appendChild(medSpan);
+        }
+    }
+
+    // Status DO + SPJM
+    const doStatusWrap = document.getElementById('do_detail_do_status_wrap');
+    if (doStatusWrap) {
+        doStatusWrap.replaceChildren();
+        const stBadge = document.createElement('span');
+        stBadge.className = d.is_released
+            ? 'inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-50 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300'
+            : (d.do_status_label === 'DO PROCESSING'
+                ? 'inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-amber-50 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300'
+                : 'inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-700 dark:bg-white/[0.08] dark:text-slate-200');
+        stBadge.textContent = d.do_status_label || 'ANTRIAN DO';
+        doStatusWrap.appendChild(stBadge);
+
+        if (d.is_spjm) {
+            const spjm = document.createElement('span');
+            spjm.className = 'inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-200';
+            spjm.textContent = 'WAJIB SPJM';
+            doStatusWrap.appendChild(spjm);
+        }
+    }
+
+    document.getElementById('do_detail_nomor_do').textContent = d.nomor_do || '-';
+    document.getElementById('do_detail_requested_at').textContent = d.do_requested_display || '-';
+
+    const validWrap = document.getElementById('do_detail_valid_wrap');
+    if (validWrap) {
+        validWrap.replaceChildren();
+        if (d.do_expired_display) {
+            const valSpan = document.createElement('span');
+            valSpan.className = 'font-mono font-semibold text-slate-900 dark:text-white tabular-nums';
+            valSpan.textContent = d.do_expired_display;
+            validWrap.appendChild(valSpan);
+            if (d.do_expiry_badge) {
+                const expBadge = document.createElement('span');
+                const toneCls = d.do_expiry_tone === 'danger'
+                    ? 'bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-200'
+                    : (d.do_expiry_tone === 'warning'
+                        ? 'bg-amber-100 text-amber-900 dark:bg-amber-950/60 dark:text-amber-200'
+                        : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200');
+                expBadge.className = `px-1.5 py-0.5 rounded text-[11px] font-semibold font-mono ${toneCls}`;
+                expBadge.textContent = d.do_expiry_badge;
+                validWrap.appendChild(expBadge);
+            }
+        } else {
+            const emptySpan = document.createElement('span');
+            emptySpan.className = d.is_released && !d.is_closed ? 'text-indigo-700 dark:text-indigo-300 font-medium' : 'text-slate-400';
+            emptySpan.textContent = d.is_released && !d.is_closed ? 'Tgl Valid DO Wajib Diisi' : '-';
+            validWrap.appendChild(emptySpan);
+        }
+    }
+
+    const custPayRow = document.getElementById('do_detail_customer_pay_row');
+    if (custPayRow) custPayRow.classList.toggle('hidden', !d.paid_by_customer_remark);
+
+    // Berkas DO
+    const docsHeading = document.getElementById('do_detail_docs_heading');
+    if (docsHeading) docsHeading.textContent = `Berkas DO (${d.do_docs_count || 0})`;
+    const dlAllLink = document.getElementById('do_detail_download_all_link');
+    if (dlAllLink) {
+        if (d.download_all_url) {
+            dlAllLink.href = d.download_all_url;
+            dlAllLink.classList.remove('hidden');
+        } else {
+            dlAllLink.href = '#';
+            dlAllLink.classList.add('hidden');
+        }
+    }
+    const docsList = document.getElementById('do_detail_docs_list');
+    if (docsList) {
+        docsList.replaceChildren();
+        const docs = Array.isArray(d.do_docs_all) ? d.do_docs_all : [];
+        if (docs.length === 0) {
+            const empty = document.createElement('div');
+            empty.className = 'text-[12px] text-slate-400 dark:text-slate-500';
+            empty.textContent = 'Belum ada berkas DO yang diunggah.';
+            docsList.appendChild(empty);
+        } else {
+            docs.forEach((doc) => {
+                const a = document.createElement('a');
+                a.href = doc.download_url;
+                a.target = '_blank';
+                a.rel = 'noopener noreferrer';
+                a.className = 'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11.5px] font-mono bg-slate-100 text-slate-700 hover:bg-sky-50 hover:text-[#0284c7] dark:bg-white/[0.06] dark:text-slate-200 dark:hover:bg-sky-950/50 border border-black/[0.06] dark:border-white/10 transition-colors';
+                const ico = document.createElement('i');
+                ico.setAttribute('data-lucide', 'file-down');
+                ico.setAttribute('aria-hidden', 'true');
+                ico.className = 'w-3.5 h-3.5 shrink-0';
+                const txt = document.createElement('span');
+                txt.textContent = `[${doc.category}] ${doc.title}`;
+                a.appendChild(ico);
+                a.appendChild(txt);
+                docsList.appendChild(a);
+            });
+        }
+    }
+
+    // Payments
+    const payList = document.getElementById('do_detail_payments_list');
+    if (payList) {
+        payList.replaceChildren();
+        const payments = Array.isArray(d.payments) ? d.payments : [];
+        if (payments.length === 0) {
+            const empty = document.createElement('div');
+            empty.className = 'text-[12px] text-slate-400 dark:text-slate-500';
+            empty.textContent = 'Belum ada pengajuan pembayaran.';
+            payList.appendChild(empty);
+        } else {
+            payments.forEach((pay) => {
+                const row = document.createElement('div');
+                row.className = 'rounded-xl bg-slate-50/80 dark:bg-white/[0.03] border border-black/[0.05] dark:border-white/[0.06] px-3 py-2 flex items-center justify-between gap-2 text-[11.5px] font-mono';
+                const left = document.createElement('div');
+                left.className = 'min-w-0 truncate text-slate-700 dark:text-slate-200';
+                left.textContent = `${pay.is_extension ? '[Extend] ' : ''}${pay.request_no} (${pay.option_label}) · ${pay.amount_formatted}`;
+                const right = document.createElement('span');
+                right.className = 'font-bold text-slate-900 dark:text-white shrink-0';
+                right.textContent = pay.status;
+                row.appendChild(left);
+                row.appendChild(right);
+                payList.appendChild(row);
+            });
+        }
+    }
+
+    // Extensions
+    const extList = document.getElementById('do_detail_extensions_list');
+    if (extList) {
+        extList.replaceChildren();
+        const exts = Array.isArray(d.extensions) ? d.extensions : [];
+        if (exts.length === 0) {
+            const empty = document.createElement('div');
+            empty.className = 'text-[12px] text-slate-400 dark:text-slate-500';
+            empty.textContent = 'Belum ada riwayat perpanjangan DO.';
+            extList.appendChild(empty);
+        } else {
+            exts.forEach((ext) => {
+                const row = document.createElement('div');
+                row.className = 'rounded-xl bg-slate-50/80 dark:bg-white/[0.03] border border-black/[0.05] dark:border-white/[0.06] px-3 py-2 flex items-center justify-between gap-2 text-[11.5px] font-mono';
+                const left = document.createElement('div');
+                left.className = 'min-w-0 truncate text-slate-700 dark:text-slate-200';
+                left.textContent = `Extend #${ext.no} · s/d ${ext.status === 'EXTENDED' ? ext.approved_display : ext.requested_display}`;
+                const right = document.createElement('span');
+                right.className = 'font-bold text-amber-700 dark:text-amber-300 shrink-0';
+                right.textContent = ext.status;
+                row.appendChild(left);
+                row.appendChild(right);
+                extList.appendChild(row);
+            });
+        }
+    }
+
+    // Footer PDF links
+    document.getElementById('do_detail_pdf_request').href = d.pdf_do_request || '#';
+    document.getElementById('do_detail_pdf_tugas_do').href = d.pdf_surat_tugas_do || '#';
+    const spjmLink = document.getElementById('do_detail_pdf_tugas_spjm');
+    spjmLink.href = d.pdf_surat_tugas_spjm || '#';
+    spjmLink.classList.toggle('!text-rose-700', Boolean(d.is_spjm));
+    spjmLink.classList.toggle('dark:!text-rose-400', Boolean(d.is_spjm));
+
+    document.getElementById('modal-do-detail').classList.remove('hidden');
+    if (window.lucide) window.lucide.createIcons();
 }
 </script>
 @endsection

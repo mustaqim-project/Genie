@@ -202,66 +202,59 @@
     </section>
 
     <!-- 3. TABLE TRAFFIC WORKFLOW -->
-    <div class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] overflow-hidden flex flex-col">
-        {{-- Segmented Tab Status Pekerjaan Traffic (Semua / Draft / Di Proses / Selesai) --}}
-        <div class="px-4 sm:px-5 pt-3.5 pb-2.5 border-b border-black/[0.06] dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-2.5">
-            <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar text-[12px] font-semibold">
-                <a href="{{ route('core.traffic.index', request()->except('work_status', 'page')) }}"
-                   class="inline-flex items-center gap-1.5 min-h-[40px] sm:min-h-[34px] px-3 py-1 rounded-xl border transition-colors whitespace-nowrap {{ $activeTrafficWorkStatus === '' ? 'bg-[#0284c7] text-white border-[#0284c7]' : 'bg-black/[0.02] dark:bg-white/[0.04] text-slate-700 dark:text-slate-200 border-black/[0.08] dark:border-white/12 hover:bg-black/[0.05] dark:hover:bg-white/10' }}">
-                    <span>Semua</span>
-                    <span class="font-mono tabular-nums text-[11px] {{ $activeTrafficWorkStatus === '' ? 'text-white/90' : 'text-slate-500 dark:text-slate-400' }}">{{ number_format((int) ($trafficCounts['all'] ?? 0)) }}</span>
-                </a>
-                <a href="{{ route('core.traffic.index', array_merge(request()->except('work_status', 'page'), ['work_status' => 'DRAFT'])) }}"
-                   class="inline-flex items-center gap-1.5 min-h-[40px] sm:min-h-[34px] px-3 py-1 rounded-xl border transition-colors whitespace-nowrap {{ $activeTrafficWorkStatus === 'DRAFT' ? 'bg-slate-800 dark:bg-slate-100 text-white dark:text-slate-900 border-slate-800 dark:border-slate-100' : 'bg-black/[0.02] dark:bg-white/[0.04] text-slate-700 dark:text-slate-200 border-black/[0.08] dark:border-white/12 hover:bg-black/[0.05] dark:hover:bg-white/10' }}">
-                    <span class="w-1.5 h-1.5 rounded-full {{ $activeTrafficWorkStatus === 'DRAFT' ? 'bg-slate-300 dark:bg-slate-600' : 'bg-slate-400' }}"></span>
-                    <span>Draft</span>
-                    <span class="font-mono tabular-nums text-[11px] {{ $activeTrafficWorkStatus === 'DRAFT' ? 'opacity-80' : 'text-slate-500 dark:text-slate-400' }}">{{ number_format((int) ($trafficCounts['draft'] ?? 0)) }}</span>
-                </a>
-                <a href="{{ route('core.traffic.index', array_merge(request()->except('work_status', 'page'), ['work_status' => 'PROSES'])) }}"
-                   class="inline-flex items-center gap-1.5 min-h-[40px] sm:min-h-[34px] px-3 py-1 rounded-xl border transition-colors whitespace-nowrap {{ $activeTrafficWorkStatus === 'PROSES' ? 'bg-amber-600 text-white border-amber-600' : 'bg-black/[0.02] dark:bg-white/[0.04] text-slate-700 dark:text-slate-200 border-black/[0.08] dark:border-white/12 hover:bg-amber-50 dark:hover:bg-amber-950/30' }}">
-                    <span class="w-1.5 h-1.5 rounded-full {{ $activeTrafficWorkStatus === 'PROSES' ? 'bg-white' : 'bg-amber-500' }}"></span>
-                    <span>Di Proses</span>
-                    <span class="font-mono tabular-nums text-[11px] {{ $activeTrafficWorkStatus === 'PROSES' ? 'text-white/90' : 'text-amber-700 dark:text-amber-300' }}">{{ number_format((int) ($trafficCounts['proses'] ?? 0)) }}</span>
-                </a>
-                <a href="{{ route('core.traffic.index', array_merge(request()->except('work_status', 'page'), ['work_status' => 'SELESAI'])) }}"
-                   class="inline-flex items-center gap-1.5 min-h-[40px] sm:min-h-[34px] px-3 py-1 rounded-xl border transition-colors whitespace-nowrap {{ $activeTrafficWorkStatus === 'SELESAI' ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-black/[0.02] dark:bg-white/[0.04] text-slate-700 dark:text-slate-200 border-black/[0.08] dark:border-white/12 hover:bg-emerald-50 dark:hover:bg-emerald-950/30' }}">
-                    <span class="w-1.5 h-1.5 rounded-full {{ $activeTrafficWorkStatus === 'SELESAI' ? 'bg-white' : 'bg-emerald-500' }}"></span>
-                    <span>Selesai</span>
-                    <span class="font-mono tabular-nums text-[11px] {{ $activeTrafficWorkStatus === 'SELESAI' ? 'text-white/90' : 'text-emerald-700 dark:text-emerald-300' }}">{{ number_format((int) ($trafficCounts['selesai'] ?? 0)) }}</span>
-                </a>
-            </div>
-            <span class="text-[11px] text-slate-500 dark:text-slate-400">Menampilkan semua pekerjaan Traffic · filter per kolom tersedia di header tabel</span>
-        </div>
-
+    @php
+        $trafficAdvancedFilterKeys = [
+            'filter_shipment', 'jenis', 'filter_client', 'filter_armada', 'filter_vessel',
+            'eta_from', 'eta_to', 'channel', 'filter_response', 'filter_do_status',
+            'filter_nomor_do', 'stage', 'filter_sj', 'filter_expense_status',
+        ];
+        $trafficActiveAdvCount = collect($trafficAdvancedFilterKeys)->filter(fn ($k) => request()->filled($k))->count();
+    @endphp
+    <div x-data="{ filtersOpen: {{ $trafficActiveAdvCount > 0 ? 'true' : 'false' }} }"
+         class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] overflow-hidden flex flex-col">
+        {{-- Header & Toolbar Seamless --}}
         <div class="p-4 sm:px-5 border-b border-black/[0.06] dark:border-white/[0.08] flex flex-col lg:flex-row lg:items-center justify-between gap-3">
             <div class="flex items-center gap-2.5 min-w-0">
-                <h2 class="font-semibold text-[14px] text-slate-900 dark:text-white truncate">Antrian Pergerakan Kargo &amp; Armada Truk</h2>
-                <span class="text-[12px] text-slate-500 dark:text-slate-400 font-mono tabular-nums shrink-0">{{ $shipments->total() }} Kargo</span>
+                <h2 class="font-semibold text-[15px] text-slate-900 dark:text-white truncate">Antrian Pergerakan Kargo &amp; Armada Truk</h2>
+                <span class="px-2 py-0.5 rounded-full bg-slate-100 dark:bg-white/[0.06] text-[11px] text-slate-600 dark:text-slate-300 font-mono tabular-nums shrink-0">{{ number_format($shipments->total()) }} Kargo</span>
             </div>
             <form id="traffic-filter-form" method="GET" action="{{ route('core.traffic.index') }}" class="flex flex-wrap items-center gap-2 text-[12px]">
                 @if(request()->filled('eta_alert'))
                     <input type="hidden" name="eta_alert" value="{{ request('eta_alert') }}">
                 @endif
-                <div class="relative min-w-[220px] sm:w-[270px]">
+                @if(request()->filled('work_status'))
+                    <input type="hidden" name="work_status" value="{{ request('work_status') }}">
+                @endif
+                <div class="relative min-w-[210px] sm:w-[260px]">
                     <i data-lucide="search" aria-hidden="true" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
                     <input type="text"
                            name="search"
                            aria-label="Cari traffic, nomor AJU, atau kontainer"
                            value="{{ request('search', request('q')) }}"
-                           placeholder="Cari Global (Proyek, B/L, Nopol, Supir, No. HP)..."
-                           class="w-full min-h-[38px] pl-8 pr-3 py-1.5 rounded-xl bg-slate-50 dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[12px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
+                           placeholder="Cari proyek, B/L, nopol, supir, HP..."
+                           class="w-full min-h-[40px] sm:min-h-[36px] pl-8 pr-3 py-1.5 rounded-xl bg-slate-50 dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[12px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
                 </div>
-                <select name="per_page" aria-label="Baris per halaman" onchange="this.form.submit()" class="min-h-[38px] px-2.5 py-1.5 rounded-xl bg-slate-50 dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[12px] font-mono tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
+                <button type="button"
+                        @click="filtersOpen = !filtersOpen"
+                        :aria-expanded="filtersOpen.toString()"
+                        class="inline-flex items-center gap-1.5 min-h-[40px] sm:min-h-[36px] px-3 rounded-xl border text-[12px] font-medium transition-colors cursor-pointer whitespace-nowrap {{ $trafficActiveAdvCount > 0 ? 'bg-[#0284c7]/10 border-[#0284c7]/30 text-[#0284c7] dark:text-[#38bdf8]' : 'bg-slate-50 dark:bg-[#2C2C2E] border-black/10 dark:border-white/15 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/[0.08]' }}">
+                    <i data-lucide="sliders-horizontal" aria-hidden="true" class="w-3.5 h-3.5 shrink-0"></i>
+                    <span>Filter</span>
+                    @if($trafficActiveAdvCount > 0)
+                        <span class="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-[#0284c7] text-white font-mono text-[10px] font-bold tabular-nums">{{ $trafficActiveAdvCount }}</span>
+                    @endif
+                </button>
+                <select name="per_page" aria-label="Baris per halaman" onchange="this.form.submit()" class="min-h-[40px] sm:min-h-[36px] px-2.5 py-1.5 rounded-xl bg-slate-50 dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[12px] font-mono tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
                     @foreach([10, 25, 50, 100] as $pp)
                         <option value="{{ $pp }}" {{ $trafficCurrentPerPage === $pp ? 'selected' : '' }}>{{ $pp }} / hal</option>
                     @endforeach
                 </select>
-                <button type="submit" class="btn-apple-tinted !min-h-[38px] !px-3 !text-[12px] cursor-pointer">
-                    <i data-lucide="search" class="w-3.5 h-3.5"></i>
+                <button type="submit" class="btn-apple-tinted !min-h-[36px] !px-3 !text-[12px] cursor-pointer">
+                    <i data-lucide="search" aria-hidden="true" class="w-3.5 h-3.5"></i>
                     <span>Cari</span>
                 </button>
                 @if($hasTrafficFilters)
-                    <a href="{{ route('core.traffic.index') }}" class="inline-flex items-center gap-1 min-h-[38px] px-2.5 rounded-xl text-[12px] font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/[0.08] transition-colors whitespace-nowrap">
+                    <a href="{{ route('core.traffic.index') }}" class="inline-flex items-center gap-1 min-h-[36px] px-2.5 rounded-xl text-[12px] font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/[0.08] transition-colors whitespace-nowrap">
                         <i data-lucide="rotate-ccw" aria-hidden="true" class="w-3.5 h-3.5 shrink-0"></i>
                         <span>Reset</span>
                     </a>
@@ -269,136 +262,171 @@
             </form>
         </div>
 
+        {{-- Segmented Tab Status Pekerjaan Traffic --}}
+        <div class="px-4 sm:px-5 py-2.5 border-b border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between gap-3">
+            <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar text-[12px] font-semibold">
+                <a href="{{ route('core.traffic.index', request()->except('work_status', 'page')) }}"
+                   class="inline-flex items-center gap-1.5 min-h-[36px] sm:min-h-[32px] px-3 py-1 rounded-xl border transition-colors whitespace-nowrap {{ $activeTrafficWorkStatus === '' ? 'bg-[#0284c7] text-white border-[#0284c7]' : 'bg-black/[0.02] dark:bg-white/[0.04] text-slate-700 dark:text-slate-200 border-black/[0.08] dark:border-white/12 hover:bg-black/[0.05] dark:hover:bg-white/10' }}">
+                    <span>Semua</span>
+                    <span class="font-mono tabular-nums text-[11px] {{ $activeTrafficWorkStatus === '' ? 'text-white/90' : 'text-slate-500 dark:text-slate-400' }}">{{ number_format((int) ($trafficCounts['all'] ?? 0)) }}</span>
+                </a>
+                <a href="{{ route('core.traffic.index', array_merge(request()->except('work_status', 'page'), ['work_status' => 'DRAFT'])) }}"
+                   class="inline-flex items-center gap-1.5 min-h-[36px] sm:min-h-[32px] px-3 py-1 rounded-xl border transition-colors whitespace-nowrap {{ $activeTrafficWorkStatus === 'DRAFT' ? 'bg-slate-800 dark:bg-slate-100 text-white dark:text-slate-900 border-slate-800 dark:border-slate-100' : 'bg-black/[0.02] dark:bg-white/[0.04] text-slate-700 dark:text-slate-200 border-black/[0.08] dark:border-white/12 hover:bg-black/[0.05] dark:hover:bg-white/10' }}">
+                    <span class="w-1.5 h-1.5 rounded-full {{ $activeTrafficWorkStatus === 'DRAFT' ? 'bg-slate-300 dark:bg-slate-600' : 'bg-slate-400' }}"></span>
+                    <span>Draft</span>
+                    <span class="font-mono tabular-nums text-[11px] {{ $activeTrafficWorkStatus === 'DRAFT' ? 'opacity-80' : 'text-slate-500 dark:text-slate-400' }}">{{ number_format((int) ($trafficCounts['draft'] ?? 0)) }}</span>
+                </a>
+                <a href="{{ route('core.traffic.index', array_merge(request()->except('work_status', 'page'), ['work_status' => 'PROSES'])) }}"
+                   class="inline-flex items-center gap-1.5 min-h-[36px] sm:min-h-[32px] px-3 py-1 rounded-xl border transition-colors whitespace-nowrap {{ $activeTrafficWorkStatus === 'PROSES' ? 'bg-amber-600 text-white border-amber-600' : 'bg-black/[0.02] dark:bg-white/[0.04] text-slate-700 dark:text-slate-200 border-black/[0.08] dark:border-white/12 hover:bg-amber-50 dark:hover:bg-amber-950/30' }}">
+                    <span class="w-1.5 h-1.5 rounded-full {{ $activeTrafficWorkStatus === 'PROSES' ? 'bg-white' : 'bg-amber-500' }}"></span>
+                    <span>Di Proses</span>
+                    <span class="font-mono tabular-nums text-[11px] {{ $activeTrafficWorkStatus === 'PROSES' ? 'text-white/90' : 'text-amber-700 dark:text-amber-300' }}">{{ number_format((int) ($trafficCounts['proses'] ?? 0)) }}</span>
+                </a>
+                <a href="{{ route('core.traffic.index', array_merge(request()->except('work_status', 'page'), ['work_status' => 'SELESAI'])) }}"
+                   class="inline-flex items-center gap-1.5 min-h-[36px] sm:min-h-[32px] px-3 py-1 rounded-xl border transition-colors whitespace-nowrap {{ $activeTrafficWorkStatus === 'SELESAI' ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-black/[0.02] dark:bg-white/[0.04] text-slate-700 dark:text-slate-200 border-black/[0.08] dark:border-white/12 hover:bg-emerald-50 dark:hover:bg-emerald-950/30' }}">
+                    <span class="w-1.5 h-1.5 rounded-full {{ $activeTrafficWorkStatus === 'SELESAI' ? 'bg-white' : 'bg-emerald-500' }}"></span>
+                    <span>Selesai</span>
+                    <span class="font-mono tabular-nums text-[11px] {{ $activeTrafficWorkStatus === 'SELESAI' ? 'text-white/90' : 'text-emerald-700 dark:text-emerald-300' }}">{{ number_format((int) ($trafficCounts['selesai'] ?? 0)) }}</span>
+                </a>
+            </div>
+        </div>
+
+        {{-- Collapsible Filter Lanjutan Panel (Seamless, Tanpa Tumpuk di Header Tabel) --}}
+        <div x-show="filtersOpen"
+             x-cloak
+             class="px-4 sm:px-5 py-4 bg-slate-50/70 dark:bg-white/[0.02] border-b border-black/[0.06] dark:border-white/[0.08] space-y-3 text-[12px]">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                <div>
+                    <label for="trf_filter_shipment" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Proyek / B/L / Kontainer</label>
+                    <input id="trf_filter_shipment" type="text" name="filter_shipment" form="traffic-filter-form" value="{{ request('filter_shipment') }}" placeholder="No. Proyek, B/L, Kontainer..."
+                           class="w-full h-8 px-2.5 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[12px] font-mono focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
+                </div>
+                <div>
+                    <label for="trf_filter_jenis" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Jenis Layanan</label>
+                    <select id="trf_filter_jenis" name="jenis" form="traffic-filter-form"
+                            class="w-full h-8 px-2.5 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[12px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
+                        <option value="">PIB &amp; PEB</option>
+                        <option value="IMPORT" {{ request('jenis') === 'IMPORT' ? 'selected' : '' }}>BC 2.0 PIB</option>
+                        <option value="EXPORT" {{ request('jenis') === 'EXPORT' ? 'selected' : '' }}>BC 3.0 PEB</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="trf_filter_client" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Importir / Alamat Tujuan</label>
+                    <input id="trf_filter_client" type="text" name="filter_client" form="traffic-filter-form" value="{{ request('filter_client') }}" placeholder="Nama importir atau alamat..."
+                           class="w-full h-8 px-2.5 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[12px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
+                </div>
+                <div>
+                    <label for="trf_filter_armada" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Armada / Supir / No. HP</label>
+                    <input id="trf_filter_armada" type="text" name="filter_armada" form="traffic-filter-form" value="{{ request('filter_armada') }}" placeholder="Nopol, Trucking, Supir, HP..."
+                           class="w-full h-8 px-2.5 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[12px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
+                </div>
+                <div>
+                    <label for="trf_filter_vessel" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Kapal / Carrier / TPS</label>
+                    <input id="trf_filter_vessel" type="text" name="filter_vessel" form="traffic-filter-form" value="{{ request('filter_vessel') }}" placeholder="Kapal, Voy, Carrier, TPS..."
+                           class="w-full h-8 px-2.5 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[12px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Rentang Tanggal ETA</label>
+                    <div class="grid grid-cols-2 gap-1.5">
+                        <input type="date" name="eta_from" form="traffic-filter-form" value="{{ request('eta_from') }}" title="ETA Dari" aria-label="ETA Dari"
+                               class="w-full h-8 px-2 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[11px] font-mono focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
+                        <input type="date" name="eta_to" form="traffic-filter-form" value="{{ request('eta_to') }}" title="ETA Sampai" aria-label="ETA Sampai"
+                               class="w-full h-8 px-2 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[11px] font-mono focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
+                    </div>
+                </div>
+                <div>
+                    <label for="trf_filter_channel" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Jalur Pabean</label>
+                    <select id="trf_filter_channel" name="channel" form="traffic-filter-form"
+                            class="w-full h-8 px-2.5 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[12px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
+                        <option value="">Semua Jalur</option>
+                        <option value="HIJAU" {{ $activeChannel === 'HIJAU' ? 'selected' : '' }}>HIJAU (SPPB)</option>
+                        <option value="KUNING" {{ $activeChannel === 'KUNING' ? 'selected' : '' }}>KUNING (SPJK)</option>
+                        <option value="MERAH" {{ $activeChannel === 'MERAH' ? 'selected' : '' }}>MERAH (SPJM)</option>
+                        <option value="HOLD" {{ $activeChannel === 'HOLD' ? 'selected' : '' }}>HOLD / NOTUL</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="trf_filter_response" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Respon Bea Cukai &amp; Foto</label>
+                    <select id="trf_filter_response" name="filter_response" form="traffic-filter-form"
+                            class="w-full h-8 px-2.5 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[12px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
+                        <option value="">Semua Respon</option>
+                        <option value="SPJM" {{ strtoupper((string) request('filter_response')) === 'SPJM' ? 'selected' : '' }}>SPJM</option>
+                        <option value="SPPB" {{ strtoupper((string) request('filter_response')) === 'SPPB' ? 'selected' : '' }}>SPPB</option>
+                        <option value="NPD" {{ strtoupper((string) request('filter_response')) === 'NPD' ? 'selected' : '' }}>NPD</option>
+                        <option value="DNP" {{ strtoupper((string) request('filter_response')) === 'DNP' ? 'selected' : '' }}>DNP</option>
+                        <option value="NHI" {{ strtoupper((string) request('filter_response')) === 'NHI' ? 'selected' : '' }}>NHI</option>
+                        <option value="HAS_PHOTOS" {{ strtoupper((string) request('filter_response')) === 'HAS_PHOTOS' ? 'selected' : '' }}>Sudah Ada Foto</option>
+                        <option value="NO_PHOTOS" {{ strtoupper((string) request('filter_response')) === 'NO_PHOTOS' ? 'selected' : '' }}>Belum Ada Foto</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="trf_filter_do_status" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Status Rilis DO</label>
+                    <select id="trf_filter_do_status" name="filter_do_status" form="traffic-filter-form"
+                            class="w-full h-8 px-2.5 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[12px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
+                        <option value="">Semua Status DO</option>
+                        <option value="RELEASED" {{ strtoupper((string) request('filter_do_status')) === 'RELEASED' ? 'selected' : '' }}>DO Rilis</option>
+                        <option value="NOT_RELEASED" {{ strtoupper((string) request('filter_do_status')) === 'NOT_RELEASED' ? 'selected' : '' }}>DO Proses / Paralel</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="trf_filter_nomor_do" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Nomor DO</label>
+                    <input id="trf_filter_nomor_do" type="text" name="filter_nomor_do" form="traffic-filter-form" value="{{ request('filter_nomor_do') }}" placeholder="Nomor DO pelayaran..."
+                           class="w-full h-8 px-2.5 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[12px] font-mono focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
+                </div>
+                <div>
+                    <label for="trf_filter_stage" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Tahap Pengiriman</label>
+                    <select id="trf_filter_stage" name="stage" form="traffic-filter-form"
+                            class="w-full h-8 px-2.5 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[12px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
+                        <option value="">Semua Tahap</option>
+                        <option value="READY" {{ $activeStage === 'READY' ? 'selected' : '' }}>Siap / Proses Gate Out</option>
+                        <option value="GATE_OUT" {{ $activeStage === 'GATE_OUT' ? 'selected' : '' }}>Sudah Gate Out (Jalan)</option>
+                        <option value="DELIVERED" {{ $activeStage === 'DELIVERED' ? 'selected' : '' }}>Selesai POD (Terkirim)</option>
+                        <option value="SPJM" {{ $activeStage === 'SPJM' ? 'selected' : '' }}>SPJM / Jalur Merah</option>
+                    </select>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label for="trf_filter_sj" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">No. Surat Jalan</label>
+                        <input id="trf_filter_sj" type="text" name="filter_sj" form="traffic-filter-form" value="{{ request('filter_sj') }}" placeholder="No. SJ..."
+                               class="w-full h-8 px-2 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[12px] font-mono focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
+                    </div>
+                    <div>
+                        <label for="trf_filter_expense" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Req Biaya</label>
+                        <select id="trf_filter_expense" name="filter_expense_status" form="traffic-filter-form"
+                                class="w-full h-8 px-2 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[12px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
+                            <option value="">Semua</option>
+                            <option value="HAS_EXPENSE" {{ strtoupper((string) request('filter_expense_status')) === 'HAS_EXPENSE' ? 'selected' : '' }}>Ada Req</option>
+                            <option value="NONE" {{ strtoupper((string) request('filter_expense_status')) === 'NONE' ? 'selected' : '' }}>Belum</option>
+                            <option value="PENDING" {{ strtoupper((string) request('filter_expense_status')) === 'PENDING' ? 'selected' : '' }}>PENDING</option>
+                            <option value="APPROVED" {{ strtoupper((string) request('filter_expense_status')) === 'APPROVED' ? 'selected' : '' }}>APPROVED</option>
+                            <option value="PAID" {{ strtoupper((string) request('filter_expense_status')) === 'PAID' ? 'selected' : '' }}>PAID</option>
+                            <option value="REJECTED" {{ strtoupper((string) request('filter_expense_status')) === 'REJECTED' ? 'selected' : '' }}>REJECTED</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+            <div class="flex items-center justify-end gap-2 pt-2 border-t border-black/[0.05] dark:border-white/[0.06]">
+                @if($hasTrafficFilters)
+                    <a href="{{ route('core.traffic.index') }}" class="inline-flex items-center justify-center h-8 px-3 rounded-xl bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-600 dark:text-slate-300 text-[12px] font-medium hover:bg-slate-100 whitespace-nowrap">
+                        Reset
+                    </a>
+                @endif
+                <button type="submit" form="traffic-filter-form" class="btn-apple-filled !min-h-[32px] !px-4 !text-[12px] cursor-pointer whitespace-nowrap">
+                    <i data-lucide="filter" aria-hidden="true" class="w-3.5 h-3.5"></i>
+                    <span>Terapkan Filter</span>
+                </button>
+            </div>
+        </div>
+
         <div class="table-responsive overflow-x-auto flex-1">
-            <table class="w-full min-w-[1540px] text-left text-[13px]">
-                <thead class="text-[11px] font-semibold text-slate-600 dark:text-slate-300 bg-slate-50/80 dark:bg-white/[0.03] border-b border-black/[0.06] dark:border-white/[0.08]">
+            <table class="w-full min-w-[900px] text-left text-[13px]">
+                <thead class="text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 bg-slate-50/80 dark:bg-white/[0.03] border-b border-black/[0.06] dark:border-white/[0.08]">
                     <tr>
-                        <th class="py-3 px-4 whitespace-nowrap">Status Kerja</th>
-                        <th class="py-3 px-4 whitespace-nowrap">No. Shipment &amp; B/L</th>
-                        <th class="py-3 px-4 whitespace-nowrap">Importir &amp; Armada / Supir</th>
-                        <th class="py-3 px-4 whitespace-nowrap">Kapal / Maskapai &amp; ETA</th>
-                        <th class="py-3 px-4 whitespace-nowrap">Jalur Pabean</th>
-                        <th class="py-3 px-4 whitespace-nowrap">Status Rilis DO</th>
-                        <th class="py-3 px-4 whitespace-nowrap">Status Pengiriman</th>
-                        <th class="py-3 px-4 text-right whitespace-nowrap">Aksi Lapangan &amp; Trucking</th>
-                    </tr>
-                    <tr class="table-filter-row bg-slate-100/70 dark:bg-white/[0.02] border-t border-black/[0.05] dark:border-white/[0.06] text-[11px] font-normal align-top">
-                        <th class="p-2 min-w-[130px] align-top">
-                            <div class="flex flex-col gap-1.5 min-w-0">
-                                <select name="work_status" form="traffic-filter-form" aria-label="Filter Status Kerja Traffic" onchange="this.form.submit()"
-                                        class="block w-full min-w-0 h-8 px-2 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[11px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
-                                    <option value="">Semua Status</option>
-                                    <option value="DRAFT" {{ $activeTrafficWorkStatus === 'DRAFT' ? 'selected' : '' }}>Draft</option>
-                                    <option value="PROSES" {{ $activeTrafficWorkStatus === 'PROSES' ? 'selected' : '' }}>Di Proses</option>
-                                    <option value="SELESAI" {{ $activeTrafficWorkStatus === 'SELESAI' ? 'selected' : '' }}>Selesai</option>
-                                </select>
-                            </div>
-                        </th>
-                        <th class="p-2 min-w-[190px] align-top">
-                            <div class="flex flex-col gap-1.5 min-w-0">
-                                <input type="text" name="filter_shipment" form="traffic-filter-form" value="{{ request('filter_shipment') }}" placeholder="Proyek / B/L / Kont..." aria-label="Filter No. Shipment atau B/L"
-                                       class="block w-full min-w-0 h-8 px-2 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[11px] font-mono focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
-                                <select name="jenis" form="traffic-filter-form" aria-label="Filter Jenis Layanan" onchange="this.form.submit()"
-                                        class="block w-full min-w-0 h-7 px-2 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[11px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
-                                    <option value="">PIB &amp; PEB</option>
-                                    <option value="IMPORT" {{ request('jenis') === 'IMPORT' ? 'selected' : '' }}>BC 2.0 PIB</option>
-                                    <option value="EXPORT" {{ request('jenis') === 'EXPORT' ? 'selected' : '' }}>BC 3.0 PEB</option>
-                                </select>
-                            </div>
-                        </th>
-                        <th class="p-2 min-w-[220px] align-top">
-                            <div class="flex flex-col gap-1.5 min-w-0">
-                                <input type="text" name="filter_client" form="traffic-filter-form" value="{{ request('filter_client') }}" placeholder="Filter Importir / Alamat..." aria-label="Filter Importir atau Alamat"
-                                       class="block w-full min-w-0 h-8 px-2 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[11px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
-                                <input type="text" name="filter_armada" form="traffic-filter-form" value="{{ request('filter_armada') }}" placeholder="Nopol / Trucking / Supir / HP..." aria-label="Filter Armada atau Supir"
-                                       class="block w-full min-w-0 h-7 px-2 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[11px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
-                            </div>
-                        </th>
-                        <th class="p-2 min-w-[255px] align-top">
-                            <div class="flex flex-col gap-1.5 min-w-0">
-                                <input type="text" name="filter_vessel" form="traffic-filter-form" value="{{ request('filter_vessel') }}" placeholder="Kapal / Voy / Carrier / TPS..." aria-label="Filter Kapal, Carrier atau TPS"
-                                       class="block w-full min-w-0 h-8 px-2 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[11px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
-                                <div class="grid grid-cols-2 gap-1.5 min-w-0">
-                                    <input type="date" name="eta_from" form="traffic-filter-form" value="{{ request('eta_from') }}" title="ETA Dari" aria-label="ETA Dari"
-                                           class="block w-full min-w-0 h-7 px-1.5 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[11px] font-mono focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
-                                    <input type="date" name="eta_to" form="traffic-filter-form" value="{{ request('eta_to') }}" title="ETA Sampai" aria-label="ETA Sampai"
-                                           class="block w-full min-w-0 h-7 px-1.5 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[11px] font-mono focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
-                                </div>
-                            </div>
-                        </th>
-                        <th class="p-2 min-w-[175px] align-top">
-                            <div class="flex flex-col gap-1.5 min-w-0">
-                                <select name="channel" form="traffic-filter-form" aria-label="Filter Jalur Pabean" onchange="this.form.submit()"
-                                        class="block w-full min-w-0 h-8 px-2 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[11px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
-                                    <option value="">Semua Jalur</option>
-                                    <option value="HIJAU" {{ $activeChannel === 'HIJAU' ? 'selected' : '' }}>HIJAU (SPPB)</option>
-                                    <option value="KUNING" {{ $activeChannel === 'KUNING' ? 'selected' : '' }}>KUNING (SPJK)</option>
-                                    <option value="MERAH" {{ $activeChannel === 'MERAH' ? 'selected' : '' }}>MERAH (SPJM)</option>
-                                    <option value="HOLD" {{ $activeChannel === 'HOLD' ? 'selected' : '' }}>HOLD / NOTUL</option>
-                                </select>
-                                <select name="filter_response" form="traffic-filter-form" aria-label="Filter Respon Bea Cukai & Foto" onchange="this.form.submit()"
-                                        class="block w-full min-w-0 h-7 px-2 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[11px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
-                                    <option value="">Semua Respon</option>
-                                    <option value="SPJM" {{ strtoupper((string) request('filter_response')) === 'SPJM' ? 'selected' : '' }}>SPJM</option>
-                                    <option value="SPPB" {{ strtoupper((string) request('filter_response')) === 'SPPB' ? 'selected' : '' }}>SPPB</option>
-                                    <option value="NPD" {{ strtoupper((string) request('filter_response')) === 'NPD' ? 'selected' : '' }}>NPD</option>
-                                    <option value="DNP" {{ strtoupper((string) request('filter_response')) === 'DNP' ? 'selected' : '' }}>DNP</option>
-                                    <option value="NHI" {{ strtoupper((string) request('filter_response')) === 'NHI' ? 'selected' : '' }}>NHI</option>
-                                    <option value="HAS_PHOTOS" {{ strtoupper((string) request('filter_response')) === 'HAS_PHOTOS' ? 'selected' : '' }}>Sudah Ada Foto</option>
-                                    <option value="NO_PHOTOS" {{ strtoupper((string) request('filter_response')) === 'NO_PHOTOS' ? 'selected' : '' }}>Belum Ada Foto</option>
-                                </select>
-                            </div>
-                        </th>
-                        <th class="p-2 min-w-[165px] align-top">
-                            <div class="flex flex-col gap-1.5 min-w-0">
-                                <select name="filter_do_status" form="traffic-filter-form" aria-label="Filter Status Rilis DO" onchange="this.form.submit()"
-                                        class="block w-full min-w-0 h-8 px-2 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[11px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
-                                    <option value="">Semua Status DO</option>
-                                    <option value="RELEASED" {{ strtoupper((string) request('filter_do_status')) === 'RELEASED' ? 'selected' : '' }}>DO Rilis</option>
-                                    <option value="NOT_RELEASED" {{ strtoupper((string) request('filter_do_status')) === 'NOT_RELEASED' ? 'selected' : '' }}>DO Proses / Paralel</option>
-                                </select>
-                                <input type="text" name="filter_nomor_do" form="traffic-filter-form" value="{{ request('filter_nomor_do') }}" placeholder="Filter No. DO..." aria-label="Filter Nomor DO"
-                                       class="block w-full min-w-0 h-7 px-2 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[11px] font-mono focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
-                            </div>
-                        </th>
-                        <th class="p-2 min-w-[215px] align-top">
-                            <div class="flex flex-col gap-1.5 min-w-0">
-                                <select name="stage" form="traffic-filter-form" aria-label="Filter Tahap Traffic" onchange="this.form.submit()"
-                                        class="block w-full min-w-0 h-8 px-2 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[11px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
-                                    <option value="">Semua Tahap</option>
-                                    <option value="READY" {{ $activeStage === 'READY' ? 'selected' : '' }}>Siap / Proses Gate Out</option>
-                                    <option value="GATE_OUT" {{ $activeStage === 'GATE_OUT' ? 'selected' : '' }}>Sudah Gate Out (Jalan)</option>
-                                    <option value="DELIVERED" {{ $activeStage === 'DELIVERED' ? 'selected' : '' }}>Selesai POD (Terkirim)</option>
-                                    <option value="SPJM" {{ $activeStage === 'SPJM' ? 'selected' : '' }}>SPJM / Jalur Merah</option>
-                                </select>
-                                <div class="grid grid-cols-2 gap-1.5 min-w-0">
-                                    <input type="text" name="filter_sj" form="traffic-filter-form" value="{{ request('filter_sj') }}" placeholder="No. SJ..." aria-label="Filter Nomor Surat Jalan"
-                                           class="block w-full min-w-0 h-7 px-2 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[11px] font-mono focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
-                                    <select name="filter_expense_status" form="traffic-filter-form" aria-label="Filter Status Request Biaya" onchange="this.form.submit()"
-                                            class="block w-full min-w-0 h-7 px-1.5 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[11px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
-                                        <option value="">Semua Biaya</option>
-                                        <option value="HAS_EXPENSE" {{ strtoupper((string) request('filter_expense_status')) === 'HAS_EXPENSE' ? 'selected' : '' }}>Ada Req Biaya</option>
-                                        <option value="NONE" {{ strtoupper((string) request('filter_expense_status')) === 'NONE' ? 'selected' : '' }}>Belum Ada</option>
-                                        <option value="PENDING" {{ strtoupper((string) request('filter_expense_status')) === 'PENDING' ? 'selected' : '' }}>PENDING</option>
-                                        <option value="APPROVED" {{ strtoupper((string) request('filter_expense_status')) === 'APPROVED' ? 'selected' : '' }}>APPROVED</option>
-                                        <option value="PAID" {{ strtoupper((string) request('filter_expense_status')) === 'PAID' ? 'selected' : '' }}>PAID</option>
-                                        <option value="REJECTED" {{ strtoupper((string) request('filter_expense_status')) === 'REJECTED' ? 'selected' : '' }}>REJECTED</option>
-                                    </select>
-                                </div>
-                            </div>
-                        </th>
-                        <th class="p-2 min-w-[140px] text-right align-top">
-                            <div class="inline-flex items-center justify-end gap-1.5">
-                                <button type="submit" form="traffic-filter-form" class="h-8 px-3 rounded-lg bg-[#0284c7] hover:bg-[#0369a1] text-white text-[11px] font-semibold cursor-pointer whitespace-nowrap">
-                                    Filter
-                                </button>
-                                @if($hasTrafficFilters)
-                                    <a href="{{ route('core.traffic.index') }}" class="inline-flex items-center justify-center h-8 px-2.5 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-600 dark:text-slate-300 text-[11px] font-medium hover:bg-slate-100 whitespace-nowrap">
-                                        Reset
-                                    </a>
-                                @endif
-                            </div>
-                        </th>
+                        <th scope="col" class="py-3 px-4 whitespace-nowrap">Shipment &amp; Importir</th>
+                        <th scope="col" class="py-3 px-4 whitespace-nowrap">Kapal &amp; ETA</th>
+                        <th scope="col" class="py-3 px-4 whitespace-nowrap">Jalur &amp; Status DO</th>
+                        <th scope="col" class="py-3 px-4 whitespace-nowrap">Armada &amp; Pengiriman</th>
+                        <th scope="col" class="py-3 px-4 text-right whitespace-nowrap">Aksi</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-black/[0.06] dark:divide-white/[0.06]">
@@ -425,7 +453,7 @@
                                 'finance_email' => (string) ($financeEmail ?? ''),
                                 'expenses' => $trafficExpensesSummary,
                             ];
-                            $trafficExpensePayloadJson = htmlspecialchars(json_encode($trafficExpensePayload, JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8');
+                            $trafficExpensePayloadJson = htmlspecialchars(json_encode($trafficExpensePayload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), ENT_QUOTES, 'UTF-8');
 
                             $canDeleteTrafficPhoto = auth()->user()?->isSuperAdmin() || auth()->user()?->hasAnyPermission(['traffic.process', 'traffic.manage']);
                             $canUploadTrafficPhoto = auth()->user()?->isSuperAdmin() || auth()->user()?->hasAnyPermission(['traffic.behandle', 'traffic.process', 'traffic.manage']);
@@ -491,227 +519,208 @@
                                 'photos' => $galleryItems,
                             ];
                             $trafficPhotoGalleryJson = htmlspecialchars(json_encode($trafficPhotoGalleryPayload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), ENT_QUOTES, 'UTF-8');
+
+                            $trafficWorkMeta = $shp->traffic_work_status_meta;
+                            $rawDriverPhone = trim((string) ($shp->driver_phone ?? ''));
+                            $waDigits = preg_replace('/\D+/', '', $rawDriverPhone);
+                            if ($waDigits !== '' && str_starts_with($waDigits, '0')) {
+                                $waDigits = '62' . substr($waDigits, 1);
+                            }
+                            $driverWaUrl = $waDigits !== '' ? ('https://wa.me/' . $waDigits) : '';
+
+                            $isAir = $shp->is_air_freight;
+                            $etaInfo = $shp->eta_status_info;
+                            $channel = $shp->customs_channel ?? 'HIJAU';
+                            $isDeliveredState = $shp->traffic_work_status === \App\Models\Shipment::WORK_STATUS_SELESAI;
+                            $isGateOutState = !$isDeliveredState && in_array($shp->status, ['GATE_OUT', 'TRAFFIC_GATE_OUT'], true);
+                            $shipmentNumberLabel = (string) ($shp->shipment_number ?? $shp->project_no ?? '-');
+                            $clientNameLabel = (string) ($shp->client->name ?? '-');
+                            $totalOpCosts = (float) $shp->operationCosts->sum('amount');
+                            $opCostsJson = htmlspecialchars(json_encode($shp->operationCosts->values(), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), ENT_QUOTES, 'UTF-8');
+
+                            $trafficDetailPayload = [
+                                'id' => (string) $shp->id,
+                                'shipment_number' => $shipmentNumberLabel,
+                                'show_url' => route('core.document.show', $shp->id),
+                                'service_label' => $shp->jenis_layanan === 'EKSPORT_BC30' ? 'BC 3.0 PEB' : 'BC 2.0 PIB',
+                                'work_status_label' => (string) ($trafficWorkMeta['label'] ?? 'Draft'),
+                                'work_status_badge' => (string) ($trafficWorkMeta['badge_class'] ?? ''),
+                                'work_status_dot' => (string) ($trafficWorkMeta['dot_class'] ?? ''),
+                                'status_tahap' => (string) ($shp->status_tahap ?? 'DRAFT'),
+                                'bl_number' => (string) ($shp->bl_number ?? $shp->nomor_bl_awb ?? '-'),
+                                'container_no' => (string) ($shp->nomor_kontainer ?? '-'),
+                                'client_name' => $clientNameLabel,
+                                'client_address' => (string) ($shp->client?->address ?? 'Tujuan: Gudang Pabrik'),
+                                'is_air' => (bool) $isAir,
+                                'vessel_name' => (string) ($shp->nama_kapal ?? ''),
+                                'voyage_no' => (string) ($shp->voyage_no ?? ''),
+                                'vendor_id' => (string) ($shp->shipping_vendor_id ?? ''),
+                                'vendor_name' => (string) ($shp->shippingVendor?->name ?? 'Carrier Belum Ditautkan'),
+                                'pol' => (string) ($shp->pelabuhan_muat ?? ''),
+                                'pod' => (string) ($shp->pelabuhan_bongkar ?? ''),
+                                'tps_location' => (string) ($shp->tps_location ?? ''),
+                                'eta_input' => $shp->eta_date ? $shp->eta_date->format('Y-m-d\TH:i') : '',
+                                'ata_input' => $shp->actual_arrival_date ? $shp->actual_arrival_date->format('Y-m-d\TH:i') : '',
+                                'eta_detail' => (string) ($etaInfo['detail'] ?? '-'),
+                                'eta_badge_class' => (string) ($etaInfo['badge_class'] ?? ''),
+                                'eta_alert_level' => (string) ($etaInfo['alert_level'] ?? ''),
+                                'todos_url' => route('todos.index'),
+                                'notes' => (string) ($shp->catatan ?? ''),
+                                'tracking_links' => $shp->tracking_links ?? [],
+                                'channel' => (string) $channel,
+                                'spjm' => (bool) $shp->spjm_received,
+                                'npd' => (bool) $shp->npd_received,
+                                'dnp' => (bool) $shp->dnp_received,
+                                'seal_no' => (string) ($shp->new_seal_number ?? ''),
+                                'customs_action_url' => route('core.traffic.customs-status', $shp->id),
+                                'do_is_released' => (bool) $shp->do_is_released,
+                                'do_number' => (string) ($shp->do_number ?? ''),
+                                'photo_count' => $totalGalleryPhotos,
+                                'is_delivered' => (bool) $isDeliveredState,
+                                'is_gate_out' => (bool) $isGateOutState,
+                                'shipping_status' => (string) ($shp->status ?? 'DRAFT'),
+                                'surat_jalan_number' => (string) ($shp->surat_jalan_number ?? ''),
+                                'trucking_vendor_name' => (string) ($shp->trucking_vendor_name ?? ''),
+                                'truck_plate_number' => (string) ($shp->truck_plate_number ?? ''),
+                                'driver_name' => (string) ($shp->driver_name ?? ''),
+                                'driver_phone' => $rawDriverPhone,
+                                'driver_wa_url' => $driverWaUrl,
+                                'total_operation_costs' => $totalOpCosts,
+                                'operation_costs' => $shp->operationCosts->values()->all(),
+                                'sj_fcl' => route('pdf.surat-jalan', $shp->id) . '?template=fcl',
+                                'sj_lcl' => route('pdf.surat-jalan', $shp->id) . '?template=lcl',
+                                'sj_inter_factory' => route('pdf.surat-jalan', $shp->id) . '?template=inter_factory',
+                                'sj_empty_depo' => route('pdf.surat-jalan', $shp->id) . '?template=empty_depo',
+                                'expense_payload' => $trafficExpensePayload,
+                                'gallery_payload' => $trafficPhotoGalleryPayload,
+                            ];
+                            $trafficDetailPayloadJson = htmlspecialchars(json_encode($trafficDetailPayload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), ENT_QUOTES, 'UTF-8');
                         @endphp
-                        @php $trafficWorkMeta = $shp->traffic_work_status_meta; @endphp
-                        <tr class="hover:bg-black/[0.02] dark:hover:bg-white/[0.02] transition-colors">
-                            <td class="py-3.5 px-4 whitespace-nowrap align-top">
-                                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold {{ $trafficWorkMeta['badge_class'] }}">
-                                    <span class="w-1.5 h-1.5 rounded-full {{ $trafficWorkMeta['dot_class'] }}"></span>
-                                    <span>{{ $trafficWorkMeta['label'] }}</span>
-                                </span>
-                                <div class="text-[11px] font-mono text-slate-500 dark:text-slate-400 mt-1">{{ $shp->status_tahap ?? 'DRAFT' }}</div>
-                            </td>
-                            @php
-                                $rawDriverPhone = trim((string) ($shp->driver_phone ?? ''));
-                                $waDigits = preg_replace('/\D+/', '', $rawDriverPhone);
-                                if ($waDigits !== '' && str_starts_with($waDigits, '0')) {
-                                    $waDigits = '62' . substr($waDigits, 1);
-                                }
-                            @endphp
-                            <td class="py-3.5 px-4 font-mono align-top">
-                                <a href="{{ route('core.document.show', $shp->id) }}" class="font-bold text-[#0284c7] dark:text-[#38bdf8] hover:underline">{{ $shp->shipment_number ?? $shp->project_no }}</a>
-                                <div class="text-[11px] text-slate-500 dark:text-slate-400 font-sans mt-0.5">BL/AWB: {{ $shp->bl_number ?? '-' }}</div>
-                                @if($shp->nomor_kontainer)
-                                    <div class="text-[11px] text-slate-600 dark:text-slate-300 mt-0.5">Kontainer: {{ $shp->nomor_kontainer }}</div>
-                                @endif
-                            </td>
-                            <td class="py-3.5 px-4 align-top min-w-[210px]">
-                                <div class="font-semibold text-slate-900 dark:text-white">{{ $shp->client->name ?? '-' }}</div>
-                                <div class="text-[11px] text-slate-500 dark:text-slate-400 truncate max-w-[230px]">{{ $shp->client?->address ?? 'Tujuan: Gudang Pabrik' }}</div>
-                                @if($shp->truck_plate_number || $shp->driver_name || $rawDriverPhone !== '')
-                                    <div class="mt-1.5 pt-1.5 border-t border-black/[0.05] dark:border-white/[0.06] space-y-0.5 text-[11px]">
-                                        <div class="flex flex-wrap items-center gap-1.5">
-                                            <i data-lucide="truck" class="w-3 h-3 text-[#0284c7] shrink-0"></i>
-                                            <span class="font-mono font-bold text-slate-900 dark:text-white">{{ $shp->truck_plate_number ?: '-' }}</span>
-                                            @if($shp->trucking_vendor_name)
-                                                <span class="text-slate-500 dark:text-slate-400 truncate max-w-[140px]">&bull; {{ $shp->trucking_vendor_name }}</span>
-                                            @endif
-                                        </div>
-                                        <div class="flex flex-wrap items-center gap-2 text-slate-700 dark:text-slate-300">
-                                            <span class="inline-flex items-center gap-1 font-medium">
-                                                <i data-lucide="user" class="w-3 h-3 text-slate-400 shrink-0"></i>
-                                                <span>{{ $shp->driver_name ?: 'Supir belum diset' }}</span>
-                                            </span>
-                                            @if($rawDriverPhone !== '')
-                                                <span class="inline-flex items-center gap-1 font-mono">
-                                                    <a href="tel:{{ $rawDriverPhone }}" class="inline-flex items-center gap-1 text-[#0284c7] dark:text-[#38bdf8] hover:underline font-semibold">
-                                                        <i data-lucide="phone" class="w-3 h-3 shrink-0"></i>
-                                                        <span>{{ $rawDriverPhone }}</span>
-                                                    </a>
-                                                    @if($waDigits !== '')
-                                                        <a href="https://wa.me/{{ $waDigits }}" target="_blank" rel="noopener noreferrer"
-                                                           title="Hubungi Supir via WhatsApp"
-                                                           class="text-emerald-700 dark:text-emerald-300 font-sans text-[11px] font-semibold hover:underline">
-                                                            WA
-                                                        </a>
-                                                    @endif
-                                                </span>
-                                            @endif
-                                        </div>
-                                    </div>
-                                @endif
-                            </td>
-                            <!-- Kapal / Maskapai & ETA (Monitoring Kedatangan Pos 5) -->
-                            <td class="py-3 px-4">
-                                @php
-                                    $isAir = $shp->is_air_freight;
-                                    $etaInfo = $shp->eta_status_info;
-                                @endphp
-                                <div class="space-y-1">
-                                    <div class="flex items-center gap-1.5">
-                                        <i data-lucide="{{ $isAir ? 'plane' : 'anchor' }}" class="w-3.5 h-3.5 {{ $isAir ? 'text-indigo-600 dark:text-indigo-400' : 'text-[#0284c7]' }} shrink-0"></i>
-                                        <span class="font-bold text-black dark:text-white text-xs">
-                                            {{ $shp->nama_kapal ?: ($isAir ? 'Penerbangan' : 'Kapal Belum Diset') }}
-                                        </span>
-                                        @if($shp->voyage_no)
-                                            <span class="px-1.5 py-0.5 rounded bg-black/5 dark:bg-white/10 font-mono text-[11px] text-black/60 dark:text-white/60">
-                                                {{ $shp->voyage_no }}
-                                            </span>
-                                        @endif
-                                    </div>
-                                    <div class="text-[11px] text-black/50 dark:text-white/50">
-                                        {{ $shp->shippingVendor?->name ?? 'Carrier Belum Ditautkan' }}
-                                    </div>
-                                    <div class="flex flex-wrap items-center gap-1.5 pt-0.5">
-                                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold font-mono {{ $etaInfo['badge_class'] }}">
-                                            @if($etaInfo['is_arrived'])
-                                                <i data-lucide="check-circle" class="w-3 h-3 text-emerald-600"></i>
-                                            @elseif($etaInfo['status'] === 'TODAY')
-                                                <i data-lucide="clock" class="w-3 h-3 text-amber-600"></i>
-                                            @elseif($etaInfo['status'] === 'OVERDUE')
-                                                <i data-lucide="alert-triangle" class="w-3 h-3 text-rose-600"></i>
-                                            @else
-                                                <i data-lucide="navigation" class="w-3 h-3 text-sky-600"></i>
-                                            @endif
-                                            <span>{{ $etaInfo['detail'] }}</span>
-                                        </span>
-                                        @if(($etaInfo['alert_level'] ?? '') === 'HIGH')
-                                            <a href="{{ route('todos.index') }}" class="inline-flex items-center px-1.5 py-0.5 rounded bg-[#0284c7]/10 text-[#0284c7] dark:text-[#38bdf8] text-[11px] font-semibold hover:underline">
-                                                To-Do List
-                                            </a>
-                                        @endif
-                                        @if($shp->tps_location)
-                                            <span class="text-[11px] text-black/45 dark:text-white/45 font-mono">
-                                                {{ $shp->tps_location }}
-                                            </span>
-                                        @endif
-                                    </div>
-                                    <div>
-                                        <button type="button"
-                                                onclick="openVesselTrackingModal(
-                                                    '{{ $shp->id }}',
-                                                    '{{ $shp->shipment_number ?? $shp->project_no }}',
-                                                    '{{ addslashes($shp->nama_kapal ?? '') }}',
-                                                    '{{ addslashes($shp->voyage_no ?? '') }}',
-                                                    '{{ $shp->shipping_vendor_id ?? '' }}',
-                                                    '{{ addslashes($shp->bl_number ?? '') }}',
-                                                    '{{ addslashes($shp->pelabuhan_muat ?? '') }}',
-                                                    '{{ addslashes($shp->pelabuhan_bongkar ?? '') }}',
-                                                    '{{ addslashes($shp->tps_location ?? '') }}',
-                                                    '{{ $shp->eta_date ? $shp->eta_date->format('Y-m-d\TH:i') : '' }}',
-                                                    '{{ $shp->actual_arrival_date ? $shp->actual_arrival_date->format('Y-m-d\TH:i') : '' }}',
-                                                    '{{ addslashes($shp->catatan ?? '') }}',
-                                                    {{ $isAir ? 'true' : 'false' }},
-                                                    {{ json_encode($shp->tracking_links) }}
-                                                )"
-                                                class="inline-flex items-center gap-1 text-[11px] font-semibold text-[#0284c7] hover:text-[#0066D6] hover:underline cursor-pointer">
-                                            <i data-lucide="radar" class="w-3 h-3"></i>
-                                            <span>Live Radar &amp; Atur ETA &rarr;</span>
-                                        </button>
-                                    </div>
+                        <tr class="hover:bg-black/[0.02] dark:hover:bg-white/[0.02] transition-colors align-middle">
+                            {{-- Col 1: Shipment & Importir (2 baris ringkas) --}}
+                            <td class="py-3 px-4 min-w-[215px]">
+                                <div class="flex items-center gap-1.5 flex-wrap">
+                                    <a href="{{ route('core.document.show', $shp->id) }}" class="font-mono font-bold text-[#0284c7] dark:text-[#38bdf8] hover:underline tabular-nums">{{ $shipmentNumberLabel }}</a>
+                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-semibold {{ $trafficWorkMeta['badge_class'] }}">
+                                        <span class="w-1.5 h-1.5 rounded-full {{ $trafficWorkMeta['dot_class'] }}"></span>
+                                        <span>{{ $trafficWorkMeta['label'] }}</span>
+                                    </span>
+                                </div>
+                                <div class="text-[12px] text-slate-600 dark:text-slate-300 mt-0.5 flex items-center gap-1.5 min-w-0">
+                                    <span class="font-medium truncate max-w-[165px]" title="{{ $clientNameLabel }}">{{ $clientNameLabel }}</span>
+                                    <span class="text-slate-300 dark:text-slate-600" aria-hidden="true">&middot;</span>
+                                    <span class="font-mono text-[11.5px] text-slate-500 dark:text-slate-400 truncate tabular-nums">BL: {{ $shp->bl_number ?? '-' }}</span>
                                 </div>
                             </td>
-                            <td class="py-3 px-4">
-                                @php
-                                    $channel = $shp->customs_channel ?? 'HIJAU';
-                                    $photoCnt = $shp->inspectionPhotos->count();
-                                @endphp
+
+                            {{-- Col 2: Kapal & ETA (2 baris ringkas) --}}
+                            <td class="py-3 px-4 min-w-[195px]">
+                                <div class="flex items-center gap-1.5 min-w-0">
+                                    <i data-lucide="{{ $isAir ? 'plane' : 'anchor' }}" aria-hidden="true" class="w-3.5 h-3.5 {{ $isAir ? 'text-indigo-600 dark:text-indigo-400' : 'text-[#0284c7]' }} shrink-0"></i>
+                                    <span class="font-medium text-slate-900 dark:text-white text-[12.5px] truncate max-w-[160px]" title="{{ $shp->nama_kapal ?: ($isAir ? 'Penerbangan' : 'Kapal Belum Diset') }}">
+                                        {{ $shp->nama_kapal ?: ($isAir ? 'Penerbangan' : 'Kapal Belum Diset') }}
+                                    </span>
+                                    @if($shp->voyage_no)
+                                        <span class="px-1.5 py-0.5 rounded bg-black/5 dark:bg-white/10 font-mono text-[10.5px] text-slate-600 dark:text-slate-300 shrink-0">{{ $shp->voyage_no }}</span>
+                                    @endif
+                                </div>
+                                <div class="mt-0.5 flex items-center gap-1.5 flex-wrap">
+                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold font-mono {{ $etaInfo['badge_class'] }}">
+                                        <span>{{ $etaInfo['detail'] }}</span>
+                                    </span>
+                                    @if($shp->tps_location)
+                                        <span class="text-[11px] font-mono text-slate-500 dark:text-slate-400 truncate max-w-[110px]" title="{{ $shp->tps_location }}">{{ $shp->tps_location }}</span>
+                                    @endif
+                                </div>
+                            </td>
+
+                            {{-- Col 3: Jalur & Status DO (2 baris ringkas) --}}
+                            <td class="py-3 px-4 min-w-[180px]">
                                 <div class="flex flex-wrap items-center gap-1">
-                                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold font-mono
-                                        {{ $channel === 'HIJAU' ? 'bg-[#34C759]/15 text-[#248A3D] dark:text-[#30D158]' : ($channel === 'MERAH' ? 'bg-[#FF3B30]/15 text-[#C41E17] dark:text-[#FF453A]' : 'bg-[#FF9500]/15 text-[#B25E00] dark:text-[#FF9F0A]') }}">
+                                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold font-mono {{ $channel === 'HIJAU' ? 'bg-[#34C759]/15 text-[#248A3D] dark:text-[#30D158]' : ($channel === 'MERAH' ? 'bg-[#FF3B30]/15 text-[#C41E17] dark:text-[#FF453A]' : 'bg-[#FF9500]/15 text-[#B25E00] dark:text-[#FF9F0A]') }}">
                                         JALUR {{ $channel }}
                                     </span>
                                     @if($shp->spjm_received)
-                                        <span class="px-1.5 py-0.5 rounded text-[11px] font-bold bg-[#FF3B30]/15 text-[#FF3B30]">SPJM</span>
+                                        <span class="px-1.5 py-0.5 rounded text-[10.5px] font-bold bg-[#FF3B30]/15 text-[#FF3B30]">SPJM</span>
                                     @endif
                                     @if($shp->npd_received)
-                                        <span class="px-1.5 py-0.5 rounded text-[11px] font-bold bg-[#FF9500]/15 text-[#FF9500]">NPD</span>
+                                        <span class="px-1.5 py-0.5 rounded text-[10.5px] font-bold bg-[#FF9500]/15 text-[#FF9500]">NPD</span>
                                     @endif
                                     @if($shp->dnp_received)
-                                        <span class="px-1.5 py-0.5 rounded text-[11px] font-bold bg-[#FF9500]/15 text-[#FF9500]">DNP</span>
+                                        <span class="px-1.5 py-0.5 rounded text-[10.5px] font-bold bg-[#FF9500]/15 text-[#FF9500]">DNP</span>
                                     @endif
                                 </div>
-                                <div class="text-[11px] font-mono text-black/50 dark:text-white/50 mt-1 flex flex-wrap items-center gap-2">
-                                    <button type="button"
-                                            data-traffic-photos="{!! $trafficPhotoGalleryJson !!}"
-                                            onclick="openTrafficPhotoGalleryFromBtn(this)"
-                                            class="inline-flex items-center gap-1 font-mono {{ $totalGalleryPhotos > 0 ? 'text-sky-600 dark:text-sky-400 font-semibold hover:underline' : 'text-black/50 dark:text-white/50 hover:text-sky-600' }} cursor-pointer"
-                                            title="Klik untuk melihat hasil foto dokumentasi">
-                                        <i data-lucide="images" class="w-3 h-3 shrink-0"></i>
-                                        <span>{{ $totalGalleryPhotos }} Foto{{ $shp->new_seal_number ? ' / Segel: ' . $shp->new_seal_number : '' }}</span>
-                                    </button>
-                                    <button type="button"
-                                            onclick="openCustomsStatusModal('{{ route('core.traffic.customs-status', $shp->id) }}', '{{ $shp->shipment_number ?? $shp->project_no }}', '{{ $channel }}')"
-                                            class="text-[11px] font-sans font-semibold text-[#0284c7] hover:underline cursor-pointer">
-                                        Atur Jalur
-                                    </button>
+                                <div class="mt-0.5 font-mono text-[11px]">
+                                    @if($shp->do_is_released)
+                                        <span class="text-[#248A3D] dark:text-[#30D158] font-bold inline-flex items-center gap-1">
+                                            <i data-lucide="check" aria-hidden="true" class="w-3 h-3 shrink-0"></i>
+                                            <span>RILIS ({{ $shp->do_number ?: 'DO Valid' }})</span>
+                                        </span>
+                                    @else
+                                        <span class="text-amber-600 dark:text-amber-400 font-semibold inline-flex items-center gap-1" title="Tim DO &amp; Traffic berjalan paralel tanpa saling mengunci">
+                                            <i data-lucide="clock" aria-hidden="true" class="w-3 h-3 shrink-0"></i>
+                                            <span>PARALEL (DO PROSES)</span>
+                                        </span>
+                                    @endif
                                 </div>
                             </td>
-                            <td class="py-3 px-4">
-                                @if($shp->do_is_released)
-                                    <span class="text-[#248A3D] dark:text-[#30D158] font-bold font-mono text-[11px] flex items-center gap-1">
-                                        <i data-lucide="check" class="w-3.5 h-3.5"></i>
-                                        <span>RILIS ({{ $shp->do_number ?: 'DO Valid' }})</span>
-                                    </span>
-                                @else
-                                    <span class="text-amber-600 dark:text-amber-400 font-semibold font-mono text-[11px] flex items-center gap-1" title="Tim DO &amp; Traffic berjalan paralel tanpa saling mengunci">
-                                        <i data-lucide="clock" class="w-3.5 h-3.5"></i>
-                                        <span>PARALEL (DO PROSES)</span>
-                                    </span>
-                                @endif
+
+                            {{-- Col 4: Armada & Pengiriman (2 baris ringkas) --}}
+                            <td class="py-3 px-4 min-w-[195px]">
+                                <div class="flex items-center gap-1.5 flex-wrap">
+                                    @if($isDeliveredState)
+                                        <span class="inline-flex items-center gap-1 text-[#248A3D] dark:text-[#30D158] font-semibold text-[11px] bg-[#34C759]/15 px-2 py-0.5 rounded-full">
+                                            <i data-lucide="check-circle" aria-hidden="true" class="w-3 h-3 shrink-0"></i>
+                                            <span>Kargo Selesai (POD)</span>
+                                        </span>
+                                    @else
+                                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold font-mono {{ $isGateOutState ? 'bg-[#0284c7]/15 text-[#0284c7] dark:text-[#38bdf8]' : 'bg-black/[0.06] dark:bg-white/[0.08] text-black/70 dark:text-white/70' }}">
+                                            {{ $shp->status }}
+                                        </span>
+                                    @endif
+                                    @if($totalGalleryPhotos > 0)
+                                        <span class="inline-flex items-center gap-1 text-[11px] font-mono text-sky-600 dark:text-sky-400">
+                                            <i data-lucide="images" aria-hidden="true" class="w-3 h-3 shrink-0"></i>
+                                            <span>{{ $totalGalleryPhotos }}</span>
+                                        </span>
+                                    @endif
+                                </div>
+                                <div class="mt-0.5 text-[11.5px] text-slate-600 dark:text-slate-300 truncate max-w-[220px]">
+                                    @if($shp->truck_plate_number || $shp->driver_name)
+                                        <span class="font-mono font-semibold text-slate-800 dark:text-slate-100">{{ $shp->truck_plate_number ?: '-' }}</span>
+                                        <span class="text-slate-400">&middot;</span>
+                                        <span>{{ $shp->driver_name ?: 'Supir belum diset' }}</span>
+                                    @else
+                                        <span class="text-slate-400 dark:text-slate-500">Armada belum diset</span>
+                                    @endif
+                                </div>
                             </td>
-                            @php
-                                $isDeliveredState = $shp->traffic_work_status === \App\Models\Shipment::WORK_STATUS_SELESAI;
-                                $isGateOutState = !$isDeliveredState && in_array($shp->status, ['GATE_OUT', 'TRAFFIC_GATE_OUT'], true);
-                            @endphp
-                            <td class="py-3 px-4 space-y-1">
-                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold font-mono
-                                    {{ $isDeliveredState ? 'bg-[#34C759]/15 text-[#248A3D] dark:text-[#30D158]' : ($isGateOutState ? 'bg-[#0284c7]/15 text-[#0284c7] dark:text-[#38bdf8]' : 'bg-black/[0.06] dark:bg-white/[0.08] text-black/70 dark:text-white/70') }}">
-                                    {{ $shp->status }}
-                                </span>
-                                @if($shp->surat_jalan_number)
-                                    <div class="text-[11px] font-mono text-slate-600 dark:text-slate-300">SJ: {{ $shp->surat_jalan_number }}</div>
-                                @endif
-                                @foreach(($shp->expenseRequests ?? collect())->sortByDesc('created_at')->take(3) as $er)
-                                    @php
-                                        $erCls = match (strtoupper((string) $er->status)) {
-                                            'PAID' => 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300',
-                                            'APPROVED' => 'bg-sky-50 text-sky-700 border-sky-200 dark:bg-sky-950/40 dark:text-sky-300',
-                                            'REJECTED' => 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300',
-                                            default => 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300',
-                                        };
-                                    @endphp
-                                    <div class="text-[11px] font-mono px-2 py-0.5 rounded border {{ $erCls }} inline-block">
-                                        {{ $er->request_no }} ({{ $er->category }}) Rp {{ number_format((float) $er->amount_idr, 0, ',', '.') }} &bull; <strong>{{ $er->status }}</strong>
-                                    </div>
-                                @endforeach
-                            </td>
+
+                            {{-- Col 5: Aksi (Detail + 1 Primary + Contextual Menu) --}}
                             <td class="py-3 px-4 text-right whitespace-nowrap">
                                 <div class="inline-flex items-center justify-end gap-1.5">
+                                    <button type="button"
+                                            data-traffic-detail="{!! $trafficDetailPayloadJson !!}"
+                                            onclick="openTrafficDetailModalFromBtn(this)"
+                                            class="btn-apple-gray !h-8 !px-2.5 !text-[12px] cursor-pointer">
+                                        <i data-lucide="eye" aria-hidden="true" class="w-3.5 h-3.5 shrink-0"></i>
+                                        <span>Detail</span>
+                                    </button>
+
                                     @if($isGateOutState)
                                         <button type="button"
                                                 data-shipment-id="{{ $shp->id }}"
-                                                data-shipment-number="{{ $shp->shipment_number ?? $shp->project_no }}"
+                                                data-shipment-number="{{ $shipmentNumberLabel }}"
                                                 onclick="openPodModal(this.dataset.shipmentId, this.dataset.shipmentNumber)"
                                                 class="btn-apple-filled !bg-[#34C759] hover:!bg-[#248A3D] !h-8 !px-3 !text-[11px] cursor-pointer">
-                                            <i data-lucide="check" class="w-3.5 h-3.5"></i>
+                                            <i data-lucide="check" aria-hidden="true" class="w-3.5 h-3.5"></i>
                                             <span>Konfirmasi POD</span>
                                         </button>
                                     @elseif(!$isDeliveredState)
                                         <button type="button"
                                                 data-shipment-id="{{ $shp->id }}"
-                                                data-shipment-number="{{ $shp->shipment_number ?? $shp->project_no }}"
-                                                data-client="{{ $shp->client->name ?? '' }}"
+                                                data-shipment-number="{{ $shipmentNumberLabel }}"
+                                                data-client="{{ $clientNameLabel }}"
                                                 data-destination="{{ $shp->client?->address ?? '' }}"
                                                 data-vendor="{{ $shp->trucking_vendor_name ?? '' }}"
                                                 data-plate="{{ $shp->truck_plate_number ?? '' }}"
@@ -720,32 +729,56 @@
                                                 data-surat-jalan="{{ $shp->surat_jalan_number ?? '' }}"
                                                 onclick="openGateOutModalFromBtn(this)"
                                                 class="btn-apple-filled !h-8 !px-3 !text-[11px] cursor-pointer">
-                                            <i data-lucide="truck" class="w-3.5 h-3.5"></i>
-                                            <span>Pilih Trucking &amp; Gate Out</span>
+                                            <i data-lucide="truck" aria-hidden="true" class="w-3.5 h-3.5"></i>
+                                            <span>Gate Out</span>
                                         </button>
                                     @else
-                                        <span class="inline-flex items-center gap-1 text-[#248A3D] dark:text-[#30D158] font-semibold text-[11px] bg-[#34C759]/15 px-2.5 py-1 rounded-full border border-[#34C759]/25">
-                                            <i data-lucide="check-circle" class="w-3.5 h-3.5"></i>
-                                            <span>Kargo Selesai (POD)</span>
-                                        </span>
+                                        <button type="button"
+                                                data-traffic-photos="{!! $trafficPhotoGalleryJson !!}"
+                                                onclick="openTrafficPhotoGalleryFromBtn(this)"
+                                                class="btn-apple-tinted !h-8 !px-2.5 !text-[11px] cursor-pointer">
+                                            <i data-lucide="images" aria-hidden="true" class="w-3.5 h-3.5 shrink-0"></i>
+                                            <span>Foto ({{ $totalGalleryPhotos }})</span>
+                                        </button>
                                     @endif
 
-                                    <button type="button"
-                                            data-traffic-photos="{!! $trafficPhotoGalleryJson !!}"
-                                            onclick="openTrafficPhotoGalleryFromBtn(this)"
-                                            class="{{ $totalGalleryPhotos > 0 ? 'btn-apple-gray !border-sky-500/35 !text-sky-700 dark:!text-sky-300' : 'btn-apple-gray opacity-80' }} !h-8 !px-2.5 !text-[11px] cursor-pointer"
-                                            title="{{ $totalGalleryPhotos > 0 ? 'Lihat ' . $totalGalleryPhotos . ' hasil foto & keterangan' : 'Belum ada foto (klik untuk lihat / upload)' }}">
-                                        <i data-lucide="images" class="w-3.5 h-3.5 shrink-0"></i>
-                                        <span>Lihat Hasil Foto</span>
-                                        <span class="font-mono font-bold tabular-nums {{ $totalGalleryPhotos > 0 ? 'text-sky-700 dark:text-sky-300' : 'text-slate-500 dark:text-slate-400' }}">({{ $totalGalleryPhotos }})</span>
-                                    </button>
-
-                                    <x-action-menu :width="256" title="Opsi Traffic & Surat Jalan">
+                                    <x-action-menu :width="264" title="Opsi Traffic & Surat Jalan">
+                                        <button type="button"
+                                                data-traffic-detail="{!! $trafficDetailPayloadJson !!}"
+                                                onclick="openTrafficDetailModalFromBtn(this)"
+                                                @click="open = false"
+                                                class="action-menu-item">
+                                            <i data-lucide="eye" aria-hidden="true" class="w-3.5 h-3.5 text-slate-500 shrink-0"></i>
+                                            <span>Lihat Detail Lengkap</span>
+                                        </button>
+                                        <button type="button"
+                                                data-traffic-detail="{!! $trafficDetailPayloadJson !!}"
+                                                onclick="openVesselTrackingFromDetailBtn(this)"
+                                                @click="open = false"
+                                                class="action-menu-item text-[#0284c7] dark:text-[#38bdf8]">
+                                            <i data-lucide="radar" aria-hidden="true" class="w-3.5 h-3.5 shrink-0"></i>
+                                            <span>Live Radar &amp; Atur ETA</span>
+                                        </button>
+                                        <button type="button"
+                                                onclick="openCustomsStatusModal('{{ route('core.traffic.customs-status', $shp->id) }}', '{{ $shipmentNumberLabel }}', '{{ $channel }}')"
+                                                @click="open = false"
+                                                class="action-menu-item">
+                                            <i data-lucide="shield" aria-hidden="true" class="w-3.5 h-3.5 text-amber-600 shrink-0"></i>
+                                            <span>Atur Jalur Pabean</span>
+                                        </button>
+                                        <button type="button"
+                                                data-traffic-photos="{!! $trafficPhotoGalleryJson !!}"
+                                                onclick="openTrafficPhotoGalleryFromBtn(this)"
+                                                @click="open = false"
+                                                class="action-menu-item">
+                                            <i data-lucide="images" aria-hidden="true" class="w-3.5 h-3.5 text-sky-600 shrink-0"></i>
+                                            <span>Lihat Hasil Foto ({{ $totalGalleryPhotos }})</span>
+                                        </button>
                                         @if($isGateOutState)
                                             <button type="button"
                                                     data-shipment-id="{{ $shp->id }}"
-                                                    data-shipment-number="{{ $shp->shipment_number ?? $shp->project_no }}"
-                                                    data-client="{{ $shp->client->name ?? '' }}"
+                                                    data-shipment-number="{{ $shipmentNumberLabel }}"
+                                                    data-client="{{ $clientNameLabel }}"
                                                     data-destination="{{ $shp->client?->address ?? '' }}"
                                                     data-vendor="{{ $shp->trucking_vendor_name ?? '' }}"
                                                     data-plate="{{ $shp->truck_plate_number ?? '' }}"
@@ -755,7 +788,7 @@
                                                     onclick="openGateOutModalFromBtn(this)"
                                                     @click="open = false"
                                                     class="action-menu-item">
-                                                <i data-lucide="truck" class="w-3.5 h-3.5 text-[#0284c7] shrink-0"></i>
+                                                <i data-lucide="truck" aria-hidden="true" class="w-3.5 h-3.5 text-[#0284c7] shrink-0"></i>
                                                 <span>Update Armada &amp; No. HP Supir</span>
                                             </button>
                                         @endif
@@ -764,29 +797,29 @@
                                                 onclick="openTrafficExpenseModalFromBtn(this)"
                                                 @click="open = false"
                                                 class="action-menu-item text-sky-600 dark:text-sky-400">
-                                            <i data-lucide="wallet" class="w-3.5 h-3.5 shrink-0"></i>
+                                            <i data-lucide="wallet" aria-hidden="true" class="w-3.5 h-3.5 shrink-0"></i>
                                             <span>Req Biaya ke Finance</span>
                                         </button>
                                         <button type="button"
                                                 data-shipment-id="{{ $shp->id }}"
-                                                data-shipment-number="{{ $shp->shipment_number ?? $shp->project_no }}"
-                                                data-costs="{{ json_encode($shp->operationCosts->values()) }}"
+                                                data-shipment-number="{{ $shipmentNumberLabel }}"
+                                                data-costs="{!! $opCostsJson !!}"
                                                 data-vendor="{{ $shp->trucking_vendor_name ?? '' }}"
                                                 onclick="openCostRecapModalFromBtn(this)"
                                                 @click="open = false"
                                                 class="action-menu-item">
-                                            <i data-lucide="receipt" class="w-3.5 h-3.5 text-emerald-600 shrink-0"></i>
-                                            <span>Biaya: Rp {{ number_format((float) $shp->operationCosts->sum('amount'), 0, ',', '.') }}</span>
+                                            <i data-lucide="receipt" aria-hidden="true" class="w-3.5 h-3.5 text-emerald-600 shrink-0"></i>
+                                            <span>Biaya: Rp {{ number_format($totalOpCosts, 0, ',', '.') }}</span>
                                         </button>
                                         <button type="button"
                                                 data-shipment-id="{{ $shp->id }}"
-                                                data-shipment-number="{{ $shp->shipment_number ?? $shp->project_no }}"
+                                                data-shipment-number="{{ $shipmentNumberLabel }}"
                                                 data-container="{{ $shp->nomor_kontainer ?? '' }}"
                                                 data-seal="{{ $shp->new_seal_number ?? '' }}"
                                                 onclick="openPhotoInspectionModalFromBtn(this)"
                                                 @click="open = false"
                                                 class="action-menu-item">
-                                            <i data-lucide="camera" class="w-3.5 h-3.5 text-[#0284c7] shrink-0"></i>
+                                            <i data-lucide="camera" aria-hidden="true" class="w-3.5 h-3.5 text-[#0284c7] shrink-0"></i>
                                             <span>Foto SPJM / Segel</span>
                                         </button>
 
@@ -797,22 +830,22 @@
                                         </div>
                                         <a href="{{ route('pdf.surat-jalan', $shp->id) }}?template=fcl" target="_blank" rel="noopener noreferrer"
                                            class="action-menu-item">
-                                            <i data-lucide="container" class="w-3.5 h-3.5 text-blue-500 shrink-0"></i>
+                                            <i data-lucide="container" aria-hidden="true" class="w-3.5 h-3.5 text-blue-500 shrink-0"></i>
                                             <span>Template 1: Kontainer FCL</span>
                                         </a>
                                         <a href="{{ route('pdf.surat-jalan', $shp->id) }}?template=lcl" target="_blank" rel="noopener noreferrer"
                                            class="action-menu-item">
-                                            <i data-lucide="package" class="w-3.5 h-3.5 text-amber-500 shrink-0"></i>
+                                            <i data-lucide="package" aria-hidden="true" class="w-3.5 h-3.5 text-amber-500 shrink-0"></i>
                                             <span>Template 2: LCL / Air Freight</span>
                                         </a>
                                         <a href="{{ route('pdf.surat-jalan', $shp->id) }}?template=inter_factory" target="_blank" rel="noopener noreferrer"
                                            class="action-menu-item">
-                                            <i data-lucide="factory" class="w-3.5 h-3.5 text-emerald-500 shrink-0"></i>
+                                            <i data-lucide="factory" aria-hidden="true" class="w-3.5 h-3.5 text-emerald-500 shrink-0"></i>
                                             <span>Template 3: Antar Pabrik KB</span>
                                         </a>
                                         <a href="{{ route('pdf.surat-jalan', $shp->id) }}?template=empty_depo" target="_blank" rel="noopener noreferrer"
                                            class="action-menu-item">
-                                            <i data-lucide="archive-restore" class="w-3.5 h-3.5 text-purple-500 shrink-0"></i>
+                                            <i data-lucide="archive-restore" aria-hidden="true" class="w-3.5 h-3.5 text-purple-500 shrink-0"></i>
                                             <span>Template 4: Pengembalian Empty</span>
                                         </a>
                                     </x-action-menu>
@@ -821,7 +854,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="8" class="py-12 text-center text-black/40 dark:text-white/40 text-[13px]">
+                            <td colspan="5" class="py-12 text-center text-black/40 dark:text-white/40 text-[13px]">
                                 <i data-lucide="truck" class="w-8 h-8 mx-auto mb-2 opacity-50"></i>
                                 <div>Belum ada shipment pada antrian Tim Traffic.</div>
                             </td>
@@ -2203,6 +2236,128 @@ function openCustomsStatusModal(actionUrl, projectNo, currentChannel) {
     </div>
 </div>
 
+<!-- Modal Detail Lengkap Shipment Tim Traffic -->
+<div id="modal-traffic-detail" role="dialog" aria-modal="true" aria-labelledby="trf_detail_proj_link" class="hidden fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6">
+    <div onclick="closeTrafficDetailModal()" class="fixed inset-0 bg-black/60 dark:bg-black/75"></div>
+    <div class="relative z-10 app-modal-dialog w-full sm:max-w-3xl max-h-[94vh] sm:max-h-[90vh] overflow-y-auto rounded-t-[28px] sm:rounded-2xl bg-white dark:bg-[#1C1C1E] text-[13px] flex flex-col shadow-xl border border-black/[0.08] dark:border-white/[0.12]">
+        <div class="sticky top-0 z-10 bg-white dark:bg-[#1C1C1E] border-b border-black/[0.08] dark:border-white/[0.1] px-5 sm:px-6 py-4 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+                <div class="flex items-center gap-2 flex-wrap">
+                    <a id="trf_detail_proj_link" href="#" class="font-mono text-[16px] font-bold text-[#0284c7] dark:text-[#38bdf8] hover:underline tabular-nums">-</a>
+                    <span id="trf_detail_service_pill" class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 dark:bg-white/[0.08] text-slate-700 dark:text-slate-200">-</span>
+                    <span id="trf_detail_work_badge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold">
+                        <span id="trf_detail_work_dot" class="w-1.5 h-1.5 rounded-full"></span>
+                        <span id="trf_detail_work_label">-</span>
+                    </span>
+                    <span id="trf_detail_stage_badge" class="font-mono text-[11px] text-slate-500 dark:text-slate-400">-</span>
+                </div>
+                <p id="trf_detail_subtitle" class="text-[12px] text-slate-500 dark:text-slate-400 mt-0.5 truncate">-</p>
+            </div>
+            <button type="button" onclick="closeTrafficDetailModal()" aria-label="Tutup detail traffic" class="btn-apple-gray !min-h-[36px] !px-3 !text-xs shrink-0 cursor-pointer">
+                <i data-lucide="x" aria-hidden="true" class="w-4 h-4 shrink-0"></i>
+                <span>Tutup</span>
+            </button>
+        </div>
+
+        <div class="px-5 sm:px-6 py-5 space-y-5 flex-1">
+            {{-- Quick Action Bar --}}
+            <div id="trf_detail_actions_bar" class="flex flex-wrap items-center gap-2 pb-4 border-b border-black/[0.06] dark:border-white/[0.08]"></div>
+
+            {{-- Section 1: Kargo, Importir & Pengangkutan --}}
+            <div class="space-y-2.5">
+                <h4 class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Kargo, Importir &amp; Pengangkutan</h4>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-[12.5px]">
+                    <div class="rounded-xl bg-slate-50/80 dark:bg-white/[0.03] border border-black/[0.05] dark:border-white/[0.06] p-3 space-y-1.5">
+                        <div class="flex justify-between gap-2"><span class="text-slate-500 dark:text-slate-400">Importir</span><span id="trf_detail_client" class="font-semibold text-slate-900 dark:text-white text-right">-</span></div>
+                        <div class="flex justify-between gap-2"><span class="text-slate-500 dark:text-slate-400">Alamat Tujuan</span><span id="trf_detail_address" class="text-slate-700 dark:text-slate-300 text-right max-w-[200px] truncate">-</span></div>
+                        <div class="flex justify-between gap-2"><span class="text-slate-500 dark:text-slate-400">B/L / AWB</span><span id="trf_detail_bl" class="font-mono font-semibold text-slate-900 dark:text-white text-right tabular-nums">-</span></div>
+                        <div class="flex justify-between gap-2"><span class="text-slate-500 dark:text-slate-400">No. Kontainer</span><span id="trf_detail_container" class="font-mono text-slate-800 dark:text-slate-200 text-right tabular-nums">-</span></div>
+                    </div>
+                    <div class="rounded-xl bg-slate-50/80 dark:bg-white/[0.03] border border-black/[0.05] dark:border-white/[0.06] p-3 space-y-1.5">
+                        <div class="flex justify-between gap-2"><span class="text-slate-500 dark:text-slate-400">Kapal / Flight</span><span id="trf_detail_vessel" class="font-semibold text-slate-900 dark:text-white text-right">-</span></div>
+                        <div class="flex justify-between gap-2"><span class="text-slate-500 dark:text-slate-400">Carrier</span><span id="trf_detail_vendor" class="text-slate-800 dark:text-slate-200 text-right">-</span></div>
+                        <div class="flex justify-between gap-2"><span class="text-slate-500 dark:text-slate-400">Lokasi TPS</span><span id="trf_detail_tps" class="font-mono text-slate-800 dark:text-slate-200 text-right">-</span></div>
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-slate-500 dark:text-slate-400">Status ETA</span>
+                            <div id="trf_detail_eta_wrap" class="flex items-center gap-1.5 flex-wrap justify-end"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            {{-- Section 2: Kepabeanan & Status DO --}}
+            <div class="space-y-2.5">
+                <h4 class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Kepabeanan &amp; Status Rilis DO</h4>
+                <div class="rounded-xl bg-slate-50/80 dark:bg-white/[0.03] border border-black/[0.05] dark:border-white/[0.06] p-3.5 grid grid-cols-1 sm:grid-cols-2 gap-3 text-[12.5px]">
+                    <div class="space-y-1.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-slate-500 dark:text-slate-400">Jalur &amp; Respon</span>
+                            <div id="trf_detail_channel_wrap" class="flex items-center gap-1 flex-wrap justify-end"></div>
+                        </div>
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-slate-500 dark:text-slate-400">Nomor Segel</span>
+                            <span id="trf_detail_seal" class="font-mono text-slate-800 dark:text-slate-200">-</span>
+                        </div>
+                    </div>
+                    <div class="space-y-1.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-slate-500 dark:text-slate-400">Status Rilis DO</span>
+                            <span id="trf_detail_do_status" class="font-mono text-[12px] font-semibold">-</span>
+                        </div>
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-slate-500 dark:text-slate-400">Galeri Dokumentasi</span>
+                            <span id="trf_detail_photo_info" class="font-mono text-[12px] text-slate-700 dark:text-slate-200">-</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            {{-- Section 3: Armada Trucking & Pengiriman --}}
+            <div class="space-y-2.5">
+                <h4 class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Armada Trucking &amp; Pengiriman</h4>
+                <div class="rounded-xl bg-slate-50/80 dark:bg-white/[0.03] border border-black/[0.05] dark:border-white/[0.06] p-3.5 grid grid-cols-1 sm:grid-cols-2 gap-3 text-[12.5px]">
+                    <div class="space-y-1.5">
+                        <div class="flex justify-between gap-2"><span class="text-slate-500 dark:text-slate-400">Status Pengiriman</span><span id="trf_detail_ship_status" class="font-mono font-semibold text-slate-900 dark:text-white text-right">-</span></div>
+                        <div class="flex justify-between gap-2"><span class="text-slate-500 dark:text-slate-400">No. Surat Jalan</span><span id="trf_detail_sj" class="font-mono text-slate-800 dark:text-slate-200 text-right">-</span></div>
+                        <div class="flex justify-between gap-2"><span class="text-slate-500 dark:text-slate-400">Vendor Trucking</span><span id="trf_detail_trucking_vendor" class="text-slate-800 dark:text-slate-200 text-right">-</span></div>
+                    </div>
+                    <div class="space-y-1.5">
+                        <div class="flex justify-between gap-2"><span class="text-slate-500 dark:text-slate-400">No. Polisi Truk</span><span id="trf_detail_plate" class="font-mono font-bold text-slate-900 dark:text-white text-right">-</span></div>
+                        <div class="flex justify-between gap-2"><span class="text-slate-500 dark:text-slate-400">Nama Supir</span><span id="trf_detail_driver_name" class="font-medium text-slate-800 dark:text-slate-200 text-right">-</span></div>
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-slate-500 dark:text-slate-400">Kontak Supir</span>
+                            <div id="trf_detail_driver_phone_wrap" class="flex items-center gap-2 justify-end font-mono text-[12px]"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            {{-- Section 4: Biaya Operasional & Request Biaya Finance --}}
+            <div class="space-y-2.5">
+                <div class="flex items-center justify-between gap-2">
+                    <h4 class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Biaya Operasional &amp; Request Biaya Finance</h4>
+                    <span id="trf_detail_total_cost" class="font-mono text-[12px] font-semibold text-emerald-700 dark:text-emerald-300">Total Biaya Ops: Rp 0</span>
+                </div>
+                <div id="trf_detail_expenses_list" class="space-y-2"></div>
+            </div>
+        </div>
+
+        <div class="sticky bottom-0 z-10 bg-white dark:bg-[#1C1C1E] border-t border-black/[0.08] dark:border-white/[0.1] px-5 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-2.5">
+            <div class="flex flex-wrap items-center gap-1.5 text-[11.5px]">
+                <span class="text-slate-400 dark:text-slate-500 mr-1">SJ:</span>
+                <a id="trf_detail_sj_fcl" href="#" target="_blank" rel="noopener noreferrer" class="btn-apple-gray !h-8 !px-2.5 !text-[11.5px]">FCL</a>
+                <a id="trf_detail_sj_lcl" href="#" target="_blank" rel="noopener noreferrer" class="btn-apple-gray !h-8 !px-2.5 !text-[11.5px]">LCL/Air</a>
+                <a id="trf_detail_sj_kb" href="#" target="_blank" rel="noopener noreferrer" class="btn-apple-gray !h-8 !px-2.5 !text-[11.5px]">Antar Pabrik</a>
+                <a id="trf_detail_sj_empty" href="#" target="_blank" rel="noopener noreferrer" class="btn-apple-gray !h-8 !px-2.5 !text-[11.5px]">Empty Depo</a>
+            </div>
+            <div class="flex items-center gap-2">
+                <a id="trf_detail_open_project" href="#" class="btn-apple-tinted !h-8 !px-3 !text-[12px]">Buka Proyek &rarr;</a>
+                <button type="button" onclick="closeTrafficDetailModal()" class="btn-apple-gray !h-8 !px-3 !text-[12px] cursor-pointer">Tutup</button>
+            </div>
+        </div>
+    </div>
+</div>
+
 <script>
 const trafficPhotoGalleryState = {
     payload: null,
@@ -2470,7 +2625,7 @@ function renderTrafficPhotoSlide() {
 
     document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
-            ['modal-vessel-tracking', 'modal-gate-out', 'modal-cost-recap', 'modal-pod', 'modal-inspection-photo', 'modalCustomsStatus', 'modal-traffic-expense-request'].forEach((id) => {
+            ['modal-vessel-tracking', 'modal-gate-out', 'modal-cost-recap', 'modal-pod', 'modal-inspection-photo', 'modalCustomsStatus', 'modal-traffic-expense-request', 'modal-traffic-detail'].forEach((id) => {
                 document.getElementById(id)?.classList.add('hidden');
             });
         }
@@ -2487,5 +2642,313 @@ function renderTrafficPhotoSlide() {
         }
     });
 })();
+
+function closeTrafficDetailModal() {
+    document.getElementById('modal-traffic-detail')?.classList.add('hidden');
+}
+
+function openVesselTrackingFromDetailBtn(btn) {
+    const raw = btn.getAttribute('data-traffic-detail');
+    if (!raw) return;
+    const d = JSON.parse(raw);
+    openVesselTrackingModal(
+        d.id,
+        d.shipment_number,
+        d.vessel_name || '',
+        d.voyage_no || '',
+        d.vendor_id || '',
+        d.bl_number || '',
+        d.pol || '',
+        d.pod || '',
+        d.tps_location || '',
+        d.eta_input || '',
+        d.ata_input || '',
+        d.notes || '',
+        Boolean(d.is_air),
+        d.tracking_links || {}
+    );
+}
+
+function openTrafficDetailModalFromBtn(btn) {
+    const raw = btn.getAttribute('data-traffic-detail');
+    if (!raw) return;
+    openTrafficDetailModal(JSON.parse(raw));
+}
+
+function makeTrafficDetailBtn(label, iconName, cls, handler) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = cls;
+    const ico = document.createElement('i');
+    ico.setAttribute('data-lucide', iconName);
+    ico.setAttribute('aria-hidden', 'true');
+    ico.className = 'w-3.5 h-3.5 shrink-0';
+    const txt = document.createElement('span');
+    txt.textContent = label;
+    btn.appendChild(ico);
+    btn.appendChild(txt);
+    btn.addEventListener('click', handler);
+    return btn;
+}
+
+function openTrafficDetailModal(d) {
+    if (!d) return;
+
+    const projLink = document.getElementById('trf_detail_proj_link');
+    if (projLink) {
+        projLink.textContent = d.shipment_number || '-';
+        projLink.href = d.show_url || '#';
+    }
+    const openProj = document.getElementById('trf_detail_open_project');
+    if (openProj) openProj.href = d.show_url || '#';
+
+    const srvEl = document.getElementById('trf_detail_service_pill');
+    if (srvEl) srvEl.textContent = d.service_label || '-';
+
+    const workBadge = document.getElementById('trf_detail_work_badge');
+    const workDot = document.getElementById('trf_detail_work_dot');
+    const workLabel = document.getElementById('trf_detail_work_label');
+    if (workBadge) workBadge.className = `inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${d.work_status_badge || ''}`;
+    if (workDot) workDot.className = `w-1.5 h-1.5 rounded-full ${d.work_status_dot || ''}`;
+    if (workLabel) workLabel.textContent = d.work_status_label || '-';
+
+    const stageEl = document.getElementById('trf_detail_stage_badge');
+    if (stageEl) stageEl.textContent = d.status_tahap || '-';
+
+    const subEl = document.getElementById('trf_detail_subtitle');
+    if (subEl) subEl.textContent = `${d.client_name || '-'} · B/L ${d.bl_number || '-'}`;
+
+    document.getElementById('trf_detail_client').textContent = d.client_name || '-';
+    document.getElementById('trf_detail_address').textContent = d.client_address || '-';
+    document.getElementById('trf_detail_bl').textContent = d.bl_number || '-';
+    document.getElementById('trf_detail_container').textContent = d.container_no || '-';
+
+    const vesselTxt = (d.vessel_name || (d.is_air ? 'Penerbangan' : 'Kapal Belum Diset')) + (d.voyage_no ? ` (${d.voyage_no})` : '');
+    document.getElementById('trf_detail_vessel').textContent = vesselTxt;
+    document.getElementById('trf_detail_vendor').textContent = d.vendor_name || '-';
+    document.getElementById('trf_detail_tps').textContent = d.tps_location || '-';
+
+    // Quick Action Bar
+    const actionsBar = document.getElementById('trf_detail_actions_bar');
+    if (actionsBar) {
+        actionsBar.replaceChildren();
+        if (d.is_gate_out) {
+            actionsBar.appendChild(makeTrafficDetailBtn('Konfirmasi POD', 'check', 'btn-apple-filled !bg-[#34C759] hover:!bg-[#248A3D] !h-8 !px-3 !text-[12px] cursor-pointer', () => {
+                closeTrafficDetailModal();
+                openPodModal(d.id, d.shipment_number);
+            }));
+            actionsBar.appendChild(makeTrafficDetailBtn('Update Armada', 'truck', 'btn-apple-gray !h-8 !px-2.5 !text-[12px] cursor-pointer', () => {
+                closeTrafficDetailModal();
+                openGateOutModal(d.id, d.shipment_number, d.client_name || '', d.trucking_vendor_name || '', {
+                    plate: d.truck_plate_number || '',
+                    driverName: d.driver_name || '',
+                    driverPhone: d.driver_phone || '',
+                    suratJalan: d.surat_jalan_number || '',
+                    destination: d.client_address || '',
+                });
+            }));
+        } else if (!d.is_delivered) {
+            actionsBar.appendChild(makeTrafficDetailBtn('Pilih Trucking & Gate Out', 'truck', 'btn-apple-filled !h-8 !px-3 !text-[12px] cursor-pointer', () => {
+                closeTrafficDetailModal();
+                openGateOutModal(d.id, d.shipment_number, d.client_name || '', d.trucking_vendor_name || '', {
+                    plate: d.truck_plate_number || '',
+                    driverName: d.driver_name || '',
+                    driverPhone: d.driver_phone || '',
+                    suratJalan: d.surat_jalan_number || '',
+                    destination: d.client_address || '',
+                });
+            }));
+        }
+        actionsBar.appendChild(makeTrafficDetailBtn('Live Radar & ETA', 'radar', 'btn-apple-tinted !h-8 !px-3 !text-[12px] cursor-pointer', () => {
+            closeTrafficDetailModal();
+            openVesselTrackingModal(
+                d.id,
+                d.shipment_number,
+                d.vessel_name || '',
+                d.voyage_no || '',
+                d.vendor_id || '',
+                d.bl_number || '',
+                d.pol || '',
+                d.pod || '',
+                d.tps_location || '',
+                d.eta_input || '',
+                d.ata_input || '',
+                d.notes || '',
+                Boolean(d.is_air),
+                d.tracking_links || {}
+            );
+        }));
+        actionsBar.appendChild(makeTrafficDetailBtn('Atur Jalur', 'shield', 'btn-apple-gray !h-8 !px-2.5 !text-[12px] cursor-pointer', () => {
+            closeTrafficDetailModal();
+            openCustomsStatusModal(d.customs_action_url, d.shipment_number, d.channel);
+        }));
+        actionsBar.appendChild(makeTrafficDetailBtn(`Hasil Foto (${d.photo_count || 0})`, 'images', 'btn-apple-gray !h-8 !px-2.5 !text-[12px] cursor-pointer', () => {
+            closeTrafficDetailModal();
+            openTrafficPhotoGallery(d.gallery_payload, 0);
+        }));
+        actionsBar.appendChild(makeTrafficDetailBtn('Upload Foto', 'camera', 'btn-apple-gray !h-8 !px-2.5 !text-[12px] cursor-pointer', () => {
+            closeTrafficDetailModal();
+            openPhotoInspectionModal(d.id, d.shipment_number, d.container_no || '', d.seal_no || '');
+        }));
+        actionsBar.appendChild(makeTrafficDetailBtn('Req Biaya', 'wallet', 'btn-apple-gray !h-8 !px-2.5 !text-[12px] text-[#0284c7] dark:text-[#38bdf8] cursor-pointer', () => {
+            closeTrafficDetailModal();
+            openTrafficExpenseModal(d.expense_payload);
+        }));
+        actionsBar.appendChild(makeTrafficDetailBtn('Rekap Biaya', 'receipt', 'btn-apple-gray !h-8 !px-2.5 !text-[12px] cursor-pointer', () => {
+            closeTrafficDetailModal();
+            openCostRecapModal(d.id, d.shipment_number, d.operation_costs || [], d.trucking_vendor_name || '');
+        }));
+    }
+
+    // ETA wrap
+    const etaWrap = document.getElementById('trf_detail_eta_wrap');
+    if (etaWrap) {
+        etaWrap.replaceChildren();
+        const badge = document.createElement('span');
+        badge.className = `inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold font-mono ${d.eta_badge_class || ''}`;
+        badge.textContent = d.eta_detail || '-';
+        etaWrap.appendChild(badge);
+        if (d.eta_alert_level === 'HIGH') {
+            const todoA = document.createElement('a');
+            todoA.href = d.todos_url || '#';
+            todoA.className = 'inline-flex items-center px-1.5 py-0.5 rounded bg-[#0284c7]/10 text-[#0284c7] dark:text-[#38bdf8] text-[11px] font-semibold hover:underline';
+            todoA.textContent = 'To-Do List';
+            etaWrap.appendChild(todoA);
+        }
+    }
+
+    // Channel & responses
+    const chWrap = document.getElementById('trf_detail_channel_wrap');
+    if (chWrap) {
+        chWrap.replaceChildren();
+        const chSpan = document.createElement('span');
+        const chColor = d.channel === 'HIJAU'
+            ? 'bg-[#34C759]/15 text-[#248A3D] dark:text-[#30D158]'
+            : (d.channel === 'MERAH'
+                ? 'bg-[#FF3B30]/15 text-[#C41E17] dark:text-[#FF453A]'
+                : 'bg-[#FF9500]/15 text-[#B25E00] dark:text-[#FF9F0A]');
+        chSpan.className = `inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold font-mono ${chColor}`;
+        chSpan.textContent = `JALUR ${d.channel || 'HIJAU'}`;
+        chWrap.appendChild(chSpan);
+        [['SPJM', d.spjm, 'bg-[#FF3B30]/15 text-[#FF3B30]'], ['NPD', d.npd, 'bg-[#FF9500]/15 text-[#FF9500]'], ['DNP', d.dnp, 'bg-[#FF9500]/15 text-[#FF9500]']].forEach(([lbl, flag, cls]) => {
+            if (flag) {
+                const s = document.createElement('span');
+                s.className = `px-1.5 py-0.5 rounded text-[11px] font-bold ${cls}`;
+                s.textContent = lbl;
+                chWrap.appendChild(s);
+            }
+        });
+    }
+
+    document.getElementById('trf_detail_seal').textContent = d.seal_no || '-';
+
+    const doSt = document.getElementById('trf_detail_do_status');
+    if (doSt) {
+        if (d.do_is_released) {
+            doSt.className = 'font-mono text-[12px] font-bold text-[#248A3D] dark:text-[#30D158]';
+            doSt.textContent = `RILIS (${d.do_number || 'DO Valid'})`;
+        } else {
+            doSt.className = 'font-mono text-[12px] font-semibold text-amber-600 dark:text-amber-400';
+            doSt.textContent = 'PARALEL (DO PROSES)';
+        }
+    }
+    document.getElementById('trf_detail_photo_info').textContent = `${d.photo_count || 0} Foto / Dokumen`;
+
+    // Trucking & Delivery
+    document.getElementById('trf_detail_ship_status').textContent = d.is_delivered ? 'Kargo Selesai (POD)' : (d.shipping_status || '-');
+    document.getElementById('trf_detail_sj').textContent = d.surat_jalan_number || '-';
+    document.getElementById('trf_detail_trucking_vendor').textContent = d.trucking_vendor_name || '-';
+    document.getElementById('trf_detail_plate').textContent = d.truck_plate_number || '-';
+    document.getElementById('trf_detail_driver_name').textContent = d.driver_name || 'Supir belum diset';
+
+    const phoneWrap = document.getElementById('trf_detail_driver_phone_wrap');
+    if (phoneWrap) {
+        phoneWrap.replaceChildren();
+        if (d.driver_phone) {
+            const telA = document.createElement('a');
+            telA.href = `tel:${d.driver_phone}`;
+            telA.className = 'text-[#0284c7] dark:text-[#38bdf8] hover:underline font-semibold';
+            telA.textContent = d.driver_phone;
+            phoneWrap.appendChild(telA);
+            if (d.driver_wa_url) {
+                const waA = document.createElement('a');
+                waA.href = d.driver_wa_url;
+                waA.target = '_blank';
+                waA.rel = 'noopener noreferrer';
+                waA.className = 'px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 font-sans text-[11px] font-semibold hover:underline';
+                waA.textContent = 'WhatsApp';
+                phoneWrap.appendChild(waA);
+            }
+        } else {
+            const empty = document.createElement('span');
+            empty.className = 'text-slate-400';
+            empty.textContent = '-';
+            phoneWrap.appendChild(empty);
+        }
+    }
+
+    // Expenses & Costs
+    const totalCostEl = document.getElementById('trf_detail_total_cost');
+    if (totalCostEl) {
+        const amt = Number(d.total_operation_costs || 0);
+        totalCostEl.textContent = `Total Biaya Ops: Rp ${amt.toLocaleString('id-ID')}`;
+    }
+
+    const expList = document.getElementById('trf_detail_expenses_list');
+    if (expList) {
+        expList.replaceChildren();
+        const expenses = Array.isArray(d.expense_payload?.expenses) ? d.expense_payload.expenses : [];
+        if (expenses.length === 0) {
+            const empty = document.createElement('div');
+            empty.className = 'text-[12px] text-slate-400 dark:text-slate-500';
+            empty.textContent = 'Belum ada pengajuan biaya ke Finance.';
+            expList.appendChild(empty);
+        } else {
+            expenses.forEach((er) => {
+                const row = document.createElement('div');
+                row.className = 'rounded-xl bg-slate-50/80 dark:bg-white/[0.03] border border-black/[0.05] dark:border-white/[0.06] px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-[11.5px] font-mono';
+                const left = document.createElement('div');
+                left.className = 'min-w-0 text-slate-700 dark:text-slate-200';
+                left.textContent = `${er.request_no} (${er.category}) · Rp ${Number(er.amount_idr || 0).toLocaleString('id-ID')}${er.description ? ' — ' + er.description : ''}`;
+                const right = document.createElement('div');
+                right.className = 'flex items-center gap-2 shrink-0';
+                const st = document.createElement('span');
+                st.className = 'font-bold text-slate-900 dark:text-white';
+                st.textContent = er.status;
+                right.appendChild(st);
+                if (er.attachment_url) {
+                    const att = document.createElement('a');
+                    att.href = er.attachment_url;
+                    att.target = '_blank';
+                    att.rel = 'noopener noreferrer';
+                    att.className = 'text-[#0284c7] hover:underline font-sans';
+                    att.textContent = 'Lampiran';
+                    right.appendChild(att);
+                }
+                if (er.proof_url) {
+                    const prf = document.createElement('a');
+                    prf.href = er.proof_url;
+                    prf.target = '_blank';
+                    prf.rel = 'noopener noreferrer';
+                    prf.className = 'text-emerald-600 hover:underline font-sans';
+                    prf.textContent = 'Bukti';
+                    right.appendChild(prf);
+                }
+                row.appendChild(left);
+                row.appendChild(right);
+                expList.appendChild(row);
+            });
+        }
+    }
+
+    // Footer SJ links
+    document.getElementById('trf_detail_sj_fcl').href = d.sj_fcl || '#';
+    document.getElementById('trf_detail_sj_lcl').href = d.sj_lcl || '#';
+    document.getElementById('trf_detail_sj_kb').href = d.sj_inter_factory || '#';
+    document.getElementById('trf_detail_sj_empty').href = d.sj_empty_depo || '#';
+
+    document.getElementById('modal-traffic-detail').classList.remove('hidden');
+    if (window.lucide) window.lucide.createIcons();
+}
 </script>
 @endsection
