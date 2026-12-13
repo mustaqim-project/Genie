@@ -103,7 +103,7 @@
                         <td class="px-3 py-3">
                             <div class="flex items-center gap-2">
                                 <span class="font-semibold text-slate-800 dark:text-white" x-text="doc.namaDokumen ? doc.namaDokumen : getDocTypeLabel(doc.kodeDokumen)"></span>
-                                <span class="px-1.5 py-0.2 rounded bg-black/5 dark:bg-white/10 font-mono text-[11px] text-slate-500" x-text="doc.kodeDokumen"></span>
+                                <span class="px-1.5 py-0.5 rounded bg-black/5 dark:bg-white/10 font-mono text-[11px] text-slate-500" x-text="doc.kodeDokumen"></span>
                             </div>
                             <div x-show="doc.namaDokumen && doc.namaDokumen !== getDocTypeLabel(doc.kodeDokumen)"
                                  class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5"

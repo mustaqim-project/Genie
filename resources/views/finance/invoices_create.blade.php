@@ -371,10 +371,10 @@ window.invoiceBuilderApp = function invoiceBuilderApp() {
                                         <div class="min-w-0">
                                             <div class="font-semibold text-slate-800 dark:text-slate-100 truncate" x-text="exp.description"></div>
                                             <div class="flex flex-wrap items-center gap-1.5 mt-0.5 text-[11px]">
-                                                <span class="px-1.5 py-0.2 rounded bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-slate-300 font-medium" x-text="exp.source_label"></span>
-                                                <span :class="exp.line_kind === 'REMBES' ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300' : 'bg-sky-500/15 text-sky-700 dark:text-sky-300'" class="px-1.5 py-0.2 rounded font-bold" x-text="exp.line_kind"></span>
+                                                <span class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-slate-300 font-medium" x-text="exp.source_label"></span>
+                                                <span :class="exp.line_kind === 'REMBES' ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300' : 'bg-sky-500/15 text-sky-700 dark:text-sky-300'" class="px-1.5 py-0.5 rounded font-bold" x-text="exp.line_kind"></span>
                                                 <template x-if="exp.already_billed">
-                                                    <span class="px-1.5 py-0.2 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 font-semibold" x-text="'Sudah ditagih: ' + exp.billed_invoice_no"></span>
+                                                    <span class="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 font-semibold" x-text="'Sudah ditagih: ' + exp.billed_invoice_no"></span>
                                                 </template>
                                             </div>
                                         </div>

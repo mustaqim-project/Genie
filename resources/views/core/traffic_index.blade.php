@@ -564,7 +564,7 @@
                                             {{ $shp->nama_kapal ?: ($isAir ? 'Penerbangan' : 'Kapal Belum Diset') }}
                                         </span>
                                         @if($shp->voyage_no)
-                                            <span class="px-1.5 py-0.2 rounded bg-black/5 dark:bg-white/10 font-mono text-[11px] text-black/60 dark:text-white/60">
+                                            <span class="px-1.5 py-0.5 rounded bg-black/5 dark:bg-white/10 font-mono text-[11px] text-black/60 dark:text-white/60">
                                                 {{ $shp->voyage_no }}
                                             </span>
                                         @endif
@@ -2430,7 +2430,7 @@ function renderTrafficPhotoSlide() {
                 }
 
                 const num = document.createElement('span');
-                num.className = 'absolute bottom-1 right-1 px-1 py-0.2 rounded bg-black/70 text-white font-mono text-[11px] font-bold leading-tight';
+                num.className = 'absolute bottom-1 right-1 px-1 py-0.5 rounded bg-black/70 text-white font-mono text-[11px] font-bold leading-tight';
                 num.textContent = String(i + 1);
                 btn.appendChild(num);
 

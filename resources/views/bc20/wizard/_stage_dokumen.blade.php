@@ -113,7 +113,7 @@
                         <td class="px-3 py-3">
                             <div class="flex items-center gap-2">
                                 <span class="font-semibold text-slate-800 dark:text-white" x-text="doc.namaDokumen ? doc.namaDokumen : getDocTypeLabel(doc.kodeDokumen)"></span>
-                                <span class="px-1.5 py-0.2 rounded bg-black/5 dark:bg-white/10 font-mono text-[11px] text-slate-500" x-text="doc.kodeDokumen"></span>
+                                <span class="px-1.5 py-0.5 rounded bg-black/5 dark:bg-white/10 font-mono text-[11px] text-slate-500" x-text="doc.kodeDokumen"></span>
                             </div>
                             <div x-show="doc.namaDokumen && doc.namaDokumen !== getDocTypeLabel(doc.kodeDokumen)"
                                  class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5"
@@ -133,7 +133,7 @@
                         <!-- Nomor Dokumen -->
                         <td class="px-3 py-3">
                             <div class="space-y-0.5">
-                                <span class="inline-flex items-center gap-1 px-1.5 py-0.2 rounded text-[11px] font-semibold"
+                                <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] font-semibold"
                                       :class="(doc.nomorDokumen && doc.nomorDokumen !== '-') ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300' : 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300'"
                                       x-text="(doc.nomorDokumen && doc.nomorDokumen !== '-') ? 'Terisi' : 'Kosong'">
                                 </span>
@@ -144,7 +144,7 @@
                         <!-- Tanggal Dokumen -->
                         <td class="px-3 py-3">
                             <div class="space-y-0.5">
-                                <span class="inline-flex items-center gap-1 px-1.5 py-0.2 rounded text-[11px] font-semibold"
+                                <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] font-semibold"
                                       :class="(doc.tanggalDokumen && doc.tanggalDokumen !== '-') ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300' : 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300'"
                                       x-text="(doc.tanggalDokumen && doc.tanggalDokumen !== '-') ? 'Valid' : 'Kosong'">
                                 </span>

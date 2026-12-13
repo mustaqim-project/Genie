@@ -321,7 +321,7 @@
                                     {{ $s->nama_kapal ?: ($isAir ? 'Penerbangan' : 'Kapal Belum Diset') }}
                                 </span>
                                 @if($s->voyage_no)
-                                    <span class="px-1.5 py-0.2 rounded bg-black/5 dark:bg-white/10 font-mono text-[11px] text-black/60 dark:text-white/60">
+                                    <span class="px-1.5 py-0.5 rounded bg-black/5 dark:bg-white/10 font-mono text-[11px] text-black/60 dark:text-white/60">
                                         {{ $s->voyage_no }}
                                     </span>
                                 @endif

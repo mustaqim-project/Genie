@@ -485,7 +485,7 @@
                                 </span>
                                 @if($doc->jalur)
                                     <div class="mt-1">
-                                        <span class="inline-flex items-center px-2 py-0.2 rounded-full text-[11px] font-bold font-mono {{ strtoupper($doc->jalur) === 'HIJAU' ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 border border-emerald-200/80' : (strtoupper($doc->jalur) === 'KUNING' ? 'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300 border border-amber-200/80' : 'bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300 border border-rose-200/80') }}">
+                                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold font-mono {{ strtoupper($doc->jalur) === 'HIJAU' ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 border border-emerald-200/80' : (strtoupper($doc->jalur) === 'KUNING' ? 'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300 border border-amber-200/80' : 'bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300 border border-rose-200/80') }}">
                                             {{ strtoupper($doc->jalur) }}
                                         </span>
                                     </div>

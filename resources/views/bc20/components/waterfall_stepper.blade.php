@@ -87,7 +87,7 @@
             @if($doc)
                 <span>Aju: <strong class="text-slate-800 dark:text-slate-200">{{ substr($doc->nomor_aju, -8) }}</strong></span>
                 <span class="text-slate-300 dark:text-slate-700">/</span>
-                <span>Status: <strong class="{{ $doc->status_badge_class }} px-1.5 py-0.2 rounded">{{ $doc->status }}</strong></span>
+                <span>Status: <strong class="{{ $doc->status_badge_class }} px-1.5 py-0.5 rounded">{{ $doc->status }}</strong></span>
             @else
                 <span>Status: <strong class="text-amber-600">PENGAJUAN BARU</strong></span>
             @endif

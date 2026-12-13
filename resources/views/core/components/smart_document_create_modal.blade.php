@@ -571,7 +571,7 @@ if (!window.createProjectModalManagerRegistered) {
                                     <i data-lucide="file-check" class="w-3.5 h-3.5 text-[#34C759] shrink-0"></i>
                                     <span x-show="bf.folder_path" class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-white/10 text-[11px] font-mono text-slate-600 dark:text-slate-300 truncate max-w-[110px] shrink-0" x-text="bf.folder_path"></span>
                                     <span class="truncate font-medium text-black dark:text-white" x-text="bf.filename"></span>
-                                    <span x-show="bf.is_image_only" class="text-[11px] px-1.5 py-0.2 rounded bg-amber-500/15 text-amber-600 font-semibold shrink-0">Scan/Img</span>
+                                    <span x-show="bf.is_image_only" class="text-[11px] px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-600 font-semibold shrink-0">Scan/Img</span>
                                 </div>
                                 <select :name="'bundle_classifications[' + (bf.zip_path || bf.filename) + ']'" x-model="bf.doc_type"
                                         class="px-2 py-0.5 rounded-[6px] border border-black/10 dark:border-white/10 bg-black/[0.03] dark:bg-white/[0.06] text-[11px] font-bold text-[#0284c7] shrink-0">

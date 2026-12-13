@@ -848,7 +848,7 @@
                             <a href="{{ route('quick-login', 'R-OWN') }}" class="p-2.5 rounded-xl bg-slate-800/70 hover:bg-slate-700/80 border border-slate-700/60 text-left transition-colors">
                                 <div class="flex items-center justify-between">
                                     <span class="font-bold text-xs text-amber-400">Pimpinan</span>
-                                    <span class="text-[11px] px-1 py-0.2 rounded bg-amber-950 text-amber-300 border border-amber-600/40 font-mono">2FA</span>
+                                    <span class="text-[11px] px-1 py-0.5 rounded bg-amber-950 text-amber-300 border border-amber-600/40 font-mono">2FA</span>
                                 </div>
                                 <div class="text-[11px] text-slate-300 mt-0.5 truncate">Soehartono</div>
                             </a>
@@ -876,7 +876,7 @@
                             <a href="{{ route('quick-login', 'R-FIN') }}" class="p-2.5 rounded-xl bg-slate-800/70 hover:bg-slate-700/80 border border-slate-700/60 text-left transition-colors">
                                 <div class="flex items-center justify-between">
                                     <span class="font-bold text-xs text-yellow-400">Keuangan</span>
-                                    <span class="text-[11px] px-1 py-0.2 rounded bg-amber-950 text-amber-300 border border-amber-600/40 font-mono">2FA</span>
+                                    <span class="text-[11px] px-1 py-0.5 rounded bg-amber-950 text-amber-300 border border-amber-600/40 font-mono">2FA</span>
                                 </div>
                                 <div class="text-[11px] text-slate-300 mt-0.5 truncate">Sinta Wulandari</div>
                             </a>
