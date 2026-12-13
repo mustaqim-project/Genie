@@ -725,10 +725,10 @@
             <!-- Penautan Dokumen Pelengkap / Fasilitas / Lartas untuk Seri Barang Ini -->
             <div x-show="w.dokumen && w.dokumen.length > 0" class="p-3 rounded-xl bg-slate-50 dark:bg-white/[0.04] border border-black/[0.05] dark:border-white/10 space-y-2 text-xs">
                 <div class="flex items-center justify-between">
-                    <label class="font-bold text-slate-700 dark:text-slate-200">Tautkan Dokumen Pelengkap / Izin Lartas / SKA (Opsional)</label>
+                    <span id="bc20_brg_dok_link_label" class="font-bold text-slate-700 dark:text-slate-200">Tautkan Dokumen Pelengkap / Izin Lartas / SKA (Opsional)</span>
                     <span class="text-[11px] text-slate-400" x-text="(barangForm.barang_dokumen?.length || 0) + ' dokumen tertaut'"></span>
                 </div>
-                <div class="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto">
+                <div role="group" aria-labelledby="bc20_brg_dok_link_label" class="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto">
                     <template x-for="dok in w.dokumen" :key="dok.seriDokumen">
                         <button type="button" @click="toggleBarangDocLink(dok.seriDokumen)"
                                 :class="isBarangDocLinked(dok.seriDokumen) ? 'bg-[#0284c7] text-white border-[#0284c7]' : 'bg-white dark:bg-[#1C1C1E] text-slate-700 dark:text-slate-300 border-slate-200 dark:border-white/15'"

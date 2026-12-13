@@ -496,18 +496,28 @@ class CeisaBtkiTariffSyncService
      */
     public function syncFromCeisaApi(string $posTarif): ?HsCode
     {
+        return $this->syncFromCeisaApiDetailed($posTarif)['record'];
+    }
+
+    /**
+     * Sinkronisasi Pos Tarif Spesifik dengan detail status/error untuk diagnostik massal.
+     *
+     * @return array{record: ?HsCode, status_code: ?int, error: ?string, config_error: bool}
+     */
+    protected function syncFromCeisaApiDetailed(string $posTarif): array
+    {
         $cleanCode = preg_replace('/[^0-9]/', '', trim($posTarif));
         if ($cleanCode === '' || $this->client->isMockMode()) {
-            return null;
+            return ['record' => null, 'status_code' => null, 'error' => 'Mode Mock/Sandbox aktif atau kode HS tidak valid.', 'config_error' => true];
         }
 
         try {
             $apiRes = $this->client->send('GET', "/tarif-hs?posTarif={$cleanCode}");
 
-            if ($apiRes['success'] && !empty($apiRes['data'])) {
+            if (!empty($apiRes['success']) && !empty($apiRes['data'])) {
                 $normalized = self::normalizeCeisaTarifPayload($apiRes, $cleanCode);
                 if (!$normalized) {
-                    return null;
+                    return ['record' => null, 'status_code' => $apiRes['status_code'] ?? 200, 'error' => 'Format respons CEISA tidak memuat tarif BM/PPN/PPh yang valid.', 'config_error' => false];
                 }
 
                 $formattedCode = self::formatHsCode($cleanCode);
@@ -533,16 +543,22 @@ class CeisaBtkiTariffSyncService
 
                 if ($existing) {
                     $existing->update($attrs);
-                    return $existing->fresh();
+                    return ['record' => $existing->fresh(), 'status_code' => $apiRes['status_code'] ?? 200, 'error' => null, 'config_error' => false];
                 }
 
-                return HsCode::create(array_merge($attrs, ['code' => $formattedCode]));
+                return ['record' => HsCode::create(array_merge($attrs, ['code' => $formattedCode])), 'status_code' => $apiRes['status_code'] ?? 200, 'error' => null, 'config_error' => false];
             }
+
+            return [
+                'record' => null,
+                'status_code' => $apiRes['status_code'] ?? null,
+                'error' => $apiRes['message'] ?? ($apiRes['data']['error'] ?? 'Respons CEISA gagal atau kosong.'),
+                'config_error' => !empty($apiRes['config_error']),
+            ];
         } catch (\Throwable $e) {
             Log::warning("Gagal fetch tarif HS dari CEISA Open API ({$posTarif}): {$e->getMessage()}");
+            return ['record' => null, 'status_code' => null, 'error' => $e->getMessage(), 'config_error' => false];
         }
-
-        return null;
     }
 
     /**
@@ -593,20 +609,39 @@ class CeisaBtkiTariffSyncService
 
         $synced = 0;
         $failed = 0;
+        $lastError = null;
+        $lastStatus = null;
+        $abortedEarly = false;
+
         foreach ($targets as $cleanHs) {
-            if ($this->syncFromCeisaApi($cleanHs)) {
+            $res = $this->syncFromCeisaApiDetailed($cleanHs);
+            if ($res['record']) {
                 $synced++;
             } else {
                 $failed++;
+                $lastError = $res['error'];
+                $lastStatus = $res['status_code'];
+                if ($res['config_error'] || in_array($lastStatus, [401, 403, 503], true)) {
+                    $abortedEarly = true;
+                    break;
+                }
             }
         }
 
+        $msg = "Sinkronisasi CEISA Open API selesai: {$synced} HS Code berhasil diperbarui tarif BM/PPN/PPh, {$failed} gagal.";
+        if ($synced === 0 && $lastError) {
+            $statusLabel = $lastStatus ? "HTTP {$lastStatus}" : 'Gateway Error';
+            $msg = ($abortedEarly ? 'Sinkronisasi dihentikan lebih awal' : $msg) . " ({$statusLabel}: {$lastError})";
+        }
+
         return [
-            'success' => true,
+            'success' => $synced > 0,
             'synced' => $synced,
             'failed' => $failed,
             'total_targets' => $targets->count(),
-            'message' => "Sinkronisasi CEISA Open API selesai: {$synced} HS Code berhasil diperbarui tarif BM/PPN/PPh, {$failed} gagal.",
+            'last_status_code' => $lastStatus,
+            'last_error' => $lastError,
+            'message' => $msg,
         ];
     }
 
